@@ -46,13 +46,18 @@ export const mobileMotionTokens = {
   /**
    * Reanimated `withSpring` configs. Damping ratios are chosen so only
    * `bouncy` overshoots; UI chrome that oscillates reads as broken rather than
-   * lively.
+   * lively. The ratio is `damping / (2 * sqrt(stiffness * mass))`: at 0.9 and
+   * above the overshoot is under 0.2%, too small to see, which
+   * `motion.test.ts` holds every spring but `bouncy` to.
    */
   spring: {
     /** Press feedback. Settles in ~120ms with no overshoot. */
-    press: { damping: 26, stiffness: 420, mass: 0.7 },
-    /** Segmented thumb, week strip, pagination dot. Quick and precise. */
-    snappy: { damping: 22, stiffness: 300, mass: 0.9 },
+    press: { damping: 31, stiffness: 420, mass: 0.7 },
+    /**
+     * Week strip and month page turns. Quick and precise. At a ratio of 0.67
+     * it overshot by 6%, carrying a turned week a page-sliver past its place.
+     */
+    snappy: { damping: 30, stiffness: 300, mass: 0.9 },
     /** Sheets and other large surfaces. Softer arrival. */
     gentle: { damping: 28, stiffness: 180, mass: 1.0 },
     /** The only config that overshoots. Confirmation moments only. */

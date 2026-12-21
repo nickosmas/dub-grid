@@ -1,0 +1,23 @@
+{
+  "apps/web/src/__tests__/employee-contact-columns.integration.test.ts": 7,
+  "apps/web/src/__tests__/invitation-integrity.integration.test.ts": 2,
+  "apps/web/src/__tests__/migration-084-staff-schedule-visibility.integration.test.ts": 2,
+  "apps/web/src/__tests__/migration-100-away-absence.integration.test.ts": 1,
+  "apps/web/src/__tests__/migration-115-label-defaults.integration.test.ts": 1,
+  "apps/web/src/__tests__/migration-116-leaving-grid-keeps-started-today.integration.test.ts": 1,
+  "apps/web/src/__tests__/migration-140-realtime-private-broadcast.integration.test.ts": 1,
+  "apps/web/src/__tests__/migration-149-push-tokens-end-with-their-session.integration.test.ts": 2,
+  "apps/web/src/__tests__/migration-150-notification-dedupe-index.integration.test.ts": 1,
+  "apps/web/src/__tests__/migration-161-day-staffing-needs.integration.test.ts": 1,
+  "apps/web/src/__tests__/migration-164-publish-never-rewrites-past-days.integration.test.ts": 1,
+  "apps/web/src/__tests__/migration-165-gridmaster-alerts-and-permission-actor.integration.test.ts": 1,
+  "apps/web/src/__tests__/migration-168-atomic-settings-saves.integration.test.ts": 2,
+  "apps/web/src/__tests__/migration-171-open-shifts-live.integration.test.ts": 1,
+  "apps/web/src/__tests__/org-bound-references.integration.test.ts": 8,
+  "apps/web/src/__tests__/org-isolation.integration.test.ts": 2,
+  "apps/web/src/__tests__/role-escalation-guards.integration.test.ts": 1,
+  "apps/web/src/__tests__/session-bound-functions.integration.test.ts": 1,
+  "apps/web/src/__tests__/shift-editor-edges.integration.test.ts": 1,
+  "apps/web/src/__tests__/shift-series-bounds.integration.test.ts": 1,
+  "apps/web/src/__tests__/shift-series-scope.integration.test.ts": 1
+}

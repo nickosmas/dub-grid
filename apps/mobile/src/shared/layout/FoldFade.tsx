@@ -1,11 +1,15 @@
 import { useRef, type PropsWithChildren } from "react";
 import { StyleSheet } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, { Easing, FadeIn } from "react-native-reanimated";
+import { mobileEasingCurve } from "../theme/tokens";
 import { FOLD_FADE_MS } from "./fold-timing";
 
 export { FOLD_FADE_MS };
 
-const FOLD_ENTERING = FadeIn.duration(FOLD_FADE_MS);
+// The list beside it slides to its new width on the same curve and clock.
+const FOLD_ENTERING = FadeIn.duration(FOLD_FADE_MS).easing(
+  Easing.bezier(...mobileEasingCurve("standard")),
+);
 
 /**
  * The fade a page's layout makes when the iPhone Duo folds or opens, once

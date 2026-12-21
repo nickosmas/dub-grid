@@ -6,6 +6,7 @@ import { createRequestSupabaseClient, requireGridmasterSession } from "@/lib/api
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 import { USER_SESSION_ACTIVE_WINDOW_MS } from "@/features/account/server";
+import { RECENT_SESSION_WINDOW_DAYS } from "@/features/gridmaster/gridmaster-hints";
 import type { GridmasterUserSession, GridmasterUserSessionOrg } from "@/types";
 
 type Row = Record<string, unknown>;
@@ -26,7 +27,7 @@ const SESSION_SELECT =
 const MEMBERSHIP_SELECT = "user_id, org_id, org_role, archived_at";
 const ORG_SELECT = "id, name, slug";
 const PROFILE_SELECT = "id, first_name, last_name";
-const RECENT_SESSION_WINDOW_MS = 30 * 86_400_000;
+const RECENT_SESSION_WINDOW_MS = RECENT_SESSION_WINDOW_DAYS * 86_400_000;
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 200;
 

@@ -6,7 +6,11 @@ import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import { SpanTabs } from "@/components/ui/span-tabs";
 import CalendarDatePicker from "@/components/ui/calendar-date-picker";
-import { formatActivityTodayLabel, type ActivityPeriodUnit } from "@/lib/activity-period";
+import {
+  formatActivityTodayLabel,
+  nextActivityPeriodHint,
+  type ActivityPeriodUnit,
+} from "@/lib/activity-period";
 
 const UNIT_TABS: { value: ActivityPeriodUnit; label: string }[] = [
   { value: "day", label: "Day" },
@@ -68,7 +72,10 @@ export function PeriodNavigator({
           />
         </div>
 
-        <Hint content={hint("Go to next period")} side="bottom">
+        <Hint
+          content={hint(nextActivityPeriodHint({ unit, isCurrent, nextDisabled }))}
+          side="bottom"
+        >
           <Button
             type="button"
             onClick={onNext}

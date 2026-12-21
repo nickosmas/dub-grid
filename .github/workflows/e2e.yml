@@ -26,7 +26,10 @@ env:
 jobs:
   e2e:
     name: Playwright (${{ matrix.browser }}, shard ${{ matrix.shard }}/4)
-    runs-on: ubuntu-latest
+    # Pinned rather than ubuntu-latest: Playwright's install-deps names packages
+    # per Ubuntu release, and ubuntu-latest moving to 26.04 is when the nightly
+    # run lost a WebKit shard (10 December 2026) to "Unable to locate package".
+    runs-on: ubuntu-24.04
     # Setup consumes roughly six minutes before the Chromium suite begins. Leave
     # enough headroom for the full release suite rather than cancelling it at
     # the job-wide thirty-minute limit.
@@ -56,7 +59,7 @@ jobs:
       CACHE_KEY_PREFIX: "e2e-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}:"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -99,6 +102,14 @@ jobs:
         timeout-minutes: 15
         run: npx playwright install ${{ matrix.browser }}
 
+      # Supabase's host ports (54320 to 54329) sit inside Linux's range for
+      # outgoing connections, so a connection made while the images download can
+      # hold one. Inbucket then cannot bind 54324 ("address already in use"), and
+      # since stopping Supabase does not free it, every retry below fails too.
+      # Reserving the range keeps the kernel from handing these ports out.
+      - name: Reserve Supabase's local ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       # Every shard pulls the same images at once, and ghcr.io answers that burst
       # with "error from registry: retry-after" before any test runs. A failed
       # start is cleared and retried after a growing pause instead of failing
@@ -108,6 +119,7 @@ jobs:
           for attempt in 1 2 3 4; do
             npx supabase start && exit 0
             echo "supabase start failed (attempt $attempt of 4)" >&2
+            sudo ss -tanp | grep -E ':5432[0-9]\b' || true
             npx supabase stop --no-backup || true
             sleep $((attempt * 30))
           done

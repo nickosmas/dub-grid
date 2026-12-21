@@ -1315,8 +1315,22 @@ describe("computeTeamHoursForRange", () => {
       row("emp-b", "2026-12-16"),
     ];
     expect(computeTeamHoursForRange(rows, categories, range)).toEqual([
-      { employeeId: "emp-b", employeeName: "Dana Brooks", totalHours: 24, daysWorked: 3 },
-      { employeeId: "emp-a", employeeName: "Ann Brooks", totalHours: 8, daysWorked: 1 },
+      {
+        employeeId: "emp-b",
+        employeeName: "Dana Brooks",
+        totalHours: 24,
+        daysWorked: 3,
+        dailyHours: [0, 8, 8, 8, 0, 0, 0],
+        dailyWorked: [false, true, true, true, false, false, false],
+      },
+      {
+        employeeId: "emp-a",
+        employeeName: "Ann Brooks",
+        totalHours: 8,
+        daysWorked: 1,
+        dailyHours: [0, 8, 0, 0, 0, 0, 0],
+        dailyWorked: [false, true, false, false, false, false, false],
+      },
     ]);
   });
 
@@ -1327,8 +1341,38 @@ describe("computeTeamHoursForRange", () => {
     };
     const rows = [row("emp-b", "2026-12-12"), row("emp-b", "2026-12-14"), absent];
     expect(computeTeamHoursForRange(rows, categories, range)).toEqual([
-      { employeeId: "emp-b", employeeName: "Dana Brooks", totalHours: 8, daysWorked: 1 },
+      {
+        employeeId: "emp-b",
+        employeeName: "Dana Brooks",
+        totalHours: 8,
+        daysWorked: 1,
+        dailyHours: [0, 8, 0, 0, 0, 0, 0],
+        dailyWorked: [false, true, false, false, false, false, false],
+      },
     ]);
+  });
+
+  it("marks a shiftless job's day as worked, with no hours", () => {
+    const office: DashboardScheduleCellRow = {
+      ...row("emp-b", "2026-12-13"),
+      state: {
+        kind: "worked",
+        segments: [{ shiftId: null, jobId: 33 }],
+        customStartTime: null,
+        customEndTime: null,
+      } as unknown as DashboardScheduleCellRow["state"],
+    };
+    const [entry] = computeTeamHoursForRange(
+      [office, row("emp-b", "2026-12-15")],
+      categories,
+      range,
+    );
+    expect(entry).toMatchObject({
+      totalHours: 8,
+      daysWorked: 2,
+      dailyHours: [0, 0, 8, 0, 0, 0, 0],
+      dailyWorked: [true, false, true, false, false, false, false],
+    });
   });
 });
 
@@ -1355,6 +1399,15 @@ describe("findLastPublished", () => {
       publishedAt: "2026-12-11T15:00:00.000Z",
       publisherName: "Sam Lee",
     });
+  });
+
+  it("says you when the viewer published it", () => {
+    expect(
+      findLastPublished([publish("2026-12-10T09:00:00.000Z", "p-1")], names, true, "p-1"),
+    ).toEqual({ publishedAt: "2026-12-10T09:00:00.000Z", publisherName: "you" });
+    expect(
+      findLastPublished([publish("2026-12-10T09:00:00.000Z", "p-1")], names, false, "p-1"),
+    ).toEqual({ publishedAt: "2026-12-10T09:00:00.000Z", publisherName: null });
   });
 
   it("hides the publisher where the organization hides it, and is null with no publish", () => {

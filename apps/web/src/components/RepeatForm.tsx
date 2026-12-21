@@ -15,6 +15,9 @@ import { absenceStripeFill } from "@/lib/absence-stripes";
 import { FILLED_PILL_BORDER } from "@/lib/colors";
 import { buildShiftDisplayParts } from "@/lib/assignable-shifts";
 import { Button } from "@/components/Button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { dayMarkClass } from "@/components/ui/day-mark";
 import {
   SeriesFrequency,
   ScheduleCellInput,
@@ -223,24 +226,28 @@ function CalendarField({
               {MONTH_FORMATTER.format(visibleMonth)}
             </div>
             <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                onClick={() => setVisibleMonth((current) => shiftMonth(current, -1))}
-                className="flex size-7 items-center justify-center rounded-md text-[var(--dg-color-text-secondary)] transition-colors hover:bg-[var(--dg-color-bg-secondary)] hover:text-[var(--dg-color-text-primary)]"
-                aria-label={`Show ${MONTH_FORMATTER.format(shiftMonth(visibleMonth, -1))}`}
-                tabIndex={expanded ? 0 : -1}
-              >
-                <ChevronLeft className="size-4" />
-              </Button>
-              <Button
-                type="button"
-                onClick={() => setVisibleMonth((current) => shiftMonth(current, 1))}
-                className="flex size-7 items-center justify-center rounded-md text-[var(--dg-color-text-secondary)] transition-colors hover:bg-[var(--dg-color-bg-secondary)] hover:text-[var(--dg-color-text-primary)]"
-                aria-label={`Show ${MONTH_FORMATTER.format(shiftMonth(visibleMonth, 1))}`}
-                tabIndex={expanded ? 0 : -1}
-              >
-                <ChevronRight className="size-4" />
-              </Button>
+              <Hint content={hint("Previous month")} disabled={!expanded}>
+                <Button
+                  type="button"
+                  onClick={() => setVisibleMonth((current) => shiftMonth(current, -1))}
+                  className="flex size-7 items-center justify-center rounded-md text-[var(--dg-color-text-secondary)] transition-colors hover:bg-[var(--dg-color-bg-secondary)] hover:text-[var(--dg-color-text-primary)]"
+                  aria-label={`Show ${MONTH_FORMATTER.format(shiftMonth(visibleMonth, -1))}`}
+                  tabIndex={expanded ? 0 : -1}
+                >
+                  <ChevronLeft className="size-4" />
+                </Button>
+              </Hint>
+              <Hint content={hint("Next month")} disabled={!expanded}>
+                <Button
+                  type="button"
+                  onClick={() => setVisibleMonth((current) => shiftMonth(current, 1))}
+                  className="flex size-7 items-center justify-center rounded-md text-[var(--dg-color-text-secondary)] transition-colors hover:bg-[var(--dg-color-bg-secondary)] hover:text-[var(--dg-color-text-primary)]"
+                  aria-label={`Show ${MONTH_FORMATTER.format(shiftMonth(visibleMonth, 1))}`}
+                  tabIndex={expanded ? 0 : -1}
+                >
+                  <ChevronRight className="size-4" />
+                </Button>
+              </Hint>
             </div>
           </div>
 
@@ -278,32 +285,12 @@ function CalendarField({
                   aria-label={`${isSelected ? "Selected " : "Choose "}${DAY_ARIA_FORMATTER.format(day)}`}
                   tabIndex={expanded ? 0 : -1}
                   className={cn(
-                    "relative flex items-center justify-center rounded-lg transition-colors",
-                    compact
-                      ? "h-7 text-[length:var(--dg-type-badge-size)]"
-                      : "h-8 text-[length:var(--dg-type-badge-size)]",
-                    isSelected
-                      ? "bg-[var(--dg-color-brand)] font-semibold text-[var(--dg-color-text-inverse)]"
-                      : isDisabled
-                        ? "cursor-not-allowed text-[var(--dg-color-text-faint)] opacity-35"
-                        : "text-[var(--dg-color-text-primary)] hover:bg-[var(--dg-color-bg-secondary)]",
-                    !isSelected &&
-                      !isDisabled &&
-                      !isCurrentMonth &&
-                      "text-[var(--dg-color-text-faint)]",
+                    "mx-auto flex items-center justify-center rounded-full text-[length:var(--dg-type-badge-size)] transition-colors",
+                    compact ? "size-7" : "size-8",
+                    dayMarkClass({ isSelected, isToday, isDisabled, isCurrentMonth }),
                   )}
                 >
-                  <span>{day.getDate()}</span>
-                  {isToday && (
-                    <span
-                      className={cn(
-                        "absolute bottom-1 h-1 w-1 rounded-full",
-                        isSelected
-                          ? "bg-[var(--dg-color-text-inverse)]"
-                          : "bg-[var(--dg-color-brand)]",
-                      )}
-                    />
-                  )}
+                  {day.getDate()}
                 </Button>
               );
             })}

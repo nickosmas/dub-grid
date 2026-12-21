@@ -251,6 +251,9 @@ export default function ScheduleRules({
             <label htmlFor="mentored-coverage-credit" style={ruleTitleStyle}>
               Mentored coverage credit
             </label>
+            <div style={ruleDescriptionStyle}>
+              How much a mentored person counts toward coverage.
+            </div>
           </div>
           <CustomSelect
             id="mentored-coverage-credit"

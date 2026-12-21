@@ -640,6 +640,7 @@ export async function POST(req: NextRequest) {
           auth.orgId,
           shown.map((row) => row.admin_user_id as string | null),
           auth.scheduleVisibility.showPublisher,
+          auth.actor.id,
         );
         return NextResponse.json({
           requests: shown.map((row) => ({

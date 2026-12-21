@@ -244,3 +244,68 @@ describe("grouped runs", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Leo Grant" })).toBeInTheDocument();
   });
 });
+
+describe("a bulk change in the popup", () => {
+  const names = ["Ana Torres", "Leo Grant", "Mia Chen", "Raj Patel", "Zoe Park"];
+  const bulk = names.flatMap((name, person) =>
+    [3, 4, 5, 6].map((day, index) =>
+      entry({
+        id: `bulk-${person}-${day}`,
+        action: "shift.created",
+        resourceType: "shift",
+        resourceId: `employee-${name.split(" ")[0].toLowerCase()}:2026-11-0${day}`,
+        targetLabel: name,
+        targetEmail: null,
+        details: {},
+        shiftChange: describeShiftChange(
+          { items: [] },
+          {
+            items: [
+              {
+                kind: "shift" as const,
+                key: `k${person}-${day}`,
+                shiftName: "Day Shift",
+                jobName: "Supervisor",
+                focusAreaName: null,
+                start: "07:00",
+                end: "15:00",
+              },
+            ],
+          },
+          { date: `2026-11-0${day}` },
+        ),
+        createdAt: `2026-09-06T14:00:${String(59 - person * 4 - index).padStart(2, "0")}.000Z`,
+      }),
+    ),
+  );
+
+  function openBulk() {
+    const [group] = groupActivityEntries(bulk);
+    if (!isActivityGroup(group)) throw new Error("expected a group");
+    render(<ActivityItemDialog item={group} onClose={vi.fn()} timeZone={NEW_YORK} />);
+  }
+
+  it("folds each person, then each of their days, until opened", async () => {
+    const user = userEvent.setup();
+    openBulk();
+
+    const people = screen.getAllByRole("button", { expanded: false });
+    expect(people).toHaveLength(names.length);
+    expect(people[0]).toHaveTextContent("Ana Torres");
+    expect(people[0]).toHaveTextContent("4 days added");
+    expect(screen.queryByText("Sun, Nov 3")).toBeNull();
+
+    await user.click(people[0]);
+    expect(people[0]).toHaveAttribute("aria-expanded", "true");
+    const days = screen.getAllByRole("button", { name: /Nov \d/ });
+    expect(days).toHaveLength(4);
+    expect(days[0]).toHaveAttribute("aria-expanded", "false");
+    expect(days[0]).toHaveTextContent("Day Shift · Supervisor");
+    expect(screen.queryByText("7:00 AM - 3:00 PM (8 hrs)", { exact: false })).toBeNull();
+
+    await user.click(days[0]);
+    expect(days[0]).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("7:00 AM - 3:00 PM (8 hrs)", { exact: false })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { expanded: false })).toHaveLength(names.length - 1 + 3);
+  });
+});

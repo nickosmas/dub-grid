@@ -4,12 +4,21 @@ import {
   formatCallOffClock as clock,
   formatCallOffHours as hours,
 } from "@dubgrid/schedule-core";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import type { HomeCallOffPart } from "./homeShiftCardModel";
 
 const STRIPES =
   "repeating-linear-gradient(135deg, var(--dg-color-danger) 0 2px, var(--dg-color-danger-bg) 2px 5px)";
 
 type Piece = (HomeCallOffPart & { gap?: false }) | { gap: true; start: number; end: number };
+
+/** "Sick: 11:00 AM to 3:00 PM, 4h". The names on the bar cut off on a short stretch. */
+function pieceHint(part: HomeCallOffPart) {
+  return hint(
+    `${part.name}: ${clock(part.start)} to ${clock(part.end)}, ${hours(part.end - part.start)}`,
+  );
+}
 
 /**
  * A partly called-off shift's scheduled time as one bar: worked solid, the
@@ -56,64 +65,82 @@ export default function CallOffBar({
       style={{ display: "flex", flexDirection: "column", gap: 5 }}
     >
       <div aria-hidden style={row}>
-        {pieces.map((piece, index) => (
-          <span
-            key={`${piece.start}-name`}
-            style={{
-              flex: `${piece.end - piece.start} 1 0`,
-              minWidth: 0,
-              overflow: "hidden",
-              textAlign: piece.gap ? "center" : index === pieces.length - 1 ? "right" : "left",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {piece.gap ? null : (
-              <>
-                <span
-                  style={{
-                    color:
-                      piece.kind === "absent"
-                        ? "var(--dg-color-danger)"
-                        : "var(--dg-color-text-secondary)",
-                    fontWeight: 600,
-                  }}
-                >
-                  {piece.name}
-                </span>
-                <span style={{ color: "var(--dg-color-text-muted)" }}>
-                  {` · ${hours(piece.end - piece.start)}`}
-                </span>
-              </>
-            )}
-          </span>
-        ))}
+        {pieces.map((piece, index) => {
+          const name = (
+            <span
+              key={`${piece.start}-name`}
+              style={{
+                flex: `${piece.end - piece.start} 1 0`,
+                minWidth: 0,
+                overflow: "hidden",
+                textAlign: piece.gap ? "center" : index === pieces.length - 1 ? "right" : "left",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {piece.gap ? null : (
+                <>
+                  <span
+                    style={{
+                      color:
+                        piece.kind === "absent"
+                          ? "var(--dg-color-danger)"
+                          : "var(--dg-color-text-secondary)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {piece.name}
+                  </span>
+                  <span style={{ color: "var(--dg-color-text-muted)" }}>
+                    {` · ${hours(piece.end - piece.start)}`}
+                  </span>
+                </>
+              )}
+            </span>
+          );
+          return piece.gap ? (
+            name
+          ) : (
+            <Hint key={`${piece.start}-name`} content={pieceHint(piece)}>
+              {name}
+            </Hint>
+          );
+        })}
       </div>
       <div aria-hidden style={{ display: "flex", height: 8 }}>
-        {pieces.map((piece, index) => (
-          <span
-            key={`${piece.start}-bar`}
-            style={
-              piece.gap
-                ? {
-                    alignSelf: "center",
-                    borderTop: "1.5px dashed var(--dg-color-border-strong)",
-                    flex: `${piece.end - piece.start} 1 0`,
-                    margin: "0 6px",
-                  }
-                : {
-                    background:
-                      piece.kind === "absent"
-                        ? STRIPES
-                        : live
-                          ? "var(--dg-color-success)"
-                          : "var(--dg-color-text-subtle)",
-                    borderRadius: radius(index),
-                    flex: `${piece.end - piece.start} 1 0`,
-                  }
-            }
-          />
-        ))}
+        {pieces.map((piece, index) => {
+          const bar = (
+            <span
+              key={`${piece.start}-bar`}
+              style={
+                piece.gap
+                  ? {
+                      alignSelf: "center",
+                      borderTop: "1.5px dashed var(--dg-color-border-strong)",
+                      flex: `${piece.end - piece.start} 1 0`,
+                      margin: "0 6px",
+                    }
+                  : {
+                      background:
+                        piece.kind === "absent"
+                          ? STRIPES
+                          : live
+                            ? "var(--dg-color-success)"
+                            : "var(--dg-color-text-subtle)",
+                      borderRadius: radius(index),
+                      flex: `${piece.end - piece.start} 1 0`,
+                    }
+              }
+            />
+          );
+          return piece.gap ? (
+            bar
+          ) : (
+            <Hint key={`${piece.start}-bar`} content={pieceHint(piece)}>
+              {bar}
+            </Hint>
+          );
+        })}
       </div>
       <div
         aria-hidden

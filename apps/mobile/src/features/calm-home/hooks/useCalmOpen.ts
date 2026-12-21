@@ -4,16 +4,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler } from "react-native";
 import type { CalmHome } from "../lib/calm-home";
 
-/** The week the calm page's pill opened, and its marked day. */
-export type CalmReveal = { weekStart: string; markedDate: string | null };
+/** The week the calm page's pill opened. */
+export type CalmReveal = { weekStart: string };
 
 /** The opened week and the calm page it opened from, whose sentence and sky stay over it. */
 export type CalmOpenWeek = CalmReveal & { calm: CalmHome };
 
 /**
  * The calm page's pill opens the week holding the next shift over the calm
- * page's own sky, that day marked (owner, 2026-12-14, replacing 2026-12-13's
- * usual week view). It folds back to the calm page with its chevron, the Home
+ * page's own sky (owner, 2026-12-14, replacing 2026-12-13's usual week view),
+ * with no day marked: the Upcoming card above already names it (owner,
+ * 2026-12-16). It folds back to the calm page with its chevron, the Home
  * tab or Android's Back, or by going back to this week from another one.
  * Folding returns to this week.
  */
@@ -53,16 +54,9 @@ export function useCalmOpen(goToThisWeek: () => void) {
   return { reveal, open, close };
 }
 
-/**
- * The week the pill opens and the day it marks. Today is never marked: its
- * blue date already says where you are, and a gray row would bring back the
- * today tint Home dropped (owner, 2026-12-06).
- */
+/** The week the pill opens: the one holding the next shift, or this week. */
 export function calmReveal(date: string | null, todayDate: string): CalmReveal {
-  return {
-    weekStart: getScheduleRangeForDate(date ?? todayDate).startDate,
-    markedDate: date === todayDate ? null : date,
-  };
+  return { weekStart: getScheduleRangeForDate(date ?? todayDate).startDate };
 }
 
 /** Whether the week on screen is the one the pill opened, so it shows as the usual week view. */

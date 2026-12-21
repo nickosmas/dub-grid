@@ -72,5 +72,5 @@ export function homeWash(look: HolidayLook | null | undefined, isDark: boolean):
   if (!holiday) return { colors: base.gradient, locations: base.gradientLocations };
   return isDark
     ? { colors: [...holiday.dark, "#08090D", "#000000"], locations: base.gradientLocations }
-    : { colors: [...holiday.light, "#F4F4F8"], locations: HOLIDAY_LIGHT_LOCATIONS };
+    : { colors: [...holiday.light, "#FFFFFF"], locations: HOLIDAY_LIGHT_LOCATIONS };
 }

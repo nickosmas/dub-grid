@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createShiftJobCompatibilityMaps } from "@/lib/shift-job-segments";
 import {
+  asCopiedScheduleCellInput,
   buildScheduleCellEntry,
   buildScheduleCellSnapshot,
   mapNormalizedScheduleCellRowToScheduleEntry,
@@ -393,5 +394,38 @@ describe("toPublishedShiftMap", () => {
       draftKind: null,
     });
     expect(result["e1_2026-12-05"]).toBe(live);
+  });
+});
+
+describe("asCopiedScheduleCellInput", () => {
+  const copied = {
+    kind: "worked" as const,
+    segments: [
+      { shiftId: 10, jobId: 100, position: 0, isMentored: false, shiftKey: "key-day" },
+      { shiftId: 11, jobId: 100, position: 1, isMentored: true, shiftKey: "key-evening" },
+    ],
+    absenceTypeId: null,
+    customStartTime: null,
+    customEndTime: null,
+    seriesId: null,
+    fromRecurring: false,
+  };
+
+  // F-278: a paste that kept the source shift's key was refused as "That
+  // shift isn't on this day" and read as someone else's change.
+  it("pastes as new shifts, with no lasting key from the shift it copied", () => {
+    const pasted = asCopiedScheduleCellInput(copied);
+    expect(pasted.segments.map((segment) => "shiftKey" in segment)).toEqual([false, false]);
+    expect(pasted.segments).toEqual([
+      { shiftId: 10, jobId: 100, position: 0, isMentored: false },
+      { shiftId: 11, jobId: 100, position: 1, isMentored: true },
+    ]);
+    expect(JSON.stringify(pasted)).not.toContain("shiftKey");
+    expect(copied.segments[0].shiftKey).toBe("key-day");
+  });
+
+  it("returns a keyless cell unchanged", () => {
+    const absence = { ...copied, kind: "absence" as const, segments: [], absenceTypeId: 7 };
+    expect(asCopiedScheduleCellInput(absence)).toBe(absence);
   });
 });

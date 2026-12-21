@@ -6,6 +6,9 @@ import type { DateRange } from "react-day-picker";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/Button";
+import { MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
+import { applyRangeDisabledHint, clearDisabledHint } from "./date-picker-hints";
 import { MOBILE, useMediaQuery } from "@/hooks/useMediaQuery";
 
 // No weekday: the trigger shares a toolbar column with other controls, and
@@ -125,6 +128,14 @@ export default function DateRangePicker({
     setStarted(false);
   }
 
+  const triggerLabel = formatDateRangeLabel(value, placeholder);
+  const clearHint = canClear ? null : clearDisabledHint({ allowClear, hasSelection, range: true });
+  const applyHint = applyRangeDisabledHint({
+    hasStart: Boolean(draftValue.from),
+    hasEnd: Boolean(draftValue.to),
+    changed: draftChanged,
+  });
+
   function apply() {
     if (!draftComplete) return;
     onChange(draftValue);
@@ -183,17 +194,19 @@ export default function DateRangePicker({
               flexShrink: 0,
             }}
           />
-          <span
-            style={{
-              flex: 1,
-              minWidth: 0,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {formatDateRangeLabel(value, placeholder)}
-          </span>
+          <TruncationHint content={triggerLabel}>
+            <span
+              style={{
+                flex: 1,
+                minWidth: 0,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {triggerLabel}
+            </span>
+          </TruncationHint>
           <ChevronDown
             size={14}
             style={{
@@ -259,24 +272,28 @@ export default function DateRangePicker({
                 borderTop: "1px solid var(--dg-color-border-light)",
               }}
             >
-              <Button
-                type="button"
-                className="dg-btn dg-btn-secondary"
-                onClick={clear}
-                disabled={!canClear}
-                style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
-              >
-                Clear
-              </Button>
-              <Button
-                type="button"
-                className="dg-btn dg-btn-primary"
-                onClick={apply}
-                disabled={!draftComplete || !draftChanged}
-                style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
-              >
-                Apply
-              </Button>
+              <MaybeHint content={clearHint}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-secondary"
+                  onClick={clear}
+                  disabled={clearHint !== null}
+                  style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
+                >
+                  Clear
+                </Button>
+              </MaybeHint>
+              <MaybeHint content={applyHint}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-primary"
+                  onClick={apply}
+                  disabled={applyHint !== null}
+                  style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
+                >
+                  Apply
+                </Button>
+              </MaybeHint>
             </div>
           </PopoverContent>
         </Popover>

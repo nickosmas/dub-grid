@@ -39,8 +39,10 @@ describe("ui/popover", () => {
     expect(
       screen.getByText("Popover body").closest('[data-slot="popover-content"]')?.parentElement,
     ).toHaveStyle({ zIndex: "10020" });
-    const popup = screen.getByText("Popover body").closest('[data-slot="popover-content"]');
-    expect(popup).toHaveStyle({ background: "transparent", boxShadow: "none" });
+    const popup = screen
+      .getByText("Popover body")
+      .closest<HTMLElement>('[data-slot="popover-content"]');
+    expect(popup?.style).toMatchObject({ backgroundColor: "transparent", boxShadow: "none" });
     expect(popup?.querySelector('[data-slot="card-outline"] path')).not.toBeNull();
     expect(popup?.querySelector('[data-slot="popover-arrow"]')).toHaveStyle({
       visibility: "hidden",

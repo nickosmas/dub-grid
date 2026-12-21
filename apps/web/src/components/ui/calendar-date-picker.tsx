@@ -4,7 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/Button";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { addDays, cn } from "@/lib/utils";
+import { dayMarkClass } from "./day-mark";
+import { clearDisabledHint, outOfRangeDayHint } from "./date-picker-hints";
 
 const CALENDAR_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_FORMATTER = new Intl.DateTimeFormat("en-US", {
@@ -105,6 +110,8 @@ export default function CalendarDatePicker({
     triggerLabelOverride ??
     (selectedDate ? FIELD_DATE_FORMATTER.format(selectedDate) : placeholder);
 
+  const clearHint = clearDisabledHint({ allowClear, hasSelection, range: false });
+
   const pickDay = (dateKey: string) => {
     onChange(dateKey);
     setOpen(false);
@@ -163,17 +170,19 @@ export default function CalendarDatePicker({
               flexShrink: 0,
             }}
           />
-          <span
-            style={{
-              flex: 1,
-              minWidth: 0,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {triggerLabel}
-          </span>
+          <TruncationHint content={triggerLabel}>
+            <span
+              style={{
+                flex: 1,
+                minWidth: 0,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {triggerLabel}
+            </span>
+          </TruncationHint>
           {isInline ? null : (
             <ChevronDown
               size={12}
@@ -232,34 +241,38 @@ export default function CalendarDatePicker({
                 {MONTH_FORMATTER.format(visibleMonth)}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                <Button
-                  type="button"
-                  onClick={() => setVisibleMonth((current) => shiftMonth(current, -1))}
-                  className="dg-menu-item"
-                  aria-label={`Show ${MONTH_FORMATTER.format(shiftMonth(visibleMonth, -1))}`}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    padding: 0,
-                    justifyContent: "center",
-                  }}
-                >
-                  <ChevronLeft size={16} />
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => setVisibleMonth((current) => shiftMonth(current, 1))}
-                  className="dg-menu-item"
-                  aria-label={`Show ${MONTH_FORMATTER.format(shiftMonth(visibleMonth, 1))}`}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    padding: 0,
-                    justifyContent: "center",
-                  }}
-                >
-                  <ChevronRight size={16} />
-                </Button>
+                <Hint content={hint("Previous month")}>
+                  <Button
+                    type="button"
+                    onClick={() => setVisibleMonth((current) => shiftMonth(current, -1))}
+                    className="dg-menu-item"
+                    aria-label={`Show ${MONTH_FORMATTER.format(shiftMonth(visibleMonth, -1))}`}
+                    style={{
+                      width: 32,
+                      height: 32,
+                      padding: 0,
+                      justifyContent: "center",
+                    }}
+                  >
+                    <ChevronLeft size={16} />
+                  </Button>
+                </Hint>
+                <Hint content={hint("Next month")}>
+                  <Button
+                    type="button"
+                    onClick={() => setVisibleMonth((current) => shiftMonth(current, 1))}
+                    className="dg-menu-item"
+                    aria-label={`Show ${MONTH_FORMATTER.format(shiftMonth(visibleMonth, 1))}`}
+                    style={{
+                      width: 32,
+                      height: 32,
+                      padding: 0,
+                      justifyContent: "center",
+                    }}
+                  >
+                    <ChevronRight size={16} />
+                  </Button>
+                </Hint>
               </div>
             </div>
 
@@ -290,42 +303,24 @@ export default function CalendarDatePicker({
                 const isSelected = value === dateKey;
                 const isToday = dateKey === todayKey;
                 const isCurrentMonth = day.getMonth() === visibleMonth.getMonth();
-                const isDisabled =
-                  ((!!minDate && dateKey < minDate) || (!!maxDate && dateKey > maxDate)) &&
-                  !isSelected;
+                const outOfRange = isSelected ? null : outOfRangeDayHint(dateKey, minDate, maxDate);
+                const isDisabled = outOfRange !== null;
 
                 return (
-                  <Button
-                    key={dateKey}
-                    type="button"
-                    onClick={() => pickDay(dateKey)}
-                    disabled={isDisabled}
-                    aria-label={`${isSelected ? "Selected " : "Choose "}${DAY_ARIA_FORMATTER.format(day)}`}
-                    className={cn(
-                      "relative flex h-9 items-center justify-center rounded-lg text-[12px] transition-colors",
-                      isSelected
-                        ? "bg-[var(--dg-color-brand)] font-semibold text-[var(--dg-color-text-inverse)]"
-                        : isDisabled
-                          ? "cursor-not-allowed text-[var(--dg-color-text-faint)] opacity-35"
-                          : "text-[var(--dg-color-text-primary)] hover:bg-[var(--dg-color-bg-secondary)]",
-                      !isSelected &&
-                        !isDisabled &&
-                        !isCurrentMonth &&
-                        "text-[var(--dg-color-text-faint)]",
-                    )}
-                  >
-                    <span>{day.getDate()}</span>
-                    {isToday ? (
-                      <span
-                        className={cn(
-                          "absolute bottom-1 h-1 w-1 rounded-full",
-                          isSelected
-                            ? "bg-[var(--dg-color-text-inverse)]"
-                            : "bg-[var(--dg-color-brand)]",
-                        )}
-                      />
-                    ) : null}
-                  </Button>
+                  <MaybeHint key={dateKey} content={outOfRange}>
+                    <Button
+                      type="button"
+                      onClick={() => pickDay(dateKey)}
+                      disabled={isDisabled}
+                      aria-label={`${isSelected ? "Selected " : "Choose "}${DAY_ARIA_FORMATTER.format(day)}`}
+                      className={cn(
+                        "mx-auto flex size-9 items-center justify-center rounded-full text-[12px] transition-colors",
+                        dayMarkClass({ isSelected, isToday, isDisabled, isCurrentMonth }),
+                      )}
+                    >
+                      {day.getDate()}
+                    </Button>
+                  </MaybeHint>
                 );
               })}
             </div>
@@ -340,18 +335,20 @@ export default function CalendarDatePicker({
                 borderTop: "1px solid var(--dg-color-border-light)",
               }}
             >
-              <Button
-                type="button"
-                className="dg-btn dg-btn-secondary"
-                onClick={() => {
-                  onChange("");
-                  setOpen(false);
-                }}
-                disabled={!allowClear || !hasSelection}
-                style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
-              >
-                Clear
-              </Button>
+              <MaybeHint content={clearHint}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-secondary"
+                  onClick={() => {
+                    onChange("");
+                    setOpen(false);
+                  }}
+                  disabled={clearHint !== null}
+                  style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
+                >
+                  Clear
+                </Button>
+              </MaybeHint>
               <Button
                 type="button"
                 className="dg-btn dg-btn-secondary"

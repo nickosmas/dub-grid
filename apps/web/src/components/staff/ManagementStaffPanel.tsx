@@ -4,6 +4,7 @@ import { ChevronRight, Clock } from "lucide-react";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useSlideoverClose, useSlideoverEscape } from "@/hooks/useSlideoverClose";
 import { useInvitationActionConfirm } from "./useInvitationActionConfirm";
+import { singularLabelNoun } from "@dubgrid/domain";
 import { Button } from "@/components/Button";
 import { useTheme } from "next-themes";
 import { createPortal } from "react-dom";
@@ -32,6 +33,7 @@ import { StaffPanelFooter } from "./StaffPanelFooter";
 import { getAvatarTypography, getAvatarTone } from "@dubgrid/design-tokens";
 import { hasSavedScheduleAssignment } from "./capability-state";
 import { formatDateTimeLabel } from "@/lib/client-facing";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 
 const ROLE_LABELS: Record<string, string> = {
   super_admin: "Super Admin",
@@ -504,22 +506,22 @@ export function ManagementStaffPanel({
                 width: 44,
                 height: 44,
                 borderRadius: "50%",
-                background: isPending ? "var(--dg-color-surface)" : avatarTone.backgroundColor,
+                background: isPending ? "var(--dg-color-surface)" : avatarTone.background,
                 color: isPending ? "var(--dg-color-text-muted)" : avatarTone.textColor,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 flexShrink: 0,
-                border: isPending
-                  ? "1px solid var(--dg-color-border-light)"
-                  : `1px solid ${avatarTone.borderColor}`,
+                border: isPending ? "1px solid var(--dg-color-border-light)" : undefined,
               }}
             >
               {initials}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span className="dg-overlay-title staff-detail-header__name">{displayName}</span>
+                <TruncationHint content={displayName}>
+                  <span className="dg-overlay-title staff-detail-header__name">{displayName}</span>
+                </TruncationHint>
                 <AccessInsignia orgRole={person.orgRole} size="lg" />
                 <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
                   {isOnSchedule && (
@@ -567,18 +569,20 @@ export function ManagementStaffPanel({
                   )}
                 </div>
               </div>
-              <div
-                style={{
-                  fontSize: "var(--dg-fs-body-sm)",
-                  color: "var(--dg-color-text-muted)",
-                  marginTop: 4,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {person.email}
-              </div>
+              <TruncationHint content={person.email}>
+                <div
+                  style={{
+                    fontSize: "var(--dg-fs-body-sm)",
+                    color: "var(--dg-color-text-muted)",
+                    marginTop: 4,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {person.email}
+                </div>
+              </TruncationHint>
               {profileHref && (
                 <Link
                   href={profileHref}
@@ -1109,21 +1113,33 @@ export function ManagementStaffPanel({
                   </Button>
                 }
                 primaryAction={
-                  <Button
-                    onClick={handleSave}
-                    disabled={
-                      saving ||
-                      !hasChanges ||
-                      !currentDraft.firstName ||
-                      !currentDraft.lastName ||
-                      currentDraft.managementDepartmentIds.length === 0
+                  <MaybeHint
+                    content={
+                      saving
+                        ? null
+                        : !currentDraft.firstName || !currentDraft.lastName
+                          ? "Enter a first and last name"
+                          : currentDraft.managementDepartmentIds.length === 0
+                            ? `Pick a ${singularLabelNoun(departmentLabel)}`
+                            : null
                     }
-                    className="dg-btn dg-btn-primary"
                   >
-                    <ButtonLoading loading={saving} spinnerSize={16}>
-                      {EDITOR_ACTION_LABELS.save}
-                    </ButtonLoading>
-                  </Button>
+                    <Button
+                      onClick={handleSave}
+                      disabled={
+                        saving ||
+                        !hasChanges ||
+                        !currentDraft.firstName ||
+                        !currentDraft.lastName ||
+                        currentDraft.managementDepartmentIds.length === 0
+                      }
+                      className="dg-btn dg-btn-primary"
+                    >
+                      <ButtonLoading loading={saving} spinnerSize={16}>
+                        {EDITOR_ACTION_LABELS.save}
+                      </ButtonLoading>
+                    </Button>
+                  </MaybeHint>
                 }
               />
             ) : undefined

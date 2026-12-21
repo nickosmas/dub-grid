@@ -13,6 +13,7 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { ScheduleDateTile } from "../../schedule/components/ScheduleDateTile";
 import {
@@ -20,14 +21,14 @@ import {
   getScheduleDateTileParts,
   withScheduleWeekday,
 } from "../../schedule/lib/schedule";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 
 const AVATAR_SIZE = 24;
 
 /**
  * One shift as a ticket: its day as a tile, then the shift, the time and a
  * quiet meta line, with an optional control at the right (an open shift's
- * Claim). Inside a swap it sits on a gray panel and its tile takes the card's
- * own fill. `segments` replaces the title and time for a split shift. When
+ * Claim). Inside a swap it sits on a gray panel. `segments` replaces the title and time for a split shift. When
  * the tile names the month, the time line names the weekday.
  */
 export function RequestTicket({
@@ -85,13 +86,7 @@ export function RequestTicket({
       ]}
     >
       {date ? (
-        <ScheduleDateTile
-          date={date}
-          fill={panel && !onPage ? "surface" : "tinted"}
-          size="compact"
-          todayDate={todayDate}
-          todayTestID="request-ticket-today"
-        />
+        <ScheduleDateTile date={date} todayDate={todayDate} todayTestID="request-ticket-today" />
       ) : null}
       <View style={styles.body}>
         {label ? <Text style={styles.label}>{label}</Text> : null}
@@ -160,12 +155,8 @@ export function RequestWho({
       style={({ pressed }) => [styles.who, pressed && styles.whoPressed]}
     >
       {isViewer ? null : (
-        <View
-          style={[
-            styles.avatar,
-            { backgroundColor: tone.backgroundColor, borderColor: tone.borderColor },
-          ]}
-        >
+        <View style={styles.avatar}>
+          <AvatarFill size={AVATAR_SIZE} tone={tone} />
           <Text fit="fixed" style={[styles.avatarText, { color: tone.textColor }]}>
             {getRequestInitials(name)}
           </Text>
@@ -235,6 +226,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderRadius: mobileRadii.card,
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: mobileColors.borderSubtle,
+      ...mobileElevation("card", isDark),
     },
     panelSeamBelow: {
       paddingBottom: mobileSpace.lg + mobileSpace.xs,
@@ -303,7 +295,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       width: AVATAR_SIZE,
       height: AVATAR_SIZE,
       borderRadius: AVATAR_SIZE / 2,
-      borderWidth: StyleSheet.hairlineWidth,
       alignItems: "center",
       justifyContent: "center",
     },

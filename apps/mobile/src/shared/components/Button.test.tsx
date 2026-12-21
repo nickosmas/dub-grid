@@ -206,6 +206,13 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Archive notification" })).toBeInTheDocument();
   });
 
+  it("requires an accessibilityLabel on an icon-only button, by type", () => {
+    // Type-checked by `npm run type-check`: an icon has no text to read.
+    // @ts-expect-error iconOnly without accessibilityLabel
+    const unnamed = <Button icon="archive" iconOnly onPress={vi.fn()} />;
+    expect(unnamed.props.iconOnly).toBe(true);
+  });
+
   it("renders the requested icon", () => {
     const { container } = render(<Button icon="close" label="Dismiss" onPress={vi.fn()} />);
     expect(container.querySelector('[data-icon="close"]')).not.toBeNull();

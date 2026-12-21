@@ -38,6 +38,7 @@ import type { PersonAccountState } from "@/lib/person-account-state";
 import { StatusMarkIcon } from "@/components/staff-detail/StatusMarkIcon";
 import { getAvatarTypography, getAvatarTone, resolveAvatarSeed } from "@dubgrid/design-tokens";
 import { useIsInSandbox } from "@/hooks";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 
 interface StaffDetailPanelProps {
   employee: Employee;
@@ -309,38 +310,41 @@ export function StaffDetailPanel({
                 width: 44,
                 height: 44,
                 borderRadius: "50%",
-                background: avatarTone.backgroundColor,
+                background: avatarTone.background,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 color: avatarTone.textColor,
                 flexShrink: 0,
-                border: `1px solid ${avatarTone.borderColor}`,
               }}
             >
               {getInitials(getEmployeeDisplayName(employee))}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span className="dg-overlay-title staff-detail-header__name">
-                  {getEmployeeDisplayName(employee)}
-                </span>
+                <TruncationHint content={getEmployeeDisplayName(employee)}>
+                  <span className="dg-overlay-title staff-detail-header__name">
+                    {getEmployeeDisplayName(employee)}
+                  </span>
+                </TruncationHint>
                 <StatusMarkIcon person={employee} size={14} />
                 <AccessInsignia orgRole={orgRole} size="lg" />
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
                 {employee.email && (
-                  <span
-                    style={{
-                      fontSize: "var(--dg-fs-body-sm)",
-                      color: "var(--dg-color-text-muted)",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {employee.email}
-                  </span>
+                  <TruncationHint content={employee.email}>
+                    <span
+                      style={{
+                        fontSize: "var(--dg-fs-body-sm)",
+                        color: "var(--dg-color-text-muted)",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {employee.email}
+                    </span>
+                  </TruncationHint>
                 )}
                 {employee.phone && (
                   <span

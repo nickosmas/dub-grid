@@ -14,6 +14,7 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 
 export type CoverageSection = MobileDashboardResponse["coverageBySection"][number];
@@ -40,12 +41,26 @@ export function sortAreasWorstFirst(sections: CoverageSection[]): CoverageSectio
     );
 }
 
-/** A day's cell: "-2" short, a check when staffed, a dash when the area needs nobody. */
-export function dayCell(day: CoverageDay): { kind: "short" | "staffed" | "none"; text: string } {
-  if (day.requiredCount <= 0) return { kind: "none", text: "-" };
-  const short = day.requiredCount - day.filledCount;
-  if (short > 0) return { kind: "short", text: `-${short}` };
-  return { kind: "staffed", text: "" };
+/**
+ * A day's cell: staff scheduled out of staff needed ("1/3"), red while short
+ * and green once staffed, as on the web; a dash when the area needs nobody.
+ */
+export function dayCell(day: CoverageDay): {
+  kind: "short" | "staffed" | "none";
+  text: string;
+  label: string;
+} {
+  if (day.requiredCount <= 0) return { kind: "none", text: "-", label: "nobody needed" };
+  const scheduled = Math.min(day.filledCount, day.requiredCount);
+  const short = day.requiredCount - scheduled;
+  const counts = `${scheduled} of ${day.requiredCount} scheduled`;
+  return short > 0
+    ? {
+        kind: "short",
+        text: `${scheduled}/${day.requiredCount}`,
+        label: `${counts}, ${short} short`,
+      }
+    : { kind: "staffed", text: `${scheduled}/${day.requiredCount}`, label: counts };
 }
 
 function weekdayLetter(dateKey: string): string {
@@ -98,13 +113,7 @@ export function CoverageAreaCard({ section }: { section: CoverageSection }) {
               const cell = dayCell(day);
               return (
                 <View
-                  accessibilityLabel={
-                    cell.kind === "short"
-                      ? `${weekdayLetter(day.dateKey)}, ${cell.text.slice(1)} short`
-                      : cell.kind === "staffed"
-                        ? `${weekdayLetter(day.dateKey)}, staffed`
-                        : `${weekdayLetter(day.dateKey)}, nobody needed`
-                  }
+                  accessibilityLabel={`${weekdayLetter(day.dateKey)}, ${cell.label}`}
                   accessible
                   key={day.dateKey}
                   style={styles.day}
@@ -122,19 +131,20 @@ export function CoverageAreaCard({ section }: { section: CoverageSection }) {
                           : null,
                     ]}
                   >
-                    {cell.kind === "staffed" ? (
-                      <Ionicons color={mobileColors.successText} name="checkmark" size={16} />
-                    ) : (
-                      <Text
-                        fit="compact"
-                        style={[
-                          styles.cellText,
-                          cell.kind === "short" ? styles.cellTextShort : null,
-                        ]}
-                      >
-                        {cell.text}
-                      </Text>
-                    )}
+                    <Text
+                      fit="compact"
+                      numberOfLines={1}
+                      style={[
+                        styles.cellText,
+                        cell.kind === "short"
+                          ? styles.cellTextShort
+                          : cell.kind === "staffed"
+                            ? styles.cellTextStaffed
+                            : null,
+                      ]}
+                    >
+                      {cell.text}
+                    </Text>
                   </View>
                 </View>
               );
@@ -156,6 +166,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingHorizontal: mobileSpace.lg,
       paddingBottom: mobileSpace.lg,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     header: {
       flexDirection: "row",
@@ -204,11 +215,15 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       backgroundColor: mobileColors.successSoft,
     },
     cellText: {
-      ...mobileText.body,
+      ...mobileText.meta,
       color: mobileColors.textMuted,
     },
     cellTextShort: {
-      ...mobileTextWeighted("body", "semibold"),
+      ...mobileTextWeighted("meta", "semibold"),
       color: mobileColors.dangerText,
+    },
+    cellTextStaffed: {
+      ...mobileTextWeighted("meta", "semibold"),
+      color: mobileColors.successText,
     },
   });

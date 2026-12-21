@@ -356,12 +356,12 @@ describe("settings dirty save controls", () => {
     );
     const rows = container.querySelectorAll("[data-schedule-rule-row]");
 
-    expect(title).toHaveStyle({
+    expect(title.style).toMatchObject({
       color: "var(--dg-color-text-primary)",
       fontSize: "var(--dg-fs-body-sm)",
       fontWeight: "600",
     });
-    expect(description).toHaveStyle({
+    expect(description.style).toMatchObject({
       color: "var(--dg-color-text-muted)",
       fontSize: "var(--dg-type-field-title-size)",
       fontWeight: "400",

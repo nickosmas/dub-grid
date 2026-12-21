@@ -1,4 +1,4 @@
-import { parseLocalDateKey } from "@dubgrid/schedule-core";
+import { getIsoDateInTimeZone, parseLocalDateKey } from "@dubgrid/schedule-core";
 import { mergeCellPublishChanges } from "@/lib/shift-change-web";
 import type { PublishChange, PublishHistoryEntry } from "@/types";
 
@@ -154,13 +154,37 @@ export function describeOtherPeriodPublishes(
 }
 
 /**
- * Whether Highlight changes would mark anything for this publish. A period's
- * first publication marks nothing, so Show on grid only moves to its period.
+ * Whether Highlight changes rings this part of a period's first publication:
+ * a shift or absence on a day that hadn't passed when it was published
+ * (owner, 2026-12-14; absences too, 2026-12-15).
+ */
+export function ringsFirstPublication(
+  change: Pick<PublishChange, "date" | "to" | "toState" | "toAbsenceTypeId">,
+  publishedAt: string,
+  timeZone?: string | null,
+): boolean {
+  return (
+    ((change.to ?? []).length > 0 ||
+      change.toAbsenceTypeId != null ||
+      change.toState?.kind === "worked" ||
+      change.toState?.kind === "absence") &&
+    change.date >= getIsoDateInTimeZone(new Date(publishedAt), timeZone)
+  );
+}
+
+/**
+ * Whether Highlight changes would mark anything for this publish, so Show on
+ * grid turns it on only when the grid has something to show.
  */
 export function publishMarksAnything(
-  entry: Pick<PublishHistoryEntry, "changes" | "noteChanges">,
+  entry: Pick<PublishHistoryEntry, "changes" | "noteChanges" | "publishedAt">,
+  timeZone?: string | null,
 ): boolean {
-  const marks = (change: { kind: string; isNewAddition?: boolean }) =>
-    !(change.kind === "new" && change.isNewAddition === false);
-  return entry.changes.some(marks) || (entry.noteChanges ?? []).some(marks);
+  const baseline = (change: { kind: string; isNewAddition?: boolean }) =>
+    change.kind === "new" && change.isNewAddition === false;
+  return (
+    entry.changes.some(
+      (change) => !baseline(change) || ringsFirstPublication(change, entry.publishedAt, timeZone),
+    ) || (entry.noteChanges ?? []).some((change) => !baseline(change))
+  );
 }

@@ -334,11 +334,14 @@ describe("ReportsPageContent", () => {
   });
 
   it("keeps preview gated behind Generate report", async () => {
+    // A fixed midweek clock, so the expected labels and the page agree at a week boundary.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-05-06T18:00:00.000Z"));
     renderReports();
     const currentWeekOptionLabel = getCurrentWeekOptionLabel();
     const payPeriodOptionLabel = getCurrentPayPeriodOptionLabel("2026-04-19");
 
-    expect(await screen.findByRole("heading", { name: "Reports" })).toHaveStyle({
+    expect((await screen.findByRole("heading", { name: "Reports" })).style).toMatchObject({
       fontSize: "var(--dg-type-page-title-size)",
       fontWeight: "700",
     });
@@ -383,12 +386,13 @@ describe("ReportsPageContent", () => {
       .map((element) => element.closest("tr"))
       .find(Boolean);
     expect(blakeRow).toBeTruthy();
-    expect(blakeRow!).toHaveStyle({
+    expect(blakeRow!.style).toMatchObject({
       background: "var(--dg-color-bg-secondary)",
     });
     expect(screen.getAllByText("Scheduled hours").length).toBeGreaterThan(1);
     expect(fetchOperationsReport).toHaveBeenCalledWith({
       orgId: "11111111-1111-4111-8111-111111111111",
+      report: expect.any(String),
       range: expect.any(Object),
       filters: { employeeIds: [], focusAreaIds: [], dates: [] },
     });
@@ -428,6 +432,63 @@ describe("ReportsPageContent", () => {
       });
     });
     expect(toastSuccess).toHaveBeenCalledWith("PDF report exported");
+  });
+
+  it("sorts by a column heading without refetching and exports in that order", async () => {
+    renderReports();
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate report" }));
+    const hoursButton = await screen.findByRole("button", { name: "Scheduled hours" });
+    const hoursHeading = hoursButton.closest("th")!;
+    const employees = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.querySelector("td")?.textContent);
+    expect(employees()).toEqual(["Avery Ng", "Blake Diaz"]);
+    expect(hoursHeading).toHaveAttribute("aria-sort", "none");
+
+    fireEvent.click(hoursButton);
+    expect(employees()).toEqual(["Blake Diaz", "Avery Ng"]);
+    expect(hoursHeading).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getByRole("button", { name: "Employee" }).closest("th")).toHaveAttribute(
+      "aria-sort",
+      "none",
+    );
+
+    await selectExportFormat("CSV");
+    await waitFor(() => {
+      expect(exportOperationsReportCsv).toHaveBeenCalledWith(
+        expect.objectContaining({ report: "staff-hours", sort: { column: 1, dir: "asc" } }),
+      );
+    });
+
+    fireEvent.click(hoursButton);
+    expect(employees()).toEqual(["Avery Ng", "Blake Diaz"]);
+    expect(hoursHeading).toHaveAttribute("aria-sort", "descending");
+
+    fireEvent.click(hoursButton);
+    expect(employees()).toEqual(["Avery Ng", "Blake Diaz"]);
+    expect(hoursHeading).toHaveAttribute("aria-sort", "none");
+
+    await selectExportFormat("PDF");
+    await waitFor(() => {
+      expect(exportOperationsReportPdf).toHaveBeenCalledWith(
+        expect.objectContaining({ report: "staff-hours", sort: undefined }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Employee" }));
+    expect(employees()).toEqual(["Avery Ng", "Blake Diaz"]);
+    fireEvent.click(screen.getByRole("button", { name: "Employee" }));
+    expect(employees()).toEqual(["Blake Diaz", "Avery Ng"]);
+    expect(fetchOperationsReport).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Generate report" }));
+    const employeeButton = await screen.findByRole("button", { name: "Employee" });
+    expect(employeeButton.closest("th")).toHaveAttribute("aria-sort", "none");
+    expect(employees()).toEqual(["Avery Ng", "Blake Diaz"]);
   });
 
   it("shows and exports mentoring summary and detail reports", async () => {
@@ -470,7 +531,9 @@ describe("ReportsPageContent", () => {
     expect(screen.getByTestId("reports-empty-state")).toBeInTheDocument();
     expect(screen.queryByText("Requests")).not.toBeInTheDocument();
 
-    expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
+    const exportButton = screen.getByRole("button", { name: "Export" });
+    expect(exportButton).toHaveAttribute("aria-disabled", "true");
+    expect(exportButton).toHaveAccessibleDescription("This report has no rows to export");
   });
 
   it("scopes staff reports to selected people, shift categories, and jobs", async () => {
@@ -487,6 +550,7 @@ describe("ReportsPageContent", () => {
     await waitFor(() => {
       expect(fetchOperationsReport).toHaveBeenLastCalledWith({
         orgId: "11111111-1111-4111-8111-111111111111",
+        report: expect.any(String),
         range: expect.any(Object),
         filters: {
           employeeIds: [EMPLOYEE_ID],
@@ -567,6 +631,7 @@ describe("ReportsPageContent", () => {
     await waitFor(() => {
       expect(fetchOperationsReport).toHaveBeenLastCalledWith({
         orgId: "11111111-1111-4111-8111-111111111111",
+        report: expect.any(String),
         range: { startDate: "2026-05-04", endDate: "2026-05-08" },
         filters: { employeeIds: [], focusAreaIds: [], dates: [] },
       });
@@ -591,8 +656,8 @@ describe("ReportsPageContent", () => {
 
     expect(focusTarget).toHaveClass("dg-input");
     expect(peopleTarget).toHaveClass("dg-input");
-    expect(focusTarget).toHaveStyle({ minHeight: "var(--dg-toolbar-h)" });
-    expect(peopleTarget).toHaveStyle({ minHeight: "var(--dg-toolbar-h)" });
+    expect(focusTarget.style).toMatchObject({ minHeight: "var(--dg-toolbar-h)" });
+    expect(peopleTarget.style).toMatchObject({ minHeight: "var(--dg-toolbar-h)" });
 
     fireEvent.click(focusTarget);
     await waitFor(() => {
@@ -615,6 +680,7 @@ describe("ReportsPageContent", () => {
     await waitFor(() => {
       expect(fetchOperationsReport).toHaveBeenLastCalledWith({
         orgId: "11111111-1111-4111-8111-111111111111",
+        report: expect.any(String),
         range: expect.any(Object),
         filters: {
           employeeIds: [EMPLOYEE_ID],
@@ -665,6 +731,7 @@ describe("ReportsPageContent", () => {
     await waitFor(() => {
       expect(fetchOperationsReport).toHaveBeenLastCalledWith({
         orgId: "11111111-1111-4111-8111-111111111111",
+        report: expect.any(String),
         range: expect.any(Object),
         filters: {
           employeeIds: ["33333333-3333-4333-8333-333333333333"],
@@ -685,7 +752,9 @@ describe("ReportsPageContent", () => {
 
     expect(screen.queryByText("Scheduled hours")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Range")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
+    const exportButton = screen.getByRole("button", { name: "Export" });
+    expect(exportButton).toHaveAttribute("aria-disabled", "true");
+    expect(exportButton).toHaveAccessibleDescription("Generate the report first");
   });
 
   it("blocks non-admin users before rendering report data", async () => {

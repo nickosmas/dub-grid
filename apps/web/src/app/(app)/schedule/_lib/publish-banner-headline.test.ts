@@ -3,7 +3,7 @@ import { publishBannerHeadline } from "./publish-banner-headline";
 
 const names: Record<string, string> = { "user-1": "you", "user-2": "Maria Lopez" };
 const base = {
-  formatRelative: () => "2 hr ago",
+  formatStamp: () => "Dec 13, 3:40 PM",
   nameOf: (userId: string) => names[userId] ?? null,
 };
 
@@ -16,7 +16,7 @@ describe("publishBannerHeadline", () => {
         countsEveryPublish: true,
         publishCount: 1,
       }),
-    ).toBe("Published 2 hr ago by Maria Lopez");
+    ).toBe("Published Dec 13, 3:40 PM by Maria Lopez");
   });
 
   it("reads 'by you' for the viewer's own publish", () => {
@@ -27,10 +27,10 @@ describe("publishBannerHeadline", () => {
         countsEveryPublish: true,
         publishCount: 1,
       }),
-    ).toBe("Published 2 hr ago by you");
+    ).toBe("Published Dec 13, 3:40 PM by you");
   });
 
-  it("names nobody when it counts several publishes", () => {
+  it("dates the latest of several publishes and names nobody", () => {
     expect(
       publishBannerHeadline({
         ...base,
@@ -38,7 +38,7 @@ describe("publishBannerHeadline", () => {
         countsEveryPublish: true,
         publishCount: 3,
       }),
-    ).toBe("Published 2 hr ago");
+    ).toBe("Last published Dec 13, 3:40 PM");
   });
 
   it("names the publisher of staff's own shifts however many publishes there were", () => {
@@ -49,7 +49,7 @@ describe("publishBannerHeadline", () => {
         countsEveryPublish: false,
         publishCount: 3,
       }),
-    ).toBe("Published 2 hr ago by Maria Lopez");
+    ).toBe("Published Dec 13, 3:40 PM by Maria Lopez");
   });
 
   it("names nobody when the organization hides the publisher", () => {
@@ -60,7 +60,7 @@ describe("publishBannerHeadline", () => {
         countsEveryPublish: false,
         publishCount: 1,
       }),
-    ).toBe("Published 2 hr ago");
+    ).toBe("Published Dec 13, 3:40 PM");
   });
 
   it("names nobody until the name has loaded", () => {
@@ -71,6 +71,6 @@ describe("publishBannerHeadline", () => {
         countsEveryPublish: true,
         publishCount: 1,
       }),
-    ).toBe("Published 2 hr ago");
+    ).toBe("Published Dec 13, 3:40 PM");
   });
 });

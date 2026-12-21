@@ -1,5 +1,6 @@
 "use client";
 
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
@@ -228,7 +229,9 @@ export default function BillingSettings({ organization }: { organization: { id: 
                       disabled={!billing.stripeConfigured || opening || actionBlocked !== null}
                     >
                       <ButtonLoading loading={opening} spinnerSize={15}>
-                        <span className="truncate">{overview.action.label}</span>
+                        <TruncationHint content={overview.action.label}>
+                          <span className="truncate">{overview.action.label}</span>
+                        </TruncationHint>
                       </ButtonLoading>
                     </Button>
                   </MaybeHint>

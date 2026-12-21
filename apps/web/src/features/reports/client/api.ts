@@ -7,6 +7,7 @@ import type {
   OperationsReportRange,
   OperationsReportType,
 } from "@/features/reports/server/operations";
+import type { OperationsReportSort } from "@/features/reports/shared/table";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 
 export const REPORT_OPTIONS: Array<{
@@ -37,6 +38,7 @@ function buildReportParams(input: {
   report?: OperationsReportType;
   format?: OperationsReportExportFormat;
   filters?: OperationsReportFilters;
+  sort?: OperationsReportSort | null;
 }): URLSearchParams {
   const params = new URLSearchParams({
     orgId: input.orgId,
@@ -67,6 +69,10 @@ function buildReportParams(input: {
   if (input.filters?.dates?.length) {
     params.set("dates", input.filters.dates.join(","));
   }
+  if (input.sort) {
+    params.set("sortColumn", String(input.sort.column));
+    params.set("sortDir", input.sort.dir);
+  }
   return params;
 }
 
@@ -82,6 +88,7 @@ async function parseReportError(response: Response): Promise<string> {
 export async function fetchOperationsReport(input: {
   orgId: string;
   range: OperationsReportRange;
+  report: OperationsReportType;
   filters?: OperationsReportFilters;
 }): Promise<OperationsReportPayload> {
   const response = await fetch(`/api/reports/operations?${buildReportParams(input)}`, {
@@ -119,6 +126,7 @@ async function exportOperationsReportFile(input: {
   report: OperationsReportType;
   format: OperationsReportExportFormat;
   filters?: OperationsReportFilters;
+  sort?: OperationsReportSort | null;
 }): Promise<void> {
   const response = await fetch(`/api/reports/operations/export?${buildReportParams(input)}`, {
     cache: "no-store",
@@ -147,6 +155,7 @@ export async function exportOperationsReportCsv(input: {
   range: OperationsReportRange;
   report: OperationsReportType;
   filters?: OperationsReportFilters;
+  sort?: OperationsReportSort | null;
 }): Promise<void> {
   return exportOperationsReportFile({ ...input, format: "csv" });
 }
@@ -156,6 +165,7 @@ export async function exportOperationsReportPdf(input: {
   range: OperationsReportRange;
   report: OperationsReportType;
   filters?: OperationsReportFilters;
+  sort?: OperationsReportSort | null;
 }): Promise<void> {
   return exportOperationsReportFile({ ...input, format: "pdf" });
 }

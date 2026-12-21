@@ -9,8 +9,7 @@ const DAY_CIRCLE = 36;
 
 /**
  * A day of Home's week as Calendar labels it: the weekday small above the
- * date, today's date in the brand circle the calendars use, days gone by
- * quieter. Fixed text: it is chrome and holds its shape at any text size.
+ * date, today's date in red (owner, 2026-12-19), days gone by quieter. Fixed text: it is chrome and holds its shape at any text size.
  */
 export function WeekDayLabel({
   date,
@@ -32,13 +31,10 @@ export function WeekDayLabel({
 
   return (
     <View style={styles.label} testID={isToday ? todayTestID : undefined}>
-      <Text
-        fit="fixed"
-        style={[styles.weekday, muted && styles.weekdayMuted, isToday && styles.weekdayToday]}
-      >
+      <Text fit="fixed" style={[styles.weekday, muted && styles.weekdayMuted]}>
         {parts.weekdayLabel}
       </Text>
-      <View style={[styles.circle, isToday && styles.circleToday]}>
+      <View style={styles.circle}>
         <Text
           fit="fixed"
           style={[
@@ -70,18 +66,12 @@ const createStyles = (mobileColors: MobileColors) =>
     weekdayMuted: {
       color: mobileColors.textSubtle,
     },
-    weekdayToday: {
-      color: mobileColors.brand,
-    },
     circle: {
       width: DAY_CIRCLE,
       height: DAY_CIRCLE,
       borderRadius: DAY_CIRCLE / 2,
       alignItems: "center",
       justifyContent: "center",
-    },
-    circleToday: {
-      backgroundColor: mobileColors.brand,
     },
     day: {
       ...mobileTextWeighted("title", "semibold"),
@@ -94,6 +84,6 @@ const createStyles = (mobileColors: MobileColors) =>
       color: mobileColors.textSubtle,
     },
     dayToday: {
-      color: mobileColors.onBrandText,
+      color: mobileColors.todayText,
     },
   });

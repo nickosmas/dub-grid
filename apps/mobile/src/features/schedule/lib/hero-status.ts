@@ -1,7 +1,13 @@
 import { isNextShift, type NextShiftStart } from "@dubgrid/schedule-core";
 
-/** A shift card's status line: live today, ahead, done, or away for an absence. */
-export type HeroStatus = "active" | "upcoming" | "scheduled" | "away";
+/**
+ * A shift card's state: live today, ahead, done, or an absence. An absence
+ * is never "Away": Away is only the staff status (owner, 2026-12-16).
+ */
+export type HeroStatus = "active" | "upcoming" | "scheduled" | "absence";
+
+/** The states that carry a status line. */
+export type ShownHeroStatus = "active" | "upcoming";
 
 /** The status Home's shift card and the shift's detail both show. Times are "HH:MM". */
 export function getHeroStatus({
@@ -22,7 +28,7 @@ export function getHeroStatus({
   /** Upcoming is only the next shift; undefined while that isn't known yet. */
   nextShift?: NextShiftStart | null;
 }): HeroStatus {
-  if (isAbsence) return "away";
+  if (isAbsence) return "absence";
   const ahead =
     nextShift === undefined || isNextShift(nextShift, date, start) ? "upcoming" : "scheduled";
   if (date > todayDate) return ahead;
@@ -48,23 +54,18 @@ export function getMeHeroHeading(
 }
 
 /** The words on the status line. */
-export function heroStatusLabel(status: HeroStatus): string {
-  return status === "active"
-    ? "On duty"
-    : status === "away"
-      ? "Away"
-      : status === "upcoming"
-        ? "Upcoming"
-        : "Scheduled";
+export function heroStatusLabel(status: ShownHeroStatus): string {
+  return status === "active" ? "On duty" : "Upcoming";
 }
 
 /**
- * Whether a card shows its status line: only Upcoming (your next shift), On
- * duty and Away (owner, 2026-12-05). Any other shift, ahead or done, has no
- * status; its day and time already say when it is.
+ * Whether a card shows its status line: only Upcoming (your next shift) and
+ * On duty (owner, 2026-12-05). Any other shift, ahead or done, has no status;
+ * its day and time already say when it is. An absence names itself and has
+ * none: it is not Away (owner, 2026-12-16).
  */
-export function showsHeroStatus(status: HeroStatus | "empty"): boolean {
-  return status !== "scheduled";
+export function showsHeroStatus(status: HeroStatus | "empty"): status is ShownHeroStatus {
+  return status === "active" || status === "upcoming";
 }
 
 /**

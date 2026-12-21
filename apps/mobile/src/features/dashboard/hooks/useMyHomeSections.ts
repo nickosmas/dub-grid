@@ -7,7 +7,6 @@ import {
   mobileQueryKeys,
 } from "../../../shared/lib/mobile-query-keys";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
-import { useMobileShiftRequestsRealtime } from "../../shift-requests/hooks/useMobileShiftRequestsRealtime";
 import { useShiftRequestActionFlow } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import { useMyScheduleQuery } from "./useMyScheduleQuery";
 import { showsPastDayChanges } from "../../schedule/lib/past-day-changes";
@@ -61,14 +60,6 @@ export function useMyHomeSections({
     ]);
   }, [canViewTeam, isOn, refetchRequests, refetchSchedule, refetchTeam]);
 
-  useMobileShiftRequestsRealtime({
-    orgId: bootstrapQuery.data?.currentOrg?.id ?? null,
-    disabled: !isOn,
-    onChange: () => {
-      void refetchRequests();
-    },
-  });
-
   const { pendingAction, runRequestAction, confirmationModal } = useShiftRequestActionFlow({
     accessToken,
     viewerCanApprove: Boolean(bootstrapQuery.data?.permissions.canApproveShiftRequests),
@@ -115,7 +106,9 @@ export function useMyHomeSections({
     requests: requestsQuery.data?.requests ?? [],
     /** Open shifts with `canVolunteer` worked out for this person. */
     openShifts: requestsQuery.data?.openShifts ?? [],
-    requestsError: requestsQuery.error,
+    // A failed refetch keeps the requests already shown; only a first load
+    // that failed is an error.
+    requestsError: requestsQuery.data === undefined ? requestsQuery.error : null,
     scheduleResponse: scheduleQuery.data,
     refetch,
     pendingAction,

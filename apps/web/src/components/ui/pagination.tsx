@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/Button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { cn } from "@/lib/utils";
 
 export type PaginationItem = number | "gap";
@@ -90,14 +92,16 @@ export function Pagination({
       )}
     >
       <div className="flex items-center gap-1">
-        <Button
-          onClick={() => onPageChange(page - 1)}
-          disabled={page <= 1}
-          aria-label="Previous page"
-          className={CONTROL_CLASS}
-        >
-          <ChevronLeft aria-hidden="true" strokeWidth={2.5} />
-        </Button>
+        <Hint content={hint("Previous page")}>
+          <Button
+            onClick={() => onPageChange(page - 1)}
+            disabled={page <= 1}
+            aria-label="Previous page"
+            className={CONTROL_CLASS}
+          >
+            <ChevronLeft aria-hidden="true" strokeWidth={2.5} />
+          </Button>
+        </Hint>
 
         {totalPages != null ? (
           <div className="mx-1 flex items-center gap-1 max-sm:hidden">
@@ -135,14 +139,16 @@ export function Pagination({
           </span>
         )}
 
-        <Button
-          onClick={() => onPageChange(page + 1)}
-          disabled={!canGoNext}
-          aria-label="Next page"
-          className={CONTROL_CLASS}
-        >
-          <ChevronRight aria-hidden="true" strokeWidth={2.5} />
-        </Button>
+        <Hint content={hint("Next page")}>
+          <Button
+            onClick={() => onPageChange(page + 1)}
+            disabled={!canGoNext}
+            aria-label="Next page"
+            className={CONTROL_CLASS}
+          >
+            <ChevronRight aria-hidden="true" strokeWidth={2.5} />
+          </Button>
+        </Hint>
       </div>
 
       {summary != null && (

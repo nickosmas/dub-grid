@@ -481,3 +481,55 @@ export function timeRangesFromPublishState(
     count,
   );
 }
+
+/** The Open Shifts row's count badge, worded: how many staff the period still needs. */
+/** The dashed "would get" outline's hint: what the asker gets, then the request itself. */
+export function requestWouldGetHint(shiftNames: string | null, requestLabel: string): string[] {
+  return shiftNames ? [`Would get ${shiftNames} if approved`, requestLabel] : [requestLabel];
+}
+
+export interface OpenShiftPillHintInput {
+  /** "Day Shift, CNA": the shift by name, and its job when the grid shows one. */
+  title: string;
+  needed: number;
+  claimedBy?: string | null;
+  calledOffBy?: string | null;
+  addedCount?: number | null;
+  viewerAction: "assign" | "details" | "volunteer";
+}
+
+/** An open shift's hint, one fact per line: what it is, where it came from, what a click does. */
+export function openShiftPillHint({
+  title,
+  needed,
+  claimedBy,
+  calledOffBy,
+  addedCount,
+  viewerAction,
+}: OpenShiftPillHintInput): string[] {
+  const head = title ? `${title}: ${needed} needed` : `${needed} needed`;
+  const origin = claimedBy
+    ? `Claimed by ${claimedBy}, awaiting approval`
+    : calledOffBy
+      ? `Called off by ${calledOffBy}`
+      : addedCount
+        ? addedCount >= needed
+          ? "Added by a scheduler"
+          : `${addedCount} added by a scheduler`
+        : null;
+  const action =
+    viewerAction === "assign"
+      ? "Click to assign"
+      : viewerAction === "details"
+        ? "Click for details"
+        : "Click to claim";
+  return origin ? [head, origin, action] : [head, action];
+}
+
+export function openShiftsCountHint(openShifts: readonly { needed?: number | null }[]): string {
+  const staff = openShifts.reduce((sum, os) => sum + (os.needed ?? 1), 0);
+  const staffNeeded = `${staff} staff needed this period`;
+  return staff === openShifts.length
+    ? staffNeeded
+    : `${openShifts.length} open ${openShifts.length === 1 ? "shift" : "shifts"}, ${staffNeeded}`;
+}

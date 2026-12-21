@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { API_ERRORS } from "@dubgrid/client-errors";
+import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
+import { retryAfterSeconds } from "@/lib/retry-after";
 import { z } from "zod";
-import { fetchHiddenPeople, requireOrgPermissions } from "@/app/api/shared/permissions";
+import {
+  canSeeContactDetails,
+  fetchHiddenPeople,
+  requireOrgPermissions,
+} from "@/app/api/shared/permissions";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { isFeatureEnabled } from "@/lib/feature-flags";
@@ -18,6 +25,9 @@ export const dynamic = "force-dynamic";
 const exportQuerySchema = operationsQuerySchema.extend({
   report: z.string().min(1),
   format: z.enum(["csv", "pdf"]).optional().default("csv"),
+  /** The column the person sorted the preview by; an index past the last column is ignored. */
+  sortColumn: z.string().regex(/^\d+$/).transform(Number).optional(),
+  sortDir: z.enum(["asc", "desc"]).optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -46,6 +56,17 @@ export async function GET(req: NextRequest) {
     if ("response" in auth) {
       return auth.response;
     }
+    // Each report reads up to 90 days of the schedule, so one person can't loop it.
+    const { limited, reset, misconfigured } = await checkRateLimit(apiLimiter, auth.actor.id);
+    if (misconfigured) {
+      return NextResponse.json({ error: API_ERRORS.SERVICE_UNAVAILABLE }, { status: 503 });
+    }
+    if (limited) {
+      return NextResponse.json(
+        { error: API_ERRORS.RATE_LIMITED },
+        { status: 429, headers: { "Retry-After": String(retryAfterSeconds(reset)) } },
+      );
+    }
 
     if (!(await isFeatureEnabled("reports"))) {
       return NextResponse.json(
@@ -59,10 +80,17 @@ export async function GET(req: NextRequest) {
       range,
       filters,
       hiddenUserIds: await fetchHiddenPeople(auth),
+      includeContactDetails: canSeeContactDetails(auth.permissions),
+      report: parsed.data.report,
     });
+    const sort =
+      parsed.data.sortColumn == null
+        ? undefined
+        : { column: parsed.data.sortColumn, dir: parsed.data.sortDir ?? "asc" };
     const filename = `reports-${parsed.data.report}-${range.startDate}-${range.endDate}.${parsed.data.format}`;
 
-    await auth.serviceClient.from("audit_log").insert({
+    // An export of staff contact details always leaves a record, or it doesn't happen.
+    const { error: auditError } = await auth.serviceClient.from("audit_log").insert({
       org_id: auth.orgId,
       actor_id: auth.actor.id,
       actor_email: auth.actor.email,
@@ -78,9 +106,10 @@ export async function GET(req: NextRequest) {
         endDate: range.endDate,
       },
     });
+    if (auditError) throw auditError;
 
     if (parsed.data.format === "pdf") {
-      const pdf = buildOperationsReportPdf(payload, parsed.data.report);
+      const pdf = buildOperationsReportPdf(payload, parsed.data.report, sort);
       return new Response(pdf, {
         status: 200,
         headers: {
@@ -91,7 +120,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    return new Response(buildOperationsReportCsv(payload, parsed.data.report), {
+    return new Response(buildOperationsReportCsv(payload, parsed.data.report, sort), {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",

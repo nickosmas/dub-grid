@@ -1,3 +1,5 @@
+import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
+import { Stack } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/shared/components/Screen";
 import { StatusBanner } from "../../../src/shared/components/StatusBanner";
@@ -14,11 +16,21 @@ import { useManualRefresh } from "../../../src/shared/hooks/useManualRefresh";
 import { useMobileContentState } from "../../../src/shared/hooks/useMobileContentState";
 import { mobileSpace, mobileSpacing, mobileText } from "../../../src/shared/theme/tokens";
 
-/** Coverage by area: one card per area, worst first, a cell per day of the week. */
+/** Coverage by the organization's word for its areas: one card per area, worst first, a cell per day of the week. */
 export default function CoverageExpandedScreen() {
   const { dashboardQuery, bootstrapQuery, heading } = useExpandedDashboardQuery();
   const mobileColors = useMobileColors();
   const manualRefresh = useManualRefresh(() => dashboardQuery.refetch());
+  const title = (
+    <Stack.Screen
+      options={{
+        title: `Coverage by ${singularLabelNoun(
+          bootstrapQuery.data?.currentOrg?.labels?.focusArea ??
+            DEFAULT_ORGANIZATION_LABELS.focusArea,
+        ).toLowerCase()}`,
+      }}
+    />
+  );
   const contentState = useMobileContentState({
     hasData: dashboardQuery.data !== undefined,
     isLoading: dashboardQuery.isLoading || bootstrapQuery.isLoading,
@@ -28,6 +40,7 @@ export default function CoverageExpandedScreen() {
   if (contentState.kind === "loading") {
     return (
       <Screen bottomPaddingMode="tabbed" scrollEnabled={false}>
+        {title}
         {contentState.showSkeleton ? <DashboardListSkeleton variant="meter" /> : null}
       </Screen>
     );
@@ -36,6 +49,7 @@ export default function CoverageExpandedScreen() {
   if (contentState.kind === "error") {
     return (
       <Screen bottomPaddingMode="tabbed">
+        {title}
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
@@ -64,6 +78,7 @@ export default function CoverageExpandedScreen() {
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
     >
+      {title}
       {sections.length === 0 ? (
         dashboardQuery.data.metrics.coverageWindow === "unpublished" ? (
           <EmptyStateCard

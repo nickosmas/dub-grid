@@ -1,6 +1,7 @@
 import { StyleSheet } from "react-native";
 import { describe, expect, it } from "vitest";
 import { mobileColors, mobileRadius, mobileSpace } from "../../../shared/theme/tokens";
+import { SCHEDULE_DATE_TILE_FRAME } from "../components/ScheduleDateTile";
 import { createStyles } from "./scheduleScreenStyles";
 
 describe("hero card corners", () => {
@@ -12,7 +13,7 @@ describe("hero card corners", () => {
     expect(flat(styles.meHeroCard).borderRadius).toBe(radius);
     expect(flat(styles.meHeroCardClip).borderRadius).toBe(radius);
     expect(flat(styles.meHeroCardClip).paddingHorizontal).toBe(mobileSpace.lg);
-    expect(flat(styles.meHeroDateTile).borderRadius).toBe(mobileRadius.md);
+    expect(SCHEDULE_DATE_TILE_FRAME.borderRadius).toBe(mobileRadius.md);
     expect(flat(styles.meHeroCollaborators).borderRadius).toBe(mobileRadius.md);
     expect(radius).toBe(24);
   });
@@ -21,7 +22,7 @@ describe("hero card corners", () => {
     for (const style of [
       styles.meHeroCard,
       styles.meHeroCardClip,
-      styles.meHeroDateTile,
+      SCHEDULE_DATE_TILE_FRAME,
       styles.meHeroCollaborators,
     ]) {
       expect(flat(style).borderCurve).toBe("continuous");

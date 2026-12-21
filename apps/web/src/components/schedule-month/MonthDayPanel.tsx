@@ -4,8 +4,11 @@ import { NoteDots, overlayNoteDotsWidth } from "@/components/schedule-grid/noteD
 import { CloseButton } from "@/components/ui/CloseButton";
 import { DRAFT_BORDER_COLORS, FILLED_PILL_BORDER, resolveShiftPillColors } from "@/lib/colors";
 import type { IndicatorType } from "@/types";
+import { MaybeHint } from "@/components/ui/hint";
 import {
   formatCoverageCount,
+  MONTH_PILL_MAX,
+  monthPersonPillHint,
   type MonthDay,
   type MonthPersonRow,
   type MonthShiftGroup,
@@ -91,28 +94,30 @@ function PersonRow({
       data-search-hit={(hasSearch && row.isHighlighted) || undefined}
       data-search-miss={(hasSearch && !row.isHighlighted) || undefined}
     >
-      <span
-        className="dg-month-person__pill"
-        data-deleted={row.draftKind === "deleted" || undefined}
-        style={{
-          background: colors.color,
-          color: colors.text,
-          border: row.draftKind
-            ? `2px dashed ${DRAFT_BORDER_COLORS[row.draftKind]}`
-            : FILLED_PILL_BORDER,
-          paddingRight: dotsRoom ? 6 + dotsRoom : undefined,
-        }}
-      >
-        {isNameMode ? pillText(row.label, 14) : row.label}
-        <NoteDots
-          marks={row.marks}
-          indicatorTypes={indicatorTypes}
-          placement="overlay"
-          rimColor={colors.text}
-          isDark={isDark}
-          dotSize={PANEL_NOTE_DOT_SIZE}
-        />
-      </span>
+      <MaybeHint content={monthPersonPillHint(row, isNameMode)}>
+        <span
+          className="dg-month-person__pill"
+          data-deleted={row.draftKind === "deleted" || undefined}
+          style={{
+            background: colors.color,
+            color: colors.text,
+            border: row.draftKind
+              ? `2px dashed ${DRAFT_BORDER_COLORS[row.draftKind]}`
+              : FILLED_PILL_BORDER,
+            paddingRight: dotsRoom ? 6 + dotsRoom : undefined,
+          }}
+        >
+          {isNameMode ? pillText(row.label, MONTH_PILL_MAX) : row.label}
+          <NoteDots
+            marks={row.marks}
+            indicatorTypes={indicatorTypes}
+            placement="overlay"
+            rimColor={colors.text}
+            isDark={isDark}
+            dotSize={PANEL_NOTE_DOT_SIZE}
+          />
+        </span>
+      </MaybeHint>
       <span className="dg-month-person__name">{row.name}</span>
       {tag && (
         <span className="dg-month-person__tag" data-tone={tone}>

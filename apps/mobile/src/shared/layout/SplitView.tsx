@@ -8,7 +8,7 @@ import Animated, {
 import { Platform, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
-import { mobileElevation, mobileRadii, mobileSpace } from "../theme/tokens";
+import { mobileEasingCurve, mobileElevation, mobileRadii, mobileSpace } from "../theme/tokens";
 import { WindowInsetsContext } from "../navigation/useHasSideColumn";
 import { hasSideColumn } from "../components/screen-layout";
 import { getSplitLayout, getStackedListHeight, type SplitLayout } from "./split-layout";
@@ -222,7 +222,10 @@ export function SplitView({
   );
 }
 
-const LIST_WIDTH_TIMING = { duration: FOLD_FADE_MS, easing: Easing.out(Easing.cubic) };
+const LIST_WIDTH_TIMING = {
+  duration: FOLD_FADE_MS,
+  easing: Easing.bezier(...mobileEasingCurve("standard")),
+};
 
 /** The open iPhone Duo's display corner radius, which the card's corners follow. */
 const DISPLAY_CORNER_RADIUS = 55;

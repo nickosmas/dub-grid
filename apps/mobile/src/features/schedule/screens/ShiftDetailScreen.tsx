@@ -1,13 +1,11 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { announceShiftRequestSent } from "../../notifications/lib/request-sent-signal";
 import {
-  hasPendingRequestOn,
+  describePendingRequestBanner,
+  findPendingRequestOn,
   isRequestShift,
-  pendingRequestDays,
   type RequestShift,
 } from "../lib/pending-request-days";
-import { ShiftRequestRow } from "../components/ShiftRequestRow";
-import { PendingRequestBadge } from "../components/PendingRequestBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
@@ -41,17 +39,18 @@ import {
   getSegmentEndTime,
   getSegmentStartTime,
 } from "../lib/scheduleScreenHelpers";
-import { formatDayShiftSummary } from "../lib/dayShiftSummary";
+import { formatDayShiftSummary, formatShiftHours } from "../lib/dayShiftSummary";
 import { RequestResultDetailRows } from "../components/RequestResultDetailRows";
 import { AbsenceDayPage } from "../components/AbsenceDayPage";
 import { requestResultLinesForEntry } from "../lib/requestResultLines";
-import { RequestResultBanner } from "../components/RequestResultBanner";
+import { PendingRequestBanner, RequestResultBanner } from "../components/RequestResultBanner";
 import { PublishedFooter } from "../components/PublishedFooter";
 import {
   getHeroStatus,
   getSegmentHeroStatuses,
   showsHeroStatus,
   type HeroStatus,
+  type ShownHeroStatus,
 } from "../lib/hero-status";
 import { useMyNextShift } from "../lib/useMyNextShift";
 import { requestHomePick } from "../lib/home-pick";
@@ -76,6 +75,7 @@ import { SkeletonCardSurface, SkeletonLine } from "../../../shared/components/sk
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { CardRowListSkeleton } from "../../../shared/components/skeleton/CardRowListSkeleton";
 import { ShiftDetailSkeleton } from "../components/ShiftDetailSkeleton";
+import { ScheduleDateTile } from "../components/ScheduleDateTile";
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
 import { AbsenceMark } from "../components/AbsenceMark";
 import { CallOffBar } from "../components/CallOffBar";
@@ -503,14 +503,15 @@ export default function ShiftDetailScreen({
   const requestableShiftCount = shiftEntry ? getActionSegmentOptions(shiftEntry).length : 0;
   const openShiftRequest = (requestId: string) =>
     router.push({ pathname: "/(tabs)/requests/[id]", params: { id: requestId } });
-  const hasPendingRequest = useMemo(
+  const othersPendingRequest = useMemo(
     () =>
-      shiftEntry != null &&
-      hasPendingRequestOn(
-        pendingRequestDays(requestsQuery.data?.requests ?? []),
-        shiftEntry.employeeId,
-        shiftEntry.date,
-      ),
+      shiftEntry == null
+        ? null
+        : findPendingRequestOn(
+            requestsQuery.data?.requests ?? [],
+            shiftEntry.employeeId,
+            shiftEntry.date,
+          ),
     [requestsQuery.data?.requests, shiftEntry],
   );
   const isCheckingExistingRequests = shouldCheckExistingRequests && requestsQuery.isLoading;
@@ -810,6 +811,10 @@ export default function ShiftDetailScreen({
           todayDateKey,
           getCurrentDateTimeParts(timeZone).timeKey,
         )
+      : null;
+  const detailHours =
+    shiftEntry && getScheduleEntryAbsenceTypeId(shiftEntry) == null
+      ? formatShiftHours(getScheduleEntryStartTime(shiftEntry), getScheduleEntryEndTime(shiftEntry))
       : null;
   const shiftSegments = shiftEntry ? getScheduleEntrySegments(shiftEntry) : [];
   const actionSegmentOptions = shiftEntry ? getActionSegmentOptions(shiftEntry) : [];
@@ -1530,8 +1535,6 @@ export default function ShiftDetailScreen({
                         >
                           {detailCardTitle}
                         </Text>
-                        {/* Your own request has its row at the card's end. */}
-                        {hasPendingRequest && !isOwnShift ? <PendingRequestBadge /> : null}
                       </View>
                     ) : null}
                     {hasSplitShift && daySummary ? (
@@ -1556,7 +1559,7 @@ export default function ShiftDetailScreen({
                   </View>
                 </View>
               </View>
-              <DetailDateTile date={shiftEntry.date} todayDate={todayDateKey} />
+              <ScheduleDateTile date={shiftEntry.date} todayDate={todayDateKey} />
             </View>
 
             <View style={styles.detailInfoStack}>
@@ -1576,9 +1579,9 @@ export default function ShiftDetailScreen({
                           const request = requestOnShift(segment);
                           if (request) {
                             return (
-                              <ShiftRequestRow
+                              <PendingRequestBanner
+                                banner={describePendingRequestBanner(request, linkedEmployeeId)}
                                 onPress={() => openShiftRequest(request.id)}
-                                request={request}
                               />
                             );
                           }
@@ -1635,23 +1638,33 @@ export default function ShiftDetailScreen({
                   variant="detail"
                 />
               ) : null}
-              {!hasMultipleSegments && focusAreaName ? (
-                <DetailInfoRow
-                  iconName="location-outline"
-                  label={focusAreaFieldLabel}
-                  tone="green"
-                  value={focusAreaName}
-                />
-              ) : null}
-              {!hasMultipleSegments && heroTimeRange ? (
-                // Home's shift card's own row: the time, its countdown or time
-                // left, and the progress bar while it runs.
-                <View accessibilityLabel={`Shift time ${heroTimeRange}`}>
-                  <HeroTimeAndProgress surface timeRange={heroTimeRange} timing={detailTiming} />
+              {!hasMultipleSegments && (focusAreaName || heroTimeRange || detailCallOff) ? (
+                // Where and when sit together, spaced as on Home's shift card.
+                <View style={styles.detailWhereWhen}>
+                  {focusAreaName ? (
+                    <DetailInfoRow
+                      iconName="location-outline"
+                      label={focusAreaFieldLabel}
+                      tone="green"
+                      value={focusAreaName}
+                    />
+                  ) : null}
+                  {heroTimeRange ? (
+                    // Home's shift card's own row: the time with its countdown,
+                    // and the progress bar while it runs.
+                    <View accessibilityLabel={`Shift time ${heroTimeRange}`}>
+                      <HeroTimeAndProgress
+                        hours={detailCallOff ? null : detailHours}
+                        surface
+                        timeRange={heroTimeRange}
+                        timing={detailTiming}
+                      />
+                    </View>
+                  ) : null}
+                  {detailCallOff ? (
+                    <CallOffBar live={detailTiming?.progress != null} stretches={detailCallOff} />
+                  ) : null}
                 </View>
-              ) : null}
-              {!hasMultipleSegments && detailCallOff ? (
-                <CallOffBar live={detailTiming?.progress != null} stretches={detailCallOff} />
               ) : null}
               {restOfDayChip && !detailCallOff ? (
                 <DetailInfoRow
@@ -1727,9 +1740,16 @@ export default function ShiftDetailScreen({
             {/* Your request closes the card of the shift it is about; on a
                 double it sits in that shift's own section instead. */}
             {!hasSplitShift && activeShiftRequests[0] ? (
-              <ShiftRequestRow
+              <PendingRequestBanner
+                banner={describePendingRequestBanner(activeShiftRequests[0], linkedEmployeeId)}
                 onPress={() => openShiftRequest(activeShiftRequests[0].id)}
-                request={activeShiftRequests[0]}
+              />
+            ) : null}
+            {/* Someone else's shift: the request waiting on it, as its people see it. */}
+            {!isOwnShift && othersPendingRequest ? (
+              <PendingRequestBanner
+                banner={describePendingRequestBanner(othersPendingRequest, linkedEmployeeId)}
+                onPress={() => openShiftRequest(othersPendingRequest.id)}
               />
             ) : null}
             {shiftEntry?.publishedAt && getScheduleEntryAbsenceTypeId(shiftEntry) == null ? (
@@ -1824,28 +1844,6 @@ function getPickupTargetDetailLabel(
   entry: MobileScheduleEntry,
 ) {
   return getAbsenceTypeLabelForEntry(absenceTypes, entry);
-}
-
-function DetailDateTile({ date, todayDate }: { date: string; todayDate: string }) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const dateParts = getScheduleDateTileParts(date, todayDate);
-
-  return (
-    <View accessibilityLabel={dateParts.accessibilityLabel} style={styles.detailDateTile}>
-      <Text fit="fixed" style={styles.detailDateWeekday}>
-        {dateParts.topLabel}
-      </Text>
-      <Text fit="fixed" style={styles.detailDateDay}>
-        {dateParts.dayLabel}
-      </Text>
-      {dateParts.yearLabel ? (
-        <Text fit="fixed" style={styles.detailDateWeekday}>
-          {dateParts.yearLabel}
-        </Text>
-      ) : null}
-    </View>
-  );
 }
 
 function DetailHeaderJobPill({
@@ -2382,7 +2380,7 @@ function ShiftEntrySegmentList({
 }: {
   entry: MobileScheduleEntry;
   /** A shift's own On duty or Upcoming above its name; its bar runs while on duty. */
-  getSegmentStatus?: (segment: MobileScheduleEntrySegment, index: number) => HeroStatus | null;
+  getSegmentStatus?: (segment: MobileScheduleEntrySegment, index: number) => ShownHeroStatus | null;
   /** The org's date and time: each shift of the day counts down to its own start. */
   now?: { date: string; time: string };
   /** A shift's own Drop shift | Swap, under its lines. */
@@ -2401,18 +2399,8 @@ function ShiftEntrySegmentList({
     <SplitShiftSegmentList
       dashedDividers={variant === "detail"}
       date={entry.date}
-      getSegmentTimingLabel={
-        now
-          ? (segment) =>
-              getHeroTiming(
-                entry,
-                getSegmentStartTime(segment),
-                getSegmentEndTime(segment),
-                "scheduled",
-                now.date,
-                now.time,
-              )?.label ?? null
-          : undefined
+      getSegmentTimingLabel={(segment) =>
+        formatShiftHours(getSegmentStartTime(segment), getSegmentEndTime(segment))
       }
       renderSegmentChip={(segment) => (
         <DetailJobPill
@@ -2423,6 +2411,19 @@ function ShiftEntrySegmentList({
       renderSegmentHeader={(segment, index) => {
         const status = getSegmentStatus?.(segment, index) ?? null;
         return status ? <HeroStatusBadge status={status} /> : null;
+      }}
+      getSegmentCountdown={(segment, index) => {
+        const status = getSegmentStatus?.(segment, index) ?? null;
+        return now && status
+          ? getHeroTiming(
+              entry,
+              getSegmentStartTime(segment),
+              getSegmentEndTime(segment),
+              status,
+              now.date,
+              now.time,
+            )
+          : null;
       }}
       renderSegmentFooter={(segment, index) => {
         const stretches = getSegmentCallOff(entry, segment);

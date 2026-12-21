@@ -70,7 +70,13 @@ export function expandTimeRange(range: ShiftTimeRange): Array<{ start: number; e
   return [{ start: startMinutes, end: endMinutes }];
 }
 
+/**
+ * A shift's countdown, beside its time: "Starts in 6h 5m" before it, "3h 10m
+ * left" while it runs, with how far through it is. `value` is the bold part.
+ */
 export type HeroTiming = {
+  kind: "startsIn" | "left";
+  value: string;
   label: string;
   progress: number | null;
 };
@@ -109,10 +115,6 @@ export function formatDurationValue(totalMinutes: number): string {
   return `${hoursPart}h ${minutesPart}m`;
 }
 
-export function formatDurationLabel(totalMinutes: number): string {
-  return `${formatDurationValue(totalMinutes)} left`;
-}
-
 export function getIsoDateOrdinal(value: string): number | null {
   const timestamp = Date.parse(`${value}T00:00:00.000Z`);
 
@@ -134,35 +136,15 @@ export function getLocalDateTimeMinutes(date: string, time: string): number | nu
   return dateOrdinal * 24 * 60 + timeMinutes;
 }
 
-export function getStartingInLabel(input: {
-  currentDate: string;
-  currentTime: string;
-  shiftDate: string;
-  shiftStartTime: string | null;
-}): string | null {
-  if (!input.shiftStartTime) {
-    return null;
-  }
-
-  const shiftStartMinutes = getLocalDateTimeMinutes(input.shiftDate, input.shiftStartTime);
-  const currentMinutes = getLocalDateTimeMinutes(input.currentDate, input.currentTime);
-
-  if (shiftStartMinutes == null || currentMinutes == null) {
-    return null;
-  }
-
-  return `Starting in ${formatDurationValue(shiftStartMinutes - currentMinutes)}`;
-}
-
 export function getHeroTiming(
   entry: MobileScheduleEntry | null,
   segmentStartTime: string | null,
   segmentEndTime: string | null,
-  status: "active" | "upcoming" | "scheduled" | "away" | "empty",
+  status: "active" | "upcoming" | "scheduled" | "absence" | "empty",
   currentDate: string,
   currentTime: string,
 ): HeroTiming | null {
-  if (!entry || !segmentStartTime || status === "away" || status === "empty") {
+  if (!entry || !segmentStartTime || status === "absence" || status === "empty") {
     return null;
   }
 
@@ -174,14 +156,8 @@ export function getHeroTiming(
   }
 
   if (currentMinutes < segmentStartMinutes) {
-    const startingInLabel = getStartingInLabel({
-      currentDate,
-      currentTime,
-      shiftDate: entry.date,
-      shiftStartTime: segmentStartTime,
-    });
-
-    return startingInLabel ? { label: startingInLabel, progress: null } : null;
+    const value = formatDurationValue(segmentStartMinutes - currentMinutes);
+    return { kind: "startsIn", value, label: `Starts in ${value}`, progress: null };
   }
 
   if (!segmentEndTime) {
@@ -208,10 +184,9 @@ export function getHeroTiming(
     return null;
   }
 
-  return {
-    progress: elapsedMinutes / totalMinutes,
-    label: formatDurationLabel(normalizedEndMinutes - currentMinutes),
-  };
+  // Never "0m left" while it still runs.
+  const value = formatDurationValue(Math.max(normalizedEndMinutes - currentMinutes, 1));
+  return { kind: "left", value, label: `${value} left`, progress: elapsedMinutes / totalMinutes };
 }
 
 export function formatHoursValue(value: number): string {
@@ -295,4 +270,16 @@ export function isCommittedWeekSwipe(input: {
     distance >= WEEK_SWIPE_FLICK_MIN_DISTANCE &&
     distance / input.elapsedMs >= WEEK_SWIPE_FLICK_VELOCITY
   );
+}
+
+/**
+ * Who works the shift with you, by first name beside their faces: up to three
+ * named, past that two and a count ("Kevin, Margaret and 4 more").
+ */
+export function formatShiftmateNames(names: readonly string[]): string {
+  const first = names.map((name) => name.trim().split(/\s+/)[0] || name.trim());
+  if (first.length <= 1) return first[0] ?? "";
+  if (first.length === 2) return `${first[0]} and ${first[1]}`;
+  if (first.length === 3) return `${first[0]}, ${first[1]} and ${first[2]}`;
+  return `${first[0]}, ${first[1]} and ${first.length - 2} more`;
 }

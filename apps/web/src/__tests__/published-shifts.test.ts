@@ -71,6 +71,42 @@ describe("published shift helpers", () => {
     });
   });
 
+  it("gives each segment the cell's own custom times and their hours", () => {
+    const segment = (shiftId: number, startTime: string, endTime: string) => ({
+      shiftId,
+      jobId: 5,
+      label: shiftId === 1 ? "Day" : "Evening",
+      startTime,
+      endTime,
+      durationHours: 8,
+      breakMinutes: 0,
+    });
+    const entry = resolvePublishedScheduleEntry(
+      {
+        emp_id: "emp-1",
+        date: "2026-04-13",
+        resolvedAssignmentIds: [],
+        resolvedSegments: [segment(1, "07:00", "15:00"), segment(2, "15:00", "23:00")],
+        published_absence_type_id: null,
+        published_custom_start_time: "07:00|",
+        published_custom_end_time: "11:00|",
+      },
+      new Map(),
+    );
+
+    expect(entry?.durationHours).toBe(12);
+    expect(
+      entry?.segments?.map(({ startTime, endTime, durationHours }) => ({
+        startTime,
+        endTime,
+        durationHours,
+      })),
+    ).toEqual([
+      { startTime: "07:00", endTime: "11:00", durationHours: 4 },
+      { startTime: "15:00", endTime: "23:00", durationHours: 8 },
+    ]);
+  });
+
   it("keeps a worked cell's rest-of-day absence without adding hours or turning the cell into an absence", () => {
     const entry = resolvePublishedScheduleEntry(
       {
@@ -375,6 +411,48 @@ describe("fetchPublishedShiftRows reads past the API row cap", () => {
 
     expect(rows).toHaveLength(5);
     expect(ranges).toEqual([[0, 4]]);
+  });
+});
+
+describe("fetchPublishedShiftRows lookups", () => {
+  const ORG = "11111111-1111-4111-8111-111111111111";
+
+  function recordingClient() {
+    const tables: string[] = [];
+    const client = {
+      from(table: string) {
+        tables.push(table);
+        const chain: Record<string, unknown> = {};
+        for (const method of ["select", "eq", "is", "in", "order", "gte", "lte", "lt", "limit"]) {
+          chain[method] = vi.fn(() => chain);
+        }
+        chain.range = vi.fn(async () => ({ data: [], error: null }));
+        (chain as { then: unknown }).then = (resolve: (value: unknown) => unknown) =>
+          resolve({ data: [], error: null });
+        return chain;
+      },
+    } as unknown as SupabaseClient;
+    return { client, tables };
+  }
+
+  it("reads shifts and jobs, never areas, when the caller has none to give", async () => {
+    const { client, tables } = recordingClient();
+
+    await fetchPublishedShiftRows(client, { orgId: ORG, startDate: "2026-09-01" });
+
+    expect([...tables].sort()).toEqual(["jobs", "schedule_cells", "shift_categories"]);
+  });
+
+  it("reads only the schedule when the caller hands its shifts and jobs over", async () => {
+    const { client, tables } = recordingClient();
+
+    await fetchPublishedShiftRows(client, {
+      orgId: ORG,
+      startDate: "2026-09-01",
+      segmentLookups: Promise.resolve({ shiftCategories: [], jobs: [] }),
+    });
+
+    expect(tables).toEqual(["schedule_cells"]);
   });
 });
 

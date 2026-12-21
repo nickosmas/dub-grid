@@ -137,8 +137,9 @@ apps/web/
 - **Post-login soft nav**: `router.replace("/dashboard")` + `AuthSplash` bridge.
   Logout: swift, no splash, always redirects to `/login`.
 - **Request-proxy JWT fallback**: `jwtVerify` catch block falls back to `decodeJwt`
-  (unverified) for non-gridmaster users. Never remove this fallback. RLS is the
-  real security boundary.
+  (unverified) for non-gridmaster users. Never remove this fallback. The proxy is
+  a first filter: RLS guards queries made with the caller's token, and
+  service-role routes rely on their own permission check and `orgDb` scoping.
 - **Email templates**: React Email source in `src/emails/`. Run `email:build` to
   regenerate `supabase/templates/*.html`. Auth email HTML is committed there.
 - **Test Sandbox**: Cookie-based via `lib/sandbox-cookie.ts`. Not `switch_org`. The POST is gated
@@ -297,7 +298,7 @@ programmatic `router.push`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 

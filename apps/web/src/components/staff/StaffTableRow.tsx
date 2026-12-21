@@ -32,6 +32,7 @@ import {
   STAFF_ACCOUNT_STATE_LABELS,
   type StaffAccountState,
 } from "./staff-account-state";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 
 const ACCOUNT_STATE_LOOK: Record<
   StaffAccountState,
@@ -276,9 +277,8 @@ function StaffRowCells({
             <AvatarFallback
               style={{
                 ...getAvatarTypography(32),
-                background: avatarTone.backgroundColor,
+                background: avatarTone.background,
                 color: avatarTone.textColor,
-                border: `1px solid ${avatarTone.borderColor}`,
               }}
             >
               {initials}
@@ -287,36 +287,48 @@ function StaffRowCells({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[length:var(--dg-fs-body)] font-medium text-[var(--dg-color-text-primary)] truncate">
               {canNavigateToDetailsPage ? (
-                <Link
-                  href={profileHref}
-                  draggable={false}
-                  onClick={(e) => e.stopPropagation()}
-                  className="hover:underline truncate"
-                  style={{ color: isExpanded ? "var(--dg-color-control-active-text)" : "inherit" }}
-                >
-                  {displayName}
-                </Link>
+                <TruncationHint content={displayName}>
+                  <Link
+                    href={profileHref}
+                    draggable={false}
+                    onClick={(e) => e.stopPropagation()}
+                    className="hover:underline truncate"
+                    style={{
+                      color: isExpanded ? "var(--dg-color-control-active-text)" : "inherit",
+                    }}
+                  >
+                    {displayName}
+                  </Link>
+                </TruncationHint>
               ) : (
-                <span
-                  className="truncate"
-                  style={{ color: isExpanded ? "var(--dg-color-control-active-text)" : "inherit" }}
-                >
-                  {displayName}
-                </span>
+                <TruncationHint content={displayName}>
+                  <span
+                    className="truncate"
+                    style={{
+                      color: isExpanded ? "var(--dg-color-control-active-text)" : "inherit",
+                    }}
+                  >
+                    {displayName}
+                  </span>
+                </TruncationHint>
               )}
               {isYou ? <YouLabel /> : null}
               {canViewEmployeeDetails ? <StatusMarkIcon person={emp} /> : null}
               <AccessInsignia orgRole={orgRole} />
             </div>
             {canViewEmployeeDetails && (emp.email || emp.phone) && (
-              <div className="mt-0.5 truncate text-[12px] text-[var(--dg-color-text-primary)]">
-                {emp.email || emp.phone}
-              </div>
+              <TruncationHint content={emp.email || emp.phone}>
+                <div className="mt-0.5 truncate text-[12px] text-[var(--dg-color-text-primary)]">
+                  {emp.email || emp.phone}
+                </div>
+              </TruncationHint>
             )}
             {canViewEmployeeDetails && plannedLabel ? (
-              <div className="dg-tabular-nums mt-0.5 truncate text-[12px] text-[var(--dg-color-text-muted)]">
-                {plannedLabel}
-              </div>
+              <TruncationHint content={plannedLabel}>
+                <div className="dg-tabular-nums mt-0.5 truncate text-[12px] text-[var(--dg-color-text-muted)]">
+                  {plannedLabel}
+                </div>
+              </TruncationHint>
             ) : null}
           </div>
         </div>
@@ -418,9 +430,7 @@ function StaffRowCells({
         tableClassName="table-cell py-4 border-r border-[var(--dg-color-border-light)]"
         gridClassName="dg-staff-directory-cell flex py-4"
       >
-        <MaybeHint
-          content={getRoleAbbrs(emp.roleIds, roles, useCompactRoleCertificationLabels).join(", ")}
-        >
+        <MaybeHint content={getRoleAbbrs(emp.roleIds, roles, false).join(", ")}>
           <span className="block max-w-[200px] truncate text-[12px] text-[var(--dg-color-text-primary)]">
             {emp.roleIds.length > 0
               ? getRoleAbbrs(emp.roleIds, roles, useCompactRoleCertificationLabels).join(", ")

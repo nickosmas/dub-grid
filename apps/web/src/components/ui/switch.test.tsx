@@ -9,7 +9,7 @@ describe("Switch", () => {
 
     const control = screen.getByRole("switch", { name: "Analytics cookies" });
     expect(control).toHaveAttribute("aria-checked", "false");
-    expect(control).toHaveStyle({ background: "var(--dg-color-switch-track-off)" });
+    expect(control.style).toMatchObject({ background: "var(--dg-color-switch-track-off)" });
 
     fireEvent.click(control);
     expect(onChange).toHaveBeenCalledWith(true);
@@ -18,7 +18,7 @@ describe("Switch", () => {
   it("keeps the brand track when on", () => {
     render(<Switch checked onChange={() => {}} ariaLabel="Essential cookies" />);
 
-    expect(screen.getByRole("switch", { name: "Essential cookies" })).toHaveStyle({
+    expect(screen.getByRole("switch", { name: "Essential cookies" }).style).toMatchObject({
       background: "var(--dg-color-brand)",
     });
   });

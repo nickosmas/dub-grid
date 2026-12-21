@@ -1457,6 +1457,24 @@ describe("ShiftEditPanel", () => {
   });
 
   describe("Diff badges", () => {
+    it("says on hover that a draft chip isn't published yet", async () => {
+      const user = userEvent.setup();
+      renderPanel({
+        currentShift: "D/E",
+        currentAssignmentIds: [1, 2],
+        draftKind: "modified",
+        publishedAssignmentIds: [1],
+      });
+      const chip = document.body.querySelector<HTMLElement>('[data-shift-diff-index="1"]')!;
+      expect(chip.style.pointerEvents).toBe("auto");
+      await user.hover(chip);
+      expect(
+        await screen.findByText("New, not published yet", {
+          selector: '[data-slot="tooltip-content"]',
+        }),
+      ).toBeVisible();
+    });
+
     it("keeps an added second shift marked as new without flagging the published shift", () => {
       renderPanel({
         currentShift: "D/E",
@@ -1481,7 +1499,7 @@ describe("ShiftEditPanel", () => {
         '[data-shift-edit-card="1"]',
       ) as HTMLElement | null;
 
-      expect(firstCard).toHaveStyle({
+      expect(firstCard?.style).toMatchObject({
         borderStyle: "solid",
         borderWidth: "1.5px",
       });
@@ -2374,6 +2392,25 @@ describe("ShiftEditPanel", () => {
       );
     });
 
+    it("explains a request chip on hover, though the corner lets clicks through", async () => {
+      const user = userEvent.setup();
+      renderDay({
+        currentShift: "D/E",
+        currentAssignmentIds: [1, 2],
+        currentSegments: [daySegment, eveningSegment],
+        requestCards: [{ ...swapCard, kind: "Call-off", affectedSegmentIndexes: [1] }],
+      });
+      const chip = document.querySelector<HTMLElement>("[data-shift-request-chip]")!;
+      expect(chip.style.pointerEvents).toBe("auto");
+      expect(chip.parentElement?.style.pointerEvents).toBe("none");
+      await user.hover(chip);
+      expect(
+        await screen.findByText("Call-off: Swap with Carol Henderson · awaiting approval", {
+          selector: '[data-slot="tooltip-content"]',
+        }),
+      ).toBeVisible();
+    });
+
     it("shows each waiting request on the day, read-only for someone who can't approve", () => {
       renderDay({ requestCards: [swapCard] });
       const card = document.querySelector("[data-request-card]");
@@ -2531,10 +2568,21 @@ describe("ShiftEditPanel", () => {
 
       await user.click(screen.getByRole("button", { name: "Remove shift and absence" }));
       const dialog = await screen.findByRole("alertdialog");
-      expect(dialog).toHaveTextContent(/Remove the shift ".*" and the absence "Sick" on .*\?/);
+      expect(dialog).toHaveTextContent(
+        /Remove the shift "Day Shift · Supervisor" and the absence "Sick" on .*\?/,
+      );
       await user.click(within(dialog).getByRole("button", { name: "Remove" }));
 
       expect(onSelect).toHaveBeenLastCalledWith(null, undefined);
+    });
+
+    it("spells out the shift and job it removes, never the grid's code", async () => {
+      const user = userEvent.setup();
+      renderDay();
+
+      await user.click(screen.getByRole("button", { name: "Remove shift" }));
+      const dialog = await screen.findByRole("alertdialog");
+      expect(dialog).toHaveTextContent(/Remove "Day Shift · Supervisor" on .*\?/);
     });
 
     it("names two shifts and an absence on the whole-cell remove", async () => {

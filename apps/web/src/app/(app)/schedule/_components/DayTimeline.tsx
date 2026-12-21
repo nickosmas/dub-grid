@@ -19,6 +19,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { RequestCornerFold } from "@/components/schedule-grid/badges";
 import { ShiftDetailHoverCard } from "@/components/schedule-grid/ShiftDetailHoverCard";
 import { MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { borderColor, getPresetByBg, resolveShiftPillColors } from "@/lib/colors";
 import { shouldShowJobOnGrid } from "@/lib/job-placement";
@@ -103,6 +104,8 @@ interface DayTimelineChartProps {
   colorsForShift: (shiftId: number | null) => DayTimelineColors;
   colorsForAbsence: (absenceTypeId: number | null) => DayTimelineColors;
   avatarFor: (personId: string) => PersonAvatarLook;
+  /** The certification's full name, for the hint on its abbreviation. */
+  certificationNameFor: (personId: string) => string | null;
   /** Phone width: a narrower name column. */
   compact: boolean;
   showHoverCards: boolean;
@@ -283,8 +286,8 @@ function Avatar({ look }: { look: PersonAvatarLook | null }) {
         fontSize: "var(--dg-fs-micro)",
         fontWeight: 600,
         color: tone ? tone.textColor : "var(--dg-color-text-secondary)",
-        background: tone ? tone.backgroundColor : "transparent",
-        border: tone ? `1px solid ${tone.borderColor}` : "1px dashed var(--dg-color-border-strong)",
+        background: tone ? tone.background : "transparent",
+        border: tone ? undefined : "1px dashed var(--dg-color-border-strong)",
       }}
     >
       {look ? look.initials : <User size={14} strokeWidth={2} />}
@@ -296,6 +299,7 @@ function NameCell({
   name,
   isYou = false,
   certification,
+  certificationName = null,
   avatar,
   action,
   stacked = false,
@@ -304,6 +308,7 @@ function NameCell({
   /** The viewer's own row: their name first, then "(You)", which never truncates. */
   isYou?: boolean;
   certification: string;
+  certificationName?: string | null;
   /** Null on an open shift, which nobody works yet. */
   avatar: PersonAvatarLook | null;
   /** After the name: Remove or Claim on an open shift. */
@@ -326,20 +331,22 @@ function NameCell({
           gap: stacked && action ? 2 : 10,
         }}
       >
-        <span
-          style={{
-            maxWidth: "100%",
-            minWidth: 0,
-            fontSize: 13,
-            fontWeight: 500,
-            color: "var(--dg-color-text-primary)",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {name}
-        </span>
+        <TruncationHint content={name}>
+          <span
+            style={{
+              maxWidth: "100%",
+              minWidth: 0,
+              fontSize: 13,
+              fontWeight: 500,
+              color: "var(--dg-color-text-primary)",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {name}
+          </span>
+        </TruncationHint>
         {isYou ? (
           <span
             style={{
@@ -355,9 +362,13 @@ function NameCell({
           </span>
         ) : null}
         {certification ? (
-          <span style={{ fontSize: 12, color: "var(--dg-color-text-muted)", whiteSpace: "nowrap" }}>
-            {certification}
-          </span>
+          <MaybeHint content={certificationName !== certification ? certificationName : null}>
+            <span
+              style={{ fontSize: 12, color: "var(--dg-color-text-muted)", whiteSpace: "nowrap" }}
+            >
+              {certification}
+            </span>
+          </MaybeHint>
         ) : null}
         {action ? (
           <span style={{ marginLeft: stacked ? 0 : "auto", flex: "none" }}>{action}</span>
@@ -381,6 +392,7 @@ function rowGrid(height: number, last = false): CSSProperties {
 function GroupHeader({
   name,
   headcount,
+  headcountHint,
   detail,
   open,
   last,
@@ -388,6 +400,8 @@ function GroupHeader({
 }: {
   name: string;
   headcount: number;
+  /** What the bare count is, for its hint: "3 working". */
+  headcountHint: string;
   detail: string | null;
   open: boolean;
   last: boolean;
@@ -433,19 +447,21 @@ function GroupHeader({
           }}
         />
         <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
-        <span
-          className="dg-tabular-nums"
-          style={{
-            fontSize: 12,
-            fontWeight: 600,
-            color: "var(--dg-color-text-muted)",
-            background: "var(--dg-color-bg-secondary)",
-            borderRadius: 999,
-            padding: "1px 8px",
-          }}
-        >
-          {headcount}
-        </span>
+        <MaybeHint content={headcountHint} side="top">
+          <span
+            className="dg-tabular-nums"
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--dg-color-text-muted)",
+              background: "var(--dg-color-bg-secondary)",
+              borderRadius: 999,
+              padding: "1px 8px",
+            }}
+          >
+            {headcount}
+          </span>
+        </MaybeHint>
         {detail ? (
           <span style={{ fontSize: 12, fontWeight: 500, color: "var(--dg-color-success-text)" }}>
             {detail}
@@ -462,6 +478,7 @@ function DayTimelineChart({
   colorsForShift,
   colorsForAbsence,
   avatarFor,
+  certificationNameFor,
   compact,
   showHoverCards,
   onAddOpenShifts,
@@ -707,6 +724,7 @@ function DayTimelineChart({
                     <GroupHeader
                       name={area.name}
                       headcount={area.headcount}
+                      headcountHint={`${area.headcount} working`}
                       detail={area.onDutyCount > 0 ? `${area.onDutyCount} on duty` : null}
                       open={open}
                       last={lastKey === area.key}
@@ -725,6 +743,9 @@ function DayTimelineChart({
                               name={row.name}
                               isYou={row.isYou}
                               certification={row.certification}
+                              certificationName={
+                                row.personId ? certificationNameFor(row.personId) : null
+                              }
                               avatar={row.personId ? avatarFor(row.personId) : null}
                               stacked={compact}
                               action={openShiftAction(row)}
@@ -797,6 +818,7 @@ function DayTimelineChart({
                   <GroupHeader
                     name="No set hours"
                     headcount={model.noSetHours.length}
+                    headcountHint={`${model.noSetHours.length} working`}
                     detail={null}
                     open={!folded.has("no-set-hours")}
                     last={lastKey === "no-set-hours"}
@@ -809,6 +831,7 @@ function DayTimelineChart({
                             name={row.name}
                             isYou={row.isYou}
                             certification={row.certification}
+                            certificationName={certificationNameFor(row.personId)}
                             avatar={avatarFor(row.personId)}
                           />
                           <div>
@@ -840,6 +863,7 @@ function DayTimelineChart({
                   <GroupHeader
                     name="Absent"
                     headcount={model.absent.length}
+                    headcountHint={`${model.absent.length} absent`}
                     detail={null}
                     open={!folded.has("absent")}
                     last={lastKey === "absent"}
@@ -854,6 +878,7 @@ function DayTimelineChart({
                               name={row.name}
                               isYou={row.isYou}
                               certification={row.certification}
+                              certificationName={certificationNameFor(row.personId)}
                               avatar={avatarFor(row.personId)}
                             />
                             <div
@@ -1285,6 +1310,12 @@ export default function DayTimeline({
     };
   };
 
+  const certificationNameFor = (personId: string): string | null => {
+    const certificationId = personById.get(personId)?.certificationId;
+    if (certificationId == null) return null;
+    return certifications.find((cert) => cert.id === Number(certificationId))?.name ?? null;
+  };
+
   return (
     <DayTimelineChart
       model={model}
@@ -1292,6 +1323,7 @@ export default function DayTimeline({
       colorsForShift={colorsForShift}
       colorsForAbsence={colorsForAbsence}
       avatarFor={avatarFor}
+      certificationNameFor={certificationNameFor}
       compact={compact}
       showHoverCards={showHoverCards}
       onAddOpenShifts={onAddOpenShifts}

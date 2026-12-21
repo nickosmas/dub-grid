@@ -40,6 +40,7 @@ export * from "./requests-assembly";
 export * from "./hours-assembly";
 export * from "./work-limits";
 export * from "./request-work-limits";
+export * from "./week-day-hours";
 export * from "./person-words";
 export * from "./pay-period";
 export * from "./date-formatter";
@@ -180,7 +181,15 @@ export function buildMeScheduleSegmentItems(
 /** When someone's next shift starts: date, and "HH:MM" (or "99:99" with no time). */
 export type NextShiftStart = { date: string; time: string };
 
-/** The first shift, absences aside, that hasn't started yet. */
+const UNTIMED_START = "99:99";
+
+const isUntimed = (item: MeScheduleSegmentItem) =>
+  getEntrySegmentSortTime(item.entry, item.segment).startsWith(UNTIMED_START);
+
+/**
+ * The first shift, absences aside, that hasn't started yet. A shift with no
+ * set hours has started once its day has: nobody knows when it begins.
+ */
 export function findNextShiftStart(
   entries: ScheduleEntryLike[],
   todayDate: string,
@@ -191,7 +200,10 @@ export function findNextShiftStart(
     if (isDeletedScheduleHistory(item.entry)) continue;
     if (getScheduleEntryAbsenceTypeId(item.entry) != null) continue;
     const time = getEntrySegmentSortTime(item.entry, item.segment).slice(0, 5);
-    if (item.date > todayDate || (item.date === todayDate && time > now)) {
+    if (
+      item.date > todayDate ||
+      (item.date === todayDate && time !== UNTIMED_START && time > now)
+    ) {
       return { date: item.date, time };
     }
   }
@@ -251,7 +263,7 @@ export function getFeaturedMeScheduleSegment(input: {
     if (firstAbsence) {
       return {
         item: firstAbsence,
-        status: "away",
+        status: "absence",
       };
     }
 
@@ -273,19 +285,22 @@ export function getFeaturedMeScheduleSegment(input: {
     // entries called tonight's 22:00 shift active at 02:00 (twenty hours
     // early) and never saw last night's shift still running.
     const yesterday = addDaysToIsoDate(input.todayDate, -1);
+    // To the minute: "07:00" read against "07:00:00" kept a shift on duty at its end.
+    const minuteOf = (time: string | null) => (getSortableTime(time) ?? "").slice(0, 5);
+    const nowMinute = input.currentTime.slice(0, 5);
     const activeItem =
       selectedDayItems.find((item) => {
         if (getScheduleEntryAbsenceTypeId(item.entry) != null) return false;
         const times = segmentTimes(item);
         if (!isTimeWithinRange(times.start, times.end, input.currentTime)) return false;
-        return !isOvernight(times) || input.currentTime >= (getSortableTime(times.start) ?? "");
+        return !isOvernight(times) || nowMinute >= minuteOf(times.start);
       }) ??
       items.find((item) => {
         if (item.date !== yesterday || getScheduleEntryAbsenceTypeId(item.entry) != null) {
           return false;
         }
         const times = segmentTimes(item);
-        return isOvernight(times) && input.currentTime < (getSortableTime(times.end) ?? "");
+        return isOvernight(times) && nowMinute < minuteOf(times.end);
       }) ??
       null;
 
@@ -298,7 +313,7 @@ export function getFeaturedMeScheduleSegment(input: {
 
     const upcomingTodayItem =
       selectedDayItems.find((item) => {
-        if (getScheduleEntryAbsenceTypeId(item.entry) != null) {
+        if (getScheduleEntryAbsenceTypeId(item.entry) != null || isUntimed(item)) {
           return false;
         }
 
@@ -314,13 +329,27 @@ export function getFeaturedMeScheduleSegment(input: {
       };
     }
 
+    // A shift with no set hours is today's work all day, never Upcoming or
+    // On duty, since nobody knows when it starts or ends (owner, 2026-12-19).
+    const untimedTodayItem =
+      selectedDayItems.find(
+        (item) => getScheduleEntryAbsenceTypeId(item.entry) == null && isUntimed(item),
+      ) ?? null;
+
+    if (untimedTodayItem) {
+      return {
+        item: untimedTodayItem,
+        status: "scheduled",
+      };
+    }
+
     const awayTodayItem =
       selectedDayItems.find((item) => getScheduleEntryAbsenceTypeId(item.entry) != null) ?? null;
 
     if (awayTodayItem) {
       return {
         item: awayTodayItem,
-        status: "away",
+        status: "absence",
       };
     }
 
@@ -330,7 +359,7 @@ export function getFeaturedMeScheduleSegment(input: {
       return {
         item: nextItem,
         status:
-          getScheduleEntryAbsenceTypeId(nextItem.entry) != null ? "away" : aheadStatus(nextItem),
+          getScheduleEntryAbsenceTypeId(nextItem.entry) != null ? "absence" : aheadStatus(nextItem),
       };
     }
 
@@ -356,7 +385,7 @@ export function getFeaturedMeScheduleSegment(input: {
       item: selectedDayItem,
       status:
         getScheduleEntryAbsenceTypeId(selectedDayItem.entry) != null
-          ? "away"
+          ? "absence"
           : selectedDayItem.date > input.todayDate
             ? aheadStatus(selectedDayItem)
             : "scheduled",
@@ -372,7 +401,7 @@ export function getFeaturedMeScheduleSegment(input: {
       item: nextItem,
       status:
         getScheduleEntryAbsenceTypeId(nextItem.entry) != null
-          ? "away"
+          ? "absence"
           : nextItem.date.localeCompare(input.todayDate) > 0
             ? aheadStatus(nextItem)
             : "scheduled",

@@ -12,13 +12,15 @@ import { Button } from "../../../shared/components/Button";
 import { Text } from "../../../shared/components/Text";
 import { hapticSelection } from "../../../shared/lib/haptics";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
+import { DisclosureChevron } from "../../../shared/motion/DisclosureChevron";
 import { HAS_NATIVE_DATE_CALENDAR, NativeDateCalendar } from "./NativeDateCalendar";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileRadii,
   mobileSpace,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 
 export const RETURN_DATE_HINT = "Leave it empty to mark them active yourself.";
@@ -41,7 +43,8 @@ export function ReturnDateCalendar({
   onChange: (date: string) => void;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const [month, setMonth] = useState(() => getScheduleMonthStartDate(value ?? minDate));
   const browseMonth = (direction: -1 | 1) => {
     hapticSelection();
@@ -157,7 +160,8 @@ export function ReturnDateField({
   hint?: string | null;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const [open, setOpen] = useState(initiallyOpen);
   const shown = value ? formatReturnDate(value, { weekday: true }) : emptyLabel;
   const accessibilityLabel = value ? `${label}, ${shown}` : `${label}, none`;
@@ -259,11 +263,7 @@ export function ReturnDateField({
         <Text fit="compact" style={[styles.fieldValue, !value && styles.fieldPlaceholder]}>
           {shown}
         </Text>
-        <Ionicons
-          color={mobileColors.textSubtle}
-          name={open ? "chevron-up" : "chevron-down"}
-          size={18}
-        />
+        <DisclosureChevron color={mobileColors.textSubtle} open={open} size={18} />
       </Pressable>
       {open ? (
         <>
@@ -289,7 +289,7 @@ export function ReturnDateField({
   );
 }
 
-function createStyles(mobileColors: MobileColors) {
+function createStyles(mobileColors: MobileColors, isDark: boolean) {
   return StyleSheet.create({
     calendar: {
       gap: mobileSpace.xs,
@@ -379,6 +379,7 @@ function createStyles(mobileColors: MobileColors) {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     iosRow: {
       flexDirection: "row",

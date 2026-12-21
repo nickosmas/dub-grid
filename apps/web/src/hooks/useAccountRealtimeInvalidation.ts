@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { subscribeToTableChanges, userTopic } from "@dubgrid/realtime-core";
-import * as Sentry from "@/lib/sentry";
+import { reportRealtimeError } from "@/lib/realtime-error-reporting";
 import { broadcastInvalidation } from "@/lib/cache-broadcast";
 import { queryKeys } from "@/lib/query-keys";
 import { getBrowserSupabaseClient } from "@/features/account/client";
@@ -68,8 +68,8 @@ export function useAccountRealtimeInvalidation({
             queryKey: ["account", userId],
           });
         },
-        onError: (error) => {
-          Sentry.captureException(error);
+        onError: (error, consecutiveErrorCount) => {
+          reportRealtimeError(error, consecutiveErrorCount, "account");
         },
       },
     );

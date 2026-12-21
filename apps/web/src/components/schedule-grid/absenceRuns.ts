@@ -12,6 +12,8 @@ export interface AbsenceRunReads {
   draftKindForKey?: (empId: string, date: Date) => unknown;
   publishDiffForKey?: (empId: string, date: Date) => unknown;
   showPublishDiffOverlay?: boolean;
+  /** A day a first publication put out is ringed on its own pill. */
+  firstPublishedForKey?: (empId: string, date: Date) => boolean;
   /** A day a waiting request touches keeps its own pill for the fold. */
   activeRequestForKey?: (empId: string, date: Date) => unknown;
   hasAbsenceType: (absenceTypeId: number) => boolean;
@@ -46,7 +48,9 @@ export function buildRowAbsenceRuns(
         changed:
           reads.draftKindForKey?.(empId, date) != null ||
           reads.activeRequestForKey?.(empId, date) != null ||
-          (!!reads.showPublishDiffOverlay && reads.publishDiffForKey?.(empId, date) != null),
+          (!!reads.showPublishDiffOverlay &&
+            (reads.publishDiffForKey?.(empId, date) != null ||
+              !!reads.firstPublishedForKey?.(empId, date))),
       };
     }),
     { splitAt },

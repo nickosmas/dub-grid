@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { mobileHomeGlass } from "../../../shared/theme/tokens";
 import { CALM_BUTTON } from "./scene";
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -31,6 +32,18 @@ describe("the calm page's round buttons show on every sky", () => {
     for (const ground of DEEP) {
       expect(ratio(over(CALM_BUTTON.onDeep.fill, ground), ground)).toBeGreaterThanOrEqual(1.2);
       expect(ratio(over(CALM_BUTTON.onDeep.edge, ground), ground)).toBeGreaterThanOrEqual(1.3);
+    }
+  });
+});
+
+describe("My schedule | Team on a pale sky", () => {
+  it("raises its chosen segment clear of the track", () => {
+    for (const ground of PALE) {
+      const track = over(mobileHomeGlass.pale.track, ground);
+      expect(ratio(rgb(mobileHomeGlass.pale.thumb), track)).toBeGreaterThanOrEqual(1.15);
+      expect(ratio(over(mobileHomeGlass.pale.trackEdge, ground), ground)).toBeGreaterThanOrEqual(
+        1.3,
+      );
     }
   });
 });

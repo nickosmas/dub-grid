@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { subscribeOrgScopedRealtime, type RealtimeChangePayload } from "@dubgrid/realtime-core";
-import * as Sentry from "@/lib/sentry";
+import { reportRealtimeError } from "@/lib/realtime-error-reporting";
 import { queryKeys } from "@/lib/query-keys";
 import { uniqueKeys } from "@/lib/realtime-invalidation";
 import { getBrowserSupabaseClient } from "@/features/account/client";
@@ -328,8 +328,8 @@ function acquireOrgSubscription(
           queryKey: queryKeys.shiftRequests.all(orgId),
         });
       },
-      onError: (error) => {
-        Sentry.captureException(error);
+      onError: (error, consecutiveErrorCount) => {
+        reportRealtimeError(error, consecutiveErrorCount, "org");
       },
     });
     orgSubscriptions.set(key, { count: 1, unsubscribe });

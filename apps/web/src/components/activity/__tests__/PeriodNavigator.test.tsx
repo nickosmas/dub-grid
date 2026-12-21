@@ -48,7 +48,9 @@ describe("PeriodNavigator", () => {
     const handlers = renderNavigator();
 
     const next = screen.getByRole("button", { name: "Go to next period" });
-    expect(next).toBeDisabled();
+    // aria-disabled rather than disabled, so its hint can still open.
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    expect(next).toHaveAccessibleDescription("This week is the latest week");
     await user.click(next);
     expect(handlers.onNext).not.toHaveBeenCalled();
   });

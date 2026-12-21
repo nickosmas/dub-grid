@@ -167,3 +167,34 @@ export function formatHomeShiftCount(count: number): string {
   if (count === 0) return "No shifts";
   return `${count} ${count === 1 ? "shift" : "shifts"}`;
 }
+
+/** What a period arrow does: "Previous 2 weeks", "Next month". */
+export function homePeriodStepLabel(
+  viewMode: "week" | "2weeks" | "month",
+  direction: "previous" | "next",
+): string {
+  const span = viewMode === "month" ? "month" : viewMode === "week" ? "week" : "2 weeks";
+  return `${direction === "previous" ? "Previous" : "Next"} ${span}`;
+}
+
+/**
+ * A narrow band's day tile shows only its first line, "+1" for the rest and
+ * colored dots for its tags, so its hint spells each of them out.
+ */
+export function homeDayTileHint(row: HomeWeekRow): string[] {
+  const lines = row.lines.map((line) => {
+    if (line.kind === "empty") return line.title;
+    const parts = [line.title, line.time];
+    if (line.kind === "shift") {
+      if (line.struck) parts[0] = `${line.title} (removed)`;
+      parts.push(line.detail ?? "", line.result?.title ?? "");
+    }
+    return parts.filter(Boolean).join(", ");
+  });
+  const notes = row.noteCount ?? (row.hasNote ? 1 : 0);
+  return [
+    ...lines,
+    ...row.tags.map((tag) => tag.label),
+    ...(notes > 0 ? [notes === 1 ? "1 schedule note" : `${notes} schedule notes`] : []),
+  ];
+}

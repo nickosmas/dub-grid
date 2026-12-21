@@ -1126,6 +1126,8 @@ export interface GridmasterImpersonationSummary {
   sessionId: string;
   gridmasterId: string;
   targetUserId: string;
+  /** Filled by the security route; other summaries leave it out. */
+  targetUserEmail?: string | null;
   targetOrgId: string;
   justification: string;
   ipAddress: string | null;

@@ -180,24 +180,28 @@ export function PersonMonthCalendar({
         </div>
         {periodMonths.length > 1 ? (
           <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              className="dg-btn dg-btn-secondary dg-btn-icon dg-btn-sm"
-              aria-label="Earlier month in these dates"
-              disabled={!canStepBack}
-              onClick={() => step(-1)}
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              className="dg-btn dg-btn-secondary dg-btn-icon dg-btn-sm"
-              aria-label="Later month in these dates"
-              disabled={!canStepForward}
-              onClick={() => step(1)}
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden />
-            </Button>
+            <MaybeHint content={canStepBack ? "Earlier month" : "No earlier months in these dates"}>
+              <Button
+                type="button"
+                className="dg-btn dg-btn-secondary dg-btn-icon dg-btn-sm"
+                aria-label="Earlier month in these dates"
+                disabled={!canStepBack}
+                onClick={() => step(-1)}
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden />
+              </Button>
+            </MaybeHint>
+            <MaybeHint content={canStepForward ? "Later month" : "No later months in these dates"}>
+              <Button
+                type="button"
+                className="dg-btn dg-btn-secondary dg-btn-icon dg-btn-sm"
+                aria-label="Later month in these dates"
+                disabled={!canStepForward}
+                onClick={() => step(1)}
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden />
+              </Button>
+            </MaybeHint>
           </div>
         ) : null}
       </div>
@@ -250,7 +254,7 @@ export function PersonMonthCalendar({
                       <span
                         className={`dg-tabular-nums inline-flex h-6 w-6 items-center justify-center self-start rounded-full text-[12px] font-semibold ${
                           isToday
-                            ? "bg-[var(--dg-color-brand)] text-white"
+                            ? "bg-[var(--dg-color-today)] font-bold text-[var(--dg-color-on-today)]"
                             : inMonth
                               ? "text-[var(--dg-color-text-primary)]"
                               : "text-[var(--dg-color-text-faint)]"

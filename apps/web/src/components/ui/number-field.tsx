@@ -12,6 +12,8 @@ import {
 import { Minus, Plus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 
 type NativeProps = Omit<
   ComponentProps<"input">,
@@ -185,6 +187,10 @@ export function NumberField(props: NumberFieldProps) {
   // leaves the caret where it was and the keyboard still owns the arrows.
   const keepFocusInInput = (event: MouseEvent<HTMLButtonElement>) => event.preventDefault();
   const iconSize = size === "sm" ? 12 : 14;
+  // At a limit the stepper says why it stopped rather than naming an action
+  // it won't take.
+  const decreaseHint = canStepDown ? "Decrease" : `Lowest is ${min}`;
+  const increaseHint = canStepUp ? "Increase" : `Highest is ${max}`;
 
   const handleMouseDown = (event: MouseEvent<HTMLInputElement>) => {
     focusedByPointer.current = document.activeElement !== event.currentTarget;
@@ -241,17 +247,19 @@ export function NumberField(props: NumberFieldProps) {
       )}
       style={style}
     >
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label="Decrease"
-        className="dg-number-field-step"
-        disabled={!canStepDown}
-        onMouseDown={keepFocusInInput}
-        onClick={() => stepBy(-1)}
-      >
-        <Minus size={iconSize} strokeWidth={2.25} aria-hidden />
-      </button>
+      <Hint content={hint(decreaseHint)} disabled={!canStep}>
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Decrease"
+          className="dg-number-field-step"
+          disabled={!canStepDown}
+          onMouseDown={keepFocusInInput}
+          onClick={() => stepBy(-1)}
+        >
+          <Minus size={iconSize} strokeWidth={2.25} aria-hidden />
+        </button>
+      </Hint>
       <input
         {...rest}
         type="text"
@@ -277,17 +285,19 @@ export function NumberField(props: NumberFieldProps) {
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
       />
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label="Increase"
-        className="dg-number-field-step"
-        disabled={!canStepUp}
-        onMouseDown={keepFocusInInput}
-        onClick={() => stepBy(1)}
-      >
-        <Plus size={iconSize} strokeWidth={2.25} aria-hidden />
-      </button>
+      <Hint content={hint(increaseHint)} disabled={!canStep}>
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Increase"
+          className="dg-number-field-step"
+          disabled={!canStepUp}
+          onMouseDown={keepFocusInInput}
+          onClick={() => stepBy(1)}
+        >
+          <Plus size={iconSize} strokeWidth={2.25} aria-hidden />
+        </button>
+      </Hint>
     </span>
   );
 }

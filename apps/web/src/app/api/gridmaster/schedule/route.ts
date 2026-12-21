@@ -22,6 +22,7 @@ import {
 } from "@/lib/db/mappers";
 import { mapNormalizedScheduleCellRowToScheduleEntry } from "@/lib/schedule-cells";
 import { createAssignmentDefinitionIdByPairMap } from "@/lib/shift-job-segments";
+import { fetchAllRowsResult } from "@/lib/db/shared";
 import logger from "@/lib/logger";
 import type { AssignmentDefinition, DraftKind, ShiftDisplayMode } from "@/types";
 
@@ -118,6 +119,7 @@ type ShiftRow = {
     relation: "requester" | "target";
   }>;
   absenceLabel: string | null;
+  absenceName: string | null;
   focusAreaName: string | null;
   isDraft: boolean;
   draftKind: DraftKind;
@@ -169,30 +171,48 @@ export async function GET(req: NextRequest) {
         .select(ABSENCE_TYPE_COLS)
         .eq("org_id", parsed.data.orgId)
         .order("sort_order"),
-      serviceClient
-        .from("coverage_requirements")
-        .select(COVERAGE_REQUIREMENT_COLS)
-        .eq("org_id", parsed.data.orgId),
-      serviceClient
-        .from("shift_requests")
-        .select(SHIFT_REQUEST_COLS)
-        .eq("org_id", parsed.data.orgId)
-        .gte("requester_shift_date", parsed.data.startDate)
-        .lte("requester_shift_date", parsed.data.endDate),
-      serviceClient
-        .from("shift_requests")
-        .select(SHIFT_REQUEST_COLS)
-        .eq("org_id", parsed.data.orgId)
-        .gte("target_shift_date", parsed.data.startDate)
-        .lte("target_shift_date", parsed.data.endDate),
-      serviceClient
-        .from("schedule_cells")
-        .select(SCHEDULE_CELL_SELECT)
-        .eq("org_id", parsed.data.orgId)
-        .gte("date", parsed.data.startDate)
-        .lte("date", parsed.data.endDate)
-        .order("date")
-        .order("emp_id"),
+      // These four can pass the response cap, which cuts a list short
+      // without an error, so each is paged on a total order.
+      fetchAllRowsResult((from, to) =>
+        serviceClient
+          .from("coverage_requirements")
+          .select(COVERAGE_REQUIREMENT_COLS)
+          .eq("org_id", parsed.data.orgId)
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllRowsResult((from, to) =>
+        serviceClient
+          .from("shift_requests")
+          .select(SHIFT_REQUEST_COLS)
+          .eq("org_id", parsed.data.orgId)
+          .gte("requester_shift_date", parsed.data.startDate)
+          .lte("requester_shift_date", parsed.data.endDate)
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllRowsResult((from, to) =>
+        serviceClient
+          .from("shift_requests")
+          .select(SHIFT_REQUEST_COLS)
+          .eq("org_id", parsed.data.orgId)
+          .gte("target_shift_date", parsed.data.startDate)
+          .lte("target_shift_date", parsed.data.endDate)
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllRowsResult((from, to) =>
+        serviceClient
+          .from("schedule_cells")
+          .select(SCHEDULE_CELL_SELECT)
+          .eq("org_id", parsed.data.orgId)
+          .gte("date", parsed.data.startDate)
+          .lte("date", parsed.data.endDate)
+          .order("date")
+          .order("emp_id")
+          .order("id")
+          .range(from, to),
+      ),
       serviceClient
         .from("organizations")
         .select("shift_display_mode")
@@ -239,11 +259,14 @@ export async function GET(req: NextRequest) {
     );
     const assignmentById = new Map(assignments.map((assignment) => [assignment.id, assignment]));
     const assignmentIdByPair = createAssignmentDefinitionIdByPairMap(assignments);
-    const absenceTypeMap = new Map(
+    const absenceTypesById = new Map(
       ((absenceTypeResult.data ?? []) as DbAbsenceType[]).map((row) => {
         const absenceType = rowToAbsenceType(row);
-        return [absenceType.id, absenceType.label];
+        return [absenceType.id, absenceType];
       }),
+    );
+    const absenceTypeMap = new Map(
+      [...absenceTypesById.values()].map((absenceType) => [absenceType.id, absenceType.label]),
     );
     const coverageRequirements = (
       (coverageRequirementResult.data ?? []) as DbCoverageRequirement[]
@@ -356,6 +379,9 @@ export async function GET(req: NextRequest) {
           .filter(Boolean)
           .join(" ");
 
+        const absenceTypeId = entry.absenceTypeId ?? entry.restOfDayAbsenceTypeId ?? null;
+        const absenceType = absenceTypeId != null ? absenceTypesById.get(absenceTypeId) : undefined;
+
         return {
           empId: row.emp_id,
           empName: employeeName || row.emp_id.slice(0, 8),
@@ -364,10 +390,8 @@ export async function GET(req: NextRequest) {
           assignmentDetails,
           requestIndicators: requestsByEmployeeDate.get(`${row.emp_id}:${row.date}`) ?? [],
           // A whole-day absence, or a worked cell's absence for the rest of the day.
-          absenceLabel: (() => {
-            const absenceTypeId = entry.absenceTypeId ?? entry.restOfDayAbsenceTypeId ?? null;
-            return absenceTypeId != null ? (absenceTypeMap.get(absenceTypeId) ?? null) : null;
-          })(),
+          absenceLabel: absenceType?.label ?? null,
+          absenceName: absenceType?.name ?? null,
           focusAreaName: typeof focusArea?.name === "string" ? focusArea.name : null,
           isDraft: entry.draftKind != null,
           draftKind: entry.draftKind,

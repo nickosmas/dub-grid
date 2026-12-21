@@ -18,9 +18,11 @@ import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { mobileEasingCurve } from "../theme/tokens";
+import { glideVelocity } from "../motion/glideVelocity";
+import { mobileEasingCurve, mobileMotion } from "../theme/tokens";
 
 // Every bottom sheet in the app draws a grabber, so it has to actually drag:
 // the sheet follows the finger downward and either snaps back or closes on
@@ -39,14 +41,20 @@ const DRAG_FAIL_DISTANCE = 12;
 /** Drag past this, or flick faster than the velocity below (px/s), and it closes. */
 const DISMISS_DISTANCE = 96;
 const DISMISS_VELOCITY = 800;
-// Arriving and settling decelerate into place, leaving accelerates away, as
-// UIKit's sheets do. Unset, Reanimated eases in and out, which starts each
-// movement slowly and reads as a lag after the tap.
+// Arriving decelerates into place, leaving accelerates away, as UIKit's
+// sheets do. Unset, Reanimated eases in and out, which starts each movement
+// slowly and reads as a lag after the tap.
 const ARRIVE = Easing.bezier(...mobileEasingCurve("standard"));
 const LEAVE = Easing.bezier(...mobileEasingCurve("standardAccelerate"));
-const OPEN_TIMING = { duration: 260, easing: ARRIVE } as const;
-const SETTLE_TIMING = { duration: 180, easing: ARRIVE } as const;
-const DISMISS_TIMING = { duration: 180, easing: LEAVE } as const;
+const OPEN_TIMING = { duration: mobileMotion.duration.sheetIn, easing: ARRIVE } as const;
+/** Closing, by a drag or by the sheet's own close, it leaves the same way. */
+const CLOSE_TIMING = { duration: mobileMotion.duration.sheetOut, easing: LEAVE } as const;
+/**
+ * Letting go of a sheet it springs back from where the finger left it, at the
+ * finger's speed. A fixed timing started each settle from rest, so a quick
+ * release stalled for a beat before the sheet moved.
+ */
+const SETTLE_SPRING = mobileMotion.spring.gentle;
 
 /**
  * How far the sheet will ever travel in a direction it cannot actually go. The
@@ -145,7 +153,9 @@ export function useSheetDragToDismiss({
   }, [travel, travelValue]);
 
   useEffect(() => {
-    translateY.value = withTiming(visible ? 0 : travelValue.value, OPEN_TIMING);
+    translateY.value = visible
+      ? withTiming(0, OPEN_TIMING)
+      : withTiming(travelValue.value, CLOSE_TIMING);
   }, [dragDismissCount, translateY, travelValue, visible]);
 
   const scrollHandler = useAnimatedScrollHandler((event) => {
@@ -223,12 +233,15 @@ export function useSheetDragToDismiss({
           !dismissible ||
           !shouldDismissAfterSheetDrag(event.translationY - dragOrigin.value, event.velocityY)
         ) {
-          translateY.value = withTiming(0, SETTLE_TIMING);
+          translateY.value = withSpring(0, {
+            ...SETTLE_SPRING,
+            velocity: glideVelocity(event.velocityY, translateY.value, 0, SETTLE_SPRING),
+          });
           return;
         }
 
         isDismissing.value = true;
-        translateY.value = withTiming(travelValue.value, DISMISS_TIMING, () => {
+        translateY.value = withTiming(travelValue.value, CLOSE_TIMING, () => {
           "worklet";
           // Deliberately not gated on `finished`. An exit that is cut short is
           // still an exit the user asked for, and dropping it left the sheet

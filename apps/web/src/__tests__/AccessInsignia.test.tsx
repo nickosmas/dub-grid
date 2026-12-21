@@ -8,7 +8,7 @@ describe("AccessInsignia", () => {
 
     const insignia = screen.getByRole("img", { name: "Super Admin" });
     expect(insignia).toBeInTheDocument();
-    expect(insignia).toHaveStyle({ background: "var(--dg-color-insignia-gold)" });
+    expect(insignia.style).toMatchObject({ background: "var(--dg-color-insignia-gold)" });
   });
 
   it("gives an admin a blue star", () => {
@@ -16,7 +16,7 @@ describe("AccessInsignia", () => {
 
     const insignia = screen.getByRole("img", { name: "Admin" });
     expect(insignia).toBeInTheDocument();
-    expect(insignia).toHaveStyle({ background: "var(--dg-color-brand)" });
+    expect(insignia.style).toMatchObject({ background: "var(--dg-color-brand)" });
   });
 
   it("leaves a plain user, a member with no account, and a platform role unmarked", () => {
@@ -42,7 +42,7 @@ describe("AccessInsignia", () => {
     render(<AccessInsignia orgRole="super_admin" />);
 
     expect(screen.getByRole("img", { name: "Super Admin" }).style.boxShadow).toBe(
-      "inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.16)",
+      "rgba(255, 255, 255, 0.3) 0px 1px inset, rgba(0, 0, 0, 0.16) 0px -1px inset",
     );
   });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EmployeeHours, OpenShift, SectionCoverage } from "@/lib/dashboard-stats";
+import type { ShiftJobSegment, ShiftRequest } from "@/types";
 import {
   coverageCell,
   coverageCounts,
@@ -10,15 +11,19 @@ import {
   describeShort,
   describeShortShiftCounts,
   describeUnpublished,
+  describeWeekFigure,
+  describeWeekHours,
   formatLastPublished,
-  formatWeekOf,
+  formatWeekRange,
   hoursByWeek,
   isPastWeekLimit,
   orderAreasWorstFirst,
   periodWeekStarts,
   relativeDayWord,
+  requestShiftName,
   shortShiftsByDay,
   teamSectionTitle,
+  weekDays,
 } from "./teamModel";
 
 function day(dateKey: string, filledCount: number, requiredCount: number) {
@@ -173,7 +178,8 @@ describe("hours by week", () => {
 
   it("splits the period into its Sunday weeks", () => {
     expect(periodWeekStarts(keys)).toEqual(["2026-12-13", "2026-12-20"]);
-    expect(formatWeekOf("2026-12-13")).toBe("Week of Dec 13");
+    expect(formatWeekRange("2026-12-13")).toBe("Dec 13 - 19");
+    expect(formatWeekRange("2026-12-27")).toBe("Dec 27 - Jan 2");
   });
 
   it("counts each week's hours and days, busiest first, leaving out people with none", () => {
@@ -181,12 +187,107 @@ describe("hours by week", () => {
     const light = { "2026-12-21": 8, "2026-12-22": 4 };
     const rows = hoursByWeek([entry("light", light), entry("busy", busy), entry("none", {})], keys);
     expect(rows.map((row) => row.empId)).toEqual(["busy", "light"]);
-    expect(rows[0].weeks).toEqual([
+    expect(rows[0].weeks).toMatchObject([
       { weekStart: "2026-12-13", hours: 48, days: 6, pastLimit: true },
       { weekStart: "2026-12-20", hours: 0, days: 0, pastLimit: false },
     ]);
+    expect(rows[0].weeks[0].daily).toHaveLength(7);
     expect(rows[0].pastLimit).toBe(true);
     expect(rows[1]).toMatchObject({ total: 12, pastLimit: false });
+  });
+
+  it("marks each day from the one that breaks a limit: a sixth day, or the day that passes 40 hours", () => {
+    const period = new Set(keys);
+    // Sun 12, Mon 8, Tue off, Wed 12, Thu 8, Fri 9, Sat 8: 57 hours over 6 days.
+    const long = weekDays(
+      "2026-12-13",
+      {
+        "2026-12-13": 12,
+        "2026-12-14": 8,
+        "2026-12-16": 12,
+        "2026-12-17": 8,
+        "2026-12-18": 9,
+        "2026-12-19": 8,
+      },
+      period,
+    );
+    expect(long.map((d) => d.limit)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      "past-hours",
+      "extra-day",
+    ]);
+    expect(long[5]).toMatchObject({ soFar: 49, dayOfWork: 5 });
+    // A day that carries the week over 40 is marked whole.
+    const passes = weekDays(
+      "2026-12-13",
+      { "2026-12-13": 12, "2026-12-14": 12, "2026-12-16": 12, "2026-12-18": 12 },
+      period,
+    );
+    expect(passes.map((d) => d.limit)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      "passes-hours",
+      null,
+    ]);
+    const outside = weekDays("2026-12-27", { "2026-12-27": 8 }, period);
+    expect(outside.every((d) => d.hours === null)).toBe(true);
+  });
+
+  it("hovers a week as its range and totals, then each day worked and the limit it broke", () => {
+    const [week] = hoursByWeek(
+      [
+        entry("a", {
+          "2026-12-13": 12,
+          "2026-12-14": 8,
+          "2026-12-16": 12,
+          "2026-12-17": 8,
+          "2026-12-18": 9,
+          "2026-12-19": 7.5,
+        }),
+      ],
+      keys,
+    )[0].weeks;
+    expect(describeWeekHours(week)).toEqual([
+      "Dec 13 - 19 · 56.5 hours, 6 days",
+      "Sun 12h",
+      "Mon 8h",
+      "Wed 12h",
+      "Thu 8h",
+      "Fri 9h · past 40 hours",
+      "Sat 7.5h · 6th day",
+    ]);
+    const [, quiet] = hoursByWeek([entry("b", { "2026-12-13": 8 })], keys)[0].weeks;
+    expect(describeWeekHours(quiet)).toEqual(["Dec 20 - 26", "Unscheduled"]);
+  });
+
+  it("counts a shiftless job's day as worked, drawn with no hours, as the work limits count it", () => {
+    // Beverly's week: Office Sun and Thu, Partial Mon and Fri, 8 hours Tue, Wed and Sat.
+    const daily = { "2026-12-15": 8, "2026-12-16": 8, "2026-12-19": 8 };
+    const workedDates = keys.slice(0, 7);
+    const [row] = hoursByWeek([{ ...entry("bev", daily), workedDates }], keys);
+    const [week] = row.weeks;
+    expect(week).toMatchObject({ hours: 24, days: 7, pastLimit: true });
+    expect(week.daily.map((day) => day.worked)).toEqual(Array(7).fill(true));
+    expect(week.daily.map((day) => day.limit)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      "extra-day",
+      "extra-day",
+    ]);
+    expect(describeWeekHours(week)[1]).toBe("Sun no set hours");
+    // Without days worked from the schedule, a day with no hours stays a day off.
+    const [plain] = hoursByWeek([entry("bev", daily)], keys)[0].weeks;
+    expect(plain).toMatchObject({ days: 3, pastLimit: false });
   });
 
   it("marks only past 40 hours or 5 days in a week", () => {
@@ -241,5 +342,94 @@ describe("formatLastPublished", () => {
       "Published Fri, Dec 11 at 4:12 PM",
     );
     expect(formatLastPublished("nope", "Sam Lee", null)).toBeNull();
+  });
+});
+
+describe("requestShiftName", () => {
+  const shiftNames = new Map([
+    [11, "Day Shift"],
+    [12, "Evening Shift"],
+  ]);
+  const segment = (overrides: Partial<ShiftJobSegment>): ShiftJobSegment => ({
+    shiftId: 11,
+    jobId: 102,
+    position: 0,
+    label: "D",
+    shiftName: "Day Shift",
+    jobName: "Supervisor",
+    ...overrides,
+  });
+  const request = (fields: Partial<ShiftRequest>) => fields as ShiftRequest;
+
+  it("names each shift with its job, never the grid's code", () => {
+    expect(
+      requestShiftName(
+        request({
+          requesterSegments: [
+            segment({}),
+            segment({ shiftId: 12, position: 1, label: "E", jobName: "CNA" }),
+          ],
+          requesterShiftLabel: "D·S/E·C",
+        }),
+        new Map(),
+        shiftNames,
+      ),
+    ).toBe("Day Shift · Supervisor + Evening Shift · CNA");
+  });
+
+  it("leaves out the job that is the shift's own", () => {
+    expect(
+      requestShiftName(
+        request({
+          requesterSegments: [segment({ isShiftOnly: true, jobName: "Day Shift" })],
+          requesterShiftLabel: "D",
+        }),
+        new Map(),
+        shiftNames,
+      ),
+    ).toBe("Day Shift");
+  });
+
+  it("names a job hidden on the grid, since there is room", () => {
+    expect(
+      requestShiftName(
+        request({ requesterSegments: [segment({ showJobOnGrid: false })] }),
+        new Map(),
+        shiftNames,
+      ),
+    ).toBe("Day Shift · Supervisor");
+  });
+
+  it("falls back to the cell's label with nothing else to go on", () => {
+    expect(
+      requestShiftName(
+        request({ requesterShiftLabel: "D", requesterAssignmentDefinitionIds: [] }),
+        new Map(),
+        shiftNames,
+      ),
+    ).toBe("D");
+  });
+});
+
+describe("describeWeekFigure", () => {
+  const week = (hours: number, days: number) =>
+    ({ weekStart: "2026-12-13", hours, days, daily: [] }) as unknown as Parameters<
+      typeof describeWeekFigure
+    >[0];
+  it("spells out the hours and days", () => {
+    expect(describeWeekFigure(week(38, 5))).toEqual({
+      hours: "38 hours this week",
+      days: "5 days worked this week",
+    });
+    expect(describeWeekFigure(week(1, 1))).toEqual({
+      hours: "1 hour this week",
+      days: "1 day worked this week",
+    });
+  });
+  it("names the limit a red figure is past", () => {
+    expect(describeWeekFigure(week(56.5, 6))).toEqual({
+      hours: "56.5 hours this week, past 40",
+      days: "6 days worked this week, past 5",
+    });
   });
 });

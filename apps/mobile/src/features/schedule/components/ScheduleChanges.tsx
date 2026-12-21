@@ -4,7 +4,6 @@ import { StyleSheet, View } from "react-native";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import {
   describeScheduleChangesLine,
-  getCompactScheduleDateParts,
   getIsoDateInTimeZone,
   getScheduleEntryTimeRange,
   getScheduleMonthHeadings,
@@ -16,31 +15,17 @@ import { BottomSheetModal, SheetHeader } from "../../../shared/components/Bottom
 import { Button } from "../../../shared/components/Button";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileRadii,
   mobileSpace,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { useScheduleChanges } from "../lib/useScheduleChanges";
+import { ScheduleDateTile } from "./ScheduleDateTile";
 import { ShiftChangeCard } from "./ShiftChangeView";
-
-function DayTile({ date }: { date: string }) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const { weekdayLabel, dayLabel } = getCompactScheduleDateParts(date);
-  return (
-    <View style={styles.dateTile}>
-      <Text fit="fixed" style={styles.dateWeekday}>
-        {weekdayLabel}
-      </Text>
-      <Text fit="fixed" style={styles.dateDay}>
-        {dayLabel}
-      </Text>
-    </View>
-  );
-}
 
 /**
  * A list of days in date order, each under its month's heading once the list
@@ -53,10 +38,11 @@ export function ChangedDayList<T extends { date: string }>({
 }: {
   days: readonly T[];
   todayDate: string;
-  renderDay: (day: T) => ReactNode;
+  renderDay: (day: T, todayDate: string) => ReactNode;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const headings = getScheduleMonthHeadings(
     days.map((day) => day.date),
     todayDate,
@@ -72,7 +58,7 @@ export function ChangedDayList<T extends { date: string }>({
                 {heading}
               </Text>
             ) : null}
-            {renderDay(day)}
+            {renderDay(day, todayDate)}
           </Fragment>
         );
       })}
@@ -81,12 +67,21 @@ export function ChangedDayList<T extends { date: string }>({
 }
 
 /** One changed day's Before and After beside its date, as What changed and a shift change alert show it. */
-export function ShiftChangeDay({ date, change }: { date: string; change: ShiftChange }) {
+export function ShiftChangeDay({
+  date,
+  todayDate,
+  change,
+}: {
+  date: string;
+  todayDate: string;
+  change: ShiftChange;
+}) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   return (
     <View style={styles.day}>
-      <DayTile date={date} />
+      <ScheduleDateTile date={date} monthShown todayDate={todayDate} />
       <View style={styles.dayBody}>
         <ShiftChangeCard change={change} />
       </View>
@@ -95,14 +90,15 @@ export function ShiftChangeDay({ date, change }: { date: string; change: ShiftCh
 }
 
 /** One changed day: its Before and After, or only what happened when the organization hides what it was. */
-function ChangedDay({ entry }: { entry: MobileScheduleEntry }) {
+function ChangedDay({ entry, todayDate }: { entry: MobileScheduleEntry; todayDate: string }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const kind = scheduleChangeKind(entry.change);
   const time = getScheduleEntryTimeRange(entry);
   const shiftChange = entry.change?.shiftChange ?? null;
   if (shiftChange && shiftChange.kind !== "none") {
-    return <ShiftChangeDay change={shiftChange} date={entry.date} />;
+    return <ShiftChangeDay change={shiftChange} date={entry.date} todayDate={todayDate} />;
   }
   const word =
     kind === "added"
@@ -113,7 +109,7 @@ function ChangedDay({ entry }: { entry: MobileScheduleEntry }) {
 
   return (
     <View style={styles.day}>
-      <DayTile date={entry.date} />
+      <ScheduleDateTile date={entry.date} monthShown todayDate={todayDate} />
       <View style={styles.dayBody}>
         <View style={styles.hidden}>
           <View style={styles.titleRow}>
@@ -135,7 +131,8 @@ function ChangedDay({ entry }: { entry: MobileScheduleEntry }) {
  */
 export function ScheduleChangesLine() {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const { entries, markSeen, timeZone } = useScheduleChanges();
   const [shown, setShown] = useState<MobileScheduleEntry[] | null>(null);
   const line = describeScheduleChangesLine(entries, timeZone);
@@ -175,7 +172,7 @@ export function ScheduleChangesLine() {
       >
         <ChangedDayList
           days={shown ?? []}
-          renderDay={(entry) => <ChangedDay entry={entry} />}
+          renderDay={(entry, today) => <ChangedDay entry={entry} todayDate={today} />}
           todayDate={getIsoDateInTimeZone(new Date(), timeZone)}
         />
       </BottomSheetModal>
@@ -183,7 +180,7 @@ export function ScheduleChangesLine() {
   );
 }
 
-const createStyles = (mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     line: {
       flexDirection: "row",
@@ -194,6 +191,7 @@ const createStyles = (mobileColors: MobileColors) =>
       backgroundColor: mobileColors.surface,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md,
+      ...mobileElevation("card", isDark),
     },
     lineIcon: {
       width: 40,
@@ -234,26 +232,7 @@ const createStyles = (mobileColors: MobileColors) =>
       borderCurve: "continuous",
       backgroundColor: mobileColors.surface,
       padding: mobileSpace.lg,
-    },
-    dateTile: {
-      minWidth: 44,
-      alignSelf: "flex-start",
-      alignItems: "center",
-      borderRadius: mobileRadii.control,
-      borderCurve: "continuous",
-      borderWidth: 1,
-      borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surfaceMuted,
-      paddingHorizontal: mobileSpace.sm,
-      paddingVertical: mobileSpace.xs,
-    },
-    dateWeekday: {
-      ...mobileTextWeighted("caption", "semibold"),
-      color: mobileColors.textSecondary,
-    },
-    dateDay: {
-      ...mobileTextWeighted("bodyStrong", "bold"),
-      color: mobileColors.textPrimary,
+      ...mobileElevation("card", isDark),
     },
     dayBody: {
       flex: 1,

@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { bottomRowOf, liftedFrame } from "./foot";
+import { hand, picture } from "../art/scenery";
+import {
+  OUTDOOR_FLOOR,
+  SKY_TOP,
+  groundFrom,
+  groundStart,
+  createCalmMarks,
+  headerSlack,
+  liftedFrame,
+  pictureBand,
+  pictureDrop,
+  roomBand,
+  skyFloor,
+} from "./foot";
 import { SCENE_HEIGHT, SCENE_WIDTH } from "./scene";
 
 describe("liftedFrame", () => {
@@ -19,11 +32,245 @@ describe("liftedFrame", () => {
   });
 });
 
-describe("bottomRowOf", () => {
-  it("keeps only the picture's last row", () => {
-    const markup = `<svg viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}"><rect/></svg>`;
-    expect(bottomRowOf(markup)).toBe(
+describe("groundFrom", () => {
+  const markup = `<svg viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}"><rect/></svg>`;
+
+  it("keeps only the picture's last row by default", () => {
+    expect(groundFrom(markup)).toBe(
       `<svg viewBox="0 ${SCENE_HEIGHT - 1} ${SCENE_WIDTH} 1"><rect/></svg>`,
     );
+  });
+
+  it("keeps the near ground from a row down to the picture's foot", () => {
+    expect(groundFrom(markup, OUTDOOR_FLOOR)).toBe(
+      `<svg viewBox="0 ${OUTDOOR_FLOOR} ${SCENE_WIDTH} ${SCENE_HEIGHT - OUTDOOR_FLOOR}"><rect/></svg>`,
+    );
+  });
+});
+
+describe("groundStart", () => {
+  const size = { width: 402, height: 874 };
+  const bottom = 724;
+
+  it("starts the ground where what goes on ends, wherever the picture moved", () => {
+    const frame = liftedFrame(size, bottom);
+    const band = [SKY_TOP.night, OUTDOOR_FLOOR] as const;
+    const drop = pictureDrop(size, bottom, 250, band);
+    const ground = groundStart(frame, drop, band);
+    expect(ground.row).toBe(OUTDOOR_FLOOR);
+    expect(ground.y).toBeCloseTo(frame.sceneTop + drop + OUTDOOR_FLOOR * frame.scale);
+    expect(ground.y).toBeLessThanOrEqual(bottom + 0.001);
+  });
+
+  it("starts it behind the pill where the page is too short for what goes on", () => {
+    const frame = liftedFrame(size, bottom);
+    const band = [SKY_TOP.night, OUTDOOR_FLOOR] as const;
+    const ground = groundStart(frame, pictureDrop(size, bottom, 360, band), band);
+    expect(ground.y).toBeGreaterThan(bottom);
+    expect(ground.y).toBeLessThan(size.height);
+  });
+
+  it("starts it where the picture is cut when nothing is centered", () => {
+    const frame = liftedFrame(size, bottom);
+    expect(groundStart(frame, 0, null)).toEqual({
+      y: frame.pictureHeight,
+      row: SCENE_HEIGHT - 1,
+    });
+  });
+});
+
+describe("pictureDrop", () => {
+  const size = { width: 402, height: 874 };
+  const window = roomBand("At the window, with a mug and pine")!;
+
+  it("moves a room down so its drawing sits in the middle of the open page", () => {
+    const foot = 730;
+    const openTop = 330;
+    const drop = pictureDrop(size, foot, openTop, window);
+    const scale = Math.max(size.width / SCENE_WIDTH, foot / SCENE_HEIGHT);
+    const sceneTop = foot - SCENE_HEIGHT * scale + drop;
+    const middle = sceneTop + ((window[0] + window[1]) / 2) * scale;
+    expect(drop).toBeGreaterThan(0);
+    expect(middle).toBeCloseTo((openTop + foot) / 2);
+    expect(sceneTop + window[1] * scale).toBeLessThanOrEqual(foot);
+  });
+
+  it("keeps its top under the switch where the open page is too short, and never moves up", () => {
+    const foot = 600;
+    const openTop = 400;
+    const drop = pictureDrop({ width: 375, height: 667 }, foot, openTop, window);
+    const scale = Math.max(375 / SCENE_WIDTH, foot / SCENE_HEIGHT);
+    expect(foot - SCENE_HEIGHT * scale + drop + window[0] * scale).toBeCloseTo(openTop);
+    expect(pictureDrop(size, 730, 0, [600, 700])).toBe(0);
+  });
+});
+
+describe("skyFloor", () => {
+  const size = { width: 402, height: 874 };
+  // Home with a two-line sentence and the switch: open from 353 to the pill.
+  const bottom = 712;
+  const openTop = 353;
+
+  it("brings the night's moon down under the switch where the page is short", () => {
+    const nights = Array.from({ length: 6 }, (_, deal) =>
+      picture("off", "winter", "night", deal),
+    ).filter((drawn) => drawn.focus != null);
+    expect(nights.length).toBeGreaterThan(0);
+    const floor = skyFloor(size, bottom, openTop, SKY_TOP.night);
+    expect(floor).not.toBeNull();
+    for (const deal of nights.keys()) {
+      const lowered = picture("off", "winter", "night", deal, false, undefined, floor!);
+      if (lowered.focus == null) continue;
+      expect(lowered.focus).toBeGreaterThanOrEqual(floor!);
+      const band = pictureBand(
+        { top: lowered.top, name: lowered.name, focus: lowered.focus },
+        floor!,
+      );
+      const { scale, sceneTop } = liftedFrame(size, bottom);
+      const drop = pictureDrop(size, bottom, openTop, band!);
+      expect(sceneTop + drop + band![0] * scale).toBeGreaterThanOrEqual(openTop);
+    }
+  });
+
+  it("leaves the sky alone where everything already fits", () => {
+    expect(skyFloor(size, bottom, 200, 300)).toBeNull();
+    expect(skyFloor(size, bottom, openTop, null)).toBeNull();
+  });
+});
+
+describe("the calm day page", () => {
+  // An iPhone 17 Pro Max: the date, sentence and caption end at 300, and the
+  // Who worked pill sits at 805; an iPhone 17e is shorter.
+  const pages = [
+    { size: { width: 440, height: 956 }, openTop: 300, foot: 805 },
+    { size: { width: 390, height: 844 }, openTop: 286, foot: 697 },
+  ];
+
+  it("centers a room between the words and the pill, never behind the words", () => {
+    const band = roomBand("At the window, with a cat and pine sprigs")!;
+    for (const { size, openTop, foot } of pages) {
+      const bottom = foot - 8;
+      const { scale, sceneTop } = liftedFrame(size, bottom);
+      const drop = pictureDrop(size, bottom, openTop, band);
+      const top = sceneTop + drop + band[0] * scale;
+      const end = sceneTop + drop + band[1] * scale;
+      expect(top).toBeGreaterThanOrEqual(openTop);
+      expect(end).toBeLessThanOrEqual(bottom + 0.001);
+      expect(top - openTop).toBeCloseTo(bottom - end);
+    }
+  });
+
+  it("brings the sun down under the words outdoors, keeping what stands on the ground", () => {
+    const { size, openTop, foot } = pages[0]!;
+    const bottom = foot - 8;
+    const floor = skyFloor(size, bottom, openTop, SKY_TOP.day) ?? undefined;
+    const drawn = picture("off", "summer", "day", 1, false, undefined, floor);
+    expect(typeof drawn.top).not.toBe("string");
+    const band = pictureBand({ ...drawn, focus: drawn.focus ?? null }, floor ?? SKY_TOP.day)!;
+    expect(band[1]).toBe(OUTDOOR_FLOOR);
+    const { scale, sceneTop } = liftedFrame(size, bottom);
+    expect(sceneTop + band[0] * scale).toBeLessThan(openTop);
+    const drop = pictureDrop(size, bottom, openTop, band);
+    expect(sceneTop + drop + band[0] * scale).toBeGreaterThanOrEqual(openTop);
+    expect(sceneTop + drop + OUTDOOR_FLOOR * scale).toBeLessThanOrEqual(bottom + 0.001);
+  });
+});
+
+describe("pictureBand", () => {
+  it("starts every outdoor picture at its hour's sky top, whatever its sky holds", () => {
+    const kinds = ["vacation", "off", "sick", "other"] as const;
+    for (const kind of kinds)
+      for (const season of ["summer", "winter"] as const)
+        for (const time of ["day", "night"] as const)
+          for (let deal = 0; deal < hand(kind, season, time).length; deal++) {
+            const drawn = picture(kind, season, time, deal);
+            if (typeof drawn.top === "string") continue;
+            const band = pictureBand({ ...drawn, focus: drawn.focus ?? null }, SKY_TOP[time])!;
+            expect(band, drawn.name).toEqual([SKY_TOP[time], OUTDOOR_FLOOR]);
+          }
+  });
+});
+
+describe("SKY_TOP", () => {
+  it("is as high as the sun, the moon or what flies reaches in any picture, by any moon", () => {
+    const kinds = [
+      "vacation",
+      "off",
+      "holiday",
+      "pto",
+      "sick",
+      "leave",
+      "bereave",
+      "other",
+    ] as const;
+    const seasons = ["spring", "summer", "fall", "winter"] as const;
+    const times = ["dawn", "day", "evening", "night"] as const;
+    for (const kind of kinds)
+      for (const season of seasons)
+        for (const time of times)
+          for (let deal = 0; deal < hand(kind, season, time).length; deal++)
+            for (const moonAge of time === "night" ? [0, 4, 8, 12, 15, 18, 22, 26] : [undefined]) {
+              const drawn = picture(kind, season, time, deal, false, moonAge);
+              if (typeof drawn.top === "string" || drawn.focus == null) continue;
+              expect(drawn.focus, `${drawn.name}, ${season} ${time}`).toBeGreaterThanOrEqual(
+                SKY_TOP[time],
+              );
+            }
+  });
+});
+
+describe("roomBand", () => {
+  it("knows where every room's drawing lies", () => {
+    const kinds = [
+      "vacation",
+      "off",
+      "holiday",
+      "pto",
+      "sick",
+      "leave",
+      "bereave",
+      "other",
+    ] as const;
+    const seasons = ["spring", "summer", "fall", "winter"] as const;
+    const times = ["dawn", "day", "evening", "night"] as const;
+    for (const kind of kinds)
+      for (const season of seasons)
+        for (const time of times)
+          for (let deal = 0; deal < hand(kind, season, time).length; deal++) {
+            const drawn = picture(kind, season, time, deal);
+            if (typeof drawn.top === "string")
+              expect(roomBand(drawn.name), drawn.name).not.toBeNull();
+          }
+  });
+});
+
+describe("createCalmMarks", () => {
+  it("keeps a pushed day page's measurements apart from Home's", () => {
+    const home = createCalmMarks();
+    const day = createCalmMarks();
+    home.foot.set(720);
+    day.foot.set(640);
+    day.foot.set(null);
+    expect(home.foot.get()).toBe(720);
+    expect(day.foot.get()).toBeNull();
+  });
+});
+
+describe("headerSlack", () => {
+  it("adds what a shorter sentence leaves of the tallest top", () => {
+    expect(headerSlack({ copy: 120, tallestCopy: 190, hiddenSwitch: 0 })).toBe(70);
+  });
+
+  it("adds nothing once the top is as tall as it gets, or taller", () => {
+    expect(headerSlack({ copy: 190, tallestCopy: 190, hiddenSwitch: 0 })).toBe(0);
+    expect(headerSlack({ copy: 214, tallestCopy: 190, hiddenSwitch: 0 })).toBe(0);
+  });
+
+  it("keeps the switch's room on a week that hides it", () => {
+    expect(headerSlack({ copy: 190, tallestCopy: 190, hiddenSwitch: 60 })).toBe(60);
+  });
+
+  it("waits for both measures before counting the words", () => {
+    expect(headerSlack({ copy: null, tallestCopy: 190, hiddenSwitch: 0 })).toBe(0);
   });
 });

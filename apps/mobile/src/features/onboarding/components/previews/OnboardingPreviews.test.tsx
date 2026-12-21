@@ -82,7 +82,7 @@ describe("HomePhonePreview", () => {
     render(<HomePhonePreview />);
 
     expect(screen.getByText("On duty")).toBeInTheDocument();
-    expect(screen.getByText("5h 49m left")).toBeInTheDocument();
+    expect(screen.getByLabelText("5h 49m left")).toBeInTheDocument();
     expect(screen.getByLabelText("Your week")).toBeInTheDocument();
   });
 });

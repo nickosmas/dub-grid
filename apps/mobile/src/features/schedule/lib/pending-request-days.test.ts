@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  describePendingRequestBanner,
+  findPendingRequestOn,
   hasPendingRequestOn,
   pendingRequestDayKey,
   pendingRequestDays,
@@ -74,5 +76,92 @@ describe("pendingRequestDays", () => {
     expect(hasPendingRequestOn(shifts, "kenneth", "2026-12-07", { shiftId: 79, jobId: 44 })).toBe(
       true,
     );
+  });
+});
+
+describe("findPendingRequestOn", () => {
+  it("finds the waiting request on the person's shift that day", () => {
+    const swap = request({ type: "swap", targetEmpId: "diane", targetShiftDate: "2026-12-09" });
+    expect(findPendingRequestOn([swap], "kenneth", "2026-12-07")).toBe(swap);
+    expect(findPendingRequestOn([swap], "diane", "2026-12-09")).toBe(swap);
+    expect(findPendingRequestOn([swap], "diane", "2026-12-07")).toBe(null);
+  });
+
+  it("skips a decided request and a shift someone would only gain", () => {
+    expect(findPendingRequestOn([request({ status: "approved" })], "kenneth", "2026-12-07")).toBe(
+      null,
+    );
+    expect(
+      findPendingRequestOn([request({ status: "pending_approval" })], "kenneth", "2026-12-07"),
+    ).toBe(null);
+  });
+});
+
+describe("describePendingRequestBanner", () => {
+  const names = { requesterName: "Kenneth Brown", targetName: "Diane Patterson" };
+  const ask = (overrides: Partial<Parameters<typeof describePendingRequestBanner>[0]>) => ({
+    type: "swap" as const,
+    status: "open" as const,
+    requesterEmpId: "kenneth",
+    targetEmpId: "diane",
+    ...names,
+    ...overrides,
+  });
+
+  it("says what a swap is and that it waits on the teammate, in slate", () => {
+    expect(describePendingRequestBanner(ask({}), "kenneth")).toEqual({
+      tone: "teammate",
+      glyph: "arrows",
+      title: "Swap with Diane Patterson",
+      line: "Waiting for Diane",
+    });
+  });
+
+  it("names the asker to the teammate a swap waits on", () => {
+    expect(describePendingRequestBanner(ask({}), "diane")).toMatchObject({
+      title: "Swap with Kenneth Brown",
+      line: "Waiting for your answer",
+    });
+  });
+
+  it("waits on a manager, in amber, once the teammate accepts", () => {
+    expect(
+      describePendingRequestBanner(ask({ status: "pending_approval" }), "kenneth"),
+    ).toMatchObject({
+      tone: "manager",
+      line: "Diane accepted, waiting for a manager",
+    });
+  });
+
+  it("reads a call-off as waiting on a manager", () => {
+    expect(
+      describePendingRequestBanner(
+        ask({ type: "calloff", status: "pending_approval", targetEmpId: null, targetName: null }),
+        "kenneth",
+      ),
+    ).toEqual({
+      tone: "manager",
+      glyph: "minus",
+      title: "Call-off",
+      line: "Waiting for a manager",
+    });
+  });
+
+  it("reads an offered shift as given away, waiting for a taker", () => {
+    expect(
+      describePendingRequestBanner(
+        ask({ type: "pickup", targetEmpId: null, targetName: null }),
+        "kenneth",
+      ),
+    ).toEqual({
+      tone: "teammate",
+      glyph: "arrow_out",
+      title: "Offered for pickup",
+      line: "Waiting for someone to pick it up",
+    });
+    expect(describePendingRequestBanner(ask({ type: "pickup" }), "kenneth")).toMatchObject({
+      title: "Offered to Diane Patterson",
+      line: "Waiting for Diane",
+    });
   });
 });

@@ -11,7 +11,7 @@ describe("SelectableTag", () => {
     const button = screen.getByRole("button", { name: "North" });
 
     expect(button).toHaveAttribute("aria-pressed", "true");
-    expect(button).toHaveStyle({
+    expect(button.style).toMatchObject({
       background: "var(--dg-color-brand)",
       color: "var(--dg-color-text-inverse)",
       borderRadius: "999px",
@@ -30,7 +30,7 @@ describe("SelectableTag", () => {
 
     const button = screen.getByRole("button", { name: "South" });
     expect(button).toHaveAttribute("aria-pressed", "false");
-    expect(button).toHaveStyle({
+    expect(button.style).toMatchObject({
       background: "var(--dg-color-surface)",
       color: "var(--dg-color-text-secondary)",
       borderRadius: "999px",
@@ -41,7 +41,7 @@ describe("SelectableTag", () => {
     expect(handleClick).toHaveBeenCalledOnce();
 
     rerender(<SelectableTag selected>South</SelectableTag>);
-    expect(button).toHaveStyle({
+    expect(button.style).toMatchObject({
       background: "var(--dg-color-brand)",
       color: "var(--dg-color-text-inverse)",
     });

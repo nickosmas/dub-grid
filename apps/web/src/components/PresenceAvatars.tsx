@@ -1,14 +1,15 @@
 "use client";
 
-import { getAvatarTypography } from "@dubgrid/design-tokens";
+import { getAvatarStackGeometry, getAvatarTypography } from "@dubgrid/design-tokens";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { OnlineUser } from "@/hooks/useSchedulePresence";
 import { getAvatarInitials } from "@/lib/utils";
 import { useAvatarTone } from "@/hooks/useAvatarTone";
+import { AvatarStack } from "@/components/ui/avatar-stack";
 
-const MAX_VISIBLE = 4;
+const FACE_SIZE = 28;
 /** Grace for the pointer to travel from the label onto the card without it closing. */
 const ROSTER_CLOSE_DELAY_MS = 160;
 
@@ -34,13 +35,10 @@ function displayPresenceName(user: OnlineUser): string {
 function Avatar({
   user,
   size,
-  stacked,
   avatarColor,
 }: {
   user: OnlineUser;
   size: number;
-  /** In the overlapping stack: no outline, and a dot only while a cell is open. */
-  stacked: boolean;
   avatarColor?: number;
 }) {
   const tone = useAvatarTone(user.userId, user.avatarColor ?? avatarColor);
@@ -48,14 +46,11 @@ function Avatar({
     <div
       style={{
         ...getAvatarTypography(size),
-        position: "relative",
         width: size,
         height: size,
         boxSizing: "border-box",
         borderRadius: "50%",
-        background: tone.backgroundColor,
-        // A tinted outline left a sliver of color along every cut in the stack.
-        border: stacked ? "none" : `1px solid ${tone.borderColor}`,
+        background: tone.background,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -64,20 +59,6 @@ function Avatar({
       }}
     >
       {getAvatarInitials(user.userName)}
-      {stacked && user.editingCell && (
-        <span
-          style={{
-            position: "absolute",
-            bottom: -1,
-            right: -1,
-            width: 8,
-            height: 8,
-            borderRadius: "50%",
-            background: "var(--dg-color-brand)",
-            border: "2px solid var(--dg-color-bg)",
-          }}
-        />
-      )}
     </div>
   );
 }
@@ -92,8 +73,6 @@ export default function PresenceAvatars({
   onRosterOpen,
   avatarColors,
 }: PresenceAvatarsProps) {
-  const [hoveredUser, setHoveredUser] = useState<string | null>(null);
-  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
   const [rosterOpen, setRosterOpen] = useState(false);
   const [rosterPos, setRosterPos] = useState<{ x: number; y: number } | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -142,10 +121,6 @@ export default function PresenceAvatars({
 
   if (otherUsers.length === 0) return null;
 
-  const visible = otherUsers.slice(0, MAX_VISIBLE);
-  const overflow = otherUsers.length - MAX_VISIBLE;
-  const hoveredUserData = otherUsers.find((u) => u.editorSessionId === hoveredUser);
-
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 0 }}>
       <button
@@ -159,85 +134,28 @@ export default function PresenceAvatars({
         onBlur={scheduleClose}
         onClick={() => (rosterOpen ? setRosterOpen(false) : openRoster())}
         style={{
-          fontSize: "var(--dg-fs-footnote)",
-          fontWeight: 600,
-          color: "var(--dg-color-text-faint)",
-          marginRight: 8,
-          whiteSpace: "nowrap",
-          display: "flex",
-          alignItems: "center",
-          gap: 4,
+          display: "inline-flex",
           background: "none",
           border: "none",
+          borderRadius: getAvatarStackGeometry(FACE_SIZE).chip.radius,
           padding: 0,
           cursor: "pointer",
         }}
       >
-        <span
-          style={{
-            display: "inline-block",
-            width: 6,
-            height: 6,
-            borderRadius: "50%",
-            background: "var(--dg-color-success)",
-          }}
+        <span className="sr-only" role="status">
+          {otherUsers.length} online
+        </span>
+        <AvatarStack
+          chip="online"
+          people={otherUsers.map((user) => ({
+            id: user.editorSessionId,
+            userId: user.userId,
+            name: displayPresenceName(user),
+            avatarColor: user.avatarColor ?? avatarColors?.get(user.userId),
+          }))}
+          size={FACE_SIZE}
         />
-        <span role="status">{otherUsers.length} online</span>
       </button>
-
-      {visible.map((user, i) => (
-        <div
-          key={user.editorSessionId}
-          onMouseEnter={(e) => {
-            setHoveredUser(user.editorSessionId);
-            const rect = e.currentTarget.getBoundingClientRect();
-            setTooltipPos({ x: rect.left + rect.width / 2, y: rect.top });
-          }}
-          role="img"
-          aria-label={displayPresenceName(user)}
-          onMouseLeave={() => {
-            setHoveredUser(null);
-            setTooltipPos(null);
-          }}
-          style={{
-            // Faces 22px apart. The 1px cut is the toolbar's own background,
-            // so it reads as a gap.
-            marginLeft: i === 0 ? 0 : -8,
-            border: "1px solid var(--dg-color-bg)",
-            borderRadius: "50%",
-            cursor: "default",
-            position: "relative",
-            // The first person reads whole; each next face tucks behind.
-            zIndex: MAX_VISIBLE - i,
-          }}
-        >
-          <Avatar user={user} size={28} stacked avatarColor={avatarColors?.get(user.userId)} />
-        </div>
-      ))}
-
-      {overflow > 0 && (
-        <div
-          style={{
-            width: 28,
-            height: 28,
-            borderRadius: "50%",
-            background: "var(--dg-color-bg-secondary)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: "var(--dg-fs-badge)",
-            fontWeight: 700,
-            color: "var(--dg-color-text-muted)",
-            flexShrink: 0,
-            marginLeft: -8,
-            border: "1px solid var(--dg-color-bg)",
-            position: "relative",
-            zIndex: 0,
-          }}
-        >
-          +{overflow}
-        </div>
-      )}
 
       {rosterOpen &&
         rosterPos &&
@@ -285,8 +203,7 @@ export default function PresenceAvatars({
                   >
                     <Avatar
                       user={user}
-                      size={28}
-                      stacked={false}
+                      size={FACE_SIZE}
                       avatarColor={avatarColors?.get(user.userId)}
                     />
                     <div style={{ minWidth: 0, flex: 1 }}>
@@ -340,44 +257,6 @@ export default function PresenceAvatars({
                 );
               })}
             </div>
-          </div>,
-          document.body,
-        )}
-
-      {hoveredUser &&
-        tooltipPos &&
-        hoveredUserData &&
-        createPortal(
-          <div
-            style={{
-              position: "fixed",
-              left: tooltipPos.x,
-              top: tooltipPos.y - 8,
-              transform: "translate(-50%, -100%)",
-              background: "var(--dg-color-surface)",
-              padding: "6px 12px",
-              borderRadius: "var(--dg-radius-md)",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.1), 0 0 0 1px rgba(0,0,0,0.05)",
-              zIndex: 10000,
-              fontSize: "var(--dg-fs-caption)",
-              fontWeight: 600,
-              color: "var(--dg-color-text-primary)",
-              whiteSpace: "nowrap",
-              pointerEvents: "none",
-            }}
-          >
-            {displayPresenceName(hoveredUserData)}
-            {hoveredUserData.sessionCount > 1 && (
-              <span
-                style={{
-                  fontWeight: 400,
-                  color: "var(--dg-color-text-muted)",
-                  marginLeft: 6,
-                }}
-              >
-                {`${hoveredUserData.sessionCount} sessions`}
-              </span>
-            )}
           </div>,
           document.body,
         )}

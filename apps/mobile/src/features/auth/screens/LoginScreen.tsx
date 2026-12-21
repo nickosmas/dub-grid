@@ -638,7 +638,9 @@ export default function LoginScreen() {
               Sign in
             </Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              Choose your organization.
+              {remembered.length === 1
+                ? "Continue to your organization."
+                : "Choose your organization."}
             </Text>
           </View>
 

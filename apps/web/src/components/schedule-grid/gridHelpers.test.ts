@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { ShiftDiffDescriptorResult } from "@/lib/shift-diff-badges";
 import {
   buildPublishTooltip,
+  openShiftsCountHint,
+  openShiftPillHint,
+  requestWouldGetHint,
   formatCorrectionLabel,
   formatPublishedMetadata,
   publishCellLevelBadge,
@@ -293,5 +296,74 @@ describe("joinedCustomTimes", () => {
 
   it("gives no times for a cell without any", () => {
     expect(joinedCustomTimes(null)).toEqual({ customStartTime: null, customEndTime: null });
+  });
+});
+
+describe("openShiftsCountHint", () => {
+  it("counts staff when each open shift needs one", () => {
+    expect(openShiftsCountHint([{ needed: 1 }, {}])).toBe("2 staff needed this period");
+  });
+
+  it("names the open shifts too when one needs several", () => {
+    expect(openShiftsCountHint([{ needed: 3 }])).toBe("1 open shift, 3 staff needed this period");
+    expect(openShiftsCountHint([{ needed: 2 }, { needed: 1 }])).toBe(
+      "2 open shifts, 3 staff needed this period",
+    );
+  });
+});
+
+describe("openShiftPillHint", () => {
+  it("names the shift and its job, then what a click does", () => {
+    expect(
+      openShiftPillHint({ title: "Day Shift, CNA", needed: 2, viewerAction: "volunteer" }),
+    ).toEqual(["Day Shift, CNA: 2 needed", "Click to claim"]);
+  });
+
+  it("says who claimed or called it off before the action", () => {
+    expect(
+      openShiftPillHint({
+        title: "Night Shift",
+        needed: 1,
+        claimedBy: "Maria",
+        viewerAction: "assign",
+      }),
+    ).toEqual(["Night Shift: 1 needed", "Claimed by Maria, awaiting approval", "Click to assign"]);
+    expect(
+      openShiftPillHint({
+        title: "Night Shift",
+        needed: 1,
+        calledOffBy: "Sam",
+        viewerAction: "details",
+      })[1],
+    ).toBe("Called off by Sam");
+  });
+
+  it("says how many a scheduler added", () => {
+    const base = { title: "Day Shift", needed: 3, viewerAction: "volunteer" as const };
+    expect(openShiftPillHint({ ...base, addedCount: 3 })[1]).toBe("Added by a scheduler");
+    expect(openShiftPillHint({ ...base, addedCount: 1 })[1]).toBe("1 added by a scheduler");
+  });
+
+  it("still counts when the shift has no name", () => {
+    expect(openShiftPillHint({ title: "", needed: 1, viewerAction: "volunteer" })[0]).toBe(
+      "1 needed",
+    );
+  });
+});
+
+describe("requestWouldGetHint", () => {
+  it("says what the asker would get, then the request", () => {
+    expect(
+      requestWouldGetHint("Day Shift, CNA", "Claiming Laura Marshall's shift · awaiting approval"),
+    ).toEqual([
+      "Would get Day Shift, CNA if approved",
+      "Claiming Laura Marshall's shift · awaiting approval",
+    ]);
+  });
+
+  it("keeps the request alone when the shift can't be named", () => {
+    expect(requestWouldGetHint(null, "Claiming a shift · awaiting approval")).toEqual([
+      "Claiming a shift · awaiting approval",
+    ]);
   });
 });

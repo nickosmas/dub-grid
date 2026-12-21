@@ -6,6 +6,9 @@ import Modal from "@/components/Modal";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import { RequestResultBanner } from "@/components/request-result/RequestResultBanner";
 import { PersonAvatar } from "@/components/ui/person-avatar";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import CallOffBar from "./CallOffBar";
 import type {
@@ -182,27 +185,29 @@ function DateTile({ weekday, day }: { weekday: string; day: string }) {
 
 function ProgressBar({ progress }: { progress: number }) {
   return (
-    <div
-      aria-hidden
-      style={{
-        alignSelf: "center",
-        background: "var(--dg-color-border)",
-        borderRadius: 999,
-        flex: "1 1 24px",
-        height: 6,
-        minWidth: 24,
-        overflow: "hidden",
-      }}
-    >
+    <Hint content={hint(`${Math.round(progress * 100)}% of the shift done`)}>
       <div
+        aria-hidden
         style={{
-          background: "var(--dg-color-success)",
+          alignSelf: "center",
+          background: "var(--dg-color-border)",
           borderRadius: 999,
-          height: "100%",
-          width: `${Math.round(progress * 100)}%`,
+          flex: "1 1 24px",
+          height: 6,
+          minWidth: 24,
+          overflow: "hidden",
         }}
-      />
-    </div>
+      >
+        <div
+          style={{
+            background: "var(--dg-color-success)",
+            borderRadius: 999,
+            height: "100%",
+            width: `${Math.round(progress * 100)}%`,
+          }}
+        />
+      </div>
+    </Hint>
   );
 }
 
@@ -368,33 +373,37 @@ function MateRow({ mate, renderNotes }: { mate: HomeCardMate; renderNotes?: Note
         size={30}
       />
       <span style={{ minWidth: 0 }}>
-        <span
-          style={{
-            color: "var(--dg-color-text-primary)",
-            display: "block",
-            fontSize: 14,
-            fontWeight: 600,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {mate.name}
-        </span>
-        {line ? (
+        <TruncationHint content={mate.name}>
           <span
-            className="dg-tabular-nums"
             style={{
-              color: "var(--dg-color-text-muted)",
+              color: "var(--dg-color-text-primary)",
               display: "block",
-              fontSize: 13,
+              fontSize: 14,
+              fontWeight: 600,
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
             }}
           >
-            {line}
+            {mate.name}
           </span>
+        </TruncationHint>
+        {line ? (
+          <TruncationHint content={line}>
+            <span
+              className="dg-tabular-nums"
+              style={{
+                color: "var(--dg-color-text-muted)",
+                display: "block",
+                fontSize: 13,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {line}
+            </span>
+          </TruncationHint>
         ) : null}
         {renderNotes && mate.notes.length > 0 ? renderNotes(mate.notes, "mate") : null}
       </span>
@@ -658,11 +667,11 @@ export default function HomeShiftCard({
   const multi = card.shifts.length > 1;
   // A day with no shift says what it is once, in its title.
   // A shift that has ended needs no "Done": its day already says it is past.
+  const badge = card.badge;
   const statusLabel =
-    card.summary?.title === card.badge.label || card.badge.label === "Done"
-      ? null
-      : card.badge.label;
-  const context = dayContext(card.dateKey, todayKey, card.badge.label, !bare);
+    !badge || card.summary?.title === badge.label || badge.label === "Done" ? null : badge.label;
+  // No badge is a shift with no set hours on its day: no line at all (owner, 2026-12-19).
+  const context = badge ? dayContext(card.dateKey, todayKey, badge.label, !bare) : "";
   // The countdown sits beside each time, so the status adds only what the
   // tile doesn't say.
   const statusDetail = context || null;
@@ -679,7 +688,7 @@ export default function HomeShiftCard({
     <div style={{ alignItems: "flex-start", display: "flex", gap: 16 }}>
       <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 8, minWidth: 0 }}>
         {statusLabel ? (
-          <StatusLine tone={card.badge.tone} label={statusLabel} detail={statusDetail} />
+          <StatusLine tone={badge!.tone} label={statusLabel} detail={statusDetail} />
         ) : context ? (
           <div style={{ color: "var(--dg-color-text-muted)", fontSize: 13 }}>{context}</div>
         ) : null}

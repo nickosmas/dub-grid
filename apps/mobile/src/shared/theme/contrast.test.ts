@@ -6,7 +6,7 @@ import {
   HERO_INVERSE_CHIP_FILL,
 } from "../../features/schedule/lib/heroCardTheme";
 import { createNumericBadgeToneStyles } from "../components/NumericBadge";
-import { darkMobileColors, mobileColors, mobileElevation } from "./tokens";
+import { darkMobileColors, mobileColors, mobileElevation, mobileHomeGlass } from "./tokens";
 import { createHeroSurfaceStyles } from "../../features/schedule/screens/scheduleScreenStyles";
 
 /** WCAG 2.1 relative luminance. */
@@ -51,8 +51,6 @@ function composite(rgba: string, groundHex: string): string {
  */
 const AA_TEXT = 4.5;
 const PERCEIVABLE_FILL = 1.1;
-/** White cards on the page (#F4F4F8): 1.097:1, deepened from 1.069:1 (owner, 2026-11-30). */
-const LIGHT_PAGE_CARD_FILL = 1.09;
 
 describe("light mode control contrast", () => {
   /**
@@ -62,14 +60,19 @@ describe("light mode control contrast", () => {
    * is strong enough to draw an edge. Drop the elevation and every card in light
    * mode becomes invisible, which is exactly the regression worth catching.
    */
-  it("separates light-mode cards from the grouped page by fill, with no shadow", () => {
-    // Just under the 1.10 fill floor by choice: the owner took a light page
-    // and soft card edges over a border or a shadow (2026-11-20, 2026-11-30).
-    expect(contrastRatio(mobileColors.surface, mobileColors.background)).toBeGreaterThanOrEqual(
-      LIGHT_PAGE_CARD_FILL,
-    );
+  it("lifts light-mode cards off the white page by shadow, with no border", () => {
+    // Owner, 2026-12-20: a white page, cards drawn by a shadow alone.
+    expect(mobileColors.background).toBe("#FFFFFF");
+    expect(mobileColors.surface).toBe("#FFFFFF");
     expect(mobileColors.cardBorder).toBe("transparent");
-    expect(mobileElevation("card", false).boxShadow ?? []).toHaveLength(0);
+    const layers = mobileElevation("card", false).boxShadow ?? [];
+    expect(layers.length).toBeGreaterThanOrEqual(2);
+    // The tight layer draws the edge: 1pt down, a short blur, visible ink.
+    const edge = layers[0]!;
+    expect(edge.blurRadius).toBeLessThanOrEqual(4);
+    expect(Number(edge.color.match(/[\d.]+\)$/)?.[0].slice(0, -1))).toBeGreaterThanOrEqual(0.06);
+    // On near-black a shadow can't show, so dark cards stay flat.
+    expect(mobileElevation("card", true).boxShadow ?? []).toHaveLength(0);
   });
 
   /**
@@ -294,6 +297,27 @@ describe("brand-tinted ground contrast", () => {
   }
 });
 
+describe("Working with on the shift card", () => {
+  // Off-white in light by the owner's choice (2026-12-16), under the fill
+  // floor, so there the edge is the border's job, on the card and on the box.
+  // Dark keeps a fill that clears the floor on its own.
+  for (const [theme, colors, isDark] of [
+    ["light", mobileColors, false],
+    ["dark", darkMobileColors, true],
+  ] as const) {
+    it(`draws the ${theme} box's edge`, () => {
+      const box = createHeroSurfaceStyles(colors, isDark).collaborators;
+      if (isDark) {
+        expect(contrastRatio(box.backgroundColor, colors.surface)).toBeGreaterThanOrEqual(1.2);
+        return;
+      }
+      expect(contrastRatio(box.borderColor, colors.surface)).toBeGreaterThanOrEqual(1.2);
+      expect(contrastRatio(box.borderColor, box.backgroundColor)).toBeGreaterThanOrEqual(1.1);
+      expect(contrastRatio(box.backgroundColor, colors.surface)).toBeGreaterThan(1);
+    });
+  }
+});
+
 describe("shift progress track", () => {
   // Dark mode drew the track in surfaceSecondary, the card's own #1C1C1E, so
   // only the green fill showed (owner, 2026-12-05).
@@ -366,4 +390,105 @@ describe("colors stay visible where they sit", () => {
       }
     });
   }
+});
+
+/**
+ * Today's red is the bright system red (owner, 2026-12-19), held to WCAG's 3:1
+ * for bold numerals and marks rather than 4.5:1: it only marks a semibold day
+ * number that reads on its own.
+ */
+const TODAY_MARK = 3;
+
+describe("today in red", () => {
+  for (const [theme, colors] of [
+    ["light", mobileColors],
+    ["dark", darkMobileColors],
+  ] as const) {
+    it(`reads ${theme} today's red date on the card, the page and a gray panel at 3:1`, () => {
+      for (const ground of [colors.surface, colors.background, colors.surfaceSecondary]) {
+        expect(contrastRatio(colors.todayText, ground)).toBeGreaterThanOrEqual(TODAY_MARK);
+      }
+    });
+
+    it(`holds white at 3:1 on ${theme} today's chosen-day circle`, () => {
+      expect(contrastRatio(colors.textInverse, colors.todayFill)).toBeGreaterThanOrEqual(
+        TODAY_MARK,
+      );
+    });
+  }
+});
+
+describe("the Hours squares", () => {
+  const SHADES = ["hoursShade1", "hoursShade2", "hoursShade3", "hoursShade4"] as const;
+  for (const [theme, colors, fillFloor] of [
+    ["light", mobileColors, 1.1],
+    ["dark", darkMobileColors, 1.2],
+  ] as const) {
+    it(`shows the lightest ${theme} shade on the card`, () => {
+      expect(contrastRatio(colors.hoursShade1, colors.surface)).toBeGreaterThanOrEqual(fillFloor);
+    });
+
+    it(`tells each ${theme} shade from the next`, () => {
+      for (let index = 1; index < SHADES.length; index += 1) {
+        expect(
+          contrastRatio(colors[SHADES[index]], colors[SHADES[index - 1]]),
+          SHADES[index],
+        ).toBeGreaterThanOrEqual(1.25);
+      }
+    });
+
+    // A dashed outline is all a day off has, so it clears the 3:1 an outline
+    // needs to be seen, not the fill floor (owner, 2026-12-17).
+    it(`outlines a ${theme} day off at 3:1 on the card`, () => {
+      expect(contrastRatio(colors.hoursOffEdge, colors.surface)).toBeGreaterThanOrEqual(3);
+    });
+
+    it(`reads each ${theme} square's hours`, () => {
+      for (const shade of SHADES) {
+        const ink = shade === "hoursShade4" ? colors.hoursShadeStrongText : colors.hoursShadeText;
+        expect(contrastRatio(ink, colors[shade]), shade).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+    });
+  }
+});
+
+describe("Home's switch thumb in the dark theme", () => {
+  const { thumb, thumbLabel, gradient } = mobileHomeGlass.dark;
+
+  it("is solid, so no picture shows through the chosen label", () => {
+    expect(thumb).toMatch(/^#[0-9A-F]{6}$/i);
+  });
+
+  it("holds its label to AA and stands out from Home's dark top", () => {
+    expect(contrastRatio(thumbLabel, thumb)).toBeGreaterThanOrEqual(4.5);
+    for (const ground of gradient.slice(0, 3)) {
+      expect(contrastRatio(thumb, ground)).toBeGreaterThanOrEqual(1.2);
+    }
+  });
+
+  it("sits in a track whose faint outline still shows on every deep sky", () => {
+    const over = (rgba: string, hex: string) => {
+      const [r, g, b, a] = rgba.match(/[\d.]+/g)!.map(Number);
+      const base = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      return `#${[r!, g!, b!]
+        .map((c, i) => Math.round(c * a! + base[i]! * (1 - a!)))
+        .map((c) => c.toString(16).padStart(2, "0"))
+        .join("")}`;
+    };
+    for (const theme of ["light", "dark"] as const) {
+      const glass = mobileHomeGlass[theme];
+      for (const ground of [...gradient.slice(0, 3), "#172142", "#253257", "#3D4E7E"]) {
+        const inside = over(glass.frost, ground);
+        const rim = over(glass.trackRim, inside);
+        expect(contrastRatio(rim, ground)).toBeGreaterThanOrEqual(1.5);
+        expect(contrastRatio(rim, inside)).toBeGreaterThanOrEqual(1.5);
+      }
+    }
+  });
+
+  it("stands out from the calm page's deep skies, the lightest included", () => {
+    for (const ground of ["#172142", "#253257", "#3D4E7E"]) {
+      expect(contrastRatio(thumb, ground)).toBeGreaterThanOrEqual(1.4);
+    }
+  });
 });

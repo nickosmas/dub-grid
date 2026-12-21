@@ -48,3 +48,12 @@ export function homeDayWord(dateKey: string, todayKey: string): string {
     timeZone: "UTC",
   });
 }
+
+/** Names the faces a stack draws: "Ana, Sam and Lee", or "Ana, Sam, Lee and 4 more". */
+export function workingFacesLabel(people: readonly { name: string }[], shown: number): string {
+  const names = people.slice(0, shown).map((person) => person.name);
+  const rest = people.length - names.length;
+  if (rest > 0) return `${names.join(", ")} and ${rest} more`;
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}

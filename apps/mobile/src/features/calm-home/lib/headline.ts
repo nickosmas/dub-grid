@@ -83,3 +83,40 @@ export function leftEarlyHeadline(name: string, from: string): Headline {
     reading,
   };
 }
+
+/**
+ * Every sentence for the rest of a day whose work is done: a free today, in
+ * its voice, with a holiday's wish when today is one.
+ */
+const WORK_DONE = [
+  "You're done for today",
+  "That's a wrap for today",
+  "Shift done, the rest of the day is yours",
+  "All done for today",
+  "Off the clock for today",
+  "Your work today is done",
+  "The rest of today is yours",
+];
+
+/** The headline once today's last shift has ended. */
+export function workDoneHeadline({
+  endedAt,
+  shifts,
+  holiday = null,
+}: {
+  /** When the last shift ended, "3:30 PM". */
+  endedAt: string;
+  /** How many shifts today held. */
+  shifts: number;
+  holiday?: Pick<Holiday, "enjoy"> | null;
+}): Headline {
+  const headlines = holiday ? [holiday.enjoy] : WORK_DONE;
+  const line = `Your ${shifts > 1 ? "last shift" : "shift"} ended at ${endedAt}`;
+  return {
+    headline: headlines[0]!,
+    headlines,
+    line,
+    lines: headlines.map(() => line),
+    reading: "none",
+  };
+}

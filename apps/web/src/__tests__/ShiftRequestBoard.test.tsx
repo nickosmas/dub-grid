@@ -575,6 +575,8 @@ describe("ShiftRequestBoard", () => {
     // It leads with what came of it, then the manager's words in their own box.
     expect(screen.getByText("Nothing changed")).toBeInTheDocument();
     expect(screen.getByText("A manager rejected it. You kept the shift.")).toBeInTheDocument();
+    const shiftCard = document.querySelector<HTMLElement>("[data-request-shift-card]");
+    expect(shiftCard?.style.border).toContain("var(--dg-color-border)");
     expect(screen.getByText("Manager note")).toBeInTheDocument();
     expect(screen.getByText("We're short that day")).toBeInTheDocument();
     expect(screen.getByText(/^Asked [A-Z][a-z]{2} \d+(, \d{4})? at /)).toBeInTheDocument();

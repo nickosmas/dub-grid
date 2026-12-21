@@ -2,51 +2,32 @@
 
 import { useCallback, useMemo } from "react";
 import { CalendarCheck } from "lucide-react";
-import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
+import { addDaysToIsoDate, getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import {
   DEFAULT_ORGANIZATION_LABELS,
   shiftDisplayNamesById,
   singularLabelNoun,
 } from "@dubgrid/domain";
-import { joinAssignmentNames } from "@/lib/assignable-shifts";
+import type { ShiftRecordLookups } from "@/lib/shift-records";
 import { formatDateKey, getEmployeeDisplayName } from "@/lib/utils";
 import type { ShiftRequest } from "@/types";
 import type { DashboardContentProps } from "../DashboardContentProps";
 import { describeHomePeriod } from "../home/homeCardModel";
 import CoverageByAreaCard from "./CoverageByAreaCard";
-import ShortShiftsCard from "./ShortShiftsCard";
+import ShortShiftsCard, { UPCOMING_SHORT_TITLE } from "./ShortShiftsCard";
 import TeamHoursCard from "./TeamHoursCard";
 import TeamNeedsYouCard from "./TeamNeedsYouCard";
+import { type DayDetail, buildDayDetails } from "./teamDayModel";
 import { FootLink } from "./TeamParts";
-import { formatLastPublished, hoursByWeek, periodWeekStarts, teamSectionTitle } from "./teamModel";
+import {
+  formatLastPublished,
+  hoursByWeek,
+  periodWeekStarts,
+  requestShiftName,
+  teamSectionTitle,
+} from "./teamModel";
 
 export type TeamRole = "super-admin" | "admin";
-
-/** The request's shift as its segments name it, falling back to the cell's label. */
-function requestShiftName(
-  request: ShiftRequest,
-  assignmentNameMap: Map<number, string>,
-  shiftLabelById: ReadonlyMap<number, string>,
-): string {
-  const names = [
-    ...new Set(
-      (request.requesterPresentation?.segments ?? [])
-        .map(
-          (segment) =>
-            (segment.shiftId != null ? shiftLabelById.get(segment.shiftId) : undefined) ??
-            segment.shiftName?.trim(),
-        )
-        .filter((name): name is string => Boolean(name)),
-    ),
-  ];
-  if (names.length > 0) return names.join(" + ");
-  return (
-    request.requesterPresentation?.shiftName?.trim() ||
-    request.requesterPresentation?.label?.trim() ||
-    joinAssignmentNames(request.requesterAssignmentDefinitionIds, assignmentNameMap) ||
-    request.requesterShiftLabel
-  );
-}
 
 /**
  * A manager's team on the Home (61d, rethought 2026-12-14): Needs you at the
@@ -97,6 +78,32 @@ export default function TeamSections({
     [props.currentHours, dateKeys],
   );
 
+  const weekStarts = useMemo(() => periodWeekStarts(dateKeys), [dateKeys]);
+  const lookups = useMemo<ShiftRecordLookups>(
+    () => ({
+      assignmentById: props.assignmentById,
+      shiftById: new Map(props.shiftCategories.map((shift) => [shift.id, shift])),
+      jobById: new Map(props.jobs.map((job) => [job.id, job])),
+      focusAreaById: new Map(focusAreas.map((area) => [area.id, area])),
+      absenceById: props.absenceTypeById,
+    }),
+    [props.assignmentById, props.shiftCategories, props.jobs, props.absenceTypeById, focusAreas],
+  );
+  const detailsOf = useMemo(() => {
+    const weekDates = weekStarts.flatMap((start) =>
+      Array.from({ length: 7 }, (_, offset) => addDaysToIsoDate(start, offset)),
+    );
+    const cache = new Map<string, ReadonlyMap<string, DayDetail>>();
+    return (empId: string) => {
+      let details = cache.get(empId);
+      if (!details) {
+        details = buildDayDetails(empId, props.allShifts, weekDates, lookups, timeZone);
+        cache.set(empId, details);
+      }
+      return details;
+    };
+  }, [weekStarts, props.allShifts, lookups, timeZone]);
+
   if (part === "needs-you") {
     return (
       <TeamNeedsYouCard
@@ -133,18 +140,19 @@ export default function TeamSections({
         />
       ) : null}
       <ShortShiftsCard
-        title={teamSectionTitle("Short", periodName)}
+        title={UPCOMING_SHORT_TITLE}
         openShifts={props.openShifts}
         todayKey={todayKey}
         publishedWindowState={props.publishedWindowState}
         hasRequirements={props.hasCoverageRequirements}
-        coverageLinkLabel={showCoverage ? coverageTitle : null}
       />
       <TeamHoursCard
         title={teamSectionTitle("Hours", periodName)}
         rows={hours}
-        weekStarts={periodWeekStarts(dateKeys)}
+        weekStarts={weekStarts}
         nameOf={(empId) => nameById.get(empId) ?? "Someone"}
+        detailsOf={detailsOf}
+        todayKey={todayKey}
       />
       {published ? (
         <div

@@ -1,5 +1,9 @@
 import { ChromeButtonGroup } from "../../../shared/components/ChromeButtonGroup";
-import { hasPendingRequestOn, pendingRequestDays } from "../lib/pending-request-days";
+import {
+  findPendingRequestOn,
+  hasPendingRequestOn,
+  pendingRequestDays,
+} from "../lib/pending-request-days";
 import { PendingRequestNote } from "../components/PendingRequestBadge";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
@@ -114,14 +118,18 @@ import { useMobileContentState } from "../../../shared/hooks/useMobileContentSta
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
 import { usePrefetchAdjacentHomeWeeks } from "../../dashboard/hooks/usePrefetchAdjacentHomeWeeks";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { mobileMotion, mobileSpace, type MobileColors } from "../../../shared/theme/tokens";
+import {
+  mobileEasingCurve,
+  mobileMotion,
+  mobileSpace,
+  type MobileColors,
+} from "../../../shared/theme/tokens";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useMyNextShift } from "../lib/useMyNextShift";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { useShiftRequestActionFlow } from "../../shift-requests/hooks/useShiftRequestActionFlow";
-import { useMobileShiftRequestsRealtime } from "../../shift-requests/hooks/useMobileShiftRequestsRealtime";
 import {
   addDaysToIsoDate,
   addMonthsToIsoDate,
@@ -182,7 +190,12 @@ import {
 } from "../lib/scheduleScreenChips";
 
 import type { MobileScheduleEntry, MobileScheduleEntrySegment } from "@dubgrid/contracts";
-import { MONTH_GRID_ROW_GAP, WEEK_STRIP_ROW_HEIGHT, createStyles } from "./scheduleScreenStyles";
+import {
+  MONTH_GRID_ROW_GAP,
+  TEAM_MEMBER_AVATAR_SIZE,
+  WEEK_STRIP_ROW_HEIGHT,
+  createStyles,
+} from "./scheduleScreenStyles";
 import { MonthDayCell } from "../components/MonthDayCell";
 import { MonthTitle } from "../components/MonthTitle";
 import { SideColumnAlertsBar, type SideColumnStepper } from "../components/SideColumnAlertsBar";
@@ -194,10 +207,11 @@ import {
 } from "../lib/week-range-label";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { showsPastDayChanges } from "../lib/past-day-changes";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 const MONTH_WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
 const MONTH_EXPAND_TIMING = {
-  duration: 240,
-  easing: Easing.out(Easing.cubic),
+  duration: mobileMotion.duration.base,
+  easing: Easing.bezier(...mobileEasingCurve("standard")),
 };
 /** A let-go month carries the finger's speed to its end, and never past it. */
 const MONTH_RELEASE_SPRING = { ...mobileMotion.spring.gentle, overshootClamping: true };
@@ -600,6 +614,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     placeholderData: (previousData, previousQuery) =>
       keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery),
   });
+  // A failed refetch keeps the requests already shown: only a first load
+  // that failed is an error, or one late answer hid every card and toasted.
+  const requestsError = requestsQuery.data === undefined ? requestsQuery.error : null;
   // The team's view marks each shift that has a waiting request on it. It
   // never holds the page: the badges come in when the requests do.
   const teamRequestsQuery = useQuery({
@@ -615,20 +632,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const refetchSchedule = scheduleQuery.refetch;
   const refetchMeTeamSchedule = meTeamScheduleQuery.refetch;
   const refetchRequests = requestsQuery.refetch;
-  const refetchTeamRequests = teamRequestsQuery.refetch;
-  const canLoadTeamRequests = canLoadSchedule && isTeamScope;
-  const handleShiftRequestsRealtimeChange = useCallback(() => {
-    if (canLoadRequests) {
-      void refetchRequests();
-    }
-    if (canLoadTeamRequests) {
-      void refetchTeamRequests();
-    }
-  }, [canLoadRequests, canLoadTeamRequests, refetchRequests, refetchTeamRequests]);
-  useMobileShiftRequestsRealtime({
-    orgId: bootstrapQuery.data?.currentOrg.id ?? null,
-    onChange: handleShiftRequestsRealtimeChange,
-  });
   const refetchScreenContent = useCallback(async () => {
     const refreshes: Array<Promise<unknown>> = [refetchBootstrap()];
 
@@ -1030,7 +1033,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const homeWeekEmpty =
     homeSplit.split !== null &&
     scheduleQuery.data !== undefined &&
-    (meNeedsInput !== null || Boolean(requestsQuery.error)) &&
+    (meNeedsInput !== null || Boolean(requestsError)) &&
     isHomeWeekEmpty({
       entries: activeEntries,
       weekNeeds: meNeedsInput
@@ -1140,7 +1143,12 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       ? `${activeTeamFocusAreaTab.label} shifts show here once they're published.`
       : "Shifts show here once they're published.";
 
-  useScrollToTopOnChange(scrollViewRef, `${range.startDate}:${selectedDate}`);
+  // Opening or folding the week starts the page at its top, so the calm page measures it at rest.
+
+  useScrollToTopOnChange(
+    scrollViewRef,
+    `${range.startDate}:${selectedDate}:${calmOpen.reveal ? "open" : "calm"}`,
+  );
 
   // The weeks take their full height before the month opens, so it opens in
   // one movement rather than opening and then growing.
@@ -1262,10 +1270,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     });
   }
 
-  function completeWeekSwipe(direction: -1 | 1) {
+  function completeWeekSwipe(direction: -1 | 1, releasedAt: number | null) {
     const nextDate = addDaysToIsoDate(getCommittedSelectedDate(), direction * 7);
     closeCalendarExpansion();
-    weekTrack.turn(direction);
+    weekTrack.turn(direction, releasedAt);
     commitSelectedDate(nextDate);
   }
 
@@ -1288,11 +1296,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         width: swipeWidth,
       })
     ) {
-      weekTrack.reset();
+      weekTrack.reset(releaseTimestamp);
       return;
     }
 
-    completeWeekSwipe(deltaX < 0 ? 1 : -1);
+    completeWeekSwipe(deltaX < 0 ? 1 : -1, releaseTimestamp);
   }
 
   function handleWeekSwipeStart(event: GestureResponderEvent) {
@@ -1315,7 +1323,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       return;
     }
 
-    weekTrack.drag(moveX - swipeStartXRef.current);
+    weekTrack.drag(moveX - swipeStartXRef.current, getSwipeEventTimestamp(event));
   }
 
   function handleWeekSwipeRelease(event: GestureResponderEvent) {
@@ -1343,8 +1351,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     commitSelectedDate(isTargetCurrentMonth ? todayDate : nextMonthStartDate);
   }
 
-  function completeMonthSwipe(direction: -1 | 1) {
-    monthTrack.turn(direction);
+  function completeMonthSwipe(direction: -1 | 1, releasedAt: number | null) {
+    monthTrack.turn(direction, releasedAt);
     // visibleCalendarMonth is always the 1st of its month, so this lands
     // exactly on the 1st of the month being swiped to. Selecting it (not
     // just browsing, as the chevrons do) keeps selectedDate inside the
@@ -1374,11 +1382,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         width: swipeWidth,
       })
     ) {
-      monthTrack.reset();
+      monthTrack.reset(releaseTimestamp);
       return;
     }
 
-    completeMonthSwipe(deltaX < 0 ? 1 : -1);
+    completeMonthSwipe(deltaX < 0 ? 1 : -1, releaseTimestamp);
   }
 
   function handleMonthSwipeStart(event: GestureResponderEvent) {
@@ -1401,7 +1409,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       return;
     }
 
-    monthTrack.drag(moveX - monthSwipeStartXRef.current);
+    monthTrack.drag(moveX - monthSwipeStartXRef.current, getSwipeEventTimestamp(event));
   }
 
   function handleMonthSwipeRelease(event: GestureResponderEvent) {
@@ -1786,7 +1794,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         });
       }}
       requests={meRequestSections.coverRequests}
-      requestsError={requestsQuery.error}
+      requestsError={requestsError}
       todayDate={todayDate}
     />
   );
@@ -1821,7 +1829,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       onSeeAll={() => router.push("/(tabs)/requests")}
       openShifts={meOpenShifts}
       requests={meRequestSections.openShiftRequests}
-      requestsError={requestsQuery.error}
+      requestsError={requestsError}
       scheduleEntries={scheduleEntries}
       timeZone={timeZone}
       openShiftVisibility={openShiftVisibility}
@@ -1835,9 +1843,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       onPressEntry={handleOpenShiftDetail}
       onPressDay={homeSplit.split ? homeSplit.pickDay : undefined}
       onOpenUnscheduledDay={homeSplit.split ? undefined : openHomeDay}
-      highlightedDate={
-        homeSplit.highlightedDate ?? (calmRevealed ? (calmOpen.reveal?.markedDate ?? null) : null)
-      }
+      highlightedDate={homeSplit.highlightedDate}
       todayDate={todayDate}
       weekDays={days}
     />
@@ -1928,22 +1934,20 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               shiftmates={meHeroShiftmates}
               status={meHeroState.status}
               showPastChanges={showPastChanges}
-              hasPendingRequest={
+              pendingRequest={
                 meHeroState.item
-                  ? hasPendingRequestOn(
-                      pendingDays,
+                  ? findPendingRequestOn(
+                      shownRequests ?? [],
                       meHeroState.item.entry.employeeId,
                       meHeroState.item.date,
                       meHeroState.item.segment,
                     )
-                  : false
+                  : null
               }
               surface
               heading={getMeHeroHeading(
                 meHeroState.status,
-                !isMeScheduleEmpty &&
-                  !requestsQuery.error &&
-                  meRequestSections.coverRequests.length > 0,
+                !isMeScheduleEmpty && !requestsError && meRequestSections.coverRequests.length > 0,
               )}
               onPress={
                 meHeroState.item ? () => handleOpenShiftDetail(meHeroState.item!.entry) : undefined
@@ -2062,6 +2066,12 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           null
         }
         greeting={homeGreeting.greeting}
+        holiday={{
+          art: homeGreeting.art,
+          night: homeGreeting.night,
+          pick: homeGreeting.drawing,
+          year: homeGreeting.year,
+        }}
         hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
         loading={isRangeSwitching}
         range={range}
@@ -2148,13 +2158,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           // The opened week's cards run down the page, over the sky alone.
           <CalmHomeGround accent={calmLook.accent} isPlain={openCalm != null} sky={calmSky} />
         ) : homeGlass ? (
-          <HomeGlassWash
-            height={viewportHeight}
-            art={homeGreeting.art}
-            look={homeGreeting.look}
-            night={homeGreeting.night}
-            pick={homeGreeting.drawing}
-          />
+          <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
         ) : (
           pageWash
         )
@@ -2266,13 +2270,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           <DuoHomeLayout
             background={
               homeMonthView ? undefined : (
-                <HomeGlassWash
-                  height={viewportHeight}
-                  art={homeGreeting.art}
-                  look={homeGreeting.look}
-                  night={homeGreeting.night}
-                  pick={homeGreeting.drawing}
-                />
+                <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
               )
             }
             look={homeGreeting.look}
@@ -2327,7 +2325,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                     teamEntries={meTeamScheduleQuery.data?.entries ?? []}
                     todayDate={todayDate}
                     showPastChanges={showPastChanges}
-                    pendingRequestDays={pendingDays}
                     needs={meNeedsInput}
                   />
                 }
@@ -2503,15 +2500,8 @@ function TeamShiftMemberRow({
         selected={selected}
         style={[styles.teamMemberRow, selected === true && splitSelectedRowStyle(mobileColors)]}
       >
-        <View
-          style={[
-            styles.teamMemberAvatar,
-            {
-              backgroundColor: avatarTone.backgroundColor,
-              borderColor: avatarTone.borderColor,
-            },
-          ]}
-        >
+        <View style={styles.teamMemberAvatar}>
+          <AvatarFill size={TEAM_MEMBER_AVATAR_SIZE} tone={avatarTone} />
           <Text fit="fixed" style={[styles.teamMemberAvatarText, { color: avatarTone.textColor }]}>
             {getInitials(entry.employeeName)}
           </Text>

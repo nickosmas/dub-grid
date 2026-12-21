@@ -229,7 +229,7 @@ describe("StaffTableRow column gating", () => {
     expect(queryByText("Full-time")).not.toBeNull();
     expect(queryByText("Active")).not.toBeNull();
     expect(queryByText("Not invited")).not.toBeNull();
-    expect(getByText("#1001")).toHaveStyle({ color: "var(--dg-color-text-primary)" });
+    expect(getByText("#1001").parentElement?.style.color).toBe("var(--dg-color-text-primary)");
     expect(getByText("alice@example.com").className).toContain(
       "text-[var(--dg-color-text-primary)]",
     );

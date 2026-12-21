@@ -1,5 +1,5 @@
 import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
-import { holidaysOn, type Holiday, type HolidayId } from "@dubgrid/domain";
+import { spokenHolidayOn, type HolidayArt, type SpokenHoliday } from "@dubgrid/domain";
 import {
   addDaysToIsoDate,
   findNextShiftStart,
@@ -8,14 +8,18 @@ import {
   formatScheduleTimeValue,
   getFeaturedMeScheduleSegment,
   getScheduleEntryAbsenceTypeId,
+  getScheduleEntryEndTime,
+  getScheduleEntrySegments,
   getScheduleEntryStartTime,
   getScheduleEntryTitle,
   getScheduleRangeForDate,
   isDeletedScheduleHistory,
   type NextShiftStart,
 } from "@dubgrid/schedule-core";
+import { absenceDay, absenceRun } from "./calm-day";
 import { calmWeekHeadline, classifyCalmWeek, weekHoliday, weekTense } from "./calm-week";
-import { absenceHeadline, leftEarlyHeadline, type Headline } from "./headline";
+import { readAbsenceName, type AbsenceReading } from "./absence-name";
+import { absenceHeadline, leftEarlyHeadline, workDoneHeadline, type Headline } from "./headline";
 import { NEXT_SHIFT_LABEL } from "./pill-words";
 import type { CalmScene } from "./scene";
 import { sceneFor } from "./scene";
@@ -36,8 +40,8 @@ export type CalmHome = {
   isWeekEmpty: boolean;
   /** The sentence is about the week on screen, not today, so the page names that week. */
   isWeek?: boolean;
-  /** The holiday's touch on the picture, beside a sentence that enjoys it. */
-  accent?: HolidayId | null;
+  /** The holiday's touch on the picture, only beside the sentence that wishes it. */
+  accent?: HolidayArt | null;
   /** The day whose season the picture shows, when it isn't today's. */
   seasonDate?: string;
   /** A week not published yet: Team has nothing to show either, so no My schedule | Team. */
@@ -102,11 +106,23 @@ export function formatShiftWhen(shift: NextShiftStart, todayDate: string): strin
 const absenceNameOf = (entry: MobileScheduleEntry | undefined): string | null =>
   entry && getScheduleEntryAbsenceTypeId(entry) != null ? getScheduleEntryTitle(entry) : null;
 
+/**
+ * The touch a calm day's picture carries: a holiday's own, the holidays' from
+ * Dec 20 to 30, only beside the sentence that wishes it. Words beside a
+ * holiday's picture always speak of the holiday (owner, 2026-12-20).
+ */
+function accentFor(
+  holiday: SpokenHoliday | null,
+  said: Pick<Headline, "headline">,
+): HolidayArt | undefined {
+  return holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
+}
+
 function dayHeadline(
   byDate: ReadonlyMap<string, MobileScheduleEntry>,
   { todayDate, aheadEndDate }: CalmHomeInput,
   calledOff: boolean,
-  holiday: Holiday | null,
+  holiday: SpokenHoliday | null,
 ): Headline {
   const names: string[] = [];
   for (let date = todayDate; ; date = addDaysToIsoDate(date, 1)) {
@@ -183,6 +199,24 @@ const isWorked = (entry: MobileScheduleEntry | undefined): entry is MobileSchedu
   entry != null && getScheduleEntryAbsenceTypeId(entry) == null;
 
 /**
+ * When the last of a day's shifts ends, "HH:MM", once every one of them has
+ * set hours that end that same day; null while any runs past midnight or has
+ * no set end, since those keep the day's work going.
+ */
+export function lastShiftEnd(entry: MobileScheduleEntry): string | null {
+  const segments = getScheduleEntrySegments(entry);
+  if (segments.length === 0) return null;
+  let last: string | null = null;
+  for (const segment of segments) {
+    const start = (segment.startTime ?? getScheduleEntryStartTime(entry))?.slice(0, 5);
+    const end = (segment.endTime ?? getScheduleEntryEndTime(entry))?.slice(0, 5);
+    if (!start || !end || end <= start) return null;
+    if (last == null || end > last) last = end;
+  }
+  return last;
+}
+
+/**
  * The calm Home for right now, or null when there's work today, or a shift
  * from last night still running, and Home shows as usual.
  */
@@ -225,7 +259,10 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
       isWeekEmpty: false,
     };
   }
-  if (isWorked(today) && !missing) return null;
+  // Once today's last shift has ended, the rest of the day is free (owner, 2026-12-16).
+  const workEnd = isWorked(today) && !missing ? lastShiftEnd(today) : null;
+  const workDone = workEnd != null && currentTime >= workEnd;
+  if (isWorked(today) && !missing && !workDone) return null;
 
   // Someone who left early takes no more work that day.
   const nextStart = findNextShiftStart(
@@ -242,6 +279,18 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
   if (missing?.kind === "left" && (missing === missingToday || isNight(currentTime))) {
     const said = leftEarlyHeadline(missing.name, formatScheduleTimeValue(missing.time));
     return { ...calm(said, currentTime), next, isWeekEmpty };
+  }
+  if (workDone) {
+    const ahead = nextAbsenceAhead(entries, input);
+    if (ahead) return { ...ahead, next, isWeekEmpty };
+    const holiday = spokenHolidayOn(todayDate, input.timeZone);
+    const said = workDoneHeadline({
+      endedAt: formatScheduleTimeValue(workEnd),
+      shifts: getScheduleEntrySegments(today!).length,
+      holiday,
+    });
+    const accent = accentFor(holiday, said);
+    return { ...calm(said, currentTime), next, isWeekEmpty, accent };
   }
   if (input.away) {
     const { returnDate } = input.away;
@@ -265,16 +314,55 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
     );
   if (isWeekEmpty && !today && !calledOff) {
     const week = getScheduleRangeForDate(todayDate);
+    const free = freeWeek(week, todayDate, next, input.timeZone);
+    const named = weekHoliday(week, todayDate, input.timeZone);
     return {
-      ...freeWeek(week, todayDate, next, input.timeZone),
+      ...free,
       next,
       isWeekEmpty,
+      accent: accentFor(named, free),
     };
   }
-  const holiday = holidaysOn(todayDate, input.timeZone)[0] ?? null;
+  const holiday = spokenHolidayOn(todayDate, input.timeZone);
   const said = dayHeadline(byDate, input, calledOff, holiday);
-  const accent = holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
+  const accent = accentFor(holiday, said);
   return { ...calm(said, currentTime), next, isWeekEmpty, accent };
+}
+
+/**
+ * When the next thing on the schedule after today is an absence, the page
+ * looks ahead to it in its own kind's voice (owner, 2026-12-16): "Your day
+ * off is tomorrow", "Vacation starts Friday". The quiet line names it with
+ * its days; null when the next thing is a shift or nothing.
+ */
+function nextAbsenceAhead(
+  entries: readonly MobileScheduleEntry[],
+  { todayDate, aheadEndDate, timeZone }: CalmHomeInput,
+): Pick<CalmHome, "headline" | "headlines" | "line" | "lines" | "scene" | "accent"> | null {
+  const following = entries
+    .filter((entry) => entry.date > todayDate)
+    .sort((left, right) => left.date.localeCompare(right.date))[0];
+  const name = absenceNameOf(following);
+  if (!following || name == null) return null;
+  const run = absenceRun(entries, following.date, { startDate: todayDate, endDate: aheadEndDate });
+  const holiday = spokenHolidayOn(following.date, timeZone);
+  const said = absenceDay({
+    name,
+    date: following.date,
+    todayDate,
+    run,
+    calledOff: false,
+    holiday,
+  });
+  const line = run ? said.line : `${name} · ${formatCompactScheduleDate(following.date)}`;
+  return {
+    headline: said.headline,
+    headlines: said.headlines,
+    line,
+    lines: said.headlines.map(() => line),
+    scene: said.scene,
+    accent: accentFor(holiday, said),
+  };
 }
 
 type Week = { startDate: string; endDate: string };

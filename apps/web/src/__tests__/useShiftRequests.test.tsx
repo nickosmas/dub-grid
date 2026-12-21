@@ -192,6 +192,38 @@ describe("useShiftRequests", () => {
     expect(result.current.openPickups.map((request) => request.id)).toEqual(["future-request"]);
   });
 
+  it("re-renders on the 30-second tick only when a same-day request drops out", async () => {
+    mockFetchShiftRequests.mockResolvedValue([buildRequest({ id: "later-today" })]);
+    let renders = 0;
+    const { result } = renderHook(
+      () => {
+        renders += 1;
+        return useShiftRequests("org-1", new Map(), "claimer-1", false, "America/Los_Angeles");
+      },
+      { wrapper },
+    );
+    await flush();
+    expect(result.current.requests.map((request) => request.id)).toEqual(["later-today"]);
+
+    // React may render once more on the first bail-out; after that, a tick
+    // that drops nothing must not render at all.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    const settled = renders;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+    });
+    expect(renders).toBe(settled);
+
+    // The 3 PM Los Angeles shift starts at 22:00 UTC.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10 * 60 * 60_000);
+    });
+    expect(renders).toBeGreaterThan(settled);
+    expect(result.current.requests).toEqual([]);
+  });
+
   it("refetches requests after a successful claim even without realtime", async () => {
     mockFetchShiftRequests
       .mockResolvedValueOnce([buildRequest({ id: "claimable-request" })])

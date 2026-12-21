@@ -9,7 +9,9 @@ import {
   mobileTextWeighted,
   mobileTypography,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
+import { SCHEDULE_DATE_TILE_RADIUS } from "../components/ScheduleDateTile";
 
 /**
  * Fixed pixel geometry shared by the screen and its stylesheet.
@@ -23,7 +25,7 @@ export const ACTION_SEGMENT_OPTION_RADIUS = Math.min(
 
 // Home's shift card geometry (`scheduleScreenStyles`), so the detail matches it.
 const HERO_PADDING = mobileSpace.lg;
-const HERO_DATE_TILE_RADIUS = mobileRadius.md;
+const HERO_DATE_TILE_RADIUS = SCHEDULE_DATE_TILE_RADIUS;
 const HERO_CARD_RADIUS = HERO_PADDING + HERO_DATE_TILE_RADIUS;
 
 /**
@@ -126,6 +128,9 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       width: "100%",
       gap: mobileSpace.md,
     },
+    detailWhereWhen: {
+      gap: mobileSpace.sm,
+    },
     // Parts a two-shift day's header from its shifts, as the Published line's rule does.
     detailHeaderRule: {
       borderTopWidth: 1,
@@ -187,10 +192,11 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       color: mobileColors.textMuted,
       textDecorationLine: "line-through",
     },
+    // The time row's own gap, so every row's text starts in one column.
     detailInfoRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: mobileSpace.md,
+      gap: mobileSpace.sm,
     },
     // A tinted, fill-only tile with a hue per row, so the card scans by colour
     // the way the profile rows do. Its bordered predecessor was dropped when
@@ -208,9 +214,9 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileText.label,
       color: mobileColors.textMuted,
     },
-    // Home's shift card: the focus area in the row title's size, quieter.
+    // Home's shift card: the focus area at body size, quieter than the time.
     detailInfoValue: {
-      ...mobileText.rowTitle,
+      ...mobileText.body,
       color: mobileColors.textSecondary,
     },
     detailNoteGroups: {
@@ -264,29 +270,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     previousShiftSegmentMeta: {
       ...mobileText.body,
       color: mobileColors.textSecondary,
-    },
-    // Home's shift card's date tile.
-    detailDateTile: {
-      alignSelf: "flex-start",
-      flexShrink: 0,
-      minWidth: 40,
-      borderRadius: HERO_DATE_TILE_RADIUS,
-      borderCurve: "continuous",
-      borderWidth: 1,
-      borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surfaceSecondary,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: mobileSpace.sm,
-      paddingVertical: mobileSpace.xs,
-    },
-    detailDateWeekday: {
-      ...mobileText.micro,
-      color: mobileColors.textSecondary,
-    },
-    detailDateDay: {
-      ...mobileText.sectionTitle,
-      color: mobileColors.textPrimary,
     },
     detailFootnote: {
       ...mobileText.caption,
@@ -404,7 +387,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       width: 42,
       height: 42,
       borderRadius: 21,
-      borderWidth: 1,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -471,6 +453,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       borderWidth: 1,
       borderColor: mobileColors.cardBorder,
       backgroundColor: mobileColors.surface,
+      ...mobileElevation("card", isDark),
     },
     actionSegmentPanel: {
       gap: mobileSpace.md,
@@ -496,6 +479,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       gap: mobileSpace.sm,
       borderWidth: 1,
       borderColor: mobileColors.cardBorder,
+      ...mobileElevation("card", isDark),
     },
     swapSummaryLabel: {
       // Sentence case, not all caps: a shouted label competes with the card
@@ -530,6 +514,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       padding: 16,
       gap: 8,
       position: "relative",
+      ...mobileElevation("card", isDark),
     },
     coverageOptionCardDanger: {
       borderColor: mobileColors.dangerBorder,

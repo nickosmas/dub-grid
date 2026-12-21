@@ -1,5 +1,5 @@
+import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { pendingRequestDays } from "../../schedule/lib/pending-request-days";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
 import { FoldFade, useFoldEntering } from "../../../shared/layout/FoldFade";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
@@ -39,7 +39,6 @@ import { useAdminDashboard } from "../hooks/useAdminDashboard";
 import {
   CalmHomeGround,
   CalmOpenWeekPage,
-  CalmTeamPage,
   calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
@@ -75,6 +74,7 @@ import {
 import {
   LastPublishedLine,
   NeedsYouCard,
+  CoverageWeekCard,
   ShortWeekCard,
   TeamHoursCard,
 } from "../components/TeamCards";
@@ -116,7 +116,6 @@ export function AdminHomeScreen() {
   // The admin's own day, for the same week as the rest of the page. Skipped
   // for management-only admins, who have no schedule of their own.
   const mine = useMyHomeSections({ accessToken, range, enabled: !managementOnly });
-  const minePendingDays = useMemo(() => pendingRequestDays(mine.requests), [mine.requests]);
   const refetchMine = mine.refetch;
   // Someone who works shifts switches between their own week and the team's;
   // a management-only admin, or one with no staff profile, has only the team.
@@ -326,7 +325,11 @@ export function AdminHomeScreen() {
   useEffect(() => {
     if (contentState.kind === "ready" && !isSwitchingWeek) setHasRevealed(true);
   }, [contentState.kind, isSwitchingWeek]);
-  useScrollToTopOnChange(scrollViewRef, `${view}:${range.startDate}`);
+  // Opening or folding the week starts the page at its top, so the calm page measures it at rest.
+  useScrollToTopOnChange(
+    scrollViewRef,
+    `${view}:${range.startDate}:${calmOpen.reveal ? "open" : "calm"}`,
+  );
   const calmSky = useCalmSky({
     scene: calmLook?.scene ?? "other",
     holiday: Boolean(calmLook?.accent),
@@ -410,6 +413,12 @@ export function AdminHomeScreen() {
       {...weekFigure}
       firstName={firstName}
       greeting={homeGreeting.greeting}
+      holiday={{
+        art: homeGreeting.art,
+        night: homeGreeting.night,
+        pick: homeGreeting.drawing,
+        year: homeGreeting.year,
+      }}
       sideColumn={sideColumn}
       unreadCount={bootstrapQuery.data?.unreadNotificationCount ?? 0}
       viewSwitch={
@@ -423,6 +432,7 @@ export function AdminHomeScreen() {
     />
   );
   const calmChrome = {
+    hasSwitchSomeWeeks: hasOwnView,
     firstName,
     todayDate,
     unreadCount: bootstrapQuery.data?.unreadNotificationCount ?? 0,
@@ -460,15 +470,7 @@ export function AdminHomeScreen() {
   );
   const duoFigure = <HomeGlassWeek {...weekFigure} />;
 
-  const glassWash = (
-    <HomeGlassWash
-      height={windowHeight}
-      art={homeGreeting.art}
-      look={homeGreeting.look}
-      night={homeGreeting.night}
-      pick={homeGreeting.drawing}
-    />
-  );
+  const glassWash = <HomeGlassWash height={windowHeight} look={homeGreeting.look} />;
 
   if (contentState.kind === "loading") {
     return (
@@ -565,10 +567,6 @@ export function AdminHomeScreen() {
     <ShortWeekCard
       openShifts={data.openShifts}
       todayDate={todayDate}
-      weekTitle={weekTitle}
-      onOpenCoverage={
-        data.coverageBySection.length > 0 ? openExpanded("/(tabs)/home/coverage") : undefined
-      }
       onOpenShifts={openExpanded("/(tabs)/home/open-shifts")}
     />
   );
@@ -576,14 +574,22 @@ export function AdminHomeScreen() {
     <TeamHoursCard
       teamHours={data.teamHours}
       weekTitle={weekTitle}
+      weekStart={range.startDate}
+      todayDate={todayDate}
       onSeeAll={openExpanded("/(tabs)/home/staff-hours")}
     />
   );
+  const coverageTitle = `Coverage by ${singularLabelNoun(
+    bootstrapQuery.data?.currentOrg?.labels?.focusArea ?? DEFAULT_ORGANIZATION_LABELS.focusArea,
+  ).toLowerCase()}`;
+  const coverageCard = <CoverageWeekCard sections={data.coverageBySection} title={coverageTitle} />;
+  const hasCoverage = data.coverageBySection.length > 0;
   const hasNeeds = approvals.length > 0 || unpublishedLabel != null;
   const hasShort = data.openShifts.length > 0;
   const published = formatLastPublished(data.lastPublished, timeZone);
   const teamSections: Array<{ key: string; node: ReactNode }> = [
     ...(hasNeeds ? [{ key: "needs", node: needsCard }] : []),
+    ...(hasCoverage ? [{ key: "coverage", node: coverageCard }] : []),
     ...(hasShort ? [{ key: "short", node: shortCard }] : []),
     ...(data.teamHours.some((entry) => entry.totalHours > 0)
       ? [{ key: "hours", node: hoursCard }]
@@ -593,7 +599,7 @@ export function AdminHomeScreen() {
   // Open on an iPhone Duo, the same cards stand in two columns: what needs
   // you and the hours beside what is short.
   const teamColumns: Array<{ key: string; node: ReactNode }> =
-    inSplit && (hasNeeds || hasShort)
+    inSplit && (hasNeeds || hasShort || hasCoverage)
       ? [
           {
             key: "columns",
@@ -603,7 +609,10 @@ export function AdminHomeScreen() {
                   {hasNeeds ? needsCard : null}
                   {hoursCard}
                 </View>
-                <View style={styles.column}>{hasShort ? shortCard : null}</View>
+                <View style={styles.column}>
+                  {hasCoverage ? coverageCard : null}
+                  {hasShort ? shortCard : null}
+                </View>
               </View>
             ),
           },
@@ -635,7 +644,6 @@ export function AdminHomeScreen() {
                     range={range}
                     selectedDate={selectedDate}
                     weekWorking={mineWeekWorking}
-                    markedDate={calmOpen.reveal?.markedDate ?? null}
                   />
                 </CalmOpenWeekPage>
               ) : (
@@ -645,7 +653,6 @@ export function AdminHomeScreen() {
                   selectedDate={selectedDate}
                   split={homeSplit.split ? homeSplit : undefined}
                   weekWorking={mineWeekWorking}
-                  markedDate={calmRevealed ? (calmOpen.reveal?.markedDate ?? null) : null}
                   calm={calm ? { calm, sky: calmSky, chrome: calmChrome } : null}
                 />
               ),
@@ -655,12 +662,23 @@ export function AdminHomeScreen() {
           ? [
               {
                 key: "calm",
+                // The same element as My schedule's calm page, so switching
+                // keeps its top and slides the switch's thumb.
                 node: (
-                  <CalmTeamPage calm={calm} chrome={calmChrome} sky={calmSky}>
-                    {teamSections.map((section) => (
-                      <View key={section.key}>{section.node}</View>
-                    ))}
-                  </CalmTeamPage>
+                  <MyHomeSections
+                    data={mine}
+                    range={range}
+                    selectedDate={selectedDate}
+                    weekWorking={mineWeekWorking}
+                    calm={{
+                      calm,
+                      sky: calmSky,
+                      chrome: calmChrome,
+                      team: teamSections.map((section) => (
+                        <View key={section.key}>{section.node}</View>
+                      )),
+                    }}
+                  />
                 ),
               },
             ]
@@ -755,8 +773,8 @@ export function AdminHomeScreen() {
       <>
         {alertsBar}
         <WashInkProvider
-          height={calmLook ? calmInkHeight(calmSky) : windowHeight}
           look={calmLook ? null : homeGreeting.look}
+          {...(!calmLook ? { height: windowHeight } : { height: calmInkHeight(calmSky) })}
         >
           <FoldFade entering={foldEntering}>{page}</FoldFade>
         </WashInkProvider>
@@ -824,7 +842,6 @@ export function AdminHomeScreen() {
                   teamEntries={mine.teamEntries}
                   todayDate={todayDate}
                   showPastChanges={mine.showPastChanges}
-                  pendingRequestDays={minePendingDays}
                   needs={mineNeeds}
                 />
               }

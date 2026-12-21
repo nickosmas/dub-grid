@@ -96,6 +96,8 @@ export interface ScheduleGridAccessors {
     shiftKey: string | null | undefined,
   ) => ShiftRequestResultLines | null;
   departedShiftsFor?: (empId: string, dateKey: string) => DepartedShiftEntry[];
+  /** Whether the highlighted publish was the day's first: its shifts are ringed, not tagged. */
+  firstPublishedForKey?: (empId: string, date: Date) => boolean;
   createdByNameForKey?: (empId: string, date: Date) => string | null;
   absenceTypeIdForKey?: (empId: string, date: Date) => number | null;
   activeRequestForKey?: (empId: string, date: Date) => ActiveShiftRequestSummary | null;
@@ -106,6 +108,7 @@ export interface ScheduleGridAccessors {
 export interface ScheduleGridOptions {
   highlightEmpIds?: Set<string>;
   highlightScrollKey?: string;
+  changesScrollKey?: string;
   isCellInteractive: boolean;
   canDragShifts: boolean;
   shiftDisplayMode: ShiftDisplayMode;
@@ -261,6 +264,8 @@ export interface BuildScheduleGridModelInput {
   activeFocusArea?: number | null;
   highlightEmpIds?: Set<string>;
   highlightScrollKey?: string;
+  /** Changes when highlighted changes should be scrolled to again. */
+  changesScrollKey?: string;
   isCellInteractive?: boolean;
   canDragShifts?: boolean;
   shiftDisplayMode?: ShiftDisplayMode;
@@ -311,6 +316,7 @@ export function buildScheduleGridModel({
   activeFocusArea = null,
   highlightEmpIds,
   highlightScrollKey,
+  changesScrollKey,
   isCellInteractive = true,
   canDragShifts = isCellInteractive,
   shiftDisplayMode = "code",
@@ -544,6 +550,7 @@ export function buildScheduleGridModel({
     options: {
       highlightEmpIds,
       highlightScrollKey,
+      changesScrollKey,
       isCellInteractive,
       canDragShifts,
       shiftDisplayMode,

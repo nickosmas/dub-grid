@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { formatDate } from "@dubgrid/schedule-core";
 import { useViewerUserId } from "@/lib/use-viewer-user-id";
 import {
@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Building2,
   CalendarDays,
+  ChevronRight,
   CircleDot,
   CreditCard,
   Database,
@@ -25,10 +26,14 @@ import Modal from "@/components/Modal";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import type { StatusPillTone } from "@/components/ui/status-pill";
 import type { FullAuditLogEntry } from "@/types";
-import { getAuditCategory, type AuditCategory } from "@/lib/audit/registry";
+import { AUDIT_CATEGORY_LABELS, getAuditCategory, type AuditCategory } from "@/lib/audit/registry";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { isActivityGroup, type ActivityGroup, type ActivityListItem } from "@/lib/audit/grouping";
 import {
+  dayChangeLine,
   describeActivityItem,
+  describeDays,
   type ActivityLine,
   type ActivityPersonDays,
   type ActivityView,
@@ -83,14 +88,17 @@ export function ActivityKindIcon({
 }) {
   const category = getAuditCategory(action);
   const Icon = category ? CATEGORY_ICONS[category] : CircleDot;
+  // The icon is the only place the category shows, so the hint names it.
   return (
-    <span
-      className="dg-activity-kind-icon"
-      data-size={size}
-      data-tone={tone ?? ACTION_TONES[getActionSeverity(action)]}
-    >
-      <Icon size={size === "lg" ? 18 : 15} strokeWidth={2} aria-hidden />
-    </span>
+    <Hint content={hint(category ? AUDIT_CATEGORY_LABELS[category] : "Other activity")}>
+      <span
+        className="dg-activity-kind-icon"
+        data-size={size}
+        data-tone={tone ?? ACTION_TONES[getActionSeverity(action)]}
+      >
+        <Icon size={size === "lg" ? 18 : 15} strokeWidth={2} aria-hidden />
+      </span>
+    </Hint>
   );
 }
 
@@ -226,18 +234,25 @@ export function ActivityDetailsDialog({
   return <ActivityItemDialog item={entry} {...props} />;
 }
 
+/** A level holding more than this many people, or days, starts folded. */
+export const ACTIVITY_FOLD_AFTER = 3;
+
 function ActivityViewBody({ view, subjectIsPage }: { view: ActivityView; subjectIsPage: boolean }) {
   const showNames = view.people.length > 1 || (!subjectIsPage && view.runRows.length === 0);
+  const foldPeople = view.people.length > ACTIVITY_FOLD_AFTER;
   return (
     <div className="dg-activity-details">
       {view.summary ? <p className="dg-activity-details-summary">{view.summary}</p> : null}
-      {view.people.map((person) => (
-        <PersonDays
-          key={person.key}
-          person={person}
-          showName={showNames && view.people.length > 1}
-        />
-      ))}
+      <FoldList folded={foldPeople}>
+        {view.people.map((person) => (
+          <PersonDays
+            key={person.key}
+            person={person}
+            showName={showNames && view.people.length > 1}
+            startFolded={foldPeople}
+          />
+        ))}
+      </FoldList>
       {view.fields.length > 0 ? <FieldTable title={view.fieldsTitle} fields={view.fields} /> : null}
       {view.runRows.length > 0 ? (
         <ul className="dg-activity-run-list">
@@ -267,35 +282,120 @@ const DAY_TAGS: Record<ActivityDayChange["kind"], string> = {
   removed: "Removed",
 };
 
-function PersonDays({ person, showName }: { person: ActivityPersonDays; showName: boolean }) {
+/** Folded rows sit close together; an open level keeps its own spacing. */
+function FoldList({
+  folded,
+  nested = false,
+  children,
+}: {
+  folded: boolean;
+  nested?: boolean;
+  children: React.ReactNode;
+}) {
+  if (!folded && !nested) return <>{children}</>;
   return (
-    <section className="dg-activity-person">
-      {showName ? (
+    <div className="dg-activity-fold-list" data-folded={folded} data-nested={nested}>
+      {children}
+    </div>
+  );
+}
+
+function FoldChevron() {
+  return (
+    <ChevronRight className="dg-activity-fold-chevron" size={16} strokeWidth={2} aria-hidden />
+  );
+}
+
+function PersonDays({
+  person,
+  showName,
+  startFolded,
+}: {
+  person: ActivityPersonDays;
+  showName: boolean;
+  startFolded: boolean;
+}) {
+  const foldable = showName && startFolded;
+  const [open, setOpen] = useState(!foldable);
+  const name = person.name ?? "Someone";
+  const count = <span className="dg-activity-person-count">{describeDays(person.days)}</span>;
+  const foldDays = person.days.length > ACTIVITY_FOLD_AFTER;
+  return (
+    <section className="dg-activity-person" data-folded={foldable ? !open : undefined}>
+      {foldable ? (
+        <h3 className="dg-type-content-group-heading dg-activity-person-heading">
+          <button
+            type="button"
+            className="dg-activity-fold"
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <FoldChevron />
+            <span className="dg-activity-fold-name">{name}</span>
+            {count}
+          </button>
+        </h3>
+      ) : showName ? (
         <div className="dg-activity-person-heading">
-          <h3 className="dg-type-content-group-heading">{person.name ?? "Someone"}</h3>
-          <span className="dg-activity-person-count">
-            {person.days.length} {person.days.length === 1 ? "day" : "days"}
-          </span>
+          <h3 className="dg-type-content-group-heading">{name}</h3>
+          {count}
         </div>
       ) : null}
-      {person.days.map((day) => (
-        <div key={`${day.empId}:${day.date}`} className="dg-activity-day">
-          <div className="dg-activity-day-head">
-            <span>
-              {formatDate(day.date, { weekday: "short", month: "short", day: "numeric" })}
-            </span>
-            <span className="dg-activity-day-tag" data-tag={DAY_TAGS[day.kind]}>
-              {DAY_TAGS[day.kind]}
-            </span>
-          </div>
-          <ShiftChangeCard
-            change={day.change}
-            layout="responsive"
-            className="dg-activity-day-card"
-          />
-        </div>
-      ))}
+      {open ? (
+        <FoldList folded={foldDays} nested={foldable}>
+          {person.days.map((day) => (
+            <DayChange key={`${day.empId}:${day.date}`} day={day} startFolded={foldDays} />
+          ))}
+        </FoldList>
+      ) : null}
     </section>
+  );
+}
+
+function DayChange({ day, startFolded }: { day: ActivityDayChange; startFolded: boolean }) {
+  const [open, setOpen] = useState(!startFolded);
+  const date = formatDate(day.date, { weekday: "short", month: "short", day: "numeric" });
+  const tag = (
+    <span className="dg-activity-day-tag" data-tag={DAY_TAGS[day.kind]}>
+      {DAY_TAGS[day.kind]}
+    </span>
+  );
+  const card = (
+    <ShiftChangeCard
+      change={day.change}
+      layout="responsive"
+      showNewHeading={false}
+      className="dg-activity-day-card"
+    />
+  );
+  if (!startFolded) {
+    return (
+      <div className="dg-activity-day">
+        <div className="dg-activity-day-head">
+          <span>{date}</span>
+          {tag}
+        </div>
+        {card}
+      </div>
+    );
+  }
+  return (
+    <div className="dg-activity-day" data-folded={!open}>
+      <button
+        type="button"
+        className="dg-activity-fold dg-activity-day-fold"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <FoldChevron />
+        <span className="dg-activity-fold-date">{date}</span>
+        <span className="dg-activity-fold-line">
+          <ActivityLineText line={dayChangeLine(day)} />
+        </span>
+        {tag}
+      </button>
+      {open ? card : null}
+    </div>
   );
 }
 

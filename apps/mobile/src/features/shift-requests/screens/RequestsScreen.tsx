@@ -99,7 +99,6 @@ import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeM
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { isOnSchedule } from "../../auth/hooks/employmentStatus";
-import { useMobileShiftRequestsRealtime } from "../hooks/useMobileShiftRequestsRealtime";
 import {
   type MobileRequestActionFeedback,
   getMobileRequestActionFeedback,
@@ -528,10 +527,6 @@ export default function RequestsScreen({
     requestsQuery,
   ]);
   const manualRefresh = useManualRefresh(refreshRequests);
-  useMobileShiftRequestsRealtime({
-    orgId: bootstrapQuery.data?.currentOrg.id ?? null,
-    onChange: refreshRequests,
-  });
   const requestActionMutation = useOptimisticMutation({
     mutationFn: async (input: {
       requestId: string;

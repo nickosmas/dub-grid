@@ -28,6 +28,7 @@ import { absenceStripeFill } from "@/lib/absence-stripes";
 import { attachedPillSeams, gapBefore, seamBorders, seamRadius } from "@/lib/attached-pill";
 import { useTheme } from "next-themes";
 import { MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { CalendarOff } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { NoteDots, type ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
@@ -152,6 +153,10 @@ export default function MobileDayView({
   }, [sections, assignments, focusAreaIdByName]);
 
   // Focus area initials lookup (e.g. "Skilled Nursing" → "SN")
+  const focusAreaNames = useMemo(
+    () => new Map(focusAreas.map((fa) => [fa.id, fa.name])),
+    [focusAreas],
+  );
   const focusAreaInitials = useMemo(
     () =>
       new Map(
@@ -342,9 +347,7 @@ export default function MobileDayView({
                         style={{
                           fontSize: "var(--dg-type-metadata-size)",
                           fontWeight: 500,
-                          color: isToday
-                            ? "var(--dg-color-today-text)"
-                            : "var(--dg-color-text-faint)",
+                          color: "var(--dg-color-text-faint)",
                           textTransform: "uppercase",
                           letterSpacing: "0.3px",
                         }}
@@ -355,13 +358,15 @@ export default function MobileDayView({
                         style={{
                           fontSize: "var(--dg-fs-label)",
                           fontWeight: 700,
-                          color: isToday
-                            ? "var(--dg-color-today-text)"
-                            : "var(--dg-color-text-secondary)",
+                          color: "var(--dg-color-text-secondary)",
                           lineHeight: 1.2,
                         }}
                       >
-                        {d.getDate()}
+                        {isToday ? (
+                          <span className="dg-today-mark">{d.getDate()}</span>
+                        ) : (
+                          d.getDate()
+                        )}
                       </div>
                     </div>
                   );
@@ -392,6 +397,10 @@ export default function MobileDayView({
                       useCompactRoleCertificationLabels,
                     )
                   : null;
+              const certName =
+                emp.certificationId != null
+                  ? getCertAbbr(emp.certificationId, certifications, false)
+                  : null;
               const empName = getEmployeeDisplayName(emp);
 
               return (
@@ -416,31 +425,35 @@ export default function MobileDayView({
                 >
                   {/* Name column */}
                   <div style={{ padding: "6px 0 6px 4px", minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: "var(--dg-fs-caption)",
-                        fontWeight: 600,
-                        color:
-                          hasHighlightedSearch && isHighlighted
-                            ? "var(--dg-color-brand)"
-                            : "var(--dg-color-text-secondary)",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {empName}
-                    </div>
-                    {certAbbr && (
+                    <TruncationHint content={empName}>
                       <div
                         style={{
-                          fontSize: "var(--dg-fs-footnote)",
-                          color: "var(--dg-color-text-faint)",
-                          fontWeight: 500,
+                          fontSize: "var(--dg-fs-caption)",
+                          fontWeight: 600,
+                          color:
+                            hasHighlightedSearch && isHighlighted
+                              ? "var(--dg-color-brand)"
+                              : "var(--dg-color-text-secondary)",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
                         }}
                       >
-                        {certAbbr}
+                        {empName}
                       </div>
+                    </TruncationHint>
+                    {certAbbr && (
+                      <MaybeHint content={certName !== certAbbr ? certName : null}>
+                        <div
+                          style={{
+                            fontSize: "var(--dg-fs-footnote)",
+                            color: "var(--dg-color-text-faint)",
+                            fontWeight: 500,
+                          }}
+                        >
+                          {certAbbr}
+                        </div>
+                      </MaybeHint>
                     )}
                   </div>
 
@@ -471,6 +484,8 @@ export default function MobileDayView({
                       const resolved = absenceStripeFill(absence.color, isDarkTheme);
                       return {
                         label: isNameMode ? absence.name || absence.label : absence.label,
+                        fullName: absence.name || absence.label,
+                        foreignAreaName: null as string | null,
                         bg: resolved.background,
                         text: resolved.text,
                         border: resolved.border,
@@ -508,6 +523,10 @@ export default function MobileDayView({
                             );
                             return {
                               label: isNameMode ? style.name || style.label : style.label,
+                              fullName: style.name || style.label,
+                              foreignAreaName: isForeign
+                                ? (focusAreaNames.get(style.focusAreaId!) ?? null)
+                                : null,
                               bg: resolved.color,
                               text: resolved.text,
                               border: resolved.border,
@@ -538,6 +557,10 @@ export default function MobileDayView({
                           );
                           return {
                             label: isNameMode ? sc.name || sc.label : sc.label,
+                            fullName: sc.name || sc.label,
+                            foreignAreaName: isForeign
+                              ? (focusAreaNames.get(sc.focusAreaId!) ?? null)
+                              : null,
                             bg: resolved.color,
                             text: resolved.text,
                             border: resolved.border,
@@ -640,7 +663,7 @@ export default function MobileDayView({
                                     : null),
                                 }}
                               >
-                                <MaybeHint content={isNameMode ? pill.label : undefined} side="top">
+                                <MaybeHint content={pill.fullName} side="top">
                                   <span
                                     style={{
                                       overflow: "hidden",
@@ -679,19 +702,28 @@ export default function MobileDayView({
                                     flexDirection: "column",
                                   }}
                                 >
-                                  <span
-                                    style={{
-                                      fontSize: fs,
-                                      fontWeight: 700,
-                                      color: pill.foreignText || "var(--dg-color-text-secondary)",
-                                      textAlign: "center",
-                                      lineHeight: 1.2,
-                                      padding: "1px 2px 0",
-                                      background: pill.foreignBg || pill.bg,
-                                    }}
+                                  <MaybeHint
+                                    content={
+                                      pill.foreignAreaName
+                                        ? `Works in ${pill.foreignAreaName}`
+                                        : undefined
+                                    }
+                                    side="top"
                                   >
-                                    {pill.foreignInitials}
-                                  </span>
+                                    <span
+                                      style={{
+                                        fontSize: fs,
+                                        fontWeight: 700,
+                                        color: pill.foreignText || "var(--dg-color-text-secondary)",
+                                        textAlign: "center",
+                                        lineHeight: 1.2,
+                                        padding: "1px 2px 0",
+                                        background: pill.foreignBg || pill.bg,
+                                      }}
+                                    >
+                                      {pill.foreignInitials}
+                                    </span>
+                                  </MaybeHint>
                                   {codePill}
                                 </div>
                               );
@@ -759,10 +791,11 @@ export default function MobileDayView({
                       assignments.find((s) => String(s.categoryId) === catId && matches(s)) ??
                       assignments.find(matches);
                     const displayLabel = isNameMode && sc ? sc.name || sc.label : label;
+                    const fullLabel = sc ? sc.name || sc.label : label;
                     return (
                       <MaybeHint
                         key={`${catId}-${label}`}
-                        content={isNameMode ? `${displayLabel}: ${count}` : undefined}
+                        content={`${fullLabel}: ${count}`}
                         side="top"
                       >
                         <span

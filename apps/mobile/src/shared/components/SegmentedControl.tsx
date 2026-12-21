@@ -57,6 +57,8 @@ const SIZE = {
   { height: number; paddingHorizontal: number; labelVariant: keyof typeof mobileText }
 >;
 
+/** The track's outline on Home's night sky: a faint hairline (owner, 2026-12-18). */
+const TRACK_RIM = StyleSheet.hairlineWidth;
 /** Inset of the thumb inside the track, on all four sides. */
 const TRACK_PADDING = 2;
 
@@ -104,7 +106,7 @@ export function SegmentedControl<Value extends string>({
    * in the surface color and dark ink, as iOS draws it, for a header that
    * wants no brand color (Home's Month on an open iPhone Duo).
    * `"pale"` is for a pale picture in the light theme (the calm Home's sky):
-   * a see-through white track with a white thumb and dark labels.
+   * a see-through darker track with a white thumb and dark labels.
    */
   track?: "neutral" | "background" | "tint" | "plain" | "pale";
   /**
@@ -123,6 +125,7 @@ export function SegmentedControl<Value extends string>({
   const isDark = resolvedTheme === "dark";
   const metrics = SIZE[size];
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const edgeless = track === "tint" || track === "pale";
   const { enabled: motionEnabled, d } = useMotionPreference();
 
   // Each segment reports its own position and width.
@@ -167,6 +170,9 @@ export function SegmentedControl<Value extends string>({
   // theme's ink once it scrolls onto the light.
   const wash = useWashInk("blue");
   const onBlue = track === "tint" && wash.tone !== "light";
+  // The faint outline follows the sky, not the theme: wherever the words are
+  // white on a deep ground (owner, 2026-12-18).
+  const nightRim = onBlue;
 
   // Resolved on the JS thread, never inside the worklet below: Reanimated
   // serializes a captured non-worklet function as a remote-function *object*,
@@ -242,6 +248,8 @@ export function SegmentedControl<Value extends string>({
         track === "background" && styles.trackBackground,
         track === "tint" && styles.trackTint,
         track === "pale" && styles.trackPale,
+        edgeless && styles.trackEdgeless,
+        nightRim && styles.trackNightRim,
         stretch && styles.trackStretch,
         disabled && styles.trackDisabled,
       ]}
@@ -257,7 +265,10 @@ export function SegmentedControl<Value extends string>({
         style={[
           styles.thumb,
           track === "tint" && styles.thumbTint,
-          (track === "plain" || track === "pale") && styles.thumbPlain,
+          track === "plain" && styles.thumbPlain,
+          track === "pale" && styles.thumbPale,
+          edgeless && styles.thumbEdgeless,
+          nightRim && styles.thumbNightRim,
           thumbStyle,
         ]}
       />
@@ -387,8 +398,35 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       backgroundColor: isDark ? mobileColors.controlNeutralBorder : mobileColors.surface,
     },
     trackPale: {
-      backgroundColor: "rgba(255, 255, 255, 0.45)",
-      borderColor: "rgba(255, 255, 255, 0.6)",
+      backgroundColor: mobileHomeGlass.pale.track,
+      borderColor: mobileHomeGlass.pale.trackEdge,
+    },
+    thumbPale: {
+      backgroundColor: mobileHomeGlass.pale.thumb,
+    },
+    // On Home's picture the track's outline hugged the thumb's rounded ends as
+    // a second edge (owner, 2026-12-17). Its fill alone draws the track there,
+    // as iOS draws its own; the outline's width goes to the inset, so the
+    // control keeps its size.
+    trackEdgeless: {
+      borderWidth: 0,
+      padding: TRACK_PADDING + 1,
+    },
+    thumbEdgeless: {
+      top: TRACK_PADDING + 1,
+      bottom: TRACK_PADDING + 1,
+    },
+    // On the night sky the track gets a faint hairline back, so the whole
+    // control reads as one (owner, 2026-12-18). Its width comes out of the
+    // inset, so the control and the thumb's gap keep their size.
+    trackNightRim: {
+      borderWidth: TRACK_RIM,
+      borderColor: mobileHomeGlass[isDark ? "dark" : "light"].trackRim,
+      padding: TRACK_PADDING + 1 - TRACK_RIM,
+    },
+    thumbNightRim: {
+      top: TRACK_PADDING + 1 - TRACK_RIM,
+      bottom: TRACK_PADDING + 1 - TRACK_RIM,
     },
     trackTint: {
       backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].frost,

@@ -9,6 +9,8 @@ export type CalmPicture = {
   name: string;
   /** A warm place, where no snow falls, the holiday's own included. */
   warm: boolean;
+  /** Outdoors, where the highest thing going on in the sky begins. */
+  focus: number | null;
 };
 
 // Motion on the canvas comes from CSS classes and transform origins, which a
@@ -27,12 +29,45 @@ export function calmPicture(
   deal: number,
   bare = false,
   moonAge?: number,
+  skyFloor?: number,
 ): CalmPicture {
-  const drawn = picture(scene, season, time, Math.max(0, Math.floor(deal)), bare, moonAge);
+  const drawn = picture(
+    scene,
+    season,
+    time,
+    Math.max(0, Math.floor(deal)),
+    bare,
+    moonAge,
+    skyFloor,
+  );
   return {
     markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}">${drawn.svg.replace(MOTION, "")}</svg>`,
     top: drawn.top,
     name: drawn.name,
     warm: drawn.warm === true,
+    focus: drawn.focus ?? null,
   };
+}
+
+// How many deals on to look for an outdoor picture before keeping the room.
+const OUTDOOR_SEARCH = 12;
+
+/**
+ * The first deal from `deal` on that is outdoors: a holiday's touch fills the
+ * sky, and a room has none, so on a holiday the picture is never a room
+ * (owner, 2026-12-20).
+ */
+export function outdoorDeal(
+  scene: CalmScene,
+  season: PictureSeason,
+  time: PictureTime,
+  deal: number,
+  moon: number,
+): number {
+  for (let step = 0; step < OUTDOOR_SEARCH; step += 1) {
+    if (typeof calmPicture(scene, season, time, deal + step, false, moon).top !== "string") {
+      return deal + step;
+    }
+  }
+  return deal;
 }

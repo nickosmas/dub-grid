@@ -192,7 +192,7 @@ describe("mobile shift-request history route", () => {
       nextUrl: new URL("http://localhost/api/mobile/v1/shift-requests/history"),
     } as never);
 
-    expect(fetchRequestDeciderNames).toHaveBeenCalledWith({}, "org-1", [DANA], true);
+    expect(fetchRequestDeciderNames).toHaveBeenCalledWith({}, "org-1", [DANA], true, "user-1");
     expect((await response.json()).requests[0].adminName).toBe("Dana Ortiz");
   });
 
@@ -207,7 +207,7 @@ describe("mobile shift-request history route", () => {
       nextUrl: new URL("http://localhost/api/mobile/v1/shift-requests/history"),
     } as never);
 
-    expect(fetchRequestDeciderNames).toHaveBeenCalledWith({}, "org-1", [DANA], false);
+    expect(fetchRequestDeciderNames).toHaveBeenCalledWith({}, "org-1", [DANA], false, "user-1");
     expect((await response.json()).requests[0].adminName).toBeNull();
   });
 });

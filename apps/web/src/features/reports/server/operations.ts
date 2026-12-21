@@ -1,12 +1,22 @@
 import { orgDb } from "@/lib/db/org-db";
 import {
+  describeEmploymentStatus,
   orderFocusAreasByDepartment,
   singularLabelNoun,
   shiftDisplayName,
   DEFAULT_ORGANIZATION_LABELS,
   readShiftRequestNote,
 } from "@dubgrid/domain";
-import { absenceSideOf, getShiftRangeMinutes, type ShiftDay } from "@dubgrid/schedule-core";
+import {
+  absenceSideOf,
+  formatLocalDateKey,
+  getShiftRangeMinutes,
+  normalizeCoverageRuleConfig,
+  resolveDayOffAbsenceType,
+  WEEKLY_OVERTIME_HOURS,
+  type CoverageCategorySnapshot,
+  type ShiftDay,
+} from "@dubgrid/schedule-core";
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,16 +31,22 @@ import {
   type PublishedScheduleSegment,
   type PublishedShiftRow,
 } from "@/lib/published-shifts";
-import { fetchAllRows } from "@/lib/db/shared";
+import { JOB_COLS, SHIFT_CATEGORY_COLS, fetchAllRows } from "@/lib/db/shared";
+import { rowToJobDefinition, rowToShiftCategory } from "@/lib/db/mappers";
+import type { DbJobDefinition, DbShiftCategory } from "@/lib/db/types";
 import { formatShiftRequestStatusLabel, formatShiftRequestTypeLabel } from "@/lib/client-facing";
 import { getBrandSymbolLockupLayout } from "@dubgrid/design-tokens";
 import { pdfBrandMarkCommands } from "./pdf-brand-mark";
+import { fetchPublishedCoverageSnapshots } from "@/features/mobile/server";
 import {
   buildOperationsReportMetrics,
   buildOperationsReportPreviewTable,
   formatReportDateForDisplay,
   formatReportCellForDisplay,
+  isSortableReportColumn,
+  sortReportRows,
   type OperationsReportCell,
+  type OperationsReportSort,
 } from "@/features/reports/shared/table";
 
 export const OPERATIONS_REPORT_TYPES = [
@@ -145,7 +161,10 @@ export interface EmployeeDirectoryReportRow {
   employeeId: string;
   employeeNumber: number | null;
   employeeName: string;
+  /** As the People page shows it: "Suspended", "Away until Jun 1". */
   status: string;
+  /** Whether they're stored active (a suspended person is), for counting. */
+  active: boolean;
   employmentType: string;
   email: string;
   phone: string;
@@ -164,6 +183,17 @@ export interface CoverageReportRow {
   scheduled: number;
   openSlots: number;
   coveragePct: number | null;
+}
+
+/** One area, shift, job and day's staffing, as the Staffing check counts it. */
+export interface ReportCoverageCell {
+  date: string;
+  focusAreaId: number;
+  shift: string;
+  job: string;
+  required: number;
+  /** People counted, a mentored one at the organization's mentored credit. */
+  scheduled: number;
 }
 
 export interface ShiftPeriodSummaryReport {
@@ -310,6 +340,8 @@ export interface OperationsReportPayload {
   orgTimezone: string | null;
   /** Absent on payloads saved before reports named the organization's labels. */
   labels?: OperationsReportLabels;
+  /** True when the viewer can't see contact details, so no email or phone column shows. */
+  contactDetailsHidden?: boolean;
   generatedAt: string;
   range: OperationsReportRange;
   payPeriodStartDate: string | null;
@@ -370,6 +402,8 @@ type OrganizationRow = {
   name: string;
   timezone: string | null;
   pay_period_start_date: string | null;
+  /** Names the organization's day off absence, which reports don't count as an absence. */
+  coverage_rule_config?: unknown;
   focus_area_label?: string | null;
   certification_label?: string | null;
   role_label?: string | null;
@@ -401,6 +435,9 @@ type EmployeeReportRow = {
   email: string | null;
   phone: string | null;
   status: string | null;
+  away_until?: string | null;
+  suspended_at?: string | null;
+  suspended_until?: string | null;
   seniority: number | null;
   focus_area_ids: number[] | null;
   certification_id: number | null;
@@ -409,19 +446,11 @@ type EmployeeReportRow = {
   user_id: string | null;
 };
 
-type CoverageRequirementRow = {
-  id: number;
-  focus_area_id: number;
-  job_id: number | null;
-  preferred_shift_id: number | null;
-  day_of_week: number | null;
-  min_staff: number;
-};
-
 type ShiftCategoryRow = {
   id: number;
   name: string;
   focus_area_id: number | null;
+  archived_at?: string | null;
   start_time?: string | null;
   end_time?: string | null;
 };
@@ -453,6 +482,7 @@ type InvitationRow = {
 type IndicatorTypeRow = {
   id: number;
   name: string;
+  archived_at?: string | null;
 };
 
 type ScheduleNoteRow = {
@@ -483,7 +513,8 @@ export interface OperationsReportSourceData {
   certifications: NamedRow[];
   departments: NamedRow[];
   absenceTypes: NamedRow[];
-  coverageRequirements: CoverageRequirementRow[];
+  /** Published staffing per area, shift, job and day, from the shared coverage engine. */
+  coverage: ReportCoverageCell[];
   shiftCategories: ShiftCategoryRow[];
   jobs: NamedRow[];
   shiftRequests: ShiftRequestRow[];
@@ -525,22 +556,45 @@ export function getDatesInReportRange(range: OperationsReportRange): string[] {
   );
 }
 
-export function resolveCurrentPayPeriodRange(
-  anchorDate: string | null | undefined,
-  today = new Date(),
-): OperationsReportRange | null {
-  if (!anchorDate) return null;
-  const anchor = parseIsoDateUtc(anchorDate);
-  if (Number.isNaN(anchor.getTime())) return null;
-
-  const todayUtc = parseIsoDateUtc(toIsoDate(today));
-  const diffDays = Math.floor((todayUtc.getTime() - anchor.getTime()) / MS_PER_DAY);
-  const periodsSinceAnchor = Math.floor(diffDays / 14);
-  const start = addDays(anchor, periodsSinceAnchor * 14);
+/** The Sunday-to-Saturday weeks a range touches, start to end: overtime is per week. */
+export function getReportWeeksWindow(range: OperationsReportRange): OperationsReportRange {
+  const start = parseIsoDateUtc(range.startDate);
+  const end = parseIsoDateUtc(range.endDate);
   return {
-    startDate: toIsoDate(start),
-    endDate: toIsoDate(addDays(start, 13)),
+    startDate: toIsoDate(addDays(start, -start.getUTCDay())),
+    endDate: toIsoDate(addDays(end, 6 - end.getUTCDay())),
   };
+}
+
+function weekStartOf(date: string): string {
+  const day = parseIsoDateUtc(date);
+  return toIsoDate(addDays(day, -day.getUTCDay()));
+}
+
+/**
+ * Hours past 40 in each Sunday-to-Saturday week, as a person's own dates
+ * worked them: a week's hours are summed day by day, and a day carries the
+ * hours that took the week past the limit. Only days in `countedDates` add to
+ * the total, so a range that starts mid-week counts the overtime on its days.
+ */
+export function overtimeHoursOnDates(
+  hoursByDate: ReadonlyMap<string, number>,
+  countedDates: ReadonlySet<string>,
+): number {
+  const dates = [...hoursByDate.keys()].sort();
+  const weekHours = new Map<string, number>();
+  let overtime = 0;
+  for (const date of dates) {
+    const week = weekStartOf(date);
+    const before = weekHours.get(week) ?? 0;
+    const after = before + (hoursByDate.get(date) ?? 0);
+    weekHours.set(week, after);
+    if (countedDates.has(date)) {
+      overtime +=
+        Math.max(0, after - WEEKLY_OVERTIME_HOURS) - Math.max(0, before - WEEKLY_OVERTIME_HOURS);
+    }
+  }
+  return overtime;
 }
 
 /**
@@ -574,6 +628,17 @@ function zonedDateTimeToInstant(date: string, time: string, timeZone: string | n
     guess -= drift;
   }
   return new Date(guess);
+}
+
+/** Status as the People page shows it: Suspended, or Away with the day they're back. */
+function reportStatus(employee: EmployeeReportRow): string {
+  if (!employee.status) return "unknown";
+  return describeEmploymentStatus(
+    employee.status,
+    employee.away_until,
+    employee.suspended_at,
+    employee.suspended_until,
+  );
 }
 
 function formatName(row: { first_name?: string | null; last_name?: string | null }): string {
@@ -663,15 +728,31 @@ function getEntryFocusAreaIds(
   return [...ids];
 }
 
+/** Each requested segment's times, its own custom times first (a double shift stores them pipe-separated). */
+function requestSegmentTimes(
+  state: ScheduleCellState | null | undefined,
+  shiftById: Map<number, ShiftCategoryRow>,
+): Array<{ start: string | null; end: string | null }> {
+  const customStarts = state?.customStartTime?.split("|").map((part) => part.trim()) ?? [];
+  const customEnds = state?.customEndTime?.split("|").map((part) => part.trim()) ?? [];
+  return (state?.segments ?? []).map((segment, index) => {
+    const shift = segment.shiftId == null ? null : shiftById.get(segment.shiftId);
+    return {
+      start: customStarts[index] || shift?.start_time || null,
+      end: customEnds[index] || shift?.end_time || null,
+    };
+  });
+}
+
 function getSegmentFocusAreaId(
   segment: PublishedScheduleSegment,
   row: PublishedShiftReportRow,
   shiftById: Map<number, ShiftCategoryRow>,
 ): number | null {
-  if (segment.shiftId != null) {
-    return shiftById.get(segment.shiftId)?.focus_area_id ?? null;
-  }
-  return row.focus_area_id ?? null;
+  // An org-wide shift belongs to no area, so it counts where the cell was worked.
+  const shiftFocusAreaId =
+    segment.shiftId == null ? null : shiftById.get(segment.shiftId)?.focus_area_id;
+  return shiftFocusAreaId ?? row.focus_area_id ?? null;
 }
 
 function segmentMatchesFocusAreas(
@@ -697,6 +778,24 @@ function segmentMatchesShiftCategories(
 
 function segmentMatchesJobs(segment: PublishedScheduleSegment, jobIdSet: Set<number>): boolean {
   return jobIdSet.size === 0 || jobIdSet.has(segment.jobId);
+}
+
+/** The shifts a worked day holds that the filters keep: a Day plus Evening day is two. */
+function countReportShifts(
+  item: ResolvedEntry,
+  shiftById: Map<number, ShiftCategoryRow>,
+  focusAreaIdSet: Set<number>,
+  shiftCategoryIdSet: Set<number>,
+  jobIdSet: Set<number>,
+): number {
+  const segments = item.entry.segments ?? [];
+  if (segments.length === 0) return 1;
+  return segments.filter(
+    (segment) =>
+      segmentMatchesFocusAreas(segment, item.source, shiftById, focusAreaIdSet) &&
+      segmentMatchesShiftCategories(segment, shiftCategoryIdSet) &&
+      segmentMatchesJobs(segment, jobIdSet),
+  ).length;
 }
 
 function getSegmentDurationHours(segment: PublishedScheduleSegment, day: ShiftDay): number {
@@ -747,9 +846,34 @@ function getReportEntryDurationHours(
     );
 }
 
+/** Items grouped by a key once, so a per-person loop never rescans every item. */
+function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return groups;
+}
+
 function hasAnyNumber(values: number[] | null | undefined, selected: Set<number>): boolean {
   if (selected.size === 0) return true;
   return (values ?? []).some((value) => selected.has(value));
+}
+
+/** Ids of archived focus areas. */
+function archivedFocusAreaIds(focusAreas: readonly FocusAreaRow[]): Set<number> {
+  return new Set(focusAreas.filter((area) => area.archived_at).map((area) => area.id));
+}
+
+/** A shift is out of use once it or its area is archived, as the schedule treats it. */
+function isRetiredShift(shift: ShiftCategoryRow, archivedAreaIds: ReadonlySet<number>): boolean {
+  return (
+    Boolean(shift.archived_at) ||
+    (shift.focus_area_id != null && archivedAreaIds.has(shift.focus_area_id))
+  );
 }
 
 /** Org-wide shifts first, then each focus area's shifts in the focus areas' order. */
@@ -758,9 +882,11 @@ function shiftFilterOptions(
 ): OperationsReportShiftFilterOption[] {
   const areaRank = new Map(source.focusAreas.map((focusArea, index) => [focusArea.id, index]));
   const areaName = buildMap(source.focusAreas);
+  const archivedAreaIds = archivedFocusAreaIds(source.focusAreas);
   const rank = (shift: ShiftCategoryRow) =>
     shift.focus_area_id == null ? -1 : (areaRank.get(shift.focus_area_id) ?? areaRank.size);
   return source.shiftCategories
+    .filter((shift) => !isRetiredShift(shift, archivedAreaIds))
     .map((shift, index) => ({ shift, index }))
     .sort((a, b) => rank(a.shift) - rank(b.shift) || a.index - b.index)
     .map(({ shift }) => {
@@ -821,6 +947,20 @@ function requestStateMatchesShiftCategories(
   );
 }
 
+/** The areas a request's shift was in: its own, or its shifts' areas. */
+function requestStateFocusAreaIds(
+  state: ScheduleCellState | null | undefined,
+  shiftById: Map<number, ShiftCategoryRow>,
+): number[] {
+  const ids = new Set<number>();
+  if (state?.focusAreaId != null) ids.add(state.focusAreaId);
+  for (const shiftId of getRequestStateShiftCategoryIds(state)) {
+    const focusAreaId = shiftById.get(shiftId)?.focus_area_id;
+    if (focusAreaId != null) ids.add(focusAreaId);
+  }
+  return [...ids];
+}
+
 /** The slice of the source the filter dropdowns are built from. */
 export type OperationsReportFilterOptionSource = Pick<
   OperationsReportSourceData,
@@ -846,18 +986,22 @@ export function buildOperationsReportFilterOptions(
       status: employee.status ?? "unknown",
       focusAreaIds: employee.focus_area_ids ?? [],
     })),
-    focusAreas: source.focusAreas.map((focusArea) => ({
-      id: String(focusArea.id),
-      label: getNamedValue(focusArea),
-    })),
+    focusAreas: source.focusAreas
+      .filter((focusArea) => !focusArea.archived_at)
+      .map((focusArea) => ({
+        id: String(focusArea.id),
+        label: getNamedValue(focusArea),
+      })),
     shiftCategories: shiftFilterOptions(source),
     jobs: source.jobs
       .filter((job) => !job.archived_at)
       .map((job) => ({ id: String(job.id), label: getNamedValue(job) })),
-    indicators: source.indicatorTypes.map((indicator) => ({
-      id: String(indicator.id),
-      label: indicator.name,
-    })),
+    indicators: source.indicatorTypes
+      .filter((indicator) => !indicator.archived_at)
+      .map((indicator) => ({
+        id: String(indicator.id),
+        label: indicator.name,
+      })),
     dates: rangeDates,
   };
 }
@@ -888,6 +1032,7 @@ export function buildOperationsReportPayload(
   const labels = reportLabelsFor(source.org);
   const unknownFocusArea = `Unknown ${singularLabelNoun(labels.focusArea)}`;
   const unknownCertification = `Unknown ${singularLabelNoun(labels.certification)}`;
+  const unknownRole = `Unknown ${singularLabelNoun(labels.role)}`;
   const roleById = buildMap(source.roles);
   const certificationById = buildMap(source.certifications);
   const departmentById = buildMap(source.departments);
@@ -901,37 +1046,75 @@ export function buildOperationsReportPayload(
   const indicatorById = new Map(source.indicatorTypes.map((row) => [row.id, row.name]));
   const shiftById = new Map(source.shiftCategories.map((row) => [row.id, row]));
   const shiftNameById = new Map(source.shiftCategories.map((row) => [row.id, row.name]));
+  // The load reaches the whole weeks the range touches, for overtime; every
+  // other report reads only the range.
+  const weekPublishedEntries = resolveEntries(
+    source.publishedRows,
+    absenceTypeById,
+    source.org.timezone,
+  );
   // Where no focus area column sits beside it, a shared name carries its area.
+  // A name is compared with every shift the report can show: those in use, and
+  // any retired one its published days or requests name, so two retired shifts
+  // with one name still read apart.
+  const shownShiftIds = new Set<number>();
+  for (const item of weekPublishedEntries) {
+    for (const segment of item.entry.segments ?? []) {
+      if (segment.shiftId != null) shownShiftIds.add(segment.shiftId);
+    }
+  }
+  for (const request of source.shiftRequests) {
+    for (const state of [request.requester_state, request.target_state]) {
+      for (const shiftId of getRequestStateShiftCategoryIds(state)) shownShiftIds.add(shiftId);
+    }
+  }
+  const archivedAreaIds = archivedFocusAreaIds(source.focusAreas);
+  const shiftLabelPeers = source.shiftCategories
+    .filter((shift) => !isRetiredShift(shift, archivedAreaIds) || shownShiftIds.has(shift.id))
+    .map((shift) => ({ id: shift.id, name: shift.name, focusAreaId: shift.focus_area_id }));
   const shiftLabelById = new Map(
     source.shiftCategories.map((row) => [
       row.id,
       shiftDisplayName(
         { id: row.id, name: row.name, focusAreaId: row.focus_area_id },
-        source.shiftCategories.map((shift) => ({
-          id: shift.id,
-          name: shift.name,
-          focusAreaId: shift.focus_area_id,
-        })),
+        shiftLabelPeers,
         (id) => focusAreaById.get(id),
       ),
     ]),
   );
+  const historicalPublishedEntries = weekPublishedEntries.filter((item) =>
+    reportDateSet.has(item.entry.date),
+  );
+  // An area's report holds its own people and anyone whose published work in
+  // range was there, so a shift worked outside someone's home area still counts.
+  const employeeIdsWorkingInFilteredAreas = new Set(
+    focusAreaIdSet.size === 0
+      ? []
+      : historicalPublishedEntries
+          .filter(
+            (item) =>
+              item.entry.kind === "shift" &&
+              getEntryFocusAreaIds(item, shiftById).some((id) => focusAreaIdSet.has(id)),
+          )
+          .map((item) => item.entry.empId),
+  );
+  const isInFilteredAreas = (employee: EmployeeReportRow) =>
+    hasAnyNumber(employee.focus_area_ids, focusAreaIdSet) ||
+    employeeIdsWorkingInFilteredAreas.has(employee.id);
   const currentReportEmployees = source.employees.filter((employee) => {
     if (employeeIdSet.size > 0 && !employeeIdSet.has(employee.id)) return false;
-    return hasAnyNumber(employee.focus_area_ids, focusAreaIdSet);
+    return isInFilteredAreas(employee);
   });
   const currentEmployeeIdSet = new Set(source.employees.map((employee) => employee.id));
-  const historicalPublishedEntries = resolveEntries(
-    source.publishedRows,
-    absenceTypeById,
-    source.org.timezone,
-  ).filter((item) => reportDateSet.has(item.entry.date));
   // A removed employee appears only beside records in the requested historical
   // range. They remain excluded from current-roster lists and filter options.
+  const employeeIdsWithEntries = new Set(
+    historicalPublishedEntries.map((item) => item.entry.empId),
+  );
   const removedEmployeesWithHistoricalEntries = source.historicalEmployees.filter((employee) => {
     if (currentEmployeeIdSet.has(employee.id) || employeeIdSet.size > 0) return false;
-    if (!hasAnyNumber(employee.focus_area_ids, focusAreaIdSet)) return false;
-    return historicalPublishedEntries.some((item) => item.entry.empId === employee.id);
+    if (!isInFilteredAreas(employee)) return false;
+    return employeeIdsWithEntries.has(employee.id);
   });
   const reportEmployees = [...currentReportEmployees, ...removedEmployeesWithHistoricalEntries];
   const reportEmployeeIdSet = new Set(reportEmployees.map((employee) => employee.id));
@@ -961,6 +1144,12 @@ export function buildOperationsReportPayload(
     );
   });
   const shiftEntries = entries.filter((item) => item.entry.kind === "shift");
+  const entriesByEmployee = groupBy(entries, (item) => item.entry.empId);
+  const entriesByEmployeeDate = groupBy(
+    entries,
+    (item) => `${item.entry.empId}_${item.entry.date}`,
+  );
+  const allEntriesByEmployee = groupBy(allReportEntries, (item) => item.entry.empId);
   // A worked cell's absence for the rest of the day (item 45) counts as an
   // absence at no hours. Like a whole-day absence it ignores the shift
   // filters, so it is read from every report entry, not the filtered ones.
@@ -1000,12 +1189,43 @@ export function buildOperationsReportPayload(
       },
     ];
   });
+  // The organization's regular day off is the schedule's shape, not time
+  // missed, so no absence count or list includes it; the matrix still shows it.
+  const dayOffAbsenceTypeId =
+    resolveDayOffAbsenceType(
+      normalizeCoverageRuleConfig(source.org.coverage_rule_config),
+      source.absenceTypes.map((row) => ({
+        id: row.id,
+        name: row.name ?? "",
+        label: row.label ?? "",
+        archivedAt: row.archived_at ?? null,
+      })),
+    )?.absenceType.id ?? null;
+  const homeAreaEmployeeIdSet = new Set(
+    reportEmployees
+      .filter((employee) => hasAnyNumber(employee.focus_area_ids, focusAreaIdSet))
+      .map((employee) => employee.id),
+  );
   const absenceEntries = [
     ...entries.filter((item) => item.entry.kind === "absence"),
     ...restOfDayAbsenceEntries,
-  ];
+  ].filter(
+    (item) =>
+      item.entry.absenceTypeId !== dayOffAbsenceTypeId &&
+      // A whole-day absence belongs to the person's own areas; one beside a
+      // shift belongs to the shift's area too.
+      (homeAreaEmployeeIdSet.has(item.entry.empId) ||
+        getEntryFocusAreaIds(item, shiftById).some((id) => focusAreaIdSet.has(id))),
+  );
+  const absenceEntriesByEmployee = groupBy(absenceEntries, (item) => item.entry.empId);
   const activeEmployees = reportEmployees.filter((employee) => employee.status === "active");
-  const overtimeThresholdHours = 40 * Math.ceil(Math.max(1, reportDates.length) / 7);
+  const weekHoursByEmployee = new Map<string, Map<string, number>>();
+  for (const item of weekPublishedEntries) {
+    if (item.entry.kind !== "shift") continue;
+    const byDate = weekHoursByEmployee.get(item.entry.empId) ?? new Map<string, number>();
+    byDate.set(item.entry.date, (byDate.get(item.entry.date) ?? 0) + item.entry.durationHours);
+    weekHoursByEmployee.set(item.entry.empId, byDate);
+  }
   const pendingInvitationByEmployeeId = new Map(
     source.invitations
       .filter((row) => row.employee_id)
@@ -1068,12 +1288,13 @@ export function buildOperationsReportPayload(
     employeeId: employee.id,
     employeeNumber: employee.employee_number,
     employeeName: formatName(employee),
-    status: employee.status ?? "unknown",
+    status: reportStatus(employee),
+    active: employee.status === "active",
     employmentType: employee.employment_type ?? "full_time",
     email: employee.email ?? "",
     phone: employee.phone ?? "",
     focusAreas: formatList(employee.focus_area_ids, focusAreaById, unknownFocusArea),
-    roles: formatList(employee.role_ids, roleById, "Unknown role"),
+    roles: formatList(employee.role_ids, roleById, unknownRole),
     certification:
       employee.certification_id == null
         ? ""
@@ -1086,9 +1307,9 @@ export function buildOperationsReportPayload(
   }));
 
   const staffHours = reportEmployees.map((employee) => {
-    const employeeEntries = entries.filter((item) => item.entry.empId === employee.id);
+    const employeeEntries = entriesByEmployee.get(employee.id) ?? [];
     const workedEntries = employeeEntries.filter((item) => item.entry.kind === "shift");
-    const absenceCount = absenceEntries.filter((item) => item.entry.empId === employee.id).length;
+    const absenceCount = absenceEntriesByEmployee.get(employee.id)?.length ?? 0;
     const scheduledHours = roundHours(
       workedEntries.reduce(
         (sum, item) =>
@@ -1136,15 +1357,23 @@ export function buildOperationsReportPayload(
       }
     }
     const workedDays = new Set(workedEntries.map((item) => item.entry.date)).size;
-    const overtimeHours = roundHours(Math.max(0, scheduledHours - overtimeThresholdHours));
+    // Overtime is the person's, from all their work in each week, whatever
+    // the shift and job filters leave in the hours beside it.
+    const overtimeHours = roundHours(
+      overtimeHoursOnDates(weekHoursByEmployee.get(employee.id) ?? new Map(), reportDateSet),
+    );
 
     return {
       employeeId: employee.id,
       employeeName: formatName(employee),
-      status: employee.status ?? "unknown",
+      status: reportStatus(employee),
       focusAreas: formatList(employee.focus_area_ids, focusAreaById, unknownFocusArea),
       scheduledHours,
-      shiftCount: workedEntries.length,
+      shiftCount: workedEntries.reduce(
+        (sum, item) =>
+          sum + countReportShifts(item, shiftById, focusAreaIdSet, shiftCategoryIdSet, jobIdSet),
+        0,
+      ),
       workedDays,
       absenceCount,
       overtimeHours,
@@ -1212,79 +1441,32 @@ export function buildOperationsReportPayload(
     }))
     .sort((left, right) => left.employeeName.localeCompare(right.employeeName));
 
-  // An archived job takes no new work, so nothing is required of it.
-  const archivedJobIds = new Set(source.jobs.filter((job) => job.archived_at).map((job) => job.id));
-  const coverage: CoverageReportRow[] = [];
+  // Staffing is the Staffing check's own count (`coverageCellsFromSnapshots`),
+  // ordered by area as Settings lists them.
   const focusAreaRank = new Map([...focusAreaById.keys()].map((id, index) => [id, index]));
-  const requirementsInFocusAreaOrder = [...source.coverageRequirements].sort(
-    (left, right) =>
-      (focusAreaRank.get(left.focus_area_id) ?? Number.MAX_SAFE_INTEGER) -
-      (focusAreaRank.get(right.focus_area_id) ?? Number.MAX_SAFE_INTEGER),
-  );
-  for (const requirement of requirementsInFocusAreaOrder) {
-    if (focusAreaIdSet.size > 0 && !focusAreaIdSet.has(requirement.focus_area_id)) {
-      continue;
-    }
-    if (requirement.job_id != null && archivedJobIds.has(requirement.job_id)) {
-      continue;
-    }
-
-    for (const date of reportDates) {
-      const dayOfWeek = parseIsoDateUtc(date).getUTCDay();
-      if (requirement.day_of_week != null && requirement.day_of_week !== dayOfWeek) {
-        continue;
-      }
-
-      const scheduledEmployeeIds = new Set<string>();
-      for (const { entry, source: row } of shiftEntries) {
-        for (const segment of entry.segments ?? []) {
-          const segmentFocusAreaId = getSegmentFocusAreaId(segment, row, shiftById);
-          if (entry.date !== date || segmentFocusAreaId !== requirement.focus_area_id) {
-            continue;
-          }
-          const shiftMatches =
-            requirement.preferred_shift_id == null ||
-            segment.shiftId === requirement.preferred_shift_id;
-          const jobMatches = requirement.job_id == null || segment.jobId === requirement.job_id;
-          if (shiftMatches && jobMatches) {
-            scheduledEmployeeIds.add(entry.empId);
-          }
-        }
-
-        if ((entry.segments ?? []).length > 0) {
-          continue;
-        }
-
-        const rowFocusAreaIds = getEntryFocusAreaIds({ entry, source: row }, shiftById);
-        if (
-          entry.date === date &&
-          rowFocusAreaIds.includes(requirement.focus_area_id) &&
-          requirement.preferred_shift_id == null
-        ) {
-          scheduledEmployeeIds.add(entry.empId);
-        }
-      }
-
-      const required = requirement.min_staff;
-      const scheduled = scheduledEmployeeIds.size;
-      coverage.push({
-        date,
-        focusArea: focusAreaById.get(requirement.focus_area_id) ?? unknownFocusArea,
-        shift:
-          requirement.preferred_shift_id == null
-            ? "Any shift"
-            : (shiftNameById.get(requirement.preferred_shift_id) ?? "Unknown shift"),
-        job:
-          requirement.job_id == null
-            ? "Any job"
-            : (jobById.get(requirement.job_id) ?? "Unknown job"),
-        required,
-        scheduled,
-        openSlots: Math.max(0, required - scheduled),
-        coveragePct: percent(scheduled, required),
-      });
-    }
-  }
+  const coverage: CoverageReportRow[] = source.coverage
+    .map((cell, index) => ({ cell, index }))
+    .filter(
+      ({ cell }) =>
+        reportDateSet.has(cell.date) &&
+        (focusAreaIdSet.size === 0 || focusAreaIdSet.has(cell.focusAreaId)),
+    )
+    .sort(
+      (left, right) =>
+        (focusAreaRank.get(left.cell.focusAreaId) ?? Number.MAX_SAFE_INTEGER) -
+          (focusAreaRank.get(right.cell.focusAreaId) ?? Number.MAX_SAFE_INTEGER) ||
+        left.index - right.index,
+    )
+    .map(({ cell }) => ({
+      date: cell.date,
+      focusArea: focusAreaById.get(cell.focusAreaId) ?? unknownFocusArea,
+      shift: cell.shift,
+      job: cell.job,
+      required: cell.required,
+      scheduled: cell.scheduled,
+      openSlots: roundHours(Math.max(0, cell.required - cell.scheduled)),
+      coveragePct: percent(Math.min(cell.scheduled, cell.required), cell.required),
+    }));
 
   const totalRequired = coverage.reduce((sum, row) => sum + row.required, 0);
   const totalScheduledForCoverage = coverage.reduce(
@@ -1300,6 +1482,9 @@ export function buildOperationsReportPayload(
       Boolean,
     );
     if (!requestDates.some((date) => reportDateSet.has(date))) return false;
+    // A hidden person is on no list, so their requests leave with them.
+    if (!employeeById.has(request.requester_emp_id)) return false;
+    if (request.target_emp_id && !employeeById.has(request.target_emp_id)) return false;
     if (employeeIdSet.size > 0) {
       const requestEmployeeIds = [request.requester_emp_id, request.target_emp_id ?? ""].filter(
         Boolean,
@@ -1311,8 +1496,15 @@ export function buildOperationsReportPayload(
         employeeById.get(request.requester_emp_id),
         request.target_emp_id ? employeeById.get(request.target_emp_id) : null,
       ].filter((employee): employee is EmployeeReportRow => employee != null);
+      const shiftAreaIds = [
+        ...requestStateFocusAreaIds(request.requester_state, shiftById),
+        ...requestStateFocusAreaIds(request.target_state, shiftById),
+      ];
       if (
-        !requestEmployees.some((employee) => hasAnyNumber(employee.focus_area_ids, focusAreaIdSet))
+        !requestEmployees.some((employee) =>
+          hasAnyNumber(employee.focus_area_ids, focusAreaIdSet),
+        ) &&
+        !shiftAreaIds.some((id) => focusAreaIdSet.has(id))
       ) {
         return false;
       }
@@ -1339,18 +1531,17 @@ export function buildOperationsReportPayload(
   // Everything a manager reads off the request card, flattened: the shifts
   // by name, job, focus area and time on each side, the call-off reason, who
   // decided and what they wrote.
-  const describeRequestShift = (state: ScheduleCellState | null | undefined) => {
+  const describeRequestShift = (
+    state: ScheduleCellState | null | undefined,
+    date: string | null,
+  ) => {
     const segments = state?.segments ?? [];
     const shifts = segments
       .map((segment) => (segment.shiftId == null ? null : shiftById.get(segment.shiftId)))
       .filter((shift): shift is ShiftCategoryRow => shift != null);
-    const times = segments.map((segment) => {
-      const shift = segment.shiftId == null ? null : shiftById.get(segment.shiftId);
-      return formatScheduleTimeRange(
-        state?.customStartTime ?? shift?.start_time ?? null,
-        state?.customEndTime ?? shift?.end_time ?? null,
-      );
-    });
+    const times = requestSegmentTimes(state, shiftById).map(({ start, end }) =>
+      formatScheduleTimeRange(start, end, date),
+    );
     const focusAreaIds = new Set<number>();
     if (state?.focusAreaId != null) focusAreaIds.add(state.focusAreaId);
     for (const shift of shifts) {
@@ -1377,8 +1568,11 @@ export function buildOperationsReportPayload(
             3_600_000,
         )
       : null;
-    const requesterShift = describeRequestShift(request.requester_state);
-    const targetShift = describeRequestShift(request.target_state);
+    const requesterShift = describeRequestShift(
+      request.requester_state,
+      request.requester_shift_date,
+    );
+    const targetShift = describeRequestShift(request.target_state, request.target_shift_date);
 
     return {
       id: request.id,
@@ -1462,10 +1656,12 @@ export function buildOperationsReportPayload(
     },
   );
 
+  const staffHoursById = new Map(staffHours.map((row) => [row.employeeId, row]));
+  const eventsByEmployee = groupBy(staffActivityEvents, (event) => event.employeeId);
   const staffActivitySummaries: StaffActivitySummaryReportRow[] = reportEmployees.map(
     (employee) => {
-      const staffHoursRow = staffHours.find((row) => row.employeeId === employee.id)!;
-      const employeeAbsences = absenceEntries.filter((item) => item.entry.empId === employee.id);
+      const staffHoursRow = staffHoursById.get(employee.id)!;
+      const employeeAbsences = absenceEntriesByEmployee.get(employee.id) ?? [];
       const absenceBreakdownValues = new Map<string, { count: number }>();
       for (const item of employeeAbsences) {
         const label = item.entry.label || "Unlabeled absence";
@@ -1474,13 +1670,9 @@ export function buildOperationsReportPayload(
         absenceBreakdownValues.set(label, current);
       }
       const occupiedDates = new Set(
-        allReportEntries
-          .filter((item) => item.entry.empId === employee.id)
-          .map((item) => item.entry.date),
+        (allEntriesByEmployee.get(employee.id) ?? []).map((item) => item.entry.date),
       );
-      const employeeEvents = staffActivityEvents.filter(
-        (event) => event.employeeId === employee.id,
-      );
+      const employeeEvents = eventsByEmployee.get(employee.id) ?? [];
       const requestBreakdownValues = new Map<string, { count: number }>();
       for (const event of employeeEvents) {
         const label = `${event.participation === "initiated" ? "Sent" : "Received"} ${formatShiftRequestTypeLabel(event.requestType).toLowerCase()} (${formatShiftRequestStatusLabel(event.status).toLowerCase()})`;
@@ -1511,21 +1703,30 @@ export function buildOperationsReportPayload(
     },
   );
 
-  const absenceRows: AbsenceCalloffReportRow[] = absenceEntries.map(({ entry }) => ({
-    kind: "absence",
-    employeeName: employeeNameById.get(entry.empId) ?? "Unknown employee",
-    date: entry.date,
-    absenceType: entry.label,
-    status: "published",
-    droppedShift: "",
-    droppedShiftFocusArea: "",
-    droppedShiftTime: "",
-    submittedAt: "",
-    noticeHours: null,
-    decidedAt: "",
-    decidedBy: "",
-    note: "",
-  }));
+  // Approving a whole-day call-off writes its absence onto the day, so the
+  // call-off row below already stands for it.
+  const approvedCalloffDays = new Set(
+    source.shiftRequests
+      .filter((request) => request.type === "calloff" && request.status === "approved")
+      .map((request) => `${request.requester_emp_id}:${request.requester_shift_date}`),
+  );
+  const absenceRows: AbsenceCalloffReportRow[] = absenceEntries
+    .filter(({ entry }) => !approvedCalloffDays.has(`${entry.empId}:${entry.date}`))
+    .map(({ entry }) => ({
+      kind: "absence",
+      employeeName: employeeNameById.get(entry.empId) ?? "Unknown employee",
+      date: entry.date,
+      absenceType: entry.label,
+      status: "published",
+      droppedShift: "",
+      droppedShiftFocusArea: "",
+      droppedShiftTime: "",
+      submittedAt: "",
+      noticeHours: null,
+      decidedAt: "",
+      decidedBy: "",
+      note: "",
+    }));
   // Every call-off in the range, whatever became of it: a manager reading
   // this wants to know who called off, when, and with how much notice, and a
   // rejected or withdrawn call-off is still a call-off.
@@ -1535,17 +1736,20 @@ export function buildOperationsReportPayload(
         return false;
       }
       if (!reportDateSet.has(request.requester_shift_date)) return false;
+      if (employeeIdSet.size > 0 && !employeeIdSet.has(request.requester_emp_id)) return false;
       const requester = employeeById.get(request.requester_emp_id);
       if (!requester) return false;
-      return hasAnyNumber(requester.focus_area_ids, focusAreaIdSet);
+      return (
+        hasAnyNumber(requester.focus_area_ids, focusAreaIdSet) ||
+        requestStateFocusAreaIds(request.requester_state, shiftById).some((id) =>
+          focusAreaIdSet.has(id),
+        )
+      );
     })
     .map((request) => {
-      const dropped = describeRequestShift(request.requester_state);
-      const earliestStart = (request.requester_state?.segments ?? [])
-        .map((segment) => {
-          const shift = segment.shiftId == null ? null : shiftById.get(segment.shiftId);
-          return request.requester_state?.customStartTime ?? shift?.start_time ?? null;
-        })
+      const dropped = describeRequestShift(request.requester_state, request.requester_shift_date);
+      const earliestStart = requestSegmentTimes(request.requester_state, shiftById)
+        .map(({ start }) => start)
         .filter((value): value is string => Boolean(value))
         .sort()[0];
       const shiftStart = earliestStart
@@ -1579,10 +1783,10 @@ export function buildOperationsReportPayload(
     employeeId: employee.id,
     employeeNumber: employee.employee_number,
     employeeName: formatName(employee),
-    status: employee.status ?? "unknown",
+    status: reportStatus(employee),
     employmentType: employee.employment_type ?? "full_time",
     focusAreas: formatList(employee.focus_area_ids, focusAreaById, unknownFocusArea),
-    roles: formatList(employee.role_ids, roleById, "Unknown role"),
+    roles: formatList(employee.role_ids, roleById, unknownRole),
     certification:
       employee.certification_id == null
         ? ""
@@ -1599,12 +1803,12 @@ export function buildOperationsReportPayload(
     employeeId: employee.id,
     employeeNumber: employee.employee_number,
     employeeName: formatName(employee),
-    status: employee.status ?? "unknown",
+    status: reportStatus(employee),
     certification:
       employee.certification_id == null
         ? ""
         : (certificationById.get(employee.certification_id) ?? unknownCertification),
-    roles: formatList(employee.role_ids, roleById, "Unknown role"),
+    roles: formatList(employee.role_ids, roleById, unknownRole),
     focusAreas: formatList(employee.focus_area_ids, focusAreaById, unknownFocusArea),
     departments: formatList(
       resolveEmployeeDepartmentIds(employee, focusAreaDepartmentIdById),
@@ -1621,7 +1825,7 @@ export function buildOperationsReportPayload(
       employeeId: employee.id,
       employeeNumber: employee.employee_number,
       employeeName: formatName(employee),
-      status: employee.status ?? "unknown",
+      status: reportStatus(employee),
       email: employee.email ?? "",
       linkedAccount,
       pendingInvitation,
@@ -1650,9 +1854,9 @@ export function buildOperationsReportPayload(
     rows: reportEmployees.map((employee) => {
       const cells: Record<string, string> = {};
       for (const date of reportDates) {
-        const shiftLabels = entries
-          .filter((item) => item.entry.empId === employee.id && item.entry.date === date)
-          .map((item) => matrixShiftLabel(item, employee.focus_area_ids ?? []));
+        const shiftLabels = (entriesByEmployeeDate.get(`${employee.id}_${date}`) ?? []).map(
+          (item) => matrixShiftLabel(item, employee.focus_area_ids ?? []),
+        );
         const absence = absenceMatrixText.get(`${employee.id}_${date}`);
         const labels = absence
           ? absence.first
@@ -1682,9 +1886,16 @@ export function buildOperationsReportPayload(
     activeStaffCount: activeEmployees.length,
     scheduledStaffCount,
     totalScheduledHours,
-    totalShifts: shiftEntries.length,
+    totalShifts: shiftEntries.reduce(
+      (sum, item) =>
+        sum + countReportShifts(item, shiftById, focusAreaIdSet, shiftCategoryIdSet, jobIdSet),
+      0,
+    ),
     totalAbsences: absenceEntries.length,
-    overtimeAlertCount: staffHours.filter((row) => row.overtime).length,
+    // Only people the Staff hours table shows, so every alert has its row.
+    overtimeAlertCount: staffHours.filter(
+      (row) => row.overtime && (row.shiftCount > 0 || row.absenceCount > 0),
+    ).length,
     openSlotCount: totalOpenSlots,
     coveragePct,
     requestCount: shiftRequests.length,
@@ -1735,9 +1946,16 @@ export function buildOperationsReportPayload(
   };
 }
 
+const PLAIN_NUMBER = /^-?\d[\d,]*(\.\d+)?%?$/;
+
 function escapeCsvField(value: string | number | boolean | null | undefined): string {
   if (value == null) return "";
-  const normalized = String(value);
+  // A cell a spreadsheet would run as a formula starts with a quote, which it
+  // shows as text (OWASP CSV injection); a negative number and the empty
+  // cell's "-" stay as they are.
+  const raw = String(value);
+  const normalized =
+    /^[=+\-@\t\r]/.test(raw) && raw !== "-" && !PLAIN_NUMBER.test(raw) ? `'${raw}` : raw;
   if (
     normalized.includes(",") ||
     normalized.includes('"') ||
@@ -1749,10 +1967,14 @@ function escapeCsvField(value: string | number | boolean | null | undefined): st
   return normalized;
 }
 
+// The byte order mark tells Excel the file is UTF-8, so accented names open intact.
 function buildCsv(headers: string[], rows: OperationsReportCell[][]): string {
-  return [headers, ...rows]
-    .map((row) => row.map((cell) => escapeCsvField(formatReportCellForDisplay(cell))).join(","))
-    .join("\r\n");
+  return (
+    "\uFEFF" +
+    [headers, ...rows]
+      .map((row) => row.map((cell) => escapeCsvField(formatReportCellForDisplay(cell))).join(","))
+      .join("\r\n")
+  );
 }
 
 export interface OperationsReportTable {
@@ -1761,23 +1983,29 @@ export interface OperationsReportTable {
   rows: OperationsReportCell[][];
 }
 
+/** The report's table, in the order the person sorted it on screen when `sort` is given. */
 export function buildOperationsReportTable(
   payload: OperationsReportPayload,
   report: OperationsReportType,
+  sort?: OperationsReportSort,
 ): OperationsReportTable {
   const preview = buildOperationsReportPreviewTable(payload, report);
   return {
     title: preview.title,
     headers: preview.columns.map((column) => column.label),
-    rows: preview.rows,
+    rows:
+      sort && isSortableReportColumn(preview.columns, sort.column)
+        ? sortReportRows(preview.rows, sort.column, sort.dir)
+        : preview.rows,
   };
 }
 
 export function buildOperationsReportCsv(
   payload: OperationsReportPayload,
   report: OperationsReportType,
+  sort?: OperationsReportSort,
 ): string {
-  const table = buildOperationsReportTable(payload, report);
+  const table = buildOperationsReportTable(payload, report, sort);
   return buildCsv(table.headers, table.rows);
 }
 
@@ -2144,40 +2372,65 @@ function addOperationsPdfHeader(
   return dividerY - 16;
 }
 
+/** WinAnsi's bytes for characters outside Latin-1 (PDF 32000, Annex D). */
+const WIN_ANSI_EXTRA_BYTES = new Map<number, number>([
+  [0x20ac, 0x80],
+  [0x201a, 0x82],
+  [0x0192, 0x83],
+  [0x201e, 0x84],
+  [0x2026, 0x85],
+  [0x2020, 0x86],
+  [0x2021, 0x87],
+  [0x02c6, 0x88],
+  [0x2030, 0x89],
+  [0x0160, 0x8a],
+  [0x2039, 0x8b],
+  [0x0152, 0x8c],
+  [0x017d, 0x8e],
+  [0x2018, 0x91],
+  [0x2019, 0x92],
+  [0x201c, 0x93],
+  [0x201d, 0x94],
+  [0x2022, 0x95],
+  [0x2013, 0x96],
+  [0x2014, 0x97],
+  [0x02dc, 0x98],
+  [0x2122, 0x99],
+  [0x0161, 0x9a],
+  [0x203a, 0x9b],
+  [0x0153, 0x9c],
+  [0x017e, 0x9e],
+  [0x0178, 0x9f],
+  [0x2027, 0xb7],
+]);
+
+function winAnsiByte(codePoint: number): number | null {
+  if ((codePoint >= 0x20 && codePoint <= 0x7e) || (codePoint >= 0xa0 && codePoint <= 0xff)) {
+    return codePoint;
+  }
+  return WIN_ANSI_EXTRA_BYTES.get(codePoint) ?? null;
+}
+
+/**
+ * Text as the WinAnsi bytes the report fonts declare. A letter WinAnsi lacks
+ * (the ễ in Nguyễn) drops its accents first, so a name stays readable; only
+ * a character with nothing left in WinAnsi prints as "?".
+ */
 function encodeWinAnsiHex(value: string): string {
   const bytes: number[] = [];
-  for (const char of value) {
-    const codePoint = char.codePointAt(0) ?? 63;
-    if (codePoint >= 32 && codePoint <= 126) {
-      bytes.push(codePoint);
+  // NFC first: a name typed on a Mac can store "é" as "e" plus a combining
+  // accent, which has a byte only once composed.
+  for (const char of value.normalize("NFC")) {
+    const direct = winAnsiByte(char.codePointAt(0) ?? 0x3f);
+    if (direct != null) {
+      bytes.push(direct);
       continue;
     }
-    switch (codePoint) {
-      case 0x00b7:
-        bytes.push(0xb7);
-        break;
-      case 0x2022:
-        bytes.push(0x95);
-        break;
-      case 0x2027:
-        bytes.push(0xb7);
-        break;
-      case 0x2122:
-        bytes.push(0x99);
-        break;
-      case 0x00a9:
-        bytes.push(0xa9);
-        break;
-      case 0x00ae:
-        bytes.push(0xae);
-        break;
-      case 0x00b0:
-        bytes.push(0xb0);
-        break;
-      default:
-        bytes.push(0x3f);
-        break;
-    }
+    if (/^\p{M}+$/u.test(char)) continue;
+    const base = [...char.normalize("NFD")]
+      .map((part) => winAnsiByte(part.codePointAt(0) ?? 0x3f))
+      .filter((byte): byte is number => byte != null);
+    bytes.push(...(base.length > 0 ? base : [0x3f]));
   }
   return bytes.map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -2214,8 +2467,12 @@ function buildPdfDocument(pageStreams: string[], lockup: PdfPngImage | null): Ar
   let lockupObjectId: number | null = null;
 
   objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
-  objects[fontObjectId] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
-  objects[boldFontObjectId] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>";
+  // Without an encoding a standard font reads StandardEncoding, where
+  // Latin-1's accented letters sit at other bytes.
+  objects[fontObjectId] =
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+  objects[boldFontObjectId] =
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
 
   if (lockup) {
     let smaskObjectId: number | null = null;
@@ -2262,8 +2519,9 @@ function buildPdfDocument(pageStreams: string[], lockup: PdfPngImage | null): Ar
 export function buildOperationsReportPdf(
   payload: OperationsReportPayload,
   report: OperationsReportType,
+  sort?: OperationsReportSort,
 ): ArrayBuffer {
-  const table = buildOperationsReportTable(payload, report);
+  const table = buildOperationsReportTable(payload, report, sort);
   const pageStreams: string[] = [];
   const lockup = getReportLockup();
   const margin = 32;
@@ -2367,6 +2625,133 @@ export function buildOperationsReportPdf(
 }
 
 /**
+ * Coverage engine snapshots as report cells. A snapshot's key is
+ * `area:job:shift` (or `area:category` for an older requirement), where job 0
+ * and shift `null` mean any.
+ */
+type OperationsReports = OperationsReportPayload["reports"];
+
+/** The payload rows each report reads; the two mentoring reports total each other's. */
+const REPORT_ROWS_KEYS: Record<OperationsReportType, readonly (keyof OperationsReports)[]> = {
+  "employee-directory": ["employeeDirectory"],
+  "staff-hours": ["staffHours"],
+  "staff-activity": ["staffActivity"],
+  "mentoring-hours": ["mentoringHours", "mentoringDetail"],
+  "mentoring-detail": ["mentoringHours", "mentoringDetail"],
+  coverage: ["coverage"],
+  "shift-period-summary": ["shiftPeriodSummary"],
+  "shift-requests": ["shiftRequests"],
+  "absences-calloffs": ["absencesCalloffs"],
+  "roster-status": ["rosterStatus"],
+  "certification-role-matrix": ["certificationRoleMatrix"],
+  "account-access": ["accountAccess"],
+  "schedule-matrix": ["scheduleMatrix"],
+  "shift-notes": ["shiftNotes"],
+};
+
+const PEOPLE_ONLY_REPORTS: ReadonlySet<OperationsReportType> = new Set([
+  "employee-directory",
+  "roster-status",
+  "certification-role-matrix",
+  "account-access",
+]);
+
+/** Reports that read the published schedule, requests or notes; the rest list people only. */
+export function reportNeedsSchedule(report: OperationsReportType): boolean {
+  return !PEOPLE_ONLY_REPORTS.has(report);
+}
+
+/** Reports whose numbers include staffing coverage, the costliest part to load. */
+export function reportNeedsCoverage(report: OperationsReportType): boolean {
+  return report === "coverage" || report === "shift-period-summary";
+}
+
+/**
+ * The payload with only one report's rows, plus the period summary every
+ * report's figures read. The page shows one report at a time, so nothing
+ * else (everyone's contact details included) needs to leave the server.
+ */
+export function scopeReportPayload(
+  payload: OperationsReportPayload,
+  report: OperationsReportType,
+): OperationsReportPayload {
+  const empty: OperationsReports = {
+    employeeDirectory: [],
+    staffHours: [],
+    staffActivity: { summaries: [], events: [] },
+    mentoringHours: [],
+    mentoringDetail: [],
+    coverage: [],
+    shiftPeriodSummary: payload.reports.shiftPeriodSummary,
+    shiftRequests: [],
+    absencesCalloffs: [],
+    rosterStatus: [],
+    certificationRoleMatrix: [],
+    accountAccess: [],
+    scheduleMatrix: { dates: payload.reports.scheduleMatrix.dates, rows: [] },
+    shiftNotes: [],
+  };
+  const kept = Object.fromEntries(
+    REPORT_ROWS_KEYS[report].map((key) => [key, payload.reports[key]]),
+  ) as Partial<OperationsReports>;
+  // The page reads its filter lists from their own request, so a report carries none.
+  const filterOptions: OperationsReportPayload["filterOptions"] = {
+    employees: [],
+    focusAreas: [],
+    shiftCategories: [],
+    jobs: [],
+    indicators: [],
+    dates: [],
+  };
+  return { ...payload, filterOptions, reports: { ...empty, ...kept } };
+}
+
+/**
+ * Strips email, phone and invitation addresses for a viewer without
+ * contact-details access, the same permission the People page and staff
+ * export require. An invitation still reads as pending.
+ */
+export function withoutContactDetails(payload: OperationsReportPayload): OperationsReportPayload {
+  return {
+    ...payload,
+    contactDetailsHidden: true,
+    reports: {
+      ...payload.reports,
+      employeeDirectory: payload.reports.employeeDirectory.map((row) => ({
+        ...row,
+        email: "",
+        phone: "",
+      })),
+      accountAccess: payload.reports.accountAccess.map((row) => ({
+        ...row,
+        email: "",
+        pendingInvitation: row.pendingInvitation ? "Pending" : "",
+      })),
+    },
+  };
+}
+
+export function coverageCellsFromSnapshots(
+  snapshots: ReadonlyArray<CoverageCategorySnapshot>,
+  jobNameById: ReadonlyMap<number, string>,
+): ReportCoverageCell[] {
+  return snapshots
+    .filter((snapshot) => snapshot.status.required > 0)
+    .map((snapshot) => {
+      const [, jobKey, shiftKey] = snapshot.rowKey.split(":");
+      const jobId = shiftKey === undefined ? 0 : Number(jobKey);
+      return {
+        date: formatLocalDateKey(snapshot.date),
+        focusAreaId: snapshot.focusAreaId,
+        shift: shiftKey === "null" ? "Any shift" : snapshot.shiftCategoryName,
+        job: jobId > 0 ? (jobNameById.get(jobId) ?? "Unknown job") : "Any job",
+        required: snapshot.status.required,
+        scheduled: snapshot.status.actual,
+      };
+    });
+}
+
+/**
  * Every row a report query matches, not the first thousand.
  *
  * PostgREST caps a response at `db.max_rows` (1,000 here) for every role,
@@ -2388,7 +2773,7 @@ async function fetchTableRows<T>(
 }
 
 const EMPLOYEE_REPORT_COLUMNS =
-  "id, employee_number, first_name, last_name, employment_type, email, phone, status, seniority, focus_area_ids, certification_id, role_ids, department_ids, user_id";
+  "id, employee_number, first_name, last_name, employment_type, email, phone, status, away_until, suspended_at, suspended_until, seniority, focus_area_ids, certification_id, role_ids, department_ids, user_id";
 
 /**
  * Focus areas in the order Settings lists them: a focus area's own order only
@@ -2401,8 +2786,9 @@ async function fetchFocusAreasInDepartmentOrder(
   const [focusAreas, departments] = await Promise.all([
     fetchTableRows<FocusAreaRow & { sort_order: number }>((from, to) =>
       orgDb(serviceClient, orgId)
-        .query("focus_areas", (rows) => rows.select("id, name, department_id, sort_order"))
-        .is("archived_at", null)
+        .query("focus_areas", (rows) =>
+          rows.select("id, name, department_id, sort_order, archived_at"),
+        )
         .order("id", { ascending: true })
         .range(from, to),
     ),
@@ -2425,7 +2811,12 @@ async function fetchFocusAreasInDepartmentOrder(
       type: department.type,
       sortOrder: department.sort_order,
     })),
-  ).map(({ row }) => ({ id: row.id, name: row.name, department_id: row.department_id }));
+  ).map(({ row }) => ({
+    id: row.id,
+    name: row.name,
+    department_id: row.department_id,
+    archived_at: row.archived_at ?? null,
+  }));
 }
 
 /**
@@ -2451,27 +2842,25 @@ function fetchFilterOptionSource(
         .range(from, to),
     ),
     focusAreas: fetchFocusAreasInDepartmentOrder(serviceClient, orgId),
-    shiftCategories: fetchTableRows<ShiftCategoryRow>((from, to) =>
+    // Every column the published schedule read resolves segments with, so
+    // the report hands these over rather than that read loading them again.
+    shiftCategories: fetchTableRows<DbShiftCategory>((from, to) =>
       orgDb(serviceClient, orgId)
-        .query("shift_categories", (rows) =>
-          rows.select("id, name, focus_area_id, start_time, end_time"),
-        )
-        .is("archived_at", null)
+        .query("shift_categories", (rows) => rows.select(SHIFT_CATEGORY_COLS))
         .order("id", { ascending: true })
         .range(from, to),
     ),
     // Archived jobs too, so shifts that still hold one are named; the Job
     // filter offers only active ones.
-    jobs: fetchTableRows<NamedRow>((from, to) =>
+    jobs: fetchTableRows<DbJobDefinition>((from, to) =>
       orgDb(serviceClient, orgId)
-        .query("jobs", (rows) => rows.select("id, name, archived_at"))
+        .query("jobs", (rows) => rows.select(JOB_COLS))
         .order("id", { ascending: true })
         .range(from, to),
     ),
     indicatorTypes: fetchTableRows<IndicatorTypeRow>((from, to) =>
       orgDb(serviceClient, orgId)
-        .query("indicator_types", (rows) => rows.select("id, name"))
-        .is("archived_at", null)
+        .query("indicator_types", (rows) => rows.select("id, name, archived_at"))
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),
@@ -2513,9 +2902,14 @@ export async function loadOperationsReport(
     filters?: OperationsReportFilters;
     /** People the viewer must not be shown (internal accounts). */
     hiddenUserIds: readonly string[];
+    /** The one report asked for; its rows alone come back. */
+    report: OperationsReportType;
+    /** Whether the viewer may see staff email and phone. */
+    includeContactDetails: boolean;
   },
 ): Promise<OperationsReportPayload> {
   const now = new Date().toISOString();
+  const needsSchedule = reportNeedsSchedule(input.report);
   const optionSource = fetchFilterOptionSource(serviceClient, input.orgId, input.hiddenUserIds);
   const [
     orgRows,
@@ -2526,7 +2920,7 @@ export async function loadOperationsReport(
     certifications,
     departments,
     absenceTypes,
-    coverageRequirements,
+    coverageSnapshots,
     shiftCategories,
     jobs,
     shiftRequests,
@@ -2539,7 +2933,7 @@ export async function loadOperationsReport(
       serviceClient
         .from("organizations")
         .select(
-          "id, name, timezone, pay_period_start_date, focus_area_label, certification_label, role_label",
+          "id, name, timezone, pay_period_start_date, coverage_rule_config, focus_area_label, certification_label, role_label",
         )
         .eq("id", input.orgId)
         .limit(1)
@@ -2562,62 +2956,60 @@ export async function loadOperationsReport(
     optionSource.focusAreas,
     fetchTableRows<NamedRow>((from, to) =>
       orgDb(serviceClient, input.orgId)
-        .query("organization_roles", (rows) => rows.select("id, name, abbr"))
-        .is("archived_at", null)
+        .query("organization_roles", (rows) => rows.select("id, name, abbr, archived_at"))
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),
     ),
     fetchTableRows<NamedRow>((from, to) =>
       orgDb(serviceClient, input.orgId)
-        .query("certifications", (rows) => rows.select("id, name, abbr"))
-        .is("archived_at", null)
+        .query("certifications", (rows) => rows.select("id, name, abbr, archived_at"))
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),
     ),
     fetchTableRows<NamedRow>((from, to) =>
       orgDb(serviceClient, input.orgId)
-        .query("departments", (rows) => rows.select("id, name, abbr"))
-        .is("archived_at", null)
+        .query("departments", (rows) => rows.select("id, name, abbr, archived_at"))
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),
     ),
     fetchTableRows<NamedRow>((from, to) =>
       orgDb(serviceClient, input.orgId)
-        .query("absence_types", (rows) => rows.select("id, label, name"))
-        .is("archived_at", null)
+        .query("absence_types", (rows) => rows.select("id, label, name, archived_at"))
         .order("id", { ascending: true })
         .range(from, to),
     ),
-    fetchTableRows<CoverageRequirementRow>((from, to) =>
-      orgDb(serviceClient, input.orgId)
-        .query("coverage_requirements", (rows) =>
-          rows.select("id, focus_area_id, job_id, preferred_shift_id, day_of_week, min_staff"),
-        )
-        .order("id", { ascending: true })
-        .range(from, to),
-    ),
+    reportNeedsCoverage(input.report)
+      ? fetchPublishedCoverageSnapshots(serviceClient, {
+          orgId: input.orgId,
+          startDate: input.range.startDate,
+          endDate: input.range.endDate,
+          hiddenUserIds: input.hiddenUserIds,
+        })
+      : Promise.resolve([]),
     optionSource.shiftCategories,
     optionSource.jobs,
-    fetchTableRows<ShiftRequestRow>((from, to) =>
-      orgDb(serviceClient, input.orgId)
-        .query("shift_requests", (rows) =>
-          rows.select(
-            "id, type, status, requester_emp_id, target_emp_id, requester_shift_date, target_shift_date, requester_state, target_state, absence_type_id, created_at, resolved_at, updated_at, admin_user_id, admin_note",
-          ),
-        )
-        .or(
-          [
-            `and(requester_shift_date.gte.${input.range.startDate},requester_shift_date.lte.${input.range.endDate})`,
-            `and(target_shift_date.gte.${input.range.startDate},target_shift_date.lte.${input.range.endDate})`,
-          ].join(","),
-        )
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: true })
-        .range(from, to),
-    ),
+    !needsSchedule
+      ? Promise.resolve([] as ShiftRequestRow[])
+      : fetchTableRows<ShiftRequestRow>((from, to) =>
+          orgDb(serviceClient, input.orgId)
+            .query("shift_requests", (rows) =>
+              rows.select(
+                "id, type, status, requester_emp_id, target_emp_id, requester_shift_date, target_shift_date, requester_state, target_state, absence_type_id, created_at, resolved_at, updated_at, admin_user_id, admin_note",
+              ),
+            )
+            .or(
+              [
+                `and(requester_shift_date.gte.${input.range.startDate},requester_shift_date.lte.${input.range.endDate})`,
+                `and(target_shift_date.gte.${input.range.startDate},target_shift_date.lte.${input.range.endDate})`,
+              ].join(","),
+            )
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: true })
+            .range(from, to),
+        ),
     fetchTableRows<InvitationRow>((from, to) =>
       orgDb(serviceClient, input.orgId)
         .query("invitations", (rows) => rows.select("employee_id, email, expires_at"))
@@ -2627,26 +3019,35 @@ export async function loadOperationsReport(
         .order("id", { ascending: true })
         .range(from, to),
     ),
-    fetchPublishedShiftRows(serviceClient, {
-      orgId: input.orgId,
-      startDate: input.range.startDate,
-      endDate: input.range.endDate,
-      orderAscending: true,
-    }) as Promise<PublishedShiftReportRow[]>,
+    !needsSchedule
+      ? Promise.resolve([] as PublishedShiftReportRow[])
+      : (fetchPublishedShiftRows(serviceClient, {
+          orgId: input.orgId,
+          ...getReportWeeksWindow(input.range),
+          orderAscending: true,
+          segmentLookups: Promise.all([optionSource.shiftCategories, optionSource.jobs]).then(
+            ([shiftRows, jobRows]) => ({
+              shiftCategories: shiftRows.map(rowToShiftCategory),
+              jobs: jobRows.map(rowToJobDefinition),
+            }),
+          ),
+        }) as Promise<PublishedShiftReportRow[]>),
     optionSource.indicatorTypes,
     // draft_deleted notes are still published until the next publish runs, so
     // they belong in a published view of the schedule; plain drafts do not.
-    fetchTableRows<ScheduleNoteRow>((from, to) =>
-      orgDb(serviceClient, input.orgId)
-        .query("schedule_notes", (rows) =>
-          rows.select("emp_id, date, indicator_type_id, focus_area_id, status"),
-        )
-        .gte("date", input.range.startDate)
-        .lte("date", input.range.endDate)
-        .in("status", ["published", "draft_deleted"])
-        .order("id", { ascending: true })
-        .range(from, to),
-    ),
+    !needsSchedule
+      ? Promise.resolve([] as ScheduleNoteRow[])
+      : fetchTableRows<ScheduleNoteRow>((from, to) =>
+          orgDb(serviceClient, input.orgId)
+            .query("schedule_notes", (rows) =>
+              rows.select("emp_id, date, indicator_type_id, focus_area_id, status"),
+            )
+            .gte("date", input.range.startDate)
+            .lte("date", input.range.endDate)
+            .in("status", ["published", "draft_deleted"])
+            .order("id", { ascending: true })
+            .range(from, to),
+        ),
   ]);
 
   const org = orgRows[0];
@@ -2654,7 +3055,7 @@ export async function loadOperationsReport(
     throw new Error("Organization not found");
   }
 
-  return buildOperationsReportPayload(
+  const payload = buildOperationsReportPayload(
     {
       org,
       employees,
@@ -2664,7 +3065,7 @@ export async function loadOperationsReport(
       certifications,
       departments,
       absenceTypes,
-      coverageRequirements,
+      coverage: coverageCellsFromSnapshots(coverageSnapshots, buildMap(jobs)),
       shiftCategories,
       jobs,
       shiftRequests,
@@ -2676,4 +3077,6 @@ export async function loadOperationsReport(
     input.range,
     input.filters,
   );
+  const scoped = scopeReportPayload(payload, input.report);
+  return input.includeContactDetails ? scoped : withoutContactDetails(scoped);
 }

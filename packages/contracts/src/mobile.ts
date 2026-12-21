@@ -945,6 +945,12 @@ export const mobileDashboardTeamHoursEntrySchema = z.object({
   employeeName: z.string(),
   totalHours: z.number(),
   daysWorked: z.number().int().nonnegative(),
+  // Each day's hours from the range's first day on, 0 for a day off. Older
+  // servers send none.
+  dailyHours: z.array(z.number().nonnegative()).default([]),
+  // Each day, whether they work it: a shiftless job carries no hours but is a
+  // day worked. Older servers send none; then a day with hours is worked.
+  dailyWorked: z.array(z.boolean()).default([]),
 });
 
 // The latest publish that touched the week. The name is null where the

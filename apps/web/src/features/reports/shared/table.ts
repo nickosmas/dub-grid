@@ -11,10 +11,26 @@ import type {
   ReportMetric,
 } from "@/features/reports/server/operations";
 
-export type OperationsReportCell = string | number | boolean | null | undefined;
+/** A cell whose text sorts wrongly as text, such as "#999" against "#1001". */
+export interface OperationsReportKeyedCell {
+  text: string;
+  sortValue: string | number | null;
+}
+
+export type OperationsReportCell =
+  string | number | boolean | OperationsReportKeyedCell | null | undefined;
 
 export interface OperationsReportPreviewColumn {
   label: string;
+  /** A table of labeled figures, not records, has no order worth choosing. */
+  sortable?: false;
+}
+
+export type OperationsReportSortDirection = "asc" | "desc";
+
+export interface OperationsReportSort {
+  column: number;
+  dir: OperationsReportSortDirection;
 }
 
 export interface OperationsReportPreviewTable {
@@ -32,17 +48,30 @@ const REPORT_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   timeZone: "UTC",
 });
-// Submitted and decided instants, in UTC like every other report date: the
-// export is read across time zones and a bare wall-clock time would lie.
-const REPORT_TIMESTAMP_FORMATTER = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "UTC",
-  timeZoneName: "short",
-});
+const timestampFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Submitted, decided and called-off instants, where the organization is, with its zone. */
+function reportTimestampFormatter(timeZone: string | null): Intl.DateTimeFormat {
+  const zone = timeZone || "UTC";
+  let formatter = timestampFormatters.get(zone);
+  if (!formatter) {
+    try {
+      formatter = new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: zone,
+        timeZoneName: "short",
+      });
+    } catch {
+      return reportTimestampFormatter(null);
+    }
+    timestampFormatters.set(zone, formatter);
+  }
+  return formatter;
+}
 
 const REPORT_NUMBER_FORMATTER = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
@@ -93,9 +122,21 @@ function formatKnownReportValue(value: string): string {
 
 export function formatReportCellForDisplay(value: OperationsReportCell): string {
   if (value == null || value === "") return "-";
+  if (typeof value === "object") return value.text;
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") return formatReportNumber(value);
   return formatKnownReportValue(value);
+}
+
+const CLOCK_TIME_PATTERN = /(\d{1,2}):(\d{2})\s*(AM|PM)/i;
+
+/** A 12-hour time, or a range starting with one, that sorts by its first time of day. */
+function clockTimeCell(value: string | null | undefined, emptyLabel: string): OperationsReportCell {
+  const text = formatListValue(value, emptyLabel);
+  const match = value ? CLOCK_TIME_PATTERN.exec(value) : null;
+  if (!match) return { text, sortValue: null };
+  const hour = (Number(match[1]) % 12) + (match[3].toUpperCase() === "PM" ? 12 : 0);
+  return { text, sortValue: hour * 60 + Number(match[2]) };
 }
 
 function formatListValue(value: string | null | undefined, emptyLabel: string): string {
@@ -106,8 +147,8 @@ function formatContactValue(value: string, emptyLabel: string): string {
   return value.trim() ? value : emptyLabel;
 }
 
-function formatEmployeeIdValue(value: number | null): string {
-  return value == null ? "-" : `#${value}`;
+function employeeIdCell(value: number | null): OperationsReportKeyedCell {
+  return value == null ? { text: "-", sortValue: null } : { text: `#${value}`, sortValue: value };
 }
 
 function formatAccountLinked(value: boolean): string {
@@ -115,7 +156,8 @@ function formatAccountLinked(value: boolean): string {
 }
 
 function formatInvitationStatus(value: string): string {
-  return value.trim() ? `Pending invitation (${value})` : "No pending invitation";
+  if (!value.trim()) return "No pending invitation";
+  return value === "Pending" ? "Pending invitation" : `Pending invitation (${value})`;
 }
 
 function formatMissingCertification(value: boolean, certification: string): string {
@@ -143,10 +185,14 @@ function reportTerms(payload: OperationsReportPayload) {
   };
 }
 
-function formatReportTimestampForDisplay(value: string): string {
+function formatReportTimestampForDisplay(value: string, timeZone: string | null): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return REPORT_TIMESTAMP_FORMATTER.format(date);
+  return reportTimestampFormatter(timeZone).format(date);
+}
+
+function timestampCell(value: string, timeZone: string | null): OperationsReportKeyedCell {
+  return { text: formatReportTimestampForDisplay(value, timeZone), sortValue: value };
 }
 
 function formatNoticeHours(value: number | null): string {
@@ -160,7 +206,33 @@ function formatResolutionHours(value: number | null): string {
   return `${formatReportNumber(value)} ${value === 1 ? "hour" : "hours"}`;
 }
 
+function hoursCell(
+  value: number | null,
+  format: (hours: number | null) => string,
+): OperationsReportKeyedCell {
+  return { text: format(value), sortValue: value };
+}
+
+const CONTACT_COLUMN_LABELS = new Set(["Email", "Phone"]);
+
 export function buildOperationsReportPreviewTable(
+  payload: OperationsReportPayload,
+  report: OperationsReportType,
+): OperationsReportPreviewTable {
+  const table = buildReportTable(payload, report);
+  if (!payload.contactDetailsHidden) return table;
+  const kept = table.columns
+    .map((column, index) => (CONTACT_COLUMN_LABELS.has(column.label) ? -1 : index))
+    .filter((index) => index >= 0);
+  if (kept.length === table.columns.length) return table;
+  return {
+    ...table,
+    columns: kept.map((index) => table.columns[index]),
+    rows: table.rows.map((row) => kept.map((index) => row[index])),
+  };
+}
+
+function buildReportTable(
   payload: OperationsReportPayload,
   report: OperationsReportType,
 ): OperationsReportPreviewTable {
@@ -182,14 +254,14 @@ export function buildOperationsReportPreviewTable(
           { label: "Departments" },
         ],
         rows: payload.reports.employeeDirectory.map((row) => [
-          formatEmployeeIdValue(row.employeeNumber),
+          employeeIdCell(row.employeeNumber),
           row.employeeName,
           formatKnownReportValue(row.status),
           formatKnownReportValue(row.employmentType),
           formatContactValue(row.email, "No email"),
           formatContactValue(row.phone, "No phone"),
           formatListValue(row.focusAreas, `No ${terms.focusAreas}`),
-          formatListValue(row.roles, "No roles"),
+          formatListValue(row.roles, `No ${terms.roles}`),
           formatListValue(row.certification, `No ${terms.certification}`),
           formatListValue(row.departments, "No departments"),
         ]),
@@ -289,12 +361,12 @@ export function buildOperationsReportPreviewTable(
         ],
         rows: payload.reports.mentoringDetail.map((row) => [
           row.employeeName,
-          formatReportDateForDisplay(row.date),
+          row.date,
           row.shift,
           row.job,
           row.focusArea,
-          formatListValue(row.startTime, "Not set"),
-          formatListValue(row.endTime, "Not set"),
+          clockTimeCell(row.startTime, "Not set"),
+          clockTimeCell(row.endTime, "Not set"),
           row.mentoringHours,
         ]),
         emptyText: "No published mentored assignments for this range",
@@ -312,7 +384,7 @@ export function buildOperationsReportPreviewTable(
           { label: "Open slots" },
         ],
         rows: payload.reports.coverage.map((row) => [
-          formatReportDateForDisplay(row.date),
+          row.date,
           row.shift,
           row.job,
           row.focusArea,
@@ -326,7 +398,10 @@ export function buildOperationsReportPreviewTable(
       const summary = payload.reports.shiftPeriodSummary;
       return {
         title: "Period summary",
-        columns: [{ label: "Metric" }, { label: "Value" }],
+        columns: [
+          { label: "Metric", sortable: false },
+          { label: "Value", sortable: false },
+        ],
         rows: [
           ["Scheduled hours", summary.totalScheduledHours],
           ["Shifts", summary.totalShifts],
@@ -369,22 +444,22 @@ export function buildOperationsReportPreviewTable(
           formatKnownReportValue(row.type),
           formatKnownReportValue(row.status),
           row.requester,
-          formatReportDateForDisplay(row.requesterShiftDate),
+          row.requesterShiftDate,
           formatListValue(row.requesterShift, "-"),
           formatListValue(row.requesterJobs, "-"),
           formatListValue(row.requesterFocusArea, "-"),
-          formatListValue(row.requesterTime, "-"),
+          clockTimeCell(row.requesterTime, "-"),
           formatListValue(row.target, "No teammate"),
-          row.targetShiftDate ? formatReportDateForDisplay(row.targetShiftDate) : "-",
+          row.targetShiftDate || "-",
           formatListValue(row.targetShift, "-"),
           formatListValue(row.targetJobs, "-"),
           formatListValue(row.targetFocusArea, "-"),
-          formatListValue(row.targetTime, "-"),
+          clockTimeCell(row.targetTime, "-"),
           formatListValue(row.absenceType, "-"),
-          formatReportTimestampForDisplay(row.createdAt),
-          row.resolvedAt ? formatReportTimestampForDisplay(row.resolvedAt) : "-",
+          timestampCell(row.createdAt, payload.orgTimezone),
+          row.resolvedAt ? timestampCell(row.resolvedAt, payload.orgTimezone) : "-",
           formatListValue(row.decidedBy, "-"),
-          formatResolutionHours(row.resolutionHours),
+          hoursCell(row.resolutionHours, formatResolutionHours),
           formatListValue(row.note, "-"),
         ]),
         emptyText: "No matching requests for this range",
@@ -410,15 +485,15 @@ export function buildOperationsReportPreviewTable(
         rows: payload.reports.absencesCalloffs.map((row) => [
           formatKnownReportValue(row.kind),
           row.employeeName,
-          formatReportDateForDisplay(row.date),
+          row.date,
           formatListValue(row.absenceType, "No absence type"),
           formatKnownReportValue(row.status),
           formatListValue(row.droppedShift, "-"),
           formatListValue(row.droppedShiftFocusArea, "-"),
-          formatListValue(row.droppedShiftTime, "-"),
-          row.submittedAt ? formatReportTimestampForDisplay(row.submittedAt) : "-",
-          formatNoticeHours(row.noticeHours),
-          row.decidedAt ? formatReportTimestampForDisplay(row.decidedAt) : "-",
+          clockTimeCell(row.droppedShiftTime, "-"),
+          row.submittedAt ? timestampCell(row.submittedAt, payload.orgTimezone) : "-",
+          hoursCell(row.noticeHours, formatNoticeHours),
+          row.decidedAt ? timestampCell(row.decidedAt, payload.orgTimezone) : "-",
           formatListValue(row.decidedBy, "-"),
           formatListValue(row.note, "-"),
         ]),
@@ -438,12 +513,12 @@ export function buildOperationsReportPreviewTable(
           { label: "Invitation status" },
         ],
         rows: payload.reports.rosterStatus.map((row) => [
-          formatEmployeeIdValue(row.employeeNumber),
+          employeeIdCell(row.employeeNumber),
           row.employeeName,
           formatKnownReportValue(row.status),
           formatKnownReportValue(row.employmentType),
           formatListValue(row.focusAreas, `No ${terms.focusAreas}`),
-          formatListValue(row.roles, "No roles"),
+          formatListValue(row.roles, `No ${terms.roles}`),
           formatAccountLinked(row.linkedAccount),
           formatInvitationStatus(row.pendingInvitation),
         ]),
@@ -464,11 +539,11 @@ export function buildOperationsReportPreviewTable(
           { label: `${capitalizeFirst(terms.role)} status` },
         ],
         rows: payload.reports.certificationRoleMatrix.map((row) => [
-          formatEmployeeIdValue(row.employeeNumber),
+          employeeIdCell(row.employeeNumber),
           row.employeeName,
           formatKnownReportValue(row.status),
           formatListValue(row.certification, `No ${terms.certification}`),
-          formatListValue(row.roles, "No roles"),
+          formatListValue(row.roles, `No ${terms.roles}`),
           formatListValue(row.focusAreas, `No ${terms.focusAreas}`),
           formatListValue(row.departments, "No departments"),
           formatMissingCertification(row.missingCertification, terms.certification),
@@ -489,7 +564,7 @@ export function buildOperationsReportPreviewTable(
           { label: "Access status" },
         ],
         rows: payload.reports.accountAccess.map((row) => [
-          formatEmployeeIdValue(row.employeeNumber),
+          employeeIdCell(row.employeeNumber),
           row.employeeName,
           formatKnownReportValue(row.status),
           formatContactValue(row.email, "No email"),
@@ -528,7 +603,7 @@ export function buildOperationsReportPreviewTable(
           { label: capitalizeFirst(terms.focusArea) },
         ],
         rows: payload.reports.shiftNotes.map((row) => [
-          formatReportDateForDisplay(row.date),
+          row.date,
           row.employeeName,
           row.indicator,
           formatListValue(row.focusArea, `No ${terms.focusArea}`),
@@ -536,6 +611,64 @@ export function buildOperationsReportPreviewTable(
         emptyText: "No published schedule notes for this range",
       };
   }
+}
+
+type ReportSortKey = string | number | null;
+
+function reportCellSortKey(cell: OperationsReportCell): ReportSortKey {
+  if (cell == null) return null;
+  if (typeof cell === "object") return cell.sortValue === "" ? null : cell.sortValue;
+  if (typeof cell === "boolean") return cell ? 1 : 0;
+  if (typeof cell === "number") return Number.isNaN(cell) ? null : cell;
+  return cell === "" || cell === "-" ? null : cell;
+}
+
+function compareReportSortKeys(
+  a: ReportSortKey,
+  b: ReportSortKey,
+  dir: OperationsReportSortDirection,
+): number {
+  // Empty cells stay at the bottom whichever way the column runs.
+  if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
+  const sign = dir === "asc" ? 1 : -1;
+  if (typeof a === "number" && typeof b === "number") return sign * (a - b);
+  if (typeof a === "string" && typeof b === "string") {
+    return sign * a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+  }
+  return sign * (typeof a === "number" ? -1 : 1);
+}
+
+/** Whether a column index names a column a person can sort the table by. */
+export function isSortableReportColumn(
+  columns: OperationsReportPreviewColumn[],
+  columnIndex: number,
+): boolean {
+  return (
+    Number.isInteger(columnIndex) &&
+    columnIndex >= 0 &&
+    columnIndex < columns.length &&
+    columns[columnIndex].sortable !== false
+  );
+}
+
+/** The original indexes of `rows` in sorted order; ties keep the report's own order. */
+export function reportRowSortOrder(
+  rows: OperationsReportCell[][],
+  columnIndex: number,
+  dir: OperationsReportSortDirection,
+): number[] {
+  const keys = rows.map((row) => reportCellSortKey(row[columnIndex]));
+  return rows
+    .map((_, index) => index)
+    .sort((a, b) => compareReportSortKeys(keys[a], keys[b], dir) || a - b);
+}
+
+export function sortReportRows(
+  rows: OperationsReportCell[][],
+  columnIndex: number,
+  dir: OperationsReportSortDirection,
+): OperationsReportCell[][] {
+  return reportRowSortOrder(rows, columnIndex, dir).map((index) => rows[index]);
 }
 
 export function buildOperationsReportMetrics(
@@ -551,9 +684,7 @@ export function buildOperationsReportMetrics(
         { label: "Staff records", value: String(payload.reports.employeeDirectory.length) },
         {
           label: "Active staff",
-          value: String(
-            payload.reports.employeeDirectory.filter((row) => row.status === "active").length,
-          ),
+          value: String(payload.reports.employeeDirectory.filter((row) => row.active).length),
         },
       ];
     case "staff-hours":
@@ -568,7 +699,7 @@ export function buildOperationsReportMetrics(
         { label: "Staff", value: String(summaries.length) },
         {
           label: "Scheduled hours",
-          value: String(summaries.reduce((sum, row) => sum + row.scheduledHours, 0)),
+          value: formatReportNumber(summaries.reduce((sum, row) => sum + row.scheduledHours, 0)),
         },
         {
           label: "Approved impact",
@@ -588,7 +719,7 @@ export function buildOperationsReportMetrics(
       );
       const mentoredAssignmentCount = payload.reports.mentoringDetail.length;
       return [
-        { label: "Mentoring hours", value: String(totalMentoringHours) },
+        { label: "Mentoring hours", value: formatReportNumber(totalMentoringHours) },
         { label: "Staff mentored", value: String(payload.reports.mentoringHours.length) },
         { label: "Mentored assignments", value: String(mentoredAssignmentCount) },
       ];

@@ -313,7 +313,7 @@ describe("MyHomeSections", () => {
     });
   });
 
-  it("marks a shift with a waiting request with a badge, on the card and in the week", () => {
+  it("marks a shift with a waiting request: a banner on the card, a badge in the week", () => {
     render(
       <MyHomeSections
         data={makeData({
@@ -326,8 +326,10 @@ describe("MyHomeSections", () => {
     );
 
     // The 18th leads the card and has its row in the week; the 13th has none.
-    expect(screen.getAllByTestId("pending-request-badge")).toHaveLength(2);
-    expect(screen.getAllByText("Request pending")).toHaveLength(2);
+    expect(screen.getByTestId("pending-request-banner")).toHaveTextContent(
+      "Waiting for your answer",
+    );
+    expect(screen.getAllByTestId("pending-request-badge")).toHaveLength(1);
   });
 
   it("shows no badge once the request is settled", () => {

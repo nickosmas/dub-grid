@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/Button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { writeThemeCookie } from "@/lib/theme-preference";
 
 /**
@@ -63,18 +65,20 @@ export default function ThemeToggleButton({
   const iconSize = appearance === "header" ? 18 : 20;
 
   return (
-    <Button
-      type="button"
-      onClick={() => {
-        setTheme(next.value);
-        // The only place the cookie is written: on a real choice. The pre-paint
-        // seed script only reads it.
-        writeThemeCookie(next.value);
-      }}
-      className={`${appearanceClass} ${className}`}
-      aria-label={current.label}
-    >
-      {!mounted ? <span className="dg-theme-toggle-placeholder" /> : <Icon size={iconSize} />}
-    </Button>
+    <Hint content={hint(current.label)} side="bottom">
+      <Button
+        type="button"
+        onClick={() => {
+          setTheme(next.value);
+          // The only place the cookie is written: on a real choice. The pre-paint
+          // seed script only reads it.
+          writeThemeCookie(next.value);
+        }}
+        className={`${appearanceClass} ${className}`}
+        aria-label={current.label}
+      >
+        {!mounted ? <span className="dg-theme-toggle-placeholder" /> : <Icon size={iconSize} />}
+      </Button>
+    </Hint>
   );
 }

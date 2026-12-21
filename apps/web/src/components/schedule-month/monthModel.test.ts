@@ -8,6 +8,8 @@ import type {
   ShiftCategory,
 } from "@/types";
 import {
+  monthChipHint,
+  monthPersonPillHint,
   buildMonthDay,
   buildMonthWeeks,
   formatCoverageCount,
@@ -322,5 +324,35 @@ describe("buildMonthDay", () => {
       "Evening Shift · Med Aide",
       "Evening Shift",
     ]);
+  });
+});
+
+describe("monthChipHint", () => {
+  it("names the shift and how many are scheduled", () => {
+    expect(monthChipHint({ name: "Day Shift", people: [{}, {}] as never, short: 0 })).toBe(
+      "Day Shift: 2 scheduled",
+    );
+  });
+
+  it("adds how many short", () => {
+    expect(monthChipHint({ name: "Night Shift", people: [] as never, short: 1.5 })).toBe(
+      "Night Shift: 0 scheduled, 1.5 short",
+    );
+  });
+});
+
+describe("monthPersonPillHint", () => {
+  const style = { name: "Day Shift" } as AssignmentDefinition;
+
+  it("gives a cut name in full, and nothing for one that fits", () => {
+    expect(monthPersonPillHint({ label: "Overnight Supervisor", style }, true)).toBe(
+      "Overnight Supervisor",
+    );
+    expect(monthPersonPillHint({ label: "Day Shift", style }, true)).toBeNull();
+  });
+
+  it("names the shift behind a code", () => {
+    expect(monthPersonPillHint({ label: "D", style }, false)).toBe("Day Shift");
+    expect(monthPersonPillHint({ label: "Day Shift", style }, false)).toBeNull();
   });
 });

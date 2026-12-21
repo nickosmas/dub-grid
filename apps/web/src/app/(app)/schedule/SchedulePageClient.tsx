@@ -38,7 +38,6 @@ import { buildRowAbsenceRuns } from "@/components/schedule-grid/absenceRuns";
 import {
   formatCorrectionLabel,
   formatPublishedMetadata,
-  formatRelativePublishTime,
 } from "@/components/schedule-grid/gridHelpers";
 import { approvedDayOutcome } from "@/lib/approved-request-outcome";
 import MonthView from "@/components/MonthView";
@@ -81,7 +80,8 @@ import {
   type StaffingScheduleState,
 } from "./_lib/open-shift-staffing";
 import { OpenShiftStaffingModal } from "@/components/schedule/OpenShiftStaffingModal";
-import { Hint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import {
   BannerPeriodButtons,
   orderBannerPeriods,
@@ -248,6 +248,7 @@ import {
   buildPublishStateRuns,
   dayPublishStatus,
   formatDayRun,
+  formatPublishStamp,
   type PublishStateDay,
 } from "@/lib/publish-day-states";
 import type { TimeRange } from "@/lib/schedule-logic";
@@ -268,9 +269,11 @@ import {
   onlyOwnPublishChanges,
   ownChangedDays,
   publishMarksAnything,
+  ringsFirstPublication,
 } from "@/lib/publish-notice";
 import { seriesScopeRange } from "@/lib/series-dates";
 import {
+  asCopiedScheduleCellInput,
   buildScheduleCellEntryFromInput,
   deriveAssignmentDefinitionIdsFromScheduleCellInput as deriveAssignmentIdsFromScheduleCellInput,
   resolveScheduleCellSnapshotFromInput,
@@ -2502,13 +2505,14 @@ function SchedulerContent({
     }
     if (!publishChangesMap) return counts;
     for (const change of publishChangesMap.values()) {
-      // A period's first publication has no prior published schedule for the
-      // viewer to compare against. Only later additions are meaningful "New"
-      // changes; the API marks initial-publication entries explicitly, and the
-      // grid paints nothing for them, so they must not be counted either (they
-      // used to fall through and read as "edited").
+      // A period's first publication is counted as the grid rings it.
       if (change.kind === "new") {
-        if (change.isNewAddition !== false) counts.newShifts += 1;
+        if (
+          change.isNewAddition !== false ||
+          ringsFirstPublication(change, change.publishedAt, orgTimeZone)
+        ) {
+          counts.newShifts += 1;
+        }
         continue;
       }
       if (change.kind === "deleted") {
@@ -2525,7 +2529,7 @@ function SchedulerContent({
       else counts.modifiedShifts += 1;
     }
     return counts;
-  }, [publishChangesMap, publishNoteChangesMap]);
+  }, [publishChangesMap, publishNoteChangesMap, orgTimeZone]);
 
   // Whether "Highlight Changes" can actually put anything on screen. Two ways
   // it cannot, and both used to render the control anyway — it flipped state
@@ -2752,12 +2756,15 @@ function SchedulerContent({
 
   // Subscribe to real-time schedule broadcasts so other tabs/users see
   // published and draft changes immediately without a manual refresh.
-  // Depends only on [org] — all callbacks read from refs so the channel
-  // is never torn down due to permission/user/callback reference changes.
+  // Keyed on the organization's id, not the `org` object: a settings save or
+  // billing sync replaces that object, and rejoining would flicker presence
+  // and drop `draft_changed` messages sent meanwhile (F-170). Callbacks read
+  // from refs so permission, user or callback changes never tear it down.
+  const realtimeOrgId = org?.id ?? null;
   useEffect(() => {
-    if (!org) return;
+    if (!realtimeOrgId) return;
 
-    const channelName = getScheduleChannelName(org.id);
+    const channelName = getScheduleChannelName(realtimeOrgId);
     // Both flags belong to this effect run, not to the component. They were
     // briefly refs, which meant a later run reset the flag an earlier run's
     // pending async setup was about to check: the stale run then built a second
@@ -2805,7 +2812,7 @@ function SchedulerContent({
           try {
             await refetchVisibleFirstRef.current();
             await refetchPublishedRangesRef.current();
-            const history = await fetchRecentPublishHistory(org.id, lastViewedRef.current);
+            const history = await fetchRecentPublishHistory(realtimeOrgId, lastViewedRef.current);
             setPublishHistory(history);
           } catch (err) {
             Sentry.captureException(err);
@@ -2957,7 +2964,7 @@ function SchedulerContent({
     clearPresenceState,
     createBrowserRealtimeChannel,
     flushPendingBroadcasts,
-    org,
+    realtimeOrgId,
     resetPendingBroadcasts,
     removeBrowserRealtimeChannel,
     announceEditingCell,
@@ -2970,9 +2977,9 @@ function SchedulerContent({
   // the shared channel above.
   const joinsDraftsChannel = canJoinScheduleDraftsChannel({ canEditShifts, canEditNotes });
   useEffect(() => {
-    if (!org || !joinsDraftsChannel) return;
+    if (!realtimeOrgId || !joinsDraftsChannel) return;
 
-    const channelName = getScheduleDraftsChannelName(org.id);
+    const channelName = getScheduleDraftsChannelName(realtimeOrgId);
     let disposed = false;
     let hadError = false;
     let channel: ReturnType<typeof createBrowserRealtimeChannel> | null = null;
@@ -3055,7 +3062,7 @@ function SchedulerContent({
     createBrowserRealtimeChannel,
     flushPendingDraftBroadcasts,
     joinsDraftsChannel,
-    org,
+    realtimeOrgId,
     removeBrowserRealtimeChannel,
     resetPendingDraftBroadcasts,
   ]);
@@ -5075,11 +5082,24 @@ function SchedulerContent({
     (empId: string, date: Date): HighlightedPublishChange | null => {
       if (!showPublishDiff || !publishChangesMap) return null;
       const change = publishChangesMap.get(`${empId}_${formatDateKey(date)}`) ?? null;
-      // Initial publication is the baseline, not an addition. Keep its audit
-      // record, but do not turn every populated cell into a green "New" chip.
+      // Initial publication is the baseline, not an addition: it has nothing
+      // to compare with, so the grid rings it (below) instead of tagging it.
       return change?.kind === "new" && change.isNewAddition === false ? null : change;
     },
     [showPublishDiff, publishChangesMap],
+  );
+
+  const firstPublishedForKey = useCallback(
+    (empId: string, date: Date): boolean => {
+      if (!showPublishDiff || !publishChangesMap) return false;
+      const change = publishChangesMap.get(`${empId}_${formatDateKey(date)}`);
+      return (
+        change?.kind === "new" &&
+        change.isNewAddition === false &&
+        ringsFirstPublication(change, change.publishedAt, orgTimeZone)
+      );
+    },
+    [showPublishDiff, publishChangesMap, orgTimeZone],
   );
 
   // Regular shift hover cards need publication context too. This deliberately
@@ -7317,7 +7337,7 @@ function SchedulerContent({
       ) {
         return;
       }
-      const payload = buildEntryPayload(shift);
+      const payload = asCopiedScheduleCellInput(buildEntryPayload(shift));
       // An absence beside the shifts belongs to that day, so a copy takes only
       // the shifts, with the edge the absence cut back at its scheduled time.
       if (payload.kind === "worked" && payload.absenceTypeId != null) {
@@ -7938,6 +7958,48 @@ function SchedulerContent({
       );
     },
     [assignments, jobs, shiftCategories],
+  );
+
+  // Confirmations have room to name what they act on in full (shift, job and
+  // absence), never the grid's codes.
+  const spellOutCellParts = useCallback(
+    (assignmentIds: number[], absenceTypeId: number | null | undefined, fallback: string) => {
+      const parts = assignmentIds.map(
+        (id) => spellOutAssignment(id) ?? assignmentLabelMap.get(id) ?? "?",
+      );
+      if (absenceTypeId != null) {
+        parts.push(
+          absenceTypeObjectMap.get(absenceTypeId)?.name ??
+            absenceTypeMap.get(absenceTypeId) ??
+            "Absence",
+        );
+      }
+      return parts.length > 0 ? parts.join(" / ") : fallback;
+    },
+    [absenceTypeMap, absenceTypeObjectMap, assignmentLabelMap, spellOutAssignment],
+  );
+
+  const spellOutCellForKey = useCallback(
+    (empId: string, date: Date, fallback: string): string => {
+      const entry = shifts[`${empId}_${formatDateKey(date)}`];
+      if (!entry || entry.isDelete) return fallback;
+      return spellOutCellParts(
+        entry.assignmentIds,
+        entry.absenceTypeId ?? entry.restOfDayAbsenceTypeId ?? null,
+        fallback,
+      );
+    },
+    [shifts, spellOutCellParts],
+  );
+
+  const spellOutInput = useCallback(
+    (input: ScheduleCellInput): string =>
+      spellOutCellParts(
+        resolveInputSnapshot(input).assignmentIds,
+        input.absenceTypeId,
+        getInputLabel(input),
+      ),
+    [getInputLabel, resolveInputSnapshot, spellOutCellParts],
   );
 
   // The staffing list has room to name every shift's job, even jobs the grid
@@ -9414,6 +9476,7 @@ function SchedulerContent({
       draftKindForKey,
       publishDiffForKey: publishDiffKindForKey,
       showPublishDiffOverlay: showPublishDiff,
+      firstPublishedForKey,
       activeRequestForKey,
       hasAbsenceType: (absenceTypeId) => absenceTypeObjectMap.has(absenceTypeId),
     });
@@ -9435,6 +9498,7 @@ function SchedulerContent({
     canEditShifts,
     draftKindForKey,
     editPanel,
+    firstPublishedForKey,
     isMobile,
     publishDiffKindForKey,
     segmentsForKey,
@@ -9497,6 +9561,11 @@ function SchedulerContent({
       highlightPublishHistory[0].publishedAt,
     );
   }, [highlightPublishHistory, showPublishDiff]);
+  // Turning on Highlight changes, picking a publish or moving to another
+  // period brings its first change into view (owner, 2026-12-15).
+  const highlightChangesScrollKey = showPublishDiff
+    ? `${highlightPublishHistory.map((entry) => entry.id).join(",")}@${formatDateKey(weekStart)}/${spanWeeks}`
+    : undefined;
   const draftDays = useMemo(() => draftDateKeys(shifts, notes), [notes, shifts]);
   const gridPublishStates = useMemo(() => {
     const dates = spanWeeks === "month" ? [] : spanWeeks === 2 ? [...week1, ...week2] : week1;
@@ -9569,6 +9638,7 @@ function SchedulerContent({
         activeFocusArea,
         highlightEmpIds: searchMatchedEmployeeIds,
         highlightScrollKey: normalizedStaffSearch || undefined,
+        changesScrollKey: highlightChangesScrollKey,
         isCellInteractive: canEditShifts || canEditNotes || !!currentEmpId,
         canDragShifts: canEditShifts,
         shiftDisplayMode: org?.shiftDisplayMode ?? "code",
@@ -9597,6 +9667,7 @@ function SchedulerContent({
           publishedMetadataForKey,
           requestResultForShift,
           departedShiftsFor,
+          firstPublishedForKey,
           createdByNameForKey,
           absenceTypeIdForKey,
           activeRequestForKey,
@@ -9632,6 +9703,7 @@ function SchedulerContent({
       activeFocusArea,
       searchMatchedEmployeeIds,
       normalizedStaffSearch,
+      highlightChangesScrollKey,
       canEditShifts,
       canEditNotes,
       currentEmpId,
@@ -9658,6 +9730,7 @@ function SchedulerContent({
       publishedMetadataForKey,
       requestResultForShift,
       departedShiftsFor,
+      firstPublishedForKey,
       createdByNameForKey,
       absenceTypeIdForKey,
       activeRequestForKey,
@@ -10217,25 +10290,43 @@ function SchedulerContent({
                       Clear selection
                     </Button>
                   ) : (
+                    <MaybeHint
+                      content={
+                        visibleBulkDeleteTargets.length === 0
+                          ? "Nothing shown here can be removed"
+                          : null
+                      }
+                      side="bottom"
+                    >
+                      <Button
+                        type="button"
+                        className="dg-btn dg-btn-secondary"
+                        onClick={handleSelectVisibleBulkDeleteEntries}
+                        disabled={visibleBulkDeleteTargets.length === 0}
+                        style={{ fontSize: "var(--dg-fs-caption)", padding: "5px 12px" }}
+                      >
+                        Select all
+                      </Button>
+                    </MaybeHint>
+                  )}
+                  <MaybeHint
+                    content={
+                      bulkDeleteSelectedKeys.size === 0
+                        ? "Select the shifts and absences to remove first"
+                        : null
+                    }
+                    side="bottom"
+                  >
                     <Button
                       type="button"
-                      className="dg-btn dg-btn-secondary"
-                      onClick={handleSelectVisibleBulkDeleteEntries}
-                      disabled={visibleBulkDeleteTargets.length === 0}
+                      className="dg-btn dg-btn-danger"
+                      onClick={() => setShowBulkDeleteReview(true)}
+                      disabled={bulkDeleteSelectedKeys.size === 0}
                       style={{ fontSize: "var(--dg-fs-caption)", padding: "5px 12px" }}
                     >
-                      Select all
+                      Review removal
                     </Button>
-                  )}
-                  <Button
-                    type="button"
-                    className="dg-btn dg-btn-danger"
-                    onClick={() => setShowBulkDeleteReview(true)}
-                    disabled={bulkDeleteSelectedKeys.size === 0}
-                    style={{ fontSize: "var(--dg-fs-caption)", padding: "5px 12px" }}
-                  >
-                    Review removal
-                  </Button>
+                  </MaybeHint>
                   <Button
                     type="button"
                     className="dg-btn dg-btn-ghost"
@@ -10273,9 +10364,17 @@ function SchedulerContent({
                   <BannerIcon tone="warning" icon={FilePen} />
                   {/* Each button names its period and count; the title says
                       how many periods. Counted from the loaded dates only. */}
-                  <span className="dg-draft-banner-title">
-                    {otherPeriodsTitle("Drafts in", outOfWindowDraftGroups.length, periodNoun)}
-                  </span>
+                  <TruncationHint
+                    content={otherPeriodsTitle(
+                      "Drafts in",
+                      outOfWindowDraftGroups.length,
+                      periodNoun,
+                    )}
+                  >
+                    <span className="dg-draft-banner-title">
+                      {otherPeriodsTitle("Drafts in", outOfWindowDraftGroups.length, periodNoun)}
+                    </span>
+                  </TruncationHint>
                   <div className="dg-draft-banner-actions">
                     <BannerPeriodButtons
                       countNoun="draft"
@@ -10310,9 +10409,11 @@ function SchedulerContent({
                 return (
                   <div className="dg-draft-banner dg-draft-banner--info no-print">
                     <BannerIcon tone="info" icon={CalendarCheck} />
-                    <span className="dg-draft-banner-title" style={{ fontWeight: 600 }}>
-                      Recently published:
-                    </span>
+                    <TruncationHint content="Recently published">
+                      <span className="dg-draft-banner-title" style={{ fontWeight: 600 }}>
+                        Recently published:
+                      </span>
+                    </TruncationHint>
                     <span className="dg-draft-banner-text">
                       {describeOtherPeriodPublishes(
                         outOfWindowPublishGroups,
@@ -10387,7 +10488,7 @@ function SchedulerContent({
                             latest,
                             countsEveryPublish: seesOrgPublishChanges,
                             publishCount: inWindowPublishes.length,
-                            formatRelative: formatRelativePublishTime,
+                            formatStamp: (iso) => formatPublishStamp(iso, orgTimeZone),
                             nameOf: actorNameOf,
                           })
                         : `${approvedRequestsText} since you last looked`}
@@ -10486,20 +10587,25 @@ function SchedulerContent({
                           >
                             View History
                           </Button>
-                          <BannerDismissButton
-                            // Not async: the write is deliberately
-                            // fire-and-forget and the banner goes away on the
-                            // spot, so there is nothing to await and nothing
-                            // to double-click.
-                            onClick={() => {
-                              if (org) {
-                                void updateScheduleLastViewed(org.id);
-                                lastViewedRef.current = new Date().toISOString();
-                              }
-                              setPublishHistory([]);
-                              setShowPublishDiff(false);
-                            }}
-                          />
+                          <Hint
+                            content={hint("Hide this banner until something new is published")}
+                            side="bottom"
+                          >
+                            <BannerDismissButton
+                              // Not async: the write is deliberately
+                              // fire-and-forget and the banner goes away on the
+                              // spot, so there is nothing to await and nothing
+                              // to double-click.
+                              onClick={() => {
+                                if (org) {
+                                  void updateScheduleLastViewed(org.id);
+                                  lastViewedRef.current = new Date().toISOString();
+                                }
+                                setPublishHistory([]);
+                                setShowPublishDiff(false);
+                              }}
+                            />
+                          </Hint>
                         </>
                       )}
                     </div>
@@ -10814,7 +10920,7 @@ function SchedulerContent({
             {pendingClearShift && (
               <ConfirmDialog
                 icon={Trash2}
-                title={`Remove "${pendingClearShift.shiftLabel}" on ${formatDate(pendingClearShift.date)}?`}
+                title={`Remove "${spellOutCellForKey(pendingClearShift.empId, pendingClearShift.date, pendingClearShift.shiftLabel)}" on ${formatDate(pendingClearShift.date)}?`}
                 confirmLabel="Remove"
                 variant="danger"
                 onConfirm={() => {
@@ -11171,7 +11277,7 @@ function SchedulerContent({
             {pendingPasteOver && (
               <ConfirmDialog
                 icon={Replace}
-                title={`Replace "${pendingPasteOver.existingLabel}" with "${getInputLabel(pendingPasteOver.pasteEntry)}"?`}
+                title={`Replace "${spellOutCellForKey(pendingPasteOver.empId, pendingPasteOver.date, pendingPasteOver.existingLabel)}" with "${spellOutInput(pendingPasteOver.pasteEntry)}"?`}
                 confirmLabel="Replace"
                 variant="warning"
                 onConfirm={() => {
@@ -11857,7 +11963,7 @@ function SchedulerContent({
                   }),
                 );
                 setPublishHistory([entry]);
-                setShowPublishDiff(publishMarksAnything(entry));
+                setShowPublishDiff(publishMarksAnything(entry, orgTimeZone));
                 setShowPublishHistory(false);
                 // Bring the banner back with the overlay — it carries the
                 // legend and the only control that turns the overlay off.

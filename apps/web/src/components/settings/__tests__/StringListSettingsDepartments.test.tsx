@@ -117,12 +117,12 @@ describe("StringListSettings — department assignment", () => {
 
     const selected = screen.getByRole("button", { name: "Nursing" });
     const unselected = screen.getByRole("button", { name: "Emergency" });
-    expect(selected).toHaveStyle({
+    expect(selected.style).toMatchObject({
       background: "var(--dg-color-brand)",
       color: "var(--dg-color-text-inverse)",
       borderRadius: "999px",
     });
-    expect(unselected).toHaveStyle({
+    expect(unselected.style).toMatchObject({
       background: "var(--dg-color-surface)",
       color: "var(--dg-color-text-secondary)",
       borderRadius: "999px",
@@ -314,12 +314,12 @@ describe("StringListSettings — role certification requirements", () => {
     const selectedCertification = screen.getByRole("button", { name: "RN" });
     const unselectedCertification = screen.getByRole("button", { name: "LPN" });
 
-    expect(anyone).toHaveStyle({
+    expect(anyone.style).toMatchObject({
       background: "var(--dg-color-surface)",
       color: "var(--dg-color-text-secondary)",
       borderRadius: "999px",
     });
-    expect(selectedCertification).toHaveStyle({
+    expect(selectedCertification.style).toMatchObject({
       background: "var(--dg-color-brand)",
       color: "var(--dg-color-text-inverse)",
       borderRadius: "999px",
@@ -383,7 +383,7 @@ describe("StringListSettings — role certification requirements", () => {
     expect(table?.style.maxWidth).toBe("1120px");
     expect(table).toHaveAttribute("data-settings-table-mode", "read");
     expect(row!.style.gridTemplateColumns).toBe(
-      "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)",
+      "minmax(0px, 1fr) minmax(0px, 1fr) minmax(0px, 1fr) minmax(0px, 1fr)",
     );
     expect(row!.style.minWidth).toBe("");
     expect(row!.parentElement?.style.overflowX).toBe("");
@@ -423,7 +423,7 @@ describe("StringListSettings — role certification requirements", () => {
     const row = container.querySelector<HTMLElement>(".dg-settings-reorder-item");
     expect(table?.style.width).toBe("100%");
     expect(table?.style.maxWidth).toBe("1120px");
-    expect(row?.style.gridTemplateColumns).toBe("minmax(0, 1fr) minmax(0, 1fr)");
+    expect(row?.style.gridTemplateColumns).toBe("minmax(0px, 1fr) minmax(0px, 1fr)");
   });
 
   it("widens the table envelope only while edit controls are visible", async () => {

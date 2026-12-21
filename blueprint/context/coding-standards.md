@@ -87,6 +87,17 @@
   dark, outlines are as strong in dark as in light, and captions and
   placeholders clear AA. `apps/mobile/src/shared/theme/contrast.test.ts` holds
   the tokens to it; a new fill or ground joins that test.
+- Nothing touches a card's edge (owner, 2026-12-16). Every card, table and
+  list surface keeps clear space between its edge and whatever sits first
+  and last inside it, on web and mobile: on mobile at least `mobileSpace.md`
+  (12) and the card's own `mobileSpace.lg` (16) where the surface pads
+  itself, on web at least 12px. A list surface may leave its own top and
+  bottom unpadded only when every child is a row that pads itself (a
+  `PressableRow`, a list row with `mobileListRow.paddingVertical`); a
+  heading, column labels, a key, a note or a footer at either end brings
+  the padding with it. Between a page's title, its caption and the card
+  under it, the caption sits close under the title as its subtitle and the
+  card a clear step below (`mobileSpace.lg`).
 - Neutral grays use one consistent family: light mode is hue-neutral and dark
   mode uses zinc. Brand and status colors retain their semantic hue. New
   interface grays must use the existing semantic tokens instead of introducing
@@ -107,6 +118,19 @@
   (Decline, Reject, Cancel), discarding a form's unsaved edits and clearing
   a filter are not. When two destructive actions share a group, only the
   stronger is red and the other is secondary.
+- A person's avatar is their stored color as a top-light gradient with white
+  semibold initials and no edge, the same in both themes (owner, 2026-12-20,
+  palette Distinct in `@dubgrid/design-tokens`, 24 colors at least 0.09
+  OKLab apart). Web paints `tone.background`;
+  mobile draws `AvatarFill` first inside the round view.
+- Several people's faces are one component per platform (owner, 2026-12-20):
+  `AvatarStack` (`components/ui/avatar-stack.tsx` on web,
+  `shared/components/AvatarStack.tsx` on mobile), with its geometry in
+  `@dubgrid/design-tokens`. Each face tucks over the one before it, three at
+  most, then "+N" in a last face of its own, tinted with its ink (owner,
+  2026-12-20); a ring of the ground parts the faces, cut out instead on
+  glass. A surface that needs something new extends it;
+  `design/no-hand-rolled-avatar-stack` fails faces overlapped anywhere else.
 - Peer action buttons use a two-column grid with equal width and height. Two
   actions sit side by side; four use two equal rows. For an odd action count,
   the final action spans both columns (three is two above, one full-width below;

@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/shared/components/Screen";
 import { StatusBanner } from "../../../src/shared/components/StatusBanner";
 import { EmptyStateCard } from "../../../src/shared/components/EmptyStateCard";
@@ -6,13 +7,14 @@ import { TeamHoursList } from "../../../src/features/dashboard/components/TeamCa
 import { DashboardListSkeleton } from "../../../src/features/dashboard/components/DashboardSkeleton";
 import { DashboardListSection } from "../../../src/features/dashboard/components/DashboardListSection";
 import { useExpandedDashboardQuery } from "../../../src/features/dashboard/hooks/useExpandedDashboardQuery";
-import { WEEK_HOURS_LIMIT, titleForWeek } from "../../../src/features/dashboard/lib/team-week";
+import { titleForWeek } from "../../../src/features/dashboard/lib/team-week";
 import { useManualRefresh } from "../../../src/shared/hooks/useManualRefresh";
 import { useMobileContentState } from "../../../src/shared/hooks/useMobileContentState";
+import { mobileSpace } from "../../../src/shared/theme/tokens";
 
-/** Everyone's hours in the week, busiest first, against the 40-hour mark. */
+/** Everyone's hours in the week, busiest first, a square a day. */
 export default function StaffHoursExpandedScreen() {
-  const { dashboardQuery, bootstrapQuery, heading } = useExpandedDashboardQuery();
+  const { dashboardQuery, bootstrapQuery, heading, range, todayDate } = useExpandedDashboardQuery();
   const manualRefresh = useManualRefresh(() => dashboardQuery.refetch());
   const contentState = useMobileContentState({
     hasData: dashboardQuery.data !== undefined,
@@ -68,12 +70,20 @@ export default function StaffHoursExpandedScreen() {
           title="Nobody scheduled"
         />
       ) : (
-        <DashboardListSection
-          caption={`${heading.dates} · the line marks ${WEEK_HOURS_LIMIT} hours`}
-        >
-          <TeamHoursList rows={rows} />
+        <DashboardListSection caption={heading.dates}>
+          <View style={styles.list}>
+            <TeamHoursList rows={rows} weekStart={range.startDate} todayDate={todayDate} />
+          </View>
         </DashboardListSection>
       )}
     </Screen>
   );
 }
+
+// The section's card has no padding of its own above and below, where the
+// other lists' rows carry it; the day headings and the key need it here.
+const styles = StyleSheet.create({
+  list: {
+    paddingVertical: mobileSpace.lg,
+  },
+});

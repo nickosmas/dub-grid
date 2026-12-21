@@ -107,8 +107,10 @@ const createStyles = (mobileColors: MobileColors) =>
       borderColor: mobileColors.inputBorder,
       backgroundColor: mobileColors.surface,
     },
+    // Borderless on the phones, so a gray fill draws it on the white page.
     rowNative: {
       borderWidth: 0,
+      backgroundColor: mobileColors.inputBackground,
     },
     rowCode: {
       // The code's 32pt line plus its padding already clears the floor; this

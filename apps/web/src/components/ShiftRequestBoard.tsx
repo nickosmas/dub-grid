@@ -189,6 +189,18 @@ function hoursRemaining(expiresAt: string): number {
   return Math.max(0, Math.round((new Date(expiresAt).getTime() - Date.now()) / 3600000));
 }
 
+/** "Expires Dec 20, 3:40 PM", behind the row's "3d left". */
+function expiryHint(expiresAt: string, timeZone: string): string {
+  const when = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  }).format(new Date(expiresAt));
+  return `${hoursRemaining(expiresAt) <= 0 ? "Expired" : "Expires"} ${when}`;
+}
+
 function timeRemainingLabel(expiresAt: string): string {
   const hours = hoursRemaining(expiresAt);
   if (hours <= 0) return "Expired";
@@ -521,6 +533,7 @@ export default function ShiftRequestBoard({
       summary: what,
       waiting: home === "yours" || home === "team" ? describeShiftRequestWaitingOn(req) : null,
       timeLeft: timeRemainingLabel(req.expiresAt),
+      timeLeftHint: expiryHint(req.expiresAt, timeZone),
     };
   }
 

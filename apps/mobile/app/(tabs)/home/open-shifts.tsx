@@ -8,7 +8,10 @@ import { DashboardListSkeleton } from "../../../src/features/dashboard/component
 import { DashboardRowList } from "../../../src/features/dashboard/components/DashboardRowList";
 import { DashboardListSection } from "../../../src/features/dashboard/components/DashboardListSection";
 import { useExpandedDashboardQuery } from "../../../src/features/dashboard/hooks/useExpandedDashboardQuery";
-import { sortShortShifts, titleForWeek } from "../../../src/features/dashboard/lib/team-week";
+import {
+  sortShortShifts,
+  UPCOMING_SHORT_TITLE,
+} from "../../../src/features/dashboard/lib/team-week";
 import { useManualRefresh } from "../../../src/shared/hooks/useManualRefresh";
 import { useMobileContentState } from "../../../src/shared/hooks/useMobileContentState";
 
@@ -21,7 +24,7 @@ export default function OpenShiftsExpandedScreen() {
     isLoading: dashboardQuery.isLoading || bootstrapQuery.isLoading,
     error: dashboardQuery.error ?? bootstrapQuery.error,
   });
-  const title = <Stack.Screen options={{ title: titleForWeek("Short", heading.title) }} />;
+  const title = <Stack.Screen options={{ title: UPCOMING_SHORT_TITLE }} />;
 
   if (contentState.kind === "loading") {
     return (

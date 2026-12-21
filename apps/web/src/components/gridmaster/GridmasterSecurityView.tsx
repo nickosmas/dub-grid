@@ -29,6 +29,9 @@ import {
   gmThStyle,
 } from "@/components/gridmaster/table-styles";
 import { formatDateTimeLabel } from "@/lib/client-facing";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { SESSION_STATUS_HINTS } from "@/features/gridmaster/gridmaster-hints";
 import { Banner } from "@/components/ui/Banner";
 
 function SecurityCard({ label, value, detail }: { label: string; value: number; detail: string }) {
@@ -133,7 +136,11 @@ function groupSessionsByDate(
 
 function statusBadge(status: GridmasterUserSession["status"]) {
   return (
-    <StatusPill tone={SESSION_STATUS_TONES[status]}>{SESSION_STATUS_LABELS[status]}</StatusPill>
+    <Hint content={hint(SESSION_STATUS_HINTS[status])}>
+      <span>
+        <StatusPill tone={SESSION_STATUS_TONES[status]}>{SESSION_STATUS_LABELS[status]}</StatusPill>
+      </span>
+    </Hint>
   );
 }
 
@@ -380,7 +387,13 @@ function SessionsTable({
                       </div>
                     </td>
                     <td style={gmTdStyle}>{session.ipAddress ?? "-"}</td>
-                    <td style={gmTdStyle}>{formatRelative(session.lastActiveAt)}</td>
+                    <td style={gmTdStyle}>
+                      <MaybeHint
+                        content={session.lastActiveAt ? formatDateTime(session.lastActiveAt) : null}
+                      >
+                        <span>{formatRelative(session.lastActiveAt)}</span>
+                      </MaybeHint>
+                    </td>
                     <td style={gmTdStyle}>{formatDateTime(session.createdAt)}</td>
                   </tr>
                 ))}
@@ -715,10 +728,18 @@ export default function GridmasterSecurityView({
                           >
                             {active ? "Active" : entry.endedAt ? "Ended" : "Expired"}
                           </td>
-                          <td
-                            style={{ ...gmTdStyle, fontFamily: "var(--font-dm-mono), monospace" }}
-                          >
-                            {entry.targetUserId}
+                          <td style={gmTdStyle}>
+                            {entry.targetUserEmail ? (
+                              <Hint content={hint(`User ID ${entry.targetUserId}`)}>
+                                <span>{entry.targetUserEmail}</span>
+                              </Hint>
+                            ) : (
+                              <Hint content={hint("No email found for this user ID")}>
+                                <span style={{ fontFamily: "var(--font-dm-mono), monospace" }}>
+                                  {entry.targetUserId}
+                                </span>
+                              </Hint>
+                            )}
                           </td>
                           <td style={gmTdStyle}>{entry.justification || "-"}</td>
                           <td style={gmTdStyle}>{formatDateTime(entry.createdAt)}</td>

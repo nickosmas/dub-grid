@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { EmptyState } from "@/components/EmptyState";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import type { SectionCoverage } from "@/lib/dashboard-stats";
 import type { PublishedWindowState } from "@/lib/schedule-logic";
 import { TEAM_COVERAGE_ID } from "./teamIds";
@@ -153,7 +154,7 @@ export default function CoverageByAreaCard({
                     role="columnheader"
                     className="dg-tabular-nums"
                     style={{
-                      color: today ? "var(--dg-color-brand)" : "var(--dg-color-text-subtle)",
+                      color: "var(--dg-color-text-subtle)",
                       display: "flex",
                       flexDirection: "column",
                       fontSize: 12,
@@ -165,12 +166,12 @@ export default function CoverageByAreaCard({
                     {weekday}
                     <span
                       style={{
-                        color: today ? "var(--dg-color-brand)" : "var(--dg-color-text-muted)",
+                        color: "var(--dg-color-text-muted)",
                         fontSize: 12,
-                        fontWeight: today ? 700 : 500,
+                        fontWeight: 500,
                       }}
                     >
-                      {day}
+                      {today ? <span className="dg-today-mark">{day}</span> : day}
                     </span>
                   </span>
                   {splitAfter.has(key) ? <span aria-hidden /> : null}
@@ -203,19 +204,21 @@ export default function CoverageByAreaCard({
                     zIndex: 1,
                   }}
                 >
-                  <span
-                    className="dg-type-content-group-heading"
-                    style={{
-                      color: "var(--dg-color-text-primary)",
-                      fontSize: 14,
-                      fontWeight: 600,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {area.focusAreaName}
-                  </span>
+                  <TruncationHint content={area.focusAreaName}>
+                    <span
+                      className="dg-type-content-group-heading"
+                      style={{
+                        color: "var(--dg-color-text-primary)",
+                        fontSize: 14,
+                        fontWeight: 600,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {area.focusAreaName}
+                    </span>
+                  </TruncationHint>
                   {need ? (
                     <span style={{ color: "var(--dg-color-text-subtle)", fontSize: 12 }}>
                       {need}

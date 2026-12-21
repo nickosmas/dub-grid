@@ -13,6 +13,8 @@ export type DrawnPicture = {
   of: number;
   /** A warm place (the desert, a beach, palms), where no snow falls. */
   warm?: boolean;
+  /** Outdoors, where the highest thing going on in the sky begins: the sun, the moon, what flies. */
+  focus?: number;
 };
 
 export type DealtPlace = { t?: string; j?: string; win?: number; a?: string; room?: string };
@@ -29,6 +31,8 @@ export function picture(
   deal: number,
   bare?: boolean,
   moonAge?: number,
+  /** Outdoors, the highest the sun or moon's top may sit, for a page with little open space. */
+  skyFloor?: number,
 ): DrawnPicture;
 
 /** The order pictures are dealt in for a kind of day, a season and an hour. */

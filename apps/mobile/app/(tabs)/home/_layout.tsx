@@ -22,7 +22,7 @@ export default function HomeLayout() {
       />
       <Stack.Screen
         name="open-shifts"
-        options={createDetailStackOptions(mobileColors, "Short this week", LARGE)}
+        options={createDetailStackOptions(mobileColors, "Upcoming short shifts", LARGE)}
       />
       <Stack.Screen
         name="staff-hours"

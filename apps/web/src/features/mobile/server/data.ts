@@ -103,6 +103,7 @@ import {
   parseLocalDateKey,
   summarizeCoverageDailyForFocusArea,
   type CoverageByFocusAreaEntry,
+  type CoverageCategorySnapshot,
   type CoverageDailyEntry,
   type CoverageGap,
   type CoverageTotals,
@@ -118,6 +119,7 @@ import {
   type CoverageDatedNeedLike,
 } from "@dubgrid/schedule-core";
 import { fetchShiftChangeResolvers } from "@/lib/server/schedule-context";
+import { fetchAllRows, type PagedQueryResult } from "@/lib/db/shared";
 import {
   dayStaffingNeedFromRow,
   draftDatedNeeds,
@@ -1368,7 +1370,7 @@ function getMobileDatesBetween(startDate: string, endDate: string): Date[] {
 
 function getPublishedMobileDates(
   dates: Date[],
-  publishHistory: MobilePublishHistoryEntry[],
+  publishHistory: ReadonlyArray<{ startDate: string; endDate: string }>,
 ): Date[] {
   if (publishHistory.length === 0) {
     return [];
@@ -1472,14 +1474,65 @@ async function fetchCoverageDatedNeeds(
   range: { startDate: string; endDate: string },
   includeDrafts: boolean,
 ): Promise<CoverageDatedNeedLike[]> {
-  const { data, error } = await serviceClient.rpc("day_staffing_needs_in_range", {
-    p_org_id: orgId,
-    p_start_date: range.startDate,
-    p_end_date: range.endDate,
-  });
-  if (error) throw error;
-  const needs = ((data ?? []) as DbDayStaffingNeed[]).map(dayStaffingNeedFromRow);
+  // A row per day, area, shift and job, so a long range can pass the
+  // response cap; paged on the function's own unique order.
+  const rows = await fetchAllRows<DbDayStaffingNeed>(
+    (from, to) =>
+      serviceClient
+        .rpc("day_staffing_needs_in_range", {
+          p_org_id: orgId,
+          p_start_date: range.startDate,
+          p_end_date: range.endDate,
+        })
+        .order("date", { ascending: true })
+        .order("focus_area_id", { ascending: true })
+        .order("shift_id", { ascending: true })
+        .order("job_id", { ascending: true })
+        .range(from, to) as PromiseLike<PagedQueryResult<DbDayStaffingNeed>>,
+  );
+  const needs = rows.map(dayStaffingNeedFromRow);
   return includeDrafts ? draftDatedNeeds(needs) : publishedDatedNeeds(needs);
+}
+
+function coverageAssignmentIdByPair(
+  assignments: ReadonlyArray<AssignmentDefinition>,
+): Map<string, number> {
+  return new Map(
+    assignments.flatMap((assignment) =>
+      assignment.jobId == null
+        ? []
+        : [[buildShiftJobPairKey(assignment.shiftId ?? null, assignment.jobId), assignment.id]],
+    ),
+  );
+}
+
+/**
+ * The one platform-specific adapter: reads an employee's resolved shift
+ * segments for a date out of mobile's row shape. Everything downstream
+ * (credit resolution, gap/total math) is the shared @dubgrid/schedule-core
+ * engine; see assembleDashboardCoverage in coverage-assembly.ts.
+ */
+function buildCoverageSegmentsForKey<Row extends MobilePublishedScheduleRow>(
+  scheduleRows: ReadonlyArray<Row>,
+  assignmentIdByPair: ReadonlyMap<string, number>,
+): { rowByEmployeeDate: Map<string, Row>; segmentsForKey: SegmentsForEmployeeDate } {
+  const rowByEmployeeDate = new Map(scheduleRows.map((row) => [`${row.emp_id}_${row.date}`, row]));
+  const segmentsForKey: SegmentsForEmployeeDate = (empId, date) => {
+    const row = rowByEmployeeDate.get(`${empId}_${formatMobileIsoDate(date)}`);
+    if (!row || row.state.kind !== "worked") {
+      return [];
+    }
+
+    return row.state.segments.flatMap((segment) => {
+      const assignmentId = assignmentIdByPair.get(
+        buildShiftJobPairKey(segment.shiftId ?? null, segment.jobId),
+      );
+      return assignmentId == null
+        ? []
+        : [{ assignmentId, isMentored: Boolean(segment.isMentored) }];
+    });
+  };
+  return { rowByEmployeeDate, segmentsForKey };
 }
 
 /**
@@ -1512,7 +1565,7 @@ async function buildMobileCoverageEngineInputs(
     fetchMobilePublishHistory(serviceClient, input.orgId, {
       startDate: range.startDate,
       endDate: range.endDate,
-      changesInRange: {},
+      datesOnly: true,
     }),
     fetchMobileOpenShiftContext(serviceClient, input.orgId, input.hiddenUserIds),
     // Draft-preferred ("effective") rows, not published-only — matches web's
@@ -1549,13 +1602,7 @@ async function buildMobileCoverageEngineInputs(
         ? "partial"
         : "published";
 
-  const assignmentIdByPair = new Map(
-    context.assignments.flatMap((assignment) =>
-      assignment.jobId == null
-        ? []
-        : [[buildShiftJobPairKey(assignment.shiftId ?? null, assignment.jobId), assignment.id]],
-    ),
-  );
+  const assignmentIdByPair = coverageAssignmentIdByPair(context.assignments);
   const assignmentById = new Map(
     context.assignments.map((assignment) => [assignment.id, assignment]),
   );
@@ -1611,26 +1658,10 @@ async function buildMobileCoverageEngineInputs(
       }
     }
   }
-  const rowByEmployeeDate = new Map(scheduleRows.map((row) => [`${row.emp_id}_${row.date}`, row]));
-  // The one platform-specific adapter: reads an employee's resolved shift
-  // segments for a date out of mobile's row shape. Everything downstream
-  // (credit resolution, gap/total math) is the shared @dubgrid/schedule-core
-  // engine — see assembleDashboardCoverage in coverage-assembly.ts.
-  const segmentsForKey: SegmentsForEmployeeDate = (empId, date) => {
-    const row = rowByEmployeeDate.get(`${empId}_${formatMobileIsoDate(date)}`);
-    if (!row || row.state.kind !== "worked") {
-      return [];
-    }
-
-    return row.state.segments.flatMap((segment) => {
-      const assignmentId = assignmentIdByPair.get(
-        buildShiftJobPairKey(segment.shiftId ?? null, segment.jobId),
-      );
-      return assignmentId == null
-        ? []
-        : [{ assignmentId, isMentored: Boolean(segment.isMentored) }];
-    });
-  };
+  const { rowByEmployeeDate, segmentsForKey } = buildCoverageSegmentsForKey(
+    scheduleRows,
+    assignmentIdByPair,
+  );
   const jobNameMap = new Map(context.jobs.map((job) => [job.id, job.name]));
 
   return {
@@ -2016,6 +2047,62 @@ export async function fetchMobileCoverageSummary(
     publishedWindow: inputs.publishedWindow,
     scheduleRows: inputs.scheduleRows,
   };
+}
+
+/**
+ * Coverage of the published schedule over a span of any length (Reports),
+ * from the same engine inputs as the dashboards' coverage, so a report's row
+ * is the number the Staffing check shows for that day. A day never published
+ * reads no row.
+ */
+export async function fetchPublishedCoverageSnapshots(
+  serviceClient: SupabaseClient,
+  input: { orgId: string; startDate: string; endDate: string; hiddenUserIds?: readonly string[] },
+): Promise<CoverageCategorySnapshot[]> {
+  // One read of each for the whole range: a report reads none of the
+  // requests, volunteer marks or labels the dashboards' inputs carry.
+  const range = { startDate: input.startDate, endDate: input.endDate };
+  const [context, publishRows, scheduleRows, datedNeeds] = await Promise.all([
+    fetchMobileOpenShiftContext(serviceClient, input.orgId, input.hiddenUserIds),
+    fetchMobilePublishHistoryRows(serviceClient, input.orgId, { ...range, datesOnly: true }),
+    fetchPublishedMobileScheduleRows(serviceClient, {
+      orgId: input.orgId,
+      ...range,
+      hiddenUserIds: input.hiddenUserIds,
+    }),
+    fetchCoverageDatedNeeds(serviceClient, input.orgId, range, false),
+  ]);
+  const dates = getPublishedMobileDates(
+    getMobileDatesBetween(range.startDate, range.endDate),
+    publishRows.map((row) => ({ startDate: row.start_date, endDate: row.end_date })),
+  );
+  if (dates.length === 0) return [];
+
+  // The dashboards count today's Active staff; a report reads the past,
+  // so someone since Away, suspended or offboarded still counts for the
+  // published shifts they had.
+  const countedIds = new Set(context.employees.map((employee) => employee.id));
+  const formerStaff = await fetchMobileEmployeeRowsByIds(
+    serviceClient,
+    input.orgId,
+    scheduleRows.map((row) => row.emp_id).filter((id) => !countedIds.has(id)),
+  );
+  const { segmentsForKey } = buildCoverageSegmentsForKey(
+    scheduleRows,
+    coverageAssignmentIdByPair(context.assignments),
+  );
+  return assembleDashboardCoverage({
+    focusAreas: context.focusAreas,
+    shiftCategories: context.shiftCategories,
+    assignments: context.assignments,
+    requirements: context.coverageRequirements,
+    employees: [...context.employees, ...formerStaff.map((row) => rowToEmployee(row))],
+    dates,
+    segmentsForKey,
+    coverageRuleConfig: context.coverageRuleConfig,
+    assignmentNameMap: context.assignmentNameMap,
+    datedNeeds,
+  }).snapshots;
 }
 
 function mapMobileShiftRequestRows(

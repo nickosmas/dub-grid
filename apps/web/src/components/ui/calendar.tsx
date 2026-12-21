@@ -5,6 +5,8 @@ import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react
 import { DayPicker, getDefaultClassNames, type DayButton, type Locale } from "react-day-picker";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { cn } from "@/lib/utils";
 
 // The span between two chosen days: the brand at a fifth strength over the
@@ -31,7 +33,7 @@ function Calendar({
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        "group/calendar bg-background p-2 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(7)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
+        "group/calendar bg-background p-2 [--cell-radius:9999px] [--cell-size:--spacing(7)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className,
@@ -94,25 +96,24 @@ function Calendar({
           defaultClassNames.week_number,
         ),
         day: cn(
-          "group/day relative aspect-square h-full w-full rounded-(--cell-radius) p-0 text-center select-none [&:last-child[data-selected=true]_button]:rounded-r-(--cell-radius)",
+          "group/day relative aspect-square h-full w-full p-0 text-center select-none [&:last-child[data-selected=true]_button]:rounded-r-(--cell-radius)",
           props.showWeekNumber
             ? "[&:nth-child(2)[data-selected=true]_button]:rounded-l-(--cell-radius)"
             : "[&:first-child[data-selected=true]_button]:rounded-l-(--cell-radius)",
           defaultClassNames.day,
         ),
+        // The band runs from the first circle's middle to the last one's, and
+        // stops at a row's edge.
         range_start: cn(
-          "relative isolate z-0 rounded-l-(--cell-radius) bg-[var(--dg-calendar-range-bg)] after:absolute after:inset-y-0 after:right-0 after:w-4 after:bg-[var(--dg-calendar-range-bg)]",
+          "bg-[linear-gradient(to_right,transparent_50%,var(--dg-calendar-range-bg)_50%)] last:bg-none",
           defaultClassNames.range_start,
         ),
         range_middle: cn("rounded-none", defaultClassNames.range_middle),
         range_end: cn(
-          "relative isolate z-0 rounded-r-(--cell-radius) bg-[var(--dg-calendar-range-bg)] after:absolute after:inset-y-0 after:left-0 after:w-4 after:bg-[var(--dg-calendar-range-bg)]",
+          "bg-[linear-gradient(to_left,transparent_50%,var(--dg-calendar-range-bg)_50%)] first:bg-none [&.rdp-range_start]:bg-none",
           defaultClassNames.range_end,
         ),
-        today: cn(
-          "rounded-(--cell-radius) bg-muted text-foreground data-[selected=true]:rounded-none",
-          defaultClassNames.today,
-        ),
+        today: cn(defaultClassNames.today),
         outside: cn(
           "text-muted-foreground aria-selected:text-muted-foreground",
           defaultClassNames.outside,
@@ -136,6 +137,16 @@ function Calendar({
 
           return <ChevronDownIcon className={cn("size-4", className)} {...props} />;
         },
+        PreviousMonthButton: (props) => (
+          <Hint content={hint("Previous month")}>
+            <button {...props} />
+          </Hint>
+        ),
+        NextMonthButton: (props) => (
+          <Hint content={hint("Next month")}>
+            <button {...props} />
+          </Hint>
+        ),
         DayButton: ({ ...props }) => <CalendarDayButton locale={locale} {...props} />,
         WeekNumber: ({ children, ...props }) => {
           return (
@@ -181,8 +192,21 @@ function CalendarDayButton({
       data-range-start={modifiers.range_start}
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
+      data-today={modifiers.today}
       className={cn(
-        "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary! data-[range-end=true]:text-primary-foreground! data-[range-end=true]:hover:bg-primary! data-[range-end=true]:hover:text-primary-foreground! data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-[var(--dg-calendar-range-bg)] data-[range-middle=true]:text-foreground data-[range-middle=true]:hover:bg-[var(--dg-calendar-range-bg)] data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary! data-[range-start=true]:text-primary-foreground! data-[range-start=true]:hover:bg-primary! data-[range-start=true]:hover:text-primary-foreground! data-[selected-single=true]:bg-primary! data-[selected-single=true]:text-primary-foreground! data-[selected-single=true]:hover:bg-primary! data-[selected-single=true]:hover:text-primary-foreground! dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70",
+        [
+          "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 rounded-(--cell-radius) border-0 leading-none dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70",
+          "group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50",
+          // One shape for every mark (owner, 2026-12-19): a chosen day is a
+          // blue circle, today a red number, and today once chosen a red circle.
+          "data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-[var(--dg-calendar-range-bg)] data-[range-middle=true]:hover:bg-[var(--dg-calendar-range-bg)]",
+          "data-[today=true]:font-bold data-[today=true]:text-[var(--dg-color-today)]",
+          "data-[range-start=true]:bg-[var(--dg-color-brand)]! data-[range-start=true]:font-semibold data-[range-start=true]:text-[var(--dg-color-on-brand-text)]! data-[range-start=true]:hover:bg-[var(--dg-color-brand)]!",
+          "data-[range-end=true]:bg-[var(--dg-color-brand)]! data-[range-end=true]:font-semibold data-[range-end=true]:text-[var(--dg-color-on-brand-text)]! data-[range-end=true]:hover:bg-[var(--dg-color-brand)]!",
+          "data-[selected-single=true]:bg-[var(--dg-color-brand)]! data-[selected-single=true]:font-semibold data-[selected-single=true]:text-[var(--dg-color-on-brand-text)]! data-[selected-single=true]:hover:bg-[var(--dg-color-brand)]!",
+          "data-[today=true]:data-[range-start=true]:bg-[var(--dg-color-today)]! data-[today=true]:data-[range-end=true]:bg-[var(--dg-color-today)]! data-[today=true]:data-[selected-single=true]:bg-[var(--dg-color-today)]!",
+          "data-[today=true]:data-[range-start=true]:font-bold data-[today=true]:data-[range-end=true]:font-bold data-[today=true]:data-[selected-single=true]:font-bold",
+        ],
         defaultClassNames.day,
         className,
       )}

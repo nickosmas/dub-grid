@@ -39,7 +39,9 @@ export function ShiftChangeAlertSheet({
     >
       <ChangedDayList
         days={days ?? []}
-        renderDay={(day) => <ShiftChangeDay change={day.change} date={day.date} />}
+        renderDay={(day, today) => (
+          <ShiftChangeDay change={day.change} date={day.date} todayDate={today} />
+        )}
         todayDate={todayDate}
       />
     </BottomSheetModal>

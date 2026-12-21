@@ -188,7 +188,8 @@ function SideBlock({
   scale,
   showStatus = true,
 }: {
-  heading: string;
+  /** Null where the surrounding row already says what this side is. */
+  heading: string | null;
   side: ShiftChangeSide;
   tone: SideTone;
   showTotal: boolean;
@@ -197,20 +198,22 @@ function SideBlock({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-2.5">
-      <div
-        className={cn(
-          "flex items-baseline justify-between gap-2",
-          SIDE_HEADING,
-          tone === "before" ? "text-text-muted" : "text-brand",
-        )}
-      >
-        <span>{heading}</span>
-        {showTotal && side.totalMinutes != null ? (
-          <span className="text-[12px] font-semibold normal-case tracking-normal text-text-secondary dg-tabular-nums">
-            {formatShiftChangeHours(side.totalMinutes)}
-          </span>
-        ) : null}
-      </div>
+      {heading !== null || (showTotal && side.totalMinutes != null) ? (
+        <div
+          className={cn(
+            "flex items-baseline justify-between gap-2",
+            SIDE_HEADING,
+            tone === "before" ? "text-text-muted" : "text-brand",
+          )}
+        >
+          <span>{heading}</span>
+          {showTotal && side.totalMinutes != null ? (
+            <span className="text-[12px] font-semibold normal-case tracking-normal text-text-secondary dg-tabular-nums">
+              {formatShiftChangeHours(side.totalMinutes)}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {scale && side.items.some((item) => item.bar) ? <DayBar side={side} scale={scale} /> : null}
       {side.items.length === 0 ? (
         <div className="text-[13px] italic text-text-muted">No shift</div>
@@ -234,11 +237,14 @@ export function ShiftChangeCard({
   change,
   layout = "wide",
   showDayBar = false,
+  showNewHeading = true,
   className,
 }: {
   change: ShiftChange;
   layout?: "wide" | "stacked" | "responsive";
   showDayBar?: boolean;
+  /** False where a tag beside the day already says New. */
+  showNewHeading?: boolean;
   className?: string;
 }) {
   if (change.kind === "none") return null;
@@ -253,7 +259,7 @@ export function ShiftChangeCard({
         )}
       >
         <SideBlock
-          heading="New"
+          heading={showNewHeading ? "New" : null}
           side={change.after}
           tone="after"
           showTotal={multi}

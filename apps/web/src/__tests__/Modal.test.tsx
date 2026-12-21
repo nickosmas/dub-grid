@@ -181,6 +181,9 @@ describe("Modal focus lifecycle", () => {
       );
     }
     render(<Editor />);
+    // The editor's opening focus lands a frame later; clicking before it would
+    // let that queued focus pull focus back out of the confirmation.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Close modal" })).toHaveFocus());
     const trigger = screen.getByRole("button", { name: "Remove entry" });
     await userEvent.click(trigger);
     // A full parallel run can take past waitFor's one-second default to move focus.

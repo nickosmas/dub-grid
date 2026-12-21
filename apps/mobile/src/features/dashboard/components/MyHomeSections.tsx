@@ -1,5 +1,5 @@
 import { PUSHED_BY_FOLD_PARAM } from "../../../shared/layout/fold-rule";
-import { hasPendingRequestOn, pendingRequestDays } from "../../schedule/lib/pending-request-days";
+import { findPendingRequestOn, pendingRequestDays } from "../../schedule/lib/pending-request-days";
 import { useMemo, type ComponentProps } from "react";
 import { CalmHomePage } from "../../calm-home/components/CalmHomePage";
 import { StyleSheet, View } from "react-native";
@@ -63,7 +63,6 @@ export function MyHomeSections({
   selectedDate,
   split,
   weekWorking = [],
-  markedDate = null,
   calm,
 }: {
   data: MyHomeSectionsData;
@@ -72,10 +71,11 @@ export function MyHomeSections({
   range: MobileScheduleRange;
   /** The header stepper's day; the hero reads the week from it, as on the staff Home. */
   selectedDate: string;
-  /** The day the calm page's pill opened this week on, marked in its days. */
-  markedDate?: string | null;
   /** On a phone, a day with no work in it is the calm page instead. */
-  calm?: Pick<ComponentProps<typeof CalmHomePage<string>>, "calm" | "sky" | "chrome"> | null;
+  calm?: Pick<
+    ComponentProps<typeof CalmHomePage<string>>,
+    "calm" | "sky" | "chrome" | "team"
+  > | null;
   /** Set in a split view: a tapped day shows beside the list, which then needs no hero card. */
   split?: {
     pickShift: (entry: MobileScheduleEntry) => void;
@@ -200,7 +200,7 @@ export function MyHomeSections({
       onPressEntry={openShiftDetail}
       onPressDay={split?.pickDay}
       onOpenUnscheduledDay={split ? undefined : openHomeDay}
-      highlightedDate={split?.highlightedDate ?? markedDate}
+      highlightedDate={split?.highlightedDate}
     />
   );
 
@@ -240,15 +240,15 @@ export function MyHomeSections({
           weekDays={weekDays}
           status={hero.status}
           showPastChanges={data.showPastChanges}
-          hasPendingRequest={
+          pendingRequest={
             hero.item
-              ? hasPendingRequestOn(
-                  pendingDays,
+              ? findPendingRequestOn(
+                  data.requests,
                   hero.item.entry.employeeId,
                   hero.item.date,
                   hero.item.segment,
                 )
-              : false
+              : null
           }
           surface
           heading={getMeHeroHeading(hero.status, !data.requestsError && coverRequests.length > 0)}

@@ -35,13 +35,18 @@ jobs:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npx turbo run lint
       - run: npx prettier --check .
+      # Integration tests share one seeded database, and a LIMIT 1 with no ORDER BY
+      # takes whichever row Postgres returns first. Four suites failed this way in
+      # December 2026; this keeps new ones out while the listed ones are fixed.
+      - run: node --test scripts/check-integration-row-order.test.mjs
+      - run: node scripts/check-integration-row-order.mjs
 
   documentation:
     name: Documentation
@@ -49,7 +54,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -65,7 +70,7 @@ jobs:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -83,7 +88,7 @@ jobs:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -99,7 +104,7 @@ jobs:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -121,7 +126,7 @@ jobs:
       LOCAL_SUPABASE_DB_URL: postgres://postgres:postgres@127.0.0.1:54322/postgres
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -143,6 +148,14 @@ jobs:
       # of through turbo, so nothing else builds them first.
       - run: npm run build:packages
 
+      # Supabase's host ports (54320 to 54329) sit inside Linux's range for
+      # outgoing connections, so a connection made while the images download can
+      # hold one. Inbucket then cannot bind 54324 ("address already in use"), and
+      # since stopping Supabase does not free it, every retry below fails too.
+      # Reserving the range keeps the kernel from handing these ports out.
+      - name: Reserve Supabase's local ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       # The CLI is the `supabase` dev dependency, so CI runs the version local
       # and production commands do. This job pulls the stack's images in the
       # same burst as every Playwright shard, and the registry can answer with
@@ -154,6 +167,7 @@ jobs:
           for attempt in 1 2 3 4; do
             npx supabase start && exit 0
             echo "supabase start failed (attempt $attempt of 4)" >&2
+            sudo ss -tanp | grep -E ':5432[0-9]\b' || true
             npx supabase stop --no-backup || true
             sleep $((attempt * 30))
           done
@@ -177,7 +191,7 @@ jobs:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm

@@ -11,6 +11,7 @@ vi.hoisted(() => {
 import { describe, expect, it, vi } from "vitest";
 import {
   fetchMobileCoverageSummary,
+  fetchPublishedCoverageSnapshots,
   fetchMobileOpenShiftContext,
   fetchMobileOpenShifts,
   fetchMobilePeople,
@@ -2579,6 +2580,107 @@ describe("fetchMobileOpenShifts", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("fetchPublishedCoverageSnapshots", () => {
+  const publishedCell = {
+    id: "cell-1",
+    emp_id: "196d610f-2283-486c-a9e0-197852969a31",
+    date: "2026-04-16",
+    org_id: "org-1",
+    focus_area_id: 12,
+    version: 1,
+    series_id: null,
+    from_recurring: false,
+    created_by: null,
+    updated_by: null,
+    created_at: null,
+    updated_at: null,
+    snapshots: [
+      {
+        id: "published-snapshot",
+        cell_id: "cell-1",
+        org_id: "org-1",
+        snapshot_kind: "published",
+        state_kind: "worked",
+        absence_type_id: null,
+        custom_start_time: null,
+        custom_end_time: null,
+        segments: [
+          {
+            id: "segment-0",
+            snapshot_id: "published-snapshot",
+            org_id: "org-1",
+            position: 0,
+            shift_id: 101,
+            job_id: 91,
+            is_mentored: false,
+          },
+        ],
+      },
+    ],
+    employees: {
+      id: "196d610f-2283-486c-a9e0-197852969a31",
+      first_name: "Nic",
+      last_name: "Kosmas",
+      org_id: "org-1",
+    },
+  };
+
+  it("reads a 90-day range once, and no shift requests", async () => {
+    const client = createServiceClientForOpenShifts({ scheduleCells: [publishedCell] });
+
+    const snapshots = await fetchPublishedCoverageSnapshots(client as never, {
+      orgId: "org-1",
+      startDate: "2026-04-01",
+      endDate: "2026-06-29",
+    });
+
+    const tablesRead = client.from.mock.calls.map(([table]) => table);
+    for (const table of ["coverage_requirements", "schedule_cells", "publish_history"]) {
+      expect(tablesRead.filter((read) => read === table)).toHaveLength(1);
+    }
+    expect(tablesRead).not.toContain("shift_requests");
+    expect(client.rpc).toHaveBeenCalledTimes(1);
+    expect(snapshots.map((snapshot) => snapshot.date.getDate())).toEqual([16]);
+    expect(snapshots[0].status).toMatchObject({ required: 1, actual: 1, isMet: true });
+  });
+
+  it("pages the added open shifts past the response cap", async () => {
+    const client = createServiceClientForOpenShifts({ scheduleCells: [publishedCell] });
+    const needs = Array.from({ length: 1200 }, () => ({
+      focus_area_id: 12,
+      shift_id: 101,
+      job_id: 91,
+      date: "2026-05-01",
+      needed: 1,
+      draft_needed: null,
+    }));
+    const ranges: Array<[number, number]> = [];
+    client.rpc.mockImplementation(() => {
+      const chain = createThenableQuery({ data: [], error: null });
+      chain.range.mockImplementation(((from: number, to: number) => {
+        ranges.push([from, to]);
+        return Promise.resolve({
+          data: needs.slice(from, Math.min(to + 1, from + 1000)),
+          error: null,
+        });
+      }) as never);
+      return chain;
+    });
+
+    await fetchPublishedCoverageSnapshots(client as never, {
+      orgId: "org-1",
+      startDate: "2026-04-01",
+      endDate: "2026-06-29",
+    });
+
+    expect(ranges).toEqual([
+      [0, 499],
+      [500, 999],
+      [1000, 1499],
+    ]);
   });
 });
 

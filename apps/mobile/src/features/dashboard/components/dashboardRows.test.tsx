@@ -16,11 +16,12 @@ let NeedsRequestRow: (typeof import("./TeamRows"))["NeedsRequestRow"];
 let ShortShiftRow: (typeof import("./TeamRows"))["ShortShiftRow"];
 let CoverageAreaCard: (typeof import("./CoverageAreaCard"))["CoverageAreaCard"];
 let TeamHoursList: (typeof import("./TeamCards"))["TeamHoursList"];
+let TeamHoursCard: (typeof import("./TeamCards"))["TeamHoursCard"];
 
 beforeAll(async () => {
   ({ NeedsRequestRow, ShortShiftRow } = await import("./TeamRows"));
   ({ CoverageAreaCard } = await import("./CoverageAreaCard"));
-  ({ TeamHoursList } = await import("./TeamCards"));
+  ({ TeamHoursList, TeamHoursCard } = await import("./TeamCards"));
 });
 
 beforeEach(() => {
@@ -137,9 +138,9 @@ describe("Team row drill-ins", () => {
       />,
     );
 
-    expect(screen.getByLabelText("S, staffed")).toBeInTheDocument();
-    expect(screen.getByLabelText("M, 2 short")).toBeInTheDocument();
-    expect(screen.getByLabelText("T, nobody needed")).toBeInTheDocument();
+    expect(screen.getByLabelText("S, 2 of 2 scheduled")).toHaveTextContent("2/2");
+    expect(screen.getByLabelText("M, 1 of 3 scheduled, 2 short")).toHaveTextContent("1/3");
+    expect(screen.getByLabelText("T, nobody needed")).toHaveTextContent("-");
     fireEvent.click(screen.getByRole("button", { name: "Memory Care, 2 short" }));
 
     expect(routerPush).toHaveBeenCalledWith({
@@ -151,14 +152,75 @@ describe("Team row drill-ins", () => {
   it("opens a person's hours on that person", () => {
     render(
       <TeamHoursList
-        rows={[{ employeeId: "emp-9", employeeName: "Chris Hall", totalHours: 46, daysWorked: 6 }]}
+        rows={[
+          {
+            employeeId: "emp-9",
+            employeeName: "Chris Hall",
+            totalHours: 46,
+            daysWorked: 6,
+            dailyHours: [8, 8, 8, 8, 8, 6, 0],
+            dailyWorked: [],
+          },
+        ]}
+        weekStart="2026-12-13"
+        todayDate="2026-12-15"
       />,
     );
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Chris Hall, 46 hours, 6 days, past a limit" }),
+      screen.getByRole("button", {
+        name: "Chris Hall, 46 hours, 6 days, past a limit, Sun 8 hours, Mon 8 hours, Tue 8 hours, Wed 8 hours, Thu 8 hours, Fri 6 hours, past 5 days",
+      }),
     );
 
     expect(routerPush).toHaveBeenCalledWith({ pathname: "/person/[id]", params: { id: "emp-9" } });
+  });
+});
+
+// A card holding rows back says how many it shows out of how many, so nobody
+// takes the preview for the whole list (owner, 2026-12-16).
+describe("Team card count", () => {
+  const person = (i: number, totalHours: number) => ({
+    employeeId: `emp-${i}`,
+    employeeName: `Person ${i}`,
+    totalHours,
+    daysWorked: totalHours > 0 ? 5 : 0,
+    dailyHours: totalHours > 0 ? [0, 8, 8, 8, 8, 8, 0] : [0, 0, 0, 0, 0, 0, 0],
+    dailyWorked: [],
+  });
+
+  it("counts the busiest people out of everyone working, and opens the rest", () => {
+    const onSeeAll = vi.fn();
+    render(
+      <TeamHoursCard
+        teamHours={[1, 2, 3, 4, 5, 6, 7].map((i) => person(i, 40)).concat([person(8, 0)])}
+        weekTitle="Next week"
+        weekStart="2026-12-20"
+        todayDate="2026-12-16"
+        onSeeAll={onSeeAll}
+      />,
+    );
+
+    // The person at 0 hours isn't working, so isn't counted.
+    expect(screen.getByText("5 of 7")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "See all: Hours next week" }));
+    expect(onSeeAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("has no count or way in when the card already holds everyone", () => {
+    render(
+      <TeamHoursCard
+        teamHours={[1, 2, 3].map((i) => person(i, 40))}
+        weekTitle="Next week"
+        weekStart="2026-12-20"
+        todayDate="2026-12-16"
+        onSeeAll={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("3 of 3")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "See all: Hours next week" }),
+    ).not.toBeInTheDocument();
   });
 });

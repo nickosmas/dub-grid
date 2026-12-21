@@ -83,10 +83,13 @@ function lightTurn(look: HolidayLook | null | undefined): number {
 export function WashInkProvider({
   height,
   look,
+  turn,
   children,
 }: {
   height: number;
   look?: HolidayLook | null;
+  /** Where the ground turns light, as a fraction of `height`, when it isn't the wash's own. */
+  turn?: number;
   children: ReactNode;
 }) {
   const isDark = useIsDarkMode();
@@ -94,10 +97,10 @@ export function WashInkProvider({
   // A new window size (rotation, the Duo folding) moves everything on the wash.
   useEffect(() => {
     tick.value += 1;
-  }, [height, isDark, look, tick]);
+  }, [height, isDark, look, turn, tick]);
   const value = useMemo(
-    () => (isDark || height <= 0 ? null : { tick, height, turn: lightTurn(look) }),
-    [isDark, height, look, tick],
+    () => (isDark || height <= 0 ? null : { tick, height, turn: turn ?? lightTurn(look) }),
+    [isDark, height, look, turn, tick],
   );
   return <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>;
 }

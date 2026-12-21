@@ -46,6 +46,8 @@ export interface EmployeeHours {
   empId: string;
   totalHours: number;
   dailyHours: Record<string, number>;
+  /** Days in the period they work, hours or not: a shiftless job is a day worked with none. */
+  workedDates?: readonly string[];
   isOvertime: boolean;
   overtimeHours: number;
 }
@@ -210,8 +212,11 @@ export function computeEmployeeWeeklyHours(
   };
 
   const dailyHours: Record<string, number> = {};
+  const workedDates: string[] = [];
   let totalHours = 0;
   for (const dateKey of weekDateKeys) {
+    const entry = shifts[`${empId}_${dateKey}`];
+    if (entry && !entry.isDelete && entry.assignmentIds.length > 0) workedDates.push(dateKey);
     dailyHours[dateKey] = hoursOn(dateKey);
     totalHours += dailyHours[dateKey];
   }
@@ -233,6 +238,7 @@ export function computeEmployeeWeeklyHours(
     empId,
     totalHours: Math.round(totalHours * 10) / 10,
     dailyHours,
+    workedDates,
     isOvertime: overtimeHours > 0,
     overtimeHours: Math.round(overtimeHours * 10) / 10,
   };

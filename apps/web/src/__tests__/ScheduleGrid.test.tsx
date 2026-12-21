@@ -233,6 +233,7 @@ interface RenderGridOptions {
   todayKey?: string;
   highlightEmpIds?: Set<string>;
   highlightScrollKey?: string;
+  changesScrollKey?: string;
   focusAreas?: FocusArea[];
   departments?: Department[];
   assignments?: AssignmentDefinition[];
@@ -276,6 +277,7 @@ interface RenderGridOptions {
   restOfDayAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
   restOfDayAbsenceLayoutForKey?: (empId: string, date: Date) => AbsencePillLayout | null;
   publishedRestOfDayAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
+  firstPublishedForKey?: (empId: string, date: Date) => boolean;
   publishDiffForKey?: (
     empId: string,
     date: Date,
@@ -383,7 +385,7 @@ function expectNoteDotsInFlow(cell: HTMLElement) {
   }
 }
 
-function renderGrid(options: RenderGridOptions = {}) {
+function gridElement(options: RenderGridOptions = {}) {
   const resolvedAssignmentDefinitions = options.assignments ?? assignments;
   const model = buildScheduleGridModel({
     filteredEmployees: options.filteredEmployees ?? employees,
@@ -411,6 +413,7 @@ function renderGrid(options: RenderGridOptions = {}) {
     activeFocusArea: options.activeFocusArea ?? null,
     highlightEmpIds: options.highlightEmpIds,
     highlightScrollKey: options.highlightScrollKey,
+    changesScrollKey: options.changesScrollKey,
     isCellInteractive: options.isCellInteractive ?? true,
     canDragShifts: options.canDragShifts,
     shiftDisplayMode: options.shiftDisplayMode ?? "code",
@@ -444,6 +447,7 @@ function renderGrid(options: RenderGridOptions = {}) {
       restOfDayAbsenceLayoutForKey: options.restOfDayAbsenceLayoutForKey,
       publishedRestOfDayAbsenceTypeIdForKey: options.publishedRestOfDayAbsenceTypeIdForKey,
       publishDiffForKey: options.publishDiffForKey as any,
+      firstPublishedForKey: options.firstPublishedForKey,
       publishedMetadataForKey: options.publishedMetadataForKey,
       createdByNameForKey: options.createdByNameForKey,
       absenceTypeIdForKey: options.absenceTypeIdForKey,
@@ -473,9 +477,15 @@ function renderGrid(options: RenderGridOptions = {}) {
     onAddOpenShift: options.onAddOpenShift,
   };
 
-  return render(
-    <ScheduleGrid model={model} interactionState={interactionState} handlers={handlers} />,
-  );
+  return <ScheduleGrid model={model} interactionState={interactionState} handlers={handlers} />;
+}
+
+function renderGrid(options: RenderGridOptions = {}) {
+  const view = render(gridElement(options));
+  return {
+    ...view,
+    rerenderGrid: (next: RenderGridOptions) => view.rerender(gridElement(next)),
+  };
 }
 
 describe("ScheduleGrid", () => {
@@ -646,7 +656,7 @@ describe("ScheduleGrid", () => {
     expect(jordanRows.length).toBeGreaterThan(0);
     expect(caseyRows.length).toBeGreaterThan(0);
     expect(alexRow).toHaveStyle({ opacity: "1" });
-    expect(alexName).toHaveStyle({ color: "var(--dg-color-brand)" });
+    expect(alexName.style).toMatchObject({ color: "var(--dg-color-brand)" });
     await waitFor(() => expect(scrollIntoViewMock).toHaveBeenCalled());
     // The mocked layout gives the sticky group no height.
     expect((alexRow as HTMLElement).style.scrollMarginTop).toBe(
@@ -791,7 +801,7 @@ describe("ScheduleGrid", () => {
     expect(pill?.style.justifyContent).toBe("center");
     // A two-pixel shadow paints outside the existing pill border without
     // changing its box-model dimensions.
-    expect(pill?.style.boxShadow).toMatch(/^0 0 0 2px /);
+    expect(pill?.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
     expect(within(firstCell).queryByText("was: N")).not.toBeInTheDocument();
     expect(badge).not.toBeNull();
     expect(badge?.textContent).toBe("Changed");
@@ -942,7 +952,7 @@ describe("ScheduleGrid", () => {
     // A two-pixel ring sits outside the box without changing either pill's
     // layout dimensions.
     for (const pill of pills) {
-      expect(pill.style.boxShadow).toMatch(/^0 0 0 2px /);
+      expect(pill.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
     }
   });
 
@@ -1003,22 +1013,22 @@ describe("ScheduleGrid", () => {
       return { firstCell, pills };
     }
 
-    it("marks both pills New when the whole cell is new", () => {
+    it("rings both pills green, with no chip, when the whole cell is new", () => {
       const { firstCell, pills } = renderDoubleShift({
         kind: "new",
         fromState: null,
         toState: workedState(segments),
       });
 
-      expect(firstCell.querySelectorAll('[data-publish-badge="new"]')).toHaveLength(2);
+      expect(firstCell.querySelectorAll("[data-publish-badge]")).toHaveLength(0);
       for (const pill of pills) {
-        expect(pill.querySelector('[data-publish-badge="new"]')?.textContent).toBe("New");
-        expect(pill.style.boxShadow).toMatch(/^0 0 0 2px /);
+        expect(pill.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
       }
+      expect(firstCell.getAttribute("aria-label")).toMatch(/, new$/);
     });
 
     it.each([undefined, false])(
-      "marks only the added second shift New (isNewAddition %s)",
+      "rings only the added second shift (isNewAddition %s)",
       (isNewAddition) => {
         const { firstCell, pills } = renderDoubleShift({
           kind: "modified",
@@ -1027,16 +1037,27 @@ describe("ScheduleGrid", () => {
           toState: workedState(segments),
         });
 
-        expect(firstCell.querySelectorAll("[data-publish-badge]")).toHaveLength(1);
-        expect(pills[0]!.querySelector("[data-publish-badge]")).toBeNull();
+        expect(firstCell.querySelectorAll("[data-publish-badge]")).toHaveLength(0);
         expect(pills[0]!.style.boxShadow).toBe("none");
-        expect(pills[1]!.querySelector('[data-publish-badge="new"]')?.textContent).toBe("New");
-        expect(pills[1]!.style.boxShadow).toMatch(/^0 0 0 2px /);
+        expect(pills[1]!.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
       },
     );
+
+    it("draws a ringed top shift over the shift under it, so its ring stays whole", () => {
+      const { pills } = renderDoubleShift({
+        kind: "modified",
+        isNewAddition: true,
+        fromState: workedState([segments[1]!]),
+        toState: workedState(segments),
+      });
+
+      expect(pills[0]!.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
+      expect(pills[1]!.style.boxShadow).toBe("none");
+      expect(Number(pills[0]!.style.zIndex)).toBeGreaterThan(Number(pills[1]!.style.zIndex));
+    });
   });
 
-  it("keeps the cell-level New badge on a single published pill", () => {
+  it("rings a single published new pill green and draws it no chip", () => {
     renderGrid({
       showPublishDiffOverlay: true,
       publishDiffForKey: () => ({
@@ -1052,7 +1073,183 @@ describe("ScheduleGrid", () => {
     });
 
     const firstCell = screen.getAllByRole("gridcell")[0] as HTMLElement;
-    expect(firstCell.querySelectorAll('[data-publish-badge="new"]')).toHaveLength(1);
+    const pill = firstCell.querySelector<HTMLElement>('[data-shift-pill="single"]');
+    expect(firstCell.querySelectorAll("[data-publish-badge]")).toHaveLength(0);
+    expect(pill?.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
+    expect(firstCell.getAttribute("aria-label")).toMatch(/, new$/);
+  });
+
+  it("rings a published addition on a day that has passed since it went out", () => {
+    renderGrid({
+      showPublishDiffOverlay: true,
+      todayKey: "2024-01-09",
+      publishDiffForKey: () => ({
+        empId: "emp-1",
+        date: "2024-01-07",
+        kind: "new",
+        isNewAddition: true,
+        from: [],
+        to: [1],
+        publishedAt: "2024-01-07T12:00:00.000Z",
+        publishedBy: "user-1",
+      }),
+    });
+    const pill = screen
+      .getAllByRole("gridcell")[0]!
+      .querySelector<HTMLElement>('[data-shift-pill="single"]');
+    expect(pill?.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
+  });
+
+  it("rings nothing for an addition on a day already past when it was published", () => {
+    renderGrid({
+      showPublishDiffOverlay: true,
+      todayKey: "2024-01-09",
+      publishDiffForKey: () => ({
+        empId: "emp-1",
+        date: "2024-01-07",
+        kind: "new",
+        isNewAddition: true,
+        from: [],
+        to: [1],
+        publishedAt: "2024-01-08T18:00:00.000Z",
+        publishedBy: "user-1",
+      }),
+    });
+    const pill = screen
+      .getAllByRole("gridcell")[0]!
+      .querySelector<HTMLElement>('[data-shift-pill="single"]');
+    expect(pill?.style.boxShadow).toBe("none");
+  });
+
+  describe("scrolling to highlighted changes", () => {
+    const changedOn = (marked: string) => (empId: string, date: Date) =>
+      empId === "emp-1" && formatDateKey(date) === marked
+        ? {
+            empId,
+            date: marked,
+            kind: "new" as const,
+            isNewAddition: true,
+            from: [],
+            to: [1],
+            publishedAt: `${marked}T08:00:00.000Z`,
+            publishedBy: "user-1",
+          }
+        : null;
+
+    it("brings the first changed cell into view", async () => {
+      const marked = formatDateKey(week1[0]);
+      renderGrid({
+        showPublishDiffOverlay: true,
+        changesScrollKey: "publish-1",
+        publishDiffForKey: changedOn(marked),
+      });
+      const markedCells = document.querySelectorAll<HTMLElement>('[data-change-mark="true"]');
+      expect(markedCells).toHaveLength(1);
+      expect(markedCells[0]!.dataset.dateKey).toBe(marked);
+      await waitFor(() => expect(scrollIntoViewMock).toHaveBeenCalledTimes(1));
+      expect(markedCells[0]!.style.scrollMarginLeft).toBe("var(--dg-grid-name-col-current, 0px)");
+    });
+
+    it("scrolls again when the highlight is turned off and on", async () => {
+      const publishDiffForKey = changedOn(formatDateKey(week1[0]));
+      const view = renderGrid({
+        showPublishDiffOverlay: true,
+        changesScrollKey: "publish-1",
+        publishDiffForKey,
+      });
+      await waitFor(() => expect(scrollIntoViewMock).toHaveBeenCalledTimes(1));
+      view.rerenderGrid({ showPublishDiffOverlay: false, publishDiffForKey });
+      view.rerenderGrid({
+        showPublishDiffOverlay: true,
+        changesScrollKey: "publish-1",
+        publishDiffForKey,
+      });
+      await waitFor(() => expect(scrollIntoViewMock).toHaveBeenCalledTimes(2));
+    });
+
+    it("rings a first publication's cells as changes to scroll to", async () => {
+      renderGrid({
+        showPublishDiffOverlay: true,
+        changesScrollKey: "publish-1",
+        firstPublishedForKey: (empId) => empId === "emp-1",
+      });
+      expect(document.querySelectorAll('[data-change-mark="true"]').length).toBeGreaterThan(0);
+      await waitFor(() => expect(scrollIntoViewMock).toHaveBeenCalledTimes(1));
+    });
+
+    it("marks and scrolls to nothing with the overlay off", async () => {
+      renderGrid({
+        showPublishDiffOverlay: false,
+        publishDiffForKey: changedOn(formatDateKey(week1[2])),
+      });
+      expect(document.querySelectorAll('[data-change-mark="true"]')).toHaveLength(0);
+      expect(scrollIntoViewMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a day's first publication", () => {
+    const firstPublish = (overrides: Partial<RenderGridOptions> = {}) => {
+      renderGrid({
+        showPublishDiffOverlay: true,
+        firstPublishedForKey: () => true,
+        ...overrides,
+      });
+      return screen.getAllByRole("gridcell")[0] as HTMLElement;
+    };
+
+    it("rings its shift green with no chip", () => {
+      const firstCell = firstPublish();
+      const pill = firstCell.querySelector<HTMLElement>('[data-shift-pill="single"]');
+      expect(pill?.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
+      expect(firstCell.querySelectorAll("[data-publish-badge]")).toHaveLength(0);
+      expect(firstCell.getAttribute("aria-label")).toMatch(/, new$/);
+    });
+
+    it("keeps its ring on a day that has passed since, as the page decides", () => {
+      const firstCell = firstPublish({ todayKey: "2024-01-09" });
+      const pill = firstCell.querySelector<HTMLElement>('[data-shift-pill="single"]');
+      expect(pill?.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
+      expect(firstCell.getAttribute("aria-label")).toMatch(/, new$/);
+    });
+
+    it("rings a whole-day absence it put out, and a run of them day by day", () => {
+      renderGrid({
+        showPublishDiffOverlay: true,
+        firstPublishedForKey: () => true,
+        absenceTypeMap: new Map([
+          [
+            7,
+            {
+              id: 7,
+              orgId: "org-1",
+              label: "VAC",
+              name: "Vacation",
+              color: "#FDE68A",
+              border: "#D97706",
+              text: "#92400E",
+              countsTowardAvailability: false,
+              sortOrder: 1,
+            },
+          ],
+        ]),
+        shiftForKey: () => "VAC",
+        assignmentIdsForKey: () => [],
+        absenceTypeIdForKey: () => 7,
+      });
+      const cells = screen.getAllByRole("gridcell").slice(0, 2) as HTMLElement[];
+      for (const cell of cells) {
+        const pill = cell.querySelector<HTMLElement>('[data-shift-pill="single"]');
+        expect(pill?.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
+        expect(pill?.dataset.absenceRunSegment).toBeUndefined();
+        expect(cell.getAttribute("aria-label")).toMatch(/, new$/);
+      }
+    });
+
+    it("rings nothing while Highlight changes is off", () => {
+      const firstCell = firstPublish({ showPublishDiffOverlay: false });
+      const pill = firstCell.querySelector<HTMLElement>('[data-shift-pill="single"]');
+      expect(pill?.style.boxShadow).toBe("none");
+    });
   });
 
   it("keeps the normal cell background when show changes is on", () => {
@@ -1154,7 +1351,7 @@ describe("ScheduleGrid", () => {
     expect(within(firstCell).queryByText("was: N")).not.toBeInTheDocument();
     expect(badge?.textContent).toBe("Changed");
     // A draft change is outlined, not filled.
-    expect(badge).toHaveStyle({ background: "var(--dg-color-surface)" });
+    expect(badge?.style).toMatchObject({ background: "var(--dg-color-surface)" });
     expect(badge?.style.top).toBe("0px");
     expect(badge?.style.transform).toBe("translateY(-50%)");
     expect(badge?.style.left).toBe("4px");
@@ -1585,7 +1782,7 @@ describe("ScheduleGrid", () => {
     expect(initialsBadge.style.writingMode).toBe("vertical-rl");
     expect(initialsBadge.style.textOrientation).toBe("upright");
     expect(initialsBadge.style.left).toBe("0px");
-    expect(initialsBadge.style.borderRadius).toBe("7px 0 0 7px");
+    expect(initialsBadge.style.borderRadius).toBe("7px 0px 0px 7px");
     expect(initialsBadge).toHaveStyle({
       background: "#DBEAFE",
       color: "#1E3A8A",
@@ -1636,7 +1833,7 @@ describe("ScheduleGrid", () => {
     expect(initialsBadge.style.position).toBe("absolute");
     expect(initialsBadge.style.writingMode).toBe("vertical-rl");
     expect(initialsBadge.style.left).toBe("0px");
-    expect(initialsBadge.style.borderRadius).toBe("7px 0 0 7px");
+    expect(initialsBadge.style.borderRadius).toBe("7px 0px 0px 7px");
     expect(initialsBadge).toHaveStyle({
       background: "#DBEAFE",
       color: "#1E3A8A",
@@ -2129,8 +2326,8 @@ describe("ScheduleGrid", () => {
     const added = firstCell.querySelector('[data-note-mark="draft_added"]') as HTMLElement;
 
     expect(within(firstCell).getByLabelText("Flag · Added, not published")).toBeInTheDocument();
-    expect(added.style.background).toBe("transparent");
-    expect(added.style.boxShadow).toBe("inset 0 0 0 1.75px #ff0000");
+    expect(added.style.backgroundColor).toBe("transparent");
+    expect(added.style.boxShadow).toBe("rgb(255, 0, 0) 0px 0px 0px 1.75px inset");
   });
 
   it("draws two notes as dots and counts a third", () => {
@@ -2304,7 +2501,7 @@ describe("ScheduleGrid", () => {
     const row = firstCell.closest('[role="row"]') as HTMLElement;
 
     expect(pills[0].parentElement?.dataset.shiftLayout).toBe("side-by-side");
-    expect(pills[0].parentElement?.style.gridTemplateColumns).toBe("repeat(2, minmax(0, 1fr))");
+    expect(pills[0].parentElement?.style.gridTemplateColumns).toBe("repeat(2, minmax(0px, 1fr))");
     // One pill tall, so the row keeps the grid's height unless a pill's lines need more.
     expect(row.style.getPropertyValue("--dg-grid-row-cell-height")).toContain(" 1 * (");
   });
@@ -2366,7 +2563,7 @@ describe("ScheduleGrid", () => {
         expect(cell.getAttribute("aria-label")).toMatch(/^Alex .*: VAC$/);
         const pill = cell.querySelector('[data-shift-pill="single"]') as HTMLElement;
         expect(pill.textContent).toBe("");
-        expect(pill.style.background).toBe("transparent");
+        expect(pill.style.backgroundColor).toBe("transparent");
       }
       const runBar = cells[0].querySelector("[data-absence-run-bar]") as HTMLElement;
       expect(runBar).not.toBeNull();
@@ -3046,7 +3243,7 @@ describe("ScheduleGrid", () => {
 
       expect(absencePill.parentElement?.dataset.shiftLayout).toBe("side-by-side");
       expect(absencePill.parentElement?.style.gridTemplateColumns).toBe(
-        "repeat(2, minmax(0, 1fr))",
+        "repeat(2, minmax(0px, 1fr))",
       );
       expect(pills[pills.length - 1]).toBe(absencePill);
       expect(absencePill).toHaveTextContent("SICK");
@@ -3055,11 +3252,11 @@ describe("ScheduleGrid", () => {
       // Attached: they touch with one dividing line and no rounding where they meet.
       const shiftPill = pills[pills.length - 2];
       expect(shiftPill.style.borderRightStyle).toBe("none");
-      expect(shiftPill.style.borderRadius).toBe("8px 0 0 8px");
+      expect(shiftPill.style.borderRadius).toBe("8px 0px 0px 8px");
       expect(absencePill.style.borderLeftStyle).toBe("solid");
-      expect(absencePill.style.borderRadius).toBe("0 8px 8px 0");
+      expect(absencePill.style.borderRadius).toBe("0px 8px 8px 0px");
       expect(absencePill.style.marginLeft).toBe("");
-      expect(absencePill.parentElement!.style.gap).toBe("0");
+      expect(absencePill.parentElement!.style.gap).toBe("0px");
       expectPillTextToFit(firstCell);
     });
 
@@ -3149,8 +3346,8 @@ describe("ScheduleGrid", () => {
       expect(absencePill).toHaveTextContent("7 - 11");
       // Joined on the absence's right and the shift's left.
       expect(absencePill.style.borderRightStyle).toBe("none");
-      expect(absencePill.style.borderRadius).toBe("8px 0 0 8px");
-      expect(shiftPill.style.borderRadius).toBe("0 8px 8px 0");
+      expect(absencePill.style.borderRadius).toBe("8px 0px 0px 8px");
+      expect(shiftPill.style.borderRadius).toBe("0px 8px 8px 0px");
     });
 
     it("keeps a gap when the absence doesn't meet the shift (item 50d)", () => {
@@ -3209,9 +3406,9 @@ describe("ScheduleGrid", () => {
       expect(second.style.marginTop).toBe("4px");
       expect(second.style.borderTopStyle).not.toBe("none");
       expect(second.style.borderBottomStyle).toBe("none");
-      expect(second.style.borderRadius).toBe("8px 8px 0 0");
+      expect(second.style.borderRadius).toBe("8px 8px 0px 0px");
       expect(absence.style.borderTopStyle).toBe("solid");
-      expect(absence.style.borderRadius).toBe("0 0 8px 8px");
+      expect(absence.style.borderRadius).toBe("0px 0px 8px 8px");
       expect(absence.style.marginTop).toBe("");
     });
 
@@ -3337,7 +3534,7 @@ describe("ScheduleGrid", () => {
       expect(shiftPill.querySelector("[data-draft-badge]")).toBeNull();
     });
 
-    it("badges the absence pill new when a publish added only the absence", () => {
+    it("rings the absence pill new when a publish added only the absence", () => {
       observedWidth = 1440;
       const worked = (absenceTypeId: number | null) => ({
         kind: "worked" as const,
@@ -3376,7 +3573,8 @@ describe("ScheduleGrid", () => {
         '[data-shift-pill="rest-of-day-absence"]',
       )!;
 
-      expect(absencePill.querySelector('[data-publish-badge="new"]')?.textContent).toBe("New");
+      expect(absencePill.querySelector("[data-publish-badge]")).toBeNull();
+      expect(absencePill.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
     });
 
     it("names the absence in the cell's accessible label", () => {
@@ -4047,7 +4245,7 @@ describe("ScheduleGrid", () => {
     const wing = within(deletedPill).getByText("SW") as HTMLElement;
     expect(wing).toHaveStyle({
       top: "0px",
-      borderRadius: "6px 0 0 6px",
+      borderRadius: "6px 0px 0px 6px",
     });
     expectPillTextToFit(firstCell);
   });
@@ -4087,7 +4285,7 @@ describe("ScheduleGrid", () => {
     ) as HTMLElement;
 
     expect(strip.style.top).toBe("0px");
-    expect(strip.style.borderRadius).toBe("6px 0 0 6px");
+    expect(strip.style.borderRadius).toBe("6px 0px 0px 6px");
     withBadge.unmount();
 
     renderGrid({ focusAreas: localFocusAreas, assignments: crossAssignments });
@@ -4096,7 +4294,7 @@ describe("ScheduleGrid", () => {
     ) as HTMLElement;
 
     expect(cleanStrip.style.top).toBe("0px");
-    expect(cleanStrip.style.borderRadius).toBe("7px 0 0 7px");
+    expect(cleanStrip.style.borderRadius).toBe("7px 0px 0px 7px");
   });
 
   it("gives a brand-new draft shift with custom time the outlined New chip", () => {
@@ -4504,8 +4702,9 @@ describe("ScheduleGrid", () => {
     const pill = firstCell.querySelector('[data-shift-pill="multi"]') as HTMLElement | null;
     const badge = firstCell.querySelector('[data-publish-badge="new"]') as HTMLElement | null;
 
-    // An absence replaced by a shift is the absence Removed and the shift New.
-    expect(badge?.textContent).toBe("New");
+    // An absence replaced by a shift is the absence Removed and the shift ringed new.
+    expect(badge).toBeNull();
+    expect(pill?.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
     expect(firstCell.querySelector('[data-shift-ghost="Removed"]')).not.toBeNull();
     expect(pill?.style.borderColor).toBe("transparent");
   });
@@ -4551,11 +4750,63 @@ describe("ScheduleGrid", () => {
     const firstCell = screen.getAllByRole("gridcell")[0] as HTMLElement;
     const badge = firstCell.querySelector('[data-publish-badge="new"]') as HTMLElement | null;
 
-    expect(badge?.textContent).toBe("New");
+    expect(badge).toBeNull();
     expect(
       firstCell.querySelector('[data-shift-ghost="Removed"]')?.getAttribute("aria-label"),
     ).toContain("Removed: ");
-    expect(badge?.getAttribute("aria-label")).toContain("by Mina");
+    expect(firstCell.getAttribute("aria-label")).toMatch(/, new$/);
+  });
+
+  it("grows the row so a removed shift fits beside the whole-day absence that replaced it", () => {
+    observedWidth = 1600;
+
+    renderGrid({
+      showPublishDiffOverlay: true,
+      absenceTypeMap: new Map([
+        [
+          7,
+          {
+            id: 7,
+            orgId: "org-1",
+            label: "VAC",
+            name: "Vacation",
+            color: "#FDE68A",
+            border: "#D97706",
+            text: "#92400E",
+            countsTowardAvailability: false,
+            sortOrder: 1,
+          },
+        ],
+      ]),
+      shiftForKey: () => "VAC",
+      assignmentIdsForKey: () => [],
+      absenceTypeIdForKey: () => 7,
+      publishDiffForKey: () => ({
+        empId: "emp-1",
+        date: "2024-01-07",
+        kind: "modified",
+        from: [1],
+        to: [],
+        fromAbsenceTypeId: null,
+        toAbsenceTypeId: 7,
+        publishedAt: "2024-01-07T12:00:00.000Z",
+        publishedBy: "user-1",
+      }),
+      resolvePublisherName: () => "Mina",
+    });
+
+    const firstCell = screen.getAllByRole("gridcell")[0] as HTMLElement;
+    const row = firstCell.closest('[role="row"]') as HTMLElement;
+
+    expect(firstCell.querySelector('[data-shift-ghost="Removed"]')).not.toBeNull();
+    // The absence keeps its own stripes beside the crossed-out shift.
+    const absencePill = firstCell.querySelector<HTMLElement>('[data-absence-pill="true"]');
+    expect(absencePill?.textContent).toContain("VAC");
+    expect(absencePill?.style.background).toContain("repeating-linear-gradient(135deg");
+    // Every other day is the same absence, so only this cell can grow the row.
+    expect(row.style.getPropertyValue("--dg-grid-row-cell-height")).toMatch(
+      /^max\(var\(--dg-grid-cell-height\), calc\(/,
+    );
   });
 
   it("stripes an absence pill in its own color, unoutlined, with the stripes running under its border", () => {
@@ -4610,7 +4861,7 @@ describe("ScheduleGrid", () => {
 
     expect(firstCell.style.minHeight).toBe(GRID_CELL_HEIGHT);
     expect(badge?.textContent).toBe("Changed");
-    expect(badge).toHaveStyle({
+    expect(badge?.style).toMatchObject({
       background: "var(--dg-color-surface)",
     });
     expect(badge?.style.top).toBe("0px");
@@ -4732,7 +4983,7 @@ describe("ScheduleGrid", () => {
       background: "rgba(220, 38, 38, 0.94)",
     });
     expect(deletedPill?.style.overflow).toBe("visible");
-    expect(deletedPill?.style.boxShadow).toMatch(/^0 0 0 2px /);
+    expect(deletedPill?.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);
     expect(
       Number.parseFloat(deletedPill?.style.top ?? "0") + Number.parseFloat(badge?.style.top ?? "0"),
     ).toBeGreaterThanOrEqual(2);
@@ -5329,7 +5580,9 @@ describe("ScheduleGrid", () => {
       expect(document.querySelector("[data-employee-detail-card]")).toBeInTheDocument();
     });
     const card = document.querySelector("[data-employee-detail-card]") as HTMLElement;
-    expect(card.querySelector("[data-employee-detail-header]")).toHaveStyle({
+    expect(
+      (card.querySelector("[data-employee-detail-header]") as HTMLElement | null)?.style,
+    ).toMatchObject({
       margin: "2px 2px 0px",
       borderRadius: "var(--dg-radius-sm)",
       border: "",
@@ -5498,7 +5751,9 @@ describe("ScheduleGrid", () => {
       ],
     });
 
-    expect(screen.getByRole("button", { name: "1 needed, click to assign" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^.*1 needed\. Click to assign$/ }),
+    ).toBeInTheDocument();
   });
 
   it("adds an open shift from a day in the Open Shifts row, from today on", () => {
@@ -5527,6 +5782,41 @@ describe("ScheduleGrid", () => {
     renderGrid({ todayKey: "2024-01-09" });
     expect(screen.queryByText("Open Shifts")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Add open shift/ })).toBeNull();
+  });
+
+  it("labels the add button on an empty day and narrows it beside an open shift", () => {
+    observedWidth = 1600;
+
+    renderGrid({
+      todayKey: "2024-01-09",
+      onAddOpenShift: vi.fn(),
+      openShifts: [
+        {
+          id: "open-1",
+          source: "coverage_gap",
+          focusAreaId: 1,
+          date: "2024-01-10",
+          assignmentIds: [1],
+          assignmentLabel: "D",
+          customStartTime: null,
+          customEndTime: null,
+          needed: 1,
+          viewerAction: "assign",
+        },
+      ],
+    });
+
+    const north = screen.getByLabelText("North schedule grid");
+    const empty = within(north).getByRole("button", {
+      name: "Add open shift, North, Thursday, January 11",
+    });
+    expect(empty).not.toHaveClass("dg-open-shift-add--beside");
+    expect(empty.textContent).toMatch(/^Add( open shift)?$/);
+    const beside = within(north).getByRole("button", {
+      name: "Add open shift, North, Wednesday, January 10",
+    });
+    expect(beside).toHaveClass("dg-open-shift-add--beside");
+    expect(beside.textContent).toBe("");
   });
 
   it("colors covered category totals green and short staffing red", () => {

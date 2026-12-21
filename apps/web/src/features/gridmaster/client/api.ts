@@ -78,6 +78,8 @@ export interface GridmasterReadOnlyShiftRow {
     relation: "requester" | "target";
   }>;
   absenceLabel: string | null;
+  /** The absence's full name; the label may be a short code. */
+  absenceName?: string | null;
   focusAreaName: string | null;
   isDraft: boolean;
   draftKind: DraftKind;

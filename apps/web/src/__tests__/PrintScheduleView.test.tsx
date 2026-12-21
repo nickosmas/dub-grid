@@ -205,7 +205,11 @@ describe("PrintScheduleView", () => {
       expect(legend?.textContent).not.toContain("Training");
       const keyDot = legend?.querySelector<HTMLElement>('[data-print-key-note-dot="80"]');
       expect(keyDot?.style.background).not.toBe("");
-      expect(keyDot?.style.boxShadow).toContain(PRINT_INK.text.toLowerCase().replace("#", ""));
+      const [r, g, b] = PRINT_INK.text
+        .slice(1)
+        .match(/../g)!
+        .map((hex) => parseInt(hex, 16));
+      expect(keyDot?.style.boxShadow).toContain(`rgb(${r}, ${g}, ${b})`);
       expect(legend?.querySelector("svg")).toBeNull();
     });
 

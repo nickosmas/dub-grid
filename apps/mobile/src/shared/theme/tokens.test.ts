@@ -18,11 +18,11 @@ import {
 } from "./tokens";
 
 describe("mobileAvatarText", () => {
-  it("uses the native medium face without a synthetic font weight", () => {
+  it("uses the native semibold face without a synthetic font weight", () => {
     const style = mobileAvatarText(48);
-    expect(style.fontFamily).toBe(mobileTypography.fontFamily.medium);
+    expect(style.fontFamily).toBe(mobileTypography.fontFamily.semibold);
     expect(style).not.toHaveProperty("fontWeight");
-    expect(style.fontSize).toBe(20);
+    expect(style.fontSize).toBe(19);
     expect(style.maxWidth).toBe("100%");
     expect(style.lineHeight).toBeGreaterThan(style.fontSize!);
   });

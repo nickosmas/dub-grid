@@ -13,12 +13,13 @@ import {
   keepPreviousDataForMobileIdentity,
   mobileQueryKeys,
 } from "../../../shared/lib/mobile-query-keys";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   MAX_FONT_SCALE_COMPACT,
   mobileRadii,
   mobileSpace,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
@@ -69,7 +70,8 @@ export function DayOverview({
   children?: ReactNode;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const accessToken = useAccessToken();
   const bootstrap = useBootstrap(accessToken).data;
   const timeZone = bootstrap?.currentOrg.timezone;
@@ -274,7 +276,7 @@ function Section({
   );
 }
 
-function createStyles(mobileColors: MobileColors) {
+function createStyles(mobileColors: MobileColors, isDark: boolean) {
   return StyleSheet.create({
     page: {
       gap: mobileSpace.xl,
@@ -297,6 +299,7 @@ function createStyles(mobileColors: MobileColors) {
       borderRadius: mobileRadii.card,
       gap: mobileSpace.xs,
       padding: mobileSpace.lg,
+      ...mobileElevation("card", isDark),
     },
     brandText: {
       color: mobileColors.brand,
@@ -308,6 +311,7 @@ function createStyles(mobileColors: MobileColors) {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     row: {
       gap: mobileSpace.xs,

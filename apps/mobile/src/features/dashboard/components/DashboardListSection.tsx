@@ -7,12 +7,14 @@ import {
   mobileSpace,
   mobileText,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 
 /**
  * The full list behind a dashboard card, as the platforms draw a list: one
- * grouped card on the page, with how many rows it holds as the group's
- * header, the way Mail and Settings caption a list.
+ * grouped card on the page. Its caption reads as the title's subtitle, close
+ * under it and on its edge, with the card a clear step below (owner,
+ * 2026-12-16).
  */
 export function DashboardListSection({
   caption,
@@ -36,13 +38,11 @@ export function DashboardListSection({
 const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     group: {
-      gap: mobileSpace.sm,
-      paddingTop: mobileSpace.md,
+      gap: mobileSpace.lg,
     },
     caption: {
-      ...mobileText.meta,
+      ...mobileText.body,
       color: mobileColors.textSecondary,
-      paddingHorizontal: mobileSpace.lg,
     },
     surface: {
       backgroundColor: mobileColors.surface,
@@ -52,5 +52,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderColor: mobileColors.cardBorder,
       paddingHorizontal: mobileSpace.lg,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
   });

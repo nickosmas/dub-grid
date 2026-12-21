@@ -407,6 +407,21 @@ describe("fetchRequestDeciderNames", () => {
     expect(built.profiles?.calls).toEqual(expect.arrayContaining([["in", ["id", [DANA]]]]));
   });
 
+  it("says you for the reader's own decisions and looks up only the others", async () => {
+    const { client: serviceClient, built } = client(names);
+    const deciders = await fetchRequestDeciderNames(serviceClient, ORG, [DANA, CARA], true, CARA);
+    expect(deciders.get(CARA)).toBe("you");
+    expect(deciders.get(DANA)).toBe("Dana Lee");
+    expect(built.profiles?.calls).toEqual(expect.arrayContaining([["in", ["id", [DANA]]]]));
+  });
+
+  it("looks no one up when the reader decided every one", async () => {
+    const { client: serviceClient, built } = client(names);
+    const deciders = await fetchRequestDeciderNames(serviceClient, ORG, [CARA], true, CARA);
+    expect(deciders.get(CARA)).toBe("you");
+    expect(built.profiles).toBeUndefined();
+  });
+
   it("looks no one up when the reader may not see who decided", async () => {
     const { client: serviceClient, built } = client(names);
     const deciders = await fetchRequestDeciderNames(serviceClient, ORG, [DANA], false);

@@ -26,6 +26,7 @@ import {
 } from "../../../shared/lib/auth-reset";
 import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
 import { Collapsible } from "../../../shared/motion/Collapsible";
+import { DisclosureChevron } from "../../../shared/motion/DisclosureChevron";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
@@ -259,17 +260,10 @@ export default function ProfileSessionsScreen() {
                   onPress={() => setStaleOpen((open) => !open)}
                 >
                   <Text style={styles.disclosureLabel}>Inactive devices ({stale.length})</Text>
-                  <Ionicons
+                  <DisclosureChevron
+                    closed={IS_NATIVE_LIST ? "chevron-forward" : "chevron-down"}
                     color={mobileColors.textSubtle}
-                    name={
-                      IS_NATIVE_LIST
-                        ? isStaleOpen
-                          ? "chevron-down"
-                          : "chevron-forward"
-                        : isStaleOpen
-                          ? "chevron-up"
-                          : "chevron-down"
-                    }
+                    open={isStaleOpen}
                     size={IS_NATIVE_LIST ? 17 : 20}
                   />
                   {isStaleOpen && IS_NATIVE_LIST ? <View style={styles.insetDivider} /> : null}

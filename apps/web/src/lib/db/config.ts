@@ -14,6 +14,7 @@ import {
   INDICATOR_TYPE_COLS,
   logAudit,
   saveNamedEntities,
+  fetchAllRows,
 } from "./shared";
 import type {
   DbFocusArea,
@@ -711,13 +712,18 @@ export async function restoreShiftCategory(id: number, orgId: string): Promise<v
 
 export async function fetchCoverageRequirements(orgId: string): Promise<CoverageRequirement[]> {
   return cacheThrough(CacheKey.coverageReqs(orgId), TTL.STABLE, async () => {
-    const [{ data, error }, jobs] = await Promise.all([
-      supabase.from("coverage_requirements").select(COVERAGE_REQ_COLS).eq("org_id", orgId),
+    const [rows, jobs] = await Promise.all([
+      fetchAllRows<DbCoverageRequirement>((from, to) =>
+        supabase
+          .from("coverage_requirements")
+          .select(COVERAGE_REQ_COLS)
+          .eq("org_id", orgId)
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
       fetchJobDefinitions(orgId, true),
     ]);
-    if (error) throw error;
 
-    const rows = (data as DbCoverageRequirement[] | null) ?? [];
     const visibleJobIds = new Set(
       jobs
         .filter(

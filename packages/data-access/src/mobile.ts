@@ -992,13 +992,17 @@ export async function fetchMobilePublishHistoryRows(
      * set. A caller that counts a whole publish's changes leaves it out.
      */
     changesInRange?: { employeeId?: string };
+    /** Which dates went out and when, with no changes: what coverage reads. */
+    datesOnly?: boolean;
   },
 ): Promise<MobilePublishHistoryRow[]> {
+  // Typed as a plain string: the ternary is past what supabase-js can parse.
+  const columns: string = input?.datesOnly
+    ? "published_by, start_date, end_date, published_at, change_count"
+    : "published_by, start_date, end_date, published_at, change_count, schedule_publish_changes(emp_id, date, kind, from_state, to_state)";
   let query = serviceClient
     .from("publish_history")
-    .select(
-      "published_by, start_date, end_date, published_at, change_count, schedule_publish_changes(emp_id, date, kind, from_state, to_state)",
-    )
+    .select(columns)
     .eq("org_id", orgId)
     .order("published_at", { ascending: false });
 
@@ -1008,7 +1012,7 @@ export async function fetchMobilePublishHistoryRows(
   if (input?.endDate) {
     query = query.lte("start_date", input.endDate);
   }
-  if (input?.changesInRange) {
+  if (input?.changesInRange && !input.datesOnly) {
     if (input.startDate) query = query.gte("schedule_publish_changes.date", input.startDate);
     if (input.endDate) query = query.lte("schedule_publish_changes.date", input.endDate);
     if (input.changesInRange.employeeId) {
@@ -1020,7 +1024,7 @@ export async function fetchMobilePublishHistoryRows(
 
   if (error) throw error;
 
-  const rows = (data ?? []) as (Omit<MobilePublishHistoryRow, "changes"> & {
+  const rows = (data ?? []) as unknown as (Omit<MobilePublishHistoryRow, "changes"> & {
     schedule_publish_changes: {
       emp_id: string;
       date: string;
@@ -1288,21 +1292,32 @@ export async function fetchMobileOpenShiftContextRows(
         .select("coverage_rule_config, default_shift_enabled")
         .eq("id", orgId)
         .maybeSingle(),
-      serviceClient.from("coverage_requirements").select(COVERAGE_REQ_COLS).eq("org_id", orgId),
-      withoutHiddenStaff(
+      // One row per area, job, shift and weekday, and one per active person:
+      // either can pass the response cap, which cuts a list short silently.
+      fetchAllMobileRows<DbCoverageRequirement>((from, to) =>
         serviceClient
-          .from("employees")
-          .select(EMPLOYEE_COLS)
+          .from("coverage_requirements")
+          .select(COVERAGE_REQ_COLS)
           .eq("org_id", orgId)
-          .is("archived_at", null)
-          .eq("status", "active"),
-        hiddenUserIds,
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+      fetchAllMobileRows<DbEmployee>((from, to) =>
+        withoutHiddenStaff(
+          serviceClient
+            .from("employees")
+            .select(EMPLOYEE_COLS)
+            .eq("org_id", orgId)
+            .is("archived_at", null)
+            .eq("status", "active"),
+          hiddenUserIds,
+        )
+          .order("id", { ascending: true })
+          .range(from, to),
       ),
     ]);
 
   if (organizationResult.error) throw organizationResult.error;
-  if (coverageResult.error) throw coverageResult.error;
-  if (employeeResult.error) throw employeeResult.error;
 
   return {
     ...assignmentSeedRows,
@@ -1311,8 +1326,8 @@ export async function fetchMobileOpenShiftContextRows(
         DbOrganization,
         "coverage_rule_config" | "default_shift_enabled"
       > | null) ?? null,
-    coverageRequirementRows: (coverageResult.data ?? []) as DbCoverageRequirement[],
-    employeeRows: (employeeResult.data ?? []) as DbEmployee[],
+    coverageRequirementRows: coverageResult,
+    employeeRows: employeeResult,
   };
 }
 

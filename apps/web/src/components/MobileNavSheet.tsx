@@ -10,15 +10,12 @@ import { useMobileSubNav, SubNavItem } from "@/components/MobileSubNavContext";
 import { Button } from "@/components/Button";
 import type { AvatarTone } from "@dubgrid/design-tokens";
 import { lockPageScroll } from "@/lib/page-scroll-lock";
-import { NumericBadge } from "@/components/ui/numeric-badge";
 
 interface MainNavItem {
   id: string;
   href: string;
   label: string;
   icon: React.ReactNode;
-  /** Work waiting on you, beside Dashboard (item 63c). */
-  count?: number;
 }
 
 interface MobileNavSheetProps {
@@ -170,7 +167,6 @@ export default function MobileNavSheet({
                   >
                     <span className="dg-bottom-sheet-item-icon">{item.icon}</span>
                     <span className="dg-bottom-sheet-item-label">{item.label}</span>
-                    <NumericBadge count={item.count ?? 0} size="md" tone="brand" />
                     <span className="dg-bottom-sheet-chevron">
                       <ChevronRight size={16} strokeWidth={2.5} />
                     </span>
@@ -213,8 +209,7 @@ export default function MobileNavSheet({
                   className="dg-bottom-sheet-avatar"
                   style={{
                     ...getAvatarTypography(32),
-                    background: avatarTone.backgroundColor,
-                    border: `1px solid ${avatarTone.borderColor}`,
+                    background: avatarTone.background,
                     color: avatarTone.textColor,
                   }}
                 >

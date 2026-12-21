@@ -43,10 +43,17 @@ describe("DateRangePicker", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Shift dates" }));
-    expect(await screen.findByRole("button", { name: "Apply" })).toBeDisabled();
+    // aria-disabled rather than disabled, so the hint saying why can open.
+    const unchanged = await screen.findByRole("button", { name: "Apply" });
+    expect(unchanged).toHaveAttribute("aria-disabled", "true");
+    expect(unchanged).toHaveAccessibleDescription("These dates are already applied");
 
     fireEvent.click(await screen.findByRole("button", { name: /Monday, May 4th, 2026/ }));
-    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+    const halfMade = screen.getByRole("button", { name: "Apply" });
+    expect(halfMade).toHaveAttribute("aria-disabled", "true");
+    expect(halfMade).toHaveAccessibleDescription("Pick an end date");
+    fireEvent.click(halfMade);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("clears at once when allowed, and never when not", async () => {
@@ -73,7 +80,9 @@ describe("DateRangePicker", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Shift dates" }));
-    expect(await screen.findByRole("button", { name: "Clear" })).toBeDisabled();
+    const clear = await screen.findByRole("button", { name: "Clear" });
+    expect(clear).toHaveAttribute("aria-disabled", "true");
+    expect(clear).toHaveAccessibleDescription("These dates can't be left empty");
   });
 
   it("keeps the days picked when the caller re-renders with the same dates", async () => {
@@ -105,15 +114,17 @@ describe("DateRangePicker", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Shift dates" }));
-    const clear = await screen.findByRole("button", { name: "Clear" });
-    expect(clear).toBeDisabled();
+    const clear = () => screen.getByRole("button", { name: "Clear" });
+    await screen.findByRole("button", { name: "Clear" });
+    expect(clear()).toHaveAttribute("aria-disabled", "true");
+    expect(clear()).toHaveAccessibleDescription("No dates to clear");
 
     fireEvent.click(await screen.findByRole("button", { name: /Monday, May 4th, 2026/ }));
-    expect(clear).toBeEnabled();
-    fireEvent.click(clear);
+    expect(clear()).not.toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(clear());
 
     expect(onChange).not.toHaveBeenCalled();
-    expect(clear).toBeDisabled();
+    expect(clear()).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: /Monday, May 4th, 2026/ })).not.toHaveAttribute(
       "aria-selected",
       "true",

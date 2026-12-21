@@ -147,10 +147,10 @@
   color: var(--dg-color-danger-text);
   border: 1px solid color-mix(in srgb, var(--dg-color-danger) 70%, transparent);
 }
-.dg-btn-danger:hover {
+.dg-btn-danger:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-danger-bg);
 }
-.dg-btn-danger:active {
+.dg-btn-danger:active:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-danger-border);
 }
 /* Danger filled: only the confirming action of a destructive decision. */
@@ -159,10 +159,10 @@
   color: var(--dg-color-text-inverse);
   border: 1px solid var(--dg-color-danger);
 }
-.dg-btn-danger-filled:hover {
+.dg-btn-danger-filled:hover:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-danger) 95%, black);
 }
-.dg-btn-danger-filled:active {
+.dg-btn-danger-filled:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-danger) 90%, black);
 }
 /* Solid, not tinted: this is the affirmative action on a staff record, and the
@@ -172,10 +172,10 @@
   color: var(--dg-color-on-success-text);
   border: 1px solid var(--dg-color-success-solid);
 }
-.dg-btn-success:hover {
+.dg-btn-success:hover:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-success-solid) 95%, black);
 }
-.dg-btn-success:active {
+.dg-btn-success:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-success-solid) 90%, black);
 }
 /* Info (soft, for a secondary button in its toggled-on state) */
@@ -184,10 +184,10 @@
   color: var(--dg-color-accent-text);
   border: 1px solid var(--dg-color-info-border);
 }
-.dg-btn-info:hover {
+.dg-btn-info:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-info-border);
 }
-.dg-btn-info:active {
+.dg-btn-info:active:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-info-border);
 }
 /* Buttons that sit ON a solid danger surface (e.g. the sandbox banner).
@@ -197,10 +197,10 @@
   color: var(--dg-color-danger);
   border: 1px solid var(--dg-color-text-inverse);
 }
-.dg-btn-on-danger-solid:hover {
+.dg-btn-on-danger-solid:hover:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-text-inverse) 92%, black);
 }
-.dg-btn-on-danger-solid:active {
+.dg-btn-on-danger-solid:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-text-inverse) 85%, black);
 }
 .dg-btn-on-danger-outline {
@@ -208,10 +208,10 @@
   color: var(--dg-color-text-inverse);
   border: 1px solid var(--dg-color-text-inverse);
 }
-.dg-btn-on-danger-outline:hover {
+.dg-btn-on-danger-outline:hover:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-text-inverse) 18%, transparent);
 }
-.dg-btn-on-danger-outline:active {
+.dg-btn-on-danger-outline:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-text-inverse) 28%, transparent);
 }
 /* Buttons that sit ON a solid brand surface (e.g. the landing page closing CTA).
@@ -223,10 +223,10 @@
   color: var(--dg-color-brand);
   border: 1px solid var(--dg-color-on-brand-surface);
 }
-.dg-btn-on-brand-solid:hover {
+.dg-btn-on-brand-solid:hover:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-on-brand-surface) 92%, black);
 }
-.dg-btn-on-brand-solid:active {
+.dg-btn-on-brand-solid:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-on-brand-surface) 85%, black);
 }
 /* Warning filled (bench/attention CTA) */
@@ -235,10 +235,10 @@
   color: var(--dg-color-on-warning-text);
   border: 1px solid var(--dg-color-warning);
 }
-.dg-btn-warning-filled:hover {
+.dg-btn-warning-filled:hover:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-warning) 95%, black);
 }
-.dg-btn-warning-filled:active {
+.dg-btn-warning-filled:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-warning) 90%, black);
 }
 /* Dashed outline (add item) */
@@ -247,7 +247,7 @@
   color: var(--dg-type-control-color);
   border: 1px solid var(--dg-color-border);
 }
-.dg-btn-dashed:hover {
+.dg-btn-dashed:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-bg-secondary);
 }
 /* Toggled-on state for a button whose menu or overlay is open. A class rather
@@ -259,7 +259,7 @@
   border-color: var(--dg-color-brand-border);
   color: var(--dg-color-brand);
 }
-.dg-btn-toggled:hover {
+.dg-btn-toggled:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-brand-border);
 }
 /* Small variant */
@@ -995,9 +995,21 @@
   font-weight: 600;
   color: var(--dg-color-text-secondary);
 }
-.dg-cc-day--today,
+/* Today's number is the red circle every date uses (.dg-today-mark). */
 .dg-cc-day--today b {
-  color: var(--dg-color-brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 1.75em;
+  height: 1.75em;
+  margin: 0 auto;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--dg-color-today);
+  color: var(--dg-color-on-today);
+  font-weight: 700;
 }
 .dg-cc-day--past {
   opacity: 0.55;
@@ -1798,13 +1810,13 @@ button.dg-cc-sg-main {
 .dg-menu-item--danger {
   color: var(--dg-color-danger);
 }
-.dg-menu-item--danger:hover {
+.dg-menu-item--danger:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-danger-bg);
 }
 .dg-menu-item--accent {
   color: var(--dg-color-link);
 }
-.dg-menu-item--accent:hover {
+.dg-menu-item--accent:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-bg-secondary);
 }
 .dg-menu-divider {
@@ -2034,6 +2046,29 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 .dark {
   --card-shadow-filter: drop-shadow(0 0 9px rgba(0, 0, 0, 0.6))
     drop-shadow(0 0 18px rgba(0, 0, 0, 0.5));
+}
+/* Hours squares on Home's Team view: darker is a longer day (up to 4, 8,
+   10, then more hours), red from the day a week's limit breaks. Each number
+   clears AA on its square. */
+:root {
+  --dg-color-hours-1: #e3ebfd;
+  --dg-color-hours-2: #bfd1fa;
+  --dg-color-hours-3: #8eaef5;
+  --dg-color-hours-4: #3f6fe6;
+  --dg-color-hours-4-text: #ffffff;
+  --dg-color-hours-text: #1e3a8a;
+  --dg-color-hours-over: #fbd3d4;
+  /* A day off's dashed outline: one blue in both themes, 3:1 on the card. */
+  --dg-color-hours-off: #6b8fef;
+}
+.dark {
+  --dg-color-hours-1: #1b2a4a;
+  --dg-color-hours-2: #24407a;
+  --dg-color-hours-3: #2f5bb8;
+  --dg-color-hours-4: #2f6fe0;
+  --dg-color-hours-4-text: #ffffff;
+  --dg-color-hours-text: #dbe6fd;
+  --dg-color-hours-over: #4a1c1e;
 }
 /* What a change became, marked in Before and After: clears 1.1:1 on the
    card in light and 1.2:1 in dark, with AA text. */
@@ -2450,6 +2485,80 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   font-size: var(--dg-fs-body);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.dg-activity-fold-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.dg-activity-fold-list[data-folded="true"] {
+  gap: 2px;
+}
+.dg-activity-fold-list[data-nested="true"] {
+  padding: 6px 0 8px 22px;
+}
+.dg-activity-fold-list[data-nested="true"][data-folded="false"] {
+  gap: 10px;
+}
+.dg-activity-fold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 -8px;
+  padding: 7px 8px;
+  box-sizing: content-box;
+  border: 0;
+  border-radius: var(--dg-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+.dg-activity-fold:hover {
+  background: var(--dg-color-row-alt);
+}
+.dg-activity-fold:focus-visible {
+  outline: 2px solid var(--dg-color-border-focus);
+  outline-offset: -2px;
+}
+.dg-activity-fold-chevron {
+  flex: none;
+  color: var(--dg-color-text-muted);
+  transition: transform 150ms ease;
+}
+.dg-activity-fold[aria-expanded="true"] .dg-activity-fold-chevron {
+  transform: rotate(90deg);
+}
+.dg-activity-fold-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dg-activity-fold-date {
+  flex: none;
+  width: 92px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dg-activity-fold-line {
+  flex: 1;
+  min-width: 0;
+}
+.dg-activity-fold-line .dg-activity-line {
+  margin-top: 0;
+  color: var(--dg-color-text-secondary);
+  font-size: var(--dg-fs-body);
+}
+.dg-activity-day[data-folded="false"] {
+  padding-bottom: 8px;
+}
+.dg-activity-day[data-folded="false"] > .dg-activity-day-card {
+  margin-left: 22px;
 }
 .dg-activity-day-tag {
   flex: none;
@@ -3572,53 +3681,61 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   outline: 2px solid var(--dg-color-border-focus);
   outline-offset: -2px;
 }
-/* The whole of a day's Open Shifts cell adds one; its open shifts sit on top. */
+/* A day's add button shows under the pointer: shift-sized on an empty day, a
+   narrow plus beside the day's open shifts (under them when the day is too
+   narrow), always shown where nothing hovers. */
 .dg-grid-slot > .dg-open-shift-add {
-  position: static;
-  z-index: 0;
   flex: 1 1 100%;
-  min-height: 22px;
-  padding: 0;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 6px;
   border: 0;
-  background: none;
-  cursor: pointer;
-  color: var(--dg-color-text-muted);
-  font-size: 18px;
+  border-radius: var(--dg-radius-sm);
+  background: var(--dg-color-bg-secondary);
+  color: var(--dg-color-text-secondary);
+  font-size: var(--dg-fs-caption);
+  font-weight: 600;
   line-height: 1;
-}
-.dg-grid-slot > .dg-open-shift-btn ~ .dg-open-shift-add {
-  min-height: 14px;
-  font-size: 14px;
-}
-.dg-open-shift-add::before {
-  content: "+";
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
   opacity: 0;
+  transition:
+    opacity 100ms ease,
+    background-color 100ms ease;
 }
-.dg-open-shift-add::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+.dg-grid-slot > .dg-open-shift-add--beside {
+  flex: 0 0 28px;
+  padding: 0;
 }
-.dg-open-shift-add:hover::before,
-.dg-open-shift-add:focus-visible::before {
+.dg-grid-slot > .dg-open-shift-add--below {
+  min-height: 24px;
+}
+.dg-grid-slot--open:hover > .dg-open-shift-add,
+.dg-open-shift-add:focus-visible {
   opacity: 1;
 }
-.dg-open-shift-add:hover::after {
-  background: color-mix(in srgb, var(--dg-color-text-primary) 5%, transparent);
+.dg-open-shift-add:hover {
+  background: var(--dg-color-border-light);
+  color: var(--dg-color-text-primary);
 }
 .dg-open-shift-add:focus-visible {
-  outline: none;
-}
-.dg-open-shift-add:focus-visible::after {
   outline: 2px solid var(--dg-color-border-focus);
   outline-offset: -2px;
 }
 @media (hover: none) {
-  .dg-open-shift-add::before {
+  .dg-grid-slot > .dg-open-shift-add {
     opacity: 1;
   }
-  .dg-grid-slot > .dg-open-shift-btn ~ .dg-open-shift-add {
-    min-height: 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-grid-slot > .dg-open-shift-add {
+    transition: none;
   }
 }
 @media print {
@@ -4326,6 +4443,54 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 .dg-org-choices__forget {
   flex: none;
 }
+.dg-domain-help__address-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 20px 20px 16px;
+  border-radius: 12px;
+  background: var(--dg-color-bg-secondary);
+}
+.dg-domain-help__address {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: 999px;
+  background: var(--dg-color-surface);
+  color: var(--dg-color-text-subtle);
+  font-size: var(--dg-fs-title);
+}
+.dg-domain-help__address-mark {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--dg-color-brand-bg);
+  color: var(--dg-color-brand);
+  font-weight: 600;
+}
+.dark .dg-domain-help__address-mark,
+.dark .dg-domain-help__sent-mark {
+  color: var(--dg-color-brand-light);
+}
+.dg-domain-help__address-caption {
+  margin: 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-body-sm);
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+.dg-domain-help__heading {
+  margin: 22px 0 12px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  font-weight: 600;
+  line-height: 1.45;
+}
 .dg-domain-help__places {
   display: flex;
   flex-direction: column;
@@ -4338,24 +4503,21 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   display: flex;
   gap: 12px;
 }
-.dg-domain-help__step {
+.dg-domain-help__icon {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 999px;
-  background: var(--dg-color-surface-hover);
-  color: var(--dg-color-text-secondary);
-  font-size: var(--dg-fs-label);
-  font-weight: 600;
+  margin-top: 1px;
+  color: var(--dg-color-brand);
 }
 .dg-domain-help__place-title {
   display: block;
   margin-bottom: 2px;
   color: var(--dg-color-text-primary);
-  font-size: var(--dg-fs-body-sm);
+  font-size: var(--dg-fs-body);
   font-weight: 600;
 }
 .dg-domain-help__email {
@@ -4370,7 +4532,33 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   margin: 0;
 }
 .dg-domain-help__aside {
-  margin-top: 12px;
+  margin-top: 10px;
+  text-wrap: balance;
+}
+.dg-domain-help__sent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 12px 0;
+  text-align: center;
+}
+.dg-domain-help__sent-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: var(--dg-color-brand-bg);
+  color: var(--dg-color-brand);
+}
+.dg-domain-help__sent-copy {
+  margin: 0;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  line-height: 1.55;
+  text-wrap: balance;
 }
 .dg-domain-help__actions {
   display: grid;
@@ -5167,9 +5355,6 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   background:
     linear-gradient(var(--dg-color-past-wash), var(--dg-color-past-wash)), var(--dg-color-surface);
 }
-.dg-month-day[data-today] {
-  background: var(--dg-color-today-bg);
-}
 .dg-month-day[data-search-hit] {
   background: var(--dg-color-brand-bg);
 }
@@ -5197,15 +5382,13 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   font-weight: 700;
   color: var(--dg-color-text-secondary);
 }
-/* Contrast was measured for both themes: past numbers 7.8:1 or better, and
-   today's number is the today wash on the today blue (6.2:1 light, 8.8:1
-   dark) instead of white, which read 1.8:1 on dark mode's light blue. */
+/* Past numbers measured 7.8:1 or better in both themes. */
 .dg-month-day[data-past] .dg-month-day__num {
   color: var(--dg-color-text-muted);
 }
 .dg-month-day[data-today] .dg-month-day__num {
-  background: var(--dg-color-today-text);
-  color: var(--dg-color-today-bg);
+  background: var(--dg-color-today);
+  color: var(--dg-color-on-today);
 }
 .dg-month-day__marks {
   margin-left: auto;
@@ -5229,6 +5412,10 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   font-weight: 600;
   line-height: 16px;
   white-space: nowrap;
+}
+.dg-month-draft-hint {
+  display: inline-flex;
+  flex-shrink: 0;
 }
 .dg-month-draft {
   flex-shrink: 0;
@@ -5925,4 +6112,32 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   .dg-publish-bracket {
     display: none;
   }
+}
+
+/* Today wherever a date marks it: the bright system red the phone uses, with
+   a white number (owner, 2026-12-19). White on it is 3.6:1, held for bold
+   numerals only. */
+:root {
+  --dg-color-today: #ff3b30;
+  --dg-color-on-today: #ffffff;
+}
+.dark {
+  --dg-color-today: #ff453a;
+}
+/* Today's day number: a red circle (a pill past two digits) sized by the
+   number's own font, so every surface keeps its type. */
+.dg-today-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 1.75em;
+  height: 1.75em;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--dg-color-today);
+  color: var(--dg-color-on-today);
+  font-weight: 700;
+  line-height: 1;
 }

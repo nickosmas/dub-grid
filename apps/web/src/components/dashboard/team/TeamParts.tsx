@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 
 /** A dashboard card: its title with a quiet count, an optional line under it, then its body. */
 export function TeamCard({
@@ -165,20 +166,22 @@ export function TileRow({
     <>
       {lead}
       <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
-        <span
-          className="dg-type-content-group-heading"
-          style={{
-            color: "var(--dg-color-text-primary)",
-            fontSize: 14,
-            fontWeight: 600,
-            lineHeight: "20px",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {title}
-        </span>
+        <TruncationHint content={typeof title === "string" ? title : null}>
+          <span
+            className="dg-type-content-group-heading"
+            style={{
+              color: "var(--dg-color-text-primary)",
+              fontSize: 14,
+              fontWeight: 600,
+              lineHeight: "20px",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {title}
+          </span>
+        </TruncationHint>
         <span
           className="dg-tabular-nums"
           style={{

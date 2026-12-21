@@ -541,6 +541,32 @@ describe("Dashboard Metrics", () => {
     expect(hours[0]?.isOvertime).toBe(false);
   });
 
+  it("lists every day worked, a shiftless job's day included, beside the hours", () => {
+    const mondayKey = formatDateKey(weekDates[1]);
+    const tuesdayKey = formatDateKey(weekDates[2]);
+    const shifts: ShiftMap = {
+      ...Object.fromEntries([
+        createShift("emp1", mondayKey, [101]),
+        // Work with no set hours: an assignment that carries no times.
+        createShift("emp1", tuesdayKey, [999]),
+      ]),
+    };
+    const assignmentById = new Map([[101, assignment1]]);
+    const periodDateKeys = weekDates.map(formatDateKey);
+
+    const [hours] = computeAllEmployeeHours(
+      [employee1],
+      periodDateKeys,
+      shifts,
+      assignmentById,
+      40,
+    );
+
+    expect(hours?.totalHours).toBe(8);
+    expect(hours?.dailyHours[tuesdayKey]).toBe(0);
+    expect(hours?.workedDates).toEqual([mondayKey, tuesdayKey]);
+  });
+
   it("should detect overtime when over 40 hours", () => {
     const shifts: ShiftMap = {};
     // Add 5 shifts × 10 hours = 50 hours (10 hours overtime)

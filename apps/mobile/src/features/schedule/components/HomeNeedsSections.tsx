@@ -1,8 +1,8 @@
-import { getAvatarTone } from "@dubgrid/design-tokens";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { Fragment, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { AvatarStack, type AvatarStackPerson } from "../../../shared/components/AvatarStack";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { WashInk } from "../../../shared/layout/WashInk";
@@ -11,9 +11,9 @@ import {
   mobileHomeGlass,
   mobileRadii,
   mobileSpace,
-  mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { OpenShiftCard, RequestCard } from "../../shift-requests/screens/RequestsScreen";
 import { createStyles as createRequestStyles } from "../../shift-requests/screens/requestsScreenStyles";
@@ -36,7 +36,8 @@ export function HomePaneSectionTitle({
   color?: string;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   return (
     <WashInk initial="light">
       {(tone) => (
@@ -80,7 +81,7 @@ export function HomeNeedsSections({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const rows = useMemo(() => createRequestStyles(mobileColors, isDark), [mobileColors, isDark]);
 
   const group = (items: ReactNode[]) => (
@@ -150,10 +151,9 @@ type WorkingPerson = {
   employeeAvatarColor?: number | null;
 };
 
-const STACK_FACES = 3;
-const FACE_SIZE = 32;
+const FACE_SIZE = 28;
 
-/** Who else works: the first few faces, overlapped, with how many in all. */
+/** Who else works: the first few faces, then how many more (owner, 2026-12-20). */
 export function WhoIsWorkingRow({
   title,
   people,
@@ -166,7 +166,7 @@ export function WhoIsWorkingRow({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const count = `${people.length} ${people.length === 1 ? "person" : "people"}`;
   return (
     <PressableRow
@@ -175,39 +175,30 @@ export function WhoIsWorkingRow({
       onPress={() => router.push({ pathname: "/(tabs)/team", params: { date } })}
       style={styles.whoRow}
     >
-      <View style={styles.whoCopy}>
-        <Text numberOfLines={1} style={styles.whoTitle}>
-          {title}
-        </Text>
-        <Text numberOfLines={1} style={styles.whoDetail}>
-          {count}
-        </Text>
-      </View>
-      <View style={styles.faces}>
-        {people.slice(0, STACK_FACES).map((person, index) => {
-          const tone = getAvatarTone(person.employeeId, isDark, person.employeeAvatarColor);
-          return (
-            <View
-              key={person.employeeId}
-              style={[
-                styles.face,
-                index > 0 && styles.faceOverlap,
-                { backgroundColor: tone.backgroundColor, zIndex: STACK_FACES - index },
-              ]}
-            >
-              <Text fit="fixed" style={[styles.faceText, { color: tone.textColor }]}>
-                {getInitials(person.employeeName)}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
+      <Text numberOfLines={2} style={styles.whoTitle}>
+        {title}
+      </Text>
+      <AvatarStack
+        ground={mobileColors.surface}
+        people={workingStackPeople(people)}
+        size={FACE_SIZE}
+        total={people.length}
+      />
       <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
     </PressableRow>
   );
 }
 
-const createStyles = (mobileColors: MobileColors) =>
+/** Who's working, as a face stack draws them. */
+export function workingStackPeople(people: readonly WorkingPerson[]): AvatarStackPerson[] {
+  return people.map((person) => ({
+    id: person.employeeId,
+    initials: getInitials(person.employeeName),
+    avatarColor: person.employeeAvatarColor,
+  }));
+}
+
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     section: {
       gap: mobileSpace.sm,
@@ -229,37 +220,12 @@ const createStyles = (mobileColors: MobileColors) =>
       backgroundColor: mobileColors.surface,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md,
-    },
-    whoCopy: {
-      flex: 1,
-      minWidth: 0,
-      gap: mobileSpace.xs,
+      ...mobileElevation("card", isDark),
     },
     whoTitle: {
       ...mobileTextWeighted("rowTitle", "semibold"),
+      flex: 1,
+      minWidth: 0,
       color: mobileColors.textPrimary,
-    },
-    faces: {
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    face: {
-      width: FACE_SIZE,
-      height: FACE_SIZE,
-      borderRadius: FACE_SIZE / 2,
-      borderWidth: 2,
-      borderColor: mobileColors.surface,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    faceOverlap: {
-      marginLeft: -FACE_SIZE / 3,
-    },
-    faceText: {
-      ...mobileTextWeighted("caption", "semibold"),
-    },
-    whoDetail: {
-      ...mobileText.body,
-      color: mobileColors.textSecondary,
     },
   });

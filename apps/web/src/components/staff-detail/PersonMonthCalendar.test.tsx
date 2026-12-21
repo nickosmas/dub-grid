@@ -72,7 +72,11 @@ describe("PersonMonthCalendar", () => {
     const day = within(grid).getByRole("gridcell", { name: "2026-10-29" });
     expect(within(day).getByText("Day Shift")).toBeInTheDocument();
     expect(within(day).getByText("Mentor")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Earlier month in these dates" })).toBeDisabled();
+    // aria-disabled rather than disabled, so its hint can still open.
+    expect(screen.getByRole("button", { name: "Earlier month in these dates" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     // A card with a job and one without are the same size.
     const cards = document.querySelectorAll("[data-calendar-pill]");
     expect(cards.length).toBeGreaterThan(0);
@@ -83,7 +87,11 @@ describe("PersonMonthCalendar", () => {
     expect(
       within(within(november).getByRole("gridcell", { name: "2026-11-02" })).getByText("Day Shift"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Later month in these dates" })).toBeDisabled();
+    // aria-disabled rather than disabled, so its hint can still open.
+    expect(screen.getByRole("button", { name: "Later month in these dates" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("puts a shared shift name's focus area on its own line under the job", () => {

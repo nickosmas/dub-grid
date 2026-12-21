@@ -1,4 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { focusManager, type QueryClient } from "@tanstack/react-query";
 import { mobileQueryKeys } from "./mobile-query-keys";
 
 export type MobileRealtimeTable =
@@ -94,13 +94,22 @@ export function getMobileRealtimeInvalidationKeys(
   }
 }
 
+/**
+ * While the app is away a change only marks its queries stale: a request sent
+ * then is suspended with the app, and the return to the front refetches every
+ * stale query once anyway. In front, the screens on show refetch at once.
+ */
+function realtimeRefetchType(): "active" | "none" {
+  return focusManager.isFocused() ? "active" : "none";
+}
+
 export function invalidateMobileRealtimeQueries(
   queryClient: QueryClient,
   accessToken: string,
   table: MobileRealtimeTable,
 ): void {
   for (const queryKey of getMobileRealtimeInvalidationKeys(accessToken, table)) {
-    void queryClient.invalidateQueries({ queryKey });
+    void queryClient.invalidateQueries({ queryKey, refetchType: realtimeRefetchType() });
   }
 }
 
@@ -122,7 +131,10 @@ export function invalidateMobileRealtimeQueriesForTables(
       const id = JSON.stringify(queryKey);
       if (seen.has(id)) continue;
       seen.add(id);
-      void queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false });
+      void queryClient.invalidateQueries(
+        { queryKey, refetchType: realtimeRefetchType() },
+        { cancelRefetch: false },
+      );
     }
   }
 }

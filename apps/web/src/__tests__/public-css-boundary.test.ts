@@ -106,7 +106,9 @@ describe("public CSS boundary", () => {
    * and move the rule when it does not.
    */
   it("keeps the public stylesheet within its budget", () => {
-    const PUBLIC_CSS_BUDGET_BYTES = 70 * 1024;
+    // 71KB since a disabled button with a hint became aria-disabled, which
+    // the public button and menu item rules had to learn.
+    const PUBLIC_CSS_BUDGET_BYTES = 71 * 1024;
     const bytes = Buffer.byteLength(globals, "utf8");
 
     expect(

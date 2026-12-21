@@ -93,6 +93,7 @@ import { PersonAvatar } from "@/components/ui/person-avatar";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
+import { panelChipHint } from "@/components/shift-panel/panelChipHint";
 import { Switch } from "@/components/ui/switch";
 import {
   CalendarOff,
@@ -3464,35 +3465,41 @@ export default function ShiftEditPanel({
         }}
       >
         {badge && (
-          <span
-            data-shift-diff-badge={badge.tag.tone}
-            data-shift-diff-source={badge.tag.source}
-            data-shift-diff-index={index != null ? String(index) : undefined}
-            aria-label={`${badge.tag.word}: ${badge.detail}`}
-            style={{ ...CORNER_CHIP, ...panelChipColors(badge.tag) }}
-          >
-            {badge.tag.word}
-          </span>
+          <MaybeHint content={panelChipHint(badge)} side="top">
+            <span
+              data-shift-diff-badge={badge.tag.tone}
+              data-shift-diff-source={badge.tag.source}
+              data-shift-diff-index={index != null ? String(index) : undefined}
+              aria-label={`${badge.tag.word}: ${badge.detail}`}
+              // The corner lets clicks through to the shift; each chip takes
+              // the pointer only so its hint can open, and a click still bubbles.
+              style={{ ...CORNER_CHIP, ...panelChipColors(badge.tag), pointerEvents: "auto" }}
+            >
+              {badge.tag.word}
+            </span>
+          </MaybeHint>
         )}
         {requests.map((card) => (
-          <span
-            key={card.requestId}
-            data-shift-request-chip={card.waitingOn}
-            aria-label={`${card.kind}: ${card.status}`}
-            style={{
-              ...CORNER_CHIP,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 5,
-              background: "var(--dg-color-surface)",
-              color: "var(--dg-color-text)",
-              border: "1px solid var(--dg-color-border)",
-              padding: "2px 8px 2px 6px",
-            }}
-          >
-            <RequestDot waitingOn={card.waitingOn} size={7} />
-            {card.kind}
-          </span>
+          <Hint key={card.requestId} content={hint(`${card.kind}: ${card.status}`)} side="top">
+            <span
+              data-shift-request-chip={card.waitingOn}
+              aria-label={`${card.kind}: ${card.status}`}
+              style={{
+                ...CORNER_CHIP,
+                pointerEvents: "auto",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                background: "var(--dg-color-surface)",
+                color: "var(--dg-color-text)",
+                border: "1px solid var(--dg-color-border)",
+                padding: "2px 8px 2px 6px",
+              }}
+            >
+              <RequestDot waitingOn={card.waitingOn} size={7} />
+              {card.kind}
+            </span>
+          </Hint>
         ))}
       </span>
     );
@@ -4569,7 +4576,15 @@ export default function ShiftEditPanel({
     }
     return { label: many ? "Remove both shifts" : "Remove shift" };
   }
-  const quotedShiftLabels = currentLabels.map((label) => `"${label}"`).join(" and ");
+  // The Remove confirmation has room to name each shift and its job in full,
+  // never the grid's codes.
+  const spelledCurrentLabels = currentLabels.map(
+    (label, index) =>
+      formatPreviewLabel(
+        resolveShiftPreview(currentAssignmentIds[index], label, "name").displayParts,
+      ) || label,
+  );
+  const quotedShiftLabels = spelledCurrentLabels.map((label) => `"${label}"`).join(" and ");
   const removedAbsenceRestores =
     !isAbsence && pendingDelete?.type === "restOfDay" ? restoredShiftPoints() : [];
 
@@ -6107,16 +6122,16 @@ export default function ShiftEditPanel({
           icon={Trash2}
           title={`Remove ${
             isAbsence
-              ? `the absence "${currentLabels[0]}"`
+              ? `the absence "${absenceName(currentAbsenceTypeId ?? null) ?? currentLabels[0]}"`
               : pendingDelete.type === "restOfDay"
                 ? absenceName(currentRestOfDayAbsenceTypeId)
                 : pendingDelete.type === "pill"
-                  ? `"${currentLabels[pendingDelete.index]}"`
+                  ? `"${spelledCurrentLabels[pendingDelete.index] ?? currentLabels[pendingDelete.index]}"`
                   : hasRestOfDayAbsence
                     ? `the ${currentLabels.length > 1 ? "shifts" : "shift"} ${quotedShiftLabels} and the absence "${absenceName(currentRestOfDayAbsenceTypeId)}"`
                     : currentLabels.length > 1
                       ? `both shifts, ${quotedShiftLabels},`
-                      : `"${currentLabels[0]}"`
+                      : `"${spelledCurrentLabels[0]}"`
           } on ${formatDate(modal.date)}?`}
           message={removedAbsenceRestores.length === 1 ? removedAbsenceRestores[0] : undefined}
           summary={
