@@ -22,6 +22,7 @@ import {
 } from "../lib/scheduleScreenChips";
 import { getInitials, isGeneralDetailSegment } from "../lib/shiftDetailHelpers";
 import { createStyles } from "../screens/shiftDetailScreenStyles";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 
 export type EyebrowDisplay = "inside" | "outside";
 
@@ -205,15 +206,8 @@ export function ShiftmateRow({
 
   return (
     <View style={[styles.shiftmateRow, !isFirst && styles.shiftmateRowBorder]}>
-      <View
-        style={[
-          styles.shiftmateAvatar,
-          {
-            backgroundColor: avatarTone.backgroundColor,
-            borderColor: avatarTone.borderColor,
-          },
-        ]}
-      >
+      <View style={styles.shiftmateAvatar}>
+        <AvatarFill size={42} tone={avatarTone} />
         <Text fit="fixed" style={[styles.shiftmateAvatarText, { color: avatarTone.textColor }]}>
           {getInitials(entry.employeeName)}
         </Text>

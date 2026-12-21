@@ -22,6 +22,7 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 
 /**
@@ -206,6 +207,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: mobileColors.borderSubtle,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     actionRow: {
       flexDirection: "row",

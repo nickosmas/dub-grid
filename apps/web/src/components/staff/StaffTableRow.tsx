@@ -277,9 +277,8 @@ function StaffRowCells({
             <AvatarFallback
               style={{
                 ...getAvatarTypography(32),
-                background: avatarTone.backgroundColor,
+                background: avatarTone.background,
                 color: avatarTone.textColor,
-                border: `1px solid ${avatarTone.borderColor}`,
               }}
             >
               {initials}

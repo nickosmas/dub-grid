@@ -4,10 +4,17 @@ import { describe, expect, it, vi } from "vitest";
 import { buildCalmHome, formatShiftWhen, type CalmHomeInput } from "./calm-home";
 
 // Each holiday test asks for its own day, so TODAY stays an ordinary one.
-vi.mock("@dubgrid/domain", async (actual) => ({
-  ...(await actual<typeof import("@dubgrid/domain")>()),
-  holidaysOn: vi.fn(() => []),
-}));
+vi.mock("@dubgrid/domain", async (actual) => {
+  const real = await actual<typeof import("@dubgrid/domain")>();
+  const holidaysOn = vi.fn<typeof real.holidaysOn>(() => []);
+  return {
+    ...real,
+    holidaysOn,
+    spokenHolidayOn: (isoDate: string, timeZone?: string | null) =>
+      holidaysOn(isoDate, timeZone)[0] ??
+      (real.isHolidaySeason(isoDate) ? real.HOLIDAY_SEASON : null),
+  };
+});
 
 const TODAY = "2026-12-10"; // a Thursday
 
@@ -194,6 +201,43 @@ describe("buildCalmHome", () => {
     const nextMorning = { todayDate: "2026-12-11" };
     expect(calm([tonight], { ...nextMorning, currentTime: "06:59" })).toBeNull();
     expect(calm([tonight], { ...nextMorning, currentTime: "07:00" })).not.toBeNull();
+  });
+
+  describe("late December", () => {
+    const SEASON_DAY = "2026-12-21"; // a Monday, with no name of its own
+    const inSeason = (days: MobileScheduleEntry[], extra: Partial<CalmHomeInput> = {}) =>
+      buildCalmHome({
+        todayDate: SEASON_DAY,
+        currentTime: "09:30",
+        linkedEmployeeId: "me",
+        weekEntries: days.filter((day) => day.date >= "2026-12-20" && day.date <= "2026-12-26"),
+        aheadEntries: days,
+        aheadEndDate: "2027-01-20",
+        requests: [],
+        away: null,
+        ...extra,
+      });
+
+    it("wears and wishes the holidays on a free or happy day, as Home's top does", () => {
+      const wished = { headline: "Enjoy the holidays!", accent: "holidays" };
+      expect(inSeason([shift("2026-12-22")])).toMatchObject(wished);
+      expect(inSeason([absence(SEASON_DAY, "Vacation"), shift("2026-12-22")])).toMatchObject(
+        wished,
+      );
+      expect(inSeason([shift(SEASON_DAY)], { currentTime: "15:00" })).toMatchObject(wished);
+    });
+
+    it("leaves sickness, grief and leave as they are, with no holiday picture", () => {
+      for (const name of ["Sick", "Bereavement", "Leave of absence"]) {
+        const page = inSeason([absence(SEASON_DAY, name), shift("2026-12-22")]);
+        expect(page?.accent, name).toBe(undefined);
+        expect(page?.headline, name).not.toMatch(/holiday/i);
+      }
+    });
+
+    it("ends with the season", () => {
+      expect(calm([shift("2026-12-11")])?.accent).toBeUndefined();
+    });
   });
 
   it("wishes the holiday once the day's work is done", () => {

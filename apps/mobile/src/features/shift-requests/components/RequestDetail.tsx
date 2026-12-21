@@ -3,8 +3,13 @@ import { describeRequestForViewer, formatScheduleDayLabel } from "@dubgrid/sched
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "../../../shared/components/AppText";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { mobileRadii, mobileSpace, type MobileColors } from "../../../shared/theme/tokens";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import {
+  mobileRadii,
+  mobileSpace,
+  type MobileColors,
+  mobileElevation,
+} from "../../../shared/theme/tokens";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useDayRoster } from "../hooks/useDayRoster";
@@ -53,7 +58,8 @@ export function RequestDetail({
   titleInHeader?: boolean;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const accessToken = useAccessToken();
   const bootstrap = useBootstrap(accessToken).data;
   const asked = useMemo(() => {
@@ -144,7 +150,8 @@ export function ShiftRoster({
   timeZone: string | null | undefined;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const dayRoster = useDayRoster(date, shifts);
   const rosterShifts = useMemo(
     () =>
@@ -209,7 +216,7 @@ function lowerRelativeDay(label: string): string {
     : label;
 }
 
-function createStyles(mobileColors: MobileColors) {
+function createStyles(mobileColors: MobileColors, isDark: boolean) {
   return StyleSheet.create({
     page: {
       gap: mobileSpace.lg,
@@ -221,6 +228,7 @@ function createStyles(mobileColors: MobileColors) {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     rosterRow: {
       gap: mobileSpace.xs,

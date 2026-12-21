@@ -1,5 +1,5 @@
 import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
-import { holidaysOn, type Holiday, type HolidayId } from "@dubgrid/domain";
+import { spokenHolidayOn, type HolidayArt, type SpokenHoliday } from "@dubgrid/domain";
 import {
   addDaysToIsoDate,
   findNextShiftStart,
@@ -18,6 +18,7 @@ import {
 } from "@dubgrid/schedule-core";
 import { absenceDay, absenceRun } from "./calm-day";
 import { calmWeekHeadline, classifyCalmWeek, weekHoliday, weekTense } from "./calm-week";
+import { readAbsenceName, type AbsenceReading } from "./absence-name";
 import { absenceHeadline, leftEarlyHeadline, workDoneHeadline, type Headline } from "./headline";
 import { NEXT_SHIFT_LABEL } from "./pill-words";
 import type { CalmScene } from "./scene";
@@ -39,8 +40,8 @@ export type CalmHome = {
   isWeekEmpty: boolean;
   /** The sentence is about the week on screen, not today, so the page names that week. */
   isWeek?: boolean;
-  /** The holiday's touch on the picture, beside a sentence that enjoys it. */
-  accent?: HolidayId | null;
+  /** The holiday's touch on the picture, only beside the sentence that wishes it. */
+  accent?: HolidayArt | null;
   /** The day whose season the picture shows, when it isn't today's. */
   seasonDate?: string;
   /** A week not published yet: Team has nothing to show either, so no My schedule | Team. */
@@ -105,11 +106,23 @@ export function formatShiftWhen(shift: NextShiftStart, todayDate: string): strin
 const absenceNameOf = (entry: MobileScheduleEntry | undefined): string | null =>
   entry && getScheduleEntryAbsenceTypeId(entry) != null ? getScheduleEntryTitle(entry) : null;
 
+/**
+ * The touch a calm day's picture carries: a holiday's own, the holidays' from
+ * Dec 20 to 30, only beside the sentence that wishes it. Words beside a
+ * holiday's picture always speak of the holiday (owner, 2026-12-20).
+ */
+function accentFor(
+  holiday: SpokenHoliday | null,
+  said: Pick<Headline, "headline">,
+): HolidayArt | undefined {
+  return holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
+}
+
 function dayHeadline(
   byDate: ReadonlyMap<string, MobileScheduleEntry>,
   { todayDate, aheadEndDate }: CalmHomeInput,
   calledOff: boolean,
-  holiday: Holiday | null,
+  holiday: SpokenHoliday | null,
 ): Headline {
   const names: string[] = [];
   for (let date = todayDate; ; date = addDaysToIsoDate(date, 1)) {
@@ -270,13 +283,13 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
   if (workDone) {
     const ahead = nextAbsenceAhead(entries, input);
     if (ahead) return { ...ahead, next, isWeekEmpty };
-    const holiday = holidaysOn(todayDate, input.timeZone)[0] ?? null;
+    const holiday = spokenHolidayOn(todayDate, input.timeZone);
     const said = workDoneHeadline({
       endedAt: formatScheduleTimeValue(workEnd),
       shifts: getScheduleEntrySegments(today!).length,
       holiday,
     });
-    const accent = holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
+    const accent = accentFor(holiday, said);
     return { ...calm(said, currentTime), next, isWeekEmpty, accent };
   }
   if (input.away) {
@@ -301,15 +314,18 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
     );
   if (isWeekEmpty && !today && !calledOff) {
     const week = getScheduleRangeForDate(todayDate);
+    const free = freeWeek(week, todayDate, next, input.timeZone);
+    const named = weekHoliday(week, todayDate, input.timeZone);
     return {
-      ...freeWeek(week, todayDate, next, input.timeZone),
+      ...free,
       next,
       isWeekEmpty,
+      accent: accentFor(named, free),
     };
   }
-  const holiday = holidaysOn(todayDate, input.timeZone)[0] ?? null;
+  const holiday = spokenHolidayOn(todayDate, input.timeZone);
   const said = dayHeadline(byDate, input, calledOff, holiday);
-  const accent = holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
+  const accent = accentFor(holiday, said);
   return { ...calm(said, currentTime), next, isWeekEmpty, accent };
 }
 
@@ -329,7 +345,7 @@ function nextAbsenceAhead(
   const name = absenceNameOf(following);
   if (!following || name == null) return null;
   const run = absenceRun(entries, following.date, { startDate: todayDate, endDate: aheadEndDate });
-  const holiday = holidaysOn(following.date, timeZone)[0] ?? null;
+  const holiday = spokenHolidayOn(following.date, timeZone);
   const said = absenceDay({
     name,
     date: following.date,
@@ -345,7 +361,7 @@ function nextAbsenceAhead(
     line,
     lines: said.headlines.map(() => line),
     scene: said.scene,
-    accent: holiday && said.headline === holiday.enjoy ? holiday.id : undefined,
+    accent: accentFor(holiday, said),
   };
 }
 

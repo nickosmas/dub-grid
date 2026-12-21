@@ -27,12 +27,14 @@ import {
 import { HomeNeedsSections, HomePaneSectionTitle, WhoIsWorkingRow } from "./HomeNeedsSections";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
+  mobileAvatarText,
   mobileHomeGlass,
   mobileRadii,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import {
   getMeHeroShiftmates,
@@ -47,6 +49,7 @@ import {
 import { getHeroStatus, type HeroStatus } from "../lib/hero-status";
 import { useMyNextShift } from "../lib/useMyNextShift";
 import { JobPill, MeHeroCard, getInitials } from "./MyScheduleSections";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 
 /**
  * The day beside Home's week on an open iPhone Duo. A day you work shows each
@@ -80,7 +83,8 @@ export function HomeDayPane({
   needs: HomeNeedsInput | null;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const nextShift = useMyNextShift();
 
   const items = useMemo(() => homeDayItems(entries, date), [entries, date]);
@@ -198,7 +202,8 @@ export function HomeWeekPane({
   needs: HomeNeedsInput;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const weekNeeds = useMemo(
     () => homeNeeds(needs, range.startDate, range.endDate),
     [needs, range.startDate, range.endDate],
@@ -266,12 +271,8 @@ function PeopleList({
               key={entry.employeeId}
               style={[styles.personRow, index > 0 && styles.personRowDivider]}
             >
-              <View
-                style={[
-                  styles.avatar,
-                  { backgroundColor: tone.backgroundColor, borderColor: tone.borderColor },
-                ]}
-              >
+              <View style={styles.avatar}>
+                <AvatarFill size={AVATAR_SIZE} tone={tone} />
                 <Text fit="fixed" style={[styles.avatarText, { color: tone.textColor }]}>
                   {getInitials(entry.employeeName)}
                 </Text>
@@ -331,7 +332,7 @@ function firstItemOf(entry: MobileScheduleEntry): MeScheduleSegmentItem | null {
 
 const AVATAR_SIZE = 40;
 
-const createStyles = (mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     // In from the pane's edges as far as a shift card stands, so a day off
     // and a worked day line up.
@@ -362,6 +363,7 @@ const createStyles = (mobileColors: MobileColors) =>
       borderRadius: mobileRadii.card,
       borderCurve: "continuous",
       paddingHorizontal: mobileSpace.lg,
+      ...mobileElevation("card", isDark),
     },
     personRow: {
       flexDirection: "row",
@@ -377,12 +379,11 @@ const createStyles = (mobileColors: MobileColors) =>
       width: AVATAR_SIZE,
       height: AVATAR_SIZE,
       borderRadius: AVATAR_SIZE / 2,
-      borderWidth: 1,
       alignItems: "center",
       justifyContent: "center",
     },
     avatarText: {
-      ...mobileTextWeighted("body", "medium"),
+      ...mobileAvatarText(AVATAR_SIZE),
     },
     personCopy: {
       flex: 1,

@@ -13,6 +13,7 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { ScheduleDateTile } from "../../schedule/components/ScheduleDateTile";
 import {
@@ -20,6 +21,7 @@ import {
   getScheduleDateTileParts,
   withScheduleWeekday,
 } from "../../schedule/lib/schedule";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 
 const AVATAR_SIZE = 24;
 
@@ -153,12 +155,8 @@ export function RequestWho({
       style={({ pressed }) => [styles.who, pressed && styles.whoPressed]}
     >
       {isViewer ? null : (
-        <View
-          style={[
-            styles.avatar,
-            { backgroundColor: tone.backgroundColor, borderColor: tone.borderColor },
-          ]}
-        >
+        <View style={styles.avatar}>
+          <AvatarFill size={AVATAR_SIZE} tone={tone} />
           <Text fit="fixed" style={[styles.avatarText, { color: tone.textColor }]}>
             {getRequestInitials(name)}
           </Text>
@@ -228,6 +226,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderRadius: mobileRadii.card,
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: mobileColors.borderSubtle,
+      ...mobileElevation("card", isDark),
     },
     panelSeamBelow: {
       paddingBottom: mobileSpace.lg + mobileSpace.xs,
@@ -296,7 +295,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       width: AVATAR_SIZE,
       height: AVATAR_SIZE,
       borderRadius: AVATAR_SIZE / 2,
-      borderWidth: StyleSheet.hairlineWidth,
       alignItems: "center",
       justifyContent: "center",
     },

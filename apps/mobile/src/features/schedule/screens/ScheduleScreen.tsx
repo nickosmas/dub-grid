@@ -190,7 +190,12 @@ import {
 } from "../lib/scheduleScreenChips";
 
 import type { MobileScheduleEntry, MobileScheduleEntrySegment } from "@dubgrid/contracts";
-import { MONTH_GRID_ROW_GAP, WEEK_STRIP_ROW_HEIGHT, createStyles } from "./scheduleScreenStyles";
+import {
+  MONTH_GRID_ROW_GAP,
+  TEAM_MEMBER_AVATAR_SIZE,
+  WEEK_STRIP_ROW_HEIGHT,
+  createStyles,
+} from "./scheduleScreenStyles";
 import { MonthDayCell } from "../components/MonthDayCell";
 import { MonthTitle } from "../components/MonthTitle";
 import { SideColumnAlertsBar, type SideColumnStepper } from "../components/SideColumnAlertsBar";
@@ -202,6 +207,7 @@ import {
 } from "../lib/week-range-label";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { showsPastDayChanges } from "../lib/past-day-changes";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 const MONTH_WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
 const MONTH_EXPAND_TIMING = {
   duration: mobileMotion.duration.base,
@@ -2060,6 +2066,12 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           null
         }
         greeting={homeGreeting.greeting}
+        holiday={{
+          art: homeGreeting.art,
+          night: homeGreeting.night,
+          pick: homeGreeting.drawing,
+          year: homeGreeting.year,
+        }}
         hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
         loading={isRangeSwitching}
         range={range}
@@ -2146,13 +2158,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           // The opened week's cards run down the page, over the sky alone.
           <CalmHomeGround accent={calmLook.accent} isPlain={openCalm != null} sky={calmSky} />
         ) : homeGlass ? (
-          <HomeGlassWash
-            height={viewportHeight}
-            art={homeGreeting.art}
-            look={homeGreeting.look}
-            night={homeGreeting.night}
-            pick={homeGreeting.drawing}
-          />
+          <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
         ) : (
           pageWash
         )
@@ -2264,13 +2270,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           <DuoHomeLayout
             background={
               homeMonthView ? undefined : (
-                <HomeGlassWash
-                  height={viewportHeight}
-                  art={homeGreeting.art}
-                  look={homeGreeting.look}
-                  night={homeGreeting.night}
-                  pick={homeGreeting.drawing}
-                />
+                <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
               )
             }
             look={homeGreeting.look}
@@ -2500,15 +2500,8 @@ function TeamShiftMemberRow({
         selected={selected}
         style={[styles.teamMemberRow, selected === true && splitSelectedRowStyle(mobileColors)]}
       >
-        <View
-          style={[
-            styles.teamMemberAvatar,
-            {
-              backgroundColor: avatarTone.backgroundColor,
-              borderColor: avatarTone.borderColor,
-            },
-          ]}
-        >
+        <View style={styles.teamMemberAvatar}>
+          <AvatarFill size={TEAM_MEMBER_AVATAR_SIZE} tone={avatarTone} />
           <Text fit="fixed" style={[styles.teamMemberAvatarText, { color: avatarTone.textColor }]}>
             {getInitials(entry.employeeName)}
           </Text>

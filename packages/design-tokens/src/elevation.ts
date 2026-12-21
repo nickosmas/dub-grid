@@ -143,17 +143,20 @@ export const mobileElevationTokens: Record<MobileElevationLevel, MobileElevation
    * card, so lowering the alpha further makes cards disappear rather than
    * merely softer.
    */
+  /**
+   * A card on the white page or sheet, lifted by shadow alone with no border
+   * (owner, 2026-12-20): a tight layer that draws the edge and a soft one
+   * for depth. `boxShadow` owns both platforms, so the layer shadow is off.
+   */
   card: {
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    // Zero because `boxShadow` below owns the Android cast too — the same
-    // pairing `floatBar` uses. Leaving both on double-draws the shadow.
+    shadowColor: "#101828",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
     elevation: 0,
     boxShadow: [
-      { offsetX: 0, offsetY: 1, blurRadius: 8, color: "rgba(15, 23, 42, 0.05)" },
-      { offsetX: 0, offsetY: 8, blurRadius: 44, color: "rgba(15, 23, 42, 0.09)" },
+      { offsetX: 0, offsetY: 1, blurRadius: 3, color: "rgba(16, 24, 40, 0.08)" },
+      { offsetX: 0, offsetY: 8, blurRadius: 24, color: "rgba(16, 24, 40, 0.09)" },
     ],
   },
   float: {

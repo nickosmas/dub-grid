@@ -71,7 +71,8 @@ export function formatDateRangeLabel(value: DateRangeValue, placeholder: string)
  * A date range behind a field-style trigger. Days are chosen on a draft that
  * only reaches `onChange` through Apply, so a list filtered by the range does
  * not refetch on the first tap with a half-made range and again on the
- * second; closing any other way throws the draft away. Clear commits at once.
+ * second; closing any other way throws the draft away. Clear empties the days
+ * picked so far, and with `allowClear` also commits an empty range at once.
  */
 export default function DateRangePicker({
   id,
@@ -100,20 +101,35 @@ export default function DateRangePicker({
   const [started, setStarted] = useState(false);
   const triggerRef = useRef<HTMLDivElement>(null);
 
+  // Keyed on the dates, not the object: callers pass a fresh `{ from, to }`
+  // every render, and a background re-render must not wipe days mid-pick.
+  const { from: valueFrom, to: valueTo } = value;
   useEffect(() => {
     if (open) {
-      setDraft(toDraft(value));
+      setDraft(toDraft({ from: valueFrom, to: valueTo }));
       setStarted(false);
     }
-  }, [open, value]);
+  }, [open, valueFrom, valueTo]);
 
   const hasSelection = Boolean(value.from || value.to);
   const draftValue = fromDraft(draft);
   const draftComplete = Boolean(draftValue.from && draftValue.to);
   const draftChanged = draftValue.from !== value.from || draftValue.to !== value.to;
+  const clearsValue = allowClear && hasSelection;
+  const canClear = clearsValue || (started && draft != null);
+
+  function clear() {
+    if (clearsValue) {
+      onChange({ from: "", to: "" });
+      setOpen(false);
+      return;
+    }
+    setDraft(undefined);
+    setStarted(false);
+  }
 
   const triggerLabel = formatDateRangeLabel(value, placeholder);
-  const clearHint = clearDisabledHint({ allowClear, hasSelection, range: true });
+  const clearHint = canClear ? null : clearDisabledHint({ allowClear, hasSelection, range: true });
   const applyHint = applyRangeDisabledHint({
     hasStart: Boolean(draftValue.from),
     hasEnd: Boolean(draftValue.to),
@@ -229,6 +245,9 @@ export default function DateRangePicker({
               mode="range"
               defaultMonth={draft?.from}
               numberOfMonths={isMobile ? 1 : 2}
+              // Side by side, a month's spill-over days repeat its neighbour's,
+              // and a range would shade the same days twice.
+              showOutsideDays={isMobile}
               selected={draft}
               onSelect={(next, day) => {
                 // Two taps make a range: the first date, then the last. Over
@@ -257,10 +276,7 @@ export default function DateRangePicker({
                 <Button
                   type="button"
                   className="dg-btn dg-btn-secondary"
-                  onClick={() => {
-                    onChange({ from: "", to: "" });
-                    setOpen(false);
-                  }}
+                  onClick={clear}
                   disabled={clearHint !== null}
                   style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
                 >

@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { HolidayId } from "@dubgrid/domain";
+import type { HolidayArt } from "@dubgrid/domain";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import {
@@ -92,7 +92,7 @@ export function CalmHomeGround({
   /** Team's week, or the opened week, runs down the page, so only the sky stays. */
   isPlain?: boolean;
   /** The holiday's touch, beside a sentence that enjoys it. */
-  accent?: HolidayId | null;
+  accent?: HolidayArt | null;
 }) {
   return <CalmBackdrop accent={accent} centered isPlain={isPlain} sky={sky} />;
 }

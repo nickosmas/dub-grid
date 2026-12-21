@@ -25,7 +25,7 @@ const CARD_SCALE = 0.6;
  * step reads as much less on a mid-tone blue than on the near-white page.
  */
 export const EMPTY_SCENE_SHADE = {
-  light: { color: "#000000", opacity: 0.18, tintedOpacity: 0.36 },
+  light: { color: "#000000", opacity: 0.21, tintedOpacity: 0.36 },
   dark: { color: "#FFFFFF", opacity: 0.28, tintedOpacity: 0.36 },
 } as const;
 

@@ -706,7 +706,10 @@ sweeps in phase. It is off entirely under reduce motion.
   `alignSelf: "stretch"` on the child wins.
 - **Cards are borderless in light mode with `mobileElevation("card")`, and keep
   the hairline `borderSubtle` in dark mode** — a shadow is invisible against a
-  near-black page, so the edge is what separates card from background.
+  near-black page, so the edge is what separates card from background. The
+  light page and sheets are white, so the card's shadow is its only edge there,
+  in a sheet too (owner, 2026-12-20); a card style that skips
+  `mobileElevation("card", isDark)` vanishes into the page.
 - **Never set `fontWeight` next to a registered Inter `fontFamily`, and outside
   `mobileInputText()` never set `fontWeight` without a family.** Weight on
   ordinary mobile text is carried entirely by the family name.

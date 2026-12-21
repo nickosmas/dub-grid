@@ -3,6 +3,7 @@
 import { useTheme } from "next-themes";
 import {
   formatAvatarStackOverflow,
+  getAvatarStackCountFontSize,
   getAvatarStackGeometry,
   getAvatarTone,
   getAvatarTypography,
@@ -37,7 +38,7 @@ const CHIP_GROUND = "var(--dg-color-surface)";
 /**
  * The one way the web draws several people's faces (owner, 2026-12-20): each
  * face tucks over the last behind a ring of the ground, three at most, then
- * the rest as a bold count.
+ * the rest counted in a last face of their own.
  */
 export function AvatarStack({
   people,
@@ -88,14 +89,13 @@ export function AvatarStack({
       ) : null}
       {faces.map((person, index) => {
         const tone = getAvatarTone(resolveAvatarSeed(person), isDark, person.avatarColor);
-        const covered = index < faces.length - 1;
         return (
           <span
             key={person.id}
             style={{
               ...getAvatarTypography(size),
               alignItems: "center",
-              background: tone.backgroundColor,
+              background: tone.background,
               borderRadius: "50%",
               boxShadow: `0 0 0 ${geometry.ring}px ${ring}`,
               boxSizing: "border-box",
@@ -105,8 +105,6 @@ export function AvatarStack({
               height: size,
               justifyContent: "center",
               marginLeft: index === 0 ? 0 : -geometry.overlap,
-              // The next face covers this one's right side; its initials sit in what shows.
-              paddingRight: covered ? geometry.overlap : 0,
               position: "relative",
               width: size,
               zIndex: index + 1,
@@ -120,13 +118,25 @@ export function AvatarStack({
         <span
           className="dg-tabular-nums"
           style={{
+            alignItems: "center",
+            // Mixed into the ground rather than see-through, so the face it covers never shows.
+            background: `color-mix(in srgb, var(--dg-color-text-primary) 12%, ${ring})`,
+            borderRadius: "50%",
+            boxShadow: `0 0 0 ${geometry.ring}px ${ring}`,
             color: "var(--dg-color-text-primary)",
-            fontSize: geometry.countFontSize,
+            display: "flex",
+            flexShrink: 0,
+            fontSize: getAvatarStackCountFontSize(size, overflow),
             fontWeight: 600,
-            letterSpacing: "-0.01em",
+            height: size,
+            justifyContent: "center",
+            letterSpacing: "-0.02em",
             lineHeight: 1,
-            marginLeft: geometry.countGap,
+            marginLeft: -geometry.overlap,
+            position: "relative",
             whiteSpace: "nowrap",
+            width: size,
+            zIndex: faces.length + 1,
           }}
         >
           {formatAvatarStackOverflow(overflow)}

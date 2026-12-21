@@ -30,6 +30,17 @@ describe("historyCursorClause", () => {
     );
   });
 
+  it("continues the other way when the oldest decisions come first, undated rows still last", () => {
+    expect(historyCursorClause({ resolvedAt: "2026-12-06T21:54:00+00:00", id: ID }, "oldest")).toBe(
+      `resolved_at.gt."2026-12-06T21:54:00+00:00",` +
+        `and(resolved_at.eq."2026-12-06T21:54:00+00:00",id.gt.${ID}),` +
+        `resolved_at.is.null`,
+    );
+    expect(historyCursorClause({ resolvedAt: null, id: ID }, "oldest")).toBe(
+      `and(resolved_at.is.null,id.gt.${ID})`,
+    );
+  });
+
   it("refuses a cursor that isn't a timestamp", () => {
     expect(() =>
       historyCursorClause({ resolvedAt: '2026-12-06",status.eq.open', id: ID }),

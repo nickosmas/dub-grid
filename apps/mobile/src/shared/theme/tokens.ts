@@ -118,15 +118,11 @@ const MOBILE_LIGHT = {
    */
   selectedRowBg: "#EEF0F4",
   /**
-   * The grouped page: iOS's `systemGroupedBackground`, the gray a Settings
-   * list sits on, used on Android too. White cards separate from it by fill
-   * alone, as native grouped lists do, so cards carry no shadow
-   * (`mobileElevation("card")` is flat) and no border (owner, 2026-10-31:
-   * surfaces "fully native"). Between iOS's #F2F2F7, which read too dark
-   * (owner, 2026-11-20), and #F7F7FA, whose white cards barely parted from
-   * it (owner, 2026-11-30); still no border or shadow.
+   * The page, white (owner, 2026-12-20, replacing the grouped gray #F4F4F8
+   * of 2026-11-30). Cards are white too and lift off it by shadow alone,
+   * with no border: `mobileElevation("card")`.
    */
-  background: "#F4F4F8",
+  background: "#FFFFFF",
   /**
    * A split's sidebar, beside a white content pane, as Calendar's month sits
    * on the open iPhone Duo: almost off white. iOS's #F2F2F7 and the page's
@@ -336,7 +332,7 @@ const HOME_TRACK_RIM = "rgba(255, 255, 255, 0.22)";
  */
 export const mobileHomeGlass = {
   light: {
-    gradient: ["#2D5BE3", "#4B76EC", "#A6BDF6", "#E4EBFC", "#F4F4F8"],
+    gradient: ["#2D5BE3", "#4B76EC", "#A6BDF6", "#E4EBFC", "#FFFFFF"],
     gradientLocations: [0, 0.28, 0.48, 0.62, 1],
     frost: "rgba(255, 255, 255, 0.2)",
     frostEdge: "rgba(255, 255, 255, 0.38)",
@@ -374,8 +370,12 @@ export const mobileHomeGlass = {
     dates: { fontFamily: "Inter_400Regular", fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
     caption: { fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 20 },
     greeting: { fontFamily: "Inter_400Regular", fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
-    /** The calm Home's one sentence, on a day with no work in it. */
-    headline: { fontFamily: "Inter_300Light", fontSize: 42, lineHeight: 48, letterSpacing: -0.8 },
+    /**
+     * The calm Home's one sentence, on a day with no work in it: the greeting's
+     * own size, so Home reads the same worked, calm or on a holiday (owner,
+     * 2026-12-20).
+     */
+    headline: { fontFamily: "Inter_400Regular", fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
     /** The week's hours, large, with a faint "h" (owner, 2026-12-13). */
     figure: { fontFamily: "Inter_300Light", fontSize: 80, lineHeight: 88, letterSpacing: -4.4 },
     /** The time on the notifications step's lock screen. */
@@ -456,14 +456,14 @@ export const mobileTypography = mobileTypographyTokens;
 export const mobileBrandTypography = mobileBrandTypographyTokens;
 
 /**
- * Avatar initials use the actual Inter medium face on both native platforms.
+ * Avatar initials use the actual Inter semibold face on both native platforms.
  * Render them with `fit="fixed"`: the disc is fixed, and scaled initials
  * truncated to "M.." inside it.
  */
 export function mobileAvatarText(diameter: number): TextStyle {
   const { fontSize } = getAvatarTypography(diameter);
   return {
-    fontFamily: mobileTypography.fontFamily.medium,
+    fontFamily: mobileTypography.fontFamily.semibold,
     fontSize,
     lineHeight: Math.ceil(fontSize * 1.2),
     maxWidth: "100%",
@@ -531,8 +531,9 @@ export function mobileElevation(
   level: MobileElevationLevel,
   isDark: boolean,
 ): MobileElevation & ViewStyle {
-  // A card is a grouped list's section: flat, separated from the page by fill.
-  return getMobileElevation(level === "card" ? "flat" : level, isDark);
+  // A card lifts off the white page by shadow; on dark, a shadow can't show,
+  // so the card's lighter fill parts it from the page.
+  return getMobileElevation(level === "card" && isDark ? "flat" : level, isDark);
 }
 
 /**

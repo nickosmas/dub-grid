@@ -20,6 +20,8 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import type { AvatarTone } from "@dubgrid/design-tokens";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 import { Text } from "../../../shared/components/Text";
 import { Button, type ButtonTone } from "../../../shared/components/Button";
 import { AppSwitch } from "../../../shared/components/AppSwitch";
@@ -84,8 +86,7 @@ export function ProfileHero({
   title,
   subtitle,
   orgRole,
-  avatarStyle,
-  avatarTextStyle,
+  avatarTone,
   titleAdornment,
   style,
   children,
@@ -108,8 +109,8 @@ export function ProfileHero({
    * members with no account get none.
    */
   orgRole?: string | null;
-  avatarStyle?: StyleProp<ViewStyle>;
-  avatarTextStyle?: StyleProp<TextStyle>;
+  /** The person's own color; without one the avatar is the brand's. */
+  avatarTone?: AvatarTone;
   /** Drawn right after the name, such as the status icon. */
   titleAdornment?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -131,10 +132,15 @@ export function ProfileHero({
         {hasIdentity ? (
           <View style={[styles.heroTop, isCentered && styles.heroTopCentered]}>
             {initials ? (
-              <View style={[styles.avatar, isCentered && styles.avatarLarge, avatarStyle]}>
+              <View style={[styles.avatar, isCentered && styles.avatarLarge]}>
+                {avatarTone ? <AvatarFill size={isCentered ? 96 : 64} tone={avatarTone} /> : null}
                 <Text
                   fit="fixed"
-                  style={[styles.avatarText, isCentered && styles.avatarTextLarge, avatarTextStyle]}
+                  style={[
+                    styles.avatarText,
+                    isCentered && styles.avatarTextLarge,
+                    avatarTone && { color: avatarTone.textColor },
+                  ]}
                 >
                   {initials}
                 </Text>
@@ -981,8 +987,8 @@ export function useProfilePrimitiveStyles() {
 }
 
 /**
- * A grouped list card's edge: none on the gray page in light mode, a hairline
- * in dark, where the card and the page are close.
+ * A grouped list card's edge: none in light mode, where its shadow draws it
+ * on the white page, a hairline in dark, where the card and the page are close.
  */
 export function groupedCardEdge(mobileColors: MobileColors, isDark: boolean): ViewStyle {
   if (!IS_NATIVE_LIST) return { borderColor: mobileColors.cardBorder, borderWidth: 1 };
@@ -1130,19 +1136,8 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingHorizontal: mobileSpace.lg,
       marginTop: -4,
     },
-    // Cancels the card shadow when this is rendered inside a sheet, and hands
-    // the edge to a hairline instead. On the page the shadow is the whole edge,
-    // which is why `cardBorder` is transparent in light mode; dropping the
-    // shadow here without putting something back left these with no edge at all
-    // there. Dark is unchanged, since `cardBorder` already resolves to
-    // `borderSubtle`.
-    flatInSheet: {
-      boxShadow: undefined,
-      shadowOpacity: 0,
-      elevation: 0,
-      // A native sheet is the grouped gray, where the white card needs no edge.
-      borderColor: IS_NATIVE_LIST ? "transparent" : mobileColors.borderSubtle,
-    },
+    // A sheet is white like the page, so a card in one keeps its shadow.
+    flatInSheet: {},
     panel: {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,

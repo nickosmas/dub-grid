@@ -51,8 +51,6 @@ function composite(rgba: string, groundHex: string): string {
  */
 const AA_TEXT = 4.5;
 const PERCEIVABLE_FILL = 1.1;
-/** White cards on the page (#F4F4F8): 1.097:1, deepened from 1.069:1 (owner, 2026-11-30). */
-const LIGHT_PAGE_CARD_FILL = 1.09;
 
 describe("light mode control contrast", () => {
   /**
@@ -62,14 +60,19 @@ describe("light mode control contrast", () => {
    * is strong enough to draw an edge. Drop the elevation and every card in light
    * mode becomes invisible, which is exactly the regression worth catching.
    */
-  it("separates light-mode cards from the grouped page by fill, with no shadow", () => {
-    // Just under the 1.10 fill floor by choice: the owner took a light page
-    // and soft card edges over a border or a shadow (2026-11-20, 2026-11-30).
-    expect(contrastRatio(mobileColors.surface, mobileColors.background)).toBeGreaterThanOrEqual(
-      LIGHT_PAGE_CARD_FILL,
-    );
+  it("lifts light-mode cards off the white page by shadow, with no border", () => {
+    // Owner, 2026-12-20: a white page, cards drawn by a shadow alone.
+    expect(mobileColors.background).toBe("#FFFFFF");
+    expect(mobileColors.surface).toBe("#FFFFFF");
     expect(mobileColors.cardBorder).toBe("transparent");
-    expect(mobileElevation("card", false).boxShadow ?? []).toHaveLength(0);
+    const layers = mobileElevation("card", false).boxShadow ?? [];
+    expect(layers.length).toBeGreaterThanOrEqual(2);
+    // The tight layer draws the edge: 1pt down, a short blur, visible ink.
+    const edge = layers[0]!;
+    expect(edge.blurRadius).toBeLessThanOrEqual(4);
+    expect(Number(edge.color.match(/[\d.]+\)$/)?.[0].slice(0, -1))).toBeGreaterThanOrEqual(0.06);
+    // On near-black a shadow can't show, so dark cards stay flat.
+    expect(mobileElevation("card", true).boxShadow ?? []).toHaveLength(0);
   });
 
   /**
