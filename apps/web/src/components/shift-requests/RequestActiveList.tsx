@@ -167,7 +167,7 @@ export function RequestActiveList({
                       onClick={() => onToggle(request.id)}
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "52px minmax(0, 1fr)",
+                        gridTemplateColumns: "62px minmax(0, 1fr)",
                         alignItems: "center",
                         columnGap: 12,
                         minWidth: 0,

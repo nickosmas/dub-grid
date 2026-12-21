@@ -23,6 +23,6 @@ describe("requestAnsweredAt", () => {
     const request = { resolvedAt: "2026-12-21T05:30:00Z", createdAt: "2026-12-01T00:00:00Z" };
     const at = requestAnsweredAt(request, "America/Los_Angeles");
     expect(at.date).toBe("2026-12-20");
-    expect(at.time.replace(/\s/g, " ")).toBe("9:30 PM");
+    expect(at.time).toBe("9:30 PM");
   });
 });

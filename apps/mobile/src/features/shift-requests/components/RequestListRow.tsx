@@ -280,7 +280,11 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     title: {
       ...mobileText.rowTitle,
+      // Long names wrap beside the date, which drops under them only when
+      // large text needs more than the rest of the line.
+      flexGrow: 1,
       flexShrink: 1,
+      flexBasis: "60%",
       color: mobileColors.textPrimary,
     },
     when: {

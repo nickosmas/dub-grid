@@ -48,6 +48,7 @@ import {
   type ActiveRequestGroup,
   type ActiveRequestRow,
 } from "@/components/shift-requests/RequestActiveList";
+import { REQUEST_LIST_INSET } from "@/components/shift-requests/RequestPeriodBand";
 import { RequestSearchField } from "@/components/shift-requests/RequestSearchField";
 import { useRequestSearch } from "@/components/shift-requests/use-request-search";
 import { queryKeys } from "@/lib/query-keys";
@@ -1234,6 +1235,7 @@ export default function ShiftRequestBoard({
               value={activeTab}
               onChange={(next) => {
                 setActiveTab(next);
+                panelBodyRef.current?.scrollTo?.({ top: 0 });
                 if (next === "requests") openSection(null);
               }}
             />
@@ -1249,6 +1251,8 @@ export default function ShiftRequestBoard({
             minHeight: 0,
             overflowY: "auto",
             padding: isMobile ? "16px" : "20px 24px",
+            // Pinned headings reach over the padding, so no row shows above one.
+            [REQUEST_LIST_INSET as string]: isMobile ? "16px" : "20px",
           }}
         >
           {isSearching ? (
@@ -1441,7 +1445,7 @@ export default function ShiftRequestBoard({
             </>
           ) : section ? (
             <>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 4 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 12 }}>
                 <Button
                   type="button"
                   className="dg-btn dg-btn-ghost"

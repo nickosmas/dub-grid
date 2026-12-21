@@ -49,7 +49,7 @@ export function RevealSheet({
   const bottomInset = initialWindowMetrics?.insets.bottom ?? 0;
   const [sizes, setSizes] = useState<RevealSizes>({ header: 0, body: 0, footer: 0 });
   const [openBodyHeight, setOpenBodyHeight] = useState(0);
-  const [sheetWidth, setSheetWidth] = useState<number>();
+  const [sheetWidth, setSheetWidth] = useState(width);
   const progress = useSharedValue(0);
   // The system reports a dismissal the caller made by hiding it as well.
   const visibleRef = useRef(visible);
@@ -184,7 +184,7 @@ export function RevealSheet({
                   // under the home indicator.
                   <Group modifiers={[background(mobileColors.surface)]}>
                     <RNHostView matchContents={{ vertical: true }}>
-                      {/* Without a set width its buttons size to their labels. */}
+                      {/* Without a width from the first layout, its buttons size to their labels. */}
                       <View style={{ width: sheetWidth }}>{footerPart}</View>
                     </RNHostView>
                   </Group>

@@ -1,3 +1,6 @@
+/** The scrolling page's top padding, which a pinned band covers. */
+export const REQUEST_LIST_INSET = "--request-list-inset";
+
 /**
  * A stretch of a long request list, such as Today or Last week: a gray band
  * with small quiet text, so it reads as a divider and never as one more
@@ -20,12 +23,14 @@ export function RequestPeriodBand({
     <div
       style={{
         position: "sticky",
-        top: 0,
+        top: `calc(-1px - var(${REQUEST_LIST_INSET}, 0px))`,
         zIndex: 1,
         display: "flex",
         alignItems: "baseline",
         justifyContent: "space-between",
         gap: 8,
+        // Its words line up with the rows' own, 8px in.
+        margin: "0 -4px",
         padding: "5px 12px",
         background: "var(--dg-color-bg-secondary)",
         color: "var(--dg-color-text-muted)",

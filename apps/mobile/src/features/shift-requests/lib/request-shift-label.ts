@@ -55,11 +55,14 @@ export function requestAnsweredAt(
   const at = new Date(request.resolvedAt ?? request.createdAt);
   return {
     date: getIsoDateInTimeZone(at, timeZone),
-    time: at.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: timeZone ?? undefined,
-    }),
+    // The space before AM is a narrow one on iOS; every other time uses a plain one.
+    time: at
+      .toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: timeZone ?? undefined,
+      })
+      .replace("\u202f", " "),
   };
 }
 
