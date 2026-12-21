@@ -27,6 +27,8 @@ export type MobileBoxShadow = {
   offsetX: number;
   offsetY: number;
   blurRadius: number;
+  /** Grows the shadow past the view before blurring; with no blur it draws an even ring. */
+  spreadDistance?: number;
   color: string;
 };
 
@@ -130,9 +132,11 @@ export const mobileElevationTokens: Record<MobileElevationLevel, MobileElevation
   },
   /**
    * Cards. The light page is white and cards carry no border, so this shadow
-   * is the only thing drawing their edge (owner, 2026-12-20). It stays close
-   * to even on all four sides: an 8pt drop pooled under each card and left its
-   * top edge faint. `boxShadow` owns both platforms, so the layer shadow is off.
+   * is the only thing drawing their edge (owner, 2026-12-20). The weight sits
+   * underneath but spreads wide, as Airbnb's cards do (owner, 2026-12-21),
+   * and a faint ring draws all four edges alike: a tight layer that dropped
+   * even 1pt put a dark line under every card. `boxShadow` owns both
+   * platforms, so the layer shadow is off.
    */
   card: {
     shadowColor: "#101828",
@@ -141,8 +145,14 @@ export const mobileElevationTokens: Record<MobileElevationLevel, MobileElevation
     shadowRadius: 0,
     elevation: 0,
     boxShadow: [
-      { offsetX: 0, offsetY: 0, blurRadius: 3, color: "rgba(16, 24, 40, 0.08)" },
-      { offsetX: 0, offsetY: 2, blurRadius: 20, color: "rgba(16, 24, 40, 0.05)" },
+      {
+        offsetX: 0,
+        offsetY: 0,
+        blurRadius: 0,
+        spreadDistance: 1,
+        color: "rgba(16, 24, 40, 0.025)",
+      },
+      { offsetX: 0, offsetY: 8, blurRadius: 32, color: "rgba(16, 24, 40, 0.08)" },
     ],
   },
   float: {
@@ -285,7 +295,7 @@ export function getMobileElevationExtent(
     ...(token.boxShadow ?? []).map((layer) => ({
       offsetX: layer.offsetX,
       offsetY: layer.offsetY,
-      blur: layer.blurRadius,
+      blur: layer.blurRadius + (layer.spreadDistance ?? 0),
     })),
     ...(token.shadowOpacity > 0
       ? [

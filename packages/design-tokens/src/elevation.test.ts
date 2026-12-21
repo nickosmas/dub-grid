@@ -7,11 +7,11 @@ describe("getMobileElevationExtent", () => {
     expect(getMobileElevationExtent("flat", true)).toEqual({ top: 0, bottom: 0, horizontal: 0 });
   });
 
-  it("follows the widest layer of the light card, which barely leans down", () => {
+  it("follows the widest layer of the light card, which leans down", () => {
     expect(getMobileElevationExtent("card", false)).toEqual({
-      top: 18,
-      bottom: 22,
-      horizontal: 20,
+      top: 24,
+      bottom: 40,
+      horizontal: 32,
     });
   });
 
@@ -34,19 +34,17 @@ describe("getMobileElevationExtent", () => {
 });
 
 describe("the light card shadow", () => {
-  /** Ink right at an edge: a blur of `b` is a Gaussian with a sigma of `b / 2`. */
-  const inkAtEdge = (lean: -1 | 1) =>
-    (getMobileElevation("card", false).boxShadow ?? []).reduce((total, layer) => {
-      const alpha = Number(layer.color.match(/([\d.]+)\)$/)![1]);
-      const z = (lean * layer.offsetY) / (layer.blurRadius / 2);
-      return total + alpha / (1 + Math.exp(-1.7 * z));
-    }, 0);
+  const [ring, depth] = getMobileElevation("card", false).boxShadow!;
+  const alpha = (color: string) => Number(color.match(/([\d.]+)\)$/)![1]);
 
-  it("draws the bottom edge barely harder than the top", () => {
-    expect(inkAtEdge(1) / inkAtEdge(-1)).toBeLessThanOrEqual(1.25);
+  it("draws every edge alike, with no dark line under the card", () => {
+    expect(ring).toMatchObject({ offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1 });
+    expect(alpha(ring!.color)).toBeGreaterThanOrEqual(0.02);
   });
 
-  it("still draws the faintest edge on the white page", () => {
-    expect(inkAtEdge(-1)).toBeGreaterThanOrEqual(0.05);
+  it("puts its weight underneath, spread wide and light", () => {
+    expect(depth!.offsetY).toBeGreaterThan(0);
+    expect(depth!.blurRadius).toBeGreaterThanOrEqual(depth!.offsetY * 4);
+    expect(alpha(depth!.color)).toBeLessThanOrEqual(0.08);
   });
 });
