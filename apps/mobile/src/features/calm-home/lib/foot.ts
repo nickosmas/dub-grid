@@ -1,6 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { PictureTime } from "../art/scenery";
-import { bottomRow } from "../art/shape-contrast";
+import { bottomRow, drawingBounds } from "../art/shape-contrast";
 import { DARK_DIM, SCENE_HEIGHT, SCENE_WIDTH, mixHex, type CalmDark } from "./scene";
 
 /** One window coordinate the calm page measures and its picture reads. Null until measured. */
@@ -205,6 +205,17 @@ export function skyFloor(
   const room = (bottom - openTop) / scale - SKY_MARGIN;
   const floor = Math.ceil((OUTDOOR_FLOOR - room) / 4) * 4;
   return focus != null && focus < floor && floor < OUTDOOR_FLOOR ? floor : null;
+}
+
+/**
+ * How far a holiday's touch comes down with the sun, in the picture's units,
+ * where the open page is short: its birds and flakes start under the words
+ * too, rather than fly through them. No further than that, so they keep to
+ * what sky is left.
+ */
+export function touchDrop(floor: number | null, touch: string | null): number {
+  if (floor == null || !touch) return 0;
+  return Math.max(0, Math.round(floor - (drawingBounds(touch)?.y ?? floor)));
 }
 
 /** Clear sky kept between the words and the sun or moon, in the picture's units. */

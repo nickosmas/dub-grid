@@ -1,4 +1,11 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
@@ -11,6 +18,10 @@ import {
   DayPageBackdrop,
   DayPageForm,
   DayPageHead,
+  DayPageSide,
+  dayPagePanePadding,
+  useDayPageFold,
+  useDayPageSideRects,
   usePhoneDay,
 } from "../../../shared/components/DayPage";
 import { FitLines } from "../../../shared/components/FitLines";
@@ -41,6 +52,11 @@ const DRAWING_WIDTH = 138;
 const DRAWING_HEIGHT = 156;
 const DRAWING_MAX_FONT_SCALE = 1.2;
 const HEADER_HEIGHT = DRAWING_HEIGHT;
+// On a short screen with no drawing (the iPhone Duo closed, a small phone) the
+// header is only its words, a two-line title and a line, so the button clears
+// the keyboard.
+const SHORT_SCREEN = 700;
+const PLAIN_HEADER_HEIGHT = 104;
 const STAGE_GAP = mobileSpace["2xl"];
 // Where the column starts under the safe area, until it is measured.
 const COLUMN_TOP = 56;
@@ -79,12 +95,19 @@ export function AuthShell({
 }) {
   const mobileColors = useMobileColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const day = usePhoneDay();
+  // Opened out on an iPhone Duo: the words and the drawing on the left half,
+  // the form on the right.
+  const fold = useDayPageFold();
+  const isSplit = fold !== null;
+  const side = useDayPageSideRects(fold, day.drawing);
+  const [header, setHeader] = useState<HeaderCopy | null>(null);
+  const minHeader = !day.drawing && height < SHORT_SCREEN ? PLAIN_HEADER_HEIGHT : HEADER_HEIGHT;
   // Where the logo centres in its row, so it can line up with the camera.
   const [brandCentre, setBrandCentre] = useState<number | null>(null);
   const [column, setColumn] = useState({ top: COLUMN_TOP, height: 0 });
-  const [headerHeight, setHeaderHeight] = useState<number>(HEADER_HEIGHT);
+  const [headerHeight, setHeaderHeight] = useState<number>(minHeader);
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
@@ -92,8 +115,9 @@ export function AuthShell({
 
   const headerTop = insets.top + column.top;
   const formTop = headerTop + headerHeight + STAGE_GAP;
-  const columnWidth = Math.min(MAX_COLUMN_WIDTH, width - mobileSpace["2xl"] * 2);
-  const columnLeft = (width - columnWidth) / 2;
+  const room = width - insets.left - insets.right;
+  const columnWidth = Math.min(MAX_COLUMN_WIDTH, room - mobileSpace["2xl"] * 2);
+  const columnLeft = insets.left + (room - columnWidth) / 2;
   const drawing = day.drawing;
   const words = useMemo<AmbientRect[]>(() => {
     const copy = columnWidth - (drawing ? DRAWING_WIDTH : 0);
@@ -118,9 +142,27 @@ export function AuthShell({
   const page = useMemo(
     () => ({
       drawing,
-      onHeaderLayout: (next: number) => setHeaderHeight(Math.max(next, HEADER_HEIGHT)),
+      minHeader,
+      onHeaderLayout: (next: number) => setHeaderHeight(Math.max(next, minHeader)),
+      setHeader: isSplit ? setHeader : null,
     }),
-    [drawing],
+    [drawing, isSplit, minHeader],
+  );
+  const brandTop = getSideColumnTopOffset(insets, brandCentre ?? undefined);
+  // Constrained to the same column as the fields below, so the logo's left
+  // edge lines up with the copy on wide screens.
+  const brand = (
+    <View style={[styles.brandRow, isSplit ? null : { marginTop: brandTop }]}>
+      <Pressable
+        onLayout={({ nativeEvent: { layout } }) =>
+          setBrandCentre(getLockupOpticalCenter(layout.y + layout.height / 2, LOCKUP_SIZE))
+        }
+        style={styles.brandHeader}
+        onLongPress={onBrandLongPress}
+      >
+        <DubGridLockup color="#FFFFFF" fontSize={LOCKUP_SIZE} tones={dayPageMark(day.look)} />
+      </Pressable>
+    </View>
   );
 
   return (
@@ -130,13 +172,27 @@ export function AuthShell({
           would start below the notch. */}
       <DayPageBackdrop
         day={day}
-        focus={focus}
+        focus={isSplit ? side.focus : focus}
+        fold={fold}
         formFoot={headerTop + column.height}
         formTop={formTop}
-        scrollY={scrollY}
-        text={words}
+        scrollY={isSplit ? undefined : scrollY}
+        text={isSplit ? side.text : words}
       />
-      <SafeAreaView style={styles.safeArea}>
+      {/* Opened out, each half keeps its own insets. */}
+      <SafeAreaView edges={isSplit ? NO_EDGES : undefined} style={styles.safeArea}>
+        {isSplit ? (
+          <DayPageSide
+            hasKeyboard
+            brand={brand}
+            drawing={drawing}
+            fold={fold}
+            rects={side}
+            top={brandTop}
+          >
+            {header ? <HeaderWords {...header} /> : null}
+          </DayPageSide>
+        ) : null}
         {/* One scroll view that knows about the keyboard, in place of a
             `KeyboardAvoidingView` wrapping a plain one. The old pairing stacked
             three bottom insets on iOS — the safe area, the full keyboard height
@@ -148,32 +204,17 @@ export function AuthShell({
           contentContainerStyle={[
             styles.scrollContent,
             { paddingBottom: getScreenBottomPadding("stack", insets.bottom) },
+            // Level with the title beside it.
+            isSplit && [{ paddingTop: side.copyTop }, dayPagePanePadding(insets)],
           ]}
           keyboardDismissMode={KEYBOARD_DISMISS_MODE}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          style={styles.keyboardArea}
+          style={[styles.keyboardArea, isSplit && { marginLeft: fold }]}
           onScroll={onScroll}
         >
-          {/* Constrained to the same column as the fields below, so the logo's
-              left edge lines up with the copy on wide screens. It scrolls with
-              them, staying on the color its white is read against. */}
-          <View
-            style={[
-              styles.brandRow,
-              { marginTop: getSideColumnTopOffset(insets, brandCentre ?? undefined) },
-            ]}
-          >
-            <Pressable
-              onLayout={({ nativeEvent: { layout } }) =>
-                setBrandCentre(getLockupOpticalCenter(layout.y + layout.height / 2, LOCKUP_SIZE))
-              }
-              style={styles.brandHeader}
-              onLongPress={onBrandLongPress}
-            >
-              <DubGridLockup color="#FFFFFF" fontSize={LOCKUP_SIZE} tones={dayPageMark(day.look)} />
-            </Pressable>
-          </View>
+          {/* It scrolls with the fields, staying on the color its white is read against. */}
+          {isSplit ? null : brand}
           <View
             style={styles.column}
             onLayout={({ nativeEvent: { layout } }) =>
@@ -195,44 +236,42 @@ export function AuthShell({
   );
 }
 
+type HeaderCopy = { title: string; subtitle?: ReactNode };
+
+const NO_EDGES = [] as const;
+
 /** Set by the shell for the header, which holds the day's drawing and says where the form starts. */
 const AuthPageContext = createContext<{
   drawing: string | null;
+  minHeader: number;
   onHeaderLayout: (height: number) => void;
-}>({ drawing: null, onHeaderLayout: () => {} });
+  /** Opened out, the shell draws the words on its own half. */
+  setHeader: ((copy: HeaderCopy) => void) | null;
+}>({ drawing: null, minHeader: HEADER_HEIGHT, onHeaderLayout: () => {}, setHeader: null });
 
 /**
  * Title and supporting line above a stage's fields, white on the day's color,
  * beside the day's drawing on a holiday. The drawing gives way to the words at
- * large text sizes. The same height with or without one, so nothing moves
- * between stages or days.
+ * large text sizes. The same height at every stage of a day, so nothing moves
+ * between them. Opened out on an iPhone Duo the shell shows both on the half
+ * beside the form.
  */
-export function AuthHeader({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
-  const { drawing, onHeaderLayout } = useContext(AuthPageContext);
+export function AuthHeader({ title, subtitle }: HeaderCopy) {
+  const { drawing, minHeader, onHeaderLayout, setHeader } = useContext(AuthPageContext);
   const { fontScale } = useWindowDimensions();
+  useLayoutEffect(() => {
+    setHeader?.({ title, subtitle });
+  }, [setHeader, subtitle, title]);
+  if (setHeader) return null;
   const drawn = drawing !== null && fontScale <= DRAWING_MAX_FONT_SCALE;
   return (
     <DayPageHead>
       <View
-        style={styles.header}
+        style={[styles.header, { minHeight: minHeader }]}
         onLayout={({ nativeEvent: { layout } }) => onHeaderLayout(layout.height)}
       >
         <View style={styles.headerCopy}>
-          {/* Two lines at most: a long organization name shrinks to fit. */}
-          {title ? (
-            <FitLines
-              accessibilityRole="header"
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
-              maxLines={2}
-              style={styles.title}
-            >
-              {title}
-            </FitLines>
-          ) : null}
-          {/* Holds its line while an organization's name is still on its way. */}
-          <AppText accessibilityLiveRegion="polite" style={styles.subtitle} tone="muted">
-            {subtitle}
-          </AppText>
+          <HeaderWords subtitle={subtitle} title={title} />
         </View>
         {drawn ? (
           <View
@@ -246,6 +285,28 @@ export function AuthHeader({ title, subtitle }: { title: string; subtitle?: Reac
         ) : null}
       </View>
     </DayPageHead>
+  );
+}
+
+function HeaderWords({ title, subtitle }: HeaderCopy) {
+  return (
+    <>
+      {/* Two lines at most: a long organization name shrinks to fit. */}
+      {title ? (
+        <FitLines
+          accessibilityRole="header"
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          maxLines={2}
+          style={styles.title}
+        >
+          {title}
+        </FitLines>
+      ) : null}
+      {/* Holds its line while an organization's name is still on its way. */}
+      <AppText accessibilityLiveRegion="polite" style={styles.subtitle} tone="muted">
+        {subtitle}
+      </AppText>
+    </>
   );
 }
 
@@ -366,7 +427,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: mobileSpace.sm,
-    minHeight: HEADER_HEIGHT,
   },
   headerCopy: {
     flex: 1,

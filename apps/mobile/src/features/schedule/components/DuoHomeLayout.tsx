@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from "react-native";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
-import type { HolidayLook } from "@dubgrid/domain";
+import type { HolidayArt, HolidayLook } from "@dubgrid/domain";
 import { getScheduleMonthStartDate } from "@dubgrid/schedule-core";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { DropdownPicker } from "../../../shared/components/DropdownPicker";
@@ -14,6 +14,7 @@ import { useSplitLayout } from "../../../shared/layout/SplitView";
 import { HeaderAbovePanesContext } from "../../../shared/layout/DetailPaneContext";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { hapticSelection } from "../../../shared/lib/haptics";
+import { useHeroAmbient } from "../../dashboard/components/HeroAmbient";
 import {
   mobileHomeGlass,
   mobileSpace,
@@ -115,6 +116,7 @@ export function addMonthsToIso(monthStart: string, months: number): string {
 export function DuoHomeLayout({
   background,
   look = null,
+  holiday = null,
   title,
   greeting,
   titleYear,
@@ -129,6 +131,8 @@ export function DuoHomeLayout({
   background?: ReactNode;
   /** The holiday look `background` wears, which moves where its ink turns. */
   look?: HolidayLook | null;
+  /** The day whose pieces fall across the header, over `background`. */
+  holiday?: { art: HolidayArt | null; night: boolean } | null;
   title?: string;
   /** Home's blue top: the date and greeting in the title's place. */
   greeting?: ReactNode;
@@ -168,6 +172,11 @@ export function DuoHomeLayout({
       ? windowWidth - split.listWidth - insets.right - 2 * gutter - 2 * DETAIL_CARD_INSET
       : null;
 
+  const ambient = useHeroAmbient(
+    background == null ? null : (holiday?.art ?? null),
+    holiday?.night ?? false,
+  );
+
   return (
     // The wash runs the window's height, so text on it follows where it sits.
     <WashInkProvider height={background == null ? 0 : windowHeight} look={look}>
@@ -178,6 +187,7 @@ export function DuoHomeLayout({
           </View>
         ) : null}
         <View
+          ref={ambient.rootRef}
           style={[
             styles.header,
             {
@@ -186,9 +196,13 @@ export function DuoHomeLayout({
               paddingRight: insets.right + gutter,
             },
           ]}
+          onLayout={ambient.onRootLayout}
         >
+          {ambient.layer}
           {greeting ? (
-            <View style={styles.heading}>{greeting}</View>
+            <View style={styles.heading} onLayout={ambient.track.greeting}>
+              {greeting}
+            </View>
           ) : (
             <View style={styles.heading}>
               <Text accessibilityRole="header" fit="fixed" numberOfLines={1} style={styles.title}>
@@ -221,6 +235,7 @@ export function DuoHomeLayout({
               dayPane && styles.switchesOverCards,
               switchesWidth != null && { width: switchesWidth },
             ]}
+            onLayout={ambient.track.switch}
           >
             {view ? (
               // Gives way to the room over the pane; its labels keep their size.

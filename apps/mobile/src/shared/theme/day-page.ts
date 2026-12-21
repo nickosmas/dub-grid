@@ -37,6 +37,51 @@ export function dayPageWash(
   };
 }
 
+/** Clear of the fold on the colored half, so no word reaches where it starts to turn pale. */
+export const DAY_PAGE_FOLD_GUTTER = 72;
+/** Where the form may start past the fold, once the light colors are pale. */
+export const DAY_PAGE_FORM_GUTTER = 32;
+
+/**
+ * The same page opened out on an iPhone Duo, its words on the half left of
+ * `fold` and its form on the half right of it: the light colors turn pale
+ * across the fold instead of down the page. The dark ones read a form anywhere,
+ * so they run down it as ever.
+ */
+export function dayPageWashAcross(
+  look: HolidayLook | null,
+  isDark: boolean,
+  fold: number,
+  width: number,
+): HomeWash & { across: boolean } {
+  if (isDark) return { ...dayPageWash(look, true, 0, 1), across: false };
+  const { colors } = dayPageWash(look, false, 0, DAY_PAGE_BELOW_FORM);
+  const [top, , middle, third, fourth] = colors;
+  return {
+    colors: [top!, top!, middle!, third!, fourth!, fourth!],
+    locations: [0, fold - 110, fold - 60, fold + 20, fold + 110, width].map((x) => x / width),
+    across: true,
+  };
+}
+
+/** Where a drawing, whole and centred in `room`, really stands. */
+export function drawnIn<Rect extends { x: number; y: number; width: number; height: number }>(
+  room: Rect,
+  xml: string | null,
+): Rect {
+  const [, , wide, high] = (/viewBox="([^"]+)"/.exec(xml ?? "")?.[1] ?? "").split(" ").map(Number);
+  if (!wide || !high) return room;
+  const scale = Math.min(room.width / wide, room.height / high);
+  const [width, height] = [wide * scale, high * scale];
+  return {
+    ...room,
+    x: room.x + (room.width - width) / 2,
+    y: room.y + (room.height - height) / 2,
+    width,
+    height,
+  };
+}
+
 /** The page's color `at` a share of its height, for what fades into it. */
 export function dayPageColorAt({ colors, locations }: HomeWash, at: number): string {
   const next = Math.max(

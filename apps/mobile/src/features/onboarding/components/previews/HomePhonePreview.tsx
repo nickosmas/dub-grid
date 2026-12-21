@@ -29,6 +29,10 @@ import {
 
 /** The frame's share of the screen's width, as the board draws it (316 of 420). */
 const FRAME_WIDTH_RATIO = 0.75;
+// Never wider than a large phone's own: on an iPhone Duo the frame is still a
+// phone's, not the open screen stretched into one.
+const MAX_PHONE_WIDTH = 440;
+const PHONE_HEIGHT = 874;
 const BEZEL = 8;
 const BEZEL_COLOR = "#111827";
 /** The share of the frame the fade covers at its foot. */
@@ -84,7 +88,10 @@ function PreviewStatusBar({
 export function HomePhonePreview() {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const window = useWindowDimensions();
+  const windowWidth = Math.min(window.width, MAX_PHONE_WIDTH);
+  const windowHeight =
+    window.width > MAX_PHONE_WIDTH ? Math.max(window.height, PHONE_HEIGHT) : window.height;
   const [frameHeight, setFrameHeight] = useState(0);
 
   const sample = useMemo(() => {

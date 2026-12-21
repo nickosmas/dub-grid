@@ -16,16 +16,24 @@ import {
   DayPageBackdrop,
   DayPageForm,
   DayPageHead,
+  DayPageSide,
+  useDayPageFold,
+  useDayPageSideRects,
   usePhoneDay,
 } from "../../../shared/components/DayPage";
 import { getSideColumnTopOffset } from "../../../shared/components/screen-layout";
 import { hapticSelection } from "../../../shared/lib/haptics";
 import { markHasSeenOnboarding } from "../../auth/hooks/useHasSeenOnboarding";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { dayPageColorAt, dayPageMark, dayPageWash } from "../../../shared/theme/day-page";
+import {
+  dayPageColorAt,
+  dayPageMark,
+  dayPageWash,
+  dayPageWashAcross,
+} from "../../../shared/theme/day-page";
 import { type MobileColors } from "../../../shared/theme/tokens";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
-import { OnboardingCard } from "../components/OnboardingCard";
+import { OnboardingCard, OnboardingSideCopy } from "../components/OnboardingCard";
 import { OnboardingPagination } from "../components/OnboardingPagination";
 import { CoverShiftsPreview } from "../components/previews/CoverShiftsPreview";
 import { HomePhonePreview } from "../components/previews/HomePhonePreview";
@@ -62,6 +70,9 @@ const SLIDES: Array<{ visual: ReactNode; title: string; body: string }> = [
   },
 ];
 
+// The pane past the fold touches every edge but the left one.
+const SPLIT_EDGES = ["top", "right", "bottom"] as const;
+
 const AnimatedScrollView = Animated.ScrollView;
 
 export default function OnboardingScreen() {
@@ -74,6 +85,12 @@ export default function OnboardingScreen() {
   const [slidesTop, setSlidesTop] = useState(HEADER_ROW_HEIGHT);
   const [copyBottom, setCopyBottom] = useState(COPY_BOTTOM);
   const [footerTop, setFooterTop] = useState<number | null>(null);
+  // Opened out on an iPhone Duo: the words and the day's drawing on the left
+  // half, the previews and their button on the right.
+  const fold = useDayPageFold();
+  const isSplit = fold !== null;
+  const side = useDayPageSideRects(fold, day.drawing);
+  const [sideCopyHeight, setSideCopyHeight] = useState(0);
   const trackCopy = useCallback(
     (bottom: number) => setCopyBottom((current) => Math.max(current, Math.round(bottom))),
     [],
@@ -137,11 +154,12 @@ export default function OnboardingScreen() {
   const previewsTop = insets.top + slidesTop + copyBottom + PREVIEW_GAP;
   // The phone on the first slide stops at the dots, fading into the page there.
   const isDark = useIsDarkMode();
-  const { height } = useWindowDimensions();
-  const ground = dayPageColorAt(
-    dayPageWash(day.look, isDark, previewsTop, height),
-    (insets.top + (footerTop ?? height)) / height,
-  );
+  const { width, height } = useWindowDimensions();
+  const down = (insets.top + (footerTop ?? height)) / height;
+  const across = isSplit ? dayPageWashAcross(day.look, isDark, fold, width) : null;
+  const ground = across
+    ? dayPageColorAt(across, across.across ? 1 : down)
+    : dayPageColorAt(dayPageWash(day.look, isDark, previewsTop, height), down);
   const words = useMemo<AmbientRect[]>(
     () => [
       { x: 0, y: insets.top, width: pageWidth, height: slidesTop + copyBottom },
@@ -161,41 +179,69 @@ export default function OnboardingScreen() {
     [copyBottom, footerTop, insets.top, pageWidth, previewsTop, slidesTop],
   );
 
+  const brandTop = getSideColumnTopOffset(insets, brandCentre ?? undefined);
+  const header = (
+    <View style={[styles.headerRow, isSplit ? styles.headerRowSplit : { marginTop: brandTop }]}>
+      <View
+        onLayout={({ nativeEvent: { layout } }) =>
+          setBrandCentre(getLockupOpticalCenter(layout.y + layout.height / 2, LOCKUP_SIZE))
+        }
+        style={styles.brand}
+      >
+        <DubGridLockup color="#FFFFFF" fontSize={LOCKUP_SIZE} tones={dayPageMark(day.look)} />
+      </View>
+      {/* Hidden rather than removed on the last slide, where the footer's
+              own actions are the way on: unmounting it let the header row
+              shrink and nudged the logo. */}
+      <View
+        accessibilityElementsHidden={isLast}
+        importantForAccessibility={isLast ? "no-hide-descendants" : "auto"}
+        pointerEvents={isLast ? "none" : "auto"}
+        style={[styles.skipButton, isLast && styles.skipButtonHidden]}
+      >
+        <DayPageHead>
+          <Button label="Skip" onPress={handleFinish} tone="link" />
+        </DayPageHead>
+      </View>
+    </View>
+  );
+
   return (
     <View style={styles.root}>
       {/* Outside the safe area on purpose: Yoga positions an absolute child from
           its parent's *padding* edge, so inside the SafeAreaView the colors
           would start below the notch. */}
-      <DayPageBackdrop day={day} formFoot={previewsTop} formTop={previewsTop} text={words} />
-      <SafeAreaView style={styles.safeArea}>
-        <View
-          style={[
-            styles.headerRow,
-            { marginTop: getSideColumnTopOffset(insets, brandCentre ?? undefined) },
-          ]}
-        >
-          <View
-            onLayout={({ nativeEvent: { layout } }) =>
-              setBrandCentre(getLockupOpticalCenter(layout.y + layout.height / 2, LOCKUP_SIZE))
-            }
-            style={styles.brand}
-          >
-            <DubGridLockup color="#FFFFFF" fontSize={LOCKUP_SIZE} tones={dayPageMark(day.look)} />
+      <DayPageBackdrop
+        day={day}
+        focus={side.focus}
+        fold={fold}
+        formFoot={isSplit ? height : previewsTop}
+        formTop={previewsTop}
+        text={isSplit ? side.text : words}
+      />
+      {isSplit ? (
+        <DayPageSide brand={header} drawing={day.drawing} fold={fold} rects={side} top={brandTop}>
+          <View style={{ height: sideCopyHeight }}>
+            {SLIDES.map((slide, index) => (
+              <OnboardingSideCopy
+                key={slide.title}
+                body={slide.body}
+                index={index}
+                isActive={index === activeIndex}
+                scrollX={scrollX}
+                title={slide.title}
+                width={pageWidth}
+                onHeight={(next) => setSideCopyHeight((current) => Math.max(current, next))}
+              />
+            ))}
           </View>
-          {/* Hidden rather than removed on the last slide, where the footer's
-              own actions are the way on: unmounting it let the header row
-              shrink and nudged the logo. */}
-          <View
-            accessibilityElementsHidden={isLast}
-            importantForAccessibility={isLast ? "no-hide-descendants" : "auto"}
-            pointerEvents={isLast ? "none" : "auto"}
-            style={[styles.skipButton, isLast && styles.skipButtonHidden]}
-          >
-            <DayPageHead>
-              <Button label="Skip" onPress={handleFinish} tone="link" />
-            </DayPageHead>
-          </View>
-        </View>
+        </DayPageSide>
+      ) : null}
+      <SafeAreaView
+        edges={isSplit ? SPLIT_EDGES : undefined}
+        style={[styles.safeArea, isSplit && { marginLeft: fold }]}
+      >
+        {isSplit ? null : header}
 
         <View
           style={styles.scroller}
@@ -228,7 +274,7 @@ export default function OnboardingScreen() {
                   width={pageWidth}
                   index={index}
                   scrollX={scrollX}
-                  onCopyLayout={trackCopy}
+                  onCopyLayout={isSplit ? undefined : trackCopy}
                 />
               ))}
             </PreviewGroundContext.Provider>
@@ -258,6 +304,10 @@ const createStyles = (mobileColors: MobileColors) =>
       flex: 1,
       backgroundColor: mobileColors.background,
     },
+    // The left half has its own gutters.
+    headerRowSplit: {
+      paddingHorizontal: 0,
+    },
     safeArea: {
       flex: 1,
     },
@@ -284,7 +334,11 @@ const createStyles = (mobileColors: MobileColors) =>
     scroller: {
       flex: 1,
     },
+    // No wider than a phone's on an iPhone Duo held tall.
     footer: {
+      width: "100%",
+      maxWidth: 440,
+      alignSelf: "center",
       paddingHorizontal: 24,
       paddingBottom: 16,
       gap: 24,

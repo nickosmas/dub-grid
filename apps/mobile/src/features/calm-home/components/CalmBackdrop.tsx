@@ -16,6 +16,7 @@ import {
   pictureBand,
   pictureDrop,
   skyFloor,
+  touchDrop,
   useCalmMarks,
 } from "../lib/foot";
 import { calmPicture } from "../lib/picture";
@@ -128,10 +129,21 @@ export const CalmBackdrop = memo(function CalmBackdrop({
     };
   }, [art, dark, floor, sky.bare, sky.pictureDeal, sky.moon, sky.scene, sky.season, time]);
   // A room's wall has no sky for fireworks or a sleigh, and they wait for night.
-  const holidayArt =
-    accent && typeof art.top !== "string"
-      ? calmHolidayArt(accent, time === "night", art.warm, fitted.disc)
-      : null;
+  const { disc } = fitted;
+  const { holidayArt, touchDown } = useMemo(() => {
+    if (!accent || typeof art.top === "string") return { holidayArt: null, touchDown: 0 };
+    const isNight = time === "night";
+    const down = touchDrop(floor, calmHolidayArt(accent, isNight, art.warm));
+    return {
+      holidayArt: calmHolidayArt(
+        accent,
+        isNight,
+        art.warm,
+        disc && [disc[0], disc[1] - down, disc[2]],
+      ),
+      touchDown: down,
+    };
+  }, [accent, art, disc, floor, time]);
   const band = centered ? pictureBand(fitted, floor ?? SKY_TOP[time]) : null;
   const drop =
     lifted && band && openTop != null && size && bottom != null
@@ -191,7 +203,13 @@ export const CalmBackdrop = memo(function CalmBackdrop({
               >
                 <SvgXml height="100%" width="100%" xml={fitted.markup} />
                 {holidayArt ? (
-                  <Animated.View style={[StyleSheet.absoluteFill, touchStyle]}>
+                  <Animated.View
+                    style={[
+                      StyleSheet.absoluteFill,
+                      { top: touchDown * lifted.scale, bottom: -touchDown * lifted.scale },
+                      touchStyle,
+                    ]}
+                  >
                     <SvgXml height="100%" width="100%" xml={holidayArt} />
                   </Animated.View>
                 ) : null}

@@ -184,6 +184,21 @@ describe("what falls down a whole page with a form on it", () => {
     }
   });
 
+  it("starts at the form's own half on a page opened out", () => {
+    const opened = heroAmbient("christmas", false, 951, 669, [], null, {
+      from: 508,
+      formFoot: 669,
+      colors,
+      across: true,
+    })!;
+    const [, ...pieces] = opened.split(/(?=<g transform="translate)/);
+    expect(pieces.length).toBeGreaterThan(30);
+    for (const piece of pieces) {
+      const x = Number(/translate\(([\d.]+) /.exec(piece)![1]);
+      expect(colors.some((color) => piece.includes(color))).toBe(x > 508);
+    }
+  });
+
   it("takes the page's colors only on the pale ground", () => {
     const [top, ...rest] = page(true).split(/(?=<g transform="translate)/);
     expect(top).not.toContain(colors[0]);

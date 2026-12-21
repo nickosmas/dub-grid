@@ -1,8 +1,9 @@
-import { useMemo, useState, type PropsWithChildren } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { useMemo, useState, type PropsWithChildren, type ReactNode } from "react";
+import { StyleSheet, View, useWindowDimensions, type LayoutRectangle } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
 import { pickHomeGreeting, type HolidayArt, type HolidayLook } from "@dubgrid/domain";
 import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
@@ -10,14 +11,20 @@ import { moonAge } from "../../features/calm-home/art/moon";
 import { isSunDown } from "../../features/calm-home/lib/sun";
 import { heroAmbient, type AmbientRect } from "../../features/dashboard/art/hero-ambient";
 import { homeHolidayArt } from "../../features/dashboard/art/holiday-art";
+import { useSplitLayout } from "../layout/SplitView";
 import { ThemeScope, useIsDarkMode } from "../providers/ThemeModeProvider";
 import {
   DAY_PAGE_BELOW_FORM,
   DAY_PAGE_FALL,
+  DAY_PAGE_FOLD_GUTTER,
+  DAY_PAGE_FORM_GUTTER,
   dayPageFormColors,
   dayPageHeadColors,
   dayPageWash,
+  dayPageWashAcross,
+  drawnIn,
 } from "../theme/day-page";
+import { mobileSpace } from "../theme/tokens";
 
 export type PhoneDay = {
   look: HolidayLook | null;
@@ -101,6 +108,7 @@ export function DayPageBackdrop({
   formFoot,
   text = NO_TEXT,
   focus = null,
+  fold = null,
   scrollY,
 }: {
   day: PhoneDay;
@@ -111,13 +119,20 @@ export function DayPageBackdrop({
   text?: readonly AmbientRect[];
   /** The drawing's place, which pieces keep clear of. */
   focus?: AmbientRect | null;
+  /** Opened out on an iPhone Duo, where the form's half starts (`useDayPageFold`). */
+  fold?: number | null;
   scrollY?: SharedValue<number>;
 }) {
   const isDark = useIsDarkMode();
   const { width, height: windowHeight } = useWindowDimensions();
-  const height = Math.max(windowHeight, formTop + DAY_PAGE_BELOW_FORM);
+  const insets = useSafeAreaInsets();
+  const height =
+    fold === null ? Math.max(windowHeight, formTop + DAY_PAGE_BELOW_FORM) : windowHeight;
   const { look, art, night } = day;
-  const wash = dayPageWash(look, isDark, formTop, height);
+  const wash =
+    fold === null
+      ? { ...dayPageWash(look, isDark, formTop, height), across: false }
+      : dayPageWashAcross(look, isDark, fold, width);
 
   const top = Math.round(formTop / STEP) * STEP;
   const foot = Math.ceil(formFoot / STEP) * STEP;
@@ -126,12 +141,13 @@ export function DayPageBackdrop({
       art && look
         ? heroAmbient(art, night, width, height, text, focus, {
             // The light ground turns pale just under the first field.
-            from: isDark ? top : top + 60,
+            from: fold ?? (isDark ? top : top + 60),
+            across: fold !== null,
             formFoot: foot,
             colors: isDark ? null : DAY_PAGE_FALL[look],
           })
         : null,
-    [art, focus, foot, height, isDark, look, night, text, top, width],
+    [art, focus, fold, foot, height, isDark, look, night, text, top, width],
   );
   const moving = useAnimatedStyle(() => ({
     transform: [{ translateY: scrollY ? -scrollY.value : 0 }],
@@ -139,7 +155,9 @@ export function DayPageBackdrop({
 
   return (
     <>
-      <StatusBar style="light" />
+      {/* Opened out, the status bar stands in a column at the side, on the pale
+          half unless the Duo is turned the other way up. */}
+      <StatusBar style={wash.across && insets.right > 0 ? "dark" : "light"} />
       <Animated.View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -149,7 +167,9 @@ export function DayPageBackdrop({
         <View style={[styles.above, { backgroundColor: wash.colors[0] }]} />
         <LinearGradient
           colors={wash.colors as [string, string, ...string[]]}
+          end={wash.across ? { x: 1, y: 0 } : { x: 0.5, y: 1 }}
           locations={wash.locations as [number, number, ...number[]]}
+          start={wash.across ? { x: 0, y: 0 } : { x: 0.5, y: 0 }}
           style={StyleSheet.absoluteFill}
         />
         {xml ? (
@@ -162,7 +182,131 @@ export function DayPageBackdrop({
   );
 }
 
+/**
+ * Where the page splits in two on an iPhone Duo open wide or partly folded:
+ * the day's words and drawing left of it, the form or preview right of it, and
+ * nothing in the fold. Null on a phone, and on the Duo closed or held tall.
+ */
+export function useDayPageFold(): number | null {
+  const split = useSplitLayout();
+  const { width } = useWindowDimensions();
+  return split && !split.tall ? Math.round(width / 2) : null;
+}
+
+// Under the logo's row, until it is measured.
+const SIDE_COPY_TOP = 78;
+
+/** Where the left half's words and drawing sit, for the backdrop's pieces. */
+export function useDayPageSideRects(fold: number | null, drawing: string | null) {
+  const [parts, setParts] = useState<{ copy?: AmbientRect; drawing?: AmbientRect }>({});
+  return useMemo(() => {
+    const track = (part: "copy" | "drawing") => (next: LayoutRectangle) =>
+      setParts((current) => {
+        const was = current[part];
+        return was && (["x", "y", "width", "height"] as const).every((k) => was[k] === next[k])
+          ? current
+          : { ...current, [part]: next };
+      });
+    return {
+      onCopy: track("copy"),
+      /** Where the words start, which the other half's first field lines up with. */
+      copyTop: (parts.copy?.y ?? SIDE_COPY_TOP) + mobileSpace["2xl"],
+      onDrawing: track("drawing"),
+      text:
+        fold !== null && parts.copy
+          ? [{ x: 0, y: 0, width: fold, height: parts.copy.y + parts.copy.height }]
+          : NO_TEXT,
+      focus: fold !== null && parts.drawing ? drawnIn(parts.drawing, drawing) : null,
+    };
+  }, [drawing, fold, parts]);
+}
+
+/**
+ * The left half of a page opened out: the logo's row, the words under it, and
+ * the day's drawing filling the rest. It stays still while the form's half
+ * scrolls, and the words sit at the top, clear of a raised keyboard.
+ */
+export function DayPageSide({
+  fold,
+  drawing,
+  top,
+  hasKeyboard = false,
+  rects,
+  brand,
+  children,
+}: {
+  fold: number;
+  drawing: string | null;
+  /** Room above the logo's row, so it lines up with the camera. */
+  top: number;
+  /** A keyboard opens over the page, so the drawing ends above it. */
+  hasKeyboard?: boolean;
+  rects: Pick<ReturnType<typeof useDayPageSideRects>, "onCopy" | "onDrawing">;
+  brand?: ReactNode;
+  children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const foot = hasKeyboard ? height * KEYBOARD_SHARE : insets.bottom + mobileSpace["3xl"];
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[
+        styles.side,
+        { width: fold, paddingTop: insets.top + top, paddingBottom: foot },
+        { paddingLeft: insets.left + SIDE_GUTTER },
+      ]}
+    >
+      {brand}
+      <View
+        style={styles.sideCopy}
+        onLayout={({ nativeEvent: { layout } }) => rects.onCopy(layout)}
+      >
+        <DayPageHead>{children}</DayPageHead>
+      </View>
+      {drawing ? (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={styles.sideDrawing}
+          onLayout={({ nativeEvent: { layout } }) => rects.onDrawing(layout)}
+        >
+          <SvgXml height="100%" width="100%" xml={drawing} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// What the keyboard and its Passwords bar take of an open Duo's height.
+const KEYBOARD_SHARE = 0.41;
+
+// Clear of the open Duo's rounded corner.
+const SIDE_GUTTER = mobileSpace["4xl"];
+
+/** The right half's own padding: past the fold, and clear of the side column. */
+export function dayPagePanePadding(insets: { right: number }) {
+  return { paddingLeft: DAY_PAGE_FORM_GUTTER, paddingRight: insets.right + mobileSpace["2xl"] };
+}
+
 const styles = StyleSheet.create({
+  side: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    paddingRight: DAY_PAGE_FOLD_GUTTER,
+  },
+  sideCopy: {
+    gap: mobileSpace.sm,
+    paddingTop: mobileSpace["2xl"],
+  },
+  sideDrawing: {
+    flex: 1,
+    minHeight: 0,
+    marginTop: mobileSpace.lg,
+  },
   page: {
     position: "absolute",
     top: 0,

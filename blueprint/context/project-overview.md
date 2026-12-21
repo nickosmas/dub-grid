@@ -838,6 +838,17 @@ one it names.
   on iPhone Duo" canvas.
 - Content clears the side column and top rows line up with its camera; iOS
   ignores the portrait lock on the Duo, so the open poses always apply.
+- Sign-in, recovery, the first run and Turn on notifications split at the
+  fold too (owner, 2026-12-21): the words and the day's drawing on the left
+  half, the form or preview and its button on the right, clear of the
+  keyboard. The day's colors turn pale across the fold instead of down the
+  page in light, and run down the whole page in dark (`day-page.test.ts`).
+  Closed or held tall they are a phone's page. Beside the side column no
+  Done bar sits over a letter keyboard, whose return key already moves on
+  and submits. Home wears the holiday's drawing beside the week, with its
+  pieces drifting across the header, in every pose, Team and an empty week
+  included; Month stays plain. On a short calm page a holiday's touch comes
+  down with the sun, so nothing flies through the words.
 - Home's day pane: a worked day shows its shift cards, the day's Needs you
   and Your requests, then Working with you. A day off shows Needs you, Your
   requests and Open shifts you can pick up, then a "Who's working {day}" row

@@ -4,7 +4,15 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../../../shared/components/AppText";
 import { Button } from "../../../shared/components/Button";
-import { DayPageBackdrop, DayPageForm, usePhoneDay } from "../../../shared/components/DayPage";
+import {
+  DayPageBackdrop,
+  DayPageForm,
+  DayPageSide,
+  useDayPageFold,
+  useDayPageSideRects,
+  usePhoneDay,
+} from "../../../shared/components/DayPage";
+import { getSideColumnTopOffset } from "../../../shared/components/screen-layout";
 import { Text } from "../../../shared/components/Text";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import { loadNotificationsAsk, saveNotificationsAsk } from "../../../shared/lib/session";
@@ -29,6 +37,9 @@ import { NotificationsLockScreen } from "./NotificationsLockScreen";
 
 // Until it is measured: the title and three lines under it.
 const COPY_BOTTOM = 150;
+
+// The pane past the fold touches every edge but the left one.
+const SPLIT_EDGES = ["top", "right", "bottom"] as const;
 
 type Phase = "checking" | "shown" | "done";
 
@@ -104,6 +115,12 @@ function NotificationsStepScreen({
   const day = usePhoneDay();
   const [copyBottom, setCopyBottom] = useState(COPY_BOTTOM);
   const [footerTop, setFooterTop] = useState<number | null>(null);
+  const [slotHeight, setSlotHeight] = useState<number | null>(null);
+  // Opened out on an iPhone Duo: the words and the day's drawing on the left
+  // half, the lock screen and the answer on the right.
+  const fold = useDayPageFold();
+  const isSplit = fold !== null;
+  const side = useDayPageSideRects(fold, day.drawing);
   // The lock screen starts under the copy, as the light colors turn pale.
   const previewTop = insets.top + copyBottom + mobileSpace.lg;
   const words = useMemo<AmbientRect[]>(
@@ -136,6 +153,17 @@ function NotificationsStepScreen({
     onDone();
   };
 
+  const copy = (
+    <>
+      <Text accessibilityRole="header" style={[styles.title, isSplit && styles.leading]}>
+        Turn on notifications
+      </Text>
+      <Text style={[styles.body, isSplit && styles.leading]}>
+        {`${orgName} posts your schedule in DubGrid. Hear the moment your shifts change or a request is answered.`}
+      </Text>
+    </>
+  );
+
   return (
     <Animated.View
       accessibilityViewIsModal
@@ -143,22 +171,46 @@ function NotificationsStepScreen({
       exiting={motionEnabled ? fadeOut(mobileMotion.duration.base) : undefined}
       style={[StyleSheet.absoluteFill, styles.root]}
     >
-      <DayPageBackdrop day={day} formFoot={previewTop} formTop={previewTop} text={words} />
-      <SafeAreaView style={styles.safeArea}>
+      <DayPageBackdrop
+        day={day}
+        focus={side.focus}
+        fold={fold}
+        formFoot={isSplit ? height : previewTop}
+        formTop={previewTop}
+        text={isSplit ? side.text : words}
+      />
+      {isSplit ? (
+        <DayPageSide
+          drawing={day.drawing}
+          fold={fold}
+          rects={side}
+          top={getSideColumnTopOffset(insets)}
+        >
+          {copy}
+        </DayPageSide>
+      ) : null}
+      <SafeAreaView
+        edges={isSplit ? SPLIT_EDGES : undefined}
+        style={[styles.safeArea, isSplit && { marginLeft: fold }]}
+      >
         <View style={styles.content}>
+          {isSplit ? null : (
+            <View
+              style={styles.copy}
+              onLayout={({ nativeEvent: { layout } }) => setCopyBottom(layout.y + layout.height)}
+            >
+              {copy}
+            </View>
+          )}
           <View
-            style={styles.copy}
-            onLayout={({ nativeEvent: { layout } }) => setCopyBottom(layout.y + layout.height)}
+            style={styles.visual}
+            onLayout={({ nativeEvent: { layout } }) => setSlotHeight(layout.height)}
           >
-            <Text accessibilityRole="header" style={styles.title}>
-              Turn on notifications
-            </Text>
-            <Text style={styles.body}>
-              {`${orgName} posts your schedule in DubGrid. Hear the moment your shifts change or a request is answered.`}
-            </Text>
-          </View>
-          <View style={styles.visual}>
-            <NotificationsLockScreen approvesRequests={approvesRequests} today={today} />
+            <NotificationsLockScreen
+              approvesRequests={approvesRequests}
+              maxHeight={slotHeight}
+              today={today}
+            />
           </View>
         </View>
         <View
@@ -185,6 +237,9 @@ const createStyles = (mobileColors: MobileColors) =>
     root: {
       zIndex: 10,
       backgroundColor: mobileColors.background,
+    },
+    leading: {
+      textAlign: "left",
     },
     safeArea: {
       flex: 1,
