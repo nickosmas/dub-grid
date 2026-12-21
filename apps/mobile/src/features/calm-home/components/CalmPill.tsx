@@ -86,11 +86,12 @@ export function CalmPill({
       {HAS_LIQUID_GLASS ? (
         <GlassView
           // A new scheme is a new glass: the view doesn't redraw for a changed one.
-          key={tone.isLight ? "dark" : "light"}
+          key={`${tone.isLight ? "dark" : "light"} ${tone.glassTint ?? ""}`}
           colorScheme={tone.isLight ? "dark" : "light"}
           glassEffectStyle="regular"
           isInteractive
           style={[styles.row, styles.glass]}
+          tintColor={tone.glassTint}
         >
           {content}
         </GlassView>

@@ -83,9 +83,9 @@ export function RequestListSection({
 }
 
 /**
- * A stretch of a long list, such as Today or Next week: a gray band the page's
- * full width, its text small and quiet, so it reads as a divider and never as
- * one more row's title (owner, 2026-12-21).
+ * A stretch of a long list, such as Today or Next week: gray text of regular
+ * weight straight on the page, so it never reads as one more row's title
+ * (owner, 2026-12-21).
  */
 export function RequestPeriodSection({
   title,
@@ -101,13 +101,13 @@ export function RequestPeriodSection({
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (
-    <View>
-      <View style={styles.band}>
-        <Text accessibilityRole="header" style={styles.bandTitle}>
+    <View style={styles.period}>
+      <View style={styles.periodHeader}>
+        <Text accessibilityRole="header" style={styles.periodTitle}>
           {title}
         </Text>
         {count == null ? null : (
-          <Text style={styles.bandCount}>{count.toLocaleString("en-US")}</Text>
+          <Text style={styles.periodCount}>{count.toLocaleString("en-US")}</Text>
         )}
       </View>
       {children}
@@ -242,23 +242,23 @@ const createStyles = (mobileColors: MobileColors) =>
     headerPlain: {
       paddingHorizontal: 0,
     },
-    band: {
+    period: {
+      paddingBottom: mobileSpace.md,
+    },
+    periodHeader: {
       flexDirection: "row",
       alignItems: "baseline",
       justifyContent: "space-between",
       gap: mobileSpace.sm,
-      marginHorizontal: -getScreenGutter(),
-      paddingHorizontal: getScreenGutter(),
-      paddingVertical: mobileSpace.xs,
-      backgroundColor: mobileColors.surfaceMuted,
+      paddingTop: mobileSpace.sm,
     },
-    bandTitle: {
-      ...mobileTextWeighted("caption", "semibold"),
+    periodTitle: {
+      ...mobileTextWeighted("sectionTitle", "regular"),
       flexShrink: 1,
       color: mobileColors.textMuted,
     },
-    bandCount: {
-      ...mobileText.caption,
+    periodCount: {
+      ...mobileText.body,
       color: mobileColors.textMuted,
     },
     actionRow: {

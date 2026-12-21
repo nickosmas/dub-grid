@@ -33,7 +33,8 @@ export function DashboardCard({
   count,
   children,
 }: {
-  title: string;
+  /** Left out for a card whose one row already says what it is. */
+  title?: string;
   /** A quiet count at the heading's trailing edge: "3", "4 staff". */
   count?: string;
   /** Opens the full screen behind the card; renders the title as a link with a chevron. */
@@ -50,28 +51,30 @@ export function DashboardCard({
 
   return (
     <View style={styles.group}>
-      <View style={styles.heading}>
-        <SectionHeading
-          accessory={
-            count ? (
-              <WashInk initial="light">
-                {(tone) => (
-                  <Text
-                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                    numberOfLines={1}
-                    style={[styles.count, tone === "blue" ? styles.countOnBlue : null]}
-                  >
-                    {count}
-                  </Text>
-                )}
-              </WashInk>
-            ) : undefined
-          }
-          onOpen={onOpen}
-          title={title}
-          titleStyle={styles.title}
-        />
-      </View>
+      {title ? (
+        <View style={styles.heading}>
+          <SectionHeading
+            accessory={
+              count ? (
+                <WashInk initial="light">
+                  {(tone) => (
+                    <Text
+                      maxFontSizeMultiplier={MAX_FONT_SCALE}
+                      numberOfLines={1}
+                      style={[styles.count, tone === "blue" ? styles.countOnBlue : null]}
+                    >
+                      {count}
+                    </Text>
+                  )}
+                </WashInk>
+              ) : undefined
+            }
+            onOpen={onOpen}
+            title={title}
+            titleStyle={styles.title}
+          />
+        </View>
+      ) : null}
       {surface ? (
         <View style={styles.surface}>
           {/* The card's own ground: nothing on it follows Home's wash. */}

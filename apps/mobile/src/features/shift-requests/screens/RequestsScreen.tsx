@@ -145,7 +145,7 @@ import { RequestSearchEmpty, RequestSearchStart } from "../components/RequestSea
 import { RequestSheet } from "../components/RequestSheet";
 import { RequestTiles } from "../components/RequestTiles";
 import { RequestStatusBanner, requestToneFill } from "../components/RequestStatusBanner";
-import { RequestTag, RequestTicket, RequestWho, lowerFirst } from "../components/RequestTicket";
+import { RequestTicket, RequestWho, lowerFirst } from "../components/RequestTicket";
 import {
   RequestListActionRow,
   PAST_REQUESTS_PILL_CLEARANCE,
@@ -2128,15 +2128,15 @@ export function RequestCard({
     ) : null;
   const todayDate = getIsoDateInTimeZone(now, timeZone);
   // The sentence already says what was asked; once it is no longer open the
-  // tag beside it says where it stands.
+  // tag in the card's corner says where it stands.
   const statusTag =
-    request.status === "open" ? null : (
-      <RequestTag
-        backgroundColor={pillTone.backgroundColor}
-        label={pill.label.split(" · ").pop() ?? pill.label}
-        textColor={pillTone.textColor}
-      />
-    );
+    request.status === "open"
+      ? null
+      : {
+          backgroundColor: pillTone.backgroundColor,
+          label: pill.label.split(" · ").pop() ?? pill.label,
+          textColor: pillTone.textColor,
+        };
   const adminNote = formatShiftRequestNote(
     request.adminNote,
     shiftRequestViewerName(request, linkedEmployeeId),

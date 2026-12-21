@@ -6,6 +6,7 @@ import type { HolidayArt } from "@dubgrid/domain";
 import { calmHolidayArt } from "../../dashboard/art/holiday-art";
 import type { CalmSky } from "../hooks/useCalmSky";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
+import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
 import { mobileColors, mobileMotion, mobileSpace } from "../../../shared/theme/tokens";
 import {
   FOOT_CLEARANCE,
@@ -18,6 +19,7 @@ import {
   skyFloor,
   touchDrop,
   useCalmMarks,
+  wideFrame,
 } from "../lib/foot";
 import { calmPicture } from "../lib/picture";
 import {
@@ -80,6 +82,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   isVeiled = false,
   accent = null,
   centered = false,
+  wide = false,
 }: {
   sky: CalmSky;
   /** A week's cards run down the page over the picture. */
@@ -93,7 +96,13 @@ export const CalmBackdrop = memo(function CalmBackdrop({
    * (owner, 2026-12-14, every calm page 2026-12-16).
    */
   centered?: boolean;
+  /**
+   * Open on the iPhone Duo: the picture stands in the half past the fold,
+   * whole, and its land runs on under the words (owner, 2026-12-21).
+   */
+  wide?: boolean;
 }) {
+  const sideInset = useWindowInsets().right;
   const { art, dark, time } = sky;
   const { d } = useMotionPreference();
   const veil = veilColor(art.top, sky.ink.isLight);
@@ -103,15 +112,19 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const bottom = footTop == null ? null : footTop - FOOT_CLEARANCE;
   const lifted =
-    bottom != null && size != null && bottom < size.height ? liftedFrame(size, bottom) : null;
+    bottom != null && size != null && bottom < size.height
+      ? wide
+        ? wideFrame(size, bottom, sideInset)
+        : liftedFrame(size, bottom)
+      : null;
   // Where the open page is too short for the sky and the ground together, the
   // sun or moon comes down to fit rather than sit behind the switch.
   const floor =
     centered && lifted && size && bottom != null && openTop != null && typeof art.top !== "string"
-      ? skyFloor(size, bottom, openTop, SKY_TOP[time])
+      ? skyFloor(size, bottom, openTop, SKY_TOP[time], lifted)
       : null;
   const fitted = useMemo(() => {
-    if (floor == null) return art;
+    if (floor == null && !wide) return art;
     const drawn = calmPicture(
       sky.scene,
       sky.season,
@@ -119,7 +132,8 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       sky.pictureDeal,
       sky.bare,
       sky.moon,
-      floor,
+      floor ?? undefined,
+      wide,
     );
     return {
       ...art,
@@ -127,7 +141,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       focus: drawn.focus,
       disc: drawn.disc,
     };
-  }, [art, dark, floor, sky.bare, sky.pictureDeal, sky.moon, sky.scene, sky.season, time]);
+  }, [art, dark, floor, sky.bare, sky.pictureDeal, sky.moon, sky.scene, sky.season, time, wide]);
   // A room's wall has no sky for fireworks or a sleigh, and they wait for night.
   const { disc } = fitted;
   const { holidayArt, touchDown } = useMemo(() => {
@@ -147,7 +161,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   const band = centered ? pictureBand(fitted, floor ?? SKY_TOP[time]) : null;
   const drop =
     lifted && band && openTop != null && size && bottom != null
-      ? pictureDrop(size, bottom, openTop, band)
+      ? pictureDrop(size, bottom, openTop, band, lifted)
       : 0;
   const ground = lifted ? groundStart(lifted, drop, band) : null;
   // What the picture leaves above it as it moves down: its wall, or the top of its sky.
@@ -201,7 +215,12 @@ export const CalmBackdrop = memo(function CalmBackdrop({
                   },
                 ]}
               >
-                <SvgXml height="100%" width="100%" xml={fitted.markup} />
+                <SvgXml
+                  height="100%"
+                  style={wide ? { left: -lifted.width } : undefined}
+                  width={wide ? lifted.width * 3 : "100%"}
+                  xml={fitted.markup}
+                />
                 {holidayArt ? (
                   <Animated.View
                     style={[
@@ -219,13 +238,19 @@ export const CalmBackdrop = memo(function CalmBackdrop({
               <SvgXml
                 height={size.height - ground.y}
                 preserveAspectRatio="none"
-                style={[styles.ground, { top: ground.y, left: lifted.left }]}
+                style={[
+                  styles.ground,
+                  { top: ground.y, left: wide ? lifted.left - lifted.width : lifted.left },
+                ]}
                 testID="calm-ground"
-                width={lifted.width}
+                width={wide ? lifted.width * 3 : lifted.width}
                 xml={groundFrom(fitted.markup, ground.row)}
               />
             ) : null}
           </>
+        ) : wide ? (
+          // Only its sky until the page has its measure, never the picture cut to a wide screen.
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: above }]} />
         ) : (
           <>
             <SvgXml

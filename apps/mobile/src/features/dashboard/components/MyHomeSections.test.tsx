@@ -5,7 +5,6 @@ import type { MyHomeSectionsData } from "../hooks/useMyHomeSections";
 
 const routerPush = vi.fn();
 const setQueryData = vi.fn();
-const runRequestAction = vi.fn();
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
@@ -133,13 +132,8 @@ function makeData(overrides: Partial<Record<keyof MyHomeSectionsData, unknown>> 
     scheduleError: null,
     teamEntries: [],
     requests: [],
-    openShifts: [],
-    requestsError: null,
     scheduleResponse: undefined,
     refetch: vi.fn(),
-    pendingAction: null,
-    runRequestAction,
-    confirmationModal: null,
     ...overrides,
   } as unknown as MyHomeSectionsData;
 }
@@ -151,7 +145,6 @@ describe("MyHomeSections", () => {
     vi.setSystemTime(new Date("2026-04-16T13:00:00.000Z"));
     routerPush.mockReset();
     setQueryData.mockReset();
-    runRequestAction.mockReset();
   });
 
   afterEach(() => {
@@ -288,7 +281,7 @@ describe("MyHomeSections", () => {
     });
   });
 
-  it("shows a swap asked of them, and answers it through the request flow", () => {
+  it("leaves the request itself, and its answers, to the Requests tab", () => {
     render(
       <MyHomeSections
         data={makeData({ entries: [shift("2026-04-18")], requests: [swapAskedOfMe()] })}
@@ -297,20 +290,9 @@ describe("MyHomeSections", () => {
       />,
     );
 
-    const needs = screen.getByText("Needs your response");
-    // The ask comes first, and the shift under it gets its own heading.
-    const upNext = screen.getByText("Up next");
-    expect(needs.compareDocumentPosition(upNext) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(
-      upNext.compareDocumentPosition(screen.getByTestId("me-hero-card")) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    fireEvent.click(screen.getByText("Accept"));
-    expect(runRequestAction).toHaveBeenCalledWith("request-cover-1", {
-      action: "respond",
-      empId: "emp-1",
-      accept: true,
-    });
+    expect(screen.queryByText("Needs your response")).not.toBeInTheDocument();
+    expect(screen.queryByText("Accept")).not.toBeInTheDocument();
+    expect(screen.queryByText("Up next")).not.toBeInTheDocument();
   });
 
   it("marks a shift with a waiting request: a banner on the card, a badge in the week", () => {
@@ -372,82 +354,5 @@ describe("MyHomeSections", () => {
       },
     });
     expect(setQueryData).not.toHaveBeenCalled();
-  });
-});
-
-describe("MyHomeSections open shifts", () => {
-  function gap(id: string, overrides: Record<string, unknown> = {}) {
-    return {
-      id,
-      date: "2026-04-19",
-      focusAreaId: 2,
-      focusAreaName: "Skilled Nursing",
-      needed: 1,
-      urgency: null,
-      state: { kind: "worked", segments: [{ shiftId: 1, jobId: 20, position: 0 }] },
-      presentation: {
-        shiftName: "Day Shift",
-        startTime: "07:00:00",
-        endTime: "15:00:00",
-        segments: [],
-      },
-      canVolunteer: true,
-      volunteerBlockReason: null,
-      ...overrides,
-    } as never;
-  }
-
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-04-16T13:00:00.000Z"));
-    runRequestAction.mockReset();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("shows every gap, with Claim only on the one they can work", () => {
-    const theirs = gap("gap-mine");
-    render(
-      <MyHomeSections
-        data={makeData({
-          openShifts: [
-            theirs,
-            gap("gap-blocked", {
-              date: "2026-04-20",
-              canVolunteer: false,
-              volunteerBlockReason: "You already have a shift during that time.",
-            }),
-          ],
-        })}
-        range={WEEK}
-        selectedDate="2026-04-16"
-      />,
-    );
-
-    expect(screen.getByText("Open shifts")).toBeInTheDocument();
-    expect(screen.getAllByText(/· 1 needed$/)).toHaveLength(2);
-    expect(
-      screen.queryByText("You already have a shift during that time."),
-    ).not.toBeInTheDocument();
-
-    const claims = screen.getAllByRole("button", { name: "Claim" });
-    expect(claims).toHaveLength(1);
-    fireEvent.click(claims[0]!);
-
-    expect(runRequestAction).toHaveBeenCalledWith("gap-mine", {
-      action: "volunteer_open_shift",
-      empId: "emp-1",
-      shiftDate: "2026-04-19",
-      focusAreaId: 2,
-      state: (theirs as { state: unknown }).state,
-    });
-  });
-
-  it("leaves Open shifts out when nothing is open", () => {
-    render(<MyHomeSections data={makeData()} range={WEEK} selectedDate="2026-04-16" />);
-
-    expect(screen.queryByText("Open shifts")).not.toBeInTheDocument();
   });
 });

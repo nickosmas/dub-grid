@@ -584,6 +584,7 @@ export function createSafeAreaContextModule(React: ReactModule) {
     React.createElement("div", pickDomProps(props), children as ReactType.ReactNode);
 
   return {
+    SafeAreaInsetsContext: React.createContext({ top: 0, right: 0, bottom: 0, left: 0 }),
     SafeAreaListener: () => null,
     SafeAreaProvider,
     SafeAreaView,

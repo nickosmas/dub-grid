@@ -140,7 +140,7 @@ export function EmptyStateCard({
         {/* On Home's blue wash the drawing, title and body each turn white
             over the blue, by where each one sits. */}
         <View style={variant.copy}>
-          <WashInk initial="light">
+          <WashInk initial="light" message>
             {(tone) => (
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE}
@@ -151,7 +151,7 @@ export function EmptyStateCard({
             )}
           </WashInk>
           {body ? (
-            <WashInk initial="light">
+            <WashInk initial="light" message>
               {(tone) => (
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
