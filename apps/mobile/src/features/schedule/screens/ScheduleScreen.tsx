@@ -53,8 +53,10 @@ import {
 } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
 import { isRevealedWeek, useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
+import { useCalmPlaced } from "../../calm-home/hooks/useCalmPlaced";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { HomeGlassWash } from "../../dashboard/components/HomeGlassWash";
+import { HomeTopSkeleton } from "../../dashboard/components/HomeTopSkeleton";
 import { useHomeGreeting } from "../../dashboard/hooks/useHomeGreeting";
 import { countScheduledShifts } from "../../dashboard/lib/home-glass-header";
 import { useScrollToTopOnChange } from "../../../shared/hooks/useScrollToTopOnChange";
@@ -110,6 +112,7 @@ import ShiftDetailScreen from "./ShiftDetailScreen";
 import { getMySchedule, getOrgSchedule, getShiftRequests } from "../../../shared/lib/api";
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import { hapticImpact, hapticSelection } from "../../../shared/lib/haptics";
+import { useHoldStartup } from "../../../shared/lib/startup-hold";
 import {
   keepPreviousDataForMobileIdentity,
   mobileQueryKeys,
@@ -1107,6 +1110,13 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       (calmDecision.deciding && !scheduleQuery.error && !bootstrapQuery.error),
     error: scheduleQuery.error ?? bootstrapQuery.error,
   });
+  // Until the reads land it isn't known whether Home's top is the day's wash
+  // or the calm page, so neither is drawn: the launch splash holds, or past it
+  // a plain skeleton shows (owner, 2026-12-20).
+  const isTopUndecided = canBeCalm && contentState.kind === "loading";
+  // The Schedule tab is this screen too, and says nothing of Home.
+  const isCalmPlaced = useCalmPlaced(!isTeamScope && calmDecision.calm != null);
+  useHoldStartup(isTeamScope ? null : isTopUndecided || !isCalmPlaced);
   const calmRevealed = isRevealedWeek(calmOpen.reveal, range.startDate);
   const calm =
     canBeCalm && contentState.kind === "ready" && !calmRevealed ? calmDecision.calm : null;
@@ -2057,7 +2067,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // date and greeting head both panes and the week's hours top its list
   // (owner, 2026-12-01).
   const homeGlass = !isTeamScope && !homeSplit.split;
-  const glassHeader = homeGlass ? (
+  const glassHeader = isTopUndecided ? (
+    <View style={styles.homeGlassHeader}>
+      <HomeTopSkeleton isShown={contentState.kind === "loading" && contentState.showSkeleton} />
+    </View>
+  ) : homeGlass ? (
     <View style={styles.homeGlassHeader}>
       <HomeGlassHeader
         firstName={
@@ -2155,9 +2169,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
         isSplit || homeSplit.split ? undefined : calmLook ? (
-          // The opened week's cards run down the page, over the sky alone.
-          <CalmHomeGround accent={calmLook.accent} isPlain={openCalm != null} sky={calmSky} />
-        ) : homeGlass ? (
+          <CalmHomeGround accent={calmLook.accent} isVeiled={openCalm != null} sky={calmSky} />
+        ) : isTopUndecided ? undefined : homeGlass ? (
           <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
         ) : (
           pageWash
@@ -2192,7 +2205,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // On the phone's blue wash, text over it follows the wash as the page scrolls.
   const listScreen = homeGlass ? (
     <WashInkProvider
-      height={calmLook ? calmInkHeight(calmSky) : viewportHeight}
+      height={calmLook ? calmInkHeight(calmSky) : isTopUndecided ? 0 : viewportHeight}
       look={calmLook || !homeGlass ? null : homeGreeting.look}
     >
       {listScreenBody}

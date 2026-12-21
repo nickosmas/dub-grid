@@ -72,6 +72,8 @@ export function useCalmSky({
       season,
       time,
       deal,
+      /** The deal the picture is drawn from: on a holiday, the first outdoors from `deal` on. */
+      pictureDeal: shown,
       moon,
       bare: drawn !== whole,
       art,

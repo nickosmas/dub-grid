@@ -4,6 +4,7 @@ import {
   Dimensions,
   StyleSheet,
   View,
+  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
@@ -11,19 +12,34 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { Button } from "../../../shared/components/Button";
 import { DubGridLockup, getLockupOpticalCenter } from "../../../shared/components/BrandMark";
-import { GradientBackdrop } from "../../../shared/components/GradientBackdrop";
+import {
+  DayPageBackdrop,
+  DayPageForm,
+  DayPageHead,
+  usePhoneDay,
+} from "../../../shared/components/DayPage";
 import { getSideColumnTopOffset } from "../../../shared/components/screen-layout";
 import { hapticSelection } from "../../../shared/lib/haptics";
 import { markHasSeenOnboarding } from "../../auth/hooks/useHasSeenOnboarding";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { dayPageColorAt, dayPageMark, dayPageWash } from "../../../shared/theme/day-page";
 import { type MobileColors } from "../../../shared/theme/tokens";
+import type { AmbientRect } from "../../dashboard/art/hero-ambient";
 import { OnboardingCard } from "../components/OnboardingCard";
 import { OnboardingPagination } from "../components/OnboardingPagination";
 import { CoverShiftsPreview } from "../components/previews/CoverShiftsPreview";
 import { HomePhonePreview } from "../components/previews/HomePhonePreview";
 import { TeamPreview } from "../components/previews/TeamPreview";
+import { PreviewGroundContext } from "../components/previews/preview-ground";
 
 const LOCKUP_SIZE = 30;
+// Until they are measured: the logo's row, and a slide's title and two lines.
+const HEADER_ROW_HEIGHT = 56;
+const COPY_BOTTOM = 140;
+const PREVIEW_GAP = 20;
+const PREVIEW_INSET = 40;
+// Past the foot of any screen from where the dots and the button start.
+const FOOTER_REACH = 400;
 
 // Three slides, then sign-in. Notifications are asked for after the first
 // sign-in instead (`NotificationsStep`), where the app can name the
@@ -52,6 +68,16 @@ export default function OnboardingScreen() {
   const mobileColors = useMobileColors();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const day = usePhoneDay();
+  // Where the slides start and their copy ends: the previews sit under it, as
+  // the light colors turn pale.
+  const [slidesTop, setSlidesTop] = useState(HEADER_ROW_HEIGHT);
+  const [copyBottom, setCopyBottom] = useState(COPY_BOTTOM);
+  const [footerTop, setFooterTop] = useState<number | null>(null);
+  const trackCopy = useCallback(
+    (bottom: number) => setCopyBottom((current) => Math.max(current, Math.round(bottom))),
+    [],
+  );
   const [pageWidth, setPageWidth] = useState(Dimensions.get("window").width);
   // Where the logo centres in the header row, so it can line up with the
   // camera; the Skip button beside it grows with the text size.
@@ -108,14 +134,39 @@ export default function OnboardingScreen() {
   const lastIndex = SLIDES.length - 1;
   const isLast = activeIndex >= lastIndex;
 
+  const previewsTop = insets.top + slidesTop + copyBottom + PREVIEW_GAP;
+  // The phone on the first slide stops at the dots, fading into the page there.
+  const isDark = useIsDarkMode();
+  const { height } = useWindowDimensions();
+  const ground = dayPageColorAt(
+    dayPageWash(day.look, isDark, previewsTop, height),
+    (insets.top + (footerTop ?? height)) / height,
+  );
+  const words = useMemo<AmbientRect[]>(
+    () => [
+      { x: 0, y: insets.top, width: pageWidth, height: slidesTop + copyBottom },
+      ...(footerTop === null
+        ? []
+        : [
+            // The previews, whose names sit on the page itself, then the footer.
+            {
+              x: PREVIEW_INSET,
+              y: previewsTop,
+              width: pageWidth - PREVIEW_INSET * 2,
+              height: insets.top + footerTop - previewsTop,
+            },
+            { x: 0, y: insets.top + footerTop, width: pageWidth, height: FOOTER_REACH },
+          ]),
+    ],
+    [copyBottom, footerTop, insets.top, pageWidth, previewsTop, slidesTop],
+  );
+
   return (
     <View style={styles.root}>
-      {/* A brand halo behind the header, fading out before the copy starts.
-          Outside the safe area on purpose: it is `position: absolute; top: 0`,
-          and Yoga positions an absolute child from its parent's *padding* edge,
-          so inside the SafeAreaView it started below the notch and left a flat
-          band of background across the status bar. */}
-      <GradientBackdrop height="100%" kind="aurora" />
+      {/* Outside the safe area on purpose: Yoga positions an absolute child from
+          its parent's *padding* edge, so inside the SafeAreaView the colors
+          would start below the notch. */}
+      <DayPageBackdrop day={day} formFoot={previewsTop} formTop={previewsTop} text={words} />
       <SafeAreaView style={styles.safeArea}>
         <View
           style={[
@@ -129,7 +180,7 @@ export default function OnboardingScreen() {
             }
             style={styles.brand}
           >
-            <DubGridLockup color={mobileColors.textPrimary} fontSize={LOCKUP_SIZE} />
+            <DubGridLockup color="#FFFFFF" fontSize={LOCKUP_SIZE} tones={dayPageMark(day.look)} />
           </View>
           {/* Hidden rather than removed on the last slide, where the footer's
               own actions are the way on: unmounting it let the header row
@@ -140,14 +191,17 @@ export default function OnboardingScreen() {
             pointerEvents={isLast ? "none" : "auto"}
             style={[styles.skipButton, isLast && styles.skipButtonHidden]}
           >
-            <Button label="Skip" onPress={handleFinish} tone="link" />
+            <DayPageHead>
+              <Button label="Skip" onPress={handleFinish} tone="link" />
+            </DayPageHead>
           </View>
         </View>
 
         <View
           style={styles.scroller}
           onLayout={(event) => {
-            const width = event.nativeEvent.layout.width;
+            const { width, y } = event.nativeEvent.layout;
+            setSlidesTop(y);
             if (width > 0 && width !== pageWidth) {
               setPageWidth(width);
             }
@@ -164,26 +218,34 @@ export default function OnboardingScreen() {
             decelerationRate="fast"
             testID="onboarding-pager"
           >
-            {SLIDES.map((slide, index) => (
-              <OnboardingCard
-                key={slide.title}
-                visual={slide.visual}
-                title={slide.title}
-                body={slide.body}
-                width={pageWidth}
-                index={index}
-                scrollX={scrollX}
-              />
-            ))}
+            <PreviewGroundContext.Provider value={ground}>
+              {SLIDES.map((slide, index) => (
+                <OnboardingCard
+                  key={slide.title}
+                  visual={slide.visual}
+                  title={slide.title}
+                  body={slide.body}
+                  width={pageWidth}
+                  index={index}
+                  scrollX={scrollX}
+                  onCopyLayout={trackCopy}
+                />
+              ))}
+            </PreviewGroundContext.Provider>
           </AnimatedScrollView>
         </View>
 
-        <View style={styles.footer}>
-          <OnboardingPagination count={SLIDES.length} pageWidth={pageWidth} scrollX={scrollX} />
-          <Button
-            label={isLast ? "Sign in" : "Continue"}
-            onPress={isLast ? handleFinish : handleAdvance}
-          />
+        <View
+          style={styles.footer}
+          onLayout={({ nativeEvent: { layout } }) => setFooterTop(layout.y)}
+        >
+          <DayPageForm look={day.look}>
+            <OnboardingPagination count={SLIDES.length} pageWidth={pageWidth} scrollX={scrollX} />
+            <Button
+              label={isLast ? "Sign in" : "Continue"}
+              onPress={isLast ? handleFinish : handleAdvance}
+            />
+          </DayPageForm>
         </View>
       </SafeAreaView>
     </View>

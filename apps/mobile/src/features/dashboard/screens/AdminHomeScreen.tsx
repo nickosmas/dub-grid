@@ -12,6 +12,7 @@ import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { queryClient } from "../../../shared/lib/query-client";
+import { useHoldStartup } from "../../../shared/lib/startup-hold";
 import { useMobileContentState } from "../../../shared/hooks/useMobileContentState";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
@@ -43,6 +44,7 @@ import {
 } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
 import { isRevealedWeek, useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
+import { useCalmPlaced } from "../../calm-home/hooks/useCalmPlaced";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { useMyHomeSections } from "../hooks/useMyHomeSections";
 import { usePrefetchAdjacentHomeWeeks } from "../hooks/usePrefetchAdjacentHomeWeeks";
@@ -50,6 +52,7 @@ import { WeekNavigatorHeader } from "../../schedule/components/WeekNavigatorHead
 import { DashboardSkeleton } from "../components/DashboardSkeleton";
 import { HomeGlassGreeting, HomeGlassHeader, HomeGlassWeek } from "../components/HomeGlassHeader";
 import { HomeGlassWash } from "../components/HomeGlassWash";
+import { HomeTopSkeleton } from "../components/HomeTopSkeleton";
 import { useHomeGreeting } from "../hooks/useHomeGreeting";
 import { countScheduledShifts } from "../lib/home-glass-header";
 import { MyHomeSections, hasMyOpenShifts } from "../components/MyHomeSections";
@@ -254,7 +257,11 @@ export function AdminHomeScreen() {
   // A day with no work in it is My schedule's calm page on a phone (item 66).
   const currentTime = getCurrentTimeValue(now, timeZone);
   // Its pill opens the week holding the next shift over the calm page's sky.
-  const calmOpen = useCalmOpen(() => setSelectedDateOverride(null));
+  const calmOpen = useCalmOpen(() => {
+    setSelectedDateOverride(null);
+    // Folded from Team's side of the opened week, it comes back to the page it opened from.
+    chooseView("mine");
+  });
   // Team keeps the calm page's sentence, sky and switch, open, on a day with no
   // work in it (owner, 2026-12-11).
   const isCalmTeam = hasOwnView && view === "team";
@@ -304,12 +311,19 @@ export function AdminHomeScreen() {
       (calmDeciding && !dashboardQuery.error && !bootstrapQuery.error),
     error: dashboardQuery.error ?? bootstrapQuery.error,
   });
+  // Until the reads land it isn't known whether the top is the day's wash or
+  // the calm page, so neither is drawn: the launch splash holds, or past it a
+  // plain skeleton shows (owner, 2026-12-20).
+  const isTopUndecided = canBeCalm && contentState.kind === "loading";
+  const isCalmPlaced = useCalmPlaced(calmDecision.calm != null);
+  useHoldStartup(isTopUndecided || !isCalmPlaced);
   const calmRevealed = isRevealedWeek(calmOpen.reveal, range.startDate);
   const calm =
     canBeCalm && contentState.kind === "ready" && !calmRevealed ? calmDecision.calm : null;
-  // The opened week keeps the calm page it came from: its sentence and sky.
+  // The opened week keeps the calm page it came from, its sentence and
+  // picture, on Team as on My schedule (owner, 2026-12-20).
   const openCalm =
-    canBeCalm && view === "mine" && contentState.kind === "ready" && calmRevealed
+    canBeCalm && contentState.kind === "ready" && calmRevealed
       ? (calmOpen.reveal?.calm ?? null)
       : null;
   const calmLook = calm ?? openCalm;
@@ -474,17 +488,22 @@ export function AdminHomeScreen() {
 
   if (contentState.kind === "loading") {
     return (
-      <WashInkProvider height={inSplit ? 0 : windowHeight} look={homeGreeting.look}>
+      <WashInkProvider
+        height={inSplit || isTopUndecided ? 0 : windowHeight}
+        look={homeGreeting.look}
+      >
         <Screen
           bottomPaddingMode="tabbed"
-          pageBackground={!inSplit || duoGlass ? glassWash : undefined}
+          pageBackground={!isTopUndecided && (!inSplit || duoGlass) ? glassWash : undefined}
           scrollViewRef={scrollViewRef}
           // A skeleton stands in for content; it must not scroll.
           scrollEnabled={false}
           stickyHeader={inSplit && !duoGlass ? header : undefined}
         >
           <View style={styles.cards}>
-            {!inSplit ? (
+            {isTopUndecided ? (
+              <HomeTopSkeleton isShown={contentState.showSkeleton} />
+            ) : !inSplit ? (
               glassHeader
             ) : duoGlass ? (
               <>
@@ -598,6 +617,7 @@ export function AdminHomeScreen() {
   ];
   // Open on an iPhone Duo, the same cards stand in two columns: what needs
   // you and the hours beside what is short.
+  const teamCards = teamSections.map((section) => <View key={section.key}>{section.node}</View>);
   const teamColumns: Array<{ key: string; node: ReactNode }> =
     inSplit && (hasNeeds || hasShort || hasCoverage)
       ? [
@@ -626,18 +646,17 @@ export function AdminHomeScreen() {
       ? showSwitchSkeleton
         ? [{ key: "switching", node: <DashboardSkeleton view={view} /> }]
         : []
-      : view === "mine"
+      : openCalm
         ? [
             {
-              // The calm page draws its own top, where every other page sits
-              // under the header: a new key, so neither slides into the other's
-              // place and stops there.
-              key: calm ? "calm" : openCalm ? "calm-open" : "mine",
-              node: openCalm ? (
+              key: "calm-open",
+              // One element for both views, so switching keeps its top.
+              node: (
                 <CalmOpenWeekPage
                   calm={openCalm}
                   chrome={{ ...calmChrome, onFold: calmOpen.close }}
                   sky={calmSky}
+                  team={isCalmTeam ? teamCards : undefined}
                 >
                   <MyHomeSections
                     data={mine}
@@ -646,43 +665,51 @@ export function AdminHomeScreen() {
                     weekWorking={mineWeekWorking}
                   />
                 </CalmOpenWeekPage>
-              ) : (
-                <MyHomeSections
-                  data={mine}
-                  range={range}
-                  selectedDate={selectedDate}
-                  split={homeSplit.split ? homeSplit : undefined}
-                  weekWorking={mineWeekWorking}
-                  calm={calm ? { calm, sky: calmSky, chrome: calmChrome } : null}
-                />
               ),
             },
           ]
-        : calm
+        : view === "mine"
           ? [
               {
-                key: "calm",
-                // The same element as My schedule's calm page, so switching
-                // keeps its top and slides the switch's thumb.
+                // The calm page draws its own top, where every other page sits
+                // under the header: a new key, so neither slides into the other's
+                // place and stops there.
+                key: calm ? "calm" : "mine",
                 node: (
                   <MyHomeSections
                     data={mine}
                     range={range}
                     selectedDate={selectedDate}
+                    split={homeSplit.split ? homeSplit : undefined}
                     weekWorking={mineWeekWorking}
-                    calm={{
-                      calm,
-                      sky: calmSky,
-                      chrome: calmChrome,
-                      team: teamSections.map((section) => (
-                        <View key={section.key}>{section.node}</View>
-                      )),
-                    }}
+                    calm={calm ? { calm, sky: calmSky, chrome: calmChrome } : null}
                   />
                 ),
               },
             ]
-          : teamColumns;
+          : calm
+            ? [
+                {
+                  key: "calm",
+                  // The same element as My schedule's calm page, so switching
+                  // keeps its top and slides the switch's thumb.
+                  node: (
+                    <MyHomeSections
+                      data={mine}
+                      range={range}
+                      selectedDate={selectedDate}
+                      weekWorking={mineWeekWorking}
+                      calm={{
+                        calm,
+                        sky: calmSky,
+                        chrome: calmChrome,
+                        team: teamCards,
+                      }}
+                    />
+                  ),
+                },
+              ]
+            : teamColumns;
 
   // Split, the wash runs once behind both panes.
   const page = (
@@ -693,8 +720,7 @@ export function AdminHomeScreen() {
         inSplit ? undefined : calmLook ? (
           <CalmHomeGround
             accent={calmLook.accent}
-            // A week's cards run down the page, over the sky alone.
-            isPlain={isCalmTeam || openCalm != null}
+            isVeiled={isCalmTeam || openCalm != null}
             sky={calmSky}
           />
         ) : (

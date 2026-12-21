@@ -309,7 +309,7 @@ describe("LoginScreen", () => {
     });
     render(<LoginScreen />);
 
-    expect(await screen.findByText("Sign in to New Place")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Sign in to New Place")).toBeInTheDocument());
     expect(screen.queryByText("Choose your organization.")).not.toBeInTheDocument();
   });
 
@@ -531,7 +531,7 @@ describe("LoginScreen", () => {
 
     expect(lookupOrganization).toHaveBeenCalledWith("dubgrid-health");
     // Someone who just typed the organization is signing in to it, as on web.
-    expect(await screen.findByText("Sign in to DubGrid Health")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Sign in to DubGrid Health")).toBeInTheDocument());
     expect(screen.queryByText("Welcome back!")).not.toBeInTheDocument();
     // The app stands on its own: no web address anywhere in sign-in.
     expect(screen.getByText("Enter your email and password.")).toBeInTheDocument();
@@ -1052,7 +1052,7 @@ describe("LoginScreen", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(await screen.findByText("Two-factor authentication")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Two-factor authentication")).toBeInTheDocument());
     expect(setSession).not.toHaveBeenCalled();
 
     expect(screen.queryByRole("button", { name: "Verify and sign in" })).not.toBeInTheDocument();

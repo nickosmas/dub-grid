@@ -107,11 +107,11 @@ const createStyles = (mobileColors: MobileColors) =>
       borderColor: mobileColors.inputBorder,
       backgroundColor: mobileColors.surface,
     },
-    // The phones draw the field borderless, so the box being typed into is the
-    // only one that takes an outline.
+    // The phones draw the boxes by their fill, so the box being typed into is
+    // the only one with a strong outline.
     boxNative: {
-      borderColor: "transparent",
-      backgroundColor: mobileColors.inputBackground,
+      borderColor: mobileColors.inputEdgeOnHalo,
+      backgroundColor: mobileColors.inputBackgroundOnHalo,
     },
     boxActive: {
       borderColor: mobileColors.inputBorderFocused,
