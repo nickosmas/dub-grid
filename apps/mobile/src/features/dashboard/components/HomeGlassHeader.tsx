@@ -41,6 +41,8 @@ export type HomeHolidayDrawing = {
   night: boolean;
   /** Which of the day's drawings this visit shows. */
   pick: number;
+  /** The calendar year where the organization is, which New Year's balloons spell. */
+  year?: number;
 };
 
 // The drawings are sized for a phone's top; an iPhone Duo's is wider.
@@ -407,7 +409,7 @@ export function HomeGlassHeader<Value extends string>({
   // Tonight's moon: a drawing's moon is drawn in its real phase.
   const drawing =
     holiday?.art && !sideColumn && width <= DRAWING_MAX_WIDTH
-      ? homeHolidayArt(holiday.art, holiday.night, holiday.pick, moonAge(new Date()))
+      ? homeHolidayArt(holiday.art, holiday.night, holiday.pick, moonAge(new Date()), holiday.year)
       : null;
   const ambient = useHeroAmbient(drawing ? (holiday?.art ?? null) : null, holiday?.night ?? false);
   return (

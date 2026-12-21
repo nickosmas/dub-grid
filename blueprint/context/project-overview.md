@@ -334,22 +334,23 @@ one it names.
   leaves, stars, and bats after dark on Halloween), faint where they pass
   over words and controls and thinning toward the page (owner, 2026-12-20,
   `hero-ambient.test.ts`). Each
-  day but New Year's has two drawings, one dealt per visit to Home (Christmas Eve a
+  day has two drawings, one dealt per visit to Home (Christmas Eve a
   fireplace with stockings on the mantel or Santa's sack of gifts, and after
   dark Santa's sleigh across the moon, Rudolph leading, or a snowy cottage
   with lit windows; Christmas a trimmed tree with gifts or a wreath;
   Valentine's two lovebirds perched on a branch with heart balloons and a
   heart an arrow runs through, or a love letter; Thanksgiving a turkey or a
-  pie; Halloween pumpkins and a spider or a candy pail, and after dark a
+  pie with a slice cut out; Halloween pumpkins and a spider or a candy pail, and after dark a
   ghost or a witch's hat under the moon; St. Patrick's a Celtic harp or a
   leprechaun holding up a gold coin; Easter a bunny among eggs or a basket
   and a chick; summer a sun in sunglasses or an ice cream, and after dark
   the moon or a campfire; the Fourth a Stars and Stripes on a porch bracket
   or a top hat, with fireworks after dark; Labor Day a hard hat on a
-  toolbox or a grill; winter a snowman or cocoa; New Year's Day only a desk
-  calendar on the 1st, last year's page flying off, with fireworks after
-  dark; New Year's Eve only an alarm clock a minute before midnight wearing a
-  party hat, a party popper bursting beside it by day, with no champagne; owner, 2026-12-12). Each look reads the caption under the hours at least as well as
+  toolbox or a grill; winter a snowman or cocoa; New Year's Day the new year
+  in foil balloons tied to a gift, or an hourglass just turned; New Year's
+  Eve the ball on its pole over a rooftop, or sparklers in a jar; each with
+  fireworks after dark and no champagne; owner, 2026-12-12, New Year's
+  replacing the desk calendar and alarm clock on 2026-12-20). Each look reads the caption under the hours at least as well as
   the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
   its card's colors.
 - Drawings follow the hour where the organization is (owner, 2026-12-12):
