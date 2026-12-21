@@ -123,6 +123,7 @@ export function PastRequestsPill({ onPress }: { onPress: () => void }) {
             <MaterialIcons color={color} name="history" size={CALM_PILL_ICON_SIZE + 2} />
           )}
           label="Past requests"
+          lift={mobileElevation("card", isDark)}
           tone={tone}
           onPress={onPress}
         />

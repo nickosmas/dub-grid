@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import { Pressable } from "../../../shared/components/Pressable";
 import { Text } from "../../../shared/components/Text";
 import {
@@ -34,6 +34,7 @@ export function CalmPill({
   accessory,
   accessibilityLabel,
   tone,
+  lift,
   onPress,
 }: {
   /** Drawn before the label, in the pill's ink (owner, 2026-12-20). */
@@ -44,6 +45,8 @@ export function CalmPill({
   accessory?: ReactNode;
   accessibilityLabel?: string;
   tone: CalmPillTone;
+  /** The shadow that lifts it off a plain page, where glass has nothing behind it to show. */
+  lift?: ViewStyle;
   onPress: () => void;
 }) {
   const content = (
@@ -69,10 +72,12 @@ export function CalmPill({
       onPress={onPress}
       style={({ pressed }) => [
         styles.pill,
-        // Liquid Glass draws its own rim; an outline around it showed as a
-        // second edge at the rounded ends (owner, 2026-12-17).
+        lift,
+        // Liquid Glass draws its own rim and shadow, so it gets no outline and
+        // is never clipped: a clip cuts the rim to slivers at the rounded ends
+        // (owner, 2026-12-17 and 2026-12-21).
         !HAS_LIQUID_GLASS && [
-          styles.pillEdge,
+          styles.pillPlain,
           { backgroundColor: tone.fill, borderColor: tone.edge },
         ],
         pressed && styles.pillPressed,
@@ -100,9 +105,9 @@ const styles = StyleSheet.create({
   pill: {
     minHeight: CALM_PILL_HEIGHT,
     borderRadius: mobileRadii.pill,
-    overflow: "hidden",
   },
-  pillEdge: {
+  pillPlain: {
+    overflow: "hidden",
     borderWidth: StyleSheet.hairlineWidth,
   },
   row: {
