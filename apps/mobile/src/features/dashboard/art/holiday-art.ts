@@ -951,6 +951,8 @@ const campfire = (wood: string, flame: string, core: string) =>
 const NAVY = "#2A1F5C";
 const PINK = "#FF8A94";
 const MINT = "#9FE3C8";
+// The disco ball's grout, dark enough that every mirror tile on it stands out.
+const GROUT = "#7A84B4";
 // A deeper gold than GOLD, so a cream shine reads on it.
 const FOIL = "#F0B240";
 // Each digit as one stroke in a 24 by 40 box centered on 0, so any year
@@ -968,7 +970,7 @@ const DIGITS: Record<string, string> = {
   "9": "M-8 18C4 22 12 10 11-4C10-16 6-20 0-20C-7-20-11-15-11-7C-11 1-6 4 0 4C6 4 10 0 11-4",
 };
 // New Year (owner, 2026-12-20): the year in foil balloons tied to a gift, or an
-// hourglass just turned, on the 1st; the ball on its pole or sparklers in a jar
+// hourglass just turned, on the 1st; a disco ball on its stand or sparklers in a jar
 // on the Eve. Fireworks only after dark.
 /** A foil number balloon, its knot at the foot. */
 const digitBalloon = (d: string, f: string, shine: string) =>
@@ -1021,37 +1023,28 @@ const newHourglass = (night: boolean) =>
   ground(322, 328, 44) +
   at(322, 262, 1.05, hourglass("#E8C9A8", "#DCE6FF", "#E89A30"), -8);
 
-/** The ball on its pole above a rooftop, as it drops at midnight. */
-const ballDrop = (night: boolean) => {
-  // Dimmer after dark, so its lit windows read on it.
-  const wall = night ? "#8A94C8" : "#B8C2E6";
-  const facets =
-    `<path d="M-22 0H22M-19-11H19M-19 11H19M0-22V22M-11-19C-15-8-15 8-11 19M11-19C15-8 15 8 11 19" stroke="${CREAM}" stroke-width="1.6" fill="none"/>` +
-    `<circle cx="-8" cy="-8" r="2.2" fill="${CREAM}"/><circle cx="7" cy="5" r="1.8" fill="${CREAM}"/><circle cx="-4" cy="12" r="1.6" fill="${CREAM}"/>`;
+/** A disco ball on its stand. */
+const discoBall = (night: boolean) => {
+  const tiles = [-24, -12, 0, 12, 24]
+    .flatMap((y) => [-24, -12, 0, 12, 24].map((x) => [x, y] as const))
+    .filter(([x, y]) => x * x + y * y < 26 * 26)
+    .map(
+      ([x, y], i) =>
+        `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="${i % 3 === 0 ? CREAM : i % 3 === 1 ? "#AEB8DA" : "#D6DCEE"}"/>`,
+    )
+    .join("");
   return (
-    (night
-      ? firework(256, 168, 20, PINK, CREAM) + firework(380, 166, 14, MINT, CREAM, 14)
-      : confetti([
-          [254, 176, 20, PINK],
-          [382, 168, -30, MINT],
-          [262, 222, 40, GOLD],
-          [376, 226, 0, CREAM],
-        ])) +
-    ground(318, 328, 54) +
-    `<rect x="276" y="282" width="84" height="44" rx="3" fill="${wall}"/>` +
-    on(
-      wall,
-      [288, 306, 324, 342]
-        .map(
-          (x) =>
-            `<rect x="${x - 4}" y="294" width="8" height="10" rx="1" fill="${night ? GOLD : NAVY}"/><rect x="${x - 4}" y="310" width="8" height="10" rx="1" fill="${night ? GOLD : NAVY}"/>`,
-        )
-        .join(""),
-    ) +
-    `<rect x="314" y="208" width="8" height="74" fill="${CREAM}"/>` +
-    (night ? glow(318, 196, 40, GOLD, 0.3) : "") +
-    `<circle cx="318" cy="196" r="24" fill="${FOIL}"/>` +
-    on(FOIL, at(318, 196, 1.09, facets))
+    (night ? firework(258, 164, 18, GOLD, CREAM) + glow(318, 222, 50, CREAM, 0.18) : "") +
+    ground(318, 328, 36) +
+    `<path d="M300 326H336L330 316H306Z" fill="#E8C9A8"/><rect x="315" y="262" width="6" height="56" fill="#E8C9A8"/>` +
+    `<circle cx="318" cy="222" r="34" fill="${GROUT}"/>` +
+    on(GROUT, at(318, 222, 1.05, tiles)) +
+    `<rect x="313" y="182" width="10" height="8" rx="2" fill="#E8C9A8"/>` +
+    star4(262, 206, 7, CREAM) +
+    star4(374, 190, 6, GOLD) +
+    star4(270, 262, 5, PINK) +
+    star4(372, 262, 5.5, MINT) +
+    star4(350, 160, 4, CREAM)
   );
 };
 
@@ -1383,7 +1376,7 @@ const HOME_ART: Record<HolidayArt, Draw> = {
     ]
       .map(([x, y, s]) => at(x, y, s, snowflake(CREAM)))
       .join(""),
-  new_years_eve: (night) => ballDrop(night),
+  new_years_eve: (night) => discoBall(night),
   holidays: () =>
     ground(310, 318, 62) +
     at(318, 292, 1.35, gift("#FFD0D6", "#C8323A", GOLD)) +
@@ -1803,8 +1796,8 @@ export const HOME_ART_CROPS: Readonly<Record<string, Crop>> = {
   "christmas/0/night": [238, 168, 155, 169],
   "christmas/1/day": [245, 174, 143, 135],
   "christmas/1/night": [245, 174, 143, 135],
-  "new_years_eve/0/day": [249, 161, 139, 176],
-  "new_years_eve/0/night": [233, 151, 161, 186],
+  "new_years_eve/0/day": [255, 156, 125, 178],
+  "new_years_eve/0/night": [237, 149, 143, 185],
   "new_years_eve/1/day": [260, 156, 120, 180],
   "new_years_eve/1/night": [252, 143, 142, 193],
   "holidays/0/day": [244, 168, 144, 161],
