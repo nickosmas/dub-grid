@@ -12,6 +12,7 @@ import {
   mobileSpace,
   mobileText,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 
 /**
@@ -104,6 +105,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.lg,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     group: {
       gap: mobileSpace.sm,

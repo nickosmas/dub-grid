@@ -785,7 +785,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d438b43e837aeadc58e29cc8443267c3c67b2b274533c484e328ae73024b4818"
+      "evidenceFingerprint": "sha256:d7340169749faa8688bd251728a3d42035c8b5c130305de2ae7894782a28394b"
     },
     {
       "id": "person-detail",
@@ -866,7 +866,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c4f7ec5b1468ae8621f72e1a793bdd44c39211eaf803c8c0852ea724f3284781"
+      "evidenceFingerprint": "sha256:2c303b542374f3d1d1c350f0014f3102781568e92f7b3319758851be10c27116"
     },
     {
       "id": "invitations",
@@ -1344,7 +1344,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:8e4366dc641ebec2322a0bf7aa586db71cc2eb65c9f6a257ea5bd4bc98beac35"
+      "evidenceFingerprint": "sha256:c272809461a1e03b1ea1ebc180a438b1e706d070ab80f221bd8b74e25809d9d5"
     },
     {
       "id": "alerts",

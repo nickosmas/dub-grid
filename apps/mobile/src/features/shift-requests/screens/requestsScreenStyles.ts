@@ -59,6 +59,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: mobileColors.borderSubtle,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     rowDivider: {
       height: StyleSheet.hairlineWidth,

@@ -14,6 +14,7 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 
 export type CoverageSection = MobileDashboardResponse["coverageBySection"][number];
@@ -165,6 +166,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingHorizontal: mobileSpace.lg,
       paddingBottom: mobileSpace.lg,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     header: {
       flexDirection: "row",

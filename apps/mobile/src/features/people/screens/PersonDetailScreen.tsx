@@ -112,6 +112,7 @@ import {
   mobileTypography,
   type MobileColors,
   mobileSpace,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
@@ -285,8 +286,8 @@ export default function PersonDetailScreen({
   onEditingChange?: (editing: boolean) => void;
 } = {}) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const params = useLocalSearchParams<{ id?: string; [PUSHED_BY_FOLD_PARAM]?: string }>();
   const personId = personIdProp ?? (Array.isArray(params.id) ? params.id[0] : params.id);
   // Pushed when an open iPhone Duo was folded closed: opening it again goes
@@ -2698,7 +2699,8 @@ function AccountLinkChallengeModal({
   onConfirm: () => void;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const [displayed, setDisplayed] = useState(challenge);
 
   useEffect(() => {
@@ -2822,7 +2824,8 @@ function EditPanel({
   onMoveToNewEmail?: () => void;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const [focusedField, setFocusedField] = useState<
     "firstName" | "lastName" | "phone" | "email" | "contactNotes" | null
   >(null);
@@ -3024,7 +3027,7 @@ function EditPanel({
   );
 }
 
-const createStyles = (mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     actionsRow: {
       flexDirection: "row",
@@ -3058,13 +3061,14 @@ const createStyles = (mobileColors: MobileColors) =>
       ...mobileText.body,
       color: mobileColors.textSecondary,
     },
-    // A grouped card of text on a phone's sheet, which is the grouped gray.
+    // A card of text on a phone's sheet, lifted off the white sheet by shadow.
     modalInfoPanel: IS_NATIVE_LIST
       ? {
           backgroundColor: mobileColors.surface,
           borderRadius: mobileRadii.card,
           gap: 8,
           padding: 16,
+          ...mobileElevation("card", isDark),
         }
       : {
           backgroundColor: mobileColors.surfaceSecondary,

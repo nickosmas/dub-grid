@@ -4,7 +4,13 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "./Text";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MobileEnvValidation } from "../lib/env";
-import { mobileRadii, mobileText, type MobileColors, mobileSpace } from "../theme/tokens";
+import {
+  mobileRadii,
+  mobileText,
+  type MobileColors,
+  mobileSpace,
+  mobileElevation,
+} from "../theme/tokens";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { getScreenBottomPadding } from "./screen-layout";
 
@@ -137,6 +143,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...(isDark
         ? { borderWidth: StyleSheet.hairlineWidth, borderColor: mobileColors.borderSubtle }
         : null),
+      ...mobileElevation("card", isDark),
     },
     row: {
       gap: 4,

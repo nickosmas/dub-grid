@@ -5,7 +5,8 @@ import { Pressable } from "../components/Pressable";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 
 /**
- * A screen's Filter in the native navigation bar's trailing edge: a Liquid
+ * A screen's Filter in the native navigation bar, trailing unless the screen
+ * puts it first (People, where Add holds the trailing edge): a Liquid
  * Glass bar button on iOS 26 and a Material icon button on Android, filled
  * with the brand color while any filter is on.
  */
@@ -13,17 +14,19 @@ export function HeaderFilterAction({
   accessibilityLabel,
   activeCount,
   onPress,
+  placement = "right",
 }: {
   accessibilityLabel: string;
   activeCount: number;
   onPress: () => void;
+  placement?: "left" | "right";
 }) {
   const mobileColors = useMobileColors();
   const isFiltered = activeCount > 0;
   const label = isFiltered ? `${accessibilityLabel}, ${activeCount} active` : accessibilityLabel;
 
   return (
-    <Stack.Toolbar placement="right">
+    <Stack.Toolbar placement={placement}>
       {Platform.OS === "android" ? (
         <Stack.Toolbar.View>
           <Pressable

@@ -15,12 +15,13 @@ import { BottomSheetModal, SheetHeader } from "../../../shared/components/Bottom
 import { Button } from "../../../shared/components/Button";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileRadii,
   mobileSpace,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { useScheduleChanges } from "../lib/useScheduleChanges";
 import { ScheduleDateTile } from "./ScheduleDateTile";
@@ -40,7 +41,8 @@ export function ChangedDayList<T extends { date: string }>({
   renderDay: (day: T, todayDate: string) => ReactNode;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const headings = getScheduleMonthHeadings(
     days.map((day) => day.date),
     todayDate,
@@ -75,7 +77,8 @@ export function ShiftChangeDay({
   change: ShiftChange;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   return (
     <View style={styles.day}>
       <ScheduleDateTile date={date} monthShown todayDate={todayDate} />
@@ -89,7 +92,8 @@ export function ShiftChangeDay({
 /** One changed day: its Before and After, or only what happened when the organization hides what it was. */
 function ChangedDay({ entry, todayDate }: { entry: MobileScheduleEntry; todayDate: string }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const kind = scheduleChangeKind(entry.change);
   const time = getScheduleEntryTimeRange(entry);
   const shiftChange = entry.change?.shiftChange ?? null;
@@ -127,7 +131,8 @@ function ChangedDay({ entry, todayDate }: { entry: MobileScheduleEntry; todayDat
  */
 export function ScheduleChangesLine() {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const { entries, markSeen, timeZone } = useScheduleChanges();
   const [shown, setShown] = useState<MobileScheduleEntry[] | null>(null);
   const line = describeScheduleChangesLine(entries, timeZone);
@@ -175,7 +180,7 @@ export function ScheduleChangesLine() {
   );
 }
 
-const createStyles = (mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     line: {
       flexDirection: "row",
@@ -186,6 +191,7 @@ const createStyles = (mobileColors: MobileColors) =>
       backgroundColor: mobileColors.surface,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md,
+      ...mobileElevation("card", isDark),
     },
     lineIcon: {
       width: 40,
@@ -226,6 +232,7 @@ const createStyles = (mobileColors: MobileColors) =>
       borderCurve: "continuous",
       backgroundColor: mobileColors.surface,
       padding: mobileSpace.lg,
+      ...mobileElevation("card", isDark),
     },
     dayBody: {
       flex: 1,

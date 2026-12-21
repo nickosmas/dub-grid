@@ -111,6 +111,7 @@ const createStyles = (mobileColors: MobileColors) =>
     // only one that takes an outline.
     boxNative: {
       borderColor: "transparent",
+      backgroundColor: mobileColors.inputBackground,
     },
     boxActive: {
       borderColor: mobileColors.inputBorderFocused,
