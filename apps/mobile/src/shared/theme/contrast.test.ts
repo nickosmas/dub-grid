@@ -67,7 +67,7 @@ describe("light mode control contrast", () => {
     expect(mobileColors.cardBorder).toBe("transparent");
     const layers = mobileElevation("card", false).boxShadow ?? [];
     expect(layers.length).toBeGreaterThanOrEqual(2);
-    // The tight layer draws the edge: 1pt down, a short blur, visible ink.
+    // The tight layer draws the edge: a short blur, visible ink.
     const edge = layers[0]!;
     expect(edge.blurRadius).toBeLessThanOrEqual(4);
     expect(Number(edge.color.match(/[\d.]+\)$/)?.[0].slice(0, -1))).toBeGreaterThanOrEqual(0.06);

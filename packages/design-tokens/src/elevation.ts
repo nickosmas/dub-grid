@@ -129,24 +129,10 @@ export const mobileElevationTokens: Record<MobileElevationLevel, MobileElevation
     elevation: 4,
   },
   /**
-   * Cards. Load-bearing in light mode, not decorative: the mobile page is white
-   * and `cardBorder` is transparent there, so a card shares its fill with the
-   * ground it sits on and this shadow is the *only* thing drawing its edge.
-   *
-   * Two layers rather than one, for the same reason `floatBar` has two: a tight
-   * layer draws the edge, a much wider ambient one gives it height.
-   *
-   * Tuned soft and wide — a large blur at low alpha, so a card reads as gently
-   * lifted rather than outlined. The ambient layer is held just above the 0.08
-   * alpha `contrast.test.ts` requires, and that floor is not decorative: with a
-   * white page and no card border, this shadow is the only thing drawing a
-   * card, so lowering the alpha further makes cards disappear rather than
-   * merely softer.
-   */
-  /**
-   * A card on the white page or sheet, lifted by shadow alone with no border
-   * (owner, 2026-12-20): a tight layer that draws the edge and a soft one
-   * for depth. `boxShadow` owns both platforms, so the layer shadow is off.
+   * Cards. The light page is white and cards carry no border, so this shadow
+   * is the only thing drawing their edge (owner, 2026-12-20). It stays close
+   * to even on all four sides: an 8pt drop pooled under each card and left its
+   * top edge faint. `boxShadow` owns both platforms, so the layer shadow is off.
    */
   card: {
     shadowColor: "#101828",
@@ -155,8 +141,8 @@ export const mobileElevationTokens: Record<MobileElevationLevel, MobileElevation
     shadowRadius: 0,
     elevation: 0,
     boxShadow: [
-      { offsetX: 0, offsetY: 1, blurRadius: 3, color: "rgba(16, 24, 40, 0.08)" },
-      { offsetX: 0, offsetY: 8, blurRadius: 24, color: "rgba(16, 24, 40, 0.09)" },
+      { offsetX: 0, offsetY: 0, blurRadius: 3, color: "rgba(16, 24, 40, 0.08)" },
+      { offsetX: 0, offsetY: 2, blurRadius: 20, color: "rgba(16, 24, 40, 0.05)" },
     ],
   },
   float: {
