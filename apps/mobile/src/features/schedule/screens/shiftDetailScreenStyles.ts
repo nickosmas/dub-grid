@@ -9,6 +9,7 @@ import {
   mobileTextWeighted,
   mobileTypography,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { SCHEDULE_DATE_TILE_RADIUS } from "../components/ScheduleDateTile";
 
@@ -452,6 +453,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       borderWidth: 1,
       borderColor: mobileColors.cardBorder,
       backgroundColor: mobileColors.surface,
+      ...mobileElevation("card", isDark),
     },
     actionSegmentPanel: {
       gap: mobileSpace.md,
@@ -477,6 +479,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       gap: mobileSpace.sm,
       borderWidth: 1,
       borderColor: mobileColors.cardBorder,
+      ...mobileElevation("card", isDark),
     },
     swapSummaryLabel: {
       // Sentence case, not all caps: a shouted label competes with the card
@@ -511,6 +514,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       padding: 16,
       gap: 8,
       position: "relative",
+      ...mobileElevation("card", isDark),
     },
     coverageOptionCardDanger: {
       borderColor: mobileColors.dangerBorder,

@@ -4,13 +4,14 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { PressableRow } from "../../../shared/components/PressableRow";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileRadii,
   mobileText,
   mobileTextWeighted,
   type MobileColors,
   mobileSpace,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { ProfileIcon } from "../../profile/components/ProfilePrimitives";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
@@ -32,7 +33,8 @@ export function AddPersonKindSheet({
   onSelect: (kind: AddPersonKind) => void;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
 
   return (
     <BottomSheetModal
@@ -73,7 +75,8 @@ function KindOption({
   onPress: () => void;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
 
   return (
     <PressableRow
@@ -91,16 +94,16 @@ function KindOption({
   );
 }
 
-const createStyles = (mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
-    // A hairline rather than `cardBorder`: a card inside a sheet is flat, so
-    // without it there was no edge at all in light mode (see SignOutScopeSheet).
+    // Lifted off the white sheet by its shadow, as cards on the page are.
     options: {
       backgroundColor: mobileColors.surface,
       borderColor: IS_NATIVE_LIST ? "transparent" : mobileColors.borderSubtle,
       borderRadius: mobileRadii.card,
       borderWidth: 1,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     option: {
       alignItems: "center",

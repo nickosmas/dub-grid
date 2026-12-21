@@ -1,5 +1,6 @@
 import {
   formatAvatarStackOverflow,
+  getAvatarStackCountFontSize,
   getAvatarStackGeometry,
   getAvatarTone,
   splitAvatarStack,
@@ -18,7 +19,8 @@ export type AvatarStackPerson = {
 
 /**
  * The one way the app draws several people's faces (owner, 2026-12-20): each
- * face tucks over the last, three at most, then the rest as a bold count. On
+ * face tucks over the last, three at most, then the rest counted in a last
+ * face of their own, tinted with the count's ink. On
  * a solid `ground` a ring of that color parts each face from the one it
  * covers. On glass there is no one color for a ring, so the covered face is
  * cut where the next sits and the glass shows through the gap.
@@ -36,20 +38,22 @@ export function AvatarStack({
   size: number;
   /** The solid fill under the stack; leave it out on glass. */
   ground?: string;
-  /** The count's ink, where the ground isn't the page's own. */
+  /** The count's ink, and its face's tint, where the ground isn't the page's own. */
   countColor?: string;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { ring, overlap, countFontSize, countGap } = getAvatarStackGeometry(size);
+  const { ring, overlap } = getAvatarStackGeometry(size);
   const { faces, overflow } = splitAvatarStack(people, total);
   const frame = ground ? size + ring * 2 : size;
+  const ink = countColor ?? mobileColors.textPrimary;
+  const countFontSize = getAvatarStackCountFontSize(size, overflow);
 
   return (
     <View style={styles.row}>
       {faces.map((person, index) => {
         const tone = getAvatarTone(person.id, isDark, person.avatarColor);
-        const cut = !ground && index < faces.length - 1;
+        const cut = !ground && (index < faces.length - 1 || overflow > 0);
         return (
           <View
             key={person.id}
@@ -90,20 +94,42 @@ export function AvatarStack({
         );
       })}
       {overflow > 0 ? (
-        <Text
-          fit="fixed"
+        <View
           style={[
-            styles.count,
+            styles.face,
             {
-              color: countColor ?? mobileColors.textPrimary,
-              fontSize: countFontSize,
-              lineHeight: Math.ceil(countFontSize * 1.2),
-              marginLeft: countGap,
+              width: frame,
+              height: frame,
+              borderRadius: frame / 2,
+              backgroundColor: ground,
+              marginLeft: -(overlap + (frame - size)),
+              zIndex: faces.length + 1,
             },
           ]}
         >
-          {formatAvatarStackOverflow(overflow)}
-        </Text>
+          <View
+            style={[
+              styles.face,
+              styles.countFace,
+              { width: size, height: size, borderRadius: size / 2 },
+            ]}
+          >
+            <View style={[StyleSheet.absoluteFill, styles.countTint, { backgroundColor: ink }]} />
+            <Text
+              fit="fixed"
+              style={[
+                styles.count,
+                {
+                  color: ink,
+                  fontSize: countFontSize,
+                  lineHeight: Math.ceil(countFontSize * 1.2),
+                },
+              ]}
+            >
+              {formatAvatarStackOverflow(overflow)}
+            </Text>
+          </View>
+        </View>
       ) : null}
     </View>
   );
@@ -126,8 +152,15 @@ const styles = StyleSheet.create({
     bottom: 0,
     overflow: "hidden",
   },
+  countFace: {
+    overflow: "hidden",
+  },
+  countTint: {
+    opacity: 0.14,
+  },
   count: {
     fontFamily: mobileTypography.fontFamily.semibold,
-    letterSpacing: -0.2,
+    letterSpacing: -0.3,
+    textAlign: "center",
   },
 });

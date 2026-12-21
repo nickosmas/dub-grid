@@ -118,15 +118,11 @@ const MOBILE_LIGHT = {
    */
   selectedRowBg: "#EEF0F4",
   /**
-   * The grouped page: iOS's `systemGroupedBackground`, the gray a Settings
-   * list sits on, used on Android too. White cards separate from it by fill
-   * alone, as native grouped lists do, so cards carry no shadow
-   * (`mobileElevation("card")` is flat) and no border (owner, 2026-10-31:
-   * surfaces "fully native"). Between iOS's #F2F2F7, which read too dark
-   * (owner, 2026-11-20), and #F7F7FA, whose white cards barely parted from
-   * it (owner, 2026-11-30); still no border or shadow.
+   * The page, white (owner, 2026-12-20, replacing the grouped gray #F4F4F8
+   * of 2026-11-30). Cards are white too and lift off it by shadow alone,
+   * with no border: `mobileElevation("card")`.
    */
-  background: "#F4F4F8",
+  background: "#FFFFFF",
   /**
    * A split's sidebar, beside a white content pane, as Calendar's month sits
    * on the open iPhone Duo: almost off white. iOS's #F2F2F7 and the page's
@@ -336,7 +332,7 @@ const HOME_TRACK_RIM = "rgba(255, 255, 255, 0.22)";
  */
 export const mobileHomeGlass = {
   light: {
-    gradient: ["#2D5BE3", "#4B76EC", "#A6BDF6", "#E4EBFC", "#F4F4F8"],
+    gradient: ["#2D5BE3", "#4B76EC", "#A6BDF6", "#E4EBFC", "#FFFFFF"],
     gradientLocations: [0, 0.28, 0.48, 0.62, 1],
     frost: "rgba(255, 255, 255, 0.2)",
     frostEdge: "rgba(255, 255, 255, 0.38)",
@@ -531,8 +527,9 @@ export function mobileElevation(
   level: MobileElevationLevel,
   isDark: boolean,
 ): MobileElevation & ViewStyle {
-  // A card is a grouped list's section: flat, separated from the page by fill.
-  return getMobileElevation(level === "card" ? "flat" : level, isDark);
+  // A card lifts off the white page by shadow; on dark, a shadow can't show,
+  // so the card's lighter fill parts it from the page.
+  return getMobileElevation(level === "card" && isDark ? "flat" : level, isDark);
 }
 
 /**

@@ -13,6 +13,7 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { ScheduleDateTile } from "../../schedule/components/ScheduleDateTile";
 import {
@@ -225,6 +226,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderRadius: mobileRadii.card,
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: mobileColors.borderSubtle,
+      ...mobileElevation("card", isDark),
     },
     panelSeamBelow: {
       paddingBottom: mobileSpace.lg + mobileSpace.xs,

@@ -34,6 +34,7 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import {
   getMeHeroShiftmates,
@@ -82,7 +83,8 @@ export function HomeDayPane({
   needs: HomeNeedsInput | null;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const nextShift = useMyNextShift();
 
   const items = useMemo(() => homeDayItems(entries, date), [entries, date]);
@@ -200,7 +202,8 @@ export function HomeWeekPane({
   needs: HomeNeedsInput;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const weekNeeds = useMemo(
     () => homeNeeds(needs, range.startDate, range.endDate),
     [needs, range.startDate, range.endDate],
@@ -329,7 +332,7 @@ function firstItemOf(entry: MobileScheduleEntry): MeScheduleSegmentItem | null {
 
 const AVATAR_SIZE = 40;
 
-const createStyles = (mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     // In from the pane's edges as far as a shift card stands, so a day off
     // and a worked day line up.
@@ -360,6 +363,7 @@ const createStyles = (mobileColors: MobileColors) =>
       borderRadius: mobileRadii.card,
       borderCurve: "continuous",
       paddingHorizontal: mobileSpace.lg,
+      ...mobileElevation("card", isDark),
     },
     personRow: {
       flexDirection: "row",

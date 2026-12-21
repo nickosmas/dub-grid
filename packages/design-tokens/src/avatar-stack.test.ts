@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AVATAR_STACK_MAX_FACES,
   formatAvatarStackOverflow,
+  getAvatarStackCountFontSize,
   getAvatarStackGeometry,
   splitAvatarStack,
 } from "./avatar-stack";
@@ -16,10 +17,16 @@ describe("getAvatarStackGeometry", () => {
     expect(getAvatarStackGeometry(32).ring).toBe(2);
     expect(getAvatarStackGeometry(40).ring).toBe(3);
   });
+});
 
-  it("sets the count at half a face's height", () => {
-    expect(getAvatarStackGeometry(28).countFontSize).toBe(14);
-    expect(getAvatarStackGeometry(36).countFontSize).toBe(18);
+describe("getAvatarStackCountFontSize", () => {
+  it("sets a count of up to two digits as large as initials", () => {
+    expect(getAvatarStackCountFontSize(28, 9)).toBe(11);
+    expect(getAvatarStackCountFontSize(28, 24)).toBe(11);
+  });
+
+  it("shrinks a longer count so it stays inside its face", () => {
+    expect(getAvatarStackCountFontSize(28, 120)).toBe(9);
   });
 });
 

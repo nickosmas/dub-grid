@@ -9,7 +9,7 @@ import { Text } from "../../../shared/components/Text";
 import { ActionButtons } from "../../../shared/components/ActionButtons";
 import { requestDomainReminder } from "../../../shared/lib/api";
 import { getInlineErrorMessageOrToast } from "../../../shared/lib/errors";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
   MAX_FONT_SCALE,
@@ -20,6 +20,7 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { AuthField } from "./AuthField";
 
@@ -87,7 +88,8 @@ function PlaceIcon({ name, color, size }: { name: PlaceIconName; color: string; 
  */
 function DomainPlaces() {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
 
   return (
     <View style={styles.help}>
@@ -166,7 +168,8 @@ export function DomainHelpSheet({
   onDismiss: () => void;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const { pushToast } = useToast();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -286,7 +289,7 @@ export function DomainHelpSheet({
   );
 }
 
-const createStyles = (mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     help: {
       paddingTop: mobileSpace.sm,
@@ -298,6 +301,7 @@ const createStyles = (mobileColors: MobileColors) =>
       paddingBottom: mobileSpace.lg,
       borderRadius: mobileRadii.card,
       backgroundColor: mobileColors.surface,
+      ...mobileElevation("card", isDark),
     },
     address: {
       flexDirection: "row",

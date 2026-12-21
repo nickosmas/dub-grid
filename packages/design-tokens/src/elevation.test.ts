@@ -9,9 +9,9 @@ describe("getMobileElevationExtent", () => {
 
   it("follows the widest layer of the light card, which casts downward", () => {
     expect(getMobileElevationExtent("card", false)).toEqual({
-      top: 36,
-      bottom: 52,
-      horizontal: 44,
+      top: 16,
+      bottom: 32,
+      horizontal: 24,
     });
   });
 

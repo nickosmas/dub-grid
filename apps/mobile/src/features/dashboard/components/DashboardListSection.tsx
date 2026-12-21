@@ -7,6 +7,7 @@ import {
   mobileSpace,
   mobileText,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 
 /**
@@ -51,5 +52,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderColor: mobileColors.cardBorder,
       paddingHorizontal: mobileSpace.lg,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
   });

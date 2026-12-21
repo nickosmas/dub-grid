@@ -444,6 +444,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: mobileColors.cardBorder,
       paddingHorizontal: 20,
+      ...mobileElevation("card", isDark),
     },
     upcomingDateGroup: {
       flexDirection: "row",
@@ -677,6 +678,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderColor: mobileColors.cardBorder,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md + mobileSpace.xs,
+      ...mobileElevation("card", isDark),
     },
     ticketMoreText: {
       ...mobileTextWeighted("meta", "semibold"),
@@ -692,6 +694,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: mobileColors.cardBorder,
       padding: mobileSpace.lg,
+      ...mobileElevation("card", isDark),
     },
     // A tinted fill with no outline, as the platforms draw a status capsule.
     jobPill: {
@@ -1041,6 +1044,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderColor: mobileColors.cardBorder,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.xs,
+      ...mobileElevation("card", isDark),
     },
     teamGroupMembers: {
       marginTop: 0,

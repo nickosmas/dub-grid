@@ -53,6 +53,7 @@ export { getAvatarTypography } from "./avatar-typography";
 export {
   AVATAR_STACK_MAX_FACES,
   formatAvatarStackOverflow,
+  getAvatarStackCountFontSize,
   getAvatarStackGeometry,
   splitAvatarStack,
   type AvatarStackGeometry,
