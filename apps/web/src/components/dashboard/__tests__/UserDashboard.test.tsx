@@ -10,7 +10,7 @@ vi.hoisted(() => {
 import { fireEvent, render as renderUi, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { buildPerms } from "@dubgrid/authz";
 import UserDashboard from "@/components/dashboard/UserDashboard";
 
@@ -402,6 +402,13 @@ describe("dashboard user mode selection", () => {
 
 describe("UserDashboard", () => {
   it("renders the Home with the shift card beside the floating card and uses existing actions", async () => {
+    // The same day wherever the run and the organization are: near midnight
+    // UTC the runner's date ran a day ahead of the organization's.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-05-08T16:00:00.000Z"));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const todayKey = formatDateKey(new Date());
     const shiftMap = makeShiftMap(todayKey);
     shiftMap[`emp-4_${todayKey}`] = {
