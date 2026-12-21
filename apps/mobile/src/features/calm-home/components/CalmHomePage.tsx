@@ -50,7 +50,7 @@ import { addressHeadline } from "../lib/headline";
 import { calmPillWords, isCalmPillWeek } from "../lib/pill-words";
 import { CALM_BUTTON } from "../lib/scene";
 import { CalmBackdrop } from "./CalmBackdrop";
-import { CALM_PILL_HEIGHT, CalmPill } from "./CalmPill";
+import { CALM_PILL_HEIGHT, CALM_PILL_ICON_SIZE, CalmPill } from "./CalmPill";
 import { FitLines } from "../../../shared/components/FitLines";
 
 type CalmHeaderProps = {
@@ -190,6 +190,13 @@ export function CalmHomePage<Value extends string>({
             {pill ? (
               <CalmPill
                 {...pill}
+                icon={(color) => (
+                  <Ionicons
+                    color={color}
+                    name="calendar-clear-outline"
+                    size={CALM_PILL_ICON_SIZE}
+                  />
+                )}
                 tone={sky.pill}
                 onPress={() => {
                   // The opened week grows out of the pill, and folds back into it.
