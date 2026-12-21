@@ -630,18 +630,49 @@ const witchHat = (f: string, band: string, buckle: string) =>
     band,
     `<rect x="-3" y="0" width="8" height="9" rx="1" fill="none" stroke="${buckle}" stroke-width="2"/>`,
   );
-const pie = (crust: string, filling: string, cream: string) =>
-  `<ellipse cx="0" cy="4" rx="30" ry="12" fill="${crust}"/>` +
-  on(crust, `<ellipse cx="0" cy="1" rx="24" ry="8" fill="${filling}"/>`) +
-  on(filling, `<path d="M-6 0C-6-6 6-6 6 0C6 2 4 3 0 3C-4 3-6 2-6 0Z" fill="${cream}"/>`);
-const mug = (f: string, cocoa: string, marsh: string, steam: string) =>
+/**
+ * A pumpkin pie with a slice cut out at the front, the cut showing its
+ * filling over the crust, and the slice served on a plate beside it.
+ */
+const pie = (
+  crust: string,
+  side: string,
+  filling: string,
+  cut: string,
+  cream: string,
+  plate: string,
+) =>
+  `<path d="M26.0 5.5V14.5A30 11 0 0 1-30 9V0A30 11 0 0 0 26.0 5.5Z" fill="${side}"/>` +
+  `<path d="M0 0L27.2 -4.6V4.4L0 9Z" fill="${cut}"/>` +
+  on(cut, `<path d="M0 6L27.2 1.4V4.4L0 9Z" fill="${crust}"/>`) +
+  `<path d="M0 0L26.0 5.5A30 11 0 1 1 27.2 -4.6Z" fill="${crust}"/>` +
+  on(crust, `<path d="M0 0L20.8 4.2A24 8.4 0 1 1 21.8 -3.5Z" fill="${filling}"/>`) +
+  on(filling, `<path d="M-15-2C-15-7-6-8-5-3C-5-1-7 0-10 0C-13 0-15-1-15-2Z" fill="${cream}"/>`) +
+  `<ellipse cx="50" cy="16" rx="19" ry="6.4" fill="${plate}"/>` +
+  on(
+    plate,
+    `<path d="M36 12L58 15V19L36 15Z" fill="${cut}"/><path d="M58 9C62 11 62 16 58 19V15Z" fill="${side}"/>` +
+      `<path d="M36 12L57 5C61 7 61 12 58 15Z" fill="${filling}"/>`,
+  ) +
+  on(filling, `<path d="M57 5C61 7 61 12 58 15L56 14C58 12 58 8 55 6Z" fill="${crust}"/>`);
+/**
+ * A mug of cocoa seen from a little above: the rim's round opening, the
+ * inside wall at the back, the cocoa lower down with marshmallows on it.
+ */
+const mug = (f: string, wall: string, cocoa: string, marsh: string, steam: string) =>
   `<path d="M-6-28C-12-36 0-40-6-50M6-28C0-36 12-40 6-50" stroke="${steam}" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
-  `<path d="M16-8C26-8 26 10 16 10" stroke="${f}" stroke-width="5" fill="none"/>` +
-  `<path d="M-18-20H18V12C18 18 12 22 6 22H-6C-12 22-18 18-18 12Z" fill="${f}"/>` +
-  on(f, `<ellipse cx="0" cy="-17" rx="16" ry="4" fill="${cocoa}"/>`) +
+  `<path d="M16-9C28-9 29 12 16 12" stroke="${f}" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
+  `<path d="M-18-18V15A18 5.5 0 0 0 18 15V-18Z" fill="${f}"/>` +
+  `<ellipse cx="0" cy="-18" rx="18" ry="5.5" fill="${f}"/>` +
+  on(f, `<ellipse cx="0" cy="-18" rx="15.5" ry="4.2" fill="${wall}"/>`) +
+  on(
+    wall,
+    `<path d="M-14.6-16.6A15 3.6 0 0 1 14.6-16.6A15.5 4.2 0 0 1-14.6-16.6Z" fill="${cocoa}"/>`,
+  ) +
   on(
     cocoa,
-    `<rect x="-9" y="-21" width="7" height="6" rx="1.5" fill="${marsh}"/><rect x="2" y="-22" width="7" height="6" rx="1.5" fill="${marsh}"/>`,
+    `<rect x="-9" y="-18.5" width="6" height="4" rx="1" fill="${marsh}" transform="rotate(-8 -6 -16.5)"/>` +
+      `<rect x="1" y="-19" width="6" height="4" rx="1" fill="${marsh}" transform="rotate(10 4 -17)"/>`,
   );
 const gingerbread = (f: string, icing: string) =>
   `<circle cx="0" cy="-18" r="10" fill="${f}"/><path d="M-6-9H6L20-2C24 0 22 6 18 5L8 2V10L14 24C16 28 10 30 8 26L0 14L-8 26C-10 30-16 28-14 24L-8 10V2L-18 5C-22 6-24 0-20-2Z" fill="${f}"/>` +
@@ -917,8 +948,137 @@ const campfire = (wood: string, flame: string, core: string) =>
   on(flame, `<path d="M-6 12C-8 0 2-4 0-16C8-6 10 2 6 12Z" fill="${core}"/>`) +
   `<circle cx="-12" cy="-44" r="1.8" fill="${flame}"/><circle cx="10" cy="-54" r="1.4" fill="${flame}"/><circle cx="2" cy="-64" r="1.2" fill="${flame}"/>`;
 
+const NAVY = "#2A1F5C";
+const PINK = "#FF8A94";
+const MINT = "#9FE3C8";
+// The disco ball's grout, dark enough that every mirror tile on it stands out.
+const GROUT = "#7A84B4";
+// A deeper gold than GOLD, so a cream shine reads on it.
+const FOIL = "#F0B240";
+// Each digit as one stroke in a 24 by 40 box centered on 0, so any year
+// fills the same four spots.
+const DIGITS: Record<string, string> = {
+  "0": "M0-20C9-20 12-10 12 0C12 10 9 20 0 20C-9 20-12 10-12 0C-12-10-9-20 0-20Z",
+  "1": "M-6-12L3-20V19",
+  "2": "M-11-10C-11-22 11-22 11-10C11-1-11 8-11 19H11",
+  "3": "M-10-15C-4-23 11-21 10-10C9-3 2-1-2-1C4-1 12 2 11 11C10 22-6 22-11 14",
+  "4": "M5 19V-20L-12 7H12",
+  "5": "M10-19H-8L-10-2C-4-6 11-6 11 6C11 20-6 22-11 13",
+  "6": "M8-18C-4-22-12-10-11 4C-10 16-6 20 0 20C7 20 11 15 11 7C11-1 6-4 0-4C-6-4-10 0-11 4",
+  "7": "M-11-19H11L-3 19",
+  "8": "M0-1C-8-1-10-6-10-11C-10-17-6-20 0-20C6-20 10-17 10-11C10-6 8-1 0-1C-9-1-12 4-12 10C-12 16-7 20 0 20C7 20 12 16 12 10C12 4 9-1 0-1Z",
+  "9": "M-8 18C4 22 12 10 11-4C10-16 6-20 0-20C-7-20-11-15-11-7C-11 1-6 4 0 4C6 4 10 0 11-4",
+};
+// New Year (owner, 2026-12-20): the year in foil balloons tied to a gift, or an
+// hourglass just turned, on the 1st; a disco ball on its stand or a party hat and horn
+// on the Eve. Fireworks only after dark.
+/** A foil number balloon, its knot at the foot. */
+const digitBalloon = (d: string, f: string, shine: string) =>
+  `<path d="${DIGITS[d]}" stroke="${f}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` +
+  on(
+    f,
+    `<path d="${DIGITS[d]}" transform="translate(-1.6 -1.6)" stroke="${shine}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>`,
+  ) +
+  `<path d="M-3 27L0 23L3 27Z" fill="${f}"/>`;
+const yearBalloons = (night: boolean, year: number) => {
+  const digits = String(year).padStart(4, "0").slice(-4);
+  const spots: [string, number, number, number][] = [
+    [digits[0]!, 258, 206, -8],
+    [digits[1]!, 294, 190, 4],
+    [digits[2]!, 332, 204, -4],
+    [digits[3]!, 368, 188, 8],
+  ];
+  const ribbons = spots
+    .map(
+      ([, x, y]) =>
+        `<path d="M${x} ${y + 27}C${x} ${y + 60} 318 ${y + 70} 318 300" stroke="${CREAM}" stroke-width="1.3" fill="none"/>`,
+    )
+    .join("");
+  return (
+    (night
+      ? firework(252, 156, 14, PINK, CREAM, 14) + firework(384, 152, 11, MINT, CREAM, 12)
+      : star4(250, 160, 5, CREAM) + star4(384, 150, 4, CREAM)) +
+    ribbons +
+    spots.map(([d, x, y, r]) => at(x, y, 1, digitBalloon(d, FOIL, CREAM), r)).join("") +
+    ground(318, 324, 22) +
+    `<rect x="306" y="298" width="24" height="24" rx="4" fill="${PINK}"/>` +
+    on(PINK, `<rect x="316" y="298" width="4" height="24" fill="${CREAM}"/>`) +
+    `<path d="M318 298C312 290 308 292 310 296M318 298C324 290 328 292 326 296" stroke="${CREAM}" stroke-width="2" fill="none" stroke-linecap="round"/>`
+  );
+};
+
+/** An hourglass just turned: its sand starting to fall. */
+const hourglass = (wood: string, glass: string, sand: string) =>
+  `<rect x="-30" y="-52" width="5" height="104" rx="2" fill="${wood}"/><rect x="25" y="-52" width="5" height="104" rx="2" fill="${wood}"/>` +
+  `<path d="M-22-52C-22-20-4-10-4 0C-4 10-22 20-22 52H22C22 20 4 10 4 0C4-10 22-20 22-52Z" fill="${glass}"/>` +
+  on(
+    glass,
+    `<path d="M-19-34C-16-18-5-9-2-3H2C5-9 16-18 19-34Z" fill="${sand}"/><rect x="-1" y="-2" width="2" height="44" fill="${sand}"/><path d="M-14 52C-10 45-4 41 0 41C4 41 10 45 14 52Z" fill="${sand}"/>`,
+  ) +
+  `<rect x="-36" y="-62" width="72" height="11" rx="4" fill="${wood}"/><rect x="-36" y="51" width="72" height="11" rx="4" fill="${wood}"/>`;
+const newHourglass = (night: boolean) =>
+  (night
+    ? firework(258, 176, 20, GOLD, CREAM) + firework(380, 168, 12, PINK, CREAM, 12)
+    : star4(256, 190, 6, CREAM) + star4(384, 210, 4.5, GOLD) + star4(266, 250, 3.6, CREAM)) +
+  ground(322, 328, 44) +
+  at(322, 262, 1.05, hourglass("#E8C9A8", "#DCE6FF", "#E89A30"), -8);
+
+/** A disco ball on its stand. */
+const discoBall = (night: boolean) => {
+  const tiles = [-24, -12, 0, 12, 24]
+    .flatMap((y) => [-24, -12, 0, 12, 24].map((x) => [x, y] as const))
+    .filter(([x, y]) => x * x + y * y < 26 * 26)
+    .map(
+      ([x, y], i) =>
+        `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="${i % 3 === 0 ? CREAM : i % 3 === 1 ? "#AEB8DA" : "#D6DCEE"}"/>`,
+    )
+    .join("");
+  return (
+    (night ? firework(258, 164, 18, GOLD, CREAM) + glow(318, 222, 50, CREAM, 0.18) : "") +
+    ground(318, 328, 36) +
+    `<path d="M300 326H336L330 316H306Z" fill="#E8C9A8"/><rect x="315" y="262" width="6" height="56" fill="#E8C9A8"/>` +
+    `<circle cx="318" cy="222" r="34" fill="${GROUT}"/>` +
+    on(GROUT, at(318, 222, 1.05, tiles)) +
+    `<rect x="313" y="182" width="10" height="8" rx="2" fill="#E8C9A8"/>` +
+    star4(262, 206, 7, CREAM) +
+    star4(374, 190, 6, GOLD) +
+    star4(270, 262, 5, PINK) +
+    star4(372, 262, 5.5, MINT) +
+    star4(350, 160, 4, CREAM)
+  );
+};
+
+/** A striped party hat standing on its brim, a party horn unrolled beside it. */
+const hatAndHorn = (night: boolean) => {
+  // Each stripe runs from the cone's left edge up to its right, ending on both edges.
+  const left = (y: number) => `${n(300 - ((y - 186) / 126) * 34)} ${y}`;
+  const right = (y: number) => `${n(300 + ((y - 186) / 126) * 34)} ${y}`;
+  const stripes = [0, 1, 2]
+    .map((i) => {
+      const y = 216 + i * 30;
+      return `<path d="M${left(y)}L${right(y - 12)}L${right(y - 2)}L${left(y + 10)}Z" fill="${CREAM}"/>`;
+    })
+    .join("");
+  return (
+    (night ? firework(376, 160, 13, PINK, CREAM, 12) : "") +
+    ground(318, 318, 56) +
+    `<path d="M300 186L334 312H266Z" fill="${PINK}"/>` +
+    on(PINK, stripes) +
+    `<rect x="262" y="306" width="76" height="9" rx="4.5" fill="${GOLD}"/>` +
+    (night ? glow(300, 182, 16, GOLD, 0.3) : "") +
+    `<circle cx="300" cy="182" r="10" fill="${GOLD}"/>` +
+    `<path d="M346 312H368C384 312 390 296 380 288C372 282 362 290 368 298" stroke="${MINT}" stroke-width="9" fill="none" stroke-linecap="round"/>` +
+    `<rect x="334" y="306" width="14" height="12" rx="3" fill="${FOIL}"/>`
+  );
+};
+
+/** A drawing for `night` or day, the moon at `age`, in the calendar `year`. */
+type Draw = (night: boolean, age: number, year: number) => string;
+
 /** A second drawing for each day, so Home deals one or the other as it opens. */
-const HOME_MORE: Partial<Record<HolidayArt, (night: boolean, age: number) => string>> = {
+const HOME_MORE: Partial<Record<HolidayArt, Draw>> = {
+  new_years_day: (night) => newHourglass(night),
+  new_years_eve: (night) => hatAndHorn(night),
   valentines_day: () =>
     at(314, 252, 1.6, envelope(CREAM, "#E8608A", "#D8305E"), -8) +
     at(258, 186, 0.55, heart("#FFC2D6")) +
@@ -995,13 +1155,13 @@ const HOME_MORE: Partial<Record<HolidayArt, (night: boolean, age: number) => str
         at(366, 322, 1, candyCorn(CREAM, "#E8741A", "#F2B828"), 84) +
         spider(372, -10, 160, "#FFE6B0"),
   thanksgiving: () =>
-    ground(312, 300, 60) +
-    at(312, 282, 1.6, pie("#F2D2A8", "#E0782A", CREAM)) +
+    ground(318, 318, 72) +
+    at(292, 286, 1.5, pie("#F2D2A8", "#D9A060", "#E0782A", "#F09650", CREAM, CREAM)) +
     at(258, 216, 1.1, wheat("#FFE0A0"), -16) +
     at(366, 210, 1, wheat("#FFE0A0"), 14),
   winter: () =>
-    ground(306, 326, 44) +
-    at(306, 284, 1.45, mug("#FFD0D6", "#7A4A2A", CREAM, CREAM)) +
+    ground(310, 318, 40) +
+    at(306, 284, 1.45, mug("#FFD0D6", "#D98894", "#7A4A2A", CREAM, CREAM)) +
     at(258, 186, 0.5, snowflake(CREAM)) +
     at(372, 196, 0.6, snowflake("#CDEBFF")) +
     at(374, 290, 0.36, snowflake(CREAM)),
@@ -1052,20 +1212,8 @@ const HOME_MORE: Partial<Record<HolidayArt, (night: boolean, age: number) => str
 };
 
 /** Home: the drawing beside the greeting, over the holiday's own colors. */
-const HOME_ART: Record<HolidayArt, (night: boolean, age: number) => string> = {
-  new_years_day: (night) =>
-    ground(320, 328, 52) +
-    at(320, 280, 1.3, deskCalendar(CREAM, "#FF8A94", "#3A2C8C"), 4) +
-    `<path d="M282 200C290 210 298 216 306 218M276 210C282 220 290 226 298 228M290 190C298 198 306 202 314 202" stroke="${CREAM}" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8"/>` +
-    at(262, 172, 1, flyingPage(CREAM, "#FF8A94", "#3A2C8C"), -24) +
-    (night
-      ? firework(360, 178, 22, GOLD, CREAM) + firework(252, 252, 12, "#9FE3C8", CREAM, 12)
-      : confetti([
-          [372, 180, 20, GOLD],
-          [384, 236, -30, "#9FE3C8"],
-          [352, 156, 40, "#FFB4C4"],
-          [246, 268, -15, GOLD],
-        ])),
+const HOME_ART: Record<HolidayArt, Draw> = {
+  new_years_day: (night, _age, year) => yearBalloons(night, year),
   valentines_day: () =>
     piercedHeart(334, 188, 1.1, "#FFC2D6", GOLD, "#9A1E48") +
     branch(232, 402, 322, "#F0D2AE", "#C8F0D4") +
@@ -1217,31 +1365,7 @@ const HOME_ART: Record<HolidayArt, (night: boolean, age: number) => string> = {
     ]
       .map(([x, y, s]) => at(x, y, s, snowflake(CREAM)))
       .join(""),
-  new_years_eve: (night) =>
-    (night
-      ? firework(262, 184, 26, GOLD, CREAM) + firework(370, 190, 16, "#FFB4C4", CREAM, 14)
-      : confetti([
-          [256, 184, 20, GOLD],
-          [372, 176, -30, "#FFB4C4"],
-          [244, 238, 40, CREAM],
-          [384, 214, 0, "#9FE3C8"],
-        ])) +
-    (night
-      ? ""
-      : `<path d="M252 296C244 282 256 272 248 258C242 248 250 238 246 226M262 294C266 278 278 276 276 260C274 248 284 242 284 230" stroke="#FFB4C4" stroke-width="2.6" fill="none" stroke-linecap="round"/>` +
-        `<path d="M256 292C252 274 262 266 262 250C262 240 268 232 266 220" stroke="${GOLD}" stroke-width="2.6" fill="none" stroke-linecap="round"/>` +
-        confetti([
-          [240, 244, 30, "#9FE3C8"],
-          [272, 212, -20, GOLD],
-          [292, 246, 0, CREAM],
-          [236, 272, -40, "#FFB4C4"],
-        ])) +
-    ground(318, 330, 40) +
-    at(318, 288, 1.2, alarmClock("#D89A1A", CREAM, "#2A1F5C")) +
-    at(324, 212, 0.62, partyHat("#FF8A94", CREAM, GOLD), 14) +
-    (night
-      ? ""
-      : ground(256, 330, 14) + at(256, 312, 0.8, partyPopper("#9FE3C8", "#2A1F5C", CREAM), -8)),
+  new_years_eve: (night) => discoBall(night),
   holidays: () =>
     ground(310, 318, 62) +
     at(318, 292, 1.35, gift("#FFD0D6", "#C8323A", GOLD)) +
@@ -1605,8 +1729,10 @@ type Crop = readonly [x: number, y: number, width: number, height: number];
  * `holiday-art.test.ts` keeps every crop holding its whole drawing, and tight.
  */
 export const HOME_ART_CROPS: Readonly<Record<string, Crop>> = {
-  "new_years_day/0/day": [233, 142, 158, 196],
-  "new_years_day/0/night": [233, 142, 153, 196],
+  "new_years_day/0/day": [241, 146, 147, 182],
+  "new_years_day/0/night": [237, 140, 157, 188],
+  "new_years_day/1/day": [250, 184, 139, 151],
+  "new_years_day/1/night": [235, 155, 159, 180],
   "valentines_day/0/day": [228, 157, 166, 178],
   "valentines_day/0/night": [228, 157, 166, 178],
   "valentines_day/1/day": [247, 182, 133, 136],
@@ -1645,12 +1771,12 @@ export const HOME_ART_CROPS: Readonly<Record<string, Crop>> = {
   "halloween/1/night": [245, 157, 143, 178],
   "thanksgiving/0/day": [232, 164, 156, 163],
   "thanksgiving/0/night": [232, 164, 156, 163],
-  "thanksgiving/1/day": [239, 176, 143, 135],
-  "thanksgiving/1/night": [239, 176, 143, 135],
+  "thanksgiving/1/day": [240, 177, 154, 153],
+  "thanksgiving/1/night": [240, 177, 154, 153],
   "winter/0/day": [239, 176, 146, 160],
   "winter/0/night": [239, 176, 146, 160],
-  "winter/1/day": [247, 174, 138, 160],
-  "winter/1/night": [247, 174, 138, 160],
+  "winter/1/day": [247, 174, 138, 151],
+  "winter/1/night": [247, 174, 138, 151],
   "christmas_eve/0/day": [240, 163, 152, 177],
   "christmas_eve/0/night": [245, 155, 144, 150],
   "christmas_eve/1/day": [249, 169, 137, 171],
@@ -1659,8 +1785,10 @@ export const HOME_ART_CROPS: Readonly<Record<string, Crop>> = {
   "christmas/0/night": [238, 168, 155, 169],
   "christmas/1/day": [245, 174, 143, 135],
   "christmas/1/night": [245, 174, 143, 135],
-  "new_years_eve/0/day": [228, 168, 160, 171],
-  "new_years_eve/0/night": [232, 162, 158, 177],
+  "new_years_eve/0/day": [255, 156, 125, 178],
+  "new_years_eve/0/night": [237, 149, 143, 185],
+  "new_years_eve/1/day": [262, 172, 128, 155],
+  "new_years_eve/1/night": [262, 147, 130, 180],
   "holidays/0/day": [244, 168, 144, 161],
   "holidays/0/night": [244, 168, 144, 161],
   "holidays/1/day": [246, 172, 137, 155],
@@ -1684,13 +1812,15 @@ export function homeHolidayArtCount(art: HolidayArt): number {
  * Home's drawing for a day, as a whole `<svg>`; null where a day has none.
  * `pick` chooses among the day's drawings (any number; it wraps), and
  * fireworks, moons, the sleigh and the witch show only at `night`. `age` is
- * the moon's (days since new, `moonAge`), full when left out.
+ * the moon's (days since new, `moonAge`), full when left out, and `year` the
+ * calendar year where the organization is, which New Year's balloons spell.
  */
 export function homeHolidayArt(
   art: HolidayArt,
   night = false,
   pick = 0,
   age: number = FULL,
+  year: number = new Date().getFullYear(),
 ): string | null {
   // Santa's sleigh crosses a moon nearly full; on any other night Christmas Eve
   // keeps its snowy cottage.
@@ -1699,7 +1829,7 @@ export function homeHolidayArt(
     (index) => (index === 0 ? HOME_ART[art] : HOME_MORE[art]) !== undefined,
   );
   const index = drawings[Math.abs(Math.floor(pick)) % drawings.length]!;
-  const inner = homeArtInner(art, index, night, age);
+  const inner = homeArtInner(art, index, night, age, year);
   const crop = HOME_ART_CROPS[homeArtCropKey(art, index, night)];
   return inner ? homeFrame(inner, crop ?? FULL_BOX) : null;
 }
@@ -1712,9 +1842,10 @@ export function homeArtInner(
   drawing: number,
   night = false,
   age: number = FULL,
+  year: number = new Date().getFullYear(),
 ): string | null {
   const draw = drawing === 0 ? HOME_ART[art] : HOME_MORE[art];
-  return draw ? draw(night, age) : null;
+  return draw ? draw(night, age, year) : null;
 }
 
 /**
