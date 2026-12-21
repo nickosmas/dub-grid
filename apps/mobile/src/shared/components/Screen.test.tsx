@@ -237,7 +237,6 @@ vi.mock("react-native", async () => {
 // No page here sits on Home's wash.
 vi.mock("../layout/WashInk", () => ({
   useWashInkTick: () => null,
-  useWashScroll: () => null,
   useWashInk: () => ({ ref: undefined, tone: null, onLayout: () => undefined }),
 }));
 

@@ -196,6 +196,42 @@ describe("buildCalmHome", () => {
     expect(calm([tonight], { ...nextMorning, currentTime: "07:00" })).not.toBeNull();
   });
 
+  describe("late December", () => {
+    const SEASON_DAY = "2026-12-21"; // a Monday, with no name of its own
+    const inSeason = (days: MobileScheduleEntry[], extra: Partial<CalmHomeInput> = {}) =>
+      buildCalmHome({
+        todayDate: SEASON_DAY,
+        currentTime: "09:30",
+        linkedEmployeeId: "me",
+        weekEntries: days.filter((day) => day.date >= "2026-12-20" && day.date <= "2026-12-26"),
+        aheadEntries: days,
+        aheadEndDate: "2027-01-20",
+        requests: [],
+        away: null,
+        ...extra,
+      });
+
+    it("wears the holidays on a free or happy day, as Home's top does", () => {
+      expect(inSeason([shift("2026-12-22")])?.accent).toBe("holidays");
+      expect(inSeason([absence(SEASON_DAY, "Vacation"), shift("2026-12-22")])?.accent).toBe(
+        "holidays",
+      );
+      expect(inSeason([shift(SEASON_DAY)], { currentTime: "15:00" })?.accent).toBe("holidays");
+    });
+
+    it("leaves sickness, grief and leave as they are", () => {
+      for (const name of ["Sick", "Bereavement", "Leave of absence"]) {
+        expect(inSeason([absence(SEASON_DAY, name), shift("2026-12-22")])?.accent, name).toBe(
+          undefined,
+        );
+      }
+    });
+
+    it("ends with the season", () => {
+      expect(calm([shift("2026-12-11")])?.accent).toBeUndefined();
+    });
+  });
+
   it("wishes the holiday once the day's work is done", () => {
     vi.mocked(holidaysOn).mockReturnValueOnce([
       { id: "christmas", enjoy: "Enjoy a merry little Christmas!" } as ReturnType<

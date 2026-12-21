@@ -27,8 +27,6 @@ type WashInkValue = {
 };
 
 const WashInkContext = createContext<WashInkValue | null>(null);
-// How far the page on the wash has scrolled, in both themes.
-const WashScrollContext = createContext<SharedValue<number> | null>(null);
 
 // White ink stays until the wash is plainly pale, so everything on Home's
 // blue top keeps it at rest: turning sooner darkened the week's caption and
@@ -96,7 +94,6 @@ export function WashInkProvider({
 }) {
   const isDark = useIsDarkMode();
   const tick = useSharedValue(0);
-  const scrollY = useSharedValue(0);
   // A new window size (rotation, the Duo folding) moves everything on the wash.
   useEffect(() => {
     tick.value += 1;
@@ -105,16 +102,7 @@ export function WashInkProvider({
     () => (isDark || height <= 0 ? null : { tick, height, turn: turn ?? lightTurn(look) }),
     [isDark, height, look, turn, tick],
   );
-  return (
-    <WashScrollContext.Provider value={scrollY}>
-      <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>
-    </WashScrollContext.Provider>
-  );
-}
-
-/** How far the page on Home's wash has scrolled, in points; null off the wash. */
-export function useWashScroll(): SharedValue<number> | null {
-  return useContext(WashScrollContext);
+  return <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>;
 }
 
 /**

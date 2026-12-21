@@ -711,7 +711,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9e9e931e2a831786340829fb9b69b1a97cd8f5a29bc7c2ada13f39ca30041c7f"
+      "evidenceFingerprint": "sha256:8ee8c5189d4f6fc58343e2599b01fe043d231bd8e1550f95ddfc6c45f6c20ea4"
     },
     {
       "id": "roster",
@@ -2146,7 +2146,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:fb7ca0b26d6840f9e33c4d7034ff07a18168de27380c46f89416c59eee1b6927"
+      "evidenceFingerprint": "sha256:0ab041b3229b61acad6b5ffa20ce06b0ff0e0c41d0cdb56c2cf52b315e750661"
     },
     {
       "id": "integrations-exports",
