@@ -11,8 +11,12 @@ jobs:
       - run: |
           cat > hold.py <<'P'
           import socket, time
+          import subprocess
+          ip = "::ffff:" + socket.gethostbyname("github.com")
+          def ports(r): subprocess.run(["sudo", "sysctl", "-w", "net.ipv4.ip_local_port_range=" + r], check=True)
+          ports("54322 54322")
           s = socket.socket(socket.AF_INET6); s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
-          s.bind(("::", 54322)); s.connect(("::ffff:" + socket.gethostbyname("github.com"), 443)); time.sleep(120)
+          s.connect((ip, 443)); ports("32768 60999"); time.sleep(120)
           P
           cat > bind.py <<'P'
           import socket
