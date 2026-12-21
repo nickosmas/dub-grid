@@ -1,4 +1,5 @@
 import { StyleSheet } from "react-native";
+import { PAST_REQUESTS_PILL_CLEARANCE } from "../components/RequestListSection";
 import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import {
@@ -19,6 +20,9 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     section: {
       gap: mobileSpace.md,
+    },
+    pastRequestsClearance: {
+      height: PAST_REQUESTS_PILL_CLEARANCE,
     },
     groupItems: {
       gap: mobileSpace.md,
