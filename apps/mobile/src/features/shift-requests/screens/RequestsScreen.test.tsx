@@ -110,6 +110,8 @@ function buildHistoryRequest(id: string, requesterName: string, requesterShiftDa
     id,
     requesterName,
     requesterShiftDate,
+    createdAt: `${requesterShiftDate}T18:00:00.000Z`,
+    resolvedAt: `${requesterShiftDate}T18:00:00.000Z`,
     status: "approved",
     type: "calloff",
     requesterShiftLabel: "Day",
@@ -1604,7 +1606,9 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     expect(screen.getByText("Older Request")).toBeInTheDocument();
-    expect(screen.getByText(/^Mon, Dec 1 /)).toBeInTheDocument();
+    // Under the month it was answered in, its date at the title's end.
+    expect(screen.getByText("December 2025")).toBeInTheDocument();
+    expect(screen.getByText(/^Mon, Dec 1\b/)).toBeInTheDocument();
     // Past requests floats only over the page it opens from.
     expect(screen.queryByRole("button", { name: "Past requests" })).toBeNull();
   });

@@ -16,7 +16,8 @@ const shift = (shiftName: string, startTime: string, endTime: string, area: stri
 const row = (
   overrides: Partial<MobileShiftRequest>,
   options: {
-    showsDate?: boolean;
+    isPast?: boolean;
+    showsArea?: boolean;
     showsState?: boolean;
     needsYou?: boolean;
     absenceName?: string;
@@ -50,18 +51,23 @@ const swap = {
 } as const;
 
 describe("describeRequestListRow", () => {
-  it("says who, then the day, kind, shift and area, with a call-off's reason aside", () => {
+  it("says who, then the kind, shift, area and a call-off's reason", () => {
     expect(row({}, { absenceName: "Sick" })).toMatchObject({
       title: "Jane Morgan",
-      detail: "Thu \u00b7 Call-off \u00b7 Evening Shift \u00b7 Memory Care",
-      aside: "Sick",
+      detail: "Call-off \u00b7 Evening Shift \u00b7 Memory Care \u00b7 Sick",
       state: null,
     });
+    expect(row({}, { absenceName: "Sick", showsArea: false }).detail).toBe(
+      "Call-off \u00b7 Evening Shift \u00b7 Sick",
+    );
   });
 
-  it("leaves the day out under a heading that names it", () => {
-    expect(row({ type: "pickup" }, { showsDate: false }).detail).toBe(
-      "Pickup \u00b7 Evening Shift \u00b7 Memory Care",
+  it("names a past request's shift day, since its date is when it was answered", () => {
+    expect(row({ status: "approved" }, { isPast: true, absenceName: "Sick" }).detail).toBe(
+      "Call-off \u00b7 Evening Shift, Thu, Dec 24 \u00b7 Sick",
+    );
+    expect(row({ ...swap, status: "approved" }, { isPast: true }).detail).toBe(
+      "Swap \u00b7 Evening Shift, Thu, Dec 24 for Day Shift, Wed, Dec 30",
     );
   });
 
@@ -75,19 +81,19 @@ describe("describeRequestListRow", () => {
   it("names both people on a swap and the shift traded for", () => {
     expect(row(swap)).toMatchObject({
       title: "Jane Morgan \u2194 Owen Lee",
-      detail: "Thu \u00b7 Swap \u00b7 Evening Shift for Day Shift, Wed, Dec 30",
+      detail: "Swap \u00b7 Evening Shift for Day Shift, Wed, Dec 30",
     });
   });
 
-  it("names a swap's day once when both shifts share it", () => {
+  it("leaves a swap's second day out when both shifts share it", () => {
     expect(row({ ...swap, targetShiftDate: "2026-12-24" }).detail).toBe(
-      "Thu \u00b7 Swap \u00b7 Evening Shift for Day Shift",
+      "Swap \u00b7 Evening Shift for Day Shift",
     );
   });
 
   it("leads with the shift on the row's day when the other one is sooner", () => {
     expect(row({ ...swap, targetShiftDate: "2026-12-22" }).detail).toBe(
-      "Tue \u00b7 Swap \u00b7 Day Shift for Evening Shift, Thu",
+      "Swap \u00b7 Day Shift for Evening Shift, Thu",
     );
   });
 

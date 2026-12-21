@@ -238,12 +238,44 @@ describe("fetchMobileShiftRequestHistoryRows", () => {
 
     expect(result).toEqual({
       rows: [first, second],
-      nextCursor: { createdAt: second.created_at, id: second.id },
+      nextCursor: { createdAt: second.resolved_at, id: second.id },
     });
-    expect(chain.order).toHaveBeenNthCalledWith(1, "created_at", { ascending: false });
+    expect(chain.order).toHaveBeenNthCalledWith(1, "resolved_at", {
+      ascending: false,
+      nullsFirst: true,
+    });
     expect(chain.order).toHaveBeenNthCalledWith(2, "id", { ascending: false });
     expect(chain.or).toHaveBeenCalledWith(
-      "created_at.lt.2026-04-04T10:00:00.000Z,and(created_at.eq.2026-04-04T10:00:00.000Z,id.lt.00000000-0000-4000-8000-000000000004)",
+      "resolved_at.lt.2026-04-04T10:00:00.000Z,and(resolved_at.eq.2026-04-04T10:00:00.000Z,id.lt.00000000-0000-4000-8000-000000000004)",
+    );
+  });
+
+  it("pages on from a lapsed request the sweeper hasn't dated", async () => {
+    const lapsed = {
+      ...makeShiftRequestRow("00000000-0000-4000-8000-000000000002", "2026-04-02T10:00:00.000Z"),
+      status: "open" as const,
+      expires_at: "2026-04-05T15:00:00.000Z",
+      resolved_at: null,
+    };
+    const next = makeShiftRequestRow(
+      "00000000-0000-4000-8000-000000000001",
+      "2026-04-01T10:00:00.000Z",
+    );
+    const { client, chain } = makeShiftRequestHistoryClient([lapsed, next]);
+
+    const page = await fetchMobileShiftRequestHistoryRows(client, { orgId: "org-1", limit: 1 });
+    // It was over when it expired, which is the day it sits under.
+    expect(page.rows).toEqual([
+      { ...lapsed, status: "expired", resolved_at: "2026-04-05T15:00:00.000Z" },
+    ]);
+
+    await fetchMobileShiftRequestHistoryRows(client, {
+      orgId: "org-1",
+      limit: 1,
+      cursor: page.nextCursor,
+    });
+    expect(chain.or).toHaveBeenLastCalledWith(
+      `resolved_at.not.is.null,and(resolved_at.is.null,id.lt.${lapsed.id})`,
     );
   });
 });

@@ -1,6 +1,6 @@
 import type { MobileOpenShift, MobileShiftRequest } from "@dubgrid/contracts";
 import { describeShiftRequest, soonestShiftDate } from "@dubgrid/domain";
-import { formatScheduleDayReference } from "@dubgrid/schedule-core";
+import { formatScheduleDateLabel, formatScheduleDayReference } from "@dubgrid/schedule-core";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
@@ -41,15 +41,13 @@ type RowContent = {
   title: string;
   /** What was asked and for which shift, on one quiet line. */
   detail: string;
-  /** A word at the title's end: a call-off's reason. */
-  aside: string | null;
   state: RowState | null;
 };
 type RowProps = {
   todayDate: string;
   selected?: boolean;
-  /** Off under a heading that already names the day. */
-  showsDate?: boolean;
+  /** The title line's end: its date, or its time under a heading that is one. */
+  when: string | null;
   /** Off on a page that already says it: every row of Open shifts is open. */
   showsState?: boolean;
   /** The asker's face, where only a few rows lead the page. */
@@ -67,7 +65,8 @@ export function describeRequestListRow(
     needsYou,
     todayDate,
     absenceName = null,
-    showsDate = true,
+    isPast = false,
+    showsArea = true,
     showsState = true,
   }: {
     linkedEmployeeId: string | null;
@@ -75,7 +74,9 @@ export function describeRequestListRow(
     needsYou: boolean;
     todayDate: string;
     absenceName?: string | null;
-    showsDate?: boolean;
+    /** Its row's date is when it was answered, so the line names its shift's day. */
+    isPast?: boolean;
+    showsArea?: boolean;
     showsState?: boolean;
   },
 ): RowContent {
@@ -96,7 +97,7 @@ export function describeRequestListRow(
   const [first, other] =
     isSwap && theirs.date === date && own.date !== date ? [theirs, own] : [own, theirs];
   const shift = getPresentationShiftLabel(first.presentation);
-  const day = showsDate ? formatScheduleDayReference(date, todayDate) : null;
+  const day = isPast ? `, ${formatScheduleDateLabel(date, todayDate)}` : "";
   const otherShift = getPresentationShiftLabel(other.presentation);
   return {
     title:
@@ -105,12 +106,21 @@ export function describeRequestListRow(
         : `${copy.title} ${request.type === "swap" ? "\u2194" : "\u2192"} ${target}`,
     detail: isSwap
       ? line(
-          day,
           kind,
-          `${shift} for ${otherShift}${other.date === date ? "" : `, ${formatScheduleDayReference(other.date, todayDate)}`}`,
+          other.date === date
+            ? `${shift} for ${otherShift}${day}`
+            : `${shift}${day} for ${otherShift}, ${
+                isPast
+                  ? formatScheduleDateLabel(other.date, todayDate)
+                  : formatScheduleDayReference(other.date, todayDate)
+              }`,
         )
-      : line(day, kind, shift, getPresentationFocusAreaName(first.presentation)),
-    aside: request.type === "calloff" ? absenceName : null,
+      : line(
+          kind,
+          `${shift}${day}`,
+          showsArea && !isPast ? getPresentationFocusAreaName(first.presentation) : null,
+          request.type === "calloff" ? absenceName : null,
+        ),
     state:
       needsYou || !showsState
         ? null
@@ -122,6 +132,7 @@ function ListRow({
   content,
   face,
   selected = false,
+  when,
   onPress,
 }: RowProps & {
   content: RowContent;
@@ -135,7 +146,7 @@ function ListRow({
 
   return (
     <PressableRow
-      accessibilityLabel={[content.title, content.detail, content.aside, state?.label]
+      accessibilityLabel={[content.title, when, content.detail, state?.label]
         .filter(Boolean)
         .join(". ")}
       onPress={onPress}
@@ -156,7 +167,7 @@ function ListRow({
       <View style={styles.body}>
         <View style={styles.titleLine}>
           <Text style={styles.title}>{content.title}</Text>
-          {content.aside ? <Text style={styles.aside}>{content.aside}</Text> : null}
+          {when ? <Text style={styles.when}>{when}</Text> : null}
         </View>
         <Text style={styles.detail}>{content.detail}</Text>
         {state ? (
@@ -185,12 +196,14 @@ export function RequestListRow({
   request,
   linkedEmployeeId,
   needsYou,
+  isPast,
   absenceName,
   ...row
 }: RowProps & {
   request: MobileShiftRequest;
   linkedEmployeeId: string | null;
   needsYou: boolean;
+  isPast: boolean;
   absenceName: string | null;
 }) {
   return (
@@ -201,7 +214,9 @@ export function RequestListRow({
         needsYou,
         todayDate: row.todayDate,
         absenceName,
-        showsDate: row.showsDate,
+        isPast,
+        // Beside a face there is room for one line, and its card names the area.
+        showsArea: !row.showsFace,
         showsState: row.showsState,
       })}
       face={
@@ -217,7 +232,7 @@ export function RequestListRow({
   );
 }
 
-/** An open shift as one plain row: how many it needs, when and where. */
+/** An open shift as one plain row: how many it needs, its hours and where. */
 export function OpenShiftListRow({ openShift, ...row }: RowProps & { openShift: MobileOpenShift }) {
   const shift = getPresentationShiftLabel(openShift.presentation);
   return (
@@ -225,14 +240,7 @@ export function OpenShiftListRow({ openShift, ...row }: RowProps & { openShift: 
       {...row}
       content={{
         title: `${shift} needs ${openShift.needed} ${openShift.needed === 1 ? "person" : "people"}`,
-        detail: line(
-          row.showsDate === false
-            ? null
-            : formatScheduleDayReference(openShift.date, row.todayDate),
-          getOpenShiftTimeRange(openShift),
-          getOpenShiftFocusAreaName(openShift),
-        ),
-        aside: null,
+        detail: line(getOpenShiftTimeRange(openShift), getOpenShiftFocusAreaName(openShift)),
         state: null,
       }}
     />
@@ -275,7 +283,7 @@ const createStyles = (mobileColors: MobileColors) =>
       flexShrink: 1,
       color: mobileColors.textPrimary,
     },
-    aside: {
+    when: {
       ...mobileText.body,
       color: mobileColors.textMuted,
     },

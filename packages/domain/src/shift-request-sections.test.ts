@@ -4,9 +4,9 @@ import {
   compareBySoonestShift,
   countRequestsBy,
   filterRequests,
-  groupRequestsByShiftDay,
   isRequestNeedingYou,
   soonestShiftDate,
+  soonestShiftStart,
   splitRequestSections,
   type SectionableRequest,
 } from "./shift-request-sections";
@@ -72,6 +72,20 @@ describe("ordering", () => {
     const newer = req({ createdAt: "2026-12-05T00:00:00Z" });
     const older = req({ createdAt: "2026-12-02T00:00:00Z" });
     expect([later, newer, older].sort(compareBySoonestShift)).toEqual([older, newer, later]);
+  });
+
+  it("reads one day by when its shifts start, work with no set hours last", () => {
+    const at = (startTime: string | null) =>
+      req({ requesterPresentation: { startTime: null, segments: [{ startTime }] } });
+    const [night, day, open] = [at("23:00:00"), at("07:00:00"), at(null)];
+    expect([open, night, day].sort(compareBySoonestShift)).toEqual([day, night, open]);
+    // A swap starts with whichever of its shifts comes first.
+    const swap = req({
+      targetShiftDate: "2026-12-08",
+      requesterPresentation: { startTime: "07:00:00" },
+      targetPresentation: { startTime: "15:00:00" },
+    });
+    expect(soonestShiftStart(swap)).toBe("15:00:00");
   });
 });
 
@@ -160,17 +174,6 @@ describe("counts and days", () => {
       r.area,
     ]);
     expect([...counts]).toEqual([[1, 1]]);
-  });
-
-  it("groups the shown requests by day with the whole list's count", () => {
-    const a = req({ requesterShiftDate: "2026-12-08" });
-    const b = req({ requesterShiftDate: "2026-12-08" });
-    const c = req({ requesterShiftDate: "2026-12-09" });
-    const days = groupRequestsByShiftDay([a, c], [a, b, c]);
-    expect(days).toEqual([
-      { date: "2026-12-08", count: 2, items: [a] },
-      { date: "2026-12-09", count: 1, items: [c] },
-    ]);
   });
 });
 

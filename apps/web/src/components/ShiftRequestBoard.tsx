@@ -36,7 +36,6 @@ import {
   type ShiftRequestHistorySort,
   type ShiftRequestOutcome,
 } from "@/features/schedule/client/api";
-import { groupHistoryByMonth } from "@/components/shift-requests/request-history";
 import { RequestHistoryLedger } from "@/components/shift-requests/RequestHistoryLedger";
 import {
   RequestBanner,
@@ -70,7 +69,8 @@ import {
   pluralLabelNoun,
   singularLabelNoun,
   filterRequests,
-  groupRequestsByShiftDay,
+  groupPastByPeriod,
+  groupWaitingByPeriod,
   REQUEST_PAGE_SIZE,
   hasManyRequests,
   REQUEST_SECTION_ORDER,
@@ -421,14 +421,16 @@ export default function ShiftRequestBoard({
     [historyPages],
   );
   const historyCounts = historyPages?.[0]?.counts ?? null;
-  const historyMonths = useMemo(
+  const historyPeriods = useMemo(
     () =>
-      groupHistoryByMonth(
-        historyRequests,
-        Object.assign({}, ...(historyPages ?? []).map((page) => page.monthCounts)),
-        timeZone,
-      ),
-    [historyPages, historyRequests, timeZone],
+      groupPastByPeriod(historyRequests, {
+        today: getIsoDateInTimeZone(new Date(), timeZone),
+        answeredOn: (request) =>
+          getIsoDateInTimeZone(new Date(request.resolvedAt ?? request.createdAt), timeZone),
+        hasMore: historyQuery.hasNextPage,
+        monthCounts: Object.assign({}, ...(historyPages ?? []).map((page) => page.monthCounts)),
+      }),
+    [historyPages, historyRequests, historyQuery.hasNextPage, timeZone],
   );
   // The shift-date window is the lookup itself, with its own clear, and the
   // outcome is always in view, so only the type and staff filters count here.
@@ -524,7 +526,7 @@ export default function ShiftRequestBoard({
   };
 
   const tomorrowIso = getIsoDateInTimeZone(new Date(Date.now() + 86_400_000), timeZone);
-  function dayParts(date: string): { weekday: string; date: string; heading: string } {
+  function dayParts(date: string): { weekday: string; date: string } {
     const at = new Date(`${date}T00:00:00`);
     const weekday = at.toLocaleDateString("en-US", { weekday: "short" });
     const monthDay = at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -534,7 +536,6 @@ export default function ShiftRequestBoard({
       // Another year's day is told by its year, not its weekday.
       weekday: relative ?? (year === todayIso.slice(0, 4) ? weekday : year),
       date: monthDay,
-      heading: [relative, `${weekday}, ${monthDay}`].filter(Boolean).join(" \u00b7 "),
     };
   }
 
@@ -1120,16 +1121,11 @@ export default function ShiftRequestBoard({
     },
   ].filter((group) => group.requests.length > 0);
   const sectionShownRequests = sectionMatches.slice(0, sectionShown);
-  const sectionDays: ActiveRequestGroup[] = groupRequestsByShiftDay(
+  const sectionPeriods: ActiveRequestGroup[] = groupWaitingByPeriod(
     sectionShownRequests,
     sectionMatches,
-  ).map((day) => ({
-    key: day.date,
-    title: dayParts(day.date).heading,
-    count: day.count,
-    requests: day.items,
-    sticky: true,
-  }));
+    todayIso,
+  ).map(({ key, title, count, items }) => ({ key, title, count, requests: items, isPeriod: true }));
   const renderRowActions = (req: ShiftRequest) =>
     renderActions(
       req,
@@ -1427,7 +1423,7 @@ export default function ShiftRequestBoard({
                 )
               ) : (
                 <RequestHistoryLedger
-                  months={historyMonths}
+                  periods={historyPeriods}
                   openId={openHistoryId}
                   onToggle={(id) => setOpenHistoryId((current) => (current === id ? null : id))}
                   describeRow={describeHistoryRow}
@@ -1563,7 +1559,7 @@ export default function ShiftRequestBoard({
               ) : (
                 <>
                   <RequestActiveList
-                    groups={sectionDays}
+                    groups={sectionPeriods}
                     openId={openRequestId}
                     focusId={focusRequestId}
                     onToggle={toggleRequest}

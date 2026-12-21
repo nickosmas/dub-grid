@@ -1,4 +1,6 @@
 import type { ResolvedSchedulePresentation, ScheduleCellState } from "@dubgrid/contracts";
+import { requestPeriodOf } from "@dubgrid/domain";
+import { formatScheduleDateLabel } from "@dubgrid/schedule-core";
 import {
   formatScheduleDayLabel,
   formatScheduleTimeRange,
@@ -22,6 +24,43 @@ export function formatRequestRowDay(
   const label = formatScheduleDayLabel(date, now, timeZone);
   const year = date.slice(0, 4);
   return year === getIsoDateInTimeZone(now, timeZone).slice(0, 4) ? label : `${label}, ${year}`;
+}
+
+const NEAR_DAYS = new Map([
+  ["today", "Today"],
+  ["tomorrow", "Tomorrow"],
+  ["yesterday", "Yesterday"],
+]);
+
+/**
+ * The end of a row's title line: its date, or under a heading that already
+ * says Today or Tomorrow, the clock time that tells its rows apart.
+ */
+export function formatRequestRowWhen(
+  date: string,
+  todayDate: string,
+  /** The clock time, on a page grouped under headings; undefined off one. */
+  timeUnderHeading?: string | null,
+): string | null {
+  const near = NEAR_DAYS.get(requestPeriodOf(date, todayDate).key);
+  if (near) return timeUnderHeading === undefined ? near : timeUnderHeading;
+  return formatScheduleDateLabel(date, todayDate);
+}
+
+/** When a past request was answered, as the day it falls on and its time. */
+export function requestAnsweredAt(
+  request: { resolvedAt: string | null; createdAt: string },
+  timeZone: string | null | undefined,
+): { date: string; time: string } {
+  const at = new Date(request.resolvedAt ?? request.createdAt);
+  return {
+    date: getIsoDateInTimeZone(at, timeZone),
+    time: at.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: timeZone ?? undefined,
+    }),
+  };
 }
 
 /** The shift's hours; on its day, an overnight shift names both days. */

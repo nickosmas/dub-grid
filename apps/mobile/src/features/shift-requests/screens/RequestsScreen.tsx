@@ -16,6 +16,7 @@ import {
   isAwaitingRecipient,
   isRequestNeedingYou,
   formatShiftRequestNote,
+  groupPastByPeriod,
   hasManyRequests,
   managerNoteOf,
   parseRequestSearch,
@@ -24,6 +25,8 @@ import {
   REQUEST_SECTION_TITLES,
   searchRequests,
   shiftRequestViewerName,
+  soonestShiftDate,
+  soonestShiftStart,
   suggestRequestSearch,
   type RequestFilters,
   type RequestSectionKey,
@@ -115,9 +118,11 @@ import {
 import { getMineEmptyState } from "../lib/mine-empty-state";
 import { REQUEST_SEARCH_PLACEHOLDER } from "../lib/request-search-placeholder";
 import {
+  formatRequestRowWhen,
   getPresentationFocusAreaName,
   getPresentationShiftLabel,
   getPresentationTimeRange,
+  requestAnsweredAt,
 } from "../lib/request-shift-label";
 import { SplitShiftSegmentList } from "../../schedule/components/SplitShift";
 import {
@@ -128,6 +133,7 @@ import {
   addDaysToIsoDate,
   buildAvailableOpenShiftFeed,
   formatScheduleDayLabel,
+  formatScheduleTimeValue,
   formatScheduleTimeRange,
   getIsoDateInTimeZone,
   getSplitShiftSegmentsFromPresentation,
@@ -144,6 +150,7 @@ import {
   RequestListActionRow,
   PAST_REQUESTS_PILL_CLEARANCE,
   PastRequestsPill,
+  RequestPeriodSection,
   RequestListSection,
 } from "../components/RequestListSection";
 import { createStyles } from "./requestsScreenStyles";
@@ -994,8 +1001,18 @@ export default function RequestsScreen({
         seeAllFilters,
         seeAllShown,
         focusAreaNames,
+        todayDate,
       ),
-    [view, sectionItems, absenceNameOf, searchTerms, seeAllFilters, seeAllShown, focusAreaNames],
+    [
+      view,
+      sectionItems,
+      absenceNameOf,
+      searchTerms,
+      seeAllFilters,
+      seeAllShown,
+      focusAreaNames,
+      todayDate,
+    ],
   );
   const changeSeeAllFilters = useCallback((filters: RequestFilters) => {
     setSeeAllFilters(filters);
@@ -1104,7 +1121,7 @@ export default function RequestsScreen({
   const tabItems = useMemo((): PaneItem[] => {
     if (view === "history") return historyRequests.map(asItem);
     if (isSectionView(view)) {
-      return seeAllView.days.flatMap((day) => day.items.map((row) => row.item));
+      return seeAllView.periods.flatMap((period) => period.items.map((row) => row.item));
     }
     if (isSearching) {
       return [...shownWaiting, ...shownPast.map(asItem)];
@@ -1118,7 +1135,7 @@ export default function RequestsScreen({
     isSearching,
     shownWaiting,
     shownPast,
-    seeAllView.days,
+    seeAllView.periods,
     sectionItems,
     previewOf,
   ]);
@@ -1240,6 +1257,26 @@ export default function RequestsScreen({
     Keyboard.dismiss();
     setSheetItemId(id);
   };
+  // A waiting request goes by its soonest shift, a past one by its answer.
+  const isPastRequest = (request: MobileShiftRequest) =>
+    request.status !== "open" && request.status !== "pending_approval";
+  const rowWhen = (item: PaneItem) => {
+    const underHeadings = view === "history" || isSectionView(view);
+    if (item.kind === "request" && isPastRequest(item.request)) {
+      const { date, time } = requestAnsweredAt(item.request, timeZone);
+      return formatRequestRowWhen(date, todayDate, underHeadings ? time : undefined);
+    }
+    // An open shift's line already gives its hours.
+    if (item.kind === "open_shift") {
+      return formatRequestRowWhen(item.openShift.date, todayDate, underHeadings ? null : undefined);
+    }
+    const start = soonestShiftStart(item.request);
+    return formatRequestRowWhen(
+      soonestShiftDate(item.request),
+      todayDate,
+      underHeadings ? (start ? formatScheduleTimeValue(start) : null) : undefined,
+    );
+  };
   // A long list's row only reads: opening it is where it is answered.
   const itemRow = (
     item: PaneItem,
@@ -1248,8 +1285,7 @@ export default function RequestsScreen({
     const id = paneItemId(item);
     const rowProps = {
       selected: split ? isShown(id) : highlightedRequestId === id,
-      // See all groups its rows under the day.
-      showsDate: !isSectionView(view),
+      when: rowWhen(item),
       showsState: section !== "open-shifts",
       showsFace,
       todayDate,
@@ -1263,6 +1299,7 @@ export default function RequestsScreen({
         {...rowProps}
         absenceName={absenceNameOf(item.request)}
         linkedEmployeeId={linkedEmployeeId}
+        isPast={isPastRequest(item.request)}
         needsYou={needsYouIds.has(id)}
         request={item.request}
       />
@@ -1323,9 +1360,19 @@ export default function RequestsScreen({
       <View style={styles.groupItems}>{items.map(itemCard)}</View>
     );
   // Past requests as a page of its own.
-  const pastRequestList = (
+  const pastRequestList = () => (
     <>
-      {rowList(historyRequests.map((request) => itemRow(asItem(request))))}
+      <View>
+        {groupPastByPeriod(historyRequests, {
+          today: todayDate,
+          answeredOn: (request) => requestAnsweredAt(request, timeZone).date,
+          hasMore: shownHistoryQuery.hasNextPage,
+        }).map((period) => (
+          <RequestPeriodSection key={period.key} count={period.count} title={period.title}>
+            {rowList(period.items.map((request) => itemRow(asItem(request))))}
+          </RequestPeriodSection>
+        ))}
+      </View>
       {shownHistoryQuery.hasNextPage ? (
         <RequestListActionRow
           label="Load more"
@@ -1485,16 +1532,13 @@ export default function RequestsScreen({
             {`${total.toLocaleString("en-US")} of ${sectionItems[key].length.toLocaleString("en-US")}`}
           </Text>
         ) : null}
-        {seeAllView.days.map((day) => (
-          <RequestListSection
-            key={day.date}
-            count={day.count}
-            plain
-            title={formatScheduleDayLabel(day.date, now, timeZone)}
-          >
-            {rowList(day.items.map((row) => itemRow(row.item, { section: key })))}
-          </RequestListSection>
-        ))}
+        <View>
+          {seeAllView.periods.map((period) => (
+            <RequestPeriodSection key={period.key} count={period.count} title={period.title}>
+              {rowList(period.items.map((row) => itemRow(row.item, { section: key })))}
+            </RequestPeriodSection>
+          ))}
+        </View>
         {seeAllView.shown < total ? (
           <>
             <Text style={styles.seeAllSummary}>
@@ -1731,7 +1775,7 @@ export default function RequestsScreen({
               <EmptyStateCard fillScreen scene="history-none" title="No past requests" />
             )
           ) : (
-            pastRequestList
+            pastRequestList()
           )}
         </View>
       ) : contentState.kind === "loading" ? (

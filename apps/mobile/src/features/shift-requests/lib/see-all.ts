@@ -6,9 +6,9 @@ import type {
 import {
   countRequestsBy,
   filterRequests,
-  groupRequestsByShiftDay,
-  type RequestDay,
+  groupWaitingByPeriod,
   type RequestFilters,
+  type RequestPeriodGroup,
   type SectionableRequest,
   type ShiftRequestType,
 } from "@dubgrid/domain";
@@ -34,8 +34,8 @@ export interface SeeAllChoice<K> {
 export interface SeeAllView {
   /** Every item the filters keep, soonest shift first. */
   matches: SeeAllRow[];
-  /** The loaded part of `matches` under its days, each counting all of `matches`. */
-  days: RequestDay<SeeAllRow>[];
+  /** The loaded part of `matches` under Today, Tomorrow and on, each counting all of `matches`. */
+  periods: RequestPeriodGroup<SeeAllRow>[];
   shown: number;
   types: SeeAllChoice<ShiftRequestType>[];
   focusAreas: SeeAllChoice<number>[];
@@ -68,7 +68,7 @@ function shiftNames(presentation: ResolvedSchedulePresentation | null | undefine
 
 /**
  * An open shift no one asked for is a pickup on its day, with nobody on
- * either side, so the shared filters and day groups treat it like the rest.
+ * either side, so the shared filters and sections treat it like the rest.
  */
 export function toSeeAllRow(
   item: SeeAllItem,
@@ -86,6 +86,7 @@ export function toSeeAllRow(
       targetEmpId: null,
       targetName: null,
       targetShiftDate: null,
+      requesterPresentation: openShift.presentation,
       createdAt: "",
       item,
       focusAreaIds: [openShift.focusAreaId],
@@ -104,6 +105,8 @@ export function toSeeAllRow(
     targetEmpId: request.targetEmpId,
     targetName: request.targetName,
     targetShiftDate: request.targetShiftDate,
+    requesterPresentation: request.requesterPresentation,
+    targetPresentation: request.targetPresentation,
     createdAt: request.createdAt,
     item,
     focusAreaIds: [
@@ -133,7 +136,7 @@ function choices<K>(
 }
 
 /**
- * A See all page: the filtered list under its days, and each filter's
+ * A See all page: the filtered list under its sections, and each filter's
  * choices counted against the other filters, so a count says what ticking
  * it would show.
  */
@@ -142,6 +145,7 @@ export function buildSeeAllView(
   filters: RequestFilters,
   shownCount: number,
   focusAreaNames: ReadonlyMap<number, string>,
+  todayDate: string,
 ): SeeAllView {
   const matches = filterRequests(rows, filters, focusAreasOf);
   const shown = matches.slice(0, shownCount);
@@ -167,7 +171,7 @@ export function buildSeeAllView(
 
   return {
     matches,
-    days: groupRequestsByShiftDay(shown, matches),
+    periods: groupWaitingByPeriod(shown, matches, todayDate),
     shown: shown.length,
     types: TYPE_LABELS.flatMap(([key, label]) =>
       typeCounts.has(key) || filters.types?.includes(key)

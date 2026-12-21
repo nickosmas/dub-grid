@@ -36,6 +36,12 @@ search and counts as one with sixty.
   footer, since a footer React Native lays out drops off screen for a moment
   when the sheet grows on a tap. Android grows the list inside the sheet and
   opens on a tap only.
+- **Sections:** long lists group into Today, Tomorrow, Later this week and on
+  (past ones into Today, Yesterday, Last week and months) under gray bands,
+  replacing a heading a day on both apps and a heading a month in the web's
+  History. The phone's rows carry their date at the right. Its past requests
+  now come in the order they were answered, as the web's do, not the order
+  they were made.
 - The Duo's search field gained `setText` and `onFocusChange` in its native
   module, so suggestions there need a new build.
 

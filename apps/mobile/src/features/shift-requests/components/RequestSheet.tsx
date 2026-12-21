@@ -27,6 +27,7 @@ import {
 } from "../../../shared/theme/tokens";
 import { getSplitShiftSegmentsFromPresentation } from "../../schedule/lib/schedule";
 import { useWorkingShifts, type RequestDay, type WorkingDay } from "../hooks/useWorkingShifts";
+import { facesGiveWay } from "../lib/faces-give-way";
 import { shiftRosterKey } from "../lib/request-parties";
 import {
   getPresentationFocusAreaName,
@@ -411,8 +412,8 @@ function WorkingRow({
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const progress = useRevealProgress();
   const stackStyle = useAnimatedStyle(() => {
-    const at = progress?.value ?? 0;
-    return { opacity: Math.max(1 - at * 1.6, 0), width: STACK_WIDTH * (1 - at) };
+    const { opacity, space } = facesGiveWay(progress?.value ?? 0);
+    return { opacity, width: STACK_WIDTH * space };
   });
   const chevronStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${(progress?.value ?? 0) * 180}deg` }],

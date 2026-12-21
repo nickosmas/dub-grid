@@ -568,7 +568,7 @@ describe("ShiftRequestBoard", () => {
     await user.click(screen.getByRole("tab", { name: /history/i }));
 
     const row = await screen.findByRole("button", { name: /Call-off · Rejected/ });
-    expect(screen.getByRole("heading", { name: "April 2026" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^April/ })).toBeInTheDocument();
     // Everything is on screen, so nothing counts it.
     expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
     expect(screen.queryByText("We're short that day")).not.toBeInTheDocument();
@@ -661,7 +661,7 @@ describe("ShiftRequestBoard", () => {
     expect(onCancel).toHaveBeenCalledWith("mine-1", "emp-2", undefined);
   });
 
-  it("opens a section's whole list by day, narrows it by type, and shows more", async () => {
+  it("opens a section's whole list under its period, narrows it by type, and shows more", async () => {
     const user = userEvent.setup();
     const pending = Array.from({ length: 30 }, (_, index) =>
       makeRequest({
@@ -678,7 +678,7 @@ describe("ShiftRequestBoard", () => {
     await user.click(screen.getByRole("button", { name: "See all needs you" }));
 
     expect(screen.getByRole("heading", { level: 3, name: /Needs you/ })).toHaveTextContent("30");
-    expect(screen.getByRole("heading", { level: 4, name: "Thu, Apr 16" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 4, name: /^April/ })).toBeInTheDocument();
     expect(screen.getByText("Showing 25 of 30")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Show more" }));
     expect(screen.getByText("Showing 30 of 30")).toBeInTheDocument();

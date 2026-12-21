@@ -83,6 +83,39 @@ export function RequestListSection({
 }
 
 /**
+ * A stretch of a long list, such as Today or Next week: a gray band the page's
+ * full width, its text small and quiet, so it reads as a divider and never as
+ * one more row's title (owner, 2026-12-21).
+ */
+export function RequestPeriodSection({
+  title,
+  count,
+  children,
+}: {
+  title: string;
+  /** Null while more of it may load. */
+  count: number | null;
+  children: ReactNode;
+}) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+
+  return (
+    <View>
+      <View style={styles.band}>
+        <Text accessibilityRole="header" style={styles.bandTitle}>
+          {title}
+        </Text>
+        {count == null ? null : (
+          <Text style={styles.bandCount}>{count.toLocaleString("en-US")}</Text>
+        )}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/**
  * Room the page leaves under its content so its last row scrolls clear of
  * Past requests, which sits where Home's calm pill does.
  */
@@ -208,6 +241,25 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     headerPlain: {
       paddingHorizontal: 0,
+    },
+    band: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      gap: mobileSpace.sm,
+      marginHorizontal: -getScreenGutter(),
+      paddingHorizontal: getScreenGutter(),
+      paddingVertical: mobileSpace.xs,
+      backgroundColor: mobileColors.surfaceMuted,
+    },
+    bandTitle: {
+      ...mobileTextWeighted("caption", "semibold"),
+      flexShrink: 1,
+      color: mobileColors.textMuted,
+    },
+    bandCount: {
+      ...mobileText.caption,
+      color: mobileColors.textMuted,
     },
     actionRow: {
       flexDirection: "row",
