@@ -81,6 +81,13 @@ export function auroraStops(
   return [rgba(isDark ? first! : second!, top), rgba(second!, middle), rgba(second!, 0)];
 }
 
+/**
+ * How much of the halo is laid over itself while a sheet's shade is on the
+ * page. The shade is an even black, but it takes a pale halo's color with its
+ * light, so the page turned gray rather than dark (owner, 2026-12-21).
+ */
+export const SHADED_HALO_OPACITY = 0.55;
+
 function rgba(hex: string, alpha: number): string {
   const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
   return `rgba(${r},${g},${b},${alpha})`;

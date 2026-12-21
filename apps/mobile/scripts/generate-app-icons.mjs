@@ -18,12 +18,6 @@
  *   - splash-icon.png / splash-icon-dark.png
  *
  * Logos:
- *   - brand-mark-back.png, brand-mark-center.png, brand-mark-front.png
- *                                   the three cards as white layers cropped to
- *                                   the ink, each with the gap cut around the
- *                                   cards in front of it (`-small` variants
- *                                   for 32 px and below); the app tints each
- *                                   layer
  *   - logo-blue.png / logo-white.png and icon-blue-on-white.png
  *   - brand-mark-card.png, brand-mark-halo.png, brand-mark-halo-side.png
  *                                   one full-size white card in the shared
@@ -85,13 +79,9 @@ const { width: INK_W, height: INK_H } = BRAND_SYMBOL_INK;
 const MASK_REGION = `x="-20" y="-20" width="${INK_W + 40}" height="${INK_H + 40}"`;
 
 // The gaps are masked out of the cards behind, so the images stay transparent
-// there and sit on any background. `only` limits the drawing to one card (0
-// back, 1 center, 2 front), for the layers the app tints separately.
-function symbolSvg({ viewBox, width, height, colors, gap = BRAND_SYMBOL_GAP.regular, only }) {
-  const cards = getBrandSymbolPaths(gap);
-  const drawn = cards
-    .map((card, i) => ({ ...card, i }))
-    .filter(({ i }) => only === undefined || i === only);
+// there and sit on any background.
+function symbolSvg({ viewBox, width, height, colors, gap = BRAND_SYMBOL_GAP.regular }) {
+  const drawn = getBrandSymbolPaths(gap).map((card, i) => ({ ...card, i }));
   const masks = drawn
     .filter((card) => card.cut.length)
     .map(
@@ -119,7 +109,6 @@ const SQUARE_BOX = [
   BRAND_SYMBOL_SQUARE.size,
   BRAND_SYMBOL_SQUARE.size,
 ];
-const INK_BOX = [0, 0, INK_W, INK_H];
 
 /**
  * A square view box that puts the symbol's ink at `share` of the visible
@@ -131,13 +120,6 @@ function iconBox({ visible, safe }) {
   const size = INK_W / inkShare;
   return [INK_W / 2 - size / 2, INK_H / 2 - size / 2, size, size];
 }
-
-const layer = (name, only, gap) => ({
-  name,
-  size: 512,
-  height: Math.round((512 * INK_H) / INK_W),
-  svg: { viewBox: INK_BOX, colors: oneColor(WHITE), gap, only },
-});
 
 // One full-size card in the shared card box, alone or grown by the gap, for
 // the animated mark, which places, scales and tints each card itself.
@@ -201,11 +183,6 @@ const IMAGES = [
   },
   { name: "logo-blue.png", size: SIZE, svg: { viewBox: SQUARE_BOX, colors: LIGHT } },
   { name: "logo-white.png", size: SIZE, svg: { viewBox: SQUARE_BOX, colors: ON_BRAND } },
-  layer("brand-mark-back.png", 0, BRAND_SYMBOL_GAP.regular),
-  layer("brand-mark-back-small.png", 0, BRAND_SYMBOL_GAP.small),
-  layer("brand-mark-center.png", 1, BRAND_SYMBOL_GAP.regular),
-  layer("brand-mark-center-small.png", 1, BRAND_SYMBOL_GAP.small),
-  layer("brand-mark-front.png", 2),
   cardImage("brand-mark-card.png", 0),
   cardImage("brand-mark-halo.png", BRAND_SYMBOL_GAP.regular),
   cardImage("brand-mark-halo-side.png", BRAND_SYMBOL_GAP.regular / BRAND_SYMBOL_CARDS[0].scale),

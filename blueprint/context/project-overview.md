@@ -358,7 +358,10 @@ one it names.
   colors as a soft halo at the top, by the phone's own date since no
   organization is known yet; ordinary days keep the brand's blue halo. Their
   fields are filled in translucent ink, so they stand out from every halo
-  (owner, 2026-12-20, `home-wash.test.ts`). The web's sign-in keeps its own.
+  (owner, 2026-12-20, `home-wash.test.ts`). The web's sign-in keeps its own. The
+  privacy sheet over them only darkens the page: the halo deepens under its
+  shade so its color never drains to gray, and the logo keeps its blue
+  (owner, 2026-12-21).
 - Drawings follow the hour where the organization is (owner, 2026-12-12):
   fireworks (New Year's drawings aside, owner, 2026-12-20), a moon, Santa's
   sleigh, a witch and bats show only once the sun is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing

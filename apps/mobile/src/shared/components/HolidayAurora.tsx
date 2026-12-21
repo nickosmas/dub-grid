@@ -1,8 +1,14 @@
 import { useState } from "react";
+import { StyleSheet } from "react-native";
+import Animated from "react-native-reanimated";
 import { pickHomeGreeting } from "@dubgrid/domain";
 import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
+import { useIsConsentSheetOpen } from "../../features/consent/hooks/useIsConsentSheetOpen";
+import { fadeIn, fadeOut } from "../motion/entrance";
+import { useMotionPreference } from "../motion/useMotionPreference";
 import { useIsDarkMode } from "../providers/ThemeModeProvider";
-import { auroraStops } from "../theme/home-wash";
+import { SHADED_HALO_OPACITY, auroraStops } from "../theme/home-wash";
+import { mobileMotion } from "../theme/tokens";
 import { GradientBackdrop } from "./GradientBackdrop";
 
 /**
@@ -22,5 +28,27 @@ export function HolidayAurora() {
       random: () => 0,
     }).look;
   });
-  return <GradientBackdrop colors={auroraStops(look, isDark)} height="100%" kind="aurora" />;
+  const { d } = useMotionPreference();
+  const shaded = useIsConsentSheetOpen();
+  const colors = auroraStops(look, isDark);
+  return (
+    <>
+      <GradientBackdrop colors={colors} height="100%" kind="aurora" />
+      {shaded ? (
+        <Animated.View
+          entering={fadeIn(d(mobileMotion.duration.base))}
+          exiting={fadeOut(d(mobileMotion.duration.base))}
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+        >
+          <GradientBackdrop
+            colors={colors}
+            height="100%"
+            kind="aurora"
+            style={{ opacity: SHADED_HALO_OPACITY }}
+          />
+        </Animated.View>
+      ) : null}
+    </>
+  );
 }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { HOLIDAY_WASH, auroraStops, homeWash, type HomeWash } from "./home-wash";
+import {
+  HOLIDAY_WASH,
+  SHADED_HALO_OPACITY,
+  auroraStops,
+  homeWash,
+  type HomeWash,
+} from "./home-wash";
 import {
   darkMobileColors,
   mobileColors,
@@ -96,6 +102,35 @@ describe("auroraStops", () => {
           look,
         ).toBeGreaterThanOrEqual(isDark ? 1.2 : 1.1);
         expect(stops[2]).toMatch(/,0\)$/);
+      }
+    }
+  });
+
+  // Measured on iOS 27: a sheet leaves 80% of the light in the light theme.
+  const SHEET_SHADE = 0.8;
+  const chroma = (c: number[]) => {
+    const [r, g, b] = c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return Math.hypot(
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    );
+  };
+
+  it("only darkens behind the privacy sheet, keeping its color", () => {
+    for (const look of [null, ...looks]) {
+      const [top, middle] = auroraStops(look, false);
+      for (const stop of [top, middle]) {
+        const plain = over(stop, "#FFFFFF");
+        const [r, g, b] = stop.match(/[\d.]+/g)!.map(Number);
+        const alpha = Number(stop.match(/[\d.]+/g)![3]) * SHADED_HALO_OPACITY;
+        const shaded = [r, g, b].map(
+          (v, i) => ((v / 255) * alpha + plain[i] * (1 - alpha)) * SHEET_SHADE,
+        );
+        expect(luminance(shaded), `${look}`).toBeLessThan(luminance(plain));
+        expect(chroma(shaded) / chroma(plain), `${look}`).toBeGreaterThanOrEqual(1);
       }
     }
   });
