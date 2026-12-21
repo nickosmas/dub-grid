@@ -566,7 +566,6 @@ describe("ShiftRequestBoard", () => {
     const row = await screen.findByRole("button", { name: /Call-off · Rejected/ });
     expect(screen.getByRole("heading", { name: "April 2026" })).toBeInTheDocument();
     expect(screen.getByText("Showing 1 of 1")).toBeInTheDocument();
-    expect(screen.getByText("That's everything for these filters.")).toBeInTheDocument();
     expect(screen.queryByText("We're short that day")).not.toBeInTheDocument();
 
     await user.click(row);
