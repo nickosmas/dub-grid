@@ -118,9 +118,9 @@ export function RequestTicket({
 }
 
 /**
- * Who asked and what, above a request's ticket: their initials and the
- * request's own sentence, its status at the right once it is no longer open.
- * Pressable when the card opens the whole request.
+ * Who asked and what, above a request's ticket. The status sits in the card's
+ * top right corner, beside the name, so what they asked has the card's width
+ * (owner, 2026-12-21). Pressable when the card opens the whole request.
  */
 export function RequestWho({
   avatarSeed,
@@ -137,7 +137,8 @@ export function RequestWho({
   name: string;
   /** What they asked, starting lower case: "asked you to swap shifts". */
   sentence: string;
-  tag?: ReactNode;
+  /** Where the request stands, once it is no longer open. */
+  tag?: RequestTagProps | null;
   onPress?: () => void;
 }) {
   const mobileColors = useMobileColors();
@@ -149,6 +150,7 @@ export function RequestWho({
   return (
     <Pressable
       accessibilityHint={onPress ? "Opens the whole request" : undefined}
+      accessibilityLabel={[`${name} ${sentence}`, tag?.label].filter(Boolean).join(", ")}
       accessibilityRole={onPress ? "button" : undefined}
       disabled={!onPress}
       onPress={onPress}
@@ -162,27 +164,26 @@ export function RequestWho({
           </Text>
         </View>
       )}
-      <Text style={styles.whoText}>
-        <Text style={styles.whoName}>{name}</Text> {sentence}
-      </Text>
-      {tag}
-      {onPress ? (
-        <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
-      ) : null}
+      <View style={styles.whoBody}>
+        <View style={styles.whoTop}>
+          <Text style={styles.whoName}>{name}</Text>
+          {tag ? <RequestTag {...tag} /> : null}
+        </View>
+        <View style={styles.whoAsked}>
+          <Text style={styles.whoText}>{sentence}</Text>
+          {onPress ? (
+            <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
+          ) : null}
+        </View>
+      </View>
     </Pressable>
   );
 }
 
-/** A request's status as a small tinted tag, beside who asked. */
-export function RequestTag({
-  label,
-  backgroundColor,
-  textColor,
-}: {
-  label: string;
-  backgroundColor: string;
-  textColor: string;
-}) {
+type RequestTagProps = { label: string; backgroundColor: string; textColor: string };
+
+/** A request's status as a small tinted tag. */
+function RequestTag({ label, backgroundColor, textColor }: RequestTagProps) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
@@ -301,6 +302,23 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     avatarText: {
       ...mobileAvatarText(AVATAR_SIZE),
     },
+    whoBody: {
+      flex: 1,
+      minWidth: 0,
+    },
+    // A name too long to share the line sends the status to a line above it.
+    whoTop: {
+      flexDirection: "row",
+      flexWrap: "wrap-reverse",
+      alignItems: "center",
+      columnGap: mobileSpace.sm,
+      rowGap: mobileSpace.xs,
+    },
+    whoAsked: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: mobileSpace.sm,
+    },
     whoText: {
       ...mobileText.body,
       flex: 1,
@@ -317,6 +335,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingHorizontal: mobileSpace.sm,
       paddingVertical: mobileSpace.xs,
       flexShrink: 0,
+      marginLeft: "auto",
     },
     tagText: {
       ...mobileTextWeighted("meta", "semibold"),

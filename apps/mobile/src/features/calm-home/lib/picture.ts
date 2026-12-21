@@ -1,5 +1,5 @@
 import { picture, type PictureSeason, type PictureTime } from "../art/scenery";
-import { SCENE_HEIGHT, SCENE_WIDTH, type CalmScene } from "./scene";
+import { SCENE_HEIGHT, SCENE_WIDTH, WIDE_VIEW, type CalmScene } from "./scene";
 
 export type CalmPicture = {
   /** A whole `<svg>` document, ready for `SvgXml`. */
@@ -23,6 +23,7 @@ const MOTION = / (?:class|style)="[^"]*"/g;
  * The `deal`-th picture for a kind of day, at this season and hour. `bare`
  * leaves out what is going on in it (a plane, a walk), for a holiday's own
  * touch to fill the sky instead. `moonAge` puts that night's moon in the sky.
+ * `wide` runs it on past both edges (`WIDE_VIEW`), for the open iPhone Duo.
  */
 export function calmPicture(
   scene: CalmScene,
@@ -32,6 +33,7 @@ export function calmPicture(
   bare = false,
   moonAge?: number,
   skyFloor?: number,
+  wide = false,
 ): CalmPicture {
   const drawn = picture(
     scene,
@@ -41,9 +43,10 @@ export function calmPicture(
     bare,
     moonAge,
     skyFloor,
+    wide,
   );
   return {
-    markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}">${drawn.svg.replace(MOTION, "")}</svg>`,
+    markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${wide ? WIDE_VIEW : `0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}`}">${drawn.svg.replace(MOTION, "")}</svg>`,
     top: drawn.top,
     name: drawn.name,
     warm: drawn.warm === true,

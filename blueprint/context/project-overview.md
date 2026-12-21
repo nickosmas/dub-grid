@@ -427,7 +427,8 @@ one it names.
   work: Dashboard on web carries no count (owner, 2026-12-14, replacing
   63c's count beside Dashboard), and tab bar items never carry a count
   badge, on any platform (owner, 2026-12-06, replacing 63d's Home tab
-  badge). Pending work shows in Needs you on the page itself.
+  badge). Pending work shows in Needs you on the web Home and on the app's
+  Requests tab.
 
 ### Schedule changes (item 62)
 
@@ -639,8 +640,9 @@ one it names.
   Waiting looks ahead by the soonest shift (Today, Tomorrow, Later this week,
   Next week, then months); the past looks back by when it was answered, in
   Alerts' words. `request-periods.ts` in `@dubgrid/domain` names them for both
-  apps. A section's heading is a gray band with small quiet text, so it never
-  competes with a row's title. On the phone each row's date sits at the right
+  apps. A section's heading never competes with a row's title: on the phone it
+  is gray text of regular weight at a heading's size, straight on the page
+  with no band; the web keeps a gray band with small quiet text. On the phone each row's date sits at the right
   of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
   its date column, since its answers are at the right.
 - A row opens the request as a card at the foot: who asked, the shifts, how
@@ -648,8 +650,9 @@ one it names.
   it grows upwards into everyone working that day as one vertical list by
   shift, the request's own first (a swap across two days lists only its two
   shifts); the answers never leave the foot, and it opens and folds smoothly
-  (`RevealSheet`). The faces beside that line are gone before it moves into
-  their space, so its words never touch them. Alerts and Home still open the request's page, and the open
+  (`RevealSheet`). The faces beside that line fade little by little the
+  whole time they fold away to the left, and the line follows at the same
+  pace, so its words never touch them (owner, 2026-12-21). Alerts and Home still open the request's page, and the open
   iPhone Duo keeps its right pane. Design: "Requests, many and few" boards,
   phone option B (https://claude.ai/artifact/UuQp1vaXSfLRK31vTCXxig).
 
@@ -706,8 +709,8 @@ one it names.
   week's; there the foot keeps its place, empty. It is see-through like the
   round buttons (their frost and edge, Liquid Glass on iOS 26), its words in
   the ink that reads over the ground under it, with a stronger veil of the
-  same family only where the frost can't hold them to AA
-  (`calm-pill.test.ts`; owner, 2026-12-13). The wording and picture come from reading the absence's
+  same family only where the frost can't hold them to AA, on Liquid Glass as
+  its tint (`calm-pill.test.ts`; owner, 2026-12-13). The wording and picture come from reading the absence's
   _name_ and whether it was called off, is several days, or began mid-shift;
   it is never asked in Settings. An unknown name says "No shift today", and
   "Enjoy..." (the only lines with "!") never shows for a call-off or beside a
@@ -739,13 +742,14 @@ one it names.
   launch splash stays until Home knows whether the day is calm and its picture
   is in place, 4 seconds at most, and past that the top is a neutral skeleton,
   never the blue or a holiday's colors that may turn out wrong (owner,
-  2026-12-20). The open iPhone Duo keeps
-  its split.
+  2026-12-20). The open iPhone Duo
+  keeps its split on a week with any shift of yours; a week with none is this
+  same calm page across both halves (owner, 2026-12-21, item 59).
   Any day off in your week, past or ahead, opens on the same calm page: an
   absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
   scheduled yet, never promised free ("Nothing scheduled on Saturday
-  yet", "Your schedule is clear next week, for now"; owner, 2026-12-12), over
-  what that day offers. On that day page, who worked or is working is the
+  yet", "Your schedule is clear next week, for now"; owner, 2026-12-12).
+  On that day page, who worked or is working is the
   see-through pill at its foot, just above the tab bar, never a card
   (owner, 2026-12-15); Home's foot has the next shift's pill and a day
   page's has Who's working, so the two never meet. A day page leaves for
@@ -824,6 +828,13 @@ one it names.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 
+- The app's Home lists no requests, on any phone or view (owner, 2026-12-21):
+  the Requests tab is one tap away and holds them all. That covers requests to
+  answer or approve, your own, and open shifts to pick up. A shift with a
+  request waiting on it keeps its line, since that is about the shift, and
+  Team keeps its short shifts and the count of changes not published. The web
+  Home keeps its lists, where requests are a panel inside Schedule, not a tab.
+
 ### iPhone Duo (item 59)
 
 - Open or partly folded, every app page is a split view (Apple's Mail
@@ -838,15 +849,21 @@ one it names.
   on iPhone Duo" canvas.
 - Content clears the side column and top rows line up with its camera; iOS
   ignores the portrait lock on the Duo, so the open poses always apply.
-- Home's day pane: a worked day shows its shift cards, the day's Needs you
-  and Your requests, then Working with you. A day off shows Needs you, Your
-  requests and Open shifts you can pick up, then a "Who's working {day}" row
-  of stacked faces opening the Schedule tab on that date; with none of those,
-  "Nothing needs you {day}" and the row. A week with none of your shifts
-  covers the week in the pane, or is one empty state when nothing needs you;
-  no roster on Home. On a phone, a free day in Your week opens the same day
-  as a pushed page, Who's working its foot's pill, and an empty week shows Who's working under its empty
-  state (owner, 2026-12-08). Design: "Working that day" canvas.
+- Home's day pane: a worked day shows its shift cards, then Working with you.
+  A day with nothing of yours says "Nothing scheduled {day}" ("yet" for one
+  ahead) over a "Who's working {day}" row of stacked faces opening the
+  Schedule tab on that date. A week with none of your shifts is one calm
+  page across both halves, partly folded too, as on a phone (owner,
+  2026-12-21, replacing the empty state): the sentence in the greeting's
+  place, the week's dates and the next shift's pill in the left half, and the
+  picture standing in the right, its land running on under the words. A
+  picture's one-of-a-kind things (a cabin, a pond, a bridge) are drawn once.
+  Team keeps the sentence and the picture, veiled under its cards, and
+  nothing at the top moves between the two. The pill goes to the week holding
+  the next shift, beside its day. Month stays Month. No roster on Home. On a phone, a free day in Your
+  week opens the same day as a pushed page, Who's working its foot's pill, and
+  an empty week shows Who's working under its empty state (owner, 2026-12-08).
+  Design: "Working that day" canvas.
 
 ### Platform and security
 

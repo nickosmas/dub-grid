@@ -13,14 +13,13 @@ import {
   getSegmentHeroStatuses,
   heroStatusLabel,
   showsHeroStatus,
-  type HeroStatus,
   type ShownHeroStatus,
 } from "../lib/hero-status";
 import { getMeWeekEmptyCopy } from "../lib/me-week-empty";
 import { scheduleNotesForRow, scheduleNotesForSegment } from "../lib/scheduleNotes";
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
 import { AvatarStack } from "../../../shared/components/AvatarStack";
 import { Text } from "../../../shared/components/Text";
@@ -28,44 +27,20 @@ import { AnimatedMeterFill } from "../../../shared/motion/AnimatedMeterFill";
 import { router } from "expo-router";
 import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
-import { SectionHeading } from "../../../shared/components/SectionHeading";
-import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { WeekDayLabel } from "./WeekDayLabel";
 import { ScheduleDateTile } from "./ScheduleDateTile";
-import type {
-  PendingRequestAction,
-  RequestActionBody,
-} from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import { AbsenceMark } from "./AbsenceMark";
 import { CallOffBar } from "./CallOffBar";
 import { HeroCountdown } from "./HeroCountdown";
 import { SplitShiftSegmentList } from "./SplitShift";
-import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { useToast } from "../../../shared/providers/ToastProvider";
-import { mobileOnAccent, MAX_FONT_SCALE, type MobileColors } from "../../../shared/theme/tokens";
-import { useModalHandoff } from "../../../shared/hooks/useModalHandoff";
-import { getMobileRequestActionKey } from "../../shift-requests/lib/request-action-feedback";
-import { RequestCardActions } from "../../shift-requests/components/RequestCardActions";
+import { mobileOnAccent, MAX_FONT_SCALE } from "../../../shared/theme/tokens";
 import {
-  RequestTag,
-  RequestTicket,
-  RequestWho,
-  lowerFirst,
-} from "../../shift-requests/components/RequestTicket";
-import { describeShiftRequest } from "@dubgrid/domain";
-import {
-  buildAvailableOpenShiftFeed,
   formatCompactScheduleDate,
-  formatScheduleTimeRange,
-  getIsoDateInTimeZone,
   getScheduleEntrySegments,
   getSplitShiftSegmentsForEntry,
-  getSplitShiftSegmentsFromPresentation,
   isDeletedScheduleHistory,
-  isGeneralScheduleEntrySegment,
-  type AvailableShiftFeedItem,
   type FeaturedMeScheduleSegment,
   type MobileScheduleWeekDay,
 } from "../lib/schedule";
@@ -86,8 +61,6 @@ import {
   type HeroTiming,
 } from "../lib/scheduleScreenHelpers";
 import {
-  buildAbsenceChip,
-  buildJobChip,
   getMeHeroSupplementalSplitSegments,
   buildRestOfDayAbsenceChip,
   getSegmentCallOff,
@@ -100,185 +73,16 @@ import {
   getScheduleItemTypeChip,
   getSegmentJobChip,
   getVisibleScheduleItemTypeChip,
-  hasMentoredSegments,
-  isGeneralShiftSegment,
   shouldShowMePrimaryTitle,
   type JobChip,
 } from "../lib/scheduleScreenChips";
 
-import type {
-  MobileOpenShift,
-  MobileScheduleEntry,
-  MobileScheduleEntrySegment,
-  MobileShiftRequest,
-} from "@dubgrid/contracts";
+import type { MobileScheduleEntry, MobileScheduleEntrySegment } from "@dubgrid/contracts";
 import {
   createHeroSurfaceStyles,
   createStyles,
   ME_HERO_AVATAR_SIZE,
 } from "../screens/scheduleScreenStyles";
-import {
-  getOpenShiftAbsenceTypeId,
-  getOpenShiftFocusAreaName,
-  getOpenShiftPrimarySegment,
-  getOpenShiftTimeRange,
-} from "../lib/openShiftPresentation";
-
-/**
- * Shared by the two personal-scope sections that read the shift-requests query,
- * so a single failure raises a single toast rather than one from each.
- */
-const SCHEDULE_REQUESTS_ERROR_TOAST_KEY = "schedule-requests-error";
-
-function getRequestSegments(request: MobileShiftRequest, which: "requester" | "target") {
-  const legacyRequest = request as MobileShiftRequest & {
-    requesterSegments?: MobileShiftRequest["requesterPresentation"]["segments"];
-    targetSegments?: MobileShiftRequest["requesterPresentation"]["segments"] | null;
-  };
-
-  return which === "requester"
-    ? (request.requesterPresentation?.segments ?? legacyRequest.requesterSegments ?? [])
-    : (request.targetPresentation?.segments ?? legacyRequest.targetSegments ?? []);
-}
-
-function getRequestPrimarySegment(request: MobileShiftRequest, which: "requester" | "target") {
-  return getRequestSegments(request, which)[0] ?? null;
-}
-
-function getRequestShiftName(request: MobileShiftRequest, which: "requester" | "target"): string {
-  const segment = getRequestPrimarySegment(request, which);
-  if (segment?.shiftName) {
-    return segment.shiftName;
-  }
-
-  return which === "requester"
-    ? (request.requesterPresentation?.label ?? "Shift")
-    : (request.targetPresentation?.label ?? "Shift");
-}
-
-function getRequestAbsenceTypeId(
-  request: MobileShiftRequest,
-  which: "requester" | "target",
-): number | null {
-  const state = which === "requester" ? request.requesterState : request.targetState;
-  if (state?.kind === "absence") {
-    return state.absenceTypeId ?? null;
-  }
-
-  return which === "requester" ? (request.absenceTypeId ?? null) : null;
-}
-
-function getRequestJobName(
-  request: MobileShiftRequest,
-  which: "requester" | "target",
-): string | null {
-  return getRequestSegments(request, which).find((segment) => segment.jobName)?.jobName ?? null;
-}
-
-function getRequestFocusAreaName(
-  request: MobileShiftRequest,
-  which: "requester" | "target",
-): string | null {
-  if (getRequestAbsenceTypeId(request, which) != null) {
-    return null;
-  }
-
-  return (
-    getRequestSegments(request, which).find(
-      (segment) => !isGeneralScheduleEntrySegment(segment) && segment.displayFocusAreaName,
-    )?.displayFocusAreaName ?? null
-  );
-}
-
-function getRequestTimeRange(
-  request: MobileShiftRequest,
-  which: "requester" | "target",
-): string | null {
-  const segments = getRequestSegments(request, which);
-  // On its day, an overnight shift names both days.
-  const date = which === "requester" ? request.requesterShiftDate : request.targetShiftDate;
-  const firstSegmentWithTime = segments.find((segment) => segment.startTime && segment.endTime);
-  const lastSegmentWithTime =
-    [...segments].reverse().find((segment) => segment.startTime && segment.endTime) ?? null;
-
-  if (firstSegmentWithTime && lastSegmentWithTime) {
-    return formatScheduleTimeRange(
-      firstSegmentWithTime.startTime,
-      lastSegmentWithTime.endTime,
-      date,
-    );
-  }
-
-  if (which === "requester") {
-    return formatScheduleTimeRange(
-      request.requesterState?.customStartTime ?? null,
-      request.requesterState?.customEndTime ?? null,
-      date,
-    );
-  }
-
-  return formatScheduleTimeRange(
-    request.targetState?.customStartTime ?? null,
-    request.targetState?.customEndTime ?? null,
-    date,
-  );
-}
-
-function getOpenShiftShiftName(openShift: MobileOpenShift): string {
-  const primarySegment = getOpenShiftPrimarySegment(openShift);
-  return primarySegment?.shiftName ?? openShift.presentation.label ?? "Open shift";
-}
-
-function getOpenShiftJobChip(
-  mobileColors: MobileColors,
-  isDark: boolean,
-  openShift: MobileOpenShift,
-): JobChip | null {
-  if (getOpenShiftAbsenceTypeId(openShift) != null) {
-    return buildAbsenceChip(
-      mobileColors,
-      isDark,
-      getOpenShiftShiftName(openShift),
-      openShift.presentation,
-    );
-  }
-
-  const primarySegment = getOpenShiftPrimarySegment(openShift);
-  if (isGeneralShiftSegment(primarySegment)) {
-    return null;
-  }
-
-  const jobSegment = openShift.presentation.segments.find((segment) => segment.jobName);
-  return buildJobChip(mobileColors, isDark, jobSegment?.jobName ?? null, jobSegment ?? null);
-}
-
-function getRequestJobChip(
-  mobileColors: MobileColors,
-  isDark: boolean,
-  request: MobileShiftRequest,
-  which: "requester" | "target",
-): JobChip | null {
-  if (getRequestAbsenceTypeId(request, which) != null) {
-    const presentation =
-      which === "requester" ? request.requesterPresentation : request.targetPresentation;
-    return buildAbsenceChip(
-      mobileColors,
-      isDark,
-      getRequestShiftName(request, which),
-      presentation,
-    );
-  }
-
-  const primarySegment = getRequestPrimarySegment(request, which);
-
-  if (isGeneralShiftSegment(primarySegment)) {
-    return null;
-  }
-
-  const segment = getRequestSegments(request, which).find((item) => item.jobName) ?? null;
-  const jobName = getRequestJobName(request, which);
-  return buildJobChip(mobileColors, isDark, jobName, segment);
-}
 
 function MentoredPill() {
   const mobileColors = useMobileColors();
@@ -294,32 +98,8 @@ function MentoredPill() {
   );
 }
 
-function MeSectionHeader({
-  title,
-  actionLabel,
-  onAction,
-}: {
-  title: string;
-  actionLabel?: string;
-  onAction?: () => void;
-}) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-
-  return (
-    <View style={styles.meGroupHeading}>
-      <SectionHeading
-        onOpen={actionLabel ? onAction : undefined}
-        title={title}
-        titleStyle={styles.meSectionTitle}
-      />
-    </View>
-  );
-}
-
-/** A request's page, or an open shift's: both live under Requests. */
-function openRequestOrOpenShift(id: string) {
+/** The page of the request still waiting on a shift. */
+function openRequest(id: string) {
   router.push({ pathname: "/(tabs)/requests/[id]", params: { id } });
 }
 
@@ -750,7 +530,6 @@ export function MeHeroCard({
   onPress,
   surface = false,
   showPastChanges = false,
-  heading = null,
   pendingRequest = null,
 }: {
   currentDate: string;
@@ -768,11 +547,6 @@ export function MeHeroCard({
   surface?: boolean;
   /** An Admin still sees a past day's change tags. */
   showPastChanges?: boolean;
-  /**
-   * Set while "Needs your response" sits above the card, so the shift reads
-   * as its own section rather than one more thing to answer.
-   */
-  heading?: string | null;
   /** The waiting request on the featured shift, from `findPendingRequestOn`; it opens its page. */
   pendingRequest?: PendingBannerRequest | null;
 }) {
@@ -870,7 +644,7 @@ export function MeHeroCard({
   const pendingBanner = pendingRequest ? (
     <PendingRequestBanner
       banner={describePendingRequestBanner(pendingRequest, featuredItem.entry.employeeId)}
-      onPress={() => openRequestOrOpenShift(pendingRequest.id)}
+      onPress={() => openRequest(pendingRequest.id)}
     />
   ) : null;
   // Two shifts each carry their own status, so the card says which is on
@@ -1029,7 +803,6 @@ export function MeHeroCard({
 
   return (
     <View style={styles.meSectionBlock}>
-      {heading ? <MeSectionHeader title={heading} /> : null}
       {onPress ? (
         <Pressable
           accessibilityRole="button"
@@ -1361,490 +1134,6 @@ function UpcomingShiftDivider() {
       style={styles.upcomingShiftDivider}
       testID="upcoming-shift-divider"
     />
-  );
-}
-
-export function OpenShiftsSection({
-  requests,
-  openShifts,
-  scheduleEntries,
-  linkedEmployeeId,
-  pendingAction,
-  now,
-  requestsError,
-  timeZone,
-  openShiftVisibility,
-  onClaim,
-  onVolunteer,
-  onSeeAll,
-  showEveryGap = false,
-}: {
-  requests: MobileShiftRequest[];
-  openShifts: MobileOpenShift[];
-  scheduleEntries: MobileScheduleEntry[];
-  linkedEmployeeId: string | null;
-  pendingAction: PendingRequestAction;
-  now: Date;
-  requestsError: unknown;
-  timeZone?: string | null;
-  openShiftVisibility?: {
-    coverageGap: "hidden" | "matched" | "always";
-    calloff: "hidden" | "matched" | "always";
-  };
-  onClaim: (requestId: string) => void;
-  onVolunteer: (openShift: MobileOpenShift) => void;
-  onSeeAll: () => void;
-  /**
-   * A manager's view: every gap in their scope, with Claim only where they can
-   * work it. A card they can't take shows the shift alone, with no reason why.
-   */
-  showEveryGap?: boolean;
-}) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const { pushToast } = useToast();
-  // The day whose full list is open in the sheet; the carousel itself never
-  // grows, a day with more than one shift shows its first and opens the rest.
-  const [openDate, setOpenDate] = useState<string | null>(null);
-  const todayDate = getIsoDateInTimeZone(now, timeZone);
-  const handoff = useModalHandoff();
-  useEffect(() => {
-    if (requestsError) {
-      pushClientFriendlyErrorToast(pushToast, {
-        error: requestsError,
-        title: "Couldn't load shift requests",
-        fallbackMessage: "We couldn't load shift requests right now.",
-        // This section and the cover-requests section below render together in
-        // personal scope and read the same query, so one failure used to raise
-        // two differently-titled toasts. One failure, one toast.
-        dedupeKey: SCHEDULE_REQUESTS_ERROR_TOAST_KEY,
-      });
-    }
-  }, [requestsError, pushToast]);
-  const availableOpenShiftFeed = useMemo(
-    () =>
-      buildAvailableOpenShiftFeed({
-        linkedEmployeeId,
-        scheduleEntries,
-        openShifts,
-        requests,
-        now,
-        timeZone,
-        showAll: showEveryGap,
-        coverageGapVisibility: openShiftVisibility?.coverageGap,
-        calloffVisibility: openShiftVisibility?.calloff,
-      }),
-    [
-      linkedEmployeeId,
-      now,
-      openShifts,
-      requests,
-      scheduleEntries,
-      timeZone,
-      openShiftVisibility,
-      showEveryGap,
-    ],
-  );
-  const dateGroups = availableOpenShiftFeed.groups;
-  const openGroup =
-    openDate != null ? (dateGroups.find((group) => group.date === openDate) ?? null) : null;
-  const renderFeedCard = (
-    item: AvailableShiftFeedItem,
-    options?: {
-      accessibilityLabel?: string;
-      onToggle?: () => void;
-      /**
-       * Wraps Volunteer and Claim inside the day sheet: the sheet closes first
-       * and the action runs once it has left. Its confirmation is a Modal of
-       * its own, which UIKit refuses to present while the sheet is still
-       * dismissing, and the toast that reports the result would be hidden
-       * behind an open sheet anyway.
-       */
-      runAction?: (action: () => void) => void;
-      /** How many more open shifts the day holds, behind this first one. */
-      moreCount?: number;
-    },
-  ) => {
-    const runAction = options?.runAction ?? ((action: () => void) => action());
-    // A day with more than one shift opens the rest from its first ticket.
-    const moreThisDay =
-      options?.moreCount != null && options.moreCount > 0 ? (
-        <Text style={styles.ticketMoreText}>{options.moreCount} more this day</Text>
-      ) : null;
-    // A day with more shifts opens them from its first ticket; any other
-    // card opens its own page from anywhere on it, its buttons still doing
-    // their own job (owner, 2026-12-07).
-    const wrap = (key: string, children: ReactNode) =>
-      options?.onToggle != null ? (
-        <Pressable
-          accessibilityLabel={options.accessibilityLabel}
-          accessibilityRole="button"
-          key={key}
-          onPress={options.onToggle}
-          style={styles.homeTicketCard}
-        >
-          {children}
-        </Pressable>
-      ) : (
-        <Pressable
-          accessible={false}
-          key={key}
-          onPress={() =>
-            openRequestOrOpenShift(item.kind === "open_shift" ? item.openShift.id : item.request.id)
-          }
-          style={styles.homeTicketCard}
-          testID="home-ticket-card"
-        >
-          {children}
-        </Pressable>
-      );
-
-    if (item.kind === "open_shift") {
-      const volunteerBody: RequestActionBody | null = linkedEmployeeId
-        ? {
-            action: "volunteer_open_shift",
-            empId: linkedEmployeeId,
-            shiftDate: item.openShift.date,
-            focusAreaId: item.openShift.focusAreaId,
-            state: item.openShift.state,
-          }
-        : null;
-      const isVolunteerLoading =
-        volunteerBody != null &&
-        pendingAction?.key === getMobileRequestActionKey(item.openShift.id, volunteerBody);
-      const jobChip = getOpenShiftJobChip(mobileColors, isDark, item.openShift);
-      const isMentored = hasMentoredSegments(item.openShift.presentation.segments);
-      const shiftName = getOpenShiftShiftName(item.openShift);
-      const focusAreaName = getOpenShiftFocusAreaName(item.openShift);
-      const splitSegments = getSplitShiftSegmentsFromPresentation(
-        item.openShift.presentation,
-        item.openShift.state,
-      );
-      const hasSplitSegments = splitSegments.length > 1;
-      const volunteerBlockReason =
-        item.openShift.canVolunteer === false
-          ? (item.openShift.volunteerBlockReason ?? "You can't volunteer for this shift right now.")
-          : null;
-      // A manager sees every gap; one they can't work shows the shift alone.
-      const showsClaim = !(showEveryGap && item.openShift.canVolunteer === false);
-
-      return wrap(
-        item.key,
-        <>
-          <RequestTicket
-            chips={
-              !hasSplitSegments && (jobChip || isMentored) ? (
-                <MeTypePill chip={jobChip} compact isMentored={isMentored} />
-              ) : null
-            }
-            date={item.openShift.date}
-            todayDate={todayDate}
-            meta={[hasSplitSegments ? null : focusAreaName, `${item.openShift.needed} needed`]
-              .filter(Boolean)
-              .join(" · ")}
-            segments={
-              hasSplitSegments ? (
-                <SplitShiftSegmentList
-                  renderSegmentChip={(segment) => (
-                    <JobPill
-                      chip={getSegmentJobChip(mobileColors, isDark, segment)}
-                      compact
-                      eyebrowDisplay="outside"
-                      isMentored={segment.isMentored === true}
-                    />
-                  )}
-                  segments={splitSegments}
-                  variant="compact"
-                />
-              ) : undefined
-            }
-            time={getOpenShiftTimeRange(item.openShift, { namesDays: true })}
-            title={shouldShowMePrimaryTitle(shiftName, jobChip) ? shiftName : ""}
-          />
-          {showsClaim && volunteerBlockReason ? (
-            <Text style={styles.scheduleRowMeta}>{volunteerBlockReason}</Text>
-          ) : null}
-          {showsClaim ? (
-            <RequestCardActions
-              actions={[
-                {
-                  key: "claim",
-                  label: "Claim",
-                  emphasis: "primary",
-                  disabled:
-                    Boolean(pendingAction) ||
-                    !linkedEmployeeId ||
-                    item.openShift.canVolunteer === false,
-                  loading: isVolunteerLoading,
-                  onPress: () => {
-                    if (item.openShift.canVolunteer === false) {
-                      return;
-                    }
-                    runAction(() => onVolunteer(item.openShift));
-                  },
-                },
-              ]}
-            />
-          ) : null}
-          {moreThisDay}
-        </>,
-      );
-    }
-
-    const claimBody: RequestActionBody | null = linkedEmployeeId
-      ? {
-          action: "claim",
-          claimerEmpId: linkedEmployeeId,
-        }
-      : null;
-    const isPendingVolunteerRequest =
-      item.request.type === "pickup" &&
-      item.request.status === "pending_approval" &&
-      item.request.requesterEmpId === linkedEmployeeId &&
-      item.request.targetEmpId == null &&
-      item.request.parentRequestId == null;
-    const isClaimLoading =
-      claimBody != null &&
-      pendingAction?.key === getMobileRequestActionKey(item.request.id, claimBody);
-    const jobChip = getRequestJobChip(mobileColors, isDark, item.request, "requester");
-    const isMentored = hasMentoredSegments(getRequestSegments(item.request, "requester"));
-    const shiftName = getRequestShiftName(item.request, "requester");
-    const copy = describeShiftRequest(item.request, linkedEmployeeId);
-
-    return wrap(
-      item.key,
-      <>
-        {isPendingVolunteerRequest ? null : (
-          <RequestWho
-            avatarColor={item.request.requesterAvatarColor}
-            avatarSeed={item.request.requesterEmpId}
-            name={copy.title}
-            onPress={() => openRequestOrOpenShift(item.request.id)}
-            sentence={lowerFirst(copy.subtitle)}
-          />
-        )}
-        <RequestTicket
-          chips={
-            jobChip || isMentored ? (
-              <MeTypePill chip={jobChip} compact isMentored={isMentored} />
-            ) : null
-          }
-          date={item.request.requesterShiftDate}
-          todayDate={todayDate}
-          meta={getRequestFocusAreaName(item.request, "requester")}
-          time={getRequestTimeRange(item.request, "requester")}
-          title={shouldShowMePrimaryTitle(shiftName, jobChip) ? shiftName : ""}
-          trailing={
-            isPendingVolunteerRequest ? (
-              <RequestTag
-                backgroundColor={mobileColors.warningSoft}
-                label="Pending approval"
-                textColor={mobileColors.warningText}
-              />
-            ) : null
-          }
-        />
-        {isPendingVolunteerRequest ? null : (
-          <RequestCardActions
-            actions={[
-              {
-                key: "claim",
-                label: "Claim",
-                emphasis: "primary",
-                disabled: Boolean(pendingAction) || !linkedEmployeeId,
-                loading: isClaimLoading,
-                onPress: () => runAction(() => onClaim(item.request.id)),
-              },
-            ]}
-          />
-        )}
-        {moreThisDay}
-      </>,
-    );
-  };
-
-  // Home shows a section only when it has something to act on; an empty
-  // "No open shifts" card there is noise. The admin dashboard is different
-  // and keeps its empty sections, and the Requests tab lists everything.
-  if (requestsError || availableOpenShiftFeed.totalCount === 0) {
-    return null;
-  }
-
-  return (
-    <View style={styles.meSectionBlock}>
-      <MeSectionHeader actionLabel="See all" onAction={onSeeAll} title="Open shifts" />
-
-      <ScrollView
-        accessibilityLabel="Open shifts carousel"
-        horizontal
-        style={styles.openShiftCarousel}
-        contentContainerStyle={styles.openShiftCarouselContent}
-        showsHorizontalScrollIndicator={false}
-      >
-        {dateGroups.map((group) => {
-          const dateLabel = formatCompactScheduleDate(group.date);
-          const leadItem = group.items[0];
-          // Each ticket carries its own day. A day with more than one shift
-          // shows its first and says how many more, which open in a sheet.
-          const opensDay = group.items.length > 1;
-
-          return (
-            <View key={group.date} style={styles.openShiftDateCard}>
-              {leadItem
-                ? renderFeedCard(
-                    leadItem,
-                    opensDay
-                      ? {
-                          accessibilityLabel: `Show all open shifts for ${dateLabel}`,
-                          onToggle: () => setOpenDate(group.date),
-                          moreCount: group.itemCount - 1,
-                        }
-                      : undefined,
-                  )
-                : null}
-            </View>
-          );
-        })}
-      </ScrollView>
-      <BottomSheetModal
-        accessibilityLabel="Dismiss open shifts"
-        debugName="Open shifts for a day"
-        header={
-          openGroup ? (
-            <SheetHeader
-              subtitle={`${openGroup.itemCount} open shift${openGroup.itemCount === 1 ? "" : "s"}`}
-              title={formatCompactScheduleDate(openGroup.date)}
-            />
-          ) : undefined
-        }
-        scrollable
-        visible={openGroup != null}
-        onDismiss={() => setOpenDate(null)}
-      >
-        <View style={styles.openShiftSheetList}>
-          {openGroup?.items.map((item) =>
-            renderFeedCard(item, {
-              runAction: (action) => {
-                setOpenDate(null);
-                handoff(action);
-              },
-            }),
-          )}
-        </View>
-      </BottomSheetModal>
-    </View>
-  );
-}
-
-export function ShiftCoverRequestsSection({
-  requests,
-  linkedEmployeeId,
-  pendingAction,
-  requestsError,
-  todayDate = null,
-  onRespond,
-}: {
-  requests: MobileShiftRequest[];
-  linkedEmployeeId: string | null;
-  pendingAction: PendingRequestAction;
-  requestsError: unknown;
-  /** Fills a ticket's date tile blue on the day itself. */
-  todayDate?: string | null;
-  onRespond: (requestId: string, accept: boolean) => void;
-}) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const { pushToast } = useToast();
-  useEffect(() => {
-    if (requestsError) {
-      pushClientFriendlyErrorToast(pushToast, {
-        error: requestsError,
-        title: "Couldn't load shift requests",
-        fallbackMessage: "We couldn't load shift requests right now.",
-        dedupeKey: SCHEDULE_REQUESTS_ERROR_TOAST_KEY,
-      });
-    }
-  }, [requestsError, pushToast]);
-
-  // Only when something actually needs an answer; see OpenShiftsSection.
-  if (requestsError || requests.length === 0) {
-    return null;
-  }
-
-  return (
-    <View style={styles.meSectionBlock}>
-      <MeSectionHeader title="Needs your response" />
-
-      <View style={styles.requestList}>
-        {requests.map((request) => {
-          const jobChip = getRequestJobChip(mobileColors, isDark, request, "requester");
-          const shiftName = getRequestShiftName(request, "requester");
-          const isMentored = hasMentoredSegments(getRequestSegments(request, "requester"));
-          const acceptBody: RequestActionBody | null = linkedEmployeeId
-            ? { action: "respond", empId: linkedEmployeeId, accept: true }
-            : null;
-          const declineBody: RequestActionBody | null = linkedEmployeeId
-            ? { action: "respond", empId: linkedEmployeeId, accept: false }
-            : null;
-
-          return (
-            <Pressable
-              accessible={false}
-              key={request.id}
-              onPress={() => openRequestOrOpenShift(request.id)}
-              style={styles.homeTicketCard}
-              testID="home-ticket-card"
-            >
-              <RequestWho
-                avatarColor={request.requesterAvatarColor}
-                avatarSeed={request.requesterEmpId}
-                name={request.requesterName}
-                onPress={() => openRequestOrOpenShift(request.id)}
-                sentence="asked you to cover a shift"
-              />
-              <RequestTicket
-                chips={
-                  jobChip || isMentored ? (
-                    <MeTypePill chip={jobChip} compact isMentored={isMentored} />
-                  ) : null
-                }
-                date={request.requesterShiftDate}
-                todayDate={todayDate}
-                meta={getRequestFocusAreaName(request, "requester")}
-                time={getRequestTimeRange(request, "requester")}
-                title={shouldShowMePrimaryTitle(shiftName, jobChip) ? shiftName : ""}
-              />
-              <RequestCardActions
-                actions={[
-                  {
-                    key: "decline",
-                    label: "Decline",
-                    emphasis: "plain",
-                    disabled: Boolean(pendingAction) || !linkedEmployeeId,
-                    loading:
-                      declineBody != null &&
-                      pendingAction?.key === getMobileRequestActionKey(request.id, declineBody),
-                    onPress: () => onRespond(request.id, false),
-                  },
-                  {
-                    key: "accept",
-                    label: "Accept",
-                    emphasis: "primary",
-                    disabled: Boolean(pendingAction) || !linkedEmployeeId,
-                    loading:
-                      acceptBody != null &&
-                      pendingAction?.key === getMobileRequestActionKey(request.id, acceptBody),
-                    onPress: () => onRespond(request.id, true),
-                  },
-                ]}
-              />
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
   );
 }
 

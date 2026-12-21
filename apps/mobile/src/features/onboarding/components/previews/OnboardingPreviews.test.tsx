@@ -116,9 +116,7 @@ describe("CoverShiftsPreview", () => {
   it("adds a teammate's swap to answer, and nothing more", () => {
     render(<CoverShiftsPreview />);
 
-    expect(screen.getByText("Chloe Park").parentElement).toHaveTextContent(
-      "Chloe Park asked you to swap shifts",
-    );
+    expect(screen.getByLabelText("Chloe Park asked you to swap shifts")).toBeInTheDocument();
     expect(screen.getByText("Chloe Park's shift")).toBeInTheDocument();
     expect(screen.getByText("Your shift")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Accept", hidden: true })).toBeInTheDocument();

@@ -13,8 +13,7 @@ function toWeekOf(value: string | string[] | undefined): string | null {
 
 /**
  * Shared data source for the full-page expanded dashboard routes
- * (coverage/open-shifts/staff-hours/pending-approvals). Recomputes
- * the exact same week AdminHomeScreen showed (its first day passed as the
+ * (coverage/open-shifts/staff-hours). Recomputes the exact same week AdminHomeScreen showed (its first day passed as the
  * `weekOf` route param) so useAdminDashboard's query key matches and
  * react-query serves it straight from cache — no extra network round trip when
  * navigating from an already-warm Home tab, while still resolving on its own

@@ -75,7 +75,7 @@ export function AbsenceDayPage({
         calledOff,
         holiday: date >= todayDate ? (holidaysOn(date, timeZone)[0] ?? null) : null,
       })}
-      foot={() =>
+      foot={
         hasDeparted ? (
           <View style={[styles.card, { backgroundColor: mobileColors.surface }]}>
             <RequestResultDetailRows
