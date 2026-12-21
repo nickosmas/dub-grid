@@ -1,7 +1,13 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "./AppText";
-import { mobileRadii, mobileSpace, mobileTextWeighted, type MobileColors } from "../theme/tokens";
+import {
+  mobileElevation,
+  mobileRadii,
+  mobileSpace,
+  mobileTextWeighted,
+  type MobileColors,
+} from "../theme/tokens";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { IS_NATIVE_LIST } from "../lib/native-list";
 
@@ -54,8 +60,8 @@ export function ConfirmSummaryBox({ summary }: { summary: ConfirmSummary }) {
 
 const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
-    // A phone's sheet is the grouped gray, so the points are a white grouped
-    // card there, edged only in dark mode.
+    // A white card on the white sheet: its shadow draws it, and a hairline
+    // does in dark mode.
     box: {
       alignSelf: "stretch",
       borderWidth: IS_NATIVE_LIST && !isDark ? 0 : StyleSheet.hairlineWidth,
@@ -64,6 +70,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       backgroundColor: IS_NATIVE_LIST ? mobileColors.surface : mobileColors.background,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.xs,
+      ...mobileElevation("card", isDark),
     },
     // A grouped list's header: 17pt semibold, over the card's text.
     groupHeader: {

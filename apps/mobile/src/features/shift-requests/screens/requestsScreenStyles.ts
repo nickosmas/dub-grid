@@ -1,7 +1,6 @@
 import { StyleSheet } from "react-native";
 import { PAST_REQUESTS_PILL_CLEARANCE } from "../components/RequestListSection";
 import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
-import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import {
   mobilePillOverflow,
   mobileElevation,
@@ -38,23 +37,16 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     // One inset grouped card per request: the details, the shift and the
     // actions are rows of the same card, never a box inside it.
-    requestCard: IS_NATIVE_LIST
-      ? {
-          backgroundColor: mobileColors.surface,
-          borderRadius: mobileRadii.card,
-          // Dark mode keeps a hairline, where the page and the card are close.
-          borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-          borderColor: mobileColors.borderSubtle,
-          overflow: "hidden",
-        }
-      : {
-          backgroundColor: mobileColors.surface,
-          borderRadius: mobileRadii.card,
-          borderWidth: 1,
-          borderColor: mobileColors.cardBorder,
-          overflow: "hidden",
-          ...mobileElevation("card", isDark),
-        },
+    requestCard: {
+      backgroundColor: mobileColors.surface,
+      borderRadius: mobileRadii.card,
+      // The shadow draws the card on the white page; dark keeps a hairline,
+      // where the page and the card are close.
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: mobileColors.borderSubtle,
+      overflow: "hidden",
+      ...mobileElevation("card", isDark),
+    },
     // Split on an iPhone Duo, a section's requests are rows of one inset
     // grouped list, as Mail lists mail; the picked row turns gray.
     rowGroup: {
