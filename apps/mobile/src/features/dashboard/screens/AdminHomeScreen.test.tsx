@@ -37,6 +37,14 @@ vi.mock("expo-router", () => ({
 // The split's panes only render on an open iPhone Duo.
 vi.mock("../../schedule/screens/ShiftDetailScreen", () => ({ default: () => null }));
 vi.mock("../../schedule/components/DayOverview", () => ({ DayOverview: () => null }));
+vi.mock("../../schedule/components/HomeDayPane", () => ({ HomeDayPane: () => null }));
+vi.mock("../../schedule/components/ScheduleChanges", () => ({ ScheduleChangesLine: () => null }));
+
+let splitLayout: { listWidth: number; tall: boolean } | null = null;
+vi.mock("../../../shared/layout/SplitView", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/layout/SplitView")>()),
+  useSplitLayout: () => splitLayout,
+}));
 
 vi.mock("../../../shared/providers/AuthSessionProvider", () => ({
   useSessionState,
@@ -237,6 +245,7 @@ describe("AdminHomeScreen", () => {
     capturedOnRefresh = undefined;
     calmHome = null;
     calmDeciding = false;
+    splitLayout = null;
     useSessionState.mockReturnValue({ accessToken: "token-1" });
   });
 
@@ -311,6 +320,61 @@ describe("AdminHomeScreen", () => {
     fireEvent.click(screen.getByLabelText("Hide your week"));
     expect(screen.getByText("open-my-week")).toBeInTheDocument();
     expect(screen.queryByText("3 changes not published")).not.toBeInTheDocument();
+  });
+
+  describe("open on the iPhone Duo", () => {
+    const EMPTY_WEEK = {
+      headline: "Nothing scheduled this week",
+      headlines: ["Nothing scheduled this week"],
+      line: "Unscheduled",
+      scene: "off",
+      next: null,
+      isWeekEmpty: true,
+      isWeek: true,
+      isUnpublished: false,
+    } as CalmHome;
+
+    beforeEach(() => {
+      splitLayout = { listWidth: 360, tall: false };
+      calmHome = EMPTY_WEEK;
+      useBootstrap.mockReturnValue({
+        isLoading: false,
+        data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
+      });
+      useAdminDashboard.mockReturnValue({
+        isLoading: false,
+        isError: false,
+        data: EMPTY_DASHBOARD_DATA,
+      });
+    });
+
+    it("is one calm page for a week with none of your shifts, on Team as well", () => {
+      setMine({
+        entries: [],
+        teamEntries: [
+          { id: "shift-2", employeeId: "emp-2", date: "2026-05-12", shiftIds: [1], segments: [] },
+        ],
+      });
+      render(<AdminHomeScreen />);
+      showView("My schedule");
+      expect(screen.getByText("Nothing scheduled this week")).toBeInTheDocument();
+      expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+      expect(screen.queryByTestId("calm-veil")).not.toBeInTheDocument();
+      expect(screen.queryByText("my-home-sections")).not.toBeInTheDocument();
+
+      showView("Team");
+      expect(screen.getByText("Nothing scheduled this week")).toBeInTheDocument();
+      expect(screen.getByText("3 changes not published")).toBeInTheDocument();
+      expect(screen.getByTestId("calm-veil")).toBeInTheDocument();
+      showView("My schedule");
+    });
+
+    it("keeps the week beside its day on a day off in a week with shifts", () => {
+      render(<AdminHomeScreen />);
+      showView("My schedule");
+      expect(screen.queryByTestId("calm-picture")).not.toBeInTheDocument();
+      expect(screen.getByText("my-home-sections")).toBeInTheDocument();
+    });
   });
 
   it("draws neither top while it isn't known which one the day has", () => {

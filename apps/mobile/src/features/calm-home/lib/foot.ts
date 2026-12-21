@@ -35,10 +35,11 @@ function windowMark() {
  * its foot begins (the picture ends above it, so the pill never covers what is
  * going on in it), where the page opens up under the words and the switch,
  * where Team's cards begin, and where the pill last was, which the opened week
- * grows out of and folds back into.
+ * grows out of and folds back into. `words` is how tall the open iPhone Duo's
+ * sentence is, which moves the page under it.
  */
 export function createCalmMarks() {
-  return { foot: windowMark(), open: windowMark(), pill: windowMark() };
+  return { foot: windowMark(), open: windowMark(), pill: windowMark(), words: windowMark() };
 }
 
 export type CalmMarks = ReturnType<typeof createCalmMarks>;
@@ -92,6 +93,43 @@ export function liftedFrame(size: { width: number; height: number }, bottom: num
   };
 }
 
+export type PictureFrame = ReturnType<typeof liftedFrame>;
+
+/**
+ * The same on the open iPhone Duo: the words take the half before the fold
+ * and the picture stands in the other, up to the side column (`inset`), so
+ * nothing going on in it is cut or sits in the fold. Its land runs on under
+ * the words and the column, so it is drawn large enough to reach both sides.
+ */
+export function wideFrame(
+  size: { width: number; height: number },
+  bottom: number,
+  inset: number,
+): PictureFrame {
+  const pictureHeight = Math.max(bottom, 0);
+  const from = size.width / 2;
+  const middle = (from + size.width - inset) / 2;
+  // Whole points, so the picture's edges fall between pixels and no line shows
+  // where its land runs on.
+  const width = Math.ceil(
+    Math.max(
+      size.width - inset - from,
+      (SCENE_WIDTH * pictureHeight) / SCENE_HEIGHT,
+      Math.max(middle, size.width - middle) / 1.5 + 1,
+    ),
+  );
+  const scale = width / SCENE_WIDTH;
+  return {
+    pictureHeight,
+    groundHeight: size.height - pictureHeight,
+    width,
+    left: Math.round(middle - width / 2),
+    sceneTop: pictureHeight - SCENE_HEIGHT * scale,
+    sceneHeight: SCENE_HEIGHT * scale,
+    scale,
+  };
+}
+
 /**
  * The picture from `row` down to its last row alone, to stretch under it to
  * the foot of the screen; from its last row, just that row drawn out.
@@ -99,8 +137,8 @@ export function liftedFrame(size: { width: number; height: number }, bottom: num
 export function groundFrom(markup: string, row = SCENE_HEIGHT - 1): string {
   const from = Math.min(Math.max(row, 0), SCENE_HEIGHT - 1);
   return markup.replace(
-    `viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}"`,
-    `viewBox="0 ${from} ${SCENE_WIDTH} ${SCENE_HEIGHT - from}"`,
+    /viewBox="(-?\d+) 0 (\d+) \d+"/,
+    (_whole, left, width) => `viewBox="${left} ${from} ${width} ${SCENE_HEIGHT - from}"`,
   );
 }
 
@@ -112,7 +150,7 @@ export function groundFrom(markup: string, row = SCENE_HEIGHT - 1): string {
  * out flat (owner, 2026-12-19). Without a band, where the picture is cut.
  */
 export function groundStart(
-  frame: ReturnType<typeof liftedFrame>,
+  frame: PictureFrame,
   drop: number,
   band: readonly [number, number] | null,
 ): { y: number; row: number } {
@@ -200,8 +238,9 @@ export function skyFloor(
   bottom: number,
   openTop: number,
   focus: number | null,
+  frame: PictureFrame = liftedFrame(size, bottom),
 ): number | null {
-  const { scale } = liftedFrame(size, bottom);
+  const { scale } = frame;
   const room = (bottom - openTop) / scale - SKY_MARGIN;
   const floor = Math.ceil((OUTDOOR_FLOOR - room) / 4) * 4;
   return focus != null && focus < floor && floor < OUTDOOR_FLOOR ? floor : null;
@@ -224,8 +263,9 @@ export function pictureDrop(
   bottom: number,
   openTop: number,
   band: readonly [number, number],
+  frame: PictureFrame = liftedFrame(size, bottom),
 ): number {
-  const { pictureHeight, scale, sceneTop } = liftedFrame(size, bottom);
+  const { pictureHeight, scale, sceneTop } = frame;
   const bandTop = sceneTop + band[0] * scale;
   const bandBottom = sceneTop + band[1] * scale;
   if (bandBottom - bandTop > pictureHeight - openTop) return Math.max(0, openTop - bandTop);

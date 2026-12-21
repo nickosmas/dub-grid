@@ -709,8 +709,8 @@ one it names.
   week's; there the foot keeps its place, empty. It is see-through like the
   round buttons (their frost and edge, Liquid Glass on iOS 26), its words in
   the ink that reads over the ground under it, with a stronger veil of the
-  same family only where the frost can't hold them to AA
-  (`calm-pill.test.ts`; owner, 2026-12-13). The wording and picture come from reading the absence's
+  same family only where the frost can't hold them to AA, on Liquid Glass as
+  its tint (`calm-pill.test.ts`; owner, 2026-12-13). The wording and picture come from reading the absence's
   _name_ and whether it was called off, is several days, or began mid-shift;
   it is never asked in Settings. An unknown name says "No shift today", and
   "Enjoy..." (the only lines with "!") never shows for a call-off or beside a
@@ -742,8 +742,9 @@ one it names.
   launch splash stays until Home knows whether the day is calm and its picture
   is in place, 4 seconds at most, and past that the top is a neutral skeleton,
   never the blue or a holiday's colors that may turn out wrong (owner,
-  2026-12-20). The open iPhone Duo keeps
-  its split.
+  2026-12-20). The open iPhone Duo
+  keeps its split on a week with any shift of yours; a week with none is this
+  same calm page across both halves (owner, 2026-12-21, item 59).
   Any day off in your week, past or ahead, opens on the same calm page: an
   absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
   scheduled yet, never promised free ("Nothing scheduled on Saturday
@@ -851,8 +852,15 @@ one it names.
 - Home's day pane: a worked day shows its shift cards, then Working with you.
   A day with nothing of yours says "Nothing scheduled {day}" ("yet" for one
   ahead) over a "Who's working {day}" row of stacked faces opening the
-  Schedule tab on that date. A week with none of your shifts is one empty
-  state across the page; no roster on Home. On a phone, a free day in Your
+  Schedule tab on that date. A week with none of your shifts is one calm
+  page across both halves, partly folded too, as on a phone (owner,
+  2026-12-21, replacing the empty state): the sentence in the greeting's
+  place, the week's dates and the next shift's pill in the left half, and the
+  picture standing in the right, its land running on under the words. A
+  picture's one-of-a-kind things (a cabin, a pond, a bridge) are drawn once.
+  Team keeps the sentence and the picture, veiled under its cards, and
+  nothing at the top moves between the two. The pill goes to the week holding
+  the next shift, beside its day. Month stays Month. No roster on Home. On a phone, a free day in Your
   week opens the same day as a pushed page, Who's working its foot's pill, and
   an empty week shows Who's working under its empty state (owner, 2026-12-08).
   Design: "Working that day" canvas.

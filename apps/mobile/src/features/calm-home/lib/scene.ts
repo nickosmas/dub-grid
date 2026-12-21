@@ -221,6 +221,8 @@ export type CalmPillTone = {
   /** Light words, as on a deep sky. */
   isLight: boolean;
   fill: string;
+  /** The veil Liquid Glass wears for words its own frost can't hold up. */
+  glassTint: string | undefined;
   edge: string;
   primary: string;
   secondary: string;
@@ -269,6 +271,7 @@ export function calmPillTone(ground: readonly string[], isDarkTheme: boolean): C
   return {
     isLight,
     fill,
+    glassTint: fill === frosts[0] ? undefined : fill,
     edge: CALM_BUTTON[isLight ? "onDeep" : "onPale"].edge,
     primary: ink.primary,
     secondary: ink.secondary.find((color) => weakest(color, fill) >= 4.5) ?? ink.primary,
@@ -277,3 +280,10 @@ export function calmPillTone(ground: readonly string[], isDarkTheme: boolean): C
 
 export const SCENE_WIDTH = 390;
 export const SCENE_HEIGHT = 844;
+/** A picture run on by its own width past each edge. */
+export const WIDE_VIEW = `${-SCENE_WIDTH} 0 ${SCENE_WIDTH * 3} ${SCENE_HEIGHT}`;
+
+/** The `WashInkProvider` height that keeps section titles white all the way down a deep sky. */
+export function calmInkHeight(sky: { ink: { isLight: boolean } }): number {
+  return sky.ink.isLight ? Number.MAX_SAFE_INTEGER : 0;
+}

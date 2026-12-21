@@ -69,6 +69,14 @@ vi.mock("expo-router", () => ({
 vi.mock("./ShiftDetailScreen", () => ({ default: () => null }));
 vi.mock("../components/DayOverview", () => ({ DayOverview: () => null }));
 
+vi.mock("../components/HomeDayPane", () => ({ HomeDayPane: () => null }));
+
+let splitLayout: { listWidth: number; tall: boolean } | null = null;
+vi.mock("../../../shared/layout/SplitView", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/layout/SplitView")>()),
+  useSplitLayout: () => splitLayout,
+}));
+
 vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));
 
 vi.mock("../../auth/hooks/useAccessToken", () => ({
@@ -287,6 +295,7 @@ describe("ScheduleScreen", () => {
   let openShifts: any[];
 
   beforeEach(() => {
+    splitLayout = null;
     useLocalSearchParams.mockReset();
     useLocalSearchParams.mockReturnValue({});
     vi.setSystemTime(new Date("2026-04-16T12:00:00.000Z"));
@@ -765,6 +774,25 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByLabelText("Hide your week")).not.toBeInTheDocument();
     expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
     expect(screen.queryByTestId("calm-veil")).not.toBeInTheDocument();
+  });
+
+  it("covers the open iPhone Duo with the calm page only on a week with none of your shifts", () => {
+    splitLayout = { listWidth: 360, tall: false };
+    openShifts = [];
+    shiftRequests = [];
+    // Free today, but Saturday is worked: the week stays beside its day.
+    meScheduleEntries = [createScheduleEntry({ date: "2026-04-18" })];
+    const { rerender } = render(<HomeScheduleScreen />);
+    expect(screen.queryByTestId("calm-picture")).not.toBeInTheDocument();
+    expect(screen.queryByText(FREE_TODAY)).not.toBeInTheDocument();
+
+    meScheduleEntries = [];
+    rerender(<HomeScheduleScreen />);
+    expect(screen.getByText(UNPUBLISHED_WEEK)).toBeInTheDocument();
+    expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+    expect(screen.getByText("This week")).toBeInTheDocument();
+    expect(screen.getByText("Apr 12 - 18")).toBeInTheDocument();
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
   });
 
   it("decides the calm page before drawing Home, never the usual page first", () => {

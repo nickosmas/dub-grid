@@ -49,8 +49,9 @@ import {
   CalmHomeGround,
   CalmHomePage,
   CalmOpenWeekPage,
-  calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
+import { calmInkHeight } from "../../calm-home/lib/scene";
+import { CalmWideBody, CalmWideWords } from "../../calm-home/components/CalmWidePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
 import { isRevealedWeek, useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmPlaced } from "../../calm-home/hooks/useCalmPlaced";
@@ -90,6 +91,7 @@ import { showsWeekCard } from "../lib/home-day";
 import { openHomeDay } from "../lib/open-home-day";
 import {
   DuoHomeLayout,
+  GREETING_HEIGHT,
   addMonthsToIso,
   useHomeMonth,
   useHomeSpan,
@@ -1004,46 +1006,50 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // decided before the first paint: until it is, Home is still loading. Its
   // pill opens the week holding the next shift over the calm page's sky.
   const calmOpen = useCalmOpen(() => commitSelectedDate(null));
-  const canBeCalm = !isTeamScope && !homeSplit.split;
+  // Open on the iPhone Duo only a week with none of your shifts is calm, across
+  // the whole screen (owner, 2026-12-21); any other is the week beside a day.
+  const readsCalm = !isTeamScope;
+  const isCalmWide = homeSplit.split !== null;
+  const canBeCalm = readsCalm && !homeMonthView && (!isCalmWide || hasNoOwnWeekShift);
   const calmShownWeek = useMemo(
     () =>
-      canBeCalm
+      readsCalm
         ? { range, entries: activeEntries, loading: isRangeSwitching || !activeData }
         : null,
-    [activeData, activeEntries, canBeCalm, isRangeSwitching, range],
+    [activeData, activeEntries, isRangeSwitching, range, readsCalm],
   );
   const calmDecision = useCalmHome({
-    enabled: canBeCalm && !isRangeSwitching && selectedDate === todayDate,
+    enabled: readsCalm && !isRangeSwitching && selectedDate === todayDate,
     todayDate,
     currentTime: currentTimeValue,
     shownWeek: calmShownWeek,
   });
+  const calmDeciding = canBeCalm && calmDecision.deciding;
   const contentState = useMobileContentState({
     hasData:
-      Boolean(activeData) &&
-      Boolean(bootstrapQuery.data) &&
-      requestsResolved &&
-      !calmDecision.deciding,
+      Boolean(activeData) && Boolean(bootstrapQuery.data) && requestsResolved && !calmDeciding,
     isLoading:
       scheduleQuery.isLoading ||
       bootstrapQuery.isLoading ||
       requestsQuery.isLoading ||
-      (calmDecision.deciding && !scheduleQuery.error && !bootstrapQuery.error),
+      (calmDeciding && !scheduleQuery.error && !bootstrapQuery.error),
     error: scheduleQuery.error ?? bootstrapQuery.error,
   });
   // Until the reads land it isn't known whether Home's top is the day's wash
   // or the calm page, so neither is drawn: the launch splash holds, or past it
   // a plain skeleton shows (owner, 2026-12-20).
-  const isTopUndecided = canBeCalm && contentState.kind === "loading";
+  const isTopUndecided = readsCalm && !homeMonthView && contentState.kind === "loading";
   // The Schedule tab is this screen too, and says nothing of Home.
-  const isCalmPlaced = useCalmPlaced(!isTeamScope && calmDecision.calm != null);
+  const isCalmPlaced = useCalmPlaced(canBeCalm && calmDecision.calm != null);
   useHoldStartup(isTeamScope ? null : isTopUndecided || !isCalmPlaced);
   const calmRevealed = isRevealedWeek(calmOpen.reveal, range.startDate);
   const calm =
-    canBeCalm && contentState.kind === "ready" && !calmRevealed ? calmDecision.calm : null;
+    canBeCalm && contentState.kind === "ready" && (isCalmWide || !calmRevealed)
+      ? calmDecision.calm
+      : null;
   // The opened week keeps the calm page it came from: its sentence and sky.
   const openCalm =
-    canBeCalm && contentState.kind === "ready" && calmRevealed
+    canBeCalm && contentState.kind === "ready" && !isCalmWide && calmRevealed
       ? (calmOpen.reveal?.calm ?? null)
       : null;
   const calmLook = calm ?? openCalm;
@@ -1925,43 +1931,44 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // date and greeting head both panes and the week's hours top its list
   // (owner, 2026-12-01).
   const homeGlass = !isTeamScope && !homeSplit.split;
-  const glassHeader = isTopUndecided ? (
-    <View style={styles.homeGlassHeader}>
-      <HomeTopSkeleton isShown={contentState.kind === "loading" && contentState.showSkeleton} />
-    </View>
-  ) : homeGlass ? (
-    <View style={styles.homeGlassHeader}>
-      <HomeGlassHeader
-        firstName={
-          bootstrapQuery.data?.user?.firstName ||
-          bootstrapQuery.data?.linkedEmployee?.firstName ||
-          null
-        }
-        greeting={homeGreeting.greeting}
-        holiday={{
-          art: homeGreeting.art,
-          night: homeGreeting.night,
-          pick: homeGreeting.drawing,
-          year: homeGreeting.year,
-        }}
-        hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
-        loading={isRangeSwitching}
-        range={range}
-        shiftCount={countScheduledShifts(activeEntries)}
-        sideColumn={sideColumn}
-        timeZone={timeZone}
-        todayDate={todayDate}
-        unreadCount={unreadNotificationCount}
-        onNextWeek={handleNextWeek}
-        onPreviousWeek={handlePreviousWeek}
-        onToday={handleGoToToday}
-      />
-    </View>
-  ) : null;
+  const glassHeader =
+    isTopUndecided && homeGlass ? (
+      <View style={styles.homeGlassHeader}>
+        <HomeTopSkeleton isShown={contentState.kind === "loading" && contentState.showSkeleton} />
+      </View>
+    ) : homeGlass ? (
+      <View style={styles.homeGlassHeader}>
+        <HomeGlassHeader
+          firstName={
+            bootstrapQuery.data?.user?.firstName ||
+            bootstrapQuery.data?.linkedEmployee?.firstName ||
+            null
+          }
+          greeting={homeGreeting.greeting}
+          holiday={{
+            art: homeGreeting.art,
+            night: homeGreeting.night,
+            pick: homeGreeting.drawing,
+            year: homeGreeting.year,
+          }}
+          hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
+          loading={isRangeSwitching}
+          range={range}
+          shiftCount={countScheduledShifts(activeEntries)}
+          sideColumn={sideColumn}
+          timeZone={timeZone}
+          todayDate={todayDate}
+          unreadCount={unreadNotificationCount}
+          onNextWeek={handleNextWeek}
+          onPreviousWeek={handlePreviousWeek}
+          onToday={handleGoToToday}
+        />
+      </View>
+    ) : null;
   const homeFirstName =
     bootstrapQuery.data?.user?.firstName || bootstrapQuery.data?.linkedEmployee?.firstName || null;
   const duoWeekFigure =
-    !isTeamScope && homeSplit.split && !homeMonthView ? (
+    !isTeamScope && homeSplit.split && !homeMonthView && !isTopUndecided ? (
       <View style={styles.duoWeekFigure}>
         <HomeGlassWeek
           hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
@@ -1980,7 +1987,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     unreadCount: unreadNotificationCount,
     onOpenWeek: (date: string | null) => {
       if (!calm) return;
-      calmOpen.open(date, todayDate, calm);
+      // Open on the Duo it is the usual week beside its day, not the phone's reveal.
+      if (!isCalmWide) calmOpen.open(date, todayDate, calm);
       if (date) commitSelectedDate(date);
     },
     week: {
@@ -1999,17 +2007,31 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           },
     },
   };
-  const calmPage = calm ? (
-    <CalmHomePage calm={calm} chrome={calmChrome} notices={<ScheduleChangesLine />} sky={calmSky} />
-  ) : openCalm ? (
-    <CalmOpenWeekPage
-      calm={openCalm}
-      chrome={{ ...calmChrome, onFold: calmOpen.close }}
-      sky={calmSky}
-    >
-      {dayBody}
-    </CalmOpenWeekPage>
-  ) : null;
+  const calmPage =
+    calm && isCalmWide ? (
+      <CalmWideBody
+        calm={calm}
+        notices={<ScheduleChangesLine />}
+        sky={calmSky}
+        week={calmChrome.week}
+        onOpenWeek={calmChrome.onOpenWeek}
+      />
+    ) : calm ? (
+      <CalmHomePage
+        calm={calm}
+        chrome={calmChrome}
+        notices={<ScheduleChangesLine />}
+        sky={calmSky}
+      />
+    ) : openCalm ? (
+      <CalmOpenWeekPage
+        calm={openCalm}
+        chrome={{ ...calmChrome, onFold: calmOpen.close }}
+        sky={calmSky}
+      >
+        {dayBody}
+      </CalmOpenWeekPage>
+    ) : null;
 
   const listScreenBody = (
     <Screen
@@ -2129,13 +2151,29 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         <FoldFade entering={foldEntering}>
           <DuoHomeLayout
             background={
-              homeMonthView ? undefined : (
+              homeMonthView ? undefined : calm ? (
+                <CalmHomeGround accent={calm.accent} sky={calmSky} wide />
+              ) : (
                 <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
               )
             }
             look={homeGreeting.look}
+            calmSky={calm ? calmSky : null}
+            isUndecided={isTopUndecided}
             greeting={
-              homeMonthView ? undefined : (
+              homeMonthView ? undefined : isTopUndecided ? (
+                <HomeTopSkeleton
+                  isShown={contentState.kind === "loading" && contentState.showSkeleton}
+                />
+              ) : calm ? (
+                <CalmWideWords
+                  calm={calm}
+                  firstName={homeFirstName}
+                  picturesFrom={GREETING_HEIGHT}
+                  sky={calmSky}
+                  todayDate={todayDate}
+                />
+              ) : (
                 <HomeGlassGreeting
                   firstName={homeFirstName}
                   greeting={homeGreeting.greeting}
