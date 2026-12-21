@@ -34,17 +34,18 @@ describe("getMobileElevationExtent", () => {
 });
 
 describe("the light card shadow", () => {
-  const [ring, depth] = getMobileElevation("card", false).boxShadow!;
+  const layers = getMobileElevation("card", false).boxShadow!;
   const alpha = (color: string) => Number(color.match(/([\d.]+)\)$/)![1]);
 
-  it("draws every edge alike, with no dark line under the card", () => {
-    expect(ring).toMatchObject({ offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1 });
-    expect(alpha(ring!.color)).toBeGreaterThanOrEqual(0.02);
+  it("never draws a line: no layer is tight enough to read as a border", () => {
+    for (const layer of layers) expect(layer.blurRadius).toBeGreaterThanOrEqual(12);
   });
 
   it("puts its weight underneath, spread wide and light", () => {
-    expect(depth!.offsetY).toBeGreaterThan(0);
-    expect(depth!.blurRadius).toBeGreaterThanOrEqual(depth!.offsetY * 4);
-    expect(alpha(depth!.color)).toBeLessThanOrEqual(0.08);
+    for (const layer of layers) {
+      expect(layer.offsetY).toBeGreaterThan(0);
+      expect(layer.blurRadius).toBeGreaterThanOrEqual(layer.offsetY * 4);
+      expect(alpha(layer.color)).toBeLessThanOrEqual(0.08);
+    }
   });
 });
