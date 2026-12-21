@@ -122,6 +122,18 @@ describe("what falls across Home's top", () => {
     }
   });
 
+  it("falls as soft flakes and five kinds of crystal", () => {
+    const svg = heroAmbient("winter", false, 402, 430, [])!;
+    // Each crystal's markup with its numbers and colors taken out: one shape per kind.
+    const kinds = new Set(
+      [...svg.matchAll(/<g transform="rotate\(\d+\)">(.*?)<\/g><\/g>/g)].map((m) =>
+        m[1]!.replace(/#[0-9A-F]{6}/gi, "").replace(/-?[\d.]+/g, ""),
+      ),
+    );
+    expect(kinds.size).toBe(5);
+    expect(svg).toContain("<circle r=");
+  });
+
   it("has nothing for Leap Day", () => {
     expect(heroAmbient("leap_day", false, 390, 420, [])).toBeNull();
   });

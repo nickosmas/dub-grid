@@ -38,16 +38,51 @@ type Piece = (color: string, size: number, turn: number) => string;
 type Kind = { piece: Piece; colors: readonly string[]; spacing: number; sizes: readonly number[] };
 
 const dot: Piece = (color, size) => `<circle r="${size}" fill="${color}"/>`;
-const flake: Piece = (color, size) =>
-  [0, 60, 120]
+const spokes = (color: string, arm: (r: number) => string) =>
+  [0, 60, 120, 180, 240, 300]
     .map(
       (r) =>
-        `<path transform="rotate(${r})" d="M0-${size}V${size}" stroke="${color}" stroke-width="1.4" stroke-linecap="round"/>`,
+        `<path transform="rotate(${r})" d="${arm(r)}" stroke="${color}" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
     )
     .join("");
-const snow: Piece = (color, size, turn) =>
-  // One piece in seven is a crystal; the rest fall as soft round flakes.
-  Math.round(turn) % 7 === 0 ? flake(color, size * 2.6, turn) : dot(color, size, turn);
+// Five kinds of snow crystal (owner, 2026-12-20), each with six arms: plain,
+// feathered with Vs along each arm, tipped with a bead, barred near the tip,
+// and a solid six-point star.
+const CRYSTALS: readonly ((color: string, r: number) => string)[] = [
+  (color, r) => spokes(color, () => `M0 0V${n(-r)}`),
+  (color, r) =>
+    spokes(
+      color,
+      () =>
+        `M0 0V${n(-r)}M0 ${n(-r * 0.45)}L${n(-r * 0.28)} ${n(-r * 0.72)}M0 ${n(-r * 0.45)}L${n(r * 0.28)} ${n(-r * 0.72)}`,
+    ),
+  (color, r) =>
+    spokes(color, () => `M0 0V${n(-r * 0.8)}`) +
+    [0, 60, 120, 180, 240, 300]
+      .map((d) => {
+        const a = (d * Math.PI) / 180;
+        return `<circle cx="${n(Math.sin(a) * r * 0.85)}" cy="${n(-Math.cos(a) * r * 0.85)}" r="${n(r * 0.16)}" fill="${color}"/>`;
+      })
+      .join(""),
+  (color, r) => spokes(color, () => `M0 0V${n(-r)}M${n(-r * 0.24)} ${n(-r * 0.66)}H${n(r * 0.24)}`),
+  (color, r) => {
+    const points = Array.from({ length: 12 }, (_, i) => {
+      const a = (i * Math.PI) / 6;
+      const radius = i % 2 ? r * 0.42 : r;
+      return `${n(Math.sin(a) * radius)} ${n(-Math.cos(a) * radius)}`;
+    });
+    return `<path d="M${points.join("L")}Z" fill="${color}"/>`;
+  },
+];
+// A crystal stands this many times a soft flake's size, big enough to tell its kind.
+const CRYSTAL = 3.6;
+const snow: Piece = (color, size, turn) => {
+  // One piece in four is a crystal, of any kind; the rest fall as soft round flakes.
+  const step = Math.round(turn);
+  if (step % 4 !== 0) return dot(color, size, turn);
+  const crystal = CRYSTALS[Math.floor(step / 4) % CRYSTALS.length]!;
+  return `<g transform="rotate(${step % 60})">${crystal(color, size * CRYSTAL)}</g>`;
+};
 const confetto: Piece = (color, size, turn) =>
   Math.round(turn) % 3 === 0
     ? dot(color, size * 0.9, turn)
@@ -87,7 +122,7 @@ const bat: Piece = (color, size, turn) =>
 // lies on the drawing (owner, 2026-12-20).
 const PIECE_REACH = new Map<Piece, (size: number, turn: number) => number>([
   [dot, (size) => size],
-  [snow, (size, turn) => (Math.round(turn) % 7 === 0 ? size * 2.6 : size)],
+  [snow, (size, turn) => (Math.round(turn) % 4 === 0 ? size * CRYSTAL : size)],
   [confetto, (size) => size * 1.6],
   [sparkle, (size) => size * 2],
   [star, (size) => size * 2.2],
