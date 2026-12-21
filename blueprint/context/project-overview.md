@@ -346,16 +346,17 @@ one it names.
   and a chick; summer a sun in sunglasses or an ice cream, and after dark
   the moon or a campfire; the Fourth a Stars and Stripes on a porch bracket
   or a top hat, with fireworks after dark; Labor Day a hard hat on a
-  toolbox or a grill; winter a snowman or cocoa; New Year's Day the new year
-  in foil balloons tied to a gift, or an hourglass just turned; New Year's
-  Eve a disco ball on its stand, or a party hat and horn; each with
-  fireworks after dark and no champagne; owner, 2026-12-12, New Year's
-  replacing the desk calendar and alarm clock on 2026-12-20). Each look reads the caption under the hours at least as well as
+  toolbox or a grill; winter a snowman or cocoa; New Year's Day the year in
+  big gold numerals or a tall clock tower striking midnight; New Year's Eve a
+  year counter rolling the ending year into the new one or a clock a minute
+  before midnight with the new year where its 12 would be; New Year's
+  drawings read the year, their fireworks go off by day too, and none has
+  champagne; owner, 2026-12-12, New Year's redrawn 2026-12-20). Each look reads the caption under the hours at least as well as
   the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
   its card's colors.
 - Drawings follow the hour where the organization is (owner, 2026-12-12):
-  fireworks, a moon, Santa's sleigh, a witch and bats show only once the sun
-  is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing
+  fireworks (New Year's drawings aside, owner, 2026-12-20), a moon, Santa's
+  sleigh, a witch and bats show only once the sun is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing
   rests on the ground with a shadow, hangs from the edge of the frame, or
   flies (owner, 2026-12-12).
 - The calm page says the holiday on a happy day or a free today ("Enjoy a merry

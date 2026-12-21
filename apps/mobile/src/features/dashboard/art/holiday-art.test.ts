@@ -118,31 +118,52 @@ describe("Home's holiday drawings", () => {
     for (const [art] of HOME_ARTS) expect(homeHolidayArtCount(art), art).toBe(2);
   });
 
-  it("spells the year on New Year's balloons, each year as wide as any other", () => {
-    const at2027 = homeArtInner("new_years_day", 0, false, undefined, 2027);
-    expect(homeArtInner("new_years_day", 0, false, undefined, 2028)).not.toBe(at2027);
-    for (const night of [false, true]) {
+  // The three New Year drawings that read the year: the big numerals, the
+  // counter and the clock (the clock tower shows none).
+  const YEAR_DRAWINGS = [
+    ["new_years_day", 0],
+    ["new_years_eve", 0],
+    ["new_years_eve", 1],
+  ] as const;
+
+  it("reads the year in New Year's drawings, each year as wide as any other", () => {
+    for (const [art, drawing] of YEAR_DRAWINGS) {
+      const at2027 = homeArtInner(art, drawing, false, undefined, 2027)!;
+      expect(homeArtInner(art, drawing, false, undefined, 2028), art).not.toBe(at2027);
       // The frame is cut once for every year, so no year may reach past another.
-      const frame = drawingBounds(homeArtInner("new_years_day", 0, night, undefined, 2027)!)!;
-      for (const year of [2031, 2045, 2069, 2088, 2190]) {
-        const b = drawingBounds(homeArtInner("new_years_day", 0, night, undefined, year)!)!;
-        expect(b.x, `${year}`).toBeGreaterThanOrEqual(frame.x - 2.5);
-        expect(b.y, `${year}`).toBeGreaterThanOrEqual(frame.y - 2.5);
-        expect(b.x + b.width, `${year}`).toBeLessThanOrEqual(frame.x + frame.width + 2.5);
-        expect(b.y + b.height, `${year}`).toBeLessThanOrEqual(frame.y + frame.height + 2.5);
+      const frame = drawingBounds(at2027)!;
+      for (const year of [2029, 2031, 2045, 2069, 2088, 2190, 2999]) {
+        const b = drawingBounds(homeArtInner(art, drawing, false, undefined, year)!)!;
+        const label = `${art}/${drawing} ${year}`;
+        expect(b.x, label).toBeGreaterThanOrEqual(frame.x - 2.5);
+        expect(b.y, label).toBeGreaterThanOrEqual(frame.y - 2.5);
+        expect(b.x + b.width, label).toBeLessThanOrEqual(frame.x + frame.width + 2.5);
+        expect(b.y + b.height, label).toBeLessThanOrEqual(frame.y + frame.height + 2.5);
       }
     }
   });
 
-  it("shows fireworks only at night", () => {
+  it("rolls the counter from the year ending to the one beginning, every digit that changes", () => {
+    // Each digit is a round-joined stroke; the housing's arrow is the same for any year.
+    const digits = (year: number) =>
+      homeArtInner("new_years_eve", 0, false, undefined, year)!.split('stroke-linejoin="round"')
+        .length;
+    // 2026 to 2027 rolls one digit, 2029 to 2030 two, 2999 to 3000 all four.
+    expect(digits(2029) - digits(2026)).toBe(1);
+    expect(digits(2999) - digits(2026)).toBe(3);
+  });
+
+  it("shows fireworks by day only on New Year's, everywhere else after dark", () => {
+    // New Year's fireworks go off by day too (owner, 2026-12-20).
+    const byDay = new Set<HolidayArt>(["new_years_day", "new_years_eve"]);
     for (const [art] of HOME_ARTS) {
       for (const pick of [0, 1]) {
-        expect(homeHolidayArt(art, false, pick) ?? "", art).not.toContain("data-firework");
+        const day = homeHolidayArt(art, false, pick) ?? "";
+        if (byDay.has(art)) expect(day, art).toContain("data-firework");
+        else expect(day, art).not.toContain("data-firework");
       }
     }
-    for (const art of ["independence_day", "new_years_eve"] as const) {
-      expect(homeHolidayArt(art, true), art).toContain("data-firework");
-    }
+    expect(homeHolidayArt("independence_day", true)).toContain("data-firework");
   });
 
   it("keeps butterflies out of the night", () => {

@@ -951,9 +951,7 @@ const campfire = (wood: string, flame: string, core: string) =>
 const NAVY = "#2A1F5C";
 const PINK = "#FF8A94";
 const MINT = "#9FE3C8";
-// The disco ball's grout, dark enough that every mirror tile on it stands out.
-const GROUT = "#7A84B4";
-// A deeper gold than GOLD, so a cream shine reads on it.
+// A deeper gold than GOLD, so cream and navy read on it.
 const FOIL = "#F0B240";
 // Each digit as one stroke in a 24 by 40 box centered on 0, so any year
 // fills the same four spots.
@@ -969,116 +967,156 @@ const DIGITS: Record<string, string> = {
   "8": "M0-1C-8-1-10-6-10-11C-10-17-6-20 0-20C6-20 10-17 10-11C10-6 8-1 0-1C-9-1-12 4-12 10C-12 16-7 20 0 20C7 20 12 16 12 10C12 4 9-1 0-1Z",
   "9": "M-8 18C4 22 12 10 11-4C10-16 6-20 0-20C-7-20-11-15-11-7C-11 1-6 4 0 4C6 4 10 0 11-4",
 };
-// New Year (owner, 2026-12-20): the year in foil balloons tied to a gift, or an
-// hourglass just turned, on the 1st; a disco ball on its stand or a party hat and horn
-// on the Eve. Fireworks only after dark.
-/** A foil number balloon, its knot at the foot. */
-const digitBalloon = (d: string, f: string, shine: string) =>
-  `<path d="${DIGITS[d]}" stroke="${f}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` +
-  on(
-    f,
-    `<path d="${DIGITS[d]}" transform="translate(-1.6 -1.6)" stroke="${shine}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>`,
-  ) +
-  `<path d="M-3 27L0 23L3 27Z" fill="${f}"/>`;
-const yearBalloons = (night: boolean, year: number) => {
-  const digits = String(year).padStart(4, "0").slice(-4);
-  const spots: [string, number, number, number][] = [
-    [digits[0]!, 258, 206, -8],
-    [digits[1]!, 294, 190, 4],
-    [digits[2]!, 332, 204, -4],
-    [digits[3]!, 368, 188, 8],
-  ];
-  const ribbons = spots
-    .map(
-      ([, x, y]) =>
-        `<path d="M${x} ${y + 27}C${x} ${y + 60} 318 ${y + 70} 318 300" stroke="${CREAM}" stroke-width="1.3" fill="none"/>`,
+// New Year (owner, 2026-12-20): the year in big gold numerals or a clock tower
+// striking midnight on the 1st; a year counter rolling over or a clock a minute
+// before midnight with the new year at its 12 on the Eve. Their fireworks go off
+// by day too. Each reads the year, so none goes stale.
+const fourDigits = (year: number) => String(year).padStart(4, "0").slice(-4);
+const glyph = (d: string, x: number, y: number, s: number, f: string, w: number) =>
+  at(
+    x,
+    y,
+    s,
+    `<path d="${DIGITS[d]}" stroke="${f}" stroke-width="${n(w / s)}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  );
+/** Digits in a row centered on x, y. */
+const digitRow = (text: string, x: number, y: number, s: number, f: string, w: number) =>
+  text
+    .split("")
+    .map((d, i) => glyph(d, x + (i - (text.length - 1) / 2) * 30 * s, y, s, f, w))
+    .join("");
+
+/** A year counter rolling over: each digit that changes rolls in from above as the old one slides out below. */
+const rollover = (year: number) => {
+  const from = fourDigits(year);
+  const to = fourDigits(year + 1);
+  const xs = [262, 298, 334, 370];
+  const tiles = xs
+    .map((x) => `<rect x="${x - 16}" y="214" width="32" height="66" rx="4" fill="${CREAM}"/>`)
+    .join("");
+  const digits = xs
+    .map((x, i) =>
+      from[i] === to[i]
+        ? glyph(to[i]!, x, 247, 0.62, NAVY, 3.6)
+        : glyph(to[i]!, x, 238, 0.62, NAVY, 3.6) + glyph(from[i]!, x, 270, 0.62, NAVY, 3.6),
     )
     .join("");
   return (
-    (night
-      ? firework(252, 156, 14, PINK, CREAM, 14) + firework(384, 152, 11, MINT, CREAM, 12)
-      : star4(250, 160, 5, CREAM) + star4(384, 150, 4, CREAM)) +
-    ribbons +
-    spots.map(([d, x, y, r]) => at(x, y, 1, digitBalloon(d, FOIL, CREAM), r)).join("") +
-    ground(318, 324, 22) +
-    `<rect x="306" y="298" width="24" height="24" rx="4" fill="${PINK}"/>` +
-    on(PINK, `<rect x="316" y="298" width="4" height="24" fill="${CREAM}"/>`) +
-    `<path d="M318 298C312 290 308 292 310 296M318 298C324 290 328 292 326 296" stroke="${CREAM}" stroke-width="2" fill="none" stroke-linecap="round"/>`
+    firework(262, 172, 16, PINK, CREAM, 16) +
+    firework(374, 166, 13, MINT, CREAM, 16) +
+    ground(316, 330, 62) +
+    `<rect x="268" y="300" width="10" height="26" fill="#C98A55"/><rect x="354" y="300" width="10" height="26" fill="#C98A55"/>` +
+    on(FOIL, `<rect x="242" y="220" width="146" height="54" fill="${NAVY}"/>`) +
+    on(NAVY, tiles) +
+    on(CREAM, digits) +
+    // The housing, its window cut out, hides each digit's part outside it.
+    `<path d="M236 210Q236 202 244 202H384Q392 202 392 210V294Q392 302 384 302H244Q236 302 236 294ZM244 222V272H386V222Z" fill="${FOIL}" fill-rule="evenodd"/>` +
+    on(
+      FOIL,
+      `<path d="M364 284L370 291L376 284M364 290L370 297L376 290" stroke="${NAVY}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<circle cx="248" cy="212" r="2.4" fill="${CREAM}"/><circle cx="380" cy="212" r="2.4" fill="${CREAM}"/><circle cx="248" cy="292" r="2.4" fill="${CREAM}"/>`,
+    )
   );
 };
 
-/** An hourglass just turned: its sand starting to fall. */
-const hourglass = (wood: string, glass: string, sand: string) =>
-  `<rect x="-30" y="-52" width="5" height="104" rx="2" fill="${wood}"/><rect x="25" y="-52" width="5" height="104" rx="2" fill="${wood}"/>` +
-  `<path d="M-22-52C-22-20-4-10-4 0C-4 10-22 20-22 52H22C22 20 4 10 4 0C4-10 22-20 22-52Z" fill="${glass}"/>` +
-  on(
-    glass,
-    `<path d="M-19-34C-16-18-5-9-2-3H2C5-9 16-18 19-34Z" fill="${sand}"/><rect x="-1" y="-2" width="2" height="44" fill="${sand}"/><path d="M-14 52C-10 45-4 41 0 41C4 41 10 45 14 52Z" fill="${sand}"/>`,
-  ) +
-  `<rect x="-36" y="-62" width="72" height="11" rx="4" fill="${wood}"/><rect x="-36" y="51" width="72" height="11" rx="4" fill="${wood}"/>`;
-const newHourglass = (night: boolean) =>
-  (night
-    ? firework(258, 176, 20, GOLD, CREAM) + firework(380, 168, 12, PINK, CREAM, 12)
-    : star4(256, 190, 6, CREAM) + star4(384, 210, 4.5, GOLD) + star4(266, 250, 3.6, CREAM)) +
-  ground(322, 328, 44) +
-  at(322, 262, 1.05, hourglass("#E8C9A8", "#DCE6FF", "#E89A30"), -8);
+/** A clock a minute before midnight, the new year where its 12 would be. */
+const midnightClock = (year: number) => {
+  const ticks = Array.from({ length: 11 }, (_, k) => {
+    const i = k + 1;
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    const r0 = i % 3 === 0 ? 40 : 44;
+    return `<path d="M${n(318 + Math.cos(a) * r0)} ${n(250 + Math.sin(a) * r0)}L${n(318 + Math.cos(a) * 50)} ${n(250 + Math.sin(a) * 50)}" stroke="${NAVY}" stroke-width="${i % 3 === 0 ? 3.4 : 2.2}" stroke-linecap="round"/>`;
+  }).join("");
+  const hand = (deg: number, len: number, w: number) => {
+    const a = (deg * Math.PI) / 180 - Math.PI / 2;
+    return `<path d="M318 250L${n(318 + Math.cos(a) * len)} ${n(250 + Math.sin(a) * len)}" stroke="${NAVY}" stroke-width="${w}" stroke-linecap="round"/>`;
+  };
+  return (
+    firework(258, 176, 15, PINK, CREAM, 16) +
+    firework(380, 174, 12, MINT, CREAM, 14) +
+    ground(318, 330, 46) +
+    `<path d="M290 304L280 326H296L302 306ZM346 304L356 326H340L334 306Z" fill="${FOIL}"/>` +
+    `<circle cx="318" cy="250" r="64" fill="${FOIL}"/>` +
+    on(FOIL, `<circle cx="318" cy="250" r="56" fill="${CREAM}"/>`) +
+    on(
+      CREAM,
+      ticks +
+        digitRow(fourDigits(year + 1), 318, 210, 0.36, PINK, 2.8) +
+        hand(-6, 25, 2.6) +
+        hand(-0.5, 17, 4.2) +
+        `<circle cx="318" cy="250" r="4.4" fill="${PINK}"/>`,
+    ) +
+    `<circle cx="318" cy="182" r="6" fill="${FOIL}"/>`
+  );
+};
 
-/** A disco ball on its stand. */
-const discoBall = (night: boolean) => {
-  const tiles = [-24, -12, 0, 12, 24]
-    .flatMap((y) => [-24, -12, 0, 12, 24].map((x) => [x, y] as const))
-    .filter(([x, y]) => x * x + y * y < 26 * 26)
+/** A tall clock tower striking midnight, fireworks bursting around it. */
+const clockTower = () => {
+  const stone = "#E0B878";
+  const shade = "#B08848";
+  const windows = Array.from({ length: 7 }, (_, row) =>
+    [308, 323]
+      .map(
+        (x) => `<rect x="${x}" y="${232 + row * 12}" width="5" height="7" rx="1" fill="${shade}"/>`,
+      )
+      .join(""),
+  ).join("");
+  return (
+    firework(266, 214, 20, PINK, CREAM, 16) +
+    firework(370, 206, 17, MINT, CREAM, 16) +
+    firework(360, 160, 11, GOLD, CREAM, 16) +
+    firework(274, 164, 10, CREAM, CREAM, 16) +
+    ground(318, 330, 34) +
+    `<rect x="294" y="314" width="48" height="12" fill="${shade}"/>` +
+    `<rect x="302" y="226" width="32" height="88" fill="${stone}"/>` +
+    on(stone, windows) +
+    `<rect x="298" y="190" width="40" height="38" fill="${stone}"/>` +
+    on(stone, `<circle cx="318" cy="209" r="14" fill="${CREAM}"/>`) +
+    on(
+      CREAM,
+      `<path d="M318 209V198M318 209V201" stroke="${NAVY}" stroke-width="2.4" stroke-linecap="round"/><circle cx="318" cy="209" r="2" fill="${NAVY}"/>`,
+    ) +
+    `<rect x="296" y="186" width="44" height="6" fill="${shade}"/>` +
+    `<rect x="303" y="172" width="30" height="15" fill="${stone}"/>` +
+    on(
+      stone,
+      `<path d="M309 186V179Q309 176 312 176Q315 176 315 179V186ZM321 186V179Q321 176 324 176Q327 176 327 179V186Z" fill="${shade}"/>`,
+    ) +
+    `<path d="M301 173L318 146L335 173Z" fill="${shade}"/>` +
+    `<path d="M318 148V141" stroke="${GOLD}" stroke-width="2.4" stroke-linecap="round"/>`
+  );
+};
+
+/** The year in big gold numerals standing on the ground, fireworks bursting over it. */
+const bigYear = (year: number) =>
+  firework(258, 186, 18, PINK, CREAM, 16) +
+  firework(318, 166, 14, MINT, CREAM, 16) +
+  firework(374, 184, 17, CREAM, CREAM, 16) +
+  ground(318, 318, 66) +
+  fourDigits(year)
+    .split("")
     .map(
-      ([x, y], i) =>
-        `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="${i % 3 === 0 ? CREAM : i % 3 === 1 ? "#AEB8DA" : "#D6DCEE"}"/>`,
+      (d, i) =>
+        glyph(d, 264 + i * 36, 272, 1.05, FOIL, 9) +
+        on(
+          FOIL,
+          at(
+            264 + i * 36 - 1.4,
+            272 - 1.4,
+            1.05,
+            `<path d="${DIGITS[d]}" stroke="${CREAM}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>`,
+          ),
+        ),
     )
     .join("");
-  return (
-    (night ? firework(258, 164, 18, GOLD, CREAM) + glow(318, 222, 50, CREAM, 0.18) : "") +
-    ground(318, 328, 36) +
-    `<path d="M300 326H336L330 316H306Z" fill="#E8C9A8"/><rect x="315" y="262" width="6" height="56" fill="#E8C9A8"/>` +
-    `<circle cx="318" cy="222" r="34" fill="${GROUT}"/>` +
-    on(GROUT, at(318, 222, 1.05, tiles)) +
-    `<rect x="313" y="182" width="10" height="8" rx="2" fill="#E8C9A8"/>` +
-    star4(262, 206, 7, CREAM) +
-    star4(374, 190, 6, GOLD) +
-    star4(270, 262, 5, PINK) +
-    star4(372, 262, 5.5, MINT) +
-    star4(350, 160, 4, CREAM)
-  );
-};
-
-/** A striped party hat standing on its brim, a party horn unrolled beside it. */
-const hatAndHorn = (night: boolean) => {
-  // Each stripe runs from the cone's left edge up to its right, ending on both edges.
-  const left = (y: number) => `${n(300 - ((y - 186) / 126) * 34)} ${y}`;
-  const right = (y: number) => `${n(300 + ((y - 186) / 126) * 34)} ${y}`;
-  const stripes = [0, 1, 2]
-    .map((i) => {
-      const y = 216 + i * 30;
-      return `<path d="M${left(y)}L${right(y - 12)}L${right(y - 2)}L${left(y + 10)}Z" fill="${CREAM}"/>`;
-    })
-    .join("");
-  return (
-    (night ? firework(376, 160, 13, PINK, CREAM, 12) : "") +
-    ground(318, 318, 56) +
-    `<path d="M300 186L334 312H266Z" fill="${PINK}"/>` +
-    on(PINK, stripes) +
-    `<rect x="262" y="306" width="76" height="9" rx="4.5" fill="${GOLD}"/>` +
-    (night ? glow(300, 182, 16, GOLD, 0.3) : "") +
-    `<circle cx="300" cy="182" r="10" fill="${GOLD}"/>` +
-    `<path d="M346 312H368C384 312 390 296 380 288C372 282 362 290 368 298" stroke="${MINT}" stroke-width="9" fill="none" stroke-linecap="round"/>` +
-    `<rect x="334" y="306" width="14" height="12" rx="3" fill="${FOIL}"/>`
-  );
-};
 
 /** A drawing for `night` or day, the moon at `age`, in the calendar `year`. */
 type Draw = (night: boolean, age: number, year: number) => string;
 
 /** A second drawing for each day, so Home deals one or the other as it opens. */
 const HOME_MORE: Partial<Record<HolidayArt, Draw>> = {
-  new_years_day: (night) => newHourglass(night),
-  new_years_eve: (night) => hatAndHorn(night),
+  new_years_day: () => clockTower(),
+  new_years_eve: (_night, _age, year) => midnightClock(year),
   valentines_day: () =>
     at(314, 252, 1.6, envelope(CREAM, "#E8608A", "#D8305E"), -8) +
     at(258, 186, 0.55, heart("#FFC2D6")) +
@@ -1213,7 +1251,7 @@ const HOME_MORE: Partial<Record<HolidayArt, Draw>> = {
 
 /** Home: the drawing beside the greeting, over the holiday's own colors. */
 const HOME_ART: Record<HolidayArt, Draw> = {
-  new_years_day: (night, _age, year) => yearBalloons(night, year),
+  new_years_day: (_night, _age, year) => bigYear(year),
   valentines_day: () =>
     piercedHeart(334, 188, 1.1, "#FFC2D6", GOLD, "#9A1E48") +
     branch(232, 402, 322, "#F0D2AE", "#C8F0D4") +
@@ -1365,7 +1403,7 @@ const HOME_ART: Record<HolidayArt, Draw> = {
     ]
       .map(([x, y, s]) => at(x, y, s, snowflake(CREAM)))
       .join(""),
-  new_years_eve: (night) => discoBall(night),
+  new_years_eve: (_night, _age, year) => rollover(year),
   holidays: () =>
     ground(310, 318, 62) +
     at(318, 292, 1.35, gift("#FFD0D6", "#C8323A", GOLD)) +
@@ -1729,10 +1767,10 @@ type Crop = readonly [x: number, y: number, width: number, height: number];
  * `holiday-art.test.ts` keeps every crop holding its whole drawing, and tight.
  */
 export const HOME_ART_CROPS: Readonly<Record<string, Crop>> = {
-  "new_years_day/0/day": [241, 146, 147, 182],
-  "new_years_day/0/night": [237, 140, 157, 188],
-  "new_years_day/1/day": [250, 184, 139, 151],
-  "new_years_day/1/night": [235, 155, 159, 180],
+  "new_years_day/0/day": [240, 152, 154, 177],
+  "new_years_day/0/night": [240, 152, 154, 177],
+  "new_years_day/1/day": [246, 140, 144, 196],
+  "new_years_day/1/night": [246, 140, 144, 196],
   "valentines_day/0/day": [228, 157, 166, 178],
   "valentines_day/0/night": [228, 157, 166, 178],
   "valentines_day/1/day": [247, 182, 133, 136],
@@ -1785,10 +1823,10 @@ export const HOME_ART_CROPS: Readonly<Record<string, Crop>> = {
   "christmas/0/night": [238, 168, 155, 169],
   "christmas/1/day": [245, 174, 143, 135],
   "christmas/1/night": [245, 174, 143, 135],
-  "new_years_eve/0/day": [255, 156, 125, 178],
-  "new_years_eve/0/night": [237, 149, 143, 185],
-  "new_years_eve/1/day": [262, 172, 128, 155],
-  "new_years_eve/1/night": [262, 147, 130, 180],
+  "new_years_eve/0/day": [236, 153, 158, 187],
+  "new_years_eve/0/night": [236, 153, 158, 187],
+  "new_years_eve/1/day": [242, 161, 152, 177],
+  "new_years_eve/1/night": [242, 161, 152, 177],
   "holidays/0/day": [244, 168, 144, 161],
   "holidays/0/night": [244, 168, 144, 161],
   "holidays/1/day": [246, 172, 137, 155],
@@ -1813,7 +1851,7 @@ export function homeHolidayArtCount(art: HolidayArt): number {
  * `pick` chooses among the day's drawings (any number; it wraps), and
  * fireworks, moons, the sleigh and the witch show only at `night`. `age` is
  * the moon's (days since new, `moonAge`), full when left out, and `year` the
- * calendar year where the organization is, which New Year's balloons spell.
+ * calendar year where the organization is, which New Year's drawings show.
  */
 export function homeHolidayArt(
   art: HolidayArt,
