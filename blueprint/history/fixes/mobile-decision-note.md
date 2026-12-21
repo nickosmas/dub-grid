@@ -24,13 +24,26 @@ owner 2026-11-07), and the web paints none of them red.
 - On the web, Home's Needs you card answered through a dialog with no note.
   Its Approve and Decline dialogs now take the same optional note as the
   requests board and the shift panel.
+- On the closed iPhone Duo, the sheet's top bar ran past its right edge and
+  cut off Reject. The Duo is wider than the iPad mini, so the sheet was
+  treated as a wide one and given no width, and iOS laid its page out at the
+  screen's width from the sheet's leading edge. There the page is the
+  floating sheet's own width, the screen less 8 points each side.
+- The Requests tiles' marks were a check for Needs you and a plus for Open
+  shifts, which read as done and add. Each tile now draws the platform's own
+  symbol for what it holds (owner, 2026-12-21, direction A): a tray with an
+  arrow in, an empty seat, a paper plane and two people on iOS; move to
+  inbox, a seat, send and group on Android.
 
 ## Verified
 
 - `TeamNeedsYouCard.test.tsx`: a typed note goes with Decline, trimmed, and
   Approve with nothing typed sends no note.
-
 - `RequestsScreen.test.tsx` finds the note by its new name and sends it with
   the decision.
 - On the iPhone Duo simulator, Reject opens a sheet with a blue Reject and
   "Note to Jennifer and Martha? (Optional)".
+- On the closed iPhone Duo simulator, the Reject sheet's Close and Reject
+  sit the same distance in from the sheet's left and right edges, and its
+  title on the sheet's center; Reject had been cut off at the right edge. The
+  Requests tiles show the tray and the empty seat.
