@@ -355,13 +355,22 @@ one it names.
   the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
   its card's colors.
 - Signing in, recovery and the first run in the app wear the same day's
-  colors as a soft halo at the top, by the phone's own date since no
-  organization is known yet; ordinary days keep the brand's blue halo. Their
-  fields are filled in translucent ink, so they stand out from every halo
-  (owner, 2026-12-20, `home-wash.test.ts`). The web's sign-in keeps its own. The
-  privacy sheet over them only darkens the page: the halo deepens under its
-  shade so its color never drains to gray, and the logo keeps its blue
-  (owner, 2026-12-21).
+  colors, by the phone's own date since no organization is known yet: Home's
+  own gradient down the whole page, with no card, the brand's blue on
+  ordinary days (owner, 2026-12-21, option 1b, replacing the soft halo).
+  The logo, the title and its line are white on the color; the title and its
+  line sit beside the day's drawing, the same one while the app is open,
+  which gives way at large text sizes, and the first run's slides keep their own
+  previews instead. Light: solid white fields, a button and links in the
+  day's color. Dark: see-through fields, a white button and white links.
+  What drifts on a holiday goes all the way down, barely there behind the
+  form and in the day's deeper colors where the light page is pale. The
+  colors turn pale by where the form starts, never by a share of the screen,
+  and scroll with the page, so every word reads to AA on every day in both
+  themes; messages and password rules sit on the fields' own fill
+  (`day-page.test.ts`). The privacy sheet over them only darkens the page.
+  The web's sign-in keeps its own. Design: "Sign-in screens in the day's
+  colors" canvas.
 - Drawings follow the hour where the organization is (owner, 2026-12-12):
   fireworks (New Year's drawings aside, owner, 2026-12-20), a moon, Santa's
   sleigh, a witch and bats show only once the sun is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing

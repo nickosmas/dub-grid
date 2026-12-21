@@ -762,7 +762,6 @@ export default function LoginScreen() {
                 />
               }
             >
-              <Button label="Switch organization" onPress={switchOrganization} tone="link" />
               <Button
                 label="Forgot password?"
                 tone="link"
@@ -775,6 +774,7 @@ export default function LoginScreen() {
                   });
                 }}
               />
+              <Button label="Switch organization" onPress={switchOrganization} tone="link" />
             </AuthActions>
             {submitting && slowSubmission ? (
               <AuthProgress>

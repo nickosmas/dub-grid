@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "../../../../shared/components/Text";
@@ -15,6 +15,7 @@ import { HomeGlassWash } from "../../../dashboard/components/HomeGlassWash";
 import { MeHeroCard, UpcomingShiftsSection } from "../../../schedule/components/MyScheduleSections";
 import { getHeroTiming } from "../../../schedule/lib/scheduleScreenHelpers";
 import { useInvitedFirstName } from "../../lib/invited-first-name";
+import { PreviewGroundContext } from "./preview-ground";
 import { getPreviewDevice, type PreviewDeviceChrome } from "../../lib/preview-device";
 import { getTourGreeting } from "../../lib/tour-greeting";
 import { PreviewStatusIcons } from "./PreviewStatusIcons";
@@ -117,6 +118,7 @@ export function HomePhonePreview() {
   const frameWidth = Math.round(windowWidth * FRAME_WIDTH_RATIO);
   const scale = (frameWidth - BEZEL * 2) / windowWidth;
   const gutter = getScreenGutter();
+  const ground = useContext(PreviewGroundContext) ?? mobileColors.background;
 
   return (
     <View
@@ -195,7 +197,7 @@ export function HomePhonePreview() {
       </View>
       {frameHeight > 0 ? (
         <LinearGradient
-          colors={[transparent(mobileColors.background), mobileColors.background]}
+          colors={[transparent(ground), ground]}
           end={{ x: 0.5, y: 1 }}
           start={{ x: 0.5, y: 0 }}
           style={[styles.fade, { height: frameHeight * FADE_SHARE }]}

@@ -4,6 +4,7 @@ import { AMBIENT_FOOT } from "../../features/dashboard/art/hero-ambient";
 import {
   DAY_PAGE_BELOW_FORM,
   DAY_PAGE_FALL,
+  dayPageColorAt,
   dayPageFormColors,
   dayPageHeadColors,
   dayPageMark,
@@ -41,18 +42,19 @@ const ratio = (a: Rgb, b: Rgb) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi! + 0.05) / (lo! + 0.05);
 };
-const groundAt = ({ colors, locations }: HomeWash, at: number): Rgb => {
-  const next = Math.max(
-    1,
-    locations.findIndex((location) => location >= at - 1e-9),
-  );
-  const [from, to] = [locations[next - 1]!, locations[next]!];
-  const mix = to > from ? (at - from) / (to - from) : 1;
-  const [a, b] = [parse(colors[next - 1]!).rgb, parse(colors[next]!).rgb];
-  return a.map((v, i) => v + (b[i]! - v) * mix);
-};
+const groundAt = (wash: HomeWash, at: number): Rgb => parse(dayPageColorAt(wash, at)).rgb;
 const steps = (from: number, to: number) =>
   Array.from({ length: Math.floor((to - from) / 12) + 1 }, (_, i) => from + i * 12);
+
+it("finds the page's color between two of its stops", () => {
+  const wash: HomeWash = { colors: ["#000000", "#646464", "#ffffff"], locations: [0, 0.5, 1] };
+  expect([0, 0.25, 0.5, 1].map((at) => dayPageColorAt(wash, at))).toEqual([
+    "#000000",
+    "#323232",
+    "#646464",
+    "#ffffff",
+  ]);
+});
 
 describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark }) => {
   const grounds = (from: (formTop: number) => number, to: (formTop: number) => number) =>

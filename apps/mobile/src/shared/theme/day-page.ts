@@ -37,6 +37,24 @@ export function dayPageWash(
   };
 }
 
+/** The page's color `at` a share of its height, for what fades into it. */
+export function dayPageColorAt({ colors, locations }: HomeWash, at: number): string {
+  const next = Math.max(
+    1,
+    locations.findIndex((location) => location >= at),
+  );
+  const [from, to] = [locations[next - 1]!, locations[next]!];
+  const mix = to > from ? Math.min(1, (at - from) / (to - from)) : 1;
+  const [a, b] = [colors[next - 1]!, colors[next]!];
+  return `#${[1, 3, 5]
+    .map((i) => {
+      const start = parseInt(a.slice(i, i + 2), 16);
+      const value = start + (parseInt(b.slice(i, i + 2), 16) - start) * mix;
+      return Math.round(value).toString(16).padStart(2, "0");
+    })
+    .join("")}`;
+}
+
 /** What falls over the pale half of a light page: each day's colors, deep enough to see there. */
 export const DAY_PAGE_FALL: Record<HolidayLook, readonly string[]> = {
   newyear: ["#B07A12", "#C24A78", "#1F8A68", "#5644B0"],

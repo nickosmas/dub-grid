@@ -4,6 +4,7 @@ import {
   Dimensions,
   StyleSheet,
   View,
+  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
@@ -20,8 +21,8 @@ import {
 import { getSideColumnTopOffset } from "../../../shared/components/screen-layout";
 import { hapticSelection } from "../../../shared/lib/haptics";
 import { markHasSeenOnboarding } from "../../auth/hooks/useHasSeenOnboarding";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { dayPageMark } from "../../../shared/theme/day-page";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { dayPageColorAt, dayPageMark, dayPageWash } from "../../../shared/theme/day-page";
 import { type MobileColors } from "../../../shared/theme/tokens";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
 import { OnboardingCard } from "../components/OnboardingCard";
@@ -29,12 +30,14 @@ import { OnboardingPagination } from "../components/OnboardingPagination";
 import { CoverShiftsPreview } from "../components/previews/CoverShiftsPreview";
 import { HomePhonePreview } from "../components/previews/HomePhonePreview";
 import { TeamPreview } from "../components/previews/TeamPreview";
+import { PreviewGroundContext } from "../components/previews/preview-ground";
 
 const LOCKUP_SIZE = 30;
 // Until they are measured: the logo's row, and a slide's title and two lines.
 const HEADER_ROW_HEIGHT = 56;
 const COPY_BOTTOM = 140;
 const PREVIEW_GAP = 20;
+const PREVIEW_INSET = 40;
 // Past the foot of any screen from where the dots and the button start.
 const FOOTER_REACH = 400;
 
@@ -132,14 +135,30 @@ export default function OnboardingScreen() {
   const isLast = activeIndex >= lastIndex;
 
   const previewsTop = insets.top + slidesTop + copyBottom + PREVIEW_GAP;
+  // The phone on the first slide stops at the dots, fading into the page there.
+  const isDark = useIsDarkMode();
+  const { height } = useWindowDimensions();
+  const ground = dayPageColorAt(
+    dayPageWash(day.look, isDark, previewsTop, height),
+    (insets.top + (footerTop ?? height)) / height,
+  );
   const words = useMemo<AmbientRect[]>(
     () => [
       { x: 0, y: insets.top, width: pageWidth, height: slidesTop + copyBottom },
       ...(footerTop === null
         ? []
-        : [{ x: 0, y: insets.top + footerTop, width: pageWidth, height: FOOTER_REACH }]),
+        : [
+            // The previews, whose names sit on the page itself, then the footer.
+            {
+              x: PREVIEW_INSET,
+              y: previewsTop,
+              width: pageWidth - PREVIEW_INSET * 2,
+              height: insets.top + footerTop - previewsTop,
+            },
+            { x: 0, y: insets.top + footerTop, width: pageWidth, height: FOOTER_REACH },
+          ]),
     ],
-    [copyBottom, footerTop, insets.top, pageWidth, slidesTop],
+    [copyBottom, footerTop, insets.top, pageWidth, previewsTop, slidesTop],
   );
 
   return (
@@ -199,18 +218,20 @@ export default function OnboardingScreen() {
             decelerationRate="fast"
             testID="onboarding-pager"
           >
-            {SLIDES.map((slide, index) => (
-              <OnboardingCard
-                key={slide.title}
-                visual={slide.visual}
-                title={slide.title}
-                body={slide.body}
-                width={pageWidth}
-                index={index}
-                scrollX={scrollX}
-                onCopyLayout={trackCopy}
-              />
-            ))}
+            <PreviewGroundContext.Provider value={ground}>
+              {SLIDES.map((slide, index) => (
+                <OnboardingCard
+                  key={slide.title}
+                  visual={slide.visual}
+                  title={slide.title}
+                  body={slide.body}
+                  width={pageWidth}
+                  index={index}
+                  scrollX={scrollX}
+                  onCopyLayout={trackCopy}
+                />
+              ))}
+            </PreviewGroundContext.Provider>
           </AnimatedScrollView>
         </View>
 
