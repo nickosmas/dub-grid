@@ -655,14 +655,24 @@ const pie = (
       `<path d="M36 12L57 5C61 7 61 12 58 15Z" fill="${filling}"/>`,
   ) +
   on(filling, `<path d="M57 5C61 7 61 12 58 15L56 14C58 12 58 8 55 6Z" fill="${crust}"/>`);
-const mug = (f: string, cocoa: string, marsh: string, steam: string) =>
+/**
+ * A mug of cocoa seen from a little above: the rim's round opening, the
+ * inside wall at the back, the cocoa lower down with marshmallows on it.
+ */
+const mug = (f: string, wall: string, cocoa: string, marsh: string, steam: string) =>
   `<path d="M-6-28C-12-36 0-40-6-50M6-28C0-36 12-40 6-50" stroke="${steam}" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
-  `<path d="M16-8C26-8 26 10 16 10" stroke="${f}" stroke-width="5" fill="none"/>` +
-  `<path d="M-18-20H18V12C18 18 12 22 6 22H-6C-12 22-18 18-18 12Z" fill="${f}"/>` +
-  on(f, `<ellipse cx="0" cy="-17" rx="16" ry="4" fill="${cocoa}"/>`) +
+  `<path d="M16-9C28-9 29 12 16 12" stroke="${f}" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
+  `<path d="M-18-18V15A18 5.5 0 0 0 18 15V-18Z" fill="${f}"/>` +
+  `<ellipse cx="0" cy="-18" rx="18" ry="5.5" fill="${f}"/>` +
+  on(f, `<ellipse cx="0" cy="-18" rx="15.5" ry="4.2" fill="${wall}"/>`) +
+  on(
+    wall,
+    `<path d="M-14.6-16.6A15 3.6 0 0 1 14.6-16.6A15.5 4.2 0 0 1-14.6-16.6Z" fill="${cocoa}"/>`,
+  ) +
   on(
     cocoa,
-    `<rect x="-9" y="-21" width="7" height="6" rx="1.5" fill="${marsh}"/><rect x="2" y="-22" width="7" height="6" rx="1.5" fill="${marsh}"/>`,
+    `<rect x="-9" y="-18.5" width="6" height="4" rx="1" fill="${marsh}" transform="rotate(-8 -6 -16.5)"/>` +
+      `<rect x="1" y="-19" width="6" height="4" rx="1" fill="${marsh}" transform="rotate(10 4 -17)"/>`,
   );
 const gingerbread = (f: string, icing: string) =>
   `<circle cx="0" cy="-18" r="10" fill="${f}"/><path d="M-6-9H6L20-2C24 0 22 6 18 5L8 2V10L14 24C16 28 10 30 8 26L0 14L-8 26C-10 30-16 28-14 24L-8 10V2L-18 5C-22 6-24 0-20-2Z" fill="${f}"/>` +
@@ -1021,8 +1031,8 @@ const HOME_MORE: Partial<Record<HolidayArt, (night: boolean, age: number) => str
     at(258, 216, 1.1, wheat("#FFE0A0"), -16) +
     at(366, 210, 1, wheat("#FFE0A0"), 14),
   winter: () =>
-    ground(306, 326, 44) +
-    at(306, 284, 1.45, mug("#FFD0D6", "#7A4A2A", CREAM, CREAM)) +
+    ground(310, 318, 40) +
+    at(306, 284, 1.45, mug("#FFD0D6", "#D98894", "#7A4A2A", CREAM, CREAM)) +
     at(258, 186, 0.5, snowflake(CREAM)) +
     at(372, 196, 0.6, snowflake("#CDEBFF")) +
     at(374, 290, 0.36, snowflake(CREAM)),
@@ -1670,8 +1680,8 @@ export const HOME_ART_CROPS: Readonly<Record<string, Crop>> = {
   "thanksgiving/1/night": [240, 177, 154, 153],
   "winter/0/day": [239, 176, 146, 160],
   "winter/0/night": [239, 176, 146, 160],
-  "winter/1/day": [247, 174, 138, 160],
-  "winter/1/night": [247, 174, 138, 160],
+  "winter/1/day": [247, 174, 138, 151],
+  "winter/1/night": [247, 174, 138, 151],
   "christmas_eve/0/day": [240, 163, 152, 177],
   "christmas_eve/0/night": [245, 155, 144, 150],
   "christmas_eve/1/day": [249, 169, 137, 171],
