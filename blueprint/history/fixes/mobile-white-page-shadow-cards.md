@@ -26,11 +26,12 @@ pages' cards lifted by a shadow alone, no border (owner, 2026-12-20).
 - The phone's sign-in and code fields, borderless white boxes before, take
   the input fill so they still show on white.
 - People: names in medium weight, a line under each name naming the
-  certification in full, the first focus area and "+N" more, dividers that
-  start under the name, no chevrons, and the header puts Filter on the left
-  and a plain + for Add on the right. Rows keep their 76pt height; a first
-  pass at 64pt rows and short certification names was undone the same day
-  (owner, 2026-12-20).
+  certification's short form, the first focus area and "+N" more, dividers
+  that start under the name, no chevrons, and the header puts Filter on the
+  left and a plain + for Add on the right. Rows keep their 76pt height; a
+  first pass at 64pt rows was undone the same day, and certifications were
+  spelled out briefly before going back to the short form (owner,
+  2026-12-20).
 - The empty scenes' see-through ink is a touch stronger so it still lands
   on the scenes' gray over white.
 
