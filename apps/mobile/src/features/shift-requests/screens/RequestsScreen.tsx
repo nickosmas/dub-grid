@@ -157,6 +157,7 @@ import { createStyles } from "./requestsScreenStyles";
 import { RequestFilterSheet } from "../components/RequestFilterSheet";
 import { buildSeeAllView, countActiveFilters, toSeeAllRow } from "../lib/see-all";
 import { ScreenSearch, type SearchFieldHandle } from "../../../shared/components/ScreenSearch";
+import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { PaneSearch } from "../../../shared/layout/PaneSearch";
 import { HeaderFilterAction } from "../../../shared/navigation/HeaderFilterAction";
 
@@ -221,6 +222,8 @@ const SOONEST_ROWS = 3;
 
 const isSectionView = (view: RequestsView): view is RequestSectionKey =>
   view !== "overview" && view !== "history";
+
+type PastOutcome = "all" | "approved" | "not_approved";
 
 /** How much of a search's Waiting and Past shows at first, and what Past adds. */
 const WAITING_RESULTS = 8;
@@ -553,6 +556,7 @@ export default function RequestsScreen({
   );
   // In use but still empty, the search offers what would find something.
   const [searchOpen, setSearchOpen] = useState(false);
+  const [pastOutcome, setPastOutcome] = useState<PastOutcome>("all");
   const searchField = useRef<SearchFieldHandle>(null);
   const fillSearch = useCallback((search: string) => searchField.current?.fill(search), []);
   const [allWaitingShown, setAllWaitingShown] = useState(false);
@@ -567,10 +571,17 @@ export default function RequestsScreen({
   }, [typedSearch]);
   const routeSearch = (Array.isArray(params.search) ? params.search[0] : params.search) ?? "";
   const historySearch = page ? routeSearch : isSectionView(view) ? "" : restedSearch;
+  // Past requests' outcome switch filters only its own page.
+  const historyOutcome = view === "history" && pastOutcome !== "all" ? pastOutcome : null;
   const plainHistoryKey = mobileQueryKeys.shiftRequestHistory(accessToken, HISTORY_PAGE_SIZE);
   const historySearchQuery = useInfiniteQuery({
-    queryKey: mobileQueryKeys.shiftRequestHistory(accessToken, HISTORY_PAGE_SIZE, historySearch),
-    enabled: Boolean(accessToken) && historySearch !== "",
+    queryKey: mobileQueryKeys.shiftRequestHistory(
+      accessToken,
+      HISTORY_PAGE_SIZE,
+      historySearch,
+      historyOutcome,
+    ),
+    enabled: Boolean(accessToken) && (historySearch !== "" || historyOutcome != null),
     initialPageParam: null as MobileShiftRequestHistoryCursor | null,
     queryFn: ({ pageParam, signal }) =>
       getShiftRequestHistory(
@@ -579,7 +590,8 @@ export default function RequestsScreen({
           limit: HISTORY_PAGE_SIZE,
           cursorCreatedAt: pageParam?.createdAt,
           cursorId: pageParam?.id,
-          search: historySearch,
+          ...(historySearch ? { search: historySearch } : {}),
+          ...(historyOutcome ? { outcome: historyOutcome } : {}),
         },
         signal,
       ),
@@ -591,7 +603,13 @@ export default function RequestsScreen({
         ? keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery)
         : undefined,
   });
-  const shownHistoryQuery = historySearch ? historySearchQuery : historyQuery;
+  const shownHistoryQuery = historySearch || historyOutcome ? historySearchQuery : historyQuery;
+  // The outcome switch shows only when it would split the list, or is already set.
+  const pastCounts = shownHistoryQuery.data?.pages[0]?.counts ?? null;
+  const showsOutcomeSwitch =
+    view === "history" &&
+    (pastOutcome !== "all" ||
+      (pastCounts != null && pastCounts.approved > 0 && pastCounts.approved < pastCounts.all));
   // Named rather than inline so the content-state gate below can ask the same
   // question: a query that is never enabled is also never "resolved".
   const canLoadAvailabilitySchedule =
@@ -1291,14 +1309,19 @@ export default function RequestsScreen({
   // A long list's row only reads: opening it is where it is answered.
   const itemRow = (
     item: PaneItem,
-    { showsFace = false, section }: { showsFace?: boolean; section?: RequestSectionKey } = {},
+    {
+      showsFace = false,
+      section,
+      past = false,
+    }: { showsFace?: boolean; section?: RequestSectionKey; past?: boolean } = {},
   ) => {
     const id = paneItemId(item);
     const rowProps = {
       selected: split ? isShown(id) : highlightedRequestId === id,
       when: rowWhen(item),
       showsState: section !== "open-shifts",
-      showsFace,
+      showsFace: showsFace || past,
+      outcomePill: past,
       todayDate,
       onPress: () => openItem(id),
     };
@@ -1385,7 +1408,10 @@ export default function RequestsScreen({
           hasMore: shownHistoryQuery.hasNextPage,
         }).map((period) => (
           <RequestPeriodSection key={period.key} count={period.count} title={period.title}>
-            {rowList(period.items.map((request) => itemRow(asItem(request))))}
+            {rowList(
+              period.items.map((request) => itemRow(asItem(request), { past: true })),
+              { faces: true },
+            )}
           </RequestPeriodSection>
         ))}
       </View>
@@ -1756,6 +1782,20 @@ export default function RequestsScreen({
             placeholder={REQUEST_SEARCH_PLACEHOLDER}
             onChange={changeSearch}
             onFocusChange={setSearchOpen}
+          />
+        </View>
+      ) : null}
+      {showsOutcomeSwitch ? (
+        <View style={styles.outcomeSwitch}>
+          <SegmentedSwitch
+            accessibilityLabel="Show"
+            options={[
+              { value: "all", label: "All" },
+              { value: "approved", label: "Approved" },
+              { value: "not_approved", label: "Not approved" },
+            ]}
+            value={pastOutcome}
+            onChange={setPastOutcome}
           />
         </View>
       ) : null}
