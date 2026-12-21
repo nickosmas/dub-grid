@@ -630,10 +630,31 @@ const witchHat = (f: string, band: string, buckle: string) =>
     band,
     `<rect x="-3" y="0" width="8" height="9" rx="1" fill="none" stroke="${buckle}" stroke-width="2"/>`,
   );
-const pie = (crust: string, filling: string, cream: string) =>
-  `<ellipse cx="0" cy="4" rx="30" ry="12" fill="${crust}"/>` +
-  on(crust, `<ellipse cx="0" cy="1" rx="24" ry="8" fill="${filling}"/>`) +
-  on(filling, `<path d="M-6 0C-6-6 6-6 6 0C6 2 4 3 0 3C-4 3-6 2-6 0Z" fill="${cream}"/>`);
+/**
+ * A pumpkin pie with a slice cut out at the front, the cut showing its
+ * filling over the crust, and the slice served on a plate beside it.
+ */
+const pie = (
+  crust: string,
+  side: string,
+  filling: string,
+  cut: string,
+  cream: string,
+  plate: string,
+) =>
+  `<path d="M26.0 5.5V14.5A30 11 0 0 1-30 9V0A30 11 0 0 0 26.0 5.5Z" fill="${side}"/>` +
+  `<path d="M0 0L27.2 -4.6V4.4L0 9Z" fill="${cut}"/>` +
+  on(cut, `<path d="M0 6L27.2 1.4V4.4L0 9Z" fill="${crust}"/>`) +
+  `<path d="M0 0L26.0 5.5A30 11 0 1 1 27.2 -4.6Z" fill="${crust}"/>` +
+  on(crust, `<path d="M0 0L20.8 4.2A24 8.4 0 1 1 21.8 -3.5Z" fill="${filling}"/>`) +
+  on(filling, `<path d="M-15-2C-15-7-6-8-5-3C-5-1-7 0-10 0C-13 0-15-1-15-2Z" fill="${cream}"/>`) +
+  `<ellipse cx="50" cy="16" rx="19" ry="6.4" fill="${plate}"/>` +
+  on(
+    plate,
+    `<path d="M36 12L58 15V19L36 15Z" fill="${cut}"/><path d="M58 9C62 11 62 16 58 19V15Z" fill="${side}"/>` +
+      `<path d="M36 12L57 5C61 7 61 12 58 15Z" fill="${filling}"/>`,
+  ) +
+  on(filling, `<path d="M57 5C61 7 61 12 58 15L56 14C58 12 58 8 55 6Z" fill="${crust}"/>`);
 const mug = (f: string, cocoa: string, marsh: string, steam: string) =>
   `<path d="M-6-28C-12-36 0-40-6-50M6-28C0-36 12-40 6-50" stroke="${steam}" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
   `<path d="M16-8C26-8 26 10 16 10" stroke="${f}" stroke-width="5" fill="none"/>` +
@@ -995,8 +1016,8 @@ const HOME_MORE: Partial<Record<HolidayArt, (night: boolean, age: number) => str
         at(366, 322, 1, candyCorn(CREAM, "#E8741A", "#F2B828"), 84) +
         spider(372, -10, 160, "#FFE6B0"),
   thanksgiving: () =>
-    ground(312, 300, 60) +
-    at(312, 282, 1.6, pie("#F2D2A8", "#E0782A", CREAM)) +
+    ground(318, 318, 72) +
+    at(292, 286, 1.5, pie("#F2D2A8", "#D9A060", "#E0782A", "#F09650", CREAM, CREAM)) +
     at(258, 216, 1.1, wheat("#FFE0A0"), -16) +
     at(366, 210, 1, wheat("#FFE0A0"), 14),
   winter: () =>
@@ -1645,8 +1666,8 @@ export const HOME_ART_CROPS: Readonly<Record<string, Crop>> = {
   "halloween/1/night": [245, 157, 143, 178],
   "thanksgiving/0/day": [232, 164, 156, 163],
   "thanksgiving/0/night": [232, 164, 156, 163],
-  "thanksgiving/1/day": [239, 176, 143, 135],
-  "thanksgiving/1/night": [239, 176, 143, 135],
+  "thanksgiving/1/day": [240, 177, 154, 153],
+  "thanksgiving/1/night": [240, 177, 154, 153],
   "winter/0/day": [239, 176, 146, 160],
   "winter/0/night": [239, 176, 146, 160],
   "winter/1/day": [247, 174, 138, 160],
