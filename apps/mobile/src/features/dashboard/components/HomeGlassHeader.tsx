@@ -2,12 +2,6 @@ import { ActivityIndicator, Pressable, StyleSheet, View, useWindowDimensions } f
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedStyle,
-  useSharedValue,
-} from "react-native-reanimated";
 import { SvgXml } from "react-native-svg";
 import type { MobileScheduleRange } from "@dubgrid/contracts";
 import type { HolidayArt } from "@dubgrid/domain";
@@ -17,7 +11,7 @@ import { FitLines } from "../../../shared/components/FitLines";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
-import { WashInk, useWashScroll, type WashTone } from "../../../shared/layout/WashInk";
+import { WashInk, type WashTone } from "../../../shared/layout/WashInk";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileHomeGlass, mobileSpace } from "../../../shared/theme/tokens";
 import { moonAge } from "../../calm-home/art/moon";
@@ -44,8 +38,6 @@ const DRAWING_MAX_WIDTH = 500;
 // The drawing's space beside the week: taller than the week's own type, so a
 // week with no figure keeps the same height and nothing moves between weeks.
 const DRAWING_SIZE = 152;
-// Scrolled this far, the drawing is gone.
-const DRAWING_FADE_DISTANCE = 56;
 
 export type HomeViewSwitch<Value extends string> = {
   options: ReadonlyArray<{ value: Value; label: string }>;
@@ -318,25 +310,17 @@ export function HomeGlassWeek({
   );
 }
 
-/**
- * A holiday's drawing beside the week. It fades out as the page scrolls, so
- * the schedule under it has the reader's eye, and back in at the top.
- */
+/** A holiday's drawing beside the week. */
 function HolidayDrawing({ xml }: { xml: string }) {
-  const resting = useSharedValue(0);
-  const scrollY = useWashScroll() ?? resting;
-  const fade = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollY.value, [0, DRAWING_FADE_DISTANCE], [1, 0], Extrapolation.CLAMP),
-  }));
   return (
-    <Animated.View
+    <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
-      style={[styles.drawing, fade]}
+      style={styles.drawing}
     >
       <SvgXml height="100%" width="100%" xml={xml} />
-    </Animated.View>
+    </View>
   );
 }
 
