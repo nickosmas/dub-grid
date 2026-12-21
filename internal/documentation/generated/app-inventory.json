@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:765cb7c9d42c5ae38d778f279368feaa462755e0d57fc027759fa00f42de112b",
+  "sourceDigest": "sha256:23648384a16fc8309fbc662fbae57c243f73ee9c6ba292625cf1a4db042b9658",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5851,6 +5851,16 @@
       "sha256": "d63188df777b35f9ee42ef9022514ba5c34770de7e69296980e89661f051c523",
       "source": {
         "path": "supabase/migrations/173_sign_in_organizations_for_email.sql"
+      }
+    },
+    {
+      "id": "migration:174_expired_requests_dated.sql",
+      "version": "174",
+      "name": "expired_requests_dated",
+      "file": "174_expired_requests_dated.sql",
+      "sha256": "e53359f2bf2d2921d62543451638f70d7f118a9c975ea9f43857ddfe41686916",
+      "source": {
+        "path": "supabase/migrations/174_expired_requests_dated.sql"
       }
     }
   ],
