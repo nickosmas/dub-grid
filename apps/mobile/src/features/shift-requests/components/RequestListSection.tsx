@@ -39,7 +39,8 @@ export function RequestListSection({
 }: {
   title: string;
   accessibilityLabel?: string;
-  count?: number;
+  /** How many it holds in all, given when more than it shows; "25+" when unknown. */
+  count?: number | string;
   /** A link at the header's end, such as See all. */
   action?: { label: string; accessibilityLabel?: string; onPress: () => void };
   children: ReactNode;

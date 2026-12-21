@@ -101,7 +101,6 @@ export function HomeDayPane({
       now={needs?.now ?? new Date()}
       openShiftsTitle={openShiftsTitle}
       timeZone={needs?.timeZone}
-      todayDate={todayDate}
     />
   );
 
@@ -219,7 +218,6 @@ export function HomeWeekPane({
           now={needs.now}
           openShiftsTitle="Open shifts you can pick up this week"
           timeZone={needs.timeZone}
-          todayDate={todayDate}
         />
         {working.length > 0 ? (
           <WhoIsWorkingRow

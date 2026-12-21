@@ -101,15 +101,31 @@ describe("buildSeeAllView", () => {
     expect(view.types).toContainEqual({ key: "pickup", label: "Pickups", count: 0 });
   });
 
-  it("finds a person by either side's name", () => {
-    const view = buildSeeAllView(rows, { search: "ben" }, 25, AREAS);
-    expect(view.matches.map((row) => row.id)).toEqual(["bb"]);
+  it("carries every name a request shows, for the search", () => {
+    const row = toSeeAllRow(
+      {
+        kind: "request",
+        request: request("s", {
+          type: "swap",
+          absenceTypeId: 4,
+          requesterPresentation: {
+            focusAreaName: "West Wing",
+            segments: [{ shiftName: "Day Shift", jobName: "Charge Nurse" }],
+          } as MobileShiftRequest["requesterPresentation"],
+          targetPresentation: {
+            segments: [{ shiftName: "Night Shift" }],
+          } as MobileShiftRequest["targetPresentation"],
+        }),
+      },
+      () => "Sick",
+    );
+    expect(row.names).toEqual(["West Wing", "Day Shift", "Charge Nurse", "Night Shift", "Sick"]);
   });
 });
 
 describe("countActiveFilters", () => {
-  it("counts filters with a choice, not the search", () => {
-    expect(countActiveFilters({ types: ["swap"], people: [], search: "x" })).toBe(1);
+  it("counts filters with a choice", () => {
+    expect(countActiveFilters({ types: ["swap"], people: [] })).toBe(1);
     expect(countActiveFilters({ types: ["swap"], focusAreaIds: [1], people: ["e"] })).toBe(3);
   });
 });

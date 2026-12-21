@@ -1,6 +1,5 @@
 import { StyleSheet } from "react-native";
 import { PAST_REQUESTS_PILL_CLEARANCE } from "../components/RequestListSection";
-import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
 import {
   mobilePillOverflow,
   mobileElevation,
@@ -47,8 +46,8 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       overflow: "hidden",
       ...mobileElevation("card", isDark),
     },
-    // Split on an iPhone Duo, a section's requests are rows of one inset
-    // grouped list, as Mail lists mail; the picked row turns gray.
+    // Rows of one inset grouped list, as Mail lists mail: the team's requests,
+    // a search's results, and every section split on an iPhone Duo.
     rowGroup: {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
@@ -59,21 +58,8 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     rowDivider: {
       height: StyleSheet.hairlineWidth,
-      marginLeft: mobileSpace.lg,
+      marginHorizontal: mobileSpace.lg,
       backgroundColor: mobileColors.borderSubtle,
-    },
-    requestRow: {
-      gap: mobileSpace.xs,
-      paddingHorizontal: mobileSpace.lg,
-      paddingVertical: mobileSpace.md,
-    },
-    requestRowSelected: splitSelectedRowStyle(mobileColors, {
-      horizontal: mobileSpace.lg,
-      vertical: mobileSpace.md,
-    }),
-    rowShiftText: {
-      ...mobileText.meta,
-      color: mobileColors.textMuted,
     },
     detailPage: {
       gap: mobileSpace.lg,
@@ -94,27 +80,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     // The one a link opened: the gray of a picked row.
     requestCardHighlighted: {
       backgroundColor: mobileColors.selectedRowBg,
-    },
-    cardHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      gap: 12,
-    },
-    cardHeaderStacked: {
-      flexDirection: "column",
-      alignItems: "flex-start",
-      gap: mobileSpace.sm,
-    },
-    requestTitle: {
-      ...mobileText.cardTitle,
-      flex: 1,
-      minWidth: 0,
-      color: mobileColors.textPrimary,
-    },
-    requestTitleStacked: {
-      flex: 0,
-      alignSelf: "stretch",
     },
     // Centred on the seam between the two panels; the surface-coloured ring
     // lifts the disc off both.
@@ -141,21 +106,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     detailStack: {
       gap: mobileSpace.md,
-    },
-    // A tinted fill without an outline.
-    statusChip: {
-      ...mobilePillOverflow.displayContainer,
-      borderRadius: mobileRadii.pill,
-      backgroundColor: mobileColors.surfaceSecondary,
-      paddingHorizontal: mobileSpace.md,
-      paddingVertical: mobileSpace.xs,
-      alignSelf: "flex-start",
-    },
-    statusChipText: {
-      ...mobileTextWeighted("meta", "semibold"),
-      ...mobilePillOverflow.displayText,
-      color: mobileColors.textSecondary,
-      includeFontPadding: false,
     },
     metaText: {
       ...mobileText.body,

@@ -25,7 +25,7 @@ import type {
 } from "@dubgrid/db-types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { withoutHiddenStaff } from "./internal-people";
-import { REQUEST_PEOPLE_MATCH_SELECT, whereRequestPersonMatches } from "./request-people-search";
+import { applyRequestSearch, type RequestSearchFilter } from "./request-search";
 
 const FOCUS_AREA_COLS = "id, org_id, department_id, name, color, sort_order, archived_at";
 const SHIFT_CATEGORY_COLS =
@@ -1423,8 +1423,7 @@ export async function fetchMobileShiftRequestHistoryRows(
     employeeId?: string;
     limit: number;
     cursor?: MobileShiftRequestHistoryCursor | null;
-    /** Part of the name of anyone on the request. */
-    search?: string;
+    search?: RequestSearchFilter | null;
   },
 ): Promise<{
   rows: MobileShiftRequestQueryRow[];
@@ -1437,7 +1436,7 @@ export async function fetchMobileShiftRequestHistoryRows(
   let query = serviceClient
     .from("shift_requests")
     // The rows are typed by hand below, so the builder needn't parse this.
-    .select((input.search ? `${select}, ${REQUEST_PEOPLE_MATCH_SELECT}` : select) as "*")
+    .select(`${select}${input.search?.select ?? ""}` as "*")
     .eq("org_id", input.orgId)
     .or(
       `status.in.(${MOBILE_SHIFT_REQUEST_HISTORY_STATUSES.join(",")}),and(status.in.(open,pending_approval),expires_at.lte.${new Date().toISOString()})`,
@@ -1453,7 +1452,7 @@ export async function fetchMobileShiftRequestHistoryRows(
     );
   }
 
-  query = whereRequestPersonMatches(query, input.search);
+  query = applyRequestSearch(query, input.search ?? null);
 
   if (input.cursor) {
     assertSafeTimestampFilterValue(input.cursor.createdAt, "cursor.createdAt");

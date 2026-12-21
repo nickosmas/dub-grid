@@ -317,6 +317,11 @@ export function holidaysOn(isoDate: string, timeZone?: string | null): Holiday[]
   });
 }
 
+/** The day a named day falls on in a year; null in a year without it (Leap Day). */
+export function holidayDate(id: HolidayId, year: number, timeZone?: string | null): string | null {
+  return RULES[id](year, timeZone || DEFAULT_ZONE);
+}
+
 /** Dec 20 to 30: the holidays, on a day that has no name of its own. */
 export function isHolidaySeason(isoDate: string): boolean {
   const monthDay = isoDate.slice(5);

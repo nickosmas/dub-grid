@@ -35,6 +35,7 @@ export async function GET(req: NextRequest) {
       fetchMobileShiftRequestHistory: async (serviceClient, input) =>
         fetchMobileShiftRequestHistory(serviceClient, {
           ...input,
+          timeZone: auth.currentOrg.timezone,
           hiddenUserIds: await fetchMobileHiddenPeople(auth),
           absenceViewer: mobileAbsenceViewer(auth),
         }),

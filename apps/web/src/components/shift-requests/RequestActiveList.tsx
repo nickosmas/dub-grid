@@ -10,10 +10,10 @@ import type { ShiftRequest } from "@/types";
 export interface ActiveRequestGroup {
   key: string;
   title: string;
-  /** Every request the group holds, shown or not. */
-  count: number;
+  /** Every request the group holds, shown or not; null when they all show. */
+  count: number | null;
   requests: ShiftRequest[];
-  /** A section's See all, on the overview. */
+  /** See all, or Show more. */
   action?: { label: string; ariaLabel: string; onClick: () => void };
   /** Day headers stay at the top while their rows scroll under them. */
   sticky?: boolean;
@@ -36,7 +36,7 @@ interface RequestActiveListProps {
   focusId: string | null;
   onToggle: (requestId: string) => void;
   describeRow: (request: ShiftRequest) => ActiveRequestRow;
-  /** The answer the row offers: Approve, Accept or Claim and their pair. */
+  /** The answer the row offers, or a decided request's outcome. */
   renderRowActions: (request: ShiftRequest) => ReactNode;
   renderDetails: (request: ShiftRequest) => ReactNode;
   compact: boolean;
@@ -91,12 +91,14 @@ function GroupHeader({ group, idPrefix }: { group: ActiveRequestGroup; idPrefix:
             {group.title}
           </h3>
         )}
-        <span
-          className="dg-tabular-nums"
-          style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}
-        >
-          {countLabel(group.count)}
-        </span>
+        {group.count == null ? null : (
+          <span
+            className="dg-tabular-nums"
+            style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}
+          >
+            {countLabel(group.count)}
+          </span>
+        )}
       </span>
       {group.action ? (
         <Button
@@ -114,9 +116,9 @@ function GroupHeader({ group, idPrefix }: { group: ActiveRequestGroup; idPrefix:
 }
 
 /**
- * Active requests as one row each, soonest shift first: the day, who, what
- * they asked, and the answer on the row. A row opens in place to the
- * request's details, where the decision note and Cancel live.
+ * Requests as one row each: the day, who, what they asked, and the answer on
+ * the row, or what came of it. A row opens in place to the request's details,
+ * where the decision note lives.
  */
 export function RequestActiveList({
   groups,

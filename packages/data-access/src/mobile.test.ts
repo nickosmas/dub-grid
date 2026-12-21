@@ -191,20 +191,25 @@ describe("fetchMobileShiftRequestHistoryRows", () => {
     expect(chain.limit).toHaveBeenCalledWith(26);
   });
 
-  it("narrows to the people searched for, inside the viewer's own requests", async () => {
+  it("adds a search's joins and filters inside the viewer's own requests", async () => {
     const { client, chain } = makeShiftRequestHistoryClient([]);
 
     await fetchMobileShiftRequestHistoryRows(client, {
       orgId: "org-1",
       employeeId: "emp-1",
       limit: 25,
-      search: "bell",
+      search: {
+        select: ",requester_match_0:employees(id)",
+        filters: [{ or: "type.in.(swap)" }],
+      },
     });
 
-    expect(chain.select).toHaveBeenCalledWith(expect.stringContaining("target_match:employees"));
+    expect(chain.select).toHaveBeenCalledWith(
+      expect.stringContaining(",requester_match_0:employees(id)"),
+    );
     expect(chain.eq).toHaveBeenCalledWith("org_id", "org-1");
     expect(chain.or).toHaveBeenCalledWith("requester_emp_id.eq.emp-1,target_emp_id.eq.emp-1");
-    expect(chain.or).toHaveBeenCalledWith("requester_match.not.is.null,target_match.not.is.null");
+    expect(chain.or).toHaveBeenCalledWith("type.in.(swap)");
   });
 
   it("uses both sort keys for deterministic pages and returns the last visible cursor", async () => {

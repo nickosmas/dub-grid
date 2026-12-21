@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
+import { REQUEST_PAGE_SIZE } from "@dubgrid/domain";
 import { Button } from "@/components/Button";
 import type { ShiftRequest } from "@/types";
 import type { HistoryMonth } from "@/components/shift-requests/request-history";
@@ -209,7 +210,7 @@ export function RequestHistoryLedger({
           padding: "20px 0 8px",
         }}
       >
-        {total !== null ? (
+        {total !== null && (hasMore || shownCount > REQUEST_PAGE_SIZE) ? (
           <span
             className="dg-tabular-nums"
             style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}

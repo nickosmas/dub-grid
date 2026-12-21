@@ -602,6 +602,19 @@ one it names.
   and when, in the shift's banner instead of a chip. Web only (2026-11-14).
   Design: "Request marks on the schedule" canvas.
 
+### Request search (owner, 2026-12-21)
+
+- One search on the web and the phone finds requests by anyone on them, a
+  date, day, weekend or holiday, a kind or outcome, and the shift, job, area
+  or absence, alone or together ("diane swap dec 24"). Opened empty, it
+  suggests days, kinds and people that would find something; a misspelled name
+  offers the one it may have meant. Results are two lists, Waiting and Past,
+  one row a request. `parseRequestSearch` in `@dubgrid/domain` is the only
+  reading of what was typed.
+- Few requests stay plain: the search, and a section's count and See all, show
+  only once there is more than the page shows. Design: "Requests, many and
+  few" boards (https://claude.ai/artifact/UuQp1vaXSfLRK31vTCXxig).
+
 ### Mobile (item 56)
 
 - One DubGrid design on both phones, native only where iOS, Android or the

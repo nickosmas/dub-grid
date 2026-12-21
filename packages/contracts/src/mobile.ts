@@ -873,7 +873,7 @@ export const mobileShiftRequestHistoryQuerySchema = z
     limit: z.coerce.number().int().positive().max(100).optional(),
     cursorCreatedAt: z.string().datetime({ offset: true }).optional(),
     cursorId: z.guid().optional(),
-    /** Part of the name of anyone on the request. */
+    /** Anything about a request: a person, a day, a kind, a shift. */
     search: z.string().trim().max(100).optional(),
   })
   .refine((query) => Boolean(query.cursorCreatedAt) === Boolean(query.cursorId), {

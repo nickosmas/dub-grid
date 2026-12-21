@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:244de66e6e2108877ebb68172b6fd53c7db0040de965fde1ec66cf9ed5eab08e"
+      "evidenceFingerprint": "sha256:683b8846f4261700a7dec97ded095273e13e214814cd5fb7d93ddf6605709071"
     },
     {
       "id": "introduction",
@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:390db6abc47d4176e096493d79faf4698573e8c5b06bf11f830eee420f250658"
+      "evidenceFingerprint": "sha256:7464d1369b3263b913a5169da34a17ca3d8dba8510e43577636f7ba14afb7e8c"
     },
     {
       "id": "quickstart",
@@ -239,7 +239,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c4a365a18f4da7e7c2494f27a93b23f507901945a218b50f958b53cca8f2ce08"
+      "evidenceFingerprint": "sha256:e5b2dde83ddc1ececece439ff778ae8a2f136f850a581024c1c839c5f1d96ecb"
     },
     {
       "id": "onboarding",
@@ -402,7 +402,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6488ce68316cb8831fb5ff8e2ec5d71a321b6e63de6e8cb79902e61697ca80d1"
+      "evidenceFingerprint": "sha256:30213f3f05356008306492cf8c0366da81daee904a312102730e082839f2c4d2"
     },
     {
       "id": "draft-publish",
@@ -460,7 +460,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ae3a3c0c10cfa8a1f5faf93af0f19044ab30762008a4e6867876fd6e0e2e9405"
+      "evidenceFingerprint": "sha256:ff4cc35c0d551d6c488e009d622eb1470a350e77ca70c6fef7931525af578308"
     },
     {
       "id": "recurring-shifts",
@@ -515,7 +515,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:fe68b31649ff730fb3698f4f80afaa662eeb088625e8dbd6765cea4ff6a940f0"
+      "evidenceFingerprint": "sha256:4d60b94ecfbef7bb2bbfd4811076eda23dee1d2001e64548e17bb1ce59f183f2"
     },
     {
       "id": "realtime",
@@ -562,7 +562,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9d9c3170194135fa746347c6654a0c791b6ef3e23c6f8e48a870195838af07ab"
+      "evidenceFingerprint": "sha256:f762923fbc8f19b89d6fc6588d07ca7a21de4ec1407d7842e28681a7f9e9c8b1"
     },
     {
       "id": "shift-requests",
@@ -638,7 +638,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0c896ca753236764af9a5040ef1c8c6d334ebfa68667b520341ab838a588048c"
+      "evidenceFingerprint": "sha256:de6a19bfe4979171f4446aae15b11759a6ff7ead4ee2fa9f2587e9d9a5251cd2"
     },
     {
       "id": "dashboard",
@@ -1344,7 +1344,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:717d49da3343365ea6c1895a9a3cce71f365e721077eae0db125ddd331aca535"
+      "evidenceFingerprint": "sha256:08323332df9b699d669fbb6a5aed292b02626996c33b5be412d9db9bcc451010"
     },
     {
       "id": "alerts",
@@ -2040,7 +2040,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:71b7fa61ae13581d1e45e3233a5915d266a2e9a66665cdc8c04e723569f94e6f"
+      "evidenceFingerprint": "sha256:06db77917b6829e1683ea37584cad4f1814da7b03294c55240c75cb105c31797"
     },
     {
       "id": "coverage-open-shifts",
@@ -2091,7 +2091,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:47690d6b34dd5afe97684c6968806b463004de6817a78ba590052918213aff2b"
+      "evidenceFingerprint": "sha256:78d446bc58bf8947f6fc8b09ec03f95eea90e5538de2f3d217881264faef4c9b"
     },
     {
       "id": "mobile-schedule",
@@ -2146,7 +2146,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:4f4f71bdd253b06e0dc1f2505c05b7782ad6bf747975ff6f06c1b291825a806a"
+      "evidenceFingerprint": "sha256:b22e4bea9be423bfdbb12a2e1892d4a5b8d372726f932173f4eb21c04fba9f86"
     },
     {
       "id": "integrations-exports",
@@ -2204,7 +2204,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:580073867d4d6062faede271b3d5deb22dab9b75de22d3073a4f266e7ed08e18"
+      "evidenceFingerprint": "sha256:d72c5e5616c3e064e1a28e47dec8c11aa4993b0b72972242855302f114436f61"
     }
   ],
   "surfaceExclusions": [

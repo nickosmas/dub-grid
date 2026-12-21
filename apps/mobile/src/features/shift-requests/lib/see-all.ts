@@ -1,4 +1,8 @@
-import type { MobileOpenShift, MobileShiftRequest } from "@dubgrid/contracts";
+import type {
+  MobileOpenShift,
+  MobileShiftRequest,
+  ResolvedSchedulePresentation,
+} from "@dubgrid/contracts";
 import {
   countRequestsBy,
   filterRequests,
@@ -14,7 +18,12 @@ export type SeeAllItem =
   | { kind: "open_shift"; openShift: MobileOpenShift };
 
 /** A See all page's item, in the shape the shared section rules read. */
-export type SeeAllRow = SectionableRequest & { item: SeeAllItem; focusAreaIds: number[] };
+export type SeeAllRow = SectionableRequest & {
+  item: SeeAllItem;
+  focusAreaIds: number[];
+  /** The shifts, jobs, areas and absence it shows, for the search. */
+  names: string[];
+};
 
 export interface SeeAllChoice<K> {
   key: K;
@@ -41,11 +50,30 @@ const TYPE_LABELS: Array<[ShiftRequestType, string]> = [
 
 const isNumber = (value: number | null | undefined): value is number => typeof value === "number";
 
+function shiftNames(presentation: ResolvedSchedulePresentation | null | undefined): string[] {
+  if (!presentation) return [];
+  const segments = presentation.segments ?? [];
+  return [
+    // What a request calls its shift when no segment names one.
+    presentation.shiftName ?? presentation.label,
+    presentation.displayFocusAreaName,
+    presentation.focusAreaName,
+    ...segments.flatMap((segment) => [
+      segment.shiftName,
+      segment.jobName,
+      segment.displayFocusAreaName,
+    ]),
+  ].filter((name): name is string => Boolean(name));
+}
+
 /**
  * An open shift no one asked for is a pickup on its day, with nobody on
  * either side, so the shared filters and day groups treat it like the rest.
  */
-export function toSeeAllRow(item: SeeAllItem): SeeAllRow {
+export function toSeeAllRow(
+  item: SeeAllItem,
+  absenceNameOf?: (request: MobileShiftRequest) => string | null,
+): SeeAllRow {
   if (item.kind === "open_shift") {
     const { openShift } = item;
     return {
@@ -61,9 +89,11 @@ export function toSeeAllRow(item: SeeAllItem): SeeAllRow {
       createdAt: "",
       item,
       focusAreaIds: [openShift.focusAreaId],
+      names: shiftNames(openShift.presentation),
     };
   }
   const { request } = item;
+  const absenceName = absenceNameOf?.(request);
   return {
     id: request.id,
     type: request.type,
@@ -80,6 +110,11 @@ export function toSeeAllRow(item: SeeAllItem): SeeAllRow {
       request.requesterPresentation?.focusAreaId,
       request.targetPresentation?.focusAreaId,
     ].filter(isNumber),
+    names: [
+      ...shiftNames(request.requesterPresentation),
+      ...shiftNames(request.targetPresentation),
+      ...(absenceName ? [absenceName] : []),
+    ],
   };
 }
 

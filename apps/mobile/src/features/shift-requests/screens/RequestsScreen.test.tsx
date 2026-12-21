@@ -60,12 +60,15 @@ vi.mock("expo-router", async () => {
   const SearchBar = ({
     placeholder,
     onChangeText,
+    onFocus,
   }: {
     placeholder?: string;
     onChangeText?: (event: { nativeEvent: { text: string } }) => void;
+    onFocus?: () => void;
   }) =>
     React.createElement("input", {
       "aria-label": placeholder,
+      onFocus,
       onChange: (event: { target: { value: string } }) =>
         onChangeText?.({ nativeEvent: { text: event.target.value } }),
     });
@@ -808,6 +811,7 @@ describe("RequestsScreen", () => {
         requests: [
           {
             id: "request-early",
+            createdAt: "2026-04-15T00:00:00.000Z",
             requesterName: "Mina Diaz",
             requesterShiftDate: "2026-04-18",
             status: "open",
@@ -826,6 +830,7 @@ describe("RequestsScreen", () => {
           },
           {
             id: "request-late",
+            createdAt: "2026-04-15T00:00:00.000Z",
             requesterName: "Ivy Stone",
             requesterShiftDate: "2026-04-18",
             status: "open",
@@ -1235,13 +1240,13 @@ describe("RequestsScreen", () => {
     expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
     // The swap waits on Laura: a Team requests row that opens its page.
     expect(screen.getByText("Team requests")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Show Jane Morgan's request" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Jane Morgan asked/ }));
     expect(routerPush).toHaveBeenCalledWith({
       pathname: "/(tabs)/requests/[id]",
       params: { id: "req-3" },
     });
     // The offer anyone can take is an open shift, not a team request.
-    expect(screen.queryByRole("button", { name: "Show Owen Lee's request" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Owen Lee asked/ })).toBeNull();
     // A card opens from anywhere on it, its shift included, not only its
     // top line; its buttons still do their own job.
     routerPush.mockClear();
@@ -1579,7 +1584,7 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     expect(screen.getByText("Team requests")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show Mina Diaz's request" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Mina Diaz / })).toBeInTheDocument();
     expect(screen.queryByText("Nothing needs you")).not.toBeInTheDocument();
   });
 
@@ -1852,14 +1857,21 @@ describe("RequestsScreen", () => {
       expect(screen.getByText("30 · soonest shift first")).toBeInTheDocument();
     });
 
-    it("searches people on either side", () => {
+    it("searches one section by name, date and kind", () => {
       showWaiting();
       render(<RequestsScreen view="needs-you" />);
 
-      fireEvent.change(screen.getByLabelText("Search people"), { target: { value: "zed" } });
-      expect(screen.getByText("10 · soonest shift first")).toBeInTheDocument();
-      fireEvent.change(screen.getByLabelText("Search people"), { target: { value: "nobody" } });
-      expect(screen.getByText("No requests match")).toBeInTheDocument();
+      const type = (value: string) =>
+        fireEvent.change(screen.getByLabelText("Name, date or shift"), { target: { value } });
+      type("zed");
+      expect(screen.getByText("10 \u00b7 soonest shift first")).toBeInTheDocument();
+      type("call-off apr 17");
+      expect(screen.getByText("7 \u00b7 soonest shift first")).toBeInTheDocument();
+      type("evening");
+      expect(screen.getByText("10 \u00b7 soonest shift first")).toBeInTheDocument();
+      type("nobody");
+      expect(screen.getByText("No requests match \u201cnobody\u201d")).toBeInTheDocument();
+      expect(screen.getByText("Try a name, a date like Dec 24, or a shift.")).toBeInTheDocument();
     });
 
     const historyQueryResult = (requests: unknown[], extra: Record<string, unknown> = {}) => ({
@@ -1880,19 +1892,22 @@ describe("RequestsScreen", () => {
           : historyQueryResult([buildHistoryRequest("history-1", "Latest Person", "2026-03-01")]),
       );
     const search = (text: string) => {
-      fireEvent.change(screen.getByLabelText("Search people"), { target: { value: text } });
+      fireEvent.change(screen.getByLabelText("Name, date or shift"), { target: { value: text } });
       act(() => void vi.advanceTimersByTime(300));
     };
 
-    it("searches every section and past requests from the Requests page", () => {
+    it("searches waiting and past requests together from the Requests page", () => {
       vi.useFakeTimers({ now: new Date("2026-04-16T12:00:00.000Z") });
       showWaiting();
       showHistory(historyQueryResult([buildHistoryRequest("old-1", "Zedd Older", "2025-01-01")]));
       render(<RequestsScreen />);
 
       search("ray zed");
-      // All ten of Zed Ray's swaps, not the overview's first three.
-      expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(10);
+      // Zed Ray's ten swaps as rows, the first eight before See all.
+      expect(screen.getAllByText("Needs you")).toHaveLength(8);
+      fireEvent.click(screen.getByRole("link", { name: "See all waiting" }));
+      expect(screen.getAllByText("Needs you")).toHaveLength(10);
+      expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
       expect(screen.queryByText("Person 00")).toBeNull();
       expect(screen.queryByRole("button", { name: "Past requests" })).toBeNull();
       expect(screen.getByText("Zedd Older")).toBeInTheDocument();
@@ -1923,10 +1938,69 @@ describe("RequestsScreen", () => {
       const { rerender } = render(<RequestsScreen />);
 
       search("nobody");
-      expect(screen.queryByText("No requests match")).toBeNull();
+      expect(screen.queryByText(/^No requests match/)).toBeNull();
       showHistory(historyQueryResult([]));
       rerender(<RequestsScreen />);
-      expect(screen.getByText("No requests match")).toBeInTheDocument();
+      expect(screen.getByText("No requests match \u201cnobody\u201d")).toBeInTheDocument();
+    });
+
+    it("offers the name a misspelled search meant", () => {
+      vi.useFakeTimers({ now: new Date("2026-04-16T12:00:00.000Z") });
+      showWaiting();
+      showHistory(historyQueryResult([]));
+      render(<RequestsScreen />);
+
+      search("persn");
+      expect(screen.getByRole("button", { name: "Did you mean Person?" })).toBeInTheDocument();
+    });
+
+    it("offers what would find something before anything is typed", () => {
+      vi.useFakeTimers({ now: new Date("2026-04-16T12:00:00.000Z") });
+      showWaiting();
+      showHistory(historyQueryResult([]));
+      render(<RequestsScreen />);
+
+      fireEvent.focus(screen.getByLabelText("Name, date or shift"));
+      expect(screen.getByRole("button", { name: "Search Tomorrow" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Search Swaps" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Search Pickups" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Past requests" })).toBeNull();
+    });
+
+    it("shows five past matches, then more, and counts what it can't yet total", () => {
+      vi.useFakeTimers({ now: new Date("2026-04-16T12:00:00.000Z") });
+      showWaiting();
+      const fetchNextPage = vi.fn();
+      const found = Array.from({ length: 12 }, (_, index) =>
+        buildHistoryRequest(`old-${index}`, `Older ${index}`, "2025-01-01"),
+      );
+      showHistory(historyQueryResult(found, { hasNextPage: true, fetchNextPage }));
+      render(<RequestsScreen />);
+
+      search("older");
+      expect(screen.getByText("12+")).toBeInTheDocument();
+      expect(screen.getAllByText(/, 2025/)).toHaveLength(5);
+      fireEvent.click(screen.getByRole("link", { name: "Show more past requests" }));
+      expect(screen.getAllByText(/, 2025/)).toHaveLength(12);
+      expect(fetchNextPage).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a few requests plainly: no search, no counts, no See all", () => {
+      useQuery.mockReturnValue({
+        data: { requests: waiting.slice(0, 2), openShifts: [], entries: [] },
+        error: null,
+        isFetching: false,
+        isLoading: false,
+        refetch: vi.fn(),
+      });
+      showHistory(historyQueryResult([]));
+      render(<RequestsScreen />);
+
+      expect(screen.getByText("Needs you")).toBeInTheDocument();
+      expect(screen.queryByText("2")).toBeNull();
+      expect(screen.queryByLabelText("Name, date or shift")).toBeNull();
+      expect(screen.queryByRole("link", { name: /See all/ })).toBeNull();
     });
 
     it("searches Past requests, and opens a match with the search that found it", () => {
@@ -1958,7 +2032,7 @@ describe("RequestsScreen", () => {
       render(<RequestsScreen view="history" />);
 
       search("nobody");
-      expect(screen.getByText("No past requests match")).toBeInTheDocument();
+      expect(screen.getByText("No past requests match \u201cnobody\u201d")).toBeInTheDocument();
     });
 
     it("opens the section holding a request an alert points at", () => {
