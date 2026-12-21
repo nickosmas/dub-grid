@@ -13,7 +13,9 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native
 import { Button } from "../../../shared/components/Button";
 import { DubGridLockup, getLockupOpticalCenter } from "../../../shared/components/BrandMark";
 import {
+  AppColors,
   DayPageBackdrop,
+  DayPageCard,
   DayPageForm,
   DayPageHead,
   DayPageSide,
@@ -26,19 +28,19 @@ import { hapticSelection } from "../../../shared/lib/haptics";
 import { markHasSeenOnboarding } from "../../auth/hooks/useHasSeenOnboarding";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
+  DAY_PAGE_FORM_GUTTER,
   dayPageColorAt,
   dayPageMark,
   dayPageWash,
-  dayPageWashAcross,
 } from "../../../shared/theme/day-page";
-import { type MobileColors } from "../../../shared/theme/tokens";
+import { mobileSpace, type MobileColors } from "../../../shared/theme/tokens";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
 import { OnboardingCard, OnboardingSideCopy } from "../components/OnboardingCard";
 import { OnboardingPagination } from "../components/OnboardingPagination";
 import { CoverShiftsPreview } from "../components/previews/CoverShiftsPreview";
 import { HomePhonePreview } from "../components/previews/HomePhonePreview";
 import { TeamPreview } from "../components/previews/TeamPreview";
-import { PreviewGroundContext } from "../components/previews/preview-ground";
+import { PreviewGroundContext, PreviewWidthContext } from "../components/previews/preview-ground";
 
 const LOCKUP_SIZE = 30;
 // Until they are measured: the logo's row, and a slide's title and two lines.
@@ -156,9 +158,9 @@ export default function OnboardingScreen() {
   const isDark = useIsDarkMode();
   const { width, height } = useWindowDimensions();
   const down = (insets.top + (footerTop ?? height)) / height;
-  const across = isSplit ? dayPageWashAcross(day.look, isDark, fold, width) : null;
-  const ground = across
-    ? dayPageColorAt(across, across.across ? 1 : down)
+  // Opened out, the previews sit on a card and have no fade to match.
+  const ground = isSplit
+    ? null
     : dayPageColorAt(dayPageWash(day.look, isDark, previewsTop, height), down);
   const words = useMemo<AmbientRect[]>(
     () => [
@@ -206,6 +208,66 @@ export default function OnboardingScreen() {
     </View>
   );
 
+  // The slides and their button: on a card beside the color when opened out.
+  const pane = (
+    <>
+      {/* The previews are the app as it is, in its own colors. */}
+      <AppColors>
+        <View
+          style={styles.scroller}
+          onLayout={(event) => {
+            const { width, y } = event.nativeEvent.layout;
+            setSlidesTop(y);
+            if (width > 0 && width !== pageWidth) {
+              setPageWidth(width);
+            }
+          }}
+        >
+          <AnimatedScrollView
+            ref={scrollRef}
+            horizontal
+            pagingEnabled
+            scrollEventThrottle={16}
+            showsHorizontalScrollIndicator={false}
+            onScroll={scrollHandler}
+            onMomentumScrollEnd={handleMomentumScrollEnd}
+            decelerationRate="fast"
+            testID="onboarding-pager"
+          >
+            <PreviewGroundContext.Provider value={ground}>
+              <PreviewWidthContext.Provider value={isSplit ? pageWidth : null}>
+                {SLIDES.map((slide, index) => (
+                  <OnboardingCard
+                    key={slide.title}
+                    visual={slide.visual}
+                    title={slide.title}
+                    body={slide.body}
+                    width={pageWidth}
+                    index={index}
+                    scrollX={scrollX}
+                    onCopyLayout={isSplit ? undefined : trackCopy}
+                  />
+                ))}
+              </PreviewWidthContext.Provider>
+            </PreviewGroundContext.Provider>
+          </AnimatedScrollView>
+        </View>
+      </AppColors>
+      <View
+        style={[styles.footer, isSplit && styles.footerOnCard]}
+        onLayout={({ nativeEvent: { layout } }) => setFooterTop(layout.y)}
+      >
+        <DayPageForm look={day.look}>
+          <OnboardingPagination count={SLIDES.length} pageWidth={pageWidth} scrollX={scrollX} />
+          <Button
+            label={isLast ? "Sign in" : "Continue"}
+            onPress={isLast ? handleFinish : handleAdvance}
+          />
+        </DayPageForm>
+      </View>
+    </>
+  );
+
   return (
     <View style={styles.root}>
       {/* Outside the safe area on purpose: Yoga positions an absolute child from
@@ -243,56 +305,18 @@ export default function OnboardingScreen() {
       >
         {isSplit ? null : header}
 
-        <View
-          style={styles.scroller}
-          onLayout={(event) => {
-            const { width, y } = event.nativeEvent.layout;
-            setSlidesTop(y);
-            if (width > 0 && width !== pageWidth) {
-              setPageWidth(width);
-            }
-          }}
-        >
-          <AnimatedScrollView
-            ref={scrollRef}
-            horizontal
-            pagingEnabled
-            scrollEventThrottle={16}
-            showsHorizontalScrollIndicator={false}
-            onScroll={scrollHandler}
-            onMomentumScrollEnd={handleMomentumScrollEnd}
-            decelerationRate="fast"
-            testID="onboarding-pager"
+        {isSplit ? (
+          // Opened out, the slides and their button sit on a card beside the
+          // color, level with the words on the other half.
+          <DayPageCard
+            look={day.look}
+            style={[styles.paneCard, { marginTop: Math.max(0, side.copyTop - insets.top) }]}
           >
-            <PreviewGroundContext.Provider value={ground}>
-              {SLIDES.map((slide, index) => (
-                <OnboardingCard
-                  key={slide.title}
-                  visual={slide.visual}
-                  title={slide.title}
-                  body={slide.body}
-                  width={pageWidth}
-                  index={index}
-                  scrollX={scrollX}
-                  onCopyLayout={isSplit ? undefined : trackCopy}
-                />
-              ))}
-            </PreviewGroundContext.Provider>
-          </AnimatedScrollView>
-        </View>
-
-        <View
-          style={styles.footer}
-          onLayout={({ nativeEvent: { layout } }) => setFooterTop(layout.y)}
-        >
-          <DayPageForm look={day.look}>
-            <OnboardingPagination count={SLIDES.length} pageWidth={pageWidth} scrollX={scrollX} />
-            <Button
-              label={isLast ? "Sign in" : "Continue"}
-              onPress={isLast ? handleFinish : handleAdvance}
-            />
-          </DayPageForm>
-        </View>
+            {pane}
+          </DayPageCard>
+        ) : (
+          pane
+        )}
       </SafeAreaView>
     </View>
   );
@@ -333,6 +357,16 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     scroller: {
       flex: 1,
+    },
+    paneCard: {
+      flex: 1,
+      marginLeft: DAY_PAGE_FORM_GUTTER,
+      marginRight: mobileSpace["2xl"],
+      marginBottom: mobileSpace["3xl"],
+    },
+    footerOnCard: {
+      paddingHorizontal: 0,
+      paddingBottom: 0,
     },
     // No wider than a phone's on an iPhone Duo held tall.
     footer: {

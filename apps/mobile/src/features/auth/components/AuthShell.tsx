@@ -16,6 +16,7 @@ import { getActionItems } from "../../../shared/components/action-button-layout"
 import { DubGridLockup, getLockupOpticalCenter } from "../../../shared/components/BrandMark";
 import {
   DayPageBackdrop,
+  DayPageCard,
   DayPageForm,
   DayPageHead,
   DayPageSide,
@@ -226,7 +227,12 @@ export function AuthShell({
             }
           >
             <AuthPageContext.Provider value={page}>
-              <DayPageForm look={day.look}>{children}</DayPageForm>
+              {/* Opened out, the form sits on a card of its own beside the color. */}
+              {isSplit ? (
+                <DayPageCard look={day.look}>{children}</DayPageCard>
+              ) : (
+                <DayPageForm look={day.look}>{children}</DayPageForm>
+              )}
             </AuthPageContext.Provider>
           </View>
         </KeyboardAwareScrollView>

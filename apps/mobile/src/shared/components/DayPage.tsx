@@ -1,10 +1,17 @@
 import { useMemo, useState, type PropsWithChildren, type ReactNode } from "react";
-import { StyleSheet, View, useWindowDimensions, type LayoutRectangle } from "react-native";
+import {
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type LayoutRectangle,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SvgXml } from "react-native-svg";
+import Svg, { Defs, RadialGradient, Rect, Stop, SvgXml } from "react-native-svg";
 import { pickHomeGreeting, type HolidayArt, type HolidayLook } from "@dubgrid/domain";
 import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import { moonAge } from "../../features/calm-home/art/moon";
@@ -20,11 +27,14 @@ import {
   DAY_PAGE_FORM_GUTTER,
   dayPageFormColors,
   dayPageHeadColors,
+  DAY_PAGE_CARD,
+  dayPageCardColors,
+  dayPagePool,
   dayPageWash,
-  dayPageWashAcross,
   drawnIn,
+  type DayPagePool,
 } from "../theme/day-page";
-import { mobileSpace } from "../theme/tokens";
+import { mobileElevation, mobileRadii, mobileSpace } from "../theme/tokens";
 
 export type PhoneDay = {
   look: HolidayLook | null;
@@ -129,10 +139,8 @@ export function DayPageBackdrop({
   const height =
     fold === null ? Math.max(windowHeight, formTop + DAY_PAGE_BELOW_FORM) : windowHeight;
   const { look, art, night } = day;
-  const wash =
-    fold === null
-      ? { ...dayPageWash(look, isDark, formTop, height), across: false }
-      : dayPageWashAcross(look, isDark, fold, width);
+  const wash = fold === null ? dayPageWash(look, isDark, formTop, height) : null;
+  const pool = fold === null ? null : dayPagePool(look, isDark, fold, width, height);
 
   const top = Math.round(formTop / STEP) * STEP;
   const foot = Math.ceil(formFoot / STEP) * STEP;
@@ -157,21 +165,26 @@ export function DayPageBackdrop({
     <>
       {/* Opened out, the status bar stands in a column at the side, on the pale
           half unless the Duo is turned the other way up. */}
-      <StatusBar style={wash.across && insets.right > 0 ? "dark" : "light"} />
+      <StatusBar style={pool && !isDark && insets.right > 0 ? "dark" : "light"} />
       <Animated.View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
         style={[styles.page, { height }, moving]}
       >
-        <View style={[styles.above, { backgroundColor: wash.colors[0] }]} />
-        <LinearGradient
-          colors={wash.colors as [string, string, ...string[]]}
-          end={wash.across ? { x: 1, y: 0 } : { x: 0.5, y: 1 }}
-          locations={wash.locations as [number, number, ...number[]]}
-          start={wash.across ? { x: 0, y: 0 } : { x: 0.5, y: 0 }}
-          style={StyleSheet.absoluteFill}
-        />
+        {wash ? (
+          <>
+            <View style={[styles.above, { backgroundColor: wash.colors[0] }]} />
+            <LinearGradient
+              colors={wash.colors as [string, string, ...string[]]}
+              end={{ x: 0.5, y: 1 }}
+              locations={wash.locations as [number, number, ...number[]]}
+              start={{ x: 0.5, y: 0 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </>
+        ) : null}
+        {pool ? <Pool height={height} pool={pool} width={width} /> : null}
         {xml ? (
           <View style={StyleSheet.absoluteFill}>
             <SvgXml height="100%" width="100%" xml={xml} />
@@ -179,6 +192,50 @@ export function DayPageBackdrop({
         ) : null}
       </Animated.View>
     </>
+  );
+}
+
+/** The pool behind a page opened out, in opaque stops (react-native-svg drops a stop's alpha). */
+function Pool({ pool, width, height }: { pool: DayPagePool; width: number; height: number }) {
+  return (
+    <Svg height={height} style={StyleSheet.absoluteFill} width={width}>
+      <Defs>
+        <RadialGradient
+          cx={pool.cx}
+          cy={pool.cy}
+          gradientUnits="userSpaceOnUse"
+          id="day-page-pool"
+          rx={pool.rx}
+          ry={pool.ry}
+        >
+          {pool.colors.map((color, index) => (
+            <Stop key={index} offset={pool.locations[index]} stopColor={color} />
+          ))}
+        </RadialGradient>
+      </Defs>
+      <Rect fill="url(#day-page-pool)" height={height} width={width} x={0} y={0} />
+    </Svg>
+  );
+}
+
+/**
+ * The form's half of a page opened out, on a card of its own: the app's white
+ * page in light, a glass over the color in dark. Its form takes the app's own
+ * colors with the day's button and links.
+ */
+export function DayPageCard({
+  look,
+  style,
+  children,
+}: PropsWithChildren<{ look: HolidayLook | null; style?: StyleProp<ViewStyle> }>) {
+  const isDark = useIsDarkMode();
+  const colors = useMemo(() => dayPageCardColors(look, isDark), [look, isDark]);
+  return (
+    <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight, style]}>
+      <ThemeScope colors={colors} theme={isDark ? "dark" : "light"}>
+        {children}
+      </ThemeScope>
+    </View>
   );
 }
 
@@ -291,6 +348,18 @@ export function dayPagePanePadding(insets: { right: number }) {
 }
 
 const styles = StyleSheet.create({
+  card: {
+    borderRadius: mobileRadii.card,
+    borderCurve: "continuous",
+    padding: mobileSpace.lg,
+  },
+  cardLight: {
+    ...mobileElevation("card", false),
+    backgroundColor: DAY_PAGE_CARD.light,
+  },
+  cardDark: {
+    backgroundColor: DAY_PAGE_CARD.dark,
+  },
   side: {
     position: "absolute",
     top: 0,

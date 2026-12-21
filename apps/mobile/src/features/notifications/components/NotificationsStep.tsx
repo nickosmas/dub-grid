@@ -5,7 +5,9 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { AppText } from "../../../shared/components/AppText";
 import { Button } from "../../../shared/components/Button";
 import {
+  AppColors,
   DayPageBackdrop,
+  DayPageCard,
   DayPageForm,
   DayPageSide,
   useDayPageFold,
@@ -27,6 +29,7 @@ import {
   mobileText,
   type MobileColors,
 } from "../../../shared/theme/tokens";
+import { DAY_PAGE_FORM_GUTTER } from "../../../shared/theme/day-page";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { getIsoDateInTimeZone } from "../../schedule/lib/schedule";
@@ -164,6 +167,48 @@ function NotificationsStepScreen({
     </>
   );
 
+  // The lock screen and the answer: on a card beside the color when opened out.
+  const pane = (
+    <>
+      <View style={[styles.content, isSplit && styles.onCard]}>
+        {isSplit ? null : (
+          <View
+            style={styles.copy}
+            onLayout={({ nativeEvent: { layout } }) => setCopyBottom(layout.y + layout.height)}
+          >
+            {copy}
+          </View>
+        )}
+        <View
+          style={styles.visual}
+          onLayout={({ nativeEvent: { layout } }) => setSlotHeight(layout.height)}
+        >
+          <AppColors>
+            <NotificationsLockScreen
+              approvesRequests={approvesRequests}
+              maxHeight={slotHeight}
+              today={today}
+            />
+          </AppColors>
+        </View>
+      </View>
+      <View
+        style={[styles.footer, isSplit && styles.footerOnCard]}
+        onLayout={({ nativeEvent: { layout } }) => setFooterTop(layout.y)}
+      >
+        <DayPageForm look={day.look}>
+          <AppText align="center" style={styles.note} tone="muted" variant="meta">
+            Choose which kinds any time in Profile.
+          </AppText>
+          <View style={styles.actions}>
+            <Button label="Turn on notifications" loading={busy} onPress={() => handleTurnOn()} />
+            <Button disabled={busy} label="Not now" onPress={() => handleLater()} tone="link" />
+          </View>
+        </DayPageForm>
+      </View>
+    </>
+  );
+
   return (
     <Animated.View
       accessibilityViewIsModal
@@ -193,40 +238,18 @@ function NotificationsStepScreen({
         edges={isSplit ? SPLIT_EDGES : undefined}
         style={[styles.safeArea, isSplit && { marginLeft: fold }]}
       >
-        <View style={styles.content}>
-          {isSplit ? null : (
-            <View
-              style={styles.copy}
-              onLayout={({ nativeEvent: { layout } }) => setCopyBottom(layout.y + layout.height)}
-            >
-              {copy}
-            </View>
-          )}
-          <View
-            style={styles.visual}
-            onLayout={({ nativeEvent: { layout } }) => setSlotHeight(layout.height)}
+        {isSplit ? (
+          // Opened out, the lock screen and the answer sit on a card beside the
+          // color, level with the words on the other half.
+          <DayPageCard
+            look={day.look}
+            style={[styles.paneCard, { marginTop: Math.max(0, side.copyTop - insets.top) }]}
           >
-            <NotificationsLockScreen
-              approvesRequests={approvesRequests}
-              maxHeight={slotHeight}
-              today={today}
-            />
-          </View>
-        </View>
-        <View
-          style={styles.footer}
-          onLayout={({ nativeEvent: { layout } }) => setFooterTop(layout.y)}
-        >
-          <DayPageForm look={day.look}>
-            <AppText align="center" style={styles.note} tone="muted" variant="meta">
-              Choose which kinds any time in Profile.
-            </AppText>
-            <View style={styles.actions}>
-              <Button label="Turn on notifications" loading={busy} onPress={() => handleTurnOn()} />
-              <Button disabled={busy} label="Not now" onPress={() => handleLater()} tone="link" />
-            </View>
-          </DayPageForm>
-        </View>
+            {pane}
+          </DayPageCard>
+        ) : (
+          pane
+        )}
       </SafeAreaView>
     </Animated.View>
   );
@@ -277,6 +300,20 @@ const createStyles = (mobileColors: MobileColors) =>
       paddingHorizontal: mobileSpace["2xl"],
       paddingTop: mobileSpace.lg,
       paddingBottom: mobileSpace.lg,
+    },
+    onCard: {
+      paddingTop: 0,
+      paddingHorizontal: 0,
+    },
+    footerOnCard: {
+      paddingHorizontal: 0,
+      paddingBottom: 0,
+    },
+    paneCard: {
+      flex: 1,
+      marginLeft: DAY_PAGE_FORM_GUTTER,
+      marginRight: mobileSpace["2xl"],
+      marginBottom: mobileSpace["3xl"],
     },
     note: {
       marginBottom: mobileSpace.md,

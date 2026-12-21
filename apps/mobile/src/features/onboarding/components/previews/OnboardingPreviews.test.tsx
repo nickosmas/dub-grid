@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createScreenModule } from "../../../../test/native";
 
 // The previews import the Home and Requests screen modules for their cards,
@@ -48,6 +48,26 @@ vi.mock("../../../../shared/providers/ToastProvider", () => ({
   }),
 }));
 
+// The device the tour runs on: a phone, or an iPhone Duo open or closed.
+const device = vi.hoisted(() => ({
+  split: null as { tall: boolean } | null,
+  insets: { top: 0, right: 0, bottom: 0, left: 0 },
+}));
+
+vi.mock("../../../../shared/layout/SplitView", () => ({
+  useSplitLayout: () => device.split,
+}));
+
+vi.mock("react-native-safe-area-context", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useSafeAreaInsets: () => device.insets,
+}));
+
+afterEach(() => {
+  device.split = null;
+  device.insets = { top: 0, right: 0, bottom: 0, left: 0 };
+});
+
 let HomePhonePreview: (typeof import("./HomePhonePreview"))["HomePhonePreview"];
 let TeamPreview: (typeof import("./TeamPreview"))["TeamPreview"];
 let CoverShiftsPreview: (typeof import("./CoverShiftsPreview"))["CoverShiftsPreview"];
@@ -84,6 +104,34 @@ describe("HomePhonePreview", () => {
     expect(screen.getByText("On duty")).toBeInTheDocument();
     expect(screen.getByLabelText("5h 49m left")).toBeInTheDocument();
     expect(screen.getByLabelText("Your week")).toBeInTheDocument();
+  });
+});
+
+describe("HomePhonePreview on an iPhone Duo", () => {
+  it("draws a phone on a phone", () => {
+    render(<HomePhonePreview />);
+
+    expect(screen.getByTestId("preview-status-bar-iphone")).toBeInTheDocument();
+    expect(screen.queryByTestId("preview-duo-open")).not.toBeInTheDocument();
+  });
+
+  it("draws the Duo open when it is open, wide or tall", () => {
+    for (const tall of [false, true]) {
+      device.split = { tall };
+      const { unmount } = render(<HomePhonePreview />);
+
+      expect(screen.getByTestId("preview-duo-open")).toBeInTheDocument();
+      expect(screen.queryByTestId("preview-status-bar-iphone")).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("draws the Duo closed when it is closed, its side column beside the screen", () => {
+    device.insets = { top: 0, right: 64, bottom: 20, left: 0 };
+    render(<HomePhonePreview />);
+
+    expect(screen.getByTestId("preview-duo-closed")).toBeInTheDocument();
+    expect(screen.queryByTestId("preview-status-bar-iphone")).not.toBeInTheDocument();
   });
 });
 

@@ -3,15 +3,18 @@ import { describe, expect, it } from "vitest";
 import { AMBIENT_FOOT } from "../../features/dashboard/art/hero-ambient";
 import {
   DAY_PAGE_BELOW_FORM,
+  DAY_PAGE_CARD,
   DAY_PAGE_FALL,
   DAY_PAGE_FOLD_GUTTER,
   DAY_PAGE_FORM_GUTTER,
+  dayPageCardColors,
   dayPageColorAt,
   dayPageFormColors,
   dayPageHeadColors,
   dayPageMark,
+  dayPagePool,
+  dayPagePoolAt,
   dayPageWash,
-  dayPageWashAcross,
   drawnIn,
 } from "./day-page";
 import { HOLIDAY_WASH, type HomeWash } from "./home-wash";
@@ -156,30 +159,46 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     }
   });
 
-  it("reads its words left of an iPhone Duo's fold and its form right of it", () => {
-    const [fold, width] = [475.5, 951];
-    const { across, ...wash } = dayPageWashAcross(look, isDark, fold, width);
-    expect([...wash.locations].sort((a, b) => a - b)).toEqual(wash.locations);
-    expect(across).toBe(!isDark);
-    // The dark page runs down, so either half can sit on any of its colors.
-    const between = (from: number, to: number) =>
-      (across ? steps(from, to).map((x) => x / width) : steps(0, 600).map((y) => y / 600)).map(
-        (at) => ({ ground: groundAt(wash, at), where: `${Math.round(at * 100)}%` }),
-      );
+  it("reads its words on an iPhone Duo's pool and its form on the card beside it", () => {
+    const [fold, width, height] = [475.5, 951, 669];
+    const pool = dayPagePool(look, isDark, fold, width, height);
+    expect([...pool.locations].sort((a, b) => a - b)).toEqual(pool.locations);
+    const at = (x: number, y: number) => parse(dayPagePoolAt(pool, x, y)).rgb;
+    // No ring where one color gives way to the next.
+    pool.colors.slice(1).forEach((color, i) => {
+      expect(ratio(parse(color).rgb, parse(pool.colors[i]!).rgb)).toBeLessThan(1.2);
+    });
+    // The words stand in the upper half of the left half, clear of the fold.
     const head = dayPageHeadColors(isDark);
-    for (const { ground, where } of between(0, fold - DAY_PAGE_FOLD_GUTTER)) {
-      for (const ink of [head.textPrimary, head.textMuted, head.brand]) {
-        expect(ratio(over(ink, ground), ground), where).toBeGreaterThanOrEqual(4.5);
+    for (const x of steps(0, fold - DAY_PAGE_FOLD_GUTTER)) {
+      for (const y of steps(0, height / 2)) {
+        for (const ink of [head.textPrimary, head.textMuted, head.brand]) {
+          expect(ratio(over(ink, at(x, y)), at(x, y)), `${ink} ${x},${y}`).toBeGreaterThanOrEqual(
+            4.5,
+          );
+        }
       }
     }
-    const form = dayPageFormColors(look, isDark);
+    // The status bar stands in the side column: white beside the color, and
+    // dark on the light page's far side.
+    expect(ratio([1, 1, 1], at(24, 40))).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(isDark ? [1, 1, 1] : [0, 0, 0], at(width - 24, 40))).toBeGreaterThanOrEqual(4.5);
+    const form = dayPageCardColors(look, isDark);
+    const card = DAY_PAGE_CARD[isDark ? "dark" : "light"];
     const button = parse(form.buttonPrimaryBg).rgb;
-    for (const { ground, where } of between(fold + DAY_PAGE_FORM_GUTTER, width)) {
-      const field = over(form.inputBackgroundOnHalo, ground);
-      expect(ratio(field, ground), where).toBeGreaterThanOrEqual(isDark ? 1.2 : 1.1);
-      expect(ratio(button, ground), where).toBeGreaterThanOrEqual(1.3);
-      for (const ink of [form.brand, form.textSecondary]) {
-        expect(ratio(over(ink, ground), ground), `${ink} ${where}`).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(over(form.textInverse, button), button)).toBeGreaterThanOrEqual(4.5);
+    for (const x of steps(fold + DAY_PAGE_FORM_GUTTER, width)) {
+      for (const y of steps(0, height)) {
+        const ground = over(card, at(x, y));
+        const where = `${x},${y}`;
+        expect(
+          ratio(over(form.inputBackgroundOnHalo, ground), ground),
+          where,
+        ).toBeGreaterThanOrEqual(isDark ? 1.2 : 1.1);
+        expect(ratio(button, ground), where).toBeGreaterThanOrEqual(1.3);
+        for (const ink of [form.textPrimary, form.textSecondary, form.textMuted, form.brand]) {
+          expect(ratio(over(ink, ground), ground), `${ink} ${where}`).toBeGreaterThanOrEqual(4.5);
+        }
       }
     }
   });

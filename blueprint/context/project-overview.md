@@ -840,10 +840,16 @@ one it names.
   ignores the portrait lock on the Duo, so the open poses always apply.
 - Sign-in, recovery, the first run and Turn on notifications split at the
   fold too (owner, 2026-12-21): the words and the day's drawing on the left
-  half, the form or preview and its button on the right, clear of the
-  keyboard. The day's colors turn pale across the fold instead of down the
-  page in light, and run down the whole page in dark (`day-page.test.ts`).
-  Closed or held tall they are a phone's page. Beside the side column no
+  half, on a pool of the day's color that gathers behind them and melts out
+  toward the far corner with no ring or band ("Pool" on the "iPhone Duo
+  washes and mockup" canvas); the form, preview or lock screen and its
+  button on a card of their own on the right half, the app's white page in
+  light and see-through in dark, clear of the keyboard. Every word reads to
+  AA on the pool and on the card, every day, both themes
+  (`day-page.test.ts`). The first run shows Home in a frame of the device it
+  runs on: an open iPhone Duo, fold and side column included, while the Duo
+  is open, a closed one while it is closed, otherwise a phone. Closed or held
+  tall the pages are a phone's. Beside the side column no
   Done bar sits over a letter keyboard, whose return key already moves on
   and submits. Home wears the holiday's drawing beside the week, with its
   pieces drifting across the header, in every pose, Team and an empty week
