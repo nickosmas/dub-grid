@@ -3,7 +3,9 @@ import type { HolidayArt } from "@dubgrid/domain";
 // What falls or drifts across Home's whole top on a day worth a word: snow
 // in winter, confetti at New Year, hearts, shamrocks, petals, leaves (owner,
 // 2026-12-20). It lies behind everything, spread evenly from edge to edge,
-// and turns faint wherever there's text so the words stay easy to read.
+// and turns faint wherever there's text so the words stay easy to read, and
+// further from the drawing, so the eye stays on the picture (owner,
+// 2026-12-20).
 // `hero-ambient.test.ts` holds every piece to the drawings' visibility bar
 // on the top of its wash, light and dark.
 
@@ -21,6 +23,14 @@ const TEXT_MARGIN = 6;
 // as the wash itself fades into the page.
 const FADE_FROM = 0.62;
 const FADE_TO = 0.12;
+// Full strength within NEAR of the drawing's edge, then fading over REACH to
+// AWAY, the faintest a piece gets far from it.
+const NEAR = 16;
+const REACH = 170;
+export const AMBIENT_AWAY = 0.35;
+// Spreads every kind wider than its own spacing: half as many pieces, so the
+// top reads as a light scatter rather than a flurry (owner, 2026-12-20).
+const SPARSENESS = 1.4;
 
 const n = (v: number) => Number(v.toFixed(1));
 
@@ -161,6 +171,18 @@ const halton = (index: number, base: number) => {
   return r;
 };
 
+const distance = (x: number, y: number, rect: AmbientRect) =>
+  Math.hypot(
+    Math.max(rect.x - x, 0, x - rect.x - rect.width),
+    Math.max(rect.y - y, 0, y - rect.y - rect.height),
+  );
+
+const nearness = (x: number, y: number, focus: AmbientRect | null) => {
+  if (!focus) return 1;
+  const past = Math.max(0, distance(x, y, focus) - NEAR);
+  return AMBIENT_AWAY + (1 - AMBIENT_AWAY) * Math.max(0, 1 - past / REACH);
+};
+
 const within = (x: number, y: number, rect: AmbientRect) =>
   x >= rect.x - TEXT_MARGIN &&
   x <= rect.x + rect.width + TEXT_MARGIN &&
@@ -169,7 +191,8 @@ const within = (x: number, y: number, rect: AmbientRect) =>
 
 /**
  * The layer behind Home's top for a day, `width` by `height` points, as a
- * whole `<svg>`; null on a day with none. Pieces over any of `text` are faint.
+ * whole `<svg>`; null on a day with none. Pieces over any of `text` are faint,
+ * and fainter the further they are from `focus`, the drawing.
  */
 export function heroAmbient(
   art: HolidayArt,
@@ -177,10 +200,12 @@ export function heroAmbient(
   width: number,
   height: number,
   text: readonly AmbientRect[],
+  focus: AmbientRect | null = null,
 ): string | null {
   const kind = kindFor(art, night);
   if (!kind || width <= 0 || height <= 0) return null;
-  const count = Math.round((width * height) / (kind.spacing * kind.spacing));
+  const gap = kind.spacing * SPARSENESS;
+  const count = Math.round((width * height) / (gap * gap));
   const pieces = Array.from({ length: count }, (_, i) => {
     const x = halton(i + 1, 2) * width;
     const y = halton(i + 1, 3) * height;
@@ -188,7 +213,11 @@ export function heroAmbient(
       y <= height * FADE_FROM
         ? 1
         : 1 - (1 - FADE_TO) * ((y - height * FADE_FROM) / (height * (1 - FADE_FROM)));
-    const opacity = Math.min(fade, text.some((rect) => within(x, y, rect)) ? AMBIENT_OVER_TEXT : 1);
+    const opacity = Math.min(
+      fade,
+      nearness(x, y, focus),
+      text.some((rect) => within(x, y, rect)) ? AMBIENT_OVER_TEXT : 1,
+    );
     const color = kind.colors[i % kind.colors.length]!;
     const size = kind.sizes[i % kind.sizes.length]!;
     const turn = (i * 47) % 360;

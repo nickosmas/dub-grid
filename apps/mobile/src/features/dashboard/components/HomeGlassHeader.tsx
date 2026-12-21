@@ -520,11 +520,18 @@ function useHeroAmbient(art: HolidayArt | null, night: boolean) {
     }
     return rects;
   }, [origin, parts]);
+  const focus = useMemo<AmbientRect | null>(
+    () =>
+      origin && parts.drawing
+        ? { ...parts.drawing, x: parts.drawing.x + origin.x, y: parts.drawing.y + origin.y }
+        : null,
+    [origin, parts.drawing],
+  );
 
   const height = origin ? origin.y + rootHeight : 0;
   const xml = useMemo(
-    () => (art && origin ? heroAmbient(art, night, windowWidth, height, text) : null),
-    [art, night, origin, windowWidth, height, text],
+    () => (art && origin ? heroAmbient(art, night, windowWidth, height, text, focus) : null),
+    [art, night, origin, windowWidth, height, text, focus],
   );
   const layer =
     xml && origin ? (

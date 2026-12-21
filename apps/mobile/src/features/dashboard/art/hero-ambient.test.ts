@@ -74,6 +74,17 @@ describe("what falls across Home's top", () => {
     expect(clear.every(({ opacity }) => opacity === 1)).toBe(true);
   });
 
+  it("fades away from the drawing", () => {
+    const drawing = { x: 230, y: 150, width: 152, height: 152 };
+    const pieces = opacities(heroAmbient("winter", false, 402, 430, [], drawing)!);
+    const near = pieces.filter(({ x, y }) => x > 214 && x < 398 && y > 134 && y < 260);
+    const far = pieces.filter(({ x, y }) => x < 40 && y < 200);
+    expect(near.length).toBeGreaterThan(5);
+    expect(near.every(({ opacity }) => opacity === 1)).toBe(true);
+    expect(far.length).toBeGreaterThan(3);
+    expect(far.every(({ opacity }) => opacity <= 0.5)).toBe(true);
+  });
+
   it("has nothing for Leap Day", () => {
     expect(heroAmbient("leap_day", false, 390, 420, [])).toBeNull();
   });
