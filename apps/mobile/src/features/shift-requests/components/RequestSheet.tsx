@@ -158,7 +158,7 @@ function OpenRequestSheet({
           )}
           {!working.hidden ? (
             <WorkingRow
-              scope={item.kind === "open_shift" ? "open-shift" : days.length > 1 ? "shifts" : "day"}
+              scope={workingScope(item, days)}
               open={isOpen}
               people={working.days === null ? null : people}
               onPress={() => setIsOpen((open) => !open)}
@@ -385,17 +385,29 @@ function ShiftLines({ lines }: { lines: readonly ShiftLine[] }) {
   );
 }
 
-/** A swap across two days covers its own shifts; an open shift names nobody, so has no "others". */
-type WorkingScope = "day" | "shifts" | "open-shift";
+/**
+ * Whose work the row counts: the request's shift, both shifts of a swap, or
+ * the whole day when its shift can't be told. An open shift names nobody, so
+ * has no "others".
+ */
+type WorkingScope = "shift" | "shifts" | "day" | "open-shift";
 
 function workingLabel(count: number, scope: WorkingScope): string {
-  if (scope === "open-shift") return count === 0 ? "Nobody working yet" : `${count} working`;
-  const where = scope === "shifts" ? "on these shifts" : "working";
+  if (scope === "open-shift")
+    return count === 0 ? "Nobody on this shift yet" : `${count} on this shift`;
+  const where =
+    scope === "shifts" ? "on these shifts" : scope === "shift" ? "on this shift" : "working";
   if (count === 0) return `Nobody else ${where}`;
   return `${count} ${count === 1 ? "other" : "others"} ${where}`;
 }
 
-/** The faces of who else works that day, which open into the list below. */
+function workingScope(item: RequestSheetItem, days: readonly RequestDay[]): WorkingScope {
+  if (item.kind === "open_shift") return "open-shift";
+  const shifts = days.reduce((count, day) => count + day.shifts.size, 0);
+  return shifts === 0 ? "day" : shifts === 1 ? "shift" : "shifts";
+}
+
+/** The faces of who else works the request's shifts, which open into the list below. */
 function WorkingRow({
   people,
   open,

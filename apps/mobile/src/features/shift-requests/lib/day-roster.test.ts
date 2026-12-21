@@ -142,14 +142,18 @@ describe("buildWorkingShifts", () => {
   const names = (shifts: ReturnType<typeof buildWorkingShifts>) =>
     shifts.map(({ title, people }) => [title, people.map(({ name }) => name)]);
 
-  it("leads with the request's own shift", () => {
+  it("lists only the request's own shift, not the rest of the day", () => {
     const entries = [entry("Lena Novak", DAY), entry("Grace Kim", EVENING)];
     const shifts = buildWorkingShifts(entries, date, new Set([keyOf(EVENING)]), new Set());
-    expect(names(shifts)).toEqual([
-      ["Evening Shift", ["Grace Kim"]],
+    expect(names(shifts)).toEqual([["Evening Shift", ["Grace Kim"]]]);
+  });
+
+  it("lists the whole day when the request's shift can't be told", () => {
+    const entries = [entry("Lena Novak", DAY), entry("Grace Kim", EVENING)];
+    expect(names(buildWorkingShifts(entries, date, new Set(), new Set()))).toEqual([
       ["Day Shift", ["Lena Novak"]],
+      ["Evening Shift", ["Grace Kim"]],
     ]);
-    expect(shifts.map(({ isRequested }) => isRequested)).toEqual([true, false]);
   });
 
   it("leaves out the request's people, and a shift only they work", () => {
