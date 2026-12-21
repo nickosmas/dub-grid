@@ -11,7 +11,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { Button } from "../../../shared/components/Button";
 import { DubGridLockup, getLockupOpticalCenter } from "../../../shared/components/BrandMark";
-import { GradientBackdrop } from "../../../shared/components/GradientBackdrop";
+import { HolidayAurora } from "../../../shared/components/HolidayAurora";
 import { getSideColumnTopOffset } from "../../../shared/components/screen-layout";
 import { hapticSelection } from "../../../shared/lib/haptics";
 import { markHasSeenOnboarding } from "../../auth/hooks/useHasSeenOnboarding";
@@ -115,7 +115,7 @@ export default function OnboardingScreen() {
           and Yoga positions an absolute child from its parent's *padding* edge,
           so inside the SafeAreaView it started below the notch and left a flat
           band of background across the status bar. */}
-      <GradientBackdrop height="100%" kind="aurora" />
+      <HolidayAurora />
       <SafeAreaView style={styles.safeArea}>
         <View
           style={[

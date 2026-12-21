@@ -82,19 +82,19 @@ export function calmInkHeight(sky: CalmSky): number {
   return sky.ink.isLight ? Number.MAX_SAFE_INTEGER : 0;
 }
 
-/** The calm Home's picture, still behind the page as it scrolls, and just its sky behind a week's cards. */
+/** The calm Home's picture, still behind the page as it scrolls, veiled behind a week's cards. */
 export function CalmHomeGround({
   sky,
-  isPlain = false,
+  isVeiled = false,
   accent = null,
 }: {
   sky: CalmSky;
-  /** Team's week, or the opened week, runs down the page, so only the sky stays. */
-  isPlain?: boolean;
+  /** Team's week, or the opened week, runs down the page over the picture. */
+  isVeiled?: boolean;
   /** The holiday's touch, beside a sentence that enjoys it. */
   accent?: HolidayArt | null;
 }) {
-  return <CalmBackdrop accent={accent} centered isPlain={isPlain} sky={sky} />;
+  return <CalmBackdrop accent={accent} centered isVeiled={isVeiled} sky={sky} />;
 }
 
 /**
@@ -138,13 +138,6 @@ export function CalmHomePage<Value extends string>({
   const open = useRef<View>(null);
   const foot = useRef<View>(null);
   const marks = useCalmMarks();
-  useEffect(
-    () => () => {
-      marks.foot.set(null);
-      marks.open.set(null);
-    },
-    [marks],
-  );
   // The picture centers under the top's tallest form, so a shorter sentence
   // on another week leaves it where it was (owner, 2026-12-19).
   const slack = useRef(0);
@@ -160,6 +153,7 @@ export function CalmHomePage<Value extends string>({
     return (
       <View style={[styles.front, { minHeight }]}>
         <CalmHeader calm={calm} chrome={chrome} sky={sky} />
+        <UnseenMarks height={minHeight + pull} />
         <Animated.View
           key="team"
           entering={riseIn(d(mobileMotion.duration.base))}
@@ -178,12 +172,13 @@ export function CalmHomePage<Value extends string>({
   return (
     <View style={[styles.front, { minHeight: minHeight + pull, marginBottom: -pull }]}>
       <CalmHeader calm={calm} chrome={chrome} sky={sky} onSlack={onSlack} />
-      <Animated.View
-        key="mine"
-        entering={fadeIn(d(mobileMotion.duration.base))}
-        style={styles.rest}
-      >
-        {notices ? <View style={styles.notices}>{notices}</View> : null}
+      {/* Only the notices fade in: Liquid Glass that starts at zero opacity never draws. */}
+      <View key="mine" style={styles.rest}>
+        {notices ? (
+          <Animated.View entering={fadeIn(d(mobileMotion.duration.base))} style={styles.notices}>
+            {notices}
+          </Animated.View>
+        ) : null}
         {/* Where the page is open: the picture centers what goes on in it here. */}
         <View ref={open} onLayout={markOpen} style={styles.foot}>
           {/* Held in place without the pill, so the picture ends where it does on this week. */}
@@ -205,7 +200,7 @@ export function CalmHomePage<Value extends string>({
             ) : null}
           </View>
         </View>
-      </Animated.View>
+      </View>
     </View>
   );
 }
@@ -221,16 +216,24 @@ export function CalmOpenWeekPage<Value extends string>({
   sky,
   chrome,
   children,
+  team,
 }: {
   calm: CalmHome;
   sky: CalmSky;
   chrome: CalmPageChrome<Value> & { onFold: () => void };
   /** The week's own sections, as the usual Home draws them. */
   children: ReactNode;
+  /** The team's cards for the same week, when Team is chosen: the same top over them. */
+  team?: ReactNode;
 }) {
   const { minHeight } = useCalmPageHeight();
   const { d } = useMotionPreference();
   const pillTop = useCalmMarks().pill.get();
+  const content = team == null ? "mine" : "team";
+  // The week grows out of the pill; only switching view after that fades.
+  const [firstContent] = useState(content);
+  const hasSwitched = useRef(false);
+  if (content !== firstContent) hasSwitched.current = true;
   return (
     <View style={[styles.front, { minHeight }]}>
       <CalmHeader calm={calm} chrome={chrome} sky={sky} />
@@ -240,7 +243,14 @@ export function CalmOpenWeekPage<Value extends string>({
         style={[styles.open, styles.fromTop]}
       >
         <WeekRows isLoading={chrome.week.loading ?? false}>
-          <CardsOverSky sky={sky}>{children}</CardsOverSky>
+          <CardsOverSky sky={sky}>
+            <Animated.View
+              key={content}
+              entering={hasSwitched.current ? fadeIn(d(mobileMotion.duration.base)) : undefined}
+            >
+              {team == null ? children : <View style={styles.cards}>{team}</View>}
+            </Animated.View>
+          </CardsOverSky>
         </WeekRows>
       </Animated.View>
     </View>
@@ -279,6 +289,32 @@ export function useCalmPageHeight(): { minHeight: number; pull: number } {
     minHeight: (visibleBottom ?? windowHeight - footInset) - topInset - spare,
     pull: spare + mobileSpace["2xl"] - mobileSpace.md,
   };
+}
+
+/**
+ * Opened straight onto Team, nothing has measured where My schedule's page
+ * opens up and ends yet, so the picture couldn't take the place it has there.
+ * Stands in for both until My schedule measures its own, and never moves a
+ * picture that already has its place.
+ */
+function UnseenMarks({ height }: { height: number }) {
+  const marks = useCalmMarks();
+  const open = useRef<View>(null);
+  const foot = useRef<View>(null);
+  const [isNeeded] = useState(() => marks.foot.get() == null || marks.open.get() == null);
+  if (!isNeeded) return null;
+  return (
+    <>
+      <View ref={open} onLayout={() => measureSettled(open, marks.open.set)} />
+      <View pointerEvents="none" style={[styles.unseen, { height }]}>
+        <View
+          ref={foot}
+          onLayout={() => measureSettled(foot, marks.foot.set)}
+          style={pillStyles.place}
+        />
+      </View>
+    </>
+  );
 }
 
 /**
@@ -414,8 +450,8 @@ function CalmHeader<Value extends string>({
         <View style={styles.week}>
           <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
             {onFold ? (
-              // Open, the week tells its hours as on every scheduled week.
-              <HomeGlassWeek {...week} coverage={null} />
+              // Open, the week tells its hours, or Team's coverage, as on every scheduled week.
+              <HomeGlassWeek {...week} />
             ) : (
               // Team keeps its coverage figure; My schedule has none to show.
               <HomeGlassWeek {...week} hours={0} shiftCount={0} />
@@ -528,6 +564,13 @@ const styles = StyleSheet.create({
   notices: {
     gap: mobileSpace.lg,
     marginTop: mobileSpace.lg,
+  },
+  unseen: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    justifyContent: "flex-end",
   },
   fromTop: {
     transformOrigin: "top",

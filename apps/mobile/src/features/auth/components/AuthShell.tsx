@@ -4,7 +4,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { getActionItems } from "../../../shared/components/action-button-layout";
 import { DubGridLockup, getLockupOpticalCenter } from "../../../shared/components/BrandMark";
-import { GradientBackdrop } from "../../../shared/components/GradientBackdrop";
+import { HolidayAurora } from "../../../shared/components/HolidayAurora";
 import { Pressable } from "../../../shared/components/Pressable";
 import {
   getScreenBottomPadding,
@@ -58,7 +58,7 @@ export function AuthShell({
           and Yoga positions an absolute child from its parent's *padding* edge —
           so inside the `SafeAreaView` the aurora started below the notch and
           left a flat band of background across the status bar. */}
-      <GradientBackdrop height="100%" kind="aurora" />
+      <HolidayAurora />
       <SafeAreaView style={styles.safeArea}>
         {/* Constrained to the same column as the fields below, so the logo's left
           edge lines up with the copy instead of drifting out on wide screens. */}

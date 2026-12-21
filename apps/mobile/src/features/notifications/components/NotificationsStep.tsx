@@ -4,7 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../shared/components/Button";
-import { GradientBackdrop } from "../../../shared/components/GradientBackdrop";
+import { HolidayAurora } from "../../../shared/components/HolidayAurora";
 import { Text } from "../../../shared/components/Text";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import { loadNotificationsAsk, saveNotificationsAsk } from "../../../shared/lib/session";
@@ -126,7 +126,7 @@ function NotificationsStepScreen({
       style={[StyleSheet.absoluteFill, styles.root]}
     >
       <StatusBar style={isDark ? "light" : "dark"} />
-      <GradientBackdrop height="100%" kind="aurora" />
+      <HolidayAurora />
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.content}>
           <View style={styles.copy}>

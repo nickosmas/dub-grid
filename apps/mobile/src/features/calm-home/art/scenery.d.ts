@@ -15,6 +15,8 @@ export type DrawnPicture = {
   warm?: boolean;
   /** Outdoors, where the highest thing going on in the sky begins: the sun, the moon, what flies. */
   focus?: number;
+  /** Outdoors, the sun or moon that shows: its center and radius. */
+  disc?: readonly [x: number, y: number, r: number];
 };
 
 export type DealtPlace = { t?: string; j?: string; win?: number; a?: string; room?: string };

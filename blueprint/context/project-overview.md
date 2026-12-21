@@ -354,6 +354,11 @@ one it names.
   champagne; owner, 2026-12-12, New Year's redrawn 2026-12-20). Each look reads the caption under the hours at least as well as
   the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
   its card's colors.
+- Signing in, recovery and the first run in the app wear the same day's
+  colors as a soft halo at the top, by the phone's own date since no
+  organization is known yet; ordinary days keep the brand's blue halo. Their
+  fields are filled in translucent ink, so they stand out from every halo
+  (owner, 2026-12-20, `home-wash.test.ts`). The web's sign-in keeps its own.
 - Drawings follow the hour where the organization is (owner, 2026-12-12):
   fireworks (New Year's drawings aside, owner, 2026-12-20), a moon, Santa's
   sleigh, a witch and bats show only once the sun is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing
@@ -629,9 +634,9 @@ one it names.
   left out on a week not published yet or one nobody works, where Team
   gives way to yours (owner, 2026-12-13); the bell and the arrows are round
   buttons with a fill of their own on every sky; no capitals. The foot holds only the pill, which opens the week holding the
-  next shift over the calm page's own sky, the sentence still on top, the
-  sky darkening under the week's cards in the dark theme but never to
-  black; a chevron-down button under the bell folds it back to the calm
+  next shift over the calm page's own picture, the sentence still on top, the
+  picture under a veil in its sky's own tone where the cards run, never
+  black or white; a chevron-down button under the bell folds it back to the calm
   page, as the Home tab and Back do (owner, 2026-12-14, replacing
   2026-12-13 round 5's usual week view). No day in that week is marked on
   a phone, since the Upcoming card above already names it; only the open
@@ -676,10 +681,19 @@ one it names.
   ink that reads over that picture (owner, 2026-12-11). In the dark theme the
   words and every control are the dark theme's own, and the sky itself
   deepens so a day still reads as day: deep blue overhead, sun and land lit
-  (owner, 2026-12-11); under the open week it darkens but never to black. A
-  manager's Team keeps the same sentence, sky and switch on a day off, the
+  (owner, 2026-12-11). A
+  manager's Team keeps the same sentence, picture and switch on a day off, the
   team's week under the switch (owner, 2026-12-11), its cards over that same
-  sky as the opened week's are, never on the page's gray (owner, 2026-12-15). The open iPhone Duo keeps
+  veiled picture as the opened week's are, never on the page's gray (owner,
+  2026-12-15). One day has one look: My schedule, Team and the week the pill
+  opened share one picture in one place and one sentence, and switching
+  between them changes only what is under the switch; a holiday's touch falls
+  back behind the cards, and no flake sits on the sun or moon (owner,
+  2026-12-20, `scene.test.ts`). Opening the app never shows a guess: the
+  launch splash stays until Home knows whether the day is calm and its picture
+  is in place, 4 seconds at most, and past that the top is a neutral skeleton,
+  never the blue or a holiday's colors that may turn out wrong (owner,
+  2026-12-20). The open iPhone Duo keeps
   its split.
   Any day off in your week, past or ahead, opens on the same calm page: an
   absence by its name and dates, an unscheduled day past or today as free, and one ahead as not

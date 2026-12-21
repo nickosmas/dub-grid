@@ -72,7 +72,7 @@ export const AuthField = forwardRef<
           setFocused(true);
           onFocus?.(event);
         }}
-        placeholderTextColor={mobileColors.textSubtle}
+        placeholderTextColor={mobileColors.textMuted}
         selectionColor={mobileColors.brand}
         style={[styles.input, variant === "code" ? styles.inputCode : styles.inputFlex, style]}
       />
@@ -110,7 +110,7 @@ const createStyles = (mobileColors: MobileColors) =>
     // Borderless on the phones, so a gray fill draws it on the white page.
     rowNative: {
       borderWidth: 0,
-      backgroundColor: mobileColors.inputBackground,
+      backgroundColor: mobileColors.inputBackgroundOnHalo,
     },
     rowCode: {
       // The code's 32pt line plus its padding already clears the floor; this

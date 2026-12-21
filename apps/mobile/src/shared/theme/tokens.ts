@@ -210,6 +210,9 @@ const MOBILE_LIGHT = {
    */
   surfaceSecondary: "#EEF1F5",
   inputBackground: "#EEF1F5",
+  // The same gray on white, in ink: over a halo that fades to the page, a solid
+  // gray would match it somewhere and vanish.
+  inputBackgroundOnHalo: "rgba(15,23,42,0.07)",
   surfaceMuted: "#F1F3F6",
   successSoft: "#D1FADF",
   warningSoft: "#FEF3C7",
@@ -294,6 +297,7 @@ const MOBILE_DARK = {
    */
   surfaceSecondary: "#242426",
   inputBackground: "#242426",
+  inputBackgroundOnHalo: "rgba(255,255,255,0.1)",
   surfaceMuted: "#242426",
   border: "#323237",
   successSoft: "#173A25",
@@ -421,7 +425,7 @@ export const calmGlassColors: MobileColors = {
   cardBorder: "rgba(255, 255, 255, 0.2)",
   border: "rgba(255, 255, 255, 0.2)",
   borderSubtle: "rgba(255, 255, 255, 0.16)",
-  hoursOffEdge: "#6B8FEF",
+  hoursOffEdge: "#8AA8F7",
   textPrimary: "#FFFFFF",
   textSecondary: "rgba(255, 255, 255, 0.9)",
   textMuted: "rgba(255, 255, 255, 0.82)",
