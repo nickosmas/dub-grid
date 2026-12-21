@@ -130,6 +130,21 @@ const moon = (x: number, y: number, r: number, f: string, mark: string, age: num
       : "")
   );
 };
+/**
+ * Snow falling across a drawing's own space: many small round flakes of a few
+ * sizes, spread evenly (a Halton sequence) so none clump, drawn behind it.
+ */
+const snowfall = (x: number, y: number, w: number, h: number, f: string, count = 34) => {
+  const halton = (i: number, base: number) => {
+    let [r, frac] = [0, 1 / base];
+    for (let k = i; k > 0; k = Math.floor(k / base), frac /= base) r += frac * (k % base);
+    return r;
+  };
+  return Array.from({ length: count }, (_, i) => {
+    const r = [1.5, 2.3, 1.8, 2.8, 1.4][i % 5]!;
+    return `<circle cx="${n(x + halton(i + 1, 2) * w)}" cy="${n(y + halton(i + 1, 3) * h)}" r="${r}" fill="${f}"/>`;
+  }).join("");
+};
 const snowflake = (f: string, edge?: string) => {
   const arms = (color: string, extra: number) =>
     [0, 60, 120]
@@ -1031,13 +1046,15 @@ const HOME_MORE: Partial<Record<HolidayArt, (night: boolean, age: number) => str
     at(258, 216, 1.1, wheat("#FFE0A0"), -16) +
     at(366, 210, 1, wheat("#FFE0A0"), 14),
   winter: () =>
+    snowfall(250, 176, 132, 132, CREAM) +
     ground(310, 318, 40) +
     at(306, 284, 1.45, mug("#FFD0D6", "#D98894", "#7A4A2A", CREAM, CREAM)) +
     at(258, 186, 0.5, snowflake(CREAM)) +
     at(372, 196, 0.6, snowflake("#CDEBFF")) +
     at(374, 290, 0.36, snowflake(CREAM)),
   christmas_eve: (night) =>
-    night
+    snowfall(night ? 248 : 252, night ? 166 : 172, night ? 140 : 132, 130, CREAM) +
+    (night
       ? at(
           314,
           284,
@@ -1061,8 +1078,9 @@ const HOME_MORE: Partial<Record<HolidayArt, (night: boolean, age: number) => str
         ) +
         at(366, 302, 1, candyCane(CREAM, "#E8404A"), 12) +
         star5(256, 176, 6, GOLD) +
-        at(378, 188, 0.3, snowflake(CREAM)),
+        at(378, 188, 0.3, snowflake(CREAM))),
   christmas: () =>
+    snowfall(248, 176, 138, 126, CREAM) +
     at(316, 236, 1.5, wreath("#8EE0A8", "#FF6B76", "#FFC2D6")) +
     [
       [252, 182, 0.3],
@@ -1071,6 +1089,7 @@ const HOME_MORE: Partial<Record<HolidayArt, (night: boolean, age: number) => str
       .map(([x, y, sc]) => at(x, y, sc, snowflake(CREAM)))
       .join(""),
   holidays: () =>
+    snowfall(249, 174, 132, 136, CREAM) +
     ground(316, 318, 46) +
     at(
       316,
@@ -1203,6 +1222,7 @@ const HOME_ART: Record<HolidayArt, (night: boolean, age: number) => string> = {
     at(250, 178, 0.6, maple("#FFC36B", "#9A4A16"), -20) +
     at(376, 186, 0.55, oak("#F2B06A", "#8A4A16"), 30),
   winter: () =>
+    snowfall(242, 178, 140, 140, CREAM) +
     at(342, 206, 1.35, snowflake(CREAM)) +
     ground(278, 330, 30) +
     at(278, 288, 1.1, snowman(CREAM, "#E8404A", "#F08A2A", "#1E2A3A", "#1E2A3A", CREAM)) +
@@ -1236,6 +1256,7 @@ const HOME_ART: Record<HolidayArt, (night: boolean, age: number) => string> = {
         star5(256, 170, 6, GOLD) +
         at(380, 186, 0.3, snowflake(CREAM)),
   christmas: () =>
+    snowfall(241, 170, 149, 140, CREAM) +
     ground(318, 324, 70) +
     at(318, 250, 1.3, tree("#8EE0A8", "#E8C9A8", GOLD, ["#C8323A", "#1F5FBF", "#B07E1E"])) +
     at(266, 318, 0.62, gift("#FFD0D6", "#C8323A", GOLD)) +
@@ -1274,6 +1295,7 @@ const HOME_ART: Record<HolidayArt, (night: boolean, age: number) => string> = {
       ? ""
       : ground(256, 330, 14) + at(256, 312, 0.8, partyPopper("#9FE3C8", "#2A1F5C", CREAM), -8)),
   holidays: () =>
+    snowfall(247, 170, 138, 140, CREAM) +
     ground(310, 318, 62) +
     at(318, 292, 1.35, gift("#FFD0D6", "#C8323A", GOLD)) +
     at(262, 304, 0.8, gift("#A8CBFF", CREAM), -6) +
