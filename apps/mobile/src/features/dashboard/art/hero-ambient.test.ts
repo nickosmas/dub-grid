@@ -1,0 +1,80 @@
+import { holidaysOn, type HolidayArt, type HolidayLook } from "@dubgrid/domain";
+import { describe, expect, it } from "vitest";
+import { contrast, mixHex } from "../../calm-home/lib/scene";
+import { SHAPE_BAR } from "../../calm-home/art/shape-contrast";
+import { homeWash } from "../../../shared/theme/home-wash";
+import { AMBIENT_OVER_TEXT, heroAmbient, heroAmbientColors } from "./hero-ambient";
+
+function colorAt(colors: readonly string[], locations: readonly number[], at: number): string {
+  for (let i = 1; i < locations.length; i += 1) {
+    if (at <= locations[i]!) {
+      const span = locations[i]! - locations[i - 1]!;
+      return mixHex(colors[i - 1]!, colors[i]!, span ? (at - locations[i - 1]!) / span : 0);
+    }
+  }
+  return colors[colors.length - 1]!;
+}
+
+const LOOKS = new Map<HolidayArt, HolidayLook>([["holidays", "holidays"]]);
+for (let day = 0; day < 366 * 2; day += 1) {
+  const date = new Date(Date.UTC(2027, 0, 1 + day)).toISOString().slice(0, 10);
+  for (const holiday of holidaysOn(date)) if (holiday.look) LOOKS.set(holiday.id, holiday.look);
+}
+
+const opacities = (svg: string) =>
+  [...svg.matchAll(/translate\(([\d.]+) ([\d.]+)\)" opacity="([\d.]+)"/g)].map((m) => ({
+    x: Number(m[1]),
+    y: Number(m[2]),
+    opacity: Number(m[3]),
+  }));
+
+describe("what falls across Home's top", () => {
+  it.each(
+    [...LOOKS].flatMap(([art, look]) => [false, true].map((night) => [art, look, night] as const)),
+  )("%s stands out on its own colors, light and dark (%s, night %s)", (art, look, night) => {
+    const colors = heroAmbientColors(art, night);
+    expect(colors.length).toBeGreaterThan(0);
+    for (const isDark of [false, true]) {
+      const wash = homeWash(look, isDark);
+      // Full strength over the top of the wash, where the greeting and the
+      // week sit; lower down the pieces fade with it.
+      for (const y of [0, 80, 160, 240, 320]) {
+        const ground = colorAt(wash.colors, wash.locations, y / 844);
+        for (const color of colors) {
+          expect(
+            contrast(color, ground),
+            `${isDark ? "dark" : "light"}: ${color} on ${ground}`,
+          ).toBeGreaterThanOrEqual(SHAPE_BAR);
+        }
+      }
+    }
+  });
+
+  it("spreads from edge to edge, not just around the drawing", () => {
+    const pieces = opacities(heroAmbient("winter", false, 390, 420, [])!);
+    expect(pieces.length).toBeGreaterThan(80);
+    for (const [x0, x1, y0, y1] of [
+      [0, 195, 0, 210],
+      [195, 390, 0, 210],
+      [0, 195, 210, 420],
+      [195, 390, 210, 420],
+    ] as const) {
+      const quarter = pieces.filter(({ x, y }) => x >= x0 && x < x1 && y >= y0 && y < y1);
+      expect(quarter.length).toBeGreaterThan(15);
+    }
+  });
+
+  it("turns faint over text and full beside it", () => {
+    const text = { x: 20, y: 60, width: 200, height: 120 };
+    const pieces = opacities(heroAmbient("christmas", false, 390, 420, [text])!);
+    const over = pieces.filter(({ x, y }) => x > 20 && x < 220 && y > 60 && y < 180);
+    const clear = pieces.filter(({ x, y }) => x > 240 && y < 200);
+    expect(over.length).toBeGreaterThan(5);
+    expect(over.every(({ opacity }) => opacity <= AMBIENT_OVER_TEXT)).toBe(true);
+    expect(clear.every(({ opacity }) => opacity === 1)).toBe(true);
+  });
+
+  it("has nothing for Leap Day", () => {
+    expect(heroAmbient("leap_day", false, 390, 420, [])).toBeNull();
+  });
+});

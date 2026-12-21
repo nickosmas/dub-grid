@@ -1,4 +1,13 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { useCallback, useMemo, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+  type LayoutRectangle,
+} from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -16,6 +25,7 @@ import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileHomeGlass, mobileSpace } from "../../../shared/theme/tokens";
 import { moonAge } from "../../calm-home/art/moon";
 import { getWeekHeading } from "../../schedule/lib/week-range-label";
+import { heroAmbient, type AmbientRect } from "../art/hero-ambient";
 import { homeHolidayArt } from "../art/holiday-art";
 import {
   formatHomeCoverageCaption,
@@ -137,10 +147,12 @@ export function HomeGlassWeek({
   loading = false,
   steps,
   drawing = null,
+  onDrawingLayout,
 }: WeekProps & {
   steps?: StepProps;
   /** A holiday's drawing, as SVG, to stand beside the week. */
   drawing?: string | null;
+  onDrawingLayout?: (event: LayoutChangeEvent) => void;
 }) {
   const heading = getWeekHeading(range, todayDate);
   // With no shifts the week has no hours to show, only its dates.
@@ -295,7 +307,7 @@ export function HomeGlassWeek({
             {figureRow}
             {captionLine}
           </View>
-          <HolidayDrawing xml={drawing} />
+          <HolidayDrawing xml={drawing} onLayout={onDrawingLayout} />
         </View>
         <View style={styles.stepsRow}>{stepButtons}</View>
       </View>
@@ -311,13 +323,20 @@ export function HomeGlassWeek({
 }
 
 /** A holiday's drawing beside the week. */
-function HolidayDrawing({ xml }: { xml: string }) {
+function HolidayDrawing({
+  xml,
+  onLayout,
+}: {
+  xml: string;
+  onLayout?: (event: LayoutChangeEvent) => void;
+}) {
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
       style={styles.drawing}
+      onLayout={onLayout}
     >
       <SvgXml height="100%" width="100%" xml={xml} />
     </View>
@@ -390,9 +409,11 @@ export function HomeGlassHeader<Value extends string>({
     holiday?.art && !sideColumn && width <= DRAWING_MAX_WIDTH
       ? homeHolidayArt(holiday.art, holiday.night, holiday.pick, moonAge(new Date()))
       : null;
+  const ambient = useHeroAmbient(drawing ? (holiday?.art ?? null) : null, holiday?.night ?? false);
   return (
-    <View style={styles.root}>
-      <View style={styles.greetingRow}>
+    <View ref={ambient.rootRef} style={styles.root} onLayout={ambient.onRootLayout}>
+      {ambient.layer}
+      <View style={styles.greetingRow} onLayout={ambient.track.greeting}>
         <HomeGlassGreeting
           firstName={firstName}
           greeting={greeting}
@@ -402,17 +423,18 @@ export function HomeGlassHeader<Value extends string>({
         <HomeGlassBell unreadCount={unreadCount} />
       </View>
 
-      <View style={styles.week}>
+      <View style={styles.week} onLayout={ambient.track.week}>
         <HomeGlassWeek
           {...week}
           drawing={drawing}
+          onDrawingLayout={ambient.track.drawing}
           steps={sideColumn ? undefined : { onPreviousWeek, onNextWeek, onToday }}
           todayDate={todayDate}
         />
       </View>
 
       {viewSwitch ? (
-        <View style={styles.viewSwitch}>
+        <View style={styles.viewSwitch} onLayout={ambient.track.switch}>
           <SegmentedControl
             accessibilityLabel="Home view"
             fixedLabels
@@ -426,6 +448,96 @@ export function HomeGlassHeader<Value extends string>({
       ) : null}
     </View>
   );
+}
+
+type AmbientPart = "greeting" | "week" | "drawing" | "switch";
+
+/**
+ * What falls across Home's top on a holiday: from the screen's edges and top
+ * down to the foot of the header, behind everything, faint over the greeting,
+ * the week's words and arrows and the switch, full beside the drawing.
+ */
+function useHeroAmbient(art: HolidayArt | null, night: boolean) {
+  const { width: windowWidth } = useWindowDimensions();
+  const rootRef = useRef<View>(null);
+  const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
+  const [rootHeight, setRootHeight] = useState(0);
+  const [parts, setParts] = useState<Partial<Record<AmbientPart, LayoutRectangle>>>({});
+
+  const onRootLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const next = event.nativeEvent.layout.height;
+      setRootHeight((current) => (current === next ? current : next));
+      // Measured once, at rest: the layer reaches from the screen's top-left
+      // corner, and scrolls with the header from there.
+      if (art) {
+        rootRef.current?.measureInWindow((x, y) => setOrigin((current) => current ?? { x, y }));
+      }
+    },
+    [art],
+  );
+  const track = useMemo(() => {
+    const on = (part: AmbientPart) => (event: LayoutChangeEvent) => {
+      const next = event.nativeEvent.layout;
+      setParts((current) => {
+        const was = current[part];
+        return was &&
+          was.x === next.x &&
+          was.y === next.y &&
+          was.width === next.width &&
+          was.height === next.height
+          ? current
+          : { ...current, [part]: next };
+      });
+    };
+    return {
+      greeting: on("greeting"),
+      week: on("week"),
+      drawing: on("drawing"),
+      switch: on("switch"),
+    };
+  }, []);
+
+  const text = useMemo(() => {
+    if (!origin) return [];
+    const { greeting, week, drawing, switch: viewSwitch } = parts;
+    const shift = (rect: LayoutRectangle): AmbientRect => ({
+      x: rect.x + origin.x,
+      y: rect.y + origin.y,
+      width: rect.width,
+      height: rect.height,
+    });
+    const rects: AmbientRect[] = [];
+    if (greeting) rects.push(shift(greeting));
+    if (viewSwitch) rects.push(shift(viewSwitch));
+    if (week && drawing) {
+      // The week's words stand left of the drawing; its arrows sit under it.
+      rects.push(shift({ ...week, width: drawing.x - mobileSpace.md }));
+      const below = drawing.y + drawing.height;
+      rects.push(shift({ ...week, y: week.y + below, height: week.height - below }));
+    } else if (week) {
+      rects.push(shift(week));
+    }
+    return rects;
+  }, [origin, parts]);
+
+  const height = origin ? origin.y + rootHeight : 0;
+  const xml = useMemo(
+    () => (art && origin ? heroAmbient(art, night, windowWidth, height, text) : null),
+    [art, night, origin, windowWidth, height, text],
+  );
+  const layer =
+    xml && origin ? (
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        pointerEvents="none"
+        style={[styles.ambient, { left: -origin.x, top: -origin.y, width: windowWidth, height }]}
+      >
+        <SvgXml height="100%" width="100%" xml={xml} />
+      </View>
+    ) : null;
+  return { rootRef, onRootLayout, track, layer };
 }
 
 /**
@@ -457,6 +569,9 @@ const EYEBROW = {
 const styles = StyleSheet.create({
   root: {
     paddingTop: mobileSpace.sm,
+  },
+  ambient: {
+    position: "absolute",
   },
   greetingRow: {
     flexDirection: "row",

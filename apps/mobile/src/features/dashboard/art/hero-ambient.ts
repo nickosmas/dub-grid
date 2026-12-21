@@ -1,0 +1,198 @@
+import type { HolidayArt } from "@dubgrid/domain";
+
+// What falls or drifts across Home's whole top on a day worth a word: snow
+// in winter, confetti at New Year, hearts, shamrocks, petals, leaves (owner,
+// 2026-12-20). It lies behind everything, spread evenly from edge to edge,
+// and turns faint wherever there's text so the words stay easy to read.
+// `hero-ambient.test.ts` holds every piece to the drawings' visibility bar
+// on the top of its wash, light and dark.
+
+/** A rectangle in the layer's own points, where Home's text sits. */
+export type AmbientRect = { x: number; y: number; width: number; height: number };
+
+const CREAM = "#FFF6E0";
+const GOLD = "#FFD36E";
+
+/** How faint a piece is over text. */
+export const AMBIENT_OVER_TEXT = 0.28;
+// Clear space kept around text, so a piece just beside a word is faint too.
+const TEXT_MARGIN = 6;
+// The lowest share of the top that keeps full strength; below it pieces fade,
+// as the wash itself fades into the page.
+const FADE_FROM = 0.62;
+const FADE_TO = 0.12;
+
+const n = (v: number) => Number(v.toFixed(1));
+
+type Piece = (color: string, size: number, turn: number) => string;
+type Kind = { piece: Piece; colors: readonly string[]; spacing: number; sizes: readonly number[] };
+
+const dot: Piece = (color, size) => `<circle r="${size}" fill="${color}"/>`;
+const flake: Piece = (color, size) =>
+  [0, 60, 120]
+    .map(
+      (r) =>
+        `<path transform="rotate(${r})" d="M0-${size}V${size}" stroke="${color}" stroke-width="1.4" stroke-linecap="round"/>`,
+    )
+    .join("");
+const snow: Piece = (color, size, turn) =>
+  // One piece in seven is a crystal; the rest fall as soft round flakes.
+  Math.round(turn) % 7 === 0 ? flake(color, size * 2.6, turn) : dot(color, size, turn);
+const confetto: Piece = (color, size, turn) =>
+  Math.round(turn) % 3 === 0
+    ? dot(color, size * 0.9, turn)
+    : `<rect x="${n(-size * 0.7)}" y="${n(-size * 1.4)}" width="${n(size * 1.4)}" height="${n(size * 2.8)}" rx="0.6" fill="${color}" transform="rotate(${n(turn)})"/>`;
+const sparkle: Piece = (color, size) => {
+  const r = size * 2;
+  return `<path d="M0 ${-r}Q0 0 ${r} 0Q0 0 0 ${r}Q0 0 ${-r} 0Q0 0 0 ${-r}Z" fill="${color}"/>`;
+};
+const star: Piece = (color, size, turn) => {
+  const r = size * 2.2;
+  const points = Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5 + (turn * Math.PI) / 180;
+    const radius = i % 2 ? r * 0.42 : r;
+    return `${n(Math.cos(a) * radius)} ${n(Math.sin(a) * radius)}`;
+  });
+  return `<path d="M${points.join("L")}Z" fill="${color}"/>`;
+};
+const heart: Piece = (color, size, turn) =>
+  `<path transform="rotate(${n(turn / 4)}) scale(${n(size / 7)})" d="M0 -2C-2-7-9-7-9-1C-9 3-4 6 0 9C4 6 9 3 9-1C9-7 2-7 0-2Z" fill="${color}"/>`;
+const shamrock: Piece = (color, size, turn) =>
+  `<g transform="rotate(${n(turn)}) scale(${n(size / 7)})">` +
+  [0, 120, 240]
+    .map(
+      (r) =>
+        `<path transform="rotate(${r})" d="M0 0C-2-3-7-4-7-8C-7-11-3-12 0-9C3-12 7-11 7-8C7-4 2-3 0 0Z" fill="${color}"/>`,
+    )
+    .join("") +
+  `<path d="M0 1Q2 7 5 11" stroke="${color}" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>`;
+const petal: Piece = (color, size, turn) =>
+  `<path transform="rotate(${n(turn)})" d="M0 ${n(-size * 1.6)}C${n(size)} ${n(-size * 0.8)} ${n(size)} ${n(size * 0.8)} 0 ${n(size * 1.6)}C${n(-size * 0.6)} ${n(size * 0.6)} ${n(-size * 0.6)} ${n(-size * 0.6)} 0 ${n(-size * 1.6)}Z" fill="${color}"/>`;
+const leaf: Piece = (color, size, turn) =>
+  `<g transform="rotate(${n(turn)}) scale(${n(size / 6)})"><path d="M0-10C6-8 8-2 6 4C4 8 1 9 0 10C-1 9-4 8-6 4C-8-2-6-8 0-10Z" fill="${color}"/><path d="M0 9V13" stroke="${color}" stroke-width="1.4" stroke-linecap="round"/></g>`;
+const bat: Piece = (color, size, turn) =>
+  `<path transform="rotate(${n(turn / 6)}) scale(${n(size / 6)})" d="M0 0C-2-3-4-3-5-1C-6-4-10-5-13-4C-11-3-10-1-10 1C-8 0-6 1-5 2C-4 1-2 1 0 3C2 1 4 1 5 2C6 1 8 0 10 1C10-1 11-3 13-4C10-5 6-4 5-1C4-3 2-3 0 0Z" fill="${color}"/>`;
+
+const SNOW: Kind = {
+  piece: snow,
+  colors: [CREAM, "#FFFFFF", "#DDF0FF"],
+  spacing: 30,
+  sizes: [1.4, 2.2, 1.8, 2.8, 1.5],
+};
+const CONFETTI: Kind = {
+  piece: confetto,
+  colors: [GOLD, "#FFB4C4", "#9FE3C8", CREAM],
+  spacing: 38,
+  sizes: [2.2, 2.8, 2.4],
+};
+const NIGHT_SPARKS: Kind = {
+  piece: sparkle,
+  colors: [GOLD, CREAM],
+  spacing: 40,
+  sizes: [1.6, 2.4, 2, 3],
+};
+
+function kindFor(art: HolidayArt, night: boolean): Kind | null {
+  switch (art) {
+    case "winter":
+    case "christmas_eve":
+    case "christmas":
+    case "holidays":
+      return SNOW;
+    case "new_years_day":
+    case "new_years_eve":
+      return night ? NIGHT_SPARKS : CONFETTI;
+    case "valentines_day":
+      return {
+        piece: heart,
+        colors: ["#FFC2D6", CREAM, "#FF8FAB"],
+        spacing: 54,
+        sizes: [3.6, 5, 4.2],
+      };
+    case "st_patricks_day":
+      return {
+        piece: shamrock,
+        colors: ["#B8F0B0", "#8EE08A", CREAM],
+        spacing: 58,
+        sizes: [3.6, 5, 4.2],
+      };
+    case "spring":
+    case "easter":
+      return {
+        piece: petal,
+        colors: ["#FFD6E6", CREAM, "#FFE9A8"],
+        spacing: 40,
+        sizes: [3, 4, 3.5],
+      };
+    case "summer":
+      return night
+        ? { piece: dot, colors: ["#F4FF9A", "#FFF3B0"], spacing: 46, sizes: [1.8, 2.6, 2.2] }
+        : { piece: sparkle, colors: [CREAM, GOLD], spacing: 46, sizes: [1.6, 2.4, 2] };
+    case "independence_day":
+    case "labor_day":
+      return night
+        ? NIGHT_SPARKS
+        : { piece: star, colors: [CREAM, "#FFB0B8", "#B8D4FF"], spacing: 46, sizes: [2, 2.8, 2.4] };
+    case "fall":
+    case "thanksgiving":
+      return {
+        piece: leaf,
+        colors: ["#FFC36B", "#F2B06A", "#FFE0A0"],
+        spacing: 56,
+        sizes: [3.8, 5, 4.4],
+      };
+    case "halloween":
+      return night
+        ? { piece: bat, colors: [CREAM, "#E6D6FF"], spacing: 62, sizes: [5, 6.5, 5.5] }
+        : { piece: leaf, colors: ["#FFB060", "#FFD08A", CREAM], spacing: 56, sizes: [3.8, 5, 4.4] };
+    case "leap_day":
+      return null;
+  }
+}
+
+/** The pieces' colors for a day, for the visibility test. */
+export function heroAmbientColors(art: HolidayArt, night: boolean): readonly string[] {
+  return kindFor(art, night)?.colors ?? [];
+}
+
+const halton = (index: number, base: number) => {
+  let [r, f] = [0, 1 / base];
+  for (let k = index; k > 0; k = Math.floor(k / base), f /= base) r += f * (k % base);
+  return r;
+};
+
+const within = (x: number, y: number, rect: AmbientRect) =>
+  x >= rect.x - TEXT_MARGIN &&
+  x <= rect.x + rect.width + TEXT_MARGIN &&
+  y >= rect.y - TEXT_MARGIN &&
+  y <= rect.y + rect.height + TEXT_MARGIN;
+
+/**
+ * The layer behind Home's top for a day, `width` by `height` points, as a
+ * whole `<svg>`; null on a day with none. Pieces over any of `text` are faint.
+ */
+export function heroAmbient(
+  art: HolidayArt,
+  night: boolean,
+  width: number,
+  height: number,
+  text: readonly AmbientRect[],
+): string | null {
+  const kind = kindFor(art, night);
+  if (!kind || width <= 0 || height <= 0) return null;
+  const count = Math.round((width * height) / (kind.spacing * kind.spacing));
+  const pieces = Array.from({ length: count }, (_, i) => {
+    const x = halton(i + 1, 2) * width;
+    const y = halton(i + 1, 3) * height;
+    const fade =
+      y <= height * FADE_FROM
+        ? 1
+        : 1 - (1 - FADE_TO) * ((y - height * FADE_FROM) / (height * (1 - FADE_FROM)));
+    const opacity = Math.min(fade, text.some((rect) => within(x, y, rect)) ? AMBIENT_OVER_TEXT : 1);
+    const color = kind.colors[i % kind.colors.length]!;
+    const size = kind.sizes[i % kind.sizes.length]!;
+    const turn = (i * 47) % 360;
+    return `<g transform="translate(${n(x)} ${n(y)})" opacity="${n(opacity * 100) / 100}">${kind.piece(color, size, turn)}</g>`;
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}">${pieces}</svg>`;
+}

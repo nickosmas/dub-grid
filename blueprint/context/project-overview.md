@@ -310,8 +310,9 @@ one it names.
   Day, Easter, the Fourth, Labor Day, Halloween, Thanksgiving, Christmas Eve
   and Day ("Merry Christmas,") and New Year's Eve ("Cheers to 2027,"), plus
   Leap Day and the first days of the seasons (in the organization's time
-  zone); Dec 20 to 30 adds "Happy holidays," and "Season's greetings," to
-  the draw. Each day spells itself out in a few human, playful greetings,
+  zone). From Dec 20 to 30, while Home wears the holidays, every greeting
+  is a holiday one ("Happy holidays,", "Season's greetings,", "Warm
+  wishes,"), never an everyday one (owner, 2026-12-20). Each day spells itself out in a few human, playful greetings,
   one drawn per visit ("Happy first day of fall," or "Sweater weather is
   here,", "Trick or treat,", "Grateful for you,", "Hoppy Easter,"), and
   its calm line is one "Enjoy ...!" ("Enjoy a spooky Halloween!",
@@ -327,7 +328,12 @@ one it names.
   own edges, while the week's arrows move to a row of their own under them;
   it scrolls with the page, never fading (owner, 2026-12-20, replacing the
   same day's fade on scroll), and never sits over the bell, the arrows or the
-  switch (owner, 2026-12-20), and each
+  switch (owner, 2026-12-20). The holiday's elements drift across the whole
+  top, not only round the drawing (snow at Christmas and in winter, confetti
+  by day and sparkles after dark at New Year, hearts, shamrocks, petals,
+  leaves, stars, and bats after dark on Halloween), faint where they pass
+  over words and controls and thinning toward the page (owner, 2026-12-20,
+  `hero-ambient.test.ts`). Each
   day but New Year's has two drawings, one dealt per visit to Home (Christmas Eve a
   fireplace with stockings on the mantel or Santa's sack of gifts, and after
   dark Santa's sleigh across the moon, Rudolph leading, or a snowy cottage
@@ -365,8 +371,10 @@ one it names.
   leaves out its own plane or walk so the two never collide, and is always
   an outdoor one, never a room, so the touch has a sky (owner, 2026-12-20).
   From Dec 20 to 30, as Home's top wears the holidays, a free or happy calm
-  day wears Christmas's cardinals and snow, keeping its own sentence (owner,
-  2026-12-20). The picture stays as it was for a sick day, grief, leave, a
+  day says "Enjoy the holidays!" and wears Christmas's cardinals and snow
+  (owner, 2026-12-20, replacing the same day's "keeping its own sentence"):
+  words beside a holiday scene always speak of the holiday, so the touch
+  shows only beside a holiday sentence. The picture stays as it was for a sick day, grief, leave, a
   call-off and every other reading.
 - A greeting, and the calm sentence, never take more than two lines: past
   that every line shrinks together by measurement (`FitLines` on the phone,
