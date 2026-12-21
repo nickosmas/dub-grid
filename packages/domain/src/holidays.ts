@@ -323,6 +323,32 @@ export function isHolidaySeason(isoDate: string): boolean {
   return monthDay >= "12-20" && monthDay <= "12-30";
 }
 
+/**
+ * Late December's own greetings. Home wears the holidays then, and words
+ * beside a holiday's colors and drawing always speak of it (owner, 2026-12-20).
+ */
+export const HOLIDAY_SEASON_GREETINGS = [
+  "Happy holidays,",
+  "Season's greetings,",
+  "Happy holiday season,",
+  "Warm wishes,",
+] as const;
+
+/** A day the calm page may wish well: a named one, or the holidays themselves. */
+export type SpokenHoliday = Pick<Holiday, "enjoy" | "gentle"> & { id: HolidayArt };
+
+/** The holidays, from Dec 20 to 30, as the calm page wishes them. */
+export const HOLIDAY_SEASON: SpokenHoliday = {
+  id: "holidays",
+  enjoy: "Enjoy the holidays!",
+  gentle: null,
+};
+
+/** The first day named on a date, or the holidays on a late-December one. */
+export function spokenHolidayOn(isoDate: string, timeZone?: string | null): SpokenHoliday | null {
+  return holidaysOn(isoDate, timeZone)[0] ?? (isHolidaySeason(isoDate) ? HOLIDAY_SEASON : null);
+}
+
 function weekdayOf(isoDate: string): number {
   const [y, m, d] = isoDate.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
@@ -345,11 +371,7 @@ export function everydayGreetings(isoDate: string, hour: number): string[] {
   const weekday = ["Happy Sunday,", null, null, null, null, "Happy Friday,", "Happy Saturday,"][
     weekdayOf(isoDate)
   ];
-  return [
-    ...byHour,
-    ...(weekday ? [weekday] : []),
-    ...(isHolidaySeason(isoDate) ? ["Happy holidays,", "Season's greetings,"] : []),
-  ];
+  return [...byHour, ...(weekday ? [weekday] : [])];
 }
 
 export type HomeGreeting = {
@@ -364,8 +386,8 @@ export type HomeGreeting = {
 
 /**
  * The greeting's first line for today, in the organization's time zone: a
- * day worth a word always wins, otherwise one everyday greeting drawn at
- * random. `random` returns [0, 1); pick once per visit to Home.
+ * day worth a word always wins, then late December's own greetings,
+ * otherwise one everyday greeting drawn at random. `random` returns [0, 1); pick once per visit to Home.
  */
 export function pickHomeGreeting({
   isoDate,
@@ -390,7 +412,7 @@ export function pickHomeGreeting({
     return { greeting: draw(holiday.greetings), holiday, look: holiday.look ?? seasonLook, art };
   }
   return {
-    greeting: draw(everydayGreetings(isoDate, hour)),
+    greeting: draw(season ? HOLIDAY_SEASON_GREETINGS : everydayGreetings(isoDate, hour)),
     holiday: null,
     look: seasonLook,
     art: seasonArt,

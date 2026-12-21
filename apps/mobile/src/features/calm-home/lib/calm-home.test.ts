@@ -4,10 +4,17 @@ import { describe, expect, it, vi } from "vitest";
 import { buildCalmHome, formatShiftWhen, type CalmHomeInput } from "./calm-home";
 
 // Each holiday test asks for its own day, so TODAY stays an ordinary one.
-vi.mock("@dubgrid/domain", async (actual) => ({
-  ...(await actual<typeof import("@dubgrid/domain")>()),
-  holidaysOn: vi.fn(() => []),
-}));
+vi.mock("@dubgrid/domain", async (actual) => {
+  const real = await actual<typeof import("@dubgrid/domain")>();
+  const holidaysOn = vi.fn<typeof real.holidaysOn>(() => []);
+  return {
+    ...real,
+    holidaysOn,
+    spokenHolidayOn: (isoDate: string, timeZone?: string | null) =>
+      holidaysOn(isoDate, timeZone)[0] ??
+      (real.isHolidaySeason(isoDate) ? real.HOLIDAY_SEASON : null),
+  };
+});
 
 const TODAY = "2026-12-10"; // a Thursday
 
@@ -211,19 +218,20 @@ describe("buildCalmHome", () => {
         ...extra,
       });
 
-    it("wears the holidays on a free or happy day, as Home's top does", () => {
-      expect(inSeason([shift("2026-12-22")])?.accent).toBe("holidays");
-      expect(inSeason([absence(SEASON_DAY, "Vacation"), shift("2026-12-22")])?.accent).toBe(
-        "holidays",
+    it("wears and wishes the holidays on a free or happy day, as Home's top does", () => {
+      const wished = { headline: "Enjoy the holidays!", accent: "holidays" };
+      expect(inSeason([shift("2026-12-22")])).toMatchObject(wished);
+      expect(inSeason([absence(SEASON_DAY, "Vacation"), shift("2026-12-22")])).toMatchObject(
+        wished,
       );
-      expect(inSeason([shift(SEASON_DAY)], { currentTime: "15:00" })?.accent).toBe("holidays");
+      expect(inSeason([shift(SEASON_DAY)], { currentTime: "15:00" })).toMatchObject(wished);
     });
 
-    it("leaves sickness, grief and leave as they are", () => {
+    it("leaves sickness, grief and leave as they are, with no holiday picture", () => {
       for (const name of ["Sick", "Bereavement", "Leave of absence"]) {
-        expect(inSeason([absence(SEASON_DAY, name), shift("2026-12-22")])?.accent, name).toBe(
-          undefined,
-        );
+        const page = inSeason([absence(SEASON_DAY, name), shift("2026-12-22")]);
+        expect(page?.accent, name).toBe(undefined);
+        expect(page?.headline, name).not.toMatch(/holiday/i);
       }
     });
 
