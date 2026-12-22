@@ -138,15 +138,26 @@ describe.skipIf(!reachable)("175 every step a request takes is recorded", () => 
     db = new Client(DB_CONFIG);
     await db.connect();
     const { rows } = await db.query<Fixture>(
+      // A seeded pickup gives the organization and a shift's state; the people
+      // are any three with accounts, since the seed's requesters may have none.
       `SELECT r.org_id AS "orgId", requester.id AS "requesterId", requester.user_id AS "requesterUser",
               target.id AS "targetId", target.user_id AS "targetUser", manager.user_id AS "managerUser",
               r.requester_state AS state
-         FROM public.shift_requests r
-         JOIN public.organizations o ON o.id = r.org_id
-         JOIN public.employees requester ON requester.id = r.requester_emp_id
+         FROM (
+           SELECT r.org_id, r.requester_state
+             FROM public.shift_requests r
+             JOIN public.organizations o ON o.id = r.org_id
+            WHERE o.slug = 'calmhaven' AND r.type = 'pickup'
+            ORDER BY r.created_at LIMIT 1
+         ) r
          JOIN LATERAL (
            SELECT id, user_id FROM public.employees
-            WHERE org_id = r.org_id AND user_id IS NOT NULL AND id <> r.requester_emp_id
+            WHERE org_id = r.org_id AND user_id IS NOT NULL AND status = 'active'
+            ORDER BY id LIMIT 1
+         ) requester ON true
+         JOIN LATERAL (
+           SELECT id, user_id FROM public.employees
+            WHERE org_id = r.org_id AND user_id IS NOT NULL AND status = 'active' AND id <> requester.id
             ORDER BY id LIMIT 1
          ) target ON true
          JOIN LATERAL (
@@ -154,11 +165,12 @@ describe.skipIf(!reachable)("175 every step a request takes is recorded", () => 
             WHERE org_id = r.org_id AND org_role IN ('admin', 'super_admin')
               AND user_id NOT IN (requester.user_id, target.user_id)
             ORDER BY user_id LIMIT 1
-         ) manager ON true
-        WHERE o.slug = 'calmhaven' AND r.type = 'pickup' AND requester.user_id IS NOT NULL
-        ORDER BY r.created_at LIMIT 1`,
+         ) manager ON true`,
     );
-    if (!rows[0]) throw new Error("Calm Haven needs a seeded pickup. Run npm run db:reset");
+    if (!rows[0])
+      throw new Error(
+        "Calm Haven needs a seeded pickup and three people with accounts. Run npm run db:reset",
+      );
     fx = rows[0];
   });
 
