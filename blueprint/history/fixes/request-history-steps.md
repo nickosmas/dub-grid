@@ -104,3 +104,6 @@ the history route, the domain wording, and the sheet's receipt in tests.
 - Checked on the iPhone Duo simulator with the day moved forward on each
   return to the app, on Requests and Past requests; Screen's unit tests cover
   the two moves and a scroll left alone.
+- Past requests is the Liquid Glass pill at the foot of Requests with many
+  requests too, on every phone and the iPhone Duo, in place of the plain row
+  under the soonest requests.

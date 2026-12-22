@@ -54,7 +54,6 @@ import { RequestDetail, ShiftRoster, shiftRosterKey } from "../components/Reques
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type {
   MobileOpenShift,
@@ -900,8 +899,9 @@ export default function RequestsScreen({
     isLoading: shownHistoryQuery.isLoading,
     error: shownHistoryQuery.error,
   });
-  // Past requests floats at the overview's foot, empty or not (owner,
-  // 2026-12-20, replacing the empty state's button). It waits for a past
+  // Past requests floats at the overview's foot, empty or not, few requests
+  // or many, on every phone and the iPhone Duo (owner, 2026-12-20, replacing
+  // the empty state's button and the many view's row; 2026-12-21). It waits for a past
   // request to open; a history that failed to load keeps it, so its page can
   // retry.
   const showPastRequests =
@@ -1450,21 +1450,6 @@ export default function RequestsScreen({
           )}
         </RequestListSection>
       ) : null}
-      {hasPastRequests ? (
-        <View style={styles.plainRows}>
-          <View style={[styles.plainDivider, styles.fullDivider]} />
-          <PressableRow
-            accessibilityLabel="Past requests"
-            style={styles.pastRow}
-            onPress={() => router.push("/(tabs)/requests/history")}
-          >
-            <MaterialIcons color={mobileColors.textPrimary} name="history" size={22} />
-            <Text style={styles.pastRowLabel}>Past requests</Text>
-            <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
-          </PressableRow>
-          <View style={[styles.plainDivider, styles.fullDivider]} />
-        </View>
-      ) : null}
     </>
   );
   const searchedOverview = () => {
@@ -1756,7 +1741,7 @@ export default function RequestsScreen({
       // state real space to centre in without leaving scroll mode.
       scrollEnabled={contentState.kind !== "loading"}
       renderOverlay={
-        showPastRequests && !isMany
+        showPastRequests
           ? () => <PastRequestsPill onPress={() => router.push("/(tabs)/requests/history")} />
           : undefined
       }
@@ -1891,7 +1876,7 @@ export default function RequestsScreen({
             />
           ) : null}
           {/* Room for Past requests, which floats at the page's foot. */}
-          {showPastRequests && !isMany ? <View style={styles.pastRequestsClearance} /> : null}
+          {showPastRequests ? <View style={styles.pastRequestsClearance} /> : null}
         </View>
       )}
       <RequestSheet
