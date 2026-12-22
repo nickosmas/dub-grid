@@ -15,9 +15,17 @@ export type AmbientRect = { x: number; y: number; width: number; height: number 
 /**
  * A whole page's lower part, below its top: pieces are barely there behind the
  * form, down to `formFoot`, and clear again under it to the page's end.
- * `colors` replace the day's own where the ground is pale.
+ * `colors` replace the day's own where the ground is pale. `across`, `from` is
+ * how far in from the left the form's half starts, on a page opened out.
  */
-export type AmbientPage = { from: number; formFoot: number; colors: readonly string[] | null };
+export type AmbientPage = {
+  from: number;
+  formFoot: number;
+  colors: readonly string[] | null;
+  across?: boolean;
+  /** Where the ground is pale, for a ground neither down nor across. Replaces `from`. */
+  pale?: (x: number, y: number) => boolean;
+};
 
 const CREAM = "#FFF6E0";
 const GOLD = "#FFD36E";
@@ -338,7 +346,7 @@ export function heroAmbient(
     const color = kind.colors[i % kind.colors.length]!;
     const at = `<g transform="translate(${n(x)} ${n(y)})"`;
     const overText = text.some((rect) => within(x, y, rect)) ? AMBIENT_OVER_TEXT : 1;
-    if (page && y > page.from) {
+    if (page && (page.pale ? page.pale(x, y) : (page.across ? x : y) > page.from)) {
       const foot = page.colors ? AMBIENT_FOOT.pale : AMBIENT_FOOT.dark;
       const opacity = Math.min(overText, y < page.formFoot ? AMBIENT_BEHIND_FORM : foot);
       const own = page.colors ? page.colors[pieces.length % page.colors.length]! : color;

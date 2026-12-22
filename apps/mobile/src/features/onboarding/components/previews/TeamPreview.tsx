@@ -1,6 +1,7 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useContext, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
+import { DayPageHead } from "../../../../shared/components/DayPage";
 import { Text } from "../../../../shared/components/Text";
 import { getScreenGutter } from "../../../../shared/components/screen-layout";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
@@ -11,6 +12,7 @@ import { getScheduleEntryTimeRange } from "../../../schedule/lib/schedule";
 import { getHeroTiming } from "../../../schedule/lib/scheduleScreenHelpers";
 import { createStyles } from "../../../schedule/screens/shiftDetailScreenStyles";
 import { OnboardingPreviewStage } from "./OnboardingPreviewStage";
+import { PreviewOnColorContext } from "./preview-ground";
 import {
   PREVIEW_EMPLOYEE_ID,
   PREVIEW_SHIFTMATES,
@@ -91,9 +93,7 @@ function FadeOut({ children }: { children: ReactNode }) {
  * for it: the same heading and rows, fading out over the last two.
  */
 export function TeamPreview() {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const onColor = useContext(PreviewOnColorContext);
   const sample = useMemo(() => {
     const today = getPreviewToday();
     const featured = buildPreviewHomeWeek(today).featuredItem;
@@ -118,17 +118,7 @@ export function TeamPreview() {
       ),
     };
   }, []);
-  const renderRows = (entries: MobileScheduleEntry[], firstIndex: number) =>
-    entries.map((entry, index) => (
-      <ShiftmateRow
-        key={entry.employeeId}
-        entry={entry}
-        groupFocusAreaName={AREA}
-        groupTimeRange={sample.timeRange}
-        isFirst={firstIndex + index === 0}
-        linkedEmployeeId={PREVIEW_EMPLOYEE_ID}
-      />
-    ));
+  const workingWith = <WorkingWith teammates={sample.teammates} timeRange={sample.timeRange} />;
 
   return (
     <OnboardingPreviewStage>
@@ -142,20 +132,45 @@ export function TeamPreview() {
           surface
           timing={sample.timing}
         />
-        <View style={styles.sectionBlock}>
-          <Text style={styles.sectionTitle}>Working with</Text>
-          <View style={styles.shiftmatesList}>
-            {renderRows(sample.teammates.slice(0, -FADED_ROWS), 0)}
-            <FadeOut>
-              {renderRows(
-                sample.teammates.slice(-FADED_ROWS),
-                sample.teammates.length - FADED_ROWS,
-              )}
-            </FadeOut>
-          </View>
-        </View>
+        {onColor ? <DayPageHead>{workingWith}</DayPageHead> : workingWith}
       </View>
     </OnboardingPreviewStage>
+  );
+}
+
+/**
+ * Shift detail's own Working with, in the colors of whatever it stands on, so
+ * it reads on the day's color where nothing is drawn behind it.
+ */
+function WorkingWith({
+  teammates,
+  timeRange,
+}: {
+  teammates: MobileScheduleEntry[];
+  timeRange: string | null;
+}) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const renderRows = (entries: MobileScheduleEntry[], firstIndex: number) =>
+    entries.map((entry, index) => (
+      <ShiftmateRow
+        key={entry.employeeId}
+        entry={entry}
+        groupFocusAreaName={AREA}
+        groupTimeRange={timeRange}
+        isFirst={firstIndex + index === 0}
+        linkedEmployeeId={PREVIEW_EMPLOYEE_ID}
+      />
+    ));
+  return (
+    <View style={styles.sectionBlock}>
+      <Text style={styles.sectionTitle}>Working with</Text>
+      <View style={styles.shiftmatesList}>
+        {renderRows(teammates.slice(0, -FADED_ROWS), 0)}
+        <FadeOut>{renderRows(teammates.slice(-FADED_ROWS), teammates.length - FADED_ROWS)}</FadeOut>
+      </View>
+    </View>
   );
 }
 

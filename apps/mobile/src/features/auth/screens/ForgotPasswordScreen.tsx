@@ -3,6 +3,8 @@ import { EMAIL_OTP_LENGTH } from "@dubgrid/domain";
 import { router, useLocalSearchParams } from "expo-router";
 import type { TextInput } from "react-native";
 import { Button } from "../../../shared/components/Button";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { hasSideColumn } from "../../../shared/components/screen-layout";
 import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
 import { requestPasswordRecovery } from "../../../shared/lib/api";
 import {
@@ -26,7 +28,9 @@ export default function ForgotPasswordScreen() {
   const [submitting, setSubmitting] = useState(false);
   const emailInputRef = useRef<TextInput>(null);
   const { inputAccessoryViewID, keyboardDoneAccessory } = useKeyboardDoneAccessory({
-    always: true,
+    // Beside an iPhone Duo's side column the bar is pushed in over the field,
+    // where the return key already submits.
+    always: !hasSideColumn(useSafeAreaInsets()),
   });
 
   async function requestReset() {

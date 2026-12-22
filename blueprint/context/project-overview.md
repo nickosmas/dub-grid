@@ -868,6 +868,28 @@ one it names.
   on iPhone Duo" canvas.
 - Content clears the side column and top rows line up with its camera; iOS
   ignores the portrait lock on the Duo, so the open poses always apply.
+- Sign-in, recovery and Turn on notifications split at the fold too
+  (owner, 2026-12-21): the words and the day's drawing on the left
+  half, on a pool of the day's color that gathers behind them and melts out
+  toward the far corner with no ring or band ("Pool" on the "iPhone Duo
+  washes and mockup" canvas); the form, preview or lock screen and its
+  button on a card of their own on the right half, the app's white page in
+  light and see-through in dark, clear of the keyboard. Every word reads to
+  AA on the pool and on the card, every day, both themes
+  (`day-page.test.ts`). The first run opened out is one page centered on
+  the fold instead, with no card: the pool gathers over the top middle, the
+  words stand centered under the logo and Skip, the first slide shows Home
+  on a large open iPhone Duo whose fold lies on the real one, so it folds
+  along, the other slides' screens sit centered, and the dots and Continue
+  are centered at the foot. No mock-up draws a crease. Closed, the first
+  slide shows a closed Duo; otherwise a phone (owner, 2026-12-21, the
+  "Pool in the first run" boards). Closed or held tall the pages are a
+  phone's. Beside the side column no
+  Done bar sits over a letter keyboard, whose return key already moves on
+  and submits. Home wears the holiday's drawing beside the week, with its
+  pieces drifting across the header, in every pose, Team and an empty week
+  included; Month stays plain. On a short calm page a holiday's touch comes
+  down with the sun, so nothing flies through the words.
 - Home's day pane: a worked day shows its shift cards, then Working with you.
   A day with nothing of yours says "Nothing scheduled {day}" ("yet" for one
   ahead) over a "Who's working {day}" row of stacked faces opening the

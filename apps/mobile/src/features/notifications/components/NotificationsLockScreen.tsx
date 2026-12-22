@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "../../../shared/components/Text";
@@ -74,14 +74,22 @@ export function buildSampleNotifications(
   ];
 }
 
-/** The lock screen the step promises: what turning notifications on brings. */
+/**
+ * The lock screen the step promises: what turning notifications on brings.
+ * Taller than its room, on a small phone or a closed iPhone Duo, it is drawn
+ * smaller whole.
+ */
 export function NotificationsLockScreen({
   today,
   approvesRequests,
+  maxHeight = null,
 }: {
   today: string;
   approvesRequests: boolean;
+  maxHeight?: number | null;
 }) {
+  const [height, setHeight] = useState<number | null>(null);
+  const scale = height && maxHeight ? Math.min(1, maxHeight / height) : 1;
   const notifications = useMemo(
     () => buildSampleNotifications(today, approvesRequests),
     [approvesRequests, today],
@@ -94,7 +102,8 @@ export function NotificationsLockScreen({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
-      style={styles.screen}
+      style={[styles.screen, { transform: [{ scale }] }]}
+      onLayout={({ nativeEvent: { layout } }) => setHeight(layout.height)}
     >
       <LinearGradient
         colors={WALLPAPER}

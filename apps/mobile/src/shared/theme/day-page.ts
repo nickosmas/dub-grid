@@ -37,6 +37,197 @@ export function dayPageWash(
   };
 }
 
+/** Clear of the fold on the colored side, so no word reaches where the color starts to thin. */
+export const DAY_PAGE_FOLD_GUTTER = 72;
+/** Where the form's half starts past the fold. */
+export const DAY_PAGE_FORM_GUTTER = 32;
+
+/**
+ * The page opened out on an iPhone Duo (owner, 2026-12-21, "Pool" on the
+ * "iPhone Duo washes and mockup" canvas): the day's color gathers behind the
+ * words and drawing on the left half and melts out towards the far corner,
+ * with no line anywhere. Its stops are mixed in OKLab and blurred, so the
+ * eye finds no step; the form sits on a card of its own (`dayPageCard`).
+ */
+export type DayPagePool = {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  colors: string[];
+  locations: number[];
+};
+
+/** Where the pool gathers, and how far across it reaches as a share of the width. */
+export type DayPagePoolPlace = { x: number; y: number; reach: number };
+
+export function dayPagePool(
+  look: HolidayLook | null,
+  isDark: boolean,
+  fold: number,
+  width: number,
+  height: number,
+  centre: DayPagePoolPlace = { x: fold * 0.25, y: height * 0.37, reach: 1.05 },
+): DayPagePool {
+  const wash = homeWash(look, isDark).colors;
+  const [deep, middle] = look === "summer" && !isDark ? SUMMER_TOP : [wash[0]!, wash[1]!];
+  const stops: [number, string][] = isDark
+    ? [
+        [0, deep],
+        [0.32, deep],
+        [0.6, middle],
+        [0.85, wash[2]!],
+        [1, "#09090C"],
+      ]
+    : [
+        [0, deep],
+        [0.36, deep],
+        [0.52, middle],
+        [0.74, wash[2]!],
+        [1, wash[3]!],
+      ];
+  const smooth = blurred(stops, isDark ? 0.09 : 0.085);
+  return {
+    cx: centre.x,
+    cy: centre.y,
+    rx: width * centre.reach,
+    ry: height * 1.35,
+    colors: smooth.map(([, color]) => color),
+    locations: smooth.map(([at]) => at),
+  };
+}
+
+/**
+ * Where the pool gathers when the words stand centered across both halves, as
+ * in the first run opened out: over the middle, near the top.
+ */
+export function dayPagePoolCentre(width: number, height: number): DayPagePoolPlace {
+  // Reaching a little further, so the status bar stays white in the side
+  // column on either side.
+  return { x: width / 2, y: height * 0.18, reach: 1.12 };
+}
+
+/** How far out the pool has turned pale enough for the pieces' own colors. */
+export function dayPagePoolPale(isDark: boolean) {
+  return isDark ? 0.85 : 0.6;
+}
+
+/** The pool's color at a point. */
+export function dayPagePoolAt(
+  { cx, cy, rx, ry, colors, locations }: DayPagePool,
+  x: number,
+  y: number,
+): string {
+  return dayPageColorAt(
+    { colors, locations },
+    Math.min(1, Math.hypot((x - cx) / rx, (y - cy) / ry)),
+  );
+}
+
+/**
+ * The card the form's half sits on, opened out: the pool turns through tones
+ * neither white nor dark words read on, so nothing is set on it there. Light,
+ * the app's own white page; dark, a glass a shade lighter than the color.
+ */
+export const DAY_PAGE_CARD = { light: "#FFFFFF", dark: "rgba(255, 255, 255, 0.07)" } as const;
+
+/** The form's colors on that card: the app's own, with the day's button and links. */
+export function dayPageCardColors(look: HolidayLook | null, isDark: boolean): MobileColors {
+  if (isDark) return dayPageFormColors(look, true);
+  return {
+    ...dayPageFormColors(look, false),
+    inputBackgroundOnHalo: mobileColors.inputBackground,
+  };
+}
+
+const toLinear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const toGamma = (v: number) => {
+  const c = Math.min(1, Math.max(0, v));
+  return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+};
+type Lab = [number, number, number];
+function toLab(hex: string): Lab {
+  const [r, g, b] = [1, 3, 5].map((i) => toLinear(parseInt(hex.slice(i, i + 2), 16) / 255)) as Lab;
+  const [l, m, s] = [
+    0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
+    0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
+    0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b,
+  ].map(Math.cbrt) as Lab;
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+function toHex([L, A, B]: Lab): string {
+  const [l, m, s] = [
+    L + 0.3963377774 * A + 0.2158037573 * B,
+    L - 0.1055613458 * A - 0.0638541728 * B,
+    L - 0.0894841775 * A - 1.291485548 * B,
+  ].map((v) => v ** 3) as Lab;
+  return `#${[
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ]
+    .map((v) =>
+      Math.round(toGamma(v) * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")
+    .toUpperCase()}`;
+}
+
+// Even samples of the stops, each the Gaussian-weighted mean of its
+// neighbors in OKLab: corners rounded off, so no ring shows where one
+// color starts to give way to the next.
+const SAMPLES = 40;
+function blurred(stops: readonly [number, string][], reach: number): [number, string][] {
+  const labs = stops.map(([at, color]) => [at, toLab(color)] as const);
+  const at = (x: number): Lab => {
+    if (x <= labs[0]![0]) return labs[0]![1];
+    for (let i = 1; i < labs.length; i++) {
+      const [to, end] = labs[i]!;
+      if (x <= to) {
+        const [from, start] = labs[i - 1]!;
+        const t = to > from ? (x - from) / (to - from) : 1;
+        return start.map((v, k) => v + (end[k]! - v) * t) as Lab;
+      }
+    }
+    return labs[labs.length - 1]![1];
+  };
+  return Array.from({ length: SAMPLES + 1 }, (_, i) => {
+    const x = i / SAMPLES;
+    let weight = 0;
+    const sum: Lab = [0, 0, 0];
+    for (let k = -12; k <= 12; k++) {
+      const w = Math.exp(-0.5 * (k / 5) ** 2);
+      at(x + (k / 5) * reach).forEach((v, j) => (sum[j] += v * w));
+      weight += w;
+    }
+    return [x, toHex(sum.map((v) => v / weight) as Lab)];
+  });
+}
+
+/** Where a drawing, whole and centred in `room`, really stands. */
+export function drawnIn<Rect extends { x: number; y: number; width: number; height: number }>(
+  room: Rect,
+  xml: string | null,
+): Rect {
+  const [, , wide, high] = (/viewBox="([^"]+)"/.exec(xml ?? "")?.[1] ?? "").split(" ").map(Number);
+  if (!wide || !high) return room;
+  const scale = Math.min(room.width / wide, room.height / high);
+  const [width, height] = [wide * scale, high * scale];
+  return {
+    ...room,
+    x: room.x + (room.width - width) / 2,
+    y: room.y + (room.height - height) / 2,
+    width,
+    height,
+  };
+}
+
 /** The page's color `at` a share of its height, for what fades into it. */
 export function dayPageColorAt({ colors, locations }: HomeWash, at: number): string {
   const next = Math.max(
