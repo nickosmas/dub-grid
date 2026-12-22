@@ -15,6 +15,7 @@ import { mobileSpace } from "../theme/tokens";
 import { InsideSheetContext } from "./BottomSheetModal";
 import {
   RevealProgressContext,
+  revealProgress,
   revealSheetDetents,
   type RevealSheetProps,
   type RevealSizes,
@@ -69,7 +70,11 @@ export function RevealSheet({
     body: body ? sizes.body : 0,
     footer: footer ? sizes.footer : 0,
   };
-  const { snapPoints, bodyHeight: detentBodyHeight } = revealSheetDetents({
+  const {
+    snapPoints,
+    bodyHeight: detentBodyHeight,
+    rise,
+  } = revealSheetDetents({
     sizes: shown,
     topInset,
     bottomInset,
@@ -97,7 +102,7 @@ export function RevealSheet({
     restRoom.current = Math.min(restRoom.current ?? room, room);
     if (room > openBodyHeight) setOpenBodyHeight(Math.floor(room));
     const pulled = room - restRoom.current;
-    const next = bodyHeight > 0 ? Math.min(Math.max(pulled / bodyHeight, 0), 1) : 0;
+    const next = revealProgress({ pulled, rise });
     progress.value =
       Math.abs(next - progress.value) > SETTLE_STEP
         ? withTiming(next, { duration: SETTLE_MS })
