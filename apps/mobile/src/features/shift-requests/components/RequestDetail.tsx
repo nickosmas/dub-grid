@@ -190,7 +190,6 @@ export function ShiftRoster({
                     size={ROSTER_FACE_SIZE}
                   />
                   <AppText
-                    numberOfLines={1}
                     style={styles.rosterName}
                     tone={person.role ? undefined : "secondary"}
                     variant={person.role ? "rowTitle" : "body"}

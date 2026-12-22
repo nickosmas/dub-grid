@@ -149,10 +149,7 @@ export function ProfileHero({
             <View style={[styles.heroCopy, isCentered && styles.heroCopyCentered]}>
               {title ? (
                 <View style={[styles.heroTitleRow, isCentered && styles.heroTitleRowCentered]}>
-                  <Text
-                    numberOfLines={2}
-                    style={[styles.heroTitle, isCentered && styles.heroTitleCentered]}
-                  >
+                  <Text style={[styles.heroTitle, isCentered && styles.heroTitleCentered]}>
                     {title}
                   </Text>
                   {titleAdornment}
@@ -160,10 +157,7 @@ export function ProfileHero({
                 </View>
               ) : null}
               {subtitle ? (
-                <Text
-                  numberOfLines={1}
-                  style={[styles.heroSubtitle, isCentered && styles.heroSubtitleCentered]}
-                >
+                <Text style={[styles.heroSubtitle, isCentered && styles.heroSubtitleCentered]}>
                   {subtitle}
                 </Text>
               ) : null}
@@ -328,7 +322,6 @@ export function ProfileInfoRow({
       <View style={styles.rowCopy}>
         <Text style={emphasis === "label" ? styles.navLabel : styles.rowLabel}>{label}</Text>
         <Text
-          numberOfLines={2}
           style={[
             emphasis === "label" ? styles.rowDetail : styles.rowValue,
             onPress && { color: mobileColors.brand },
@@ -336,11 +329,7 @@ export function ProfileInfoRow({
         >
           {value}
         </Text>
-        {detail ? (
-          <Text numberOfLines={2} style={styles.rowDetail}>
-            {detail}
-          </Text>
-        ) : null}
+        {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
       </View>
       {trailing}
       {onPress ? (
@@ -403,11 +392,7 @@ export function ProfileNavRow({
       <ProfileIcon name={iconName} />
       <View style={styles.rowCopy}>
         <Text style={styles.navLabel}>{label}</Text>
-        {value ? (
-          <Text numberOfLines={1} style={styles.rowDetail}>
-            {value}
-          </Text>
-        ) : null}
+        {value ? <Text style={styles.rowDetail}>{value}</Text> : null}
       </View>
       {selected === undefined ? (
         <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={22} />

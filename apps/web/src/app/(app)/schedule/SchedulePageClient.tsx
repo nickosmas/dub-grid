@@ -81,7 +81,6 @@ import {
 } from "./_lib/open-shift-staffing";
 import { OpenShiftStaffingModal } from "@/components/schedule/OpenShiftStaffingModal";
 import { Hint, MaybeHint } from "@/components/ui/hint";
-import { TruncationHint } from "@/components/ui/truncation-hint";
 import {
   BannerPeriodButtons,
   orderBannerPeriods,
@@ -10372,17 +10371,9 @@ function SchedulerContent({
                   <BannerIcon tone="warning" icon={FilePen} />
                   {/* Each button names its period and count; the title says
                       how many periods. Counted from the loaded dates only. */}
-                  <TruncationHint
-                    content={otherPeriodsTitle(
-                      "Drafts in",
-                      outOfWindowDraftGroups.length,
-                      periodNoun,
-                    )}
-                  >
-                    <span className="dg-draft-banner-title">
-                      {otherPeriodsTitle("Drafts in", outOfWindowDraftGroups.length, periodNoun)}
-                    </span>
-                  </TruncationHint>
+                  <span className="dg-draft-banner-title">
+                    {otherPeriodsTitle("Drafts in", outOfWindowDraftGroups.length, periodNoun)}
+                  </span>
                   <div className="dg-draft-banner-actions">
                     <BannerPeriodButtons
                       countNoun="draft"
@@ -10417,11 +10408,9 @@ function SchedulerContent({
                 return (
                   <div className="dg-draft-banner dg-draft-banner--info no-print">
                     <BannerIcon tone="info" icon={CalendarCheck} />
-                    <TruncationHint content="Recently published">
-                      <span className="dg-draft-banner-title" style={{ fontWeight: 600 }}>
-                        Recently published:
-                      </span>
-                    </TruncationHint>
+                    <span className="dg-draft-banner-title" style={{ fontWeight: 600 }}>
+                      Recently published:
+                    </span>
                     <span className="dg-draft-banner-text">
                       {describeOtherPeriodPublishes(
                         outOfWindowPublishGroups,

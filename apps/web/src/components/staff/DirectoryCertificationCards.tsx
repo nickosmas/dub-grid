@@ -31,7 +31,7 @@ function CountTile({
       }`}
     >
       <CardContent>
-        <p className="dg-type-field-title truncate">{label}</p>
+        <p className="dg-type-field-title [overflow-wrap:anywhere]">{label}</p>
         <p className="text-2xl font-bold tracking-tight mt-0.5 tabular-nums">{count}</p>
       </CardContent>
     </Card>
@@ -43,7 +43,7 @@ function CountTile({
  * scheduler sees both the headline number and the mix behind it in one row.
  *
  * Abbreviations lead whatever the organization's label setting, because full
- * credential names run long and truncate to the same words ("Christian
+ * credential names run long and start with the same words ("Christian
  * Scien..."); the full name is the tooltip. `auto-fit` sizing
  * keeps the row tidy whether an org has three certifications or a dozen.
  */

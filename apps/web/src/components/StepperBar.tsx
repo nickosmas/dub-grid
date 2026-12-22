@@ -92,7 +92,7 @@ export default function StepperBar({ steps, currentStepIndex, complete = false }
                         ? "var(--dg-color-brand)"
                         : "var(--dg-color-text-faint)",
                     whiteSpace: "nowrap",
-                    maxWidth: 80,
+                    maxWidth: "clamp(80px, 14vw, 160px)",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     textAlign: "center",

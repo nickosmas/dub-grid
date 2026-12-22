@@ -42,7 +42,7 @@ export function PaneHeader({
       <View style={styles.titleRow}>
         <AppText
           accessibilityRole="header"
-          numberOfLines={1}
+          numberOfLines={2}
           style={styles.title}
           variant="screenTitle"
         >

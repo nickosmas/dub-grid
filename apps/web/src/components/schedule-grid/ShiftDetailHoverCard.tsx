@@ -235,9 +235,7 @@ export function ShiftDetailHoverCard({
                   <span
                     style={{
                       minWidth: 0,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
+                      overflowWrap: "anywhere",
                     }}
                   >
                     {employeeName}

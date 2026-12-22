@@ -1256,9 +1256,7 @@ input[type="color"]::-moz-color-swatch {
   pointer-events: none;
 }
 .dg-open-shift-staffing-person-copy strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .dg-open-shift-staffing-person-copy span {
   color: var(--dg-color-text-muted);
@@ -1352,9 +1350,7 @@ table tbody > tr:last-child > th {
 }
 .staff-detail-header__name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .staff-panel-action-footer,
 .staff-panel-editor-footer {

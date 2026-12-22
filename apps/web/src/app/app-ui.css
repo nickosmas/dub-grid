@@ -3000,7 +3000,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  max-width: 220px;
+  max-width: clamp(220px, 22vw, 340px);
   padding-top: 2px;
 }
 .dg-activity-identity-primary {
@@ -3875,9 +3875,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 .dg-draft-banner-title {
   font-weight: 700;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 /* Draft breakdown chips */
 .dg-draft-chip {
@@ -4454,20 +4452,16 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-org-choices__name {
   max-width: 100%;
-  overflow: hidden;
   color: var(--dg-color-text-primary);
   font-size: var(--dg-fs-body);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .dg-org-choices__domain {
   max-width: 100%;
-  overflow: hidden;
   color: var(--dg-color-text-subtle);
   font-size: var(--dg-fs-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .dg-org-choices__forget {
   flex: none;
@@ -5222,9 +5216,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   min-height: 28px;
 }
 .dg-filter-field-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: var(--dg-type-control-size);
   font-weight: 600;
   color: var(--dg-color-text-primary);
@@ -5250,9 +5242,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-checkbox-choice-label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .dg-filter-divider {
   flex: none;

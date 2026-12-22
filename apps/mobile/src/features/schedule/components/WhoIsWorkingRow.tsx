@@ -48,9 +48,7 @@ export function WhoIsWorkingRow({
       onPress={() => router.push({ pathname: "/(tabs)/team", params: { date } })}
       style={styles.whoRow}
     >
-      <Text numberOfLines={2} style={styles.whoTitle}>
-        {title}
-      </Text>
+      <Text style={styles.whoTitle}>{title}</Text>
       <AvatarStack
         ground={mobileColors.surface}
         people={workingStackPeople(people)}

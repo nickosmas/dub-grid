@@ -233,7 +233,7 @@ function NativeSheetBar({
         <AppText
           accessibilityRole="header"
           align="center"
-          fit="fixed"
+          allowFontScaling={false}
           numberOfLines={2}
           variant="cardTitle"
         >

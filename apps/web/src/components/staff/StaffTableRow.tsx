@@ -431,7 +431,7 @@ function StaffRowCells({
         gridClassName="dg-staff-directory-cell flex py-4"
       >
         <MaybeHint content={getRoleAbbrs(emp.roleIds, roles, false).join(", ")}>
-          <span className="block max-w-[200px] truncate text-[12px] text-[var(--dg-color-text-primary)]">
+          <span className="block max-w-[max(200px,18vw)] truncate text-[12px] text-[var(--dg-color-text-primary)]">
             {emp.roleIds.length > 0
               ? getRoleAbbrs(emp.roleIds, roles, useCompactRoleCertificationLabels).join(", ")
               : "-"}

@@ -173,7 +173,7 @@ export function DayOverview({
                   style={[styles.row, index > 0 && styles.rowDivider]}
                 >
                   <View style={styles.rowLine}>
-                    <AppText numberOfLines={1} style={styles.rowGrow} variant="rowTitle">
+                    <AppText style={styles.rowGrow} variant="rowTitle">
                       {row.name}
                     </AppText>
                     <AppText tone="secondary" variant="meta">
