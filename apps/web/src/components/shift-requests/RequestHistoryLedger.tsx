@@ -75,7 +75,18 @@ export function RequestHistoryLedger({
                 <li
                   key={request.id}
                   data-request-id={request.id}
-                  style={{ borderBottom: "1px solid var(--dg-color-border-subtle)" }}
+                  // An open request is a card of its own, clear of the band
+                  // above and the rows below, never a gray run into the band.
+                  style={
+                    isOpen
+                      ? {
+                          margin: "8px 0 12px",
+                          border: "1px solid var(--dg-color-border)",
+                          borderRadius: "var(--dg-radius-lg)",
+                          background: "var(--dg-color-surface)",
+                        }
+                      : { borderBottom: "1px solid var(--dg-color-border-subtle)" }
+                  }
                 >
                   <Button
                     type="button"
@@ -93,7 +104,7 @@ export function RequestHistoryLedger({
                       margin: 0,
                       border: "none",
                       borderRadius: "var(--dg-radius-md)",
-                      background: isOpen ? "var(--dg-color-surface-hover)" : "transparent",
+                      background: "transparent",
                       textAlign: "left",
                       // Buttons keep to one line; a row's words wrap.
                       whiteSpace: "normal",

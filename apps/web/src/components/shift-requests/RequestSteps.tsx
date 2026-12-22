@@ -1,11 +1,51 @@
+import { Check } from "lucide-react";
 import type { ShiftRequestStep } from "@dubgrid/domain";
 
 /**
  * A finished request's steps, oldest first: who asked and when, a teammate's
- * answer, and how it ended. The phone's receipt reads the same.
+ * answer, and how it ended. A request settled by itself adds its reason, and
+ * a story of one step is that reason alone, since the row dates the outcome.
  */
-export function RequestSteps({ steps }: { steps: readonly ShiftRequestStep[] }) {
-  if (steps.length === 0) return null;
+export function RequestSteps({
+  steps,
+  reason,
+  approved,
+}: {
+  steps: readonly ShiftRequestStep[];
+  reason: string | null;
+  approved: boolean;
+}) {
+  if (steps.length === 0 && !reason) return null;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {reason ? (
+        <p
+          style={{
+            display: "flex",
+            alignItems: "flex-start",
+            gap: 8,
+            margin: 0,
+            fontSize: "var(--dg-fs-caption)",
+            color: "var(--dg-color-text-secondary)",
+          }}
+        >
+          {approved ? (
+            <Check
+              size={16}
+              aria-hidden="true"
+              color="var(--dg-color-success-text)"
+              style={{ flexShrink: 0, marginTop: 1 }}
+            />
+          ) : null}
+          {reason}
+        </p>
+      ) : null}
+      {steps.length > 0 ? <StepList steps={steps} /> : null}
+    </div>
+  );
+}
+
+function StepList({ steps }: { steps: readonly ShiftRequestStep[] }) {
   return (
     <ol aria-label="What happened" style={{ listStyle: "none", margin: 0, padding: 0 }}>
       {steps.map((step, index) => {

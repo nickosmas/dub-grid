@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  describeFinishedShiftRequest,
   describeShiftRequestHistory,
   shiftRequestEventsFromRequest,
   type ShiftRequestEventInput,
@@ -201,5 +202,84 @@ describe("shiftRequestEventsFromRequest", () => {
     expect(
       shiftRequestEventsFromRequest({ ...base, status: "pending_approval" }).map((e) => e.kind),
     ).toEqual(["asked"]);
+  });
+});
+
+describe("describeFinishedShiftRequest", () => {
+  const PICKUP = {
+    requesterEmpId: "emp-nico",
+    requesterName: "Nico Kosmas",
+    targetEmpId: null,
+    targetName: null,
+  };
+
+  it("tells an automatic approval once, as its reason, with no time", () => {
+    const story = describeFinishedShiftRequest(
+      { ...PICKUP, adminNote: "Auto-approved: Nico Kosmas can approve shift requests" },
+      [
+        step("asked", "2026-12-15T09:01:00Z", "requester"),
+        step("approved", "2026-12-15T09:01:00Z", "requester"),
+      ],
+      "emp-nico",
+      TZ,
+    );
+    expect(story).toEqual({
+      steps: [],
+      reason: "Approved automatically because you can approve requests.",
+    });
+  });
+
+  it("names the approver to anyone else", () => {
+    const story = describeFinishedShiftRequest(
+      { ...PICKUP, adminNote: "Auto-approved: Nico Kosmas can approve shift requests" },
+      [
+        step("asked", "2026-12-15T09:01:00Z", "requester"),
+        step("approved", "2026-12-15T09:01:00Z", "requester"),
+      ],
+      "emp-maria",
+      TZ,
+    );
+    expect(story.reason).toBe("Approved automatically because Nico Kosmas can approve requests.");
+  });
+
+  it("falls back to the lone step when no reason was recorded", () => {
+    const story = describeFinishedShiftRequest(
+      PICKUP,
+      [
+        step("asked", "2026-12-15T09:01:00Z", "requester"),
+        step("approved", "2026-12-15T09:01:02Z", "requester"),
+      ],
+      "emp-nico",
+      TZ,
+    );
+    expect(story).toEqual({ steps: [], reason: "Automatically approved." });
+  });
+
+  it("keeps every step of a longer story, and a recorded reason beside them", () => {
+    const story = describeFinishedShiftRequest(
+      { ...SWAP, adminNote: "Auto-cancelled: shift was called off" },
+      [
+        step("asked", "2026-12-14T17:12:00Z", "requester"),
+        step("canceled", "2026-12-14T19:30:00Z", null),
+      ],
+      null,
+      TZ,
+    );
+    expect(story.steps.map((s) => s.title)).toEqual(["Barbara Trent asked", "Canceled"]);
+    expect(story.reason).toBe("Canceled automatically: the shift was called off.");
+  });
+
+  it("has no reason for a manager's own decision", () => {
+    const story = describeFinishedShiftRequest(
+      { ...SWAP, adminNote: "Fine by me." },
+      [
+        step("asked", "2026-12-14T17:12:00Z", "requester"),
+        step("approved", "2026-12-15T14:40:00Z", "manager", "Maria Lopez"),
+      ],
+      null,
+      TZ,
+    );
+    expect(story.steps).toHaveLength(2);
+    expect(story.reason).toBeNull();
   });
 });

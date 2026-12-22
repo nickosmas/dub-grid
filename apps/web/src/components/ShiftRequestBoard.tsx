@@ -80,7 +80,7 @@ import {
   REQUEST_SECTION_TITLES,
   soonestShiftDate,
   splitRequestSections,
-  describeShiftRequestHistory,
+  describeFinishedShiftRequest,
   shiftRequestEventsFromRequest,
   type RequestSectionKey,
 } from "@dubgrid/domain";
@@ -787,6 +787,7 @@ export default function ShiftRequestBoard({
         : null;
     const absence = describeRequestAbsence(req);
     const managerNote = managerNoteOf(req.adminNote);
+    const finished = FINISHED_STATUSES.has(req.status);
 
     return (
       // One centered column, so the banner, the shifts and the steps share a width.
@@ -800,7 +801,8 @@ export default function ShiftRequestBoard({
           margin: "0 auto",
         }}
       >
-        <RequestBanner banner={banner} />
+        {/* A finished request's row already says what happened and when. */}
+        {finished ? null : <RequestBanner banner={banner} />}
         {requesterParty ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {renderShiftBlock(requesterParty, absence, req.status === "approved")}
@@ -819,14 +821,15 @@ export default function ShiftRequestBoard({
           />
         ) : null}
         {renderActions(req, isOwnRequest, isTarget, "details")}
-        {FINISHED_STATUSES.has(req.status) ? (
+        {finished ? (
           <RequestSteps
-            steps={describeShiftRequestHistory(
+            {...describeFinishedShiftRequest(
               req,
               req.history?.length ? req.history : shiftRequestEventsFromRequest(req),
               currentEmpId,
               timeZone,
             )}
+            approved={req.status === "approved"}
           />
         ) : (
           <span style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}>

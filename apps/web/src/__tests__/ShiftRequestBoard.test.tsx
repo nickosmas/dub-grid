@@ -577,9 +577,11 @@ describe("ShiftRequestBoard", () => {
     await user.click(row);
 
     expect(row).toHaveAttribute("aria-expanded", "true");
-    // It leads with what came of it, then the manager's words in their own box.
-    expect(screen.getByText("Nothing changed")).toBeInTheDocument();
-    expect(screen.getByText("A manager rejected it. You kept the shift.")).toBeInTheDocument();
+    // The row says what came of it, so no banner repeats it; the open request
+    // is a card of its own, clear of the band above.
+    expect(screen.queryByText("Nothing changed")).not.toBeInTheDocument();
+    expect(document.querySelector("[data-request-banner]")).toBeNull();
+    expect(row.closest("li")?.style.border).toContain("var(--dg-color-border)");
     const shiftCard = document.querySelector<HTMLElement>("[data-request-shift-card]");
     expect(shiftCard?.style.border).toContain("var(--dg-color-border)");
     expect(screen.getByText("Manager note")).toBeInTheDocument();
@@ -600,6 +602,38 @@ describe("ShiftRequestBoard", () => {
       { timeZone: expect.any(String), sort: "newest" },
       null,
     );
+  });
+
+  it("tells an automatic approval once, as its reason, with no step repeating the row's time", async () => {
+    const user = userEvent.setup();
+    fetchShiftRequestHistory.mockResolvedValueOnce({
+      requests: [
+        makeRequest({
+          id: "mine-auto",
+          type: "pickup",
+          status: "approved",
+          requesterEmpId: "emp-2",
+          requesterName: "Me Myself",
+          adminNote: "Auto-approved: Me Myself can approve shift requests",
+          createdAt: "2026-04-15T09:00:00.000Z",
+          resolvedAt: "2026-04-15T09:00:00.000Z",
+        }),
+      ],
+      nextCursor: null,
+      counts: { all: 1, approved: 1, rejected: 0, cancelled: 0, expired: 0 },
+      monthCounts: { "2026-04": 1 },
+    });
+    renderBoard({ currentEmpId: "emp-2" });
+
+    await user.click(screen.getByRole("tab", { name: /history/i }));
+    await user.click(await screen.findByRole("button", { name: /Pickup · Approved/ }));
+
+    expect(screen.getAllByText(/approved automatically/i)).toEqual([
+      screen.getByText("Approved automatically because you can approve requests."),
+    ]);
+    expect(screen.queryByText("Automatically approved")).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "What happened" })).not.toBeInTheDocument();
+    expect(document.querySelector("[data-request-banner]")).toBeNull();
   });
 
   it("asks the server for the oldest decisions first when sorted that way", async () => {
