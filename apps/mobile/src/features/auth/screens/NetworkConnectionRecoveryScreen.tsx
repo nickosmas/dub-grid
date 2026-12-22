@@ -36,7 +36,7 @@ export function NetworkConnectionRecoveryScreen({
       <View style={styles.content}>
         <ContentUnavailable
           body={NETWORK_ERROR_MESSAGE}
-          iconName="cloud-offline-outline"
+          iconName="cannotConnect"
           primaryAction={{ label: "Try again", loading: isRetrying, onPress: onRetry }}
           secondaryAction={
             onSignInAgain

@@ -1,5 +1,5 @@
-import type Ionicons from "@expo/vector-icons/Ionicons";
 import type { mobileNotificationCategorySchema } from "@dubgrid/contracts";
+import type { AppIconName } from "../../../shared/components/app-icons";
 
 export type NotificationCategoryKey = (typeof mobileNotificationCategorySchema.options)[number];
 
@@ -13,26 +13,26 @@ export type NotificationCategoryKey = (typeof mobileNotificationCategorySchema.o
 export const NOTIFICATION_CATEGORIES = [
   {
     key: "schedule",
-    icon: "calendar-outline",
+    icon: "calendar",
     title: "Schedule updates",
     detail: "One of your shifts is added, changed, or removed when a schedule is published.",
   },
   {
     key: "shift_requests",
-    icon: "swap-horizontal-outline",
+    icon: "swap",
     title: "Shift requests",
     detail:
       "Your pickup, swap, or call-off request is answered, or someone else's needs your approval.",
   },
   {
     key: "system",
-    icon: "shield-checkmark-outline",
+    icon: "permissions",
     title: "Account and sign-in",
     detail: "Your role or access changes, or a new device signs in to your account.",
   },
 ] as const satisfies ReadonlyArray<{
   key: NotificationCategoryKey;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: AppIconName;
   title: string;
   detail: string;
 }>;

@@ -26,8 +26,6 @@ vi.mock("react-native", async () => {
 vi.mock("react-native-safe-area-context", async () =>
   createSafeAreaContextModule(await import("react")),
 );
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
-
 let FullPageSheet: (typeof import("./FullPageSheet"))["FullPageSheet"];
 
 beforeAll(async () => {

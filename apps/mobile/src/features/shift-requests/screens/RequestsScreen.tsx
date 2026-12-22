@@ -53,7 +53,6 @@ import { PaneTitle } from "../../../shared/layout/PaneTitle";
 import { RequestDetail, ShiftRoster, shiftRosterKey } from "../components/RequestDetail";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type {
   MobileOpenShift,
@@ -159,6 +158,7 @@ import { ScreenSearch, type SearchFieldHandle } from "../../../shared/components
 import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { PaneSearch } from "../../../shared/layout/PaneSearch";
 import { HeaderFilterAction } from "../../../shared/navigation/HeaderFilterAction";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 const ACTIVE_REQUEST_STATUSES = new Set(["open", "pending_approval"]);
 const HISTORY_PAGE_SIZE = 25;
@@ -2250,7 +2250,7 @@ export function RequestCard({
               ]}
               testID="request-swap-disc"
             >
-              <Ionicons color="#FFFFFF" name="swap-vertical" size={16} />
+              <AppIcon color="#FFFFFF" name="trade" size={16} />
             </View>
           </View>
           <RequestShift

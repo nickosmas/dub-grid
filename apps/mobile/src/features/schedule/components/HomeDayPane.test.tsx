@@ -4,7 +4,6 @@ import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { createReactNativeModule } from "../../../test/native";
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 vi.mock("expo-router", () => ({ router: { push: vi.fn() } }));
 vi.mock("../lib/useMyNextShift", () => ({ useMyNextShift: () => undefined }));
 vi.mock("../../../shared/components/Screen", () => ({

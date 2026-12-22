@@ -13,8 +13,6 @@ vi.mock("react-native-safe-area-context", async () =>
   createSafeAreaContextModule(await import("react")),
 );
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
-
 vi.mock("@tanstack/react-query", () => ({
   onlineManager: { isOnline: () => true },
   useMutation,

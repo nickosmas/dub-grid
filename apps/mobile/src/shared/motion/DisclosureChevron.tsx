@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useMotionPreference } from "./useMotionPreference";
 import { mobileMotion } from "../theme/tokens";
+import { AppIcon } from "../components/AppIcon";
 
 /**
  * The chevron beside something that opens and closes in place. It turns as
@@ -15,18 +15,18 @@ import { mobileMotion } from "../theme/tokens";
  */
 export function DisclosureChevron({
   open,
-  closed = "chevron-down",
+  closed = "down",
   color,
   size,
 }: {
   open: boolean;
-  closed?: "chevron-down" | "chevron-forward";
+  closed?: "down" | "forward";
   color: string;
   size: number;
 }) {
   const { timing } = useMotionPreference();
   const config = useMemo(() => timing("emphasized", mobileMotion.duration.base), [timing]);
-  const turn = closed === "chevron-forward" ? 90 : 180;
+  const turn = closed === "forward" ? 90 : 180;
   const progress = useSharedValue(open ? 1 : 0);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export function DisclosureChevron({
 
   return (
     <Animated.View style={style}>
-      <Ionicons color={color} name={closed} size={size} />
+      <AppIcon color={color} name={closed} size={size} />
     </Animated.View>
   );
 }

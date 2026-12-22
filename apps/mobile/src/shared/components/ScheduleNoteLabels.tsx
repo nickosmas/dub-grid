@@ -1,6 +1,5 @@
 import { Fragment, useMemo } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import type { MobileScheduleIndicator } from "@dubgrid/contracts";
 import { AppText, type TextVariant } from "./AppText";
 import { useMobileColors } from "../providers/ThemeModeProvider";
@@ -9,6 +8,7 @@ import {
   scheduleNoteStateWords,
   scheduleNotesSpokenLabel,
 } from "../../features/schedule/lib/scheduleNotes";
+import { AppIcon } from "./AppIcon";
 
 const ICON_SIZE = 14;
 
@@ -46,14 +46,7 @@ export function ScheduleNoteLabels({
       style={[styles.row, style]}
     >
       {showIcon ? (
-        <MaterialCommunityIcons
-          accessibilityElementsHidden
-          color={iconColor}
-          importantForAccessibility="no-hide-descendants"
-          name="note-outline"
-          size={ICON_SIZE}
-          style={styles.icon}
-        />
+        <AppIcon color={iconColor} name="note" size={ICON_SIZE} style={styles.icon} />
       ) : null}
       <AppText variant={textVariant} tone={inverse ? "inverse" : "secondary"} style={styles.names}>
         {notes.map((note, index) => {

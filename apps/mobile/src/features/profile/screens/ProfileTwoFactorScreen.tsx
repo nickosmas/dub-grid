@@ -456,7 +456,7 @@ export default function ProfileTwoFactorScreen() {
         <ProfileSection description="An authenticator app generates a short code that the app asks for alongside your password, so a stolen password isn't enough to sign in.">
           <ProfileList>
             <ProfileInfoRow
-              iconName="shield-outline"
+              iconName="permissions"
               isLast
               label="Status"
               value={needsReconciliation ? "Needs refresh" : mfaEnabled ? "Enabled" : "Not enabled"}

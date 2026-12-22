@@ -168,7 +168,7 @@ export function EmptyStateCard({
             {actionVariant === "link" ? (
               <Button
                 compact
-                icon="arrow-forward"
+                icon="arrow"
                 iconPosition="trailing"
                 label={actionLabel}
                 onPress={onAction}

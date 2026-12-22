@@ -668,7 +668,7 @@ export default function ProfileWorkScreen({
                 <ProfileSection title="Staff profile">
                   <ProfileList>
                     <ProfileInfoRow
-                      iconName="pulse-outline"
+                      iconName="staffStatus"
                       label="Status"
                       value={describeEmploymentStatus(
                         linkedEmployee.status,
@@ -677,13 +677,13 @@ export default function ProfileWorkScreen({
                     />
                     {linkedEmployee.employeeNumber != null ? (
                       <ProfileInfoRow
-                        iconName="card-outline"
+                        iconName="idCard"
                         label="Employee ID"
                         value={`#${linkedEmployee.employeeNumber}`}
                       />
                     ) : null}
                     <ProfileInfoRow
-                      iconName="business-outline"
+                      iconName="organization"
                       isLast={!canManageManagementAccess && managementDepartmentNames.length === 0}
                       label={profile.currentOrg.labels.department}
                       value={departmentNames.length > 0 ? departmentNames.join(", ") : "Not set"}
@@ -694,7 +694,7 @@ export default function ProfileWorkScreen({
                         there is how management access is given up. */}
                     {canManageManagementAccess && managementSubject ? (
                       <ProfileNavRow
-                        iconName="briefcase-outline"
+                        iconName="job"
                         isLast
                         label={ADMINISTRATIVE_TEAM_LABELS.plural}
                         value={
@@ -706,7 +706,7 @@ export default function ProfileWorkScreen({
                       />
                     ) : managementDepartmentNames.length > 0 ? (
                       <ProfileInfoRow
-                        iconName="briefcase-outline"
+                        iconName="job"
                         isLast
                         label={ADMINISTRATIVE_TEAM_LABELS.plural}
                         value={managementDepartmentNames.join(", ")}
@@ -1039,7 +1039,7 @@ function EditPanel({
         <ProfileSection title="Work">
           <ProfileList>
             <ProfileInfoRow
-              iconName="briefcase-outline"
+              iconName="job"
               isLast={!isOnSchedule}
               label="Employment"
               value={draft.employmentType === "part_time" ? "Part-time" : "Full-time"}
@@ -1048,7 +1048,7 @@ function EditPanel({
             {isOnSchedule ? (
               <>
                 <ProfileInfoRow
-                  iconName="ribbon-outline"
+                  iconName="certification"
                   label={certificationLabel}
                   value={namesInOrgOrder(
                     draft.certificationId == null ? [] : [draft.certificationId],
@@ -1057,12 +1057,12 @@ function EditPanel({
                   )}
                 />
                 <ProfileInfoRow
-                  iconName="albums-outline"
+                  iconName="focusAreas"
                   label={focusAreaLabel}
                   value={namesInOrgOrder(draft.focusAreaIds, focusAreas, false)}
                 />
                 <ProfileInfoRow
-                  iconName="people-circle-outline"
+                  iconName="role"
                   isLast
                   label={roleLabel}
                   value={namesInOrgOrder(draft.roleIds, roles, useCompactRoleCertificationLabels)}

@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { formatReturnDate } from "@dubgrid/domain";
 import {
   addMonthsToIsoDate,
@@ -22,6 +21,7 @@ import {
   type MobileColors,
   mobileElevation,
 } from "../../../shared/theme/tokens";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 export const RETURN_DATE_HINT = "Leave it empty to mark them active yourself.";
 
@@ -67,7 +67,7 @@ export function ReturnDateCalendar({
           onPress={() => browseMonth(-1)}
           style={[styles.monthButton, !canGoBack && styles.dayDisabled]}
         >
-          <Ionicons color={mobileColors.textSecondary} name="chevron-back" size={20} />
+          <AppIcon color={mobileColors.textSecondary} name="back" size={20} />
         </Pressable>
         <Text fit="fixed" style={styles.monthLabel}>
           {monthLabel}
@@ -81,7 +81,7 @@ export function ReturnDateCalendar({
           onPress={() => browseMonth(1)}
           style={[styles.monthButton, !canGoForward && styles.dayDisabled]}
         >
-          <Ionicons color={mobileColors.textSecondary} name="chevron-forward" size={20} />
+          <AppIcon color={mobileColors.textSecondary} name="forward" size={20} />
         </Pressable>
       </View>
       <View style={styles.week}>
@@ -259,7 +259,7 @@ export function ReturnDateField({
         onPress={() => setOpen((current) => !current)}
         style={styles.fieldShell}
       >
-        <Ionicons color={mobileColors.textSubtle} name="calendar-outline" size={18} />
+        <AppIcon color={mobileColors.textSubtle} name="calendar" size={18} />
         <Text fit="compact" style={[styles.fieldValue, !value && styles.fieldPlaceholder]}>
           {shown}
         </Text>

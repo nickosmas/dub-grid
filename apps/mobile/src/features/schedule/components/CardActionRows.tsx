@@ -1,6 +1,5 @@
 import { Fragment, useMemo } from "react";
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import type Ionicons from "@expo/vector-icons/Ionicons";
 import { ActionButtons } from "../../../shared/components/ActionButtons";
 import { Button } from "../../../shared/components/Button";
 import { PressableRow } from "../../../shared/components/PressableRow";
@@ -14,6 +13,7 @@ import {
   mobileTextWeighted,
   type MobileColors,
 } from "../../../shared/theme/tokens";
+import type { AppIconName } from "../../../shared/components/app-icons";
 
 export type CardAction = {
   key: string;
@@ -26,7 +26,7 @@ export type CardAction = {
   /** The web build's button tone when the action is not primary. */
   webTone?: "secondary" | "neutral";
   /** The web build's button glyph. */
-  webIcon?: React.ComponentProps<typeof Ionicons>["name"];
+  webIcon?: AppIconName;
 };
 
 /**

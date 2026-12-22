@@ -228,7 +228,7 @@ export function FilterButton({
       }
       expanded={expanded}
       fullWidth
-      icon="options-outline"
+      icon="filter"
       label="Filter"
       trailingAccessory={<NumericBadge count={activeCount} tone="brand" />}
       onPress={onPress}

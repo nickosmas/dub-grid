@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { barActionIsCheckmark } from "../lib/bar-action";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileSpace, mobileTextWeighted } from "../theme/tokens";
@@ -10,6 +8,7 @@ import { AppText } from "./AppText";
 import { ICON_CONTROL_SIZE } from "./icon-control-style";
 import { Pressable } from "./Pressable";
 import type { BarActionProps } from "./sheet-bar-actions";
+import { AppIcon } from "./AppIcon";
 
 const IS_IOS = Platform.OS === "ios";
 const HAS_LIQUID_GLASS = IS_IOS && isLiquidGlassAvailable();
@@ -81,7 +80,7 @@ export function BarAction({ action, kind, title }: BarActionProps) {
         {busy ? (
           <ActivityIndicator color={mobileColors.brand} size="small" />
         ) : asCheckmark ? (
-          <MaterialIcons
+          <AppIcon
             color={disabled ? mobileColors.textSubtle : mobileColors.brand}
             name="check"
             size={24}
@@ -113,7 +112,7 @@ export function BarAction({ action, kind, title }: BarActionProps) {
   const content = busy ? (
     <ActivityIndicator color={labelColor} size="small" />
   ) : asCheckmark ? (
-    <Ionicons color={labelColor} name="checkmark" size={22} />
+    <AppIcon color={labelColor} name="check" size={22} />
   ) : (
     <AppText numberOfLines={1} style={[styles.iosActionLabel, { color: labelColor }]}>
       {label}

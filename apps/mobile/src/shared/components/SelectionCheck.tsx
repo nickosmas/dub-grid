@@ -1,5 +1,5 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMobileColors } from "../providers/ThemeModeProvider";
+import { AppIcon } from "./AppIcon";
 
 /**
  * The chosen row's mark in every list that asks the user to choose one: a
@@ -8,5 +8,5 @@ import { useMobileColors } from "../providers/ThemeModeProvider";
 export function SelectionCheck({ selected = true }: { selected?: boolean }) {
   const mobileColors = useMobileColors();
   if (!selected) return null;
-  return <Ionicons color={mobileColors.brand} name="checkmark" size={22} />;
+  return <AppIcon color={mobileColors.brand} name="check" size={22} />;
 }

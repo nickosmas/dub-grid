@@ -9,8 +9,6 @@ vi.mock("react-native-safe-area-context", async () =>
   createSafeAreaContextModule(await import("react")),
 );
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
-
 let PersonInviteSheet: (typeof import("./PersonInviteSheet"))["PersonInviteSheet"];
 
 beforeAll(async () => {

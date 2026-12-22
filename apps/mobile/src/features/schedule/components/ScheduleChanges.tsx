@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
@@ -26,6 +25,7 @@ import {
 import { useScheduleChanges } from "../lib/useScheduleChanges";
 import { ScheduleDateTile } from "./ScheduleDateTile";
 import { ShiftChangeCard } from "./ShiftChangeView";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 /**
  * A list of days in date order, each under its month's heading once the list
@@ -152,13 +152,13 @@ export function ScheduleChangesLine() {
           style={styles.line}
         >
           <View style={styles.lineIcon}>
-            <Ionicons color={mobileColors.textInverse} name="calendar" size={20} />
+            <AppIcon color={mobileColors.textInverse} name="calendar" size={20} />
           </View>
           <View style={styles.lineCopy}>
             <Text style={styles.lineTitle}>Your schedule changed</Text>
             <Text style={styles.lineDetail}>{line}</Text>
           </View>
-          <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
+          <AppIcon color={mobileColors.textSubtle} name="forward" size={18} />
         </PressableRow>
       ) : null}
       <BottomSheetModal
