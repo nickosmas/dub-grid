@@ -278,11 +278,13 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     meHeroShiftGroup: {
       gap: mobileSpace.sm,
     },
+    // The job sits beside the shift's name and drops under it when both don't fit.
     meHeroTitleRow: {
       flexDirection: "row",
       alignItems: "center",
       flexWrap: "wrap",
-      gap: mobileSpace.sm,
+      columnGap: mobileSpace.sm,
+      rowGap: mobileSpace.xs,
     },
     // Regular weight: the time under it is the row that stands out, and three
     // semibold lines in a row read as one flat block.
@@ -328,8 +330,11 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     meHeroRoleRow: {
       flexDirection: "row",
-      alignItems: "flex-start",
-      gap: mobileSpace.md,
+      alignItems: "center",
+      flexShrink: 1,
+      flexWrap: "wrap",
+      maxWidth: "100%",
+      gap: mobileSpace.sm,
     },
     meTypePillStack: {
       alignSelf: "flex-start",

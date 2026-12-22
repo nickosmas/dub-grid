@@ -19,6 +19,8 @@ import { SCHEDULE_DATE_TILE_RADIUS } from "../components/ScheduleDateTile";
 export const ACTION_SEGMENT_PANEL_RADIUS = mobileRadii.card;
 export const ACTION_SEGMENT_PANEL_PADDING = 14;
 export const TEAMMATE_FACE_SIZE = 40;
+/** One coworker under Working with, their face clear of the next. */
+export const SHIFTMATE_ROW_MIN_HEIGHT = 56;
 export const ACTION_SEGMENT_OPTION_RADIUS = Math.min(
   ACTION_SEGMENT_PANEL_RADIUS - 4,
   Math.max(8, ACTION_SEGMENT_PANEL_RADIUS - ACTION_SEGMENT_PANEL_PADDING / 2),
@@ -83,13 +85,16 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       flexDirection: "row",
       alignItems: "center",
       flexWrap: "wrap",
-      gap: mobileSpace.sm,
+      columnGap: mobileSpace.sm,
+      rowGap: mobileSpace.xs,
     },
     detailHeroPillRow: {
       flexDirection: "row",
       alignItems: "center",
+      flexShrink: 1,
       flexWrap: "wrap",
-      gap: mobileSpace.md,
+      maxWidth: "100%",
+      gap: mobileSpace.sm,
     },
     detailHeroTitle: {
       ...mobileText.heroMetric,
@@ -120,13 +125,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     detailHeaderJobPillEyebrow: {
       ...mobileText.cardTitle,
       color: mobileColors.textMuted,
-    },
-    detailInfoStack: {
-      width: "100%",
-      gap: mobileSpace.md,
-    },
-    detailWhereWhen: {
-      gap: mobileSpace.sm,
     },
     // Parts a two-shift day's header from its shifts, as the Published line's rule does.
     detailHeaderRule: {
@@ -189,33 +187,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       color: mobileColors.textMuted,
       textDecorationLine: "line-through",
     },
-    // The time row's own gap, so every row's text starts in one column.
-    detailInfoRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.sm,
-    },
-    // A tinted, fill-only tile with a hue per row, so the card scans by colour
-    // the way the profile rows do. Its bordered predecessor was dropped when
-    // the shared Card lost its icon frame; this one carries no stroke.
-    detailIconTile: {
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    detailInfoCopy: {
-      flex: 1,
-      minWidth: 0,
-      gap: mobileSpace.xs,
-    },
-    detailInfoLabel: {
-      ...mobileText.label,
-      color: mobileColors.textMuted,
-    },
-    // Home's shift card: the focus area at body size, quieter than the time.
-    detailInfoValue: {
-      ...mobileText.body,
-      color: mobileColors.textSecondary,
-    },
     detailNoteGroups: {
       gap: mobileSpace.sm,
     },
@@ -225,11 +196,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     detailNoteGroupTitle: {
       ...mobileText.bodyStrong,
       color: mobileColors.textSecondary,
-    },
-    // Home's shift card: the time is the row that stands out.
-    detailTimeValue: {
-      ...mobileText.sectionTitle,
-      color: mobileColors.textPrimary,
     },
     previousShiftSheetDetails: {
       gap: mobileSpace.md,
@@ -361,21 +327,20 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     shiftmateSegmentTitle: {
       flexShrink: 1,
       minWidth: 0,
-      ...mobileText.sectionTitle,
-      color: mobileColors.textPrimary,
+      ...mobileText.bodyStrong,
+      color: mobileColors.textSecondary,
     },
     shiftmateSegmentTime: {
       flexShrink: 0,
-      ...mobileTextWeighted("meta", "semibold"),
+      ...mobileTextWeighted("meta", "regular"),
       color: mobileColors.textMuted,
     },
     shiftmateRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      paddingHorizontal: 0,
-      paddingVertical: mobileSpace.md,
+      gap: mobileSpace.md,
     },
+    // Starts under the name, so the faces stand in one clean column.
     shiftmateRowBorder: {
       borderTopWidth: 1,
       borderTopColor: mobileColors.borderSubtle,
@@ -392,6 +357,10 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     },
     shiftmateContent: {
       flex: 1,
+      alignSelf: "stretch",
+      justifyContent: "center",
+      minHeight: SHIFTMATE_ROW_MIN_HEIGHT,
+      paddingVertical: mobileSpace.md,
       gap: mobileSpace.xs,
       minWidth: 0,
     },

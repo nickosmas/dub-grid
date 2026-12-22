@@ -51,6 +51,7 @@ export function SplitShiftSegmentList({
   inverse = false,
   leadingDivider = false,
   renderSegmentChip,
+  renderSegmentFacts,
   renderSegmentFooter,
   renderSegmentHeader,
   segmentLabelTotalCount,
@@ -69,6 +70,8 @@ export function SplitShiftSegmentList({
   inverse?: boolean;
   leadingDivider?: boolean;
   renderSegmentChip?: (segment: MobileScheduleEntrySegment, index: number) => ReactNode;
+  /** A shift's where and when, in place of the list's own two lines. */
+  renderSegmentFacts?: (segment: MobileScheduleEntrySegment, index: number) => ReactNode;
   /** Under a shift's own lines, such as the bar of a shift partly called off. */
   renderSegmentFooter?: (segment: MobileScheduleEntrySegment, index: number) => ReactNode;
   /** Above a shift's name, such as its own On duty or Upcoming. */
@@ -111,6 +114,7 @@ export function SplitShiftSegmentList({
         const countdown = getSegmentCountdown?.(segment, index) ?? null;
         const timingLabel = countdown ? null : (getSegmentTimingLabel?.(segment, index) ?? null);
         const chip = renderSegmentChip?.(segment, index) ?? null;
+        const facts = renderSegmentFacts?.(segment, index) ?? null;
         const header = renderSegmentHeader?.(segment, index) ?? null;
         const heroCaption = getHeroSegmentCaption(segment);
         const focusAreaName =
@@ -132,6 +136,7 @@ export function SplitShiftSegmentList({
                 hasDivider &&
                   !dashedDividers &&
                   (isHero ? styles.segmentDividerHero : styles.segmentDivider),
+                hasDivider && isDetail && styles.segmentDividerDetail,
               ]}
             >
               {isHero ? (
@@ -151,8 +156,8 @@ export function SplitShiftSegmentList({
                       >
                         {title}
                       </Text>
+                      {chip ? <View style={styles.segmentChipBeside}>{chip}</View> : null}
                     </View>
-                    {chip ? <View style={styles.segmentHeroChipRow}>{chip}</View> : null}
                     {!chip && heroCaption ? (
                       <Text
                         style={[
@@ -234,21 +239,19 @@ export function SplitShiftSegmentList({
                       >
                         {title}
                       </Text>
+                      {chip && isDetail ? (
+                        <View style={styles.segmentChipBeside}>{chip}</View>
+                      ) : null}
                     </View>
-                    {chip ? <View style={styles.segmentChipRow}>{chip}</View> : null}
+                    {chip && !isDetail ? <View style={styles.segmentChipRow}>{chip}</View> : null}
                   </View>
-                  {focusAreaName || timeRange || timingLabel || countdown ? (
+                  {facts}
+                  {!facts && (focusAreaName || timeRange || timingLabel || countdown) ? (
                     <View style={styles.segmentContextGroup}>
                       {focusAreaName ? (
                         <View style={styles.segmentFocusRow}>
                           <Ionicons color={metaIconColor} name="location-outline" size={16} />
-                          <Text
-                            style={[
-                              styles.segmentMeta,
-                              isDetail && styles.segmentAreaDetail,
-                              inverse && styles.segmentMetaInverse,
-                            ]}
-                          >
+                          <Text style={[styles.segmentMeta, inverse && styles.segmentMetaInverse]}>
                             {focusAreaName}
                           </Text>
                         </View>
@@ -261,11 +264,7 @@ export function SplitShiftSegmentList({
                               <FitText
                                 align="start"
                                 fill={countdown != null}
-                                style={[
-                                  styles.segmentMeta,
-                                  isDetail && styles.segmentTimeDetail,
-                                  inverse && styles.segmentMetaInverse,
-                                ]}
+                                style={[styles.segmentMeta, inverse && styles.segmentMetaInverse]}
                               >
                                 {timeRange}
                               </FitText>
@@ -277,11 +276,7 @@ export function SplitShiftSegmentList({
                           {timingLabel ? (
                             <Text
                               numberOfLines={1}
-                              style={[
-                                styles.segmentTiming,
-                                isDetail && styles.segmentTimingDetail,
-                                inverse && styles.segmentTimingInverse,
-                              ]}
+                              style={[styles.segmentTiming, inverse && styles.segmentTimingInverse]}
                             >
                               {timingLabel}
                             </Text>
@@ -345,7 +340,7 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     segmentListDetail: {
       width: "100%",
-      gap: 12,
+      gap: mobileSpace.lg,
     },
     segmentBlock: {
       gap: mobileSpace.xs,
@@ -354,11 +349,10 @@ const createStyles = (mobileColors: MobileColors) =>
       gap: mobileSpace.sm,
       width: "100%",
     },
-    // Each shift of the day under a dashed rule in the one card, as the
-    // "Shift detail" canvas draws it, not boxed apart.
+    // Each shift of the day under a rule in the one card, not boxed apart.
     segmentBlockDetail: {
       width: "100%",
-      gap: 12,
+      gap: mobileSpace.lg,
     },
     segmentBlockSupporting: {
       gap: 4,
@@ -367,6 +361,9 @@ const createStyles = (mobileColors: MobileColors) =>
       borderTopColor: mobileColors.borderSubtle,
       borderTopWidth: 1,
       paddingTop: mobileSpace.md,
+    },
+    segmentDividerDetail: {
+      paddingTop: mobileSpace.lg,
     },
     segmentDividerHero: {
       borderTopColor: mobileOnAccent.hairline,
@@ -398,14 +395,18 @@ const createStyles = (mobileColors: MobileColors) =>
       width: "100%",
       flexDirection: "row",
       alignItems: "center",
-      gap: mobileSpace.sm,
+      flexWrap: "wrap",
+      columnGap: mobileSpace.sm,
+      rowGap: mobileSpace.xs,
     },
     segmentHeroTitleText: {
       flexShrink: 1,
       minWidth: 0,
     },
-    segmentHeroChipRow: {
-      alignItems: "flex-start",
+    // The job beside the shift's name, dropping under it when both don't fit.
+    segmentChipBeside: {
+      flexShrink: 1,
+      maxWidth: "100%",
     },
     segmentHeroFocusRow: {
       flexDirection: "row",
@@ -473,7 +474,9 @@ const createStyles = (mobileColors: MobileColors) =>
       width: "100%",
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      flexWrap: "wrap",
+      columnGap: mobileSpace.sm,
+      rowGap: mobileSpace.xs,
     },
     segmentTitleMain: {
       flexShrink: 1,
@@ -494,7 +497,7 @@ const createStyles = (mobileColors: MobileColors) =>
       gap: 8,
     },
     segmentTitleDetail: {
-      ...mobileTextWeighted("sectionTitle", "bold"),
+      ...mobileText.screenTitle,
     },
     segmentTitleInverse: {
       color: mobileColors.textInverse,
@@ -514,18 +517,6 @@ const createStyles = (mobileColors: MobileColors) =>
       ...mobileText.meta,
       color: mobileColors.textSubtle,
       flexShrink: 0,
-    },
-    segmentAreaDetail: {
-      ...mobileTextWeighted("body", "medium"),
-      color: mobileColors.textPrimary,
-    },
-    segmentTimeDetail: {
-      ...mobileTextWeighted("body", "bold"),
-      color: mobileColors.textPrimary,
-    },
-    segmentTimingDetail: {
-      ...mobileText.body,
-      color: mobileColors.textSubtle,
     },
     segmentTimingInverse: {
       color: mobileColors.textInverse,
