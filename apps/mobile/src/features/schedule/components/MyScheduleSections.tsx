@@ -680,12 +680,14 @@ export function MeHeroCard({
               ) : null}
             </>
           ) : null}
-          {!isSplitDay && shouldShowShiftName ? (
+          {!isSplitDay && (shouldShowShiftName || rolePills) ? (
             <View style={styles.meHeroTitleRow}>
-              <Text style={[styles.meHeroTitle, sf?.primary]}>{heroTitle}</Text>
+              {shouldShowShiftName ? (
+                <Text style={[styles.meHeroTitle, sf?.primary]}>{heroTitle}</Text>
+              ) : null}
+              {rolePills}
             </View>
           ) : null}
-          {isSplitDay ? null : rolePills}
         </View>
         {/* The header above names the week's dates, so the tile keeps the weekday. */}
         <ScheduleDateTile
@@ -701,8 +703,8 @@ export function MeHeroCard({
           {statusBadge}
           <View style={styles.meHeroTitleRow}>
             <Text style={[styles.meHeroShiftTitle, sf?.primary]}>{shiftName}</Text>
+            {rolePills}
           </View>
-          {rolePills}
         </View>
       ) : null}
       {focusAreaName || timeRange || timing?.progress != null ? (

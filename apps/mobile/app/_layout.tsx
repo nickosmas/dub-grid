@@ -163,7 +163,7 @@ function RootLayoutContent({
                                   />
                                   <Stack.Screen
                                     name="shift/[employeeId]/[date]"
-                                    options={createDetailStackOptions(mobileColors, "Shift detail")}
+                                    options={createDetailStackOptions(mobileColors, "Shift")}
                                   />
                                   <Stack.Screen
                                     name="person/[id]/index"

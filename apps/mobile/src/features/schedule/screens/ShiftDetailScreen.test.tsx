@@ -34,7 +34,10 @@ vi.mock("expo-router", () => ({
   },
   useLocalSearchParams,
   useIsFocused: () => true,
-  Stack: { Screen: () => null },
+  Stack: {
+    Screen: ({ options }: { options?: { title?: string } }) =>
+      options?.title ? <h1>{options.title}</h1> : null,
+  },
 }));
 
 vi.mock("expo-status-bar", () => ({ StatusBar: () => null }));
@@ -496,7 +499,10 @@ describe("ShiftDetailScreen", () => {
 
     render(<ShiftDetailScreen />);
 
-    expect(screen.getByLabelText("Thu, Apr 16")).toBeInTheDocument();
+    // The header names the day, so the card needs no date tile.
+    expect(screen.getByRole("heading", { name: "Thu, Apr 16" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Thu, Apr 16")).not.toBeInTheDocument();
+    expect(screen.getByText("Time · 8h")).toBeInTheDocument();
     expect(screen.queryByText("Thursday, April 16, 2026")).not.toBeInTheDocument();
     expect(screen.getByText("Mentor")).toBeInTheDocument();
     expect(screen.getByText("(Mentored)")).toBeInTheDocument();
@@ -513,7 +519,7 @@ describe("ShiftDetailScreen", () => {
     expect(
       within(notes).getByLabelText("Schedule notes: Training; Float, added, not published"),
     ).toHaveTextContent("Training, Float (added, not published)");
-    expect(screen.getByText("Working with")).toBeInTheDocument();
+    expect(screen.getByText("Working with you")).toBeInTheDocument();
     expect(screen.getByText("Jordan Lee")).toBeInTheDocument();
     expect(screen.getByText("Nurse")).toBeInTheDocument();
     expect(screen.queryByText("Bri Shaw")).not.toBeInTheDocument();
@@ -527,9 +533,9 @@ describe("ShiftDetailScreen", () => {
     expect(detailCardText!.indexOf("ICU")).toBeLessThan(
       detailCardText!.indexOf("7:00 AM - 3:00 PM"),
     );
-    // As on Home's shift card, the rows show no labels; they are read aloud.
+    // Each fact wears its label, which is read aloud with it.
     const detailCard = within(screen.getByTestId("shift-detail-card"));
-    expect(detailCard.queryByText("Focus area")).not.toBeInTheDocument();
+    expect(detailCard.getByText("Focus area")).toBeInTheDocument();
     expect(detailCard.getByLabelText("Focus area ICU")).toBeInTheDocument();
     expect(detailCard.getByLabelText("Shift time 7:00 AM - 3:00 PM")).toBeInTheDocument();
     expect(screen.queryByText("Published by")).not.toBeInTheDocument();
@@ -753,7 +759,7 @@ describe("ShiftDetailScreen", () => {
 
     render(<ShiftDetailScreen />);
 
-    expect(screen.queryByText("Working with")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Working with/)).not.toBeInTheDocument();
     expect(screen.queryByText("Bri Shaw")).not.toBeInTheDocument();
     expect(screen.queryByText("General shift")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Job Admin")).not.toBeInTheDocument();
@@ -1129,7 +1135,7 @@ describe("ShiftDetailScreen", () => {
 
     render(<ShiftDetailScreen />);
 
-    expect(screen.getByText("Working with")).toBeInTheDocument();
+    expect(screen.getByText("Working with you")).toBeInTheDocument();
     expect(screen.queryByText("Shiftmates")).not.toBeInTheDocument();
     expect(screen.getByText("2 shifts")).toBeInTheDocument();
     expect(screen.queryByLabelText("Multiple shifts, 2 shifts")).toBeNull();
@@ -1809,7 +1815,7 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Focus Areas")).not.toBeInTheDocument();
     expect(screen.queryByText("Unassigned")).not.toBeInTheDocument();
     expect(screen.queryByText("Time")).not.toBeInTheDocument();
-    expect(screen.queryByText("Working with")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Working with/)).not.toBeInTheDocument();
     expect(screen.queryByText("Shift actions unavailable")).not.toBeInTheDocument();
     expect(screen.queryByText("Custom times unavailable")).not.toBeInTheDocument();
     expect(screen.getByTestId("calm-day")).toBeInTheDocument();

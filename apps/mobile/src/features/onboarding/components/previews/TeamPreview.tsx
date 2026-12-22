@@ -165,7 +165,7 @@ function WorkingWith({
     ));
   return (
     <View style={styles.sectionBlock}>
-      <Text style={styles.sectionTitle}>Working with</Text>
+      <Text style={styles.sectionTitle}>Working with you</Text>
       <View style={styles.shiftmatesList}>
         {renderRows(teammates.slice(0, -FADED_ROWS), 0)}
         <FadeOut>{renderRows(teammates.slice(-FADED_ROWS), teammates.length - FADED_ROWS)}</FadeOut>
