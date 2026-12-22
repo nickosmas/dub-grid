@@ -38,3 +38,20 @@ that pulled up, none of which a finished request needs.
 Migration 175 against the seeded local database (each step's kind, actor and
 time, a teammate's no told from a manager's, an expiry's date, the backfill),
 the history route, the domain wording, and the sheet's receipt in tests.
+
+## Follow-up: one step for an automatic approval, and expiries dated by their deadline
+
+- Someone who may approve their own request (a manager picking up an open
+  shift) is approved as they ask. The receipt showed "You asked" and
+  "Approved by you" a second apart; it now shows one step, "Approved right
+  away". Migration 175 records such an approval with the asker's role, and
+  the fallback for servers without 175 reads an approval within 10 seconds
+  of the ask the same way.
+- An expired request showed the same time for asked and expired. Production
+  before migration 174 leaves an expiry with no answered time, and the
+  fallback fell back to the updated time, which the sweeper doesn't touch.
+  An expiry is now dated at the earlier of its answered time and its
+  deadline, in the fallback and in 175's recording and backfill.
+- Asked, accepted, approved, declined and canceled were already stamped with
+  the moment each happened (each action sets `resolved_at = now()`, and 175's
+  trigger records `now()`).

@@ -112,7 +112,12 @@ BEGIN
 
   IF v_kind IN ('approved', 'rejected') THEN
     v_actor := COALESCE(NEW.admin_user_id, v_actor);
-    v_role := CASE WHEN v_actor IS NULL THEN NULL ELSE 'manager' END;
+    -- Someone who may approve their own request is approved by themselves.
+    v_role := CASE
+      WHEN v_actor IS NULL THEN NULL
+      WHEN v_actor = v_requester_user THEN 'requester'
+      ELSE 'manager'
+    END;
   ELSIF v_kind = 'expired' THEN
     v_actor := NULL;
     v_role := NULL;
@@ -130,7 +135,7 @@ BEGIN
   VALUES (
     NEW.org_id, NEW.id, v_kind, v_role, v_actor,
     CASE
-      WHEN v_kind = 'expired' THEN COALESCE(NEW.resolved_at, now())
+      WHEN v_kind = 'expired' THEN LEAST(COALESCE(NEW.resolved_at, now()), NEW.expires_at)
       WHEN TG_OP = 'INSERT' THEN COALESCE(NEW.resolved_at, NEW.updated_at, NEW.created_at)
       ELSE now()
     END
@@ -164,6 +169,7 @@ SELECT
   request.id,
   ended.kind,
   CASE
+    WHEN ended.kind IN ('approved', 'rejected') AND request.admin_user_id = requester.user_id THEN 'requester'
     WHEN ended.kind IN ('approved', 'rejected') AND request.admin_user_id IS NOT NULL THEN 'manager'
     WHEN ended.kind = 'declined' THEN 'target'
     ELSE NULL
@@ -173,8 +179,13 @@ SELECT
     WHEN ended.kind = 'declined' THEN target.user_id
     ELSE NULL
   END,
-  COALESCE(request.resolved_at, request.updated_at)
+  CASE
+    WHEN ended.kind = 'expired'
+      THEN LEAST(COALESCE(request.resolved_at, request.expires_at), request.expires_at)
+    ELSE COALESCE(request.resolved_at, request.updated_at)
+  END
 FROM public.shift_requests AS request
+LEFT JOIN public.employees AS requester ON requester.id = request.requester_emp_id
 LEFT JOIN public.employees AS target ON target.id = request.target_emp_id
 CROSS JOIN LATERAL (
   SELECT public.shift_request_event_kind(request.status, request.admin_user_id, request.target_emp_id) AS kind

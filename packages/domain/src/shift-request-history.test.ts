@@ -77,6 +77,38 @@ describe("describeShiftRequestHistory", () => {
     expect(titles).toEqual(["A manager opened it", "Approved", "Expired"]);
   });
 
+  it("tells an approval that came with the ask as one step", () => {
+    expect(
+      describeShiftRequestHistory(
+        { ...SWAP, targetEmpId: null, targetName: null },
+        [
+          step("asked", "2026-12-07T05:54:00Z", "requester"),
+          step("approved", "2026-12-07T05:54:01Z", "requester"),
+        ],
+        "emp-barbara",
+        TZ,
+      ),
+    ).toEqual([{ title: "Approved right away", when: "Sun, Dec 6, 9:54 PM", changedShifts: true }]);
+  });
+
+  it("keeps the ask when the asker approves only once their teammate has accepted", () => {
+    const titles = describeShiftRequestHistory(
+      SWAP,
+      [
+        step("asked", "2026-12-14T17:12:00Z", "requester"),
+        step("accepted", "2026-12-14T19:30:00Z", "target"),
+        step("approved", "2026-12-14T19:30:01Z", "requester"),
+      ],
+      null,
+      TZ,
+    ).map((each) => each.title);
+    expect(titles).toEqual([
+      "Barbara Trent asked",
+      "Timothy Walsh accepted",
+      "Approved right away",
+    ]);
+  });
+
   it("names who canceled by their part in it", () => {
     const titles = describeShiftRequestHistory(
       SWAP,
@@ -119,6 +151,35 @@ describe("shiftRequestEventsFromRequest", () => {
     expect(
       shiftRequestEventsFromRequest({ ...base, status: "rejected", targetEmpId: "emp-timothy" })[1],
     ).toMatchObject({ kind: "declined", by: "target" });
+  });
+
+  it("reads an approval within seconds of the ask as one that came with it", () => {
+    expect(
+      shiftRequestEventsFromRequest({
+        ...base,
+        status: "approved",
+        resolvedAt: "2026-12-14T17:12:01Z",
+        adminUserId: "user-nic",
+        adminName: "Nic Kosmas",
+      })[1],
+    ).toEqual({ kind: "approved", at: "2026-12-14T17:12:01Z", by: "requester", name: null });
+  });
+
+  it("dates an expiry when it lapsed, even where the server gave no answered time", () => {
+    const lapsed = (request: {
+      resolvedAt: string | null;
+      updatedAt?: string;
+      expiresAt: string;
+    }) => shiftRequestEventsFromRequest({ ...base, status: "expired", ...request })[1]?.at;
+    expect(
+      lapsed({ resolvedAt: null, updatedAt: base.createdAt, expiresAt: "2026-12-16T15:00:00Z" }),
+    ).toBe("2026-12-16T15:00:00Z");
+    expect(lapsed({ resolvedAt: "2026-12-16T15:40:00Z", expiresAt: "2026-12-16T15:00:00Z" })).toBe(
+      "2026-12-16T15:00:00Z",
+    );
+    expect(lapsed({ resolvedAt: "2026-12-15T09:00:00Z", expiresAt: "2026-12-16T15:00:00Z" })).toBe(
+      "2026-12-15T09:00:00Z",
+    );
   });
 
   it("says only that a waiting request was asked", () => {

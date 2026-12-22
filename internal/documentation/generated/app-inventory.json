@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:52e7df75d8c65e1eac76607fcd1fc0691f23365b3951a99116d73653ab4847d5",
+  "sourceDigest": "sha256:8a2508d64f00281a3bcefc2ec1fbbe4d9eda97f06ff28f9d5bbdd1a832967bb9",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5868,7 +5868,7 @@
       "version": "175",
       "name": "shift_request_history",
       "file": "175_shift_request_history.sql",
-      "sha256": "4ec8c7642ee9b60691e8c8faad0ee6b02786bfbcc886044c7ba2a13648496d22",
+      "sha256": "c643ea168d44ff04de48f7a89f459eec28bff605792040fffe5601438fb4e84e",
       "source": {
         "path": "supabase/migrations/175_shift_request_history.sql"
       }

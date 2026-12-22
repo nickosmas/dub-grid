@@ -195,6 +195,37 @@ describe.skipIf(!reachable)("175 every step a request takes is recorded", () => 
     });
   });
 
+  it("records an approval by the one who asked as theirs", async () => {
+    await actAs(fx.requesterUser);
+    const id = await swap();
+    await setStatus(id, "approved", fx.requesterUser);
+
+    expect((await events(id)).map(({ kind, role, actor }) => [kind, role, actor])).toEqual([
+      ["asked", "requester", fx.requesterUser],
+      ["approved", "requester", fx.requesterUser],
+    ]);
+  });
+
+  it("dates an expiry at its deadline even when the sweep stamps its own run", async () => {
+    await actAs(fx.requesterUser);
+    const id = await swap();
+    const { rows } = await db.query<{ expires: Date }>(
+      `UPDATE public.shift_requests
+          SET created_at = now() - interval '3 days', expires_at = now() - interval '5 hours'
+        WHERE id = $1 RETURNING expires_at AS expires`,
+      [id],
+    );
+    await actAs(null);
+    await db.query(
+      `UPDATE public.shift_requests SET status = 'expired', resolved_at = now() WHERE id = $1`,
+      [id],
+    );
+
+    expect((await events(id)).find((event) => event.kind === "expired")?.at).toBe(
+      rows[0].expires.getTime(),
+    );
+  });
+
   it("records nothing when a request changes without changing its status", async () => {
     await actAs(fx.requesterUser);
     const id = await swap();
@@ -208,10 +239,17 @@ describe.skipIf(!reachable)("175 every step a request takes is recorded", () => 
     await actAs(fx.requesterUser);
     const approved = await swap();
     const waiting = await swap();
+    const selfApproved = await swap();
     await setStatus(approved, "approved", fx.managerUser);
     await setStatus(waiting, "pending_approval");
+    await setStatus(selfApproved, "approved", fx.requesterUser);
 
     await db.query(MIGRATION);
+
+    expect((await events(selfApproved)).at(-1)).toMatchObject({
+      kind: "approved",
+      role: "requester",
+    });
 
     expect((await events(approved)).map(({ kind, role }) => [kind, role])).toEqual([
       ["asked", "requester"],

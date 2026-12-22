@@ -81,7 +81,7 @@ function stepTitle(
     case "declined":
       return `${target} declined`;
     case "approved":
-      return by("Approved");
+      return event.by === "requester" ? "Approved right away" : by("Approved");
     case "rejected":
       return by("Declined");
     case "canceled":
@@ -91,6 +91,32 @@ function stepTitle(
     case "expired":
       return "Expired";
   }
+}
+
+/** Someone who may approve their own request is approved as they ask: one step, not two. */
+function approvedByAsker(event: ShiftRequestEventInput | undefined): boolean {
+  return event?.kind === "approved" && event.by === "requester";
+}
+
+/** No manager answers this fast: an approval this close to the ask came with it. */
+const AUTO_APPROVAL_WINDOW_MS = 10_000;
+
+/**
+ * An expired request lapsed at its deadline. A server older than migration
+ * 174 has no answered time for it, and its updated time is when it was asked.
+ */
+function lapsedAt(request: {
+  resolvedAt: string | null;
+  expiresAt?: string | null;
+  updatedAt: string;
+}): string {
+  const times = [request.resolvedAt, request.expiresAt].filter(
+    (time): time is string => time != null,
+  );
+  if (times.length === 0) return request.updatedAt;
+  return times.reduce((earliest, time) =>
+    Date.parse(time) < Date.parse(earliest) ? time : earliest,
+  );
 }
 
 /**
@@ -103,8 +129,9 @@ export function describeShiftRequestHistory(
   viewerEmployeeId: string | null,
   timeZone: string | null | undefined,
 ): ShiftRequestStep[] {
-  return [...events]
-    .sort((left, right) => Date.parse(left.at) - Date.parse(right.at))
+  const sorted = [...events].sort((left, right) => Date.parse(left.at) - Date.parse(right.at));
+  return sorted
+    .filter((event, index) => !(event.kind === "asked" && approvedByAsker(sorted[index + 1])))
     .map((event) => ({
       title: stepTitle(event, people, viewerEmployeeId),
       when: stepTime(timeZone, event.at),
@@ -121,6 +148,7 @@ export function shiftRequestEventsFromRequest(request: {
   createdAt: string;
   resolvedAt: string | null;
   updatedAt: string;
+  expiresAt?: string | null;
   adminUserId: string | null;
   adminName?: string | null;
   targetEmpId: string | null;
@@ -135,7 +163,10 @@ export function shiftRequestEventsFromRequest(request: {
   const manager = { by: "manager" as const, name: request.adminName ?? null };
   switch (request.status) {
     case "approved":
-      return [asked, { kind: "approved", at, ...manager }];
+      return request.resolvedAt != null &&
+        Date.parse(request.resolvedAt) - Date.parse(request.createdAt) < AUTO_APPROVAL_WINDOW_MS
+        ? [asked, { kind: "approved", at, by: "requester", name: null }]
+        : [asked, { kind: "approved", at, ...manager }];
     case "rejected":
       return [
         asked,
@@ -146,7 +177,7 @@ export function shiftRequestEventsFromRequest(request: {
     case "cancelled":
       return [asked, { kind: "canceled", at, by: null, name: null }];
     case "expired":
-      return [asked, { kind: "expired", at, by: null, name: null }];
+      return [asked, { kind: "expired", at: lapsedAt(request), by: null, name: null }];
     default:
       return [asked];
   }
