@@ -87,3 +87,11 @@ Out of scope: the web app, illustrations, and the drawings on Home.
   size, a shift's page, sign-in and the first run.
 - Bundle, measured with `expo export`: Android gains 2.4 MB of symbol fonts and
   loses 1.7 MB of old sets, about 0.7 MB more; iOS loses the same 1.7 MB.
+
+## Carried along: the plist advisory
+
+The dependency audit turned red on GHSA-rwwr-mcmf-whxp (a denial of service in
+plist's binary parser, fixed in 5.0.1). The installed 3.1.1, under Expo's Xcode
+project tool, has no binary parser, so the flaw was never reachable. It moved to
+5.1.3 anyway rather than onto the allowlist: the tool reads and writes this app's
+plists and Xcode project identically on both versions, on Node 22 and 26.
