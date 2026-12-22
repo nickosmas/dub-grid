@@ -3,6 +3,7 @@ import { describeRequestForViewer, formatScheduleDayLabel } from "@dubgrid/sched
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "../../../shared/components/AppText";
+import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileRadii,
@@ -20,6 +21,8 @@ import { requestParties, shiftRosterKey } from "../lib/request-parties";
 import { RequestListSection } from "./RequestListSection";
 
 export { shiftRosterKey };
+
+const ROSTER_FACE_SIZE = 32;
 
 const askedFormatter = (timeZone: string | null | undefined) =>
   new Intl.DateTimeFormat(undefined, {
@@ -180,6 +183,12 @@ export function ShiftRoster({
                 testID={person.role ? "roster-request-party" : undefined}
               >
                 <View style={styles.rosterNameLine}>
+                  <PersonAvatar
+                    avatarColor={person.avatarColor}
+                    id={person.employeeId}
+                    name={person.faceName ?? person.name}
+                    size={ROSTER_FACE_SIZE}
+                  />
                   <AppText
                     numberOfLines={1}
                     style={styles.rosterName}
@@ -234,7 +243,7 @@ function createStyles(mobileColors: MobileColors, isDark: boolean) {
       marginBottom: mobileSpace.xs,
     },
     rosterPerson: {
-      alignItems: "baseline",
+      alignItems: "center",
       flexDirection: "row",
       gap: mobileSpace.sm,
       justifyContent: "space-between",

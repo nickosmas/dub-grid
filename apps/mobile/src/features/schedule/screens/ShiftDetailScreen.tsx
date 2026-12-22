@@ -61,6 +61,7 @@ import {
 } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
+import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { FullPageSheet } from "../../../shared/components/FullPageSheet";
@@ -204,6 +205,7 @@ import {
   ACTION_SEGMENT_PANEL_PADDING,
   ACTION_SEGMENT_PANEL_RADIUS,
   createStyles,
+  TEAMMATE_FACE_SIZE,
 } from "./shiftDetailScreenStyles";
 
 type CoverageRequestType = "pickup" | "calloff" | null;
@@ -1257,6 +1259,11 @@ export default function ShiftDetailScreen({
                 detail="Anyone who can work it can claim it."
                 disabled={createRequestMutation.isPending}
                 label="Everyone"
+                leading={
+                  <View style={styles.everyoneFace}>
+                    <Ionicons color={mobileColors.textSecondary} name="people" size={18} />
+                  </View>
+                }
                 onPress={() => setSelectedTargetedPickupEmployeeId(null)}
                 selected={selectedTargetedPickupEmployeeId == null}
               />
@@ -1268,6 +1275,14 @@ export default function ShiftDetailScreen({
                   disabled={createRequestMutation.isPending}
                   key={`${entry.employeeId}-${entry.date}`}
                   label={entry.employeeName}
+                  leading={
+                    <PersonAvatar
+                      avatarColor={entry.employeeAvatarColor}
+                      id={entry.employeeId}
+                      name={entry.employeeName}
+                      size={TEAMMATE_FACE_SIZE}
+                    />
+                  }
                   onPress={() => setSelectedTargetedPickupEmployeeId(entry.employeeId)}
                   selected={selectedTargetedPickupEmployeeId === entry.employeeId}
                 />
@@ -2338,34 +2353,39 @@ function SwapOptionCard({
   const focusArea = detailLabel ? null : segment?.displayFocusAreaName?.trim() || null;
 
   return (
-    <PressableRow
-      accessibilityLabel={[entry.employeeName, shiftLine, focusArea].filter(Boolean).join(", ")}
-      disabled={disabled}
-      onPress={onPress}
-      selected={active}
-      style={[
-        styles.swapOptionRow,
-        !first && styles.swapOptionRowDivider,
-        active && styles.swapOptionRowActive,
-      ]}
-    >
-      <View style={styles.swapOptionCopy}>
-        <Text numberOfLines={1} style={styles.swapOptionName}>
-          {entry.employeeName}
-        </Text>
-        {shiftLine ? <Text style={styles.swapOptionShift}>{shiftLine}</Text> : null}
-        {focusArea ? (
-          <Text numberOfLines={1} style={styles.swapOptionArea}>
-            {focusArea}
+    <View>
+      {first ? null : <View style={styles.swapOptionDivider} />}
+      <PressableRow
+        accessibilityLabel={[entry.employeeName, shiftLine, focusArea].filter(Boolean).join(", ")}
+        disabled={disabled}
+        onPress={onPress}
+        selected={active}
+        style={[styles.swapOptionRow, active && styles.swapOptionRowActive]}
+      >
+        <PersonAvatar
+          avatarColor={entry.employeeAvatarColor}
+          id={entry.employeeId}
+          name={entry.employeeName}
+          size={TEAMMATE_FACE_SIZE}
+        />
+        <View style={styles.swapOptionCopy}>
+          <Text numberOfLines={1} style={styles.swapOptionName}>
+            {entry.employeeName}
           </Text>
-        ) : null}
-      </View>
-      {active ? (
-        <Ionicons color={mobileColors.brand} name="checkmark" size={20} />
-      ) : (
-        <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
-      )}
-    </PressableRow>
+          {shiftLine ? <Text style={styles.swapOptionShift}>{shiftLine}</Text> : null}
+          {focusArea ? (
+            <Text numberOfLines={1} style={styles.swapOptionArea}>
+              {focusArea}
+            </Text>
+          ) : null}
+        </View>
+        {active ? (
+          <Ionicons color={mobileColors.brand} name="checkmark" size={20} />
+        ) : (
+          <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
+        )}
+      </PressableRow>
+    </View>
   );
 }
 

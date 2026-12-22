@@ -29,6 +29,7 @@ function renderCard(onResolve: (id: string, approved: boolean, note?: string) =>
       currentEmpId={null}
       shiftNameOf={() => "Morning"}
       areaNameOf={() => null}
+      personOf={(id) => ({ id })}
       onResolve={onResolve}
     />,
   );

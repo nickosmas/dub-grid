@@ -1318,6 +1318,7 @@ describe("computeTeamHoursForRange", () => {
       {
         employeeId: "emp-b",
         employeeName: "Dana Brooks",
+        employeeAvatarColor: null,
         totalHours: 24,
         daysWorked: 3,
         dailyHours: [0, 8, 8, 8, 0, 0, 0],
@@ -1326,12 +1327,24 @@ describe("computeTeamHoursForRange", () => {
       {
         employeeId: "emp-a",
         employeeName: "Ann Brooks",
+        employeeAvatarColor: null,
         totalHours: 8,
         daysWorked: 1,
         dailyHours: [0, 8, 0, 0, 0, 0, 0],
         dailyWorked: [false, true, false, false, false, false, false],
       },
     ]);
+  });
+
+  it("carries each person's stored avatar color", () => {
+    const base = row("emp-a", "2026-12-14");
+    const colored = { ...base, employees: { ...base.employees!, avatar_color: 7 } };
+    const [person] = computeTeamHoursForRange(
+      [colored as DashboardScheduleCellRow],
+      categories,
+      range,
+    );
+    expect(person?.employeeAvatarColor).toBe(7);
   });
 
   it("counts no day outside the range and no absence", () => {
@@ -1344,6 +1357,7 @@ describe("computeTeamHoursForRange", () => {
       {
         employeeId: "emp-b",
         employeeName: "Dana Brooks",
+        employeeAvatarColor: null,
         totalHours: 8,
         daysWorked: 1,
         dailyHours: [0, 8, 0, 0, 0, 0, 0],

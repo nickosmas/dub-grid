@@ -5,6 +5,12 @@ import type { ReactNode } from "react";
 import { REQUEST_PAGE_SIZE, type RequestPeriodGroup } from "@dubgrid/domain";
 import { Button } from "@/components/Button";
 import type { ShiftRequest } from "@/types";
+import {
+  REQUEST_FACE_SIZE,
+  RequestFace,
+  showsRequesterFaces,
+  type RequesterOf,
+} from "./RequestFace";
 import { RequestPeriodBand } from "./RequestPeriodBand";
 
 interface RequestHistoryLedgerProps {
@@ -12,6 +18,8 @@ interface RequestHistoryLedgerProps {
   openId: string | null;
   onToggle: (requestId: string) => void;
   describeRow: (request: ShiftRequest) => { title: string; summary: string };
+  requesterOf: RequesterOf;
+  viewerEmpId: string | null;
   renderPill: (request: ShiftRequest) => ReactNode;
   renderDetails: (request: ShiftRequest) => ReactNode;
   shownCount: number;
@@ -43,6 +51,8 @@ export function RequestHistoryLedger({
   openId,
   onToggle,
   describeRow,
+  requesterOf,
+  viewerEmpId,
   renderPill,
   renderDetails,
   shownCount,
@@ -53,7 +63,12 @@ export function RequestHistoryLedger({
   loadMoreLabel,
   compact,
 }: RequestHistoryLedgerProps) {
-  const columns = compact ? "64px minmax(0, 1fr) 16px" : "64px minmax(0, 1fr) auto 16px";
+  const withFaces = showsRequesterFaces(
+    periods.flatMap((period) => period.items),
+    viewerEmpId,
+  );
+  const face = withFaces ? `${REQUEST_FACE_SIZE}px ` : "";
+  const columns = `64px ${face}minmax(0, 1fr) ${compact ? "" : "auto "}16px`;
 
   return (
     <div>
@@ -123,6 +138,7 @@ export function RequestHistoryLedger({
                         {decided.time}
                       </span>
                     </span>
+                    {withFaces ? <RequestFace request={request} requesterOf={requesterOf} /> : null}
                     <span style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                       <span
                         style={{

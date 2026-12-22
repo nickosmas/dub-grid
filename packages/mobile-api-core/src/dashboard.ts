@@ -275,7 +275,7 @@ export type DashboardScheduleCellRow = {
     customStartTime: string | null;
     customEndTime: string | null;
   };
-  employees: { id: string; first_name: string; last_name: string };
+  employees: { id: string; first_name: string; last_name: string; avatar_color?: number | null };
 };
 
 export type DashboardPublishChange = {
@@ -554,7 +554,13 @@ export function computeTeamHoursForRange(
   }
   const byEmployee = new Map<
     string,
-    { name: string; hours: number; days: Set<string>; byDate: Map<string, number> }
+    {
+      name: string;
+      avatarColor: number | null;
+      hours: number;
+      days: Set<string>;
+      byDate: Map<string, number>;
+    }
   >();
   for (const row of scheduleRows) {
     if (row.state.kind !== "worked") continue;
@@ -566,6 +572,7 @@ export function computeTeamHoursForRange(
     );
     const entry = byEmployee.get(row.emp_id) ?? {
       name: `${row.employees.first_name} ${row.employees.last_name}`.trim(),
+      avatarColor: row.employees.avatar_color ?? null,
       hours: 0,
       days: new Set<string>(),
       byDate: new Map<string, number>(),
@@ -575,9 +582,10 @@ export function computeTeamHoursForRange(
     entry.byDate.set(row.date, (entry.byDate.get(row.date) ?? 0) + Math.max(0, hours));
     byEmployee.set(row.emp_id, entry);
   }
-  return Array.from(byEmployee, ([employeeId, { name, hours, days, byDate }]) => ({
+  return Array.from(byEmployee, ([employeeId, { name, avatarColor, hours, days, byDate }]) => ({
     employeeId,
     employeeName: name,
+    employeeAvatarColor: avatarColor,
     totalHours: Math.round(hours * 10) / 10,
     daysWorked: days.size,
     dailyHours: rangeDates.map((date) => Math.round((byDate.get(date) ?? 0) * 10) / 10),

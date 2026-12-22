@@ -2,6 +2,7 @@ import { Fragment, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import type { MobileDashboardResponse } from "@dubgrid/contracts";
+import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { WashInk } from "../../../shared/layout/WashInk";
@@ -40,6 +41,8 @@ import { ShortShiftRow, UnpublishedRow } from "./TeamRows";
 
 type OpenShift = MobileDashboardResponse["openShifts"][number];
 type TeamHours = MobileDashboardResponse["teamHours"][number];
+
+const HOURS_FACE_SIZE = 28;
 
 /**
  * How much of the week isn't published. Its one row says it all, so the card
@@ -252,6 +255,12 @@ export function TeamHoursList({
               style={styles.hoursRow}
             >
               <View style={styles.hoursLine}>
+                <PersonAvatar
+                  avatarColor={row.employeeAvatarColor}
+                  id={row.employeeId}
+                  name={row.employeeName}
+                  size={HOURS_FACE_SIZE}
+                />
                 <Text numberOfLines={1} style={styles.hoursName}>
                   {row.employeeName}
                 </Text>
@@ -319,8 +328,8 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     hoursLine: {
       flexDirection: "row",
-      alignItems: "baseline",
-      gap: mobileSpace.md,
+      alignItems: "center",
+      gap: mobileSpace.sm,
     },
     hoursName: {
       ...mobileText.body,

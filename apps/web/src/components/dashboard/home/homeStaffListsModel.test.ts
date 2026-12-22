@@ -60,6 +60,7 @@ describe("buildHomeStaffLists", () => {
           key: "ask",
           dateKey: "2026-12-09",
           requesterName: "Jordan Lee",
+          requester: { id: "emp-jordan", avatarColor: 4 },
           type: "swap",
           shiftLabel: "Day Shift",
           time: "7:00 AM - 3:00 PM",
@@ -69,6 +70,7 @@ describe("buildHomeStaffLists", () => {
           key: "cover",
           dateKey: "2026-12-08",
           requesterName: "Maria S.",
+          requester: { id: "emp-maria" },
           type: "pickup",
           shiftLabel: "Evening Shift",
           time: null,
@@ -81,6 +83,10 @@ describe("buildHomeStaffLists", () => {
       "Maria S. asks you to cover",
       "Jordan Lee asks to swap",
     ]);
+    expect(result.asks[1]).toMatchObject({
+      person: { id: "emp-jordan", avatarColor: 4 },
+      personName: "Jordan Lee",
+    });
     expect(result.asks[1].meta).toBe("Wed, Dec 9 · Day Shift · 7:00 AM - 3:00 PM");
     expect(result.requests.map((row) => row.title)).toEqual(["Swap Fri, Dec 11 · Day Shift"]);
   });

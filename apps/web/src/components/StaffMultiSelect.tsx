@@ -4,6 +4,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { MaybeHint } from "@/components/ui/hint";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { selectedNamesHint } from "@/lib/selected-names-hint";
 import {
   SEARCH_CLEAR_PADDING,
@@ -198,6 +199,7 @@ export default function StaffMultiSelect({
                           <Check size={11} strokeWidth={3} color="var(--dg-color-text-inverse)" />
                         ) : null}
                       </span>
+                      <PersonAvatar person={option} name={option.name} size={22} />
                       <span className="dg-menu-item-label">{option.name}</span>
                     </Button>
                   );

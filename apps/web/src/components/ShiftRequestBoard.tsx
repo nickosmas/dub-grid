@@ -340,6 +340,12 @@ export default function ShiftRequestBoard({
     // Staff only search their own requests, so a colleague is no suggestion.
     knownNames: canReviewOrg ? staffOptions.map(({ name }) => name) : [],
   });
+  const staffById = useMemo(
+    () => new Map(staffOptions.map((person) => [person.id, person])),
+    [staffOptions],
+  );
+  const requesterOf = (request: ShiftRequest) =>
+    staffById.get(request.requesterEmpId) ?? { id: request.requesterEmpId };
   const { isSearching } = requestSearch;
   const suggestions = useMemo(
     () => buildRequestSearchSuggestions(active, sections["needs-you"], todayIso),
@@ -1302,6 +1308,8 @@ export default function ShiftRequestBoard({
                   focusId={null}
                   onToggle={toggleRequest}
                   describeRow={describeRow}
+                  requesterOf={requesterOf}
+                  viewerEmpId={currentEmpId}
                   renderRowActions={renderResultActions}
                   renderDetails={renderDetails}
                   compact={isMobile}
@@ -1464,6 +1472,8 @@ export default function ShiftRequestBoard({
                   openId={openHistoryId}
                   onToggle={(id) => setOpenHistoryId((current) => (current === id ? null : id))}
                   describeRow={describeHistoryRow}
+                  requesterOf={requesterOf}
+                  viewerEmpId={currentEmpId}
                   renderPill={renderRequestPill}
                   renderDetails={renderDetails}
                   shownCount={historyRequests.length}
@@ -1601,6 +1611,8 @@ export default function ShiftRequestBoard({
                     focusId={focusRequestId}
                     onToggle={toggleRequest}
                     describeRow={describeRow}
+                    requesterOf={requesterOf}
+                    viewerEmpId={currentEmpId}
                     renderRowActions={renderRowActions}
                     renderDetails={renderDetails}
                     compact={isMobile}
@@ -1658,6 +1670,8 @@ export default function ShiftRequestBoard({
               focusId={focusRequestId}
               onToggle={toggleRequest}
               describeRow={describeRow}
+              requesterOf={requesterOf}
+              viewerEmpId={currentEmpId}
               renderRowActions={renderRowActions}
               renderDetails={renderDetails}
               compact={isMobile}

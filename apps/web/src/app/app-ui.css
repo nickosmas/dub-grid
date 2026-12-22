@@ -1239,6 +1239,24 @@
   padding-left: 18px;
   list-style: disc;
 }
+.dg-cc-people {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The face sits on the name's line however far the reasons wrap. */
+.dg-cc-person {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.dg-cc-person > span:last-child {
+  min-width: 0;
+  padding-top: 2px;
+}
 .dg-cc-change::marker {
   color: var(--dg-color-text-subtle);
 }

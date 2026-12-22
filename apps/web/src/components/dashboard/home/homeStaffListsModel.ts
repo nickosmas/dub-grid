@@ -1,3 +1,4 @@
+import type { AvatarPerson } from "@/components/ui/person-avatar";
 import { describeRequest, formatHomeDay, type HomeCardTone } from "./homeShiftCardModel";
 
 /** A shift the viewer can take, as the Home already finds them. */
@@ -16,6 +17,7 @@ export interface HomeAskInput<Payload> {
   key: string;
   dateKey: string;
   requesterName: string;
+  requester: AvatarPerson;
   type: "pickup" | "swap" | "calloff";
   shiftLabel: string;
   time: string | null;
@@ -45,6 +47,8 @@ export type HomeListRow<Payload> =
   | {
       kind: "ask";
       key: string;
+      person: AvatarPerson;
+      personName: string;
       dateKey: string;
       title: string;
       meta: string;
@@ -102,6 +106,8 @@ export function buildHomeStaffLists<OpenPayload, AskPayload>(input: {
     .map((ask) => ({
       kind: "ask" as const,
       key: ask.key,
+      person: ask.requester,
+      personName: ask.requesterName,
       dateKey: ask.dateKey,
       title:
         ask.type === "swap"

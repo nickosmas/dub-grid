@@ -142,6 +142,7 @@ export function SelectionSection({
 export function SelectionRow({
   label,
   detail,
+  leading,
   selected,
   multiple = false,
   showDivider = true,
@@ -150,6 +151,8 @@ export function SelectionRow({
 }: {
   label: string;
   detail?: string;
+  /** Before the label, such as the face of the person the row picks. */
+  leading?: ReactNode;
   selected: boolean;
   /**
    * A choice in a filter that takes several: a checkbox on every row, ticked
@@ -184,6 +187,7 @@ export function SelectionRow({
           selected && !multiple && !IS_NATIVE_LIST && styles.selectionRowSelected,
         ]}
       >
+        {leading}
         <View style={styles.selectionRowCopy}>
           <Text
             style={[

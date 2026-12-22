@@ -99,6 +99,11 @@ describe("requestPartyRoles", () => {
 });
 
 describe("requestParties", () => {
+  it("keeps your real name and color for your face when the row says You", () => {
+    const [party] = requestParties(request({ ...cover, requesterAvatarColor: 5 }), "emp-ava");
+    expect(party).toMatchObject({ name: "You", faceName: "Ava Stone", avatarColor: 5 });
+  });
+
   it("lists only who works the shift: the asker, not whoever would cover it", () => {
     expect(requestParties(request(cover), "emp-ava")).toEqual([
       expect.objectContaining({ name: "You", role: "Needs cover", title: "Evening Shift" }),

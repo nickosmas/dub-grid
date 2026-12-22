@@ -128,6 +128,13 @@
   palette Distinct in `@dubgrid/design-tokens`, 24 colors at least 0.09
   OKLab apart). Web paints `tone.background`;
   mobile draws `AvatarFill` first inside the round view.
+- A list of staff leads each row with the person's avatar, on web and mobile
+  (owner, 2026-12-22): pickers, filters, rosters, requests, hours and review
+  lists alike, always with their stored color (`PersonAvatar`, in
+  `components/ui/person-avatar.tsx` on web and `shared/components/` on
+  mobile). Left without one: a list of only your own requests, names inside a
+  sentence, table "By" columns, activity logs, printouts, and rows whose icon
+  carries a warning's tone.
 - Several people's faces are one component per platform (owner, 2026-12-20):
   `AvatarStack` (`components/ui/avatar-stack.tsx` on web,
   `shared/components/AvatarStack.tsx` on mobile), with its geometry in

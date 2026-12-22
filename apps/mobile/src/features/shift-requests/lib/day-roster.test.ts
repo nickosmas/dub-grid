@@ -61,6 +61,14 @@ function entry(
 }
 
 describe("buildDayRoster", () => {
+  it("carries each person's stored avatar color, or null for their seed's", () => {
+    const [shift] = buildDayRoster(
+      [{ ...entry("Lena Novak", DAY), employeeAvatarColor: 9 }, entry("Priya Patel", DAY)],
+      "2026-11-19",
+    );
+    expect(shift!.people.map((person) => person.avatarColor)).toEqual([9, null]);
+  });
+
   it("groups the day's worked shifts with who works them, in shift order", () => {
     const roster = buildDayRoster(
       [
