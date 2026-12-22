@@ -43,15 +43,23 @@ the history route, the domain wording, and the sheet's receipt in tests.
 
 - Someone who may approve their own request (a manager picking up an open
   shift) is approved as they ask. The receipt showed "You asked" and
-  "Approved by you" a second apart; it now shows one step, "Approved right
-  away". Migration 175 records such an approval with the asker's role, and
-  the fallback for servers without 175 reads an approval within 10 seconds
-  of the ask the same way.
+  "Approved by you" a second apart; it now shows one step, "Automatically
+  approved" (owner's wording). Migration 175 records such an approval with
+  the asker's role, and the fallback for servers without 175 reads the
+  database's "Auto-approved:" note, or an approval within 10 seconds of the
+  ask, the same way.
 - An expired request showed the same time for asked and expired. Production
   before migration 174 leaves an expiry with no answered time, and the
   fallback fell back to the updated time, which the sweeper doesn't touch.
   An expiry is now dated at the earlier of its answered time and its
   deadline, in the fallback and in 175's recording and backfill.
+- The receipt tells how a request ended in the banner every request
+  already shows (`describeShiftRequestBanner`, item 65's tint and icon),
+  which also says why an automatic approval needed nobody ("Approved
+  automatically because you can approve requests."), replacing its own
+  outcome pill. An approved banner says who did what, so an approved receipt
+  leads with it alone; one that didn't go through keeps the ask above
+  "Nothing changed".
 - Asked, accepted, approved, declined and canceled were already stamped with
   the moment each happened (each action sets `resolved_at = now()`, and 175's
   trigger records `now()`).

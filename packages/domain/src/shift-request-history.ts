@@ -81,7 +81,7 @@ function stepTitle(
     case "declined":
       return `${target} declined`;
     case "approved":
-      return event.by === "requester" ? "Approved right away" : by("Approved");
+      return event.by === "requester" ? "Automatically approved" : by("Approved");
     case "rejected":
       return by("Declined");
     case "canceled":
@@ -100,6 +100,21 @@ function approvedByAsker(event: ShiftRequestEventInput | undefined): boolean {
 
 /** No manager answers this fast: an approval this close to the ask came with it. */
 const AUTO_APPROVAL_WINDOW_MS = 10_000;
+
+/** The note the database leaves when it approves a request as it is asked (migration 144). */
+const AUTO_APPROVAL_NOTE = /^Auto-approved: /;
+
+function approvedAsAsked(request: {
+  createdAt: string;
+  resolvedAt: string | null;
+  adminNote?: string | null;
+}): boolean {
+  if (AUTO_APPROVAL_NOTE.test(request.adminNote?.trim() ?? "")) return true;
+  return (
+    request.resolvedAt != null &&
+    Date.parse(request.resolvedAt) - Date.parse(request.createdAt) < AUTO_APPROVAL_WINDOW_MS
+  );
+}
 
 /**
  * An expired request lapsed at its deadline. A server older than migration
@@ -151,6 +166,7 @@ export function shiftRequestEventsFromRequest(request: {
   expiresAt?: string | null;
   adminUserId: string | null;
   adminName?: string | null;
+  adminNote?: string | null;
   targetEmpId: string | null;
 }): ShiftRequestEventInput[] {
   const asked: ShiftRequestEventInput = {
@@ -163,8 +179,7 @@ export function shiftRequestEventsFromRequest(request: {
   const manager = { by: "manager" as const, name: request.adminName ?? null };
   switch (request.status) {
     case "approved":
-      return request.resolvedAt != null &&
-        Date.parse(request.resolvedAt) - Date.parse(request.createdAt) < AUTO_APPROVAL_WINDOW_MS
+      return approvedAsAsked(request)
         ? [asked, { kind: "approved", at, by: "requester", name: null }]
         : [asked, { kind: "approved", at, ...manager }];
     case "rejected":

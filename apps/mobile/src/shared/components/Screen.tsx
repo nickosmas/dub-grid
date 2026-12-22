@@ -106,6 +106,9 @@ import { ScreenVisibleBottomContext } from "./ScreenVisibleBottom";
 import { FOLD_FADE_MS } from "../layout/fold-timing";
 import { hapticWhereControlIsSilent } from "../lib/haptics";
 
+/** How long a native header takes to lay out its large title after mount. */
+const HEADER_SETTLE_MS = 300;
+
 export type ScreenScrollHandle = ScrollView;
 export type { ScreenBottomPaddingMode } from "./screen-layout";
 type ScreenScrollViewProps = ComponentProps<typeof ScrollView>;
@@ -282,11 +285,22 @@ export function Screen<T = never>({
   // does in any iOS app. Filling the whole scroll view left the header and tab
   // bar insets UIKit adds on top as room to scroll, and the page stayed where
   // it was let go. The header's tallest height is the one that counts: the
-  // safe area shrinks as a large title folds away.
+  // safe area shrinks as a large title folds away. Where iOS gives the safe
+  // area only the folded bar's height while the large title is open, the
+  // content's own top in the window says how tall the header really is (see
+  // `measureContentTop`): sized to the folded bar, a short page scrolled by
+  // the title's height and stayed tucked under the bar once let go.
   const [visibleHeight, setVisibleHeight] = useState<number | null>(null);
   const [nativeBottomInset, setNativeBottomInset] = useState(0);
   const [footerHeight, setFooterHeight] = useState(0);
   const tallestHeaderRef = useRef(0);
+  const safeFrameRef = useRef<{ height: number; bottom: number } | null>(null);
+  const updateVisibleHeight = useCallback(() => {
+    const safeFrame = safeFrameRef.current;
+    if (safeFrame === null) return;
+    const next = Math.max(safeFrame.height - tallestHeaderRef.current - safeFrame.bottom, 0);
+    setVisibleHeight((current) => (current === next ? current : next));
+  }, []);
   const insetListener = usesIosNativeInsets ? (
     <SafeAreaListener
       pointerEvents="none"
@@ -296,8 +310,8 @@ export function Screen<T = never>({
           current === viewInsets.bottom ? current : viewInsets.bottom,
         );
         tallestHeaderRef.current = Math.max(tallestHeaderRef.current, viewInsets.top);
-        const next = Math.max(frame.height - tallestHeaderRef.current - viewInsets.bottom, 0);
-        setVisibleHeight((current) => (current === next ? current : next));
+        safeFrameRef.current = { height: frame.height, bottom: viewInsets.bottom };
+        updateVisibleHeight();
       }}
     />
   ) : null;
@@ -427,8 +441,39 @@ export function Screen<T = never>({
     scrollFrame.frame === null
       ? null
       : scrollFrame.frame.y + scrollFrame.frame.height - bottomCover;
+  const contentRef = useRef<View>(null);
+  // Read, not a reason to measure again: the spinner is still folding away
+  // when it turns false.
+  const refreshingRef = useRef(refreshing);
+  refreshingRef.current = refreshing;
+  const scrollFrameY = scrollFrame.frame?.y ?? null;
+  // At rest the content starts under the whole header, large title open.
+  // Measured whenever the content lays out, once the header settles, when the
+  // frame moves (a fold), and as a drag begins, since the header may lay out
+  // after the content does; never during a pull to refresh, whose spinner
+  // holds the content lower. A page scrolled down measures less, which the
+  // tallest height ignores. Measuring too much only leaves a short page a
+  // little shorter; too little is what left it tucked under the bar.
+  const measureContentTop = useCallback(() => {
+    if (!usesIosNativeInsets || scrollFrameY === null || refreshingRef.current) return;
+    contentRef.current?.measureInWindow((_x, y) => {
+      const header = y - scrollFrameY;
+      if (header <= tallestHeaderRef.current) return;
+      tallestHeaderRef.current = header;
+      updateVisibleHeight();
+    });
+  }, [usesIosNativeInsets, scrollFrameY, updateVisibleHeight]);
+  useEffect(() => {
+    measureContentTop();
+    const settled = setTimeout(measureContentTop, HEADER_SETTLE_MS);
+    return () => clearTimeout(settled);
+  }, [measureContentTop]);
+  const handleScrollBeginDrag: ScreenScrollViewProps["onScrollBeginDrag"] = (event) => {
+    measureContentTop();
+    onScrollBeginDrag?.(event);
+  };
   const content = (
-    <View style={contentStyle}>
+    <View ref={contentRef} collapsable={false} onLayout={measureContentTop} style={contentStyle}>
       <ScreenVisibleBottomContext.Provider value={visibleBottom}>
         {children}
       </ScreenVisibleBottomContext.Provider>
@@ -472,7 +517,7 @@ export function Screen<T = never>({
       keyboardShouldPersistTaps="handled"
       onScroll={handleScroll}
       onContentSizeChange={handleContentSizeChange}
-      onScrollBeginDrag={onScrollBeginDrag}
+      onScrollBeginDrag={handleScrollBeginDrag}
       refreshControl={refreshControl}
       scrollEventThrottle={washTick ? 16 : scrollEventThrottle}
       showsVerticalScrollIndicator={false}
@@ -509,7 +554,7 @@ export function Screen<T = never>({
       keyboardShouldPersistTaps="handled"
       onScroll={handleScroll}
       onContentSizeChange={handleContentSizeChange}
-      onScrollBeginDrag={onScrollBeginDrag}
+      onScrollBeginDrag={handleScrollBeginDrag}
       // Mounted for the life of the screen once it can refresh, never only
       // while `scrollEnabled`. On iOS the control is the scroll view's first
       // child, so adding or removing it moves the content container to a

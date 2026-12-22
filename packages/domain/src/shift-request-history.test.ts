@@ -88,7 +88,9 @@ describe("describeShiftRequestHistory", () => {
         "emp-barbara",
         TZ,
       ),
-    ).toEqual([{ title: "Approved right away", when: "Sun, Dec 6, 9:54 PM", changedShifts: true }]);
+    ).toEqual([
+      { title: "Automatically approved", when: "Sun, Dec 6, 9:54 PM", changedShifts: true },
+    ]);
   });
 
   it("keeps the ask when the asker approves only once their teammate has accepted", () => {
@@ -105,7 +107,7 @@ describe("describeShiftRequestHistory", () => {
     expect(titles).toEqual([
       "Barbara Trent asked",
       "Timothy Walsh accepted",
-      "Approved right away",
+      "Automatically approved",
     ]);
   });
 
@@ -163,6 +165,19 @@ describe("shiftRequestEventsFromRequest", () => {
         adminName: "Nic Kosmas",
       })[1],
     ).toEqual({ kind: "approved", at: "2026-12-14T17:12:01Z", by: "requester", name: null });
+  });
+
+  it("reads the note the database leaves on an automatic approval, however late it was stamped", () => {
+    expect(
+      shiftRequestEventsFromRequest({
+        ...base,
+        status: "approved",
+        resolvedAt: "2026-12-14T18:30:00Z",
+        adminUserId: "user-nic",
+        adminName: "Nic Kosmas",
+        adminNote: "Auto-approved: Nic Kosmas can approve shift requests",
+      })[1],
+    ).toMatchObject({ kind: "approved", by: "requester" });
   });
 
   it("dates an expiry when it lapsed, even where the server gave no answered time", () => {

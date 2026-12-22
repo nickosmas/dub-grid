@@ -2080,7 +2080,7 @@ describe("RequestsScreen", () => {
       search("zedd");
       expect(screen.queryByText("Latest Person")).toBeNull();
       fireEvent.click(screen.getByText("Zedd Older"));
-      expect(screen.getByText("Zedd Older asked to call off this shift")).toBeInTheDocument();
+      expect(screen.getByText("Zedd's shift was called off")).toBeInTheDocument();
       unmount();
 
       // Its page reads the same search, however old the request is.
