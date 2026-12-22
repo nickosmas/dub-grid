@@ -65,27 +65,27 @@ export function SessionDetailSheet({
       {session ? (
         <ProfileList>
           <ProfileInfoRow
-            iconName="phone-portrait-outline"
+            iconName="phone"
             label="Platform"
             value={formatSessionPlatform(session.platform)}
           />
           <ProfileInfoRow
-            iconName="cube-outline"
+            iconName="appVersion"
             label={session.platform === "web" ? "Browser" : "App"}
             value={formatSessionClient(session)}
           />
           <ProfileInfoRow
-            iconName="globe-outline"
+            iconName="domain"
             label="IP address"
             value={formatSessionLocation(session)}
           />
           <ProfileInfoRow
-            iconName="log-in-outline"
+            iconName="signIn"
             label="First signed in"
             value={formatSessionTimestamp(session.createdAt)}
           />
           <ProfileInfoRow
-            iconName="time-outline"
+            iconName="time"
             isLast
             label="Last active"
             value={formatSessionTimestamp(session.lastActiveAt)}

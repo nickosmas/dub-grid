@@ -6,7 +6,6 @@ const routerPush = vi.fn();
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 vi.mock("expo-router", () => ({ router: { push: routerPush } }));
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 vi.mock("../../../shared/lib/haptics", () => ({
   hapticSelection: vi.fn(),
   hapticImpact: vi.fn(),

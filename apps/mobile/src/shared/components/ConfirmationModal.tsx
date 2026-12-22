@@ -11,7 +11,6 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { AppText } from "./AppText";
 import { InsideSheetContext } from "./BottomSheetModal";
@@ -34,6 +33,8 @@ import {
   type MobileColors,
 } from "../theme/tokens";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
+import { AppIcon } from "./AppIcon";
+import type { AppIconName } from "./app-icons";
 
 type ConfirmationTone = Extract<
   ButtonTone,
@@ -44,15 +45,12 @@ type ConfirmationTone = Extract<
 const CARD_ENTRANCE_SCALE = 0.98;
 
 /**
- * The glyph for each tone's icon badge. Outline, not solid: this app's own
- * convention (`StatusBanner`'s `centeredIconName`) reaches for the outline
- * variant whenever an icon is the prominent, standalone focus rather than a
- * small accent beside text - the same role this badge plays here.
+ * The icon for each tone's badge, solid as every mark on a colored disc is.
  */
-const CONFIRMATION_ICON_NAME: Record<ConfirmationTone, keyof typeof Ionicons.glyphMap> = {
-  primary: "checkmark-circle",
-  secondary: "checkmark-circle",
-  neutral: "information-circle",
+const CONFIRMATION_ICON_NAME: Record<ConfirmationTone, AppIconName> = {
+  primary: "success",
+  secondary: "success",
+  neutral: "info",
   danger: "warning",
   warning: "warning",
 };
@@ -103,7 +101,7 @@ export type ConfirmationModalProps = {
   confirmLabel: string;
   cancelLabel?: string;
   confirmTone?: ConfirmationTone;
-  iconName?: keyof typeof Ionicons.glyphMap;
+  iconName?: AppIconName;
   /**
    * Why the last confirm failed, shown above the actions.
    *
@@ -256,12 +254,13 @@ export function ConfirmationModal({
               ]}
               onPress={handleDismiss}
             >
-              <Ionicons color={mobileColors.textPrimary} name="close" size={20} />
+              <AppIcon color={mobileColors.textPrimary} name="close" size={20} />
             </Pressable>
             <View style={styles.header}>
               <View style={[styles.iconBadge, { backgroundColor: iconColors.background }]}>
-                <Ionicons
+                <AppIcon
                   color={iconColors.icon}
+                  filled
                   name={iconName ?? CONFIRMATION_ICON_NAME[confirmTone]}
                   size={24}
                 />

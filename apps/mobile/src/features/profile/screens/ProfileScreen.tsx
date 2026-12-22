@@ -36,7 +36,7 @@ import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { useModalHandoff } from "../../../shared/hooks/useModalHandoff";
-import { EDIT_SYMBOL, HeaderTextBarAction } from "../../../shared/navigation/HeaderTextAction";
+import { HeaderTextBarAction } from "../../../shared/navigation/HeaderTextAction";
 import {
   getProfile,
   getProfileChangeRequests,
@@ -556,7 +556,7 @@ export default function ProfileScreen() {
             <HeaderTextBarAction
               action={{
                 label: "Edit",
-                symbol: EDIT_SYMBOL,
+                symbol: "edit",
                 accessibilityHint: "Opens your profile details",
                 // Split, Profile details shows beside the list instead.
                 onPress: () => openSection("work"),
@@ -610,12 +610,12 @@ export default function ProfileScreen() {
           <ProfileSection title="Organization">
             <ProfileList>
               <ProfileInfoRow
-                iconName="business-outline"
+                iconName="organization"
                 label="Name"
                 value={profile.currentOrg.name}
               />
               <ProfileInfoRow
-                iconName="compass-outline"
+                iconName="domain"
                 isLast
                 label="Domain"
                 value={formatProfileValue(profile.currentOrg.slug)}
@@ -635,7 +635,7 @@ export default function ProfileScreen() {
               <ProfileList>
                 {scheduledDepartmentNames.length > 0 ? (
                   <ProfileInfoRow
-                    iconName="business-outline"
+                    iconName="organization"
                     isLast={managementDepartmentNames.length === 0}
                     label={departmentLabel}
                     value={scheduledDepartmentNames.join(", ")}
@@ -643,7 +643,7 @@ export default function ProfileScreen() {
                 ) : null}
                 {managementDepartmentNames.length > 0 ? (
                   <ProfileInfoRow
-                    iconName="briefcase-outline"
+                    iconName="job"
                     isLast
                     label={ADMINISTRATIVE_TEAM_LABELS.plural}
                     value={managementDepartmentNames.join(", ")}
@@ -659,37 +659,37 @@ export default function ProfileScreen() {
           <ProfileSection title="Settings">
             <ProfileList>
               <ProfileNavRow
-                iconName="id-card-outline"
+                iconName="idCard"
                 label="Profile details"
                 selected={sectionRowState("work")}
                 onPress={() => openSection("work")}
               />
               <ProfileNavRow
-                iconName="lock-closed-outline"
+                iconName="lock"
                 label="Security & sessions"
                 selected={sectionRowState("security")}
                 onPress={() => openSection("security")}
               />
               <ProfileNavRow
-                iconName="notifications-outline"
+                iconName="alerts"
                 label="Notifications"
                 selected={sectionRowState("notifications")}
                 onPress={() => openSection("notifications")}
               />
               <ProfileNavRow
-                iconName="calendar-outline"
+                iconName="calendar"
                 label="Calendar subscription"
                 selected={sectionRowState("calendar")}
                 onPress={() => openSection("calendar")}
               />
               <ProfileNavRow
-                iconName="shield-outline"
+                iconName="privacy"
                 label="Privacy & data"
                 selected={sectionRowState("privacy")}
                 onPress={() => openSection("privacy")}
               />
               <ProfileNavRow
-                iconName="color-palette-outline"
+                iconName="appearance"
                 isLast
                 label="Appearance"
                 value={getThemePreferenceLabel(preference)}
@@ -849,7 +849,7 @@ function OrganizationOptionRow({
       {/* A native list names each organization alone, as a system picker
           does (owner, 2026-11-01); the drawn list keeps its building tile. */}
       {IS_NATIVE_LIST ? null : (
-        <ProfileIcon name="business-outline" tone={membership.isCurrent ? "brand" : undefined} />
+        <ProfileIcon name="organization" tone={membership.isCurrent ? "brand" : undefined} />
       )}
       <View style={styles.orgOptionCopy}>
         <Text style={[styles.orgOptionName, membership.isCurrent && styles.orgOptionNameCurrent]}>

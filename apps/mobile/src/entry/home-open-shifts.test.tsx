@@ -14,8 +14,6 @@ vi.mock("expo-router", async () => ({
   router: { push: vi.fn() },
   Stack: createNativeStackMock(await import("react")),
 }));
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
-
 vi.mock("react-native-safe-area-context", async () =>
   createSafeAreaContextModule(await import("react")),
 );

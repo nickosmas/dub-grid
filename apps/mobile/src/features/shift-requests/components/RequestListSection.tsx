@@ -1,5 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,6 +22,7 @@ import {
   type MobileColors,
   mobileElevation,
 } from "../../../shared/theme/tokens";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 /**
  * One group of request cards under its header: a section of the Requests
@@ -161,9 +160,7 @@ export function PastRequestsPill({ onPress }: { onPress: () => void }) {
         ]}
       >
         <CalmPill
-          icon={(color) => (
-            <MaterialIcons color={color} name="history" size={CALM_PILL_ICON_SIZE + 2} />
-          )}
+          icon={(color) => <AppIcon color={color} name="history" size={CALM_PILL_ICON_SIZE + 2} />}
           label="Past requests"
           lift={mobileElevation("card", isDark)}
           tone={tone}

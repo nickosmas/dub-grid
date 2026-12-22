@@ -5,7 +5,6 @@ import {
   isRequestShift,
   type RequestShift,
 } from "../lib/pending-request-days";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "../../../shared/components/Text";
@@ -181,6 +180,7 @@ import {
   type RequestMode,
   type ShiftmateSegmentGroup,
 } from "../lib/shiftDetailHelpers";
+import { AppIcon } from "../../../shared/components/AppIcon";
 // The chip vocabulary is shared with the schedule home card rather than
 // re-derived here. The two had drifted: the local copies dropped the
 // supervisor/nurse/mentor tone heuristics, so the same job rendered coloured on
@@ -1275,7 +1275,7 @@ export default function ShiftDetailScreen({
                 label="Everyone"
                 leading={
                   <View style={styles.everyoneFace}>
-                    <Ionicons color={mobileColors.textSecondary} name="people" size={18} />
+                    <AppIcon color={mobileColors.textSecondary} filled name="people" size={18} />
                   </View>
                 }
                 onPress={() => setSelectedTargetedPickupEmployeeId(null)}
@@ -1380,7 +1380,7 @@ export default function ShiftDetailScreen({
                         <Button
                           accessibilityLabel="Go to previous week"
                           disabled={previousEligibleSwapWeekStart == null}
-                          icon="chevron-back"
+                          icon="back"
                           iconOnly
                           shape="squircle"
                           tone="secondary"
@@ -1392,7 +1392,7 @@ export default function ShiftDetailScreen({
                         <Button
                           accessibilityLabel="Go to next week"
                           disabled={nextEligibleSwapWeekStart == null}
-                          icon="chevron-forward"
+                          icon="forward"
                           iconOnly
                           shape="squircle"
                           tone="secondary"
@@ -1629,7 +1629,7 @@ export default function ShiftDetailScreen({
                                 accessibilityLabel={`Drop ${segment.shiftName ?? "shift"}`}
                                 disabled={createRequestMutation.isPending}
                                 fullWidth
-                                icon="exit-outline"
+                                icon="dropShift"
                                 label="Drop shift"
                                 onPress={() => openRequestForSegment("coverage", segment)}
                                 shape="pill"
@@ -1643,7 +1643,7 @@ export default function ShiftDetailScreen({
                                   accessibilityLabel={`Swap ${segment.shiftName ?? "shift"}`}
                                   disabled={createRequestMutation.isPending}
                                   fullWidth
-                                  icon="swap-horizontal-outline"
+                                  icon="swap"
                                   label="Swap"
                                   onPress={() => openRequestForSegment("swap", segment)}
                                   shape="pill"
@@ -1710,7 +1710,7 @@ export default function ShiftDetailScreen({
                     accessibilityLabel="Drop shift"
                     disabled={createRequestMutation.isPending}
                     fullWidth
-                    icon="exit-outline"
+                    icon="dropShift"
                     label="Drop shift"
                     onPress={() => resetRequestMode("coverage")}
                     shape="pill"
@@ -1724,7 +1724,7 @@ export default function ShiftDetailScreen({
                       accessibilityLabel="Swap"
                       disabled={createRequestMutation.isPending}
                       fullWidth
-                      icon="swap-horizontal-outline"
+                      icon="swap"
                       label="Swap"
                       onPress={() => resetRequestMode("swap")}
                       shape="pill"
@@ -2090,7 +2090,7 @@ function SelectorChip({
         </Text>
         {showCheck ? (
           <View style={styles.selectorSegmentCheckmark}>
-            <Ionicons color={mobileColors.surface} name="checkmark" size={15} />
+            <AppIcon color={mobileColors.surface} name="check" size={15} />
           </View>
         ) : null}
       </View>
@@ -2140,7 +2140,7 @@ function CoverageOptionCard({
             tone === "danger" && styles.coverageOptionCheckmarkDanger,
           ]}
         >
-          <Ionicons color={mobileColors.textInverse} name="checkmark" size={14} />
+          <AppIcon color={mobileColors.textInverse} name="check" size={14} />
         </View>
       ) : null}
       <Text
@@ -2238,7 +2238,7 @@ function SwapDateChip({
         </Text>
       </View>
       <View style={styles.swapDateCount}>
-        <Ionicons color={countColor} name="person-outline" size={11} />
+        <AppIcon color={countColor} name="person" size={11} />
         <Text
           fit="fixed"
           style={[styles.swapDateCountText, active && styles.swapDateCountTextActive]}
@@ -2307,9 +2307,9 @@ function SwapOptionCard({
           {focusArea ? <Text style={styles.swapOptionArea}>{focusArea}</Text> : null}
         </View>
         {active ? (
-          <Ionicons color={mobileColors.brand} name="checkmark" size={20} />
+          <AppIcon color={mobileColors.brand} name="check" size={20} />
         ) : (
-          <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
+          <AppIcon color={mobileColors.textSubtle} name="forward" size={18} />
         )}
       </PressableRow>
     </View>

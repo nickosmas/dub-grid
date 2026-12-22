@@ -30,10 +30,6 @@ vi.mock("@tanstack/react-query", () => ({
   useQuery,
 }));
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
-}));
-
 vi.mock("expo-router", async () => ({
   router: {
     push,

@@ -690,6 +690,11 @@ one it names.
   for cross-platform apps rather than drawing each control per platform, and
   Android keeps DubGrid's brand colors rather than wallpaper colors
   (2026-11-09). A lint rule keeps platform checks out of screens.
+- Every icon in the app is the phone's own symbol, SF Symbols on iPhone and
+  Material Symbols on Android, named by meaning in one map (`AppIcon`; owner,
+  2026-12-22). Outlined at rest; filled when selected, when it states a status,
+  and on a colored disc. Appearance is a half circle. Calendar providers keep
+  their logos.
 - On a day with no work, My schedule on a phone is one calm page (item 66,
   owner, 2026-12-10): a sentence in the greeting's place, at the
   greeting's own size so Home reads the same worked, calm or on a holiday

@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import type { ReactNode } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
@@ -11,6 +10,7 @@ import {
   mobileTextWeighted,
 } from "../../../shared/theme/tokens";
 import type { CalmPillTone } from "../lib/scene";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 // Fixed for the app's run: the glass APIs are a property of the OS version.
 const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
@@ -62,7 +62,7 @@ export function CalmPill({
       ) : null}
       <View style={styles.space} />
       {accessory}
-      <Ionicons color={tone.secondary} name="chevron-forward" size={18} />
+      <AppIcon color={tone.secondary} name="forward" size={18} />
     </>
   );
   return (

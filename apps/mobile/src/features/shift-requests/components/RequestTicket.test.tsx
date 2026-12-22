@@ -3,8 +3,6 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule } from "../../../test/native";
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
-
 let RequestWho: (typeof import("./RequestTicket"))["RequestWho"];
 
 beforeAll(async () => {

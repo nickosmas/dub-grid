@@ -1,6 +1,5 @@
-import { useMemo, type ComponentProps, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MobileDashboardResponse } from "@dubgrid/contracts";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
@@ -14,9 +13,10 @@ import {
   type MobileColors,
 } from "../../../shared/theme/tokens";
 import { describeShortShift, describeShortShiftMeta, relativeDayWord } from "../lib/team-week";
+import { AppIcon } from "../../../shared/components/AppIcon";
+import type { AppIconName } from "../../../shared/components/app-icons";
 
 type OpenShift = MobileDashboardResponse["openShifts"][number];
-type IconName = ComponentProps<typeof Ionicons>["name"];
 
 const TILE = 44;
 
@@ -50,9 +50,7 @@ function TileRow({
         <Text style={styles.meta}>{meta}</Text>
       </View>
       {end}
-      {onPress ? (
-        <Ionicons color={mobileColors.textMuted} name="chevron-forward" size={16} />
-      ) : null}
+      {onPress ? <AppIcon color={mobileColors.textMuted} name="forward" size={16} /> : null}
     </>
   );
   if (!onPress) {
@@ -69,12 +67,12 @@ function TileRow({
   );
 }
 
-function IconTile({ name, ink, fill }: { name: IconName; ink: string; fill: string }) {
+function IconTile({ name, ink, fill }: { name: AppIconName; ink: string; fill: string }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   return (
     <View style={[styles.tile, { backgroundColor: fill }]}>
-      <Ionicons color={ink} name={name} size={20} />
+      <AppIcon color={ink} name={name} size={20} />
     </View>
   );
 }
@@ -90,7 +88,7 @@ export function UnpublishedRow({ label }: { label: string }) {
         <IconTile
           fill={mobileColors.surfaceMuted}
           ink={mobileColors.textMuted}
-          name="create-outline"
+          name="unpublished"
         />
       }
       title={label}

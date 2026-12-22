@@ -1,4 +1,3 @@
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { PendingRequestBadge } from "./PendingRequestBadge";
 import {
   describePendingRequestBanner,
@@ -18,7 +17,6 @@ import {
 import { getMeWeekEmptyCopy } from "../lib/me-week-empty";
 import { scheduleNotesForRow, scheduleNotesForSegment } from "../lib/scheduleNotes";
 import { Fragment, useMemo } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
 import { AvatarStack } from "../../../shared/components/AvatarStack";
@@ -83,6 +81,7 @@ import {
   createStyles,
   ME_HERO_AVATAR_SIZE,
 } from "../screens/scheduleScreenStyles";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 function MentoredPill() {
   const mobileColors = useMobileColors();
@@ -137,7 +136,7 @@ export function HeroTimeAndProgress({
       {timeRange ? (
         <View style={styles.meHeroScheduleRow}>
           <View style={styles.meHeroTimeRow}>
-            <Ionicons color={rowIconColor} name="time-outline" size={HERO_ROW_ICON_SIZE} />
+            <AppIcon color={rowIconColor} name="time" size={HERO_ROW_ICON_SIZE} />
             {/* One line always: a long range shrinks to fit beside its countdown. */}
             <FitText
               align="start"
@@ -419,9 +418,9 @@ function MeHeroShiftmates({
       testID="me-hero-shiftmates"
     >
       <View style={styles.meHeroCollaboratorLabelRow}>
-        <Ionicons
+        <AppIcon
           color={surface ? mobileColors.textSecondary : mobileOnAccent.tertiary}
-          name="people-outline"
+          name="people"
           size={HERO_ROW_ICON_SIZE}
         />
         <Text style={[styles.meHeroCollaboratorLabel, surface && surfaceStyles.primary]}>
@@ -711,7 +710,7 @@ export function MeHeroCard({
         <View style={styles.meHeroContextGroup}>
           {focusAreaName ? (
             <View style={styles.meHeroAreaRow}>
-              <Ionicons color={rowIconColor} name="location-outline" size={HERO_ROW_ICON_SIZE} />
+              <AppIcon color={rowIconColor} name="focusArea" size={HERO_ROW_ICON_SIZE} />
               <Text style={[styles.meHeroAreaLabel, sf?.secondary]}>{focusAreaName}</Text>
             </View>
           ) : null}
@@ -728,11 +727,9 @@ export function MeHeroCard({
       ) : null}
       {heroNotes.length > 0 ? (
         <View style={styles.meHeroNotesRow}>
-          <MaterialCommunityIcons
-            accessibilityElementsHidden
+          <AppIcon
             color={rowIconColor}
-            importantForAccessibility="no-hide-descendants"
-            name="note-outline"
+            name="note"
             size={HERO_ROW_ICON_SIZE}
             style={styles.meHeroNotesIcon}
           />

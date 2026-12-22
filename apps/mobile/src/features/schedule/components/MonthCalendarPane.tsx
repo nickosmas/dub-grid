@@ -113,19 +113,18 @@ export function MonthCalendarPane({
         <View style={styles.teamHeaderActions}>
           <IconControlButton
             accessibilityLabel="Previous month"
-            iconName="chevron-back"
+            iconName="back"
             onPress={() => browseMonth(-1)}
           />
           <IconControlButton
             accessibilityLabel="Next month"
-            iconName="chevron-forward"
+            iconName="forward"
             onPress={() => browseMonth(1)}
           />
           {selectedDate !== todayDate ? (
             <IconControlButton
               accessibilityLabel="Today"
-              iconName="refresh-outline"
-              iconStyle={selectedDate > todayDate ? styles.iconControlMirrored : undefined}
+              iconName="backToToday"
               onPress={() => onSelectDate(null)}
             />
           ) : null}

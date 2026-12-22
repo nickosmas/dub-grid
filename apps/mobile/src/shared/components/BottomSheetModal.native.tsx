@@ -15,7 +15,6 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import BottomSheet, {
   BottomSheetScrollView,
   BottomSheetView,
@@ -37,6 +36,7 @@ import {
   SheetHeader as DrawnSheetHeader,
   type BottomSheetModalProps,
 } from "./BottomSheetModalDrawn";
+import { AppIcon } from "./AppIcon";
 
 export * from "./BottomSheetModalDrawn";
 
@@ -388,7 +388,7 @@ function MaterialCloseButton({ close }: { close: SheetClose }) {
       disabled={close.disabled}
       onPress={close.onClose}
     >
-      <Ionicons
+      <AppIcon
         color={close.disabled ? mobileColors.textSubtle : mobileColors.textPrimary}
         name="close"
         size={22}
@@ -424,7 +424,7 @@ function IosSheetBar({ title, subtitle }: { title?: string; subtitle?: string })
                 accessibilityLabel={close.label}
                 onPress={close.disabled ? () => undefined : close.onClose}
               >
-                <Ionicons
+                <AppIcon
                   color={close.disabled ? mobileColors.textSubtle : mobileColors.textPrimary}
                   name="close"
                   size={22}

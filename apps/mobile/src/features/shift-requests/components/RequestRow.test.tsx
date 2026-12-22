@@ -1,9 +1,7 @@
 import type { MobileShiftRequest } from "@dubgrid/contracts";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { formatRequestRowDay } from "../lib/request-shift-label";
 import { describeRequestRowState } from "./RequestRow";
-
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 
 const request = (overrides: Partial<MobileShiftRequest>) =>
   ({

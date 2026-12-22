@@ -687,9 +687,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const visibleCalendarMonth =
     (isCalendarOpen && calendarMonthAnchor) || getScheduleMonthStartDate(selectedDate);
   const isSelectedToday = selectedDate === todayDate;
-  // The Today control's arrow points the way today lies: back from a future
-  // week, forward from a past one. Ionicons only draws the clockwise arrow,
-  // which reads as forward, so the backward one is that glyph mirrored.
   const previousWeekDate = addDaysToIsoDate(selectedDate, -7);
   const nextWeekDate = addDaysToIsoDate(selectedDate, 7);
   const previousWeekDays = useMemo(
@@ -1556,28 +1553,17 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           {isSplit && !sideColumn ? (
             <ChromeButtonGroup
               buttons={[
-                headerGlyphButton("previous", "Previous month", "chevron-back", () =>
-                  stepSplitMonth(-1),
-                ),
+                headerGlyphButton("previous", "Previous month", "back", () => stepSplitMonth(-1)),
                 ...(isSelectedToday
                   ? []
-                  : [
-                      headerGlyphButton(
-                        "today",
-                        "Today",
-                        "refresh-outline",
-                        handleGoToToday,
-                        selectedDate > todayDate ? styles.iconControlMirrored : undefined,
-                      ),
-                    ]),
-                headerGlyphButton("next", "Next month", "chevron-forward", () => stepSplitMonth(1)),
+                  : [headerGlyphButton("today", "Today", "backToToday", handleGoToToday)]),
+                headerGlyphButton("next", "Next month", "forward", () => stepSplitMonth(1)),
               ]}
             />
           ) : !isSelectedToday && !sideColumn ? (
             <IconControlButton
               accessibilityLabel="Today"
-              iconName="refresh-outline"
-              iconStyle={selectedDate > todayDate ? styles.iconControlMirrored : undefined}
+              iconName="backToToday"
               onPress={handleGoToToday}
             />
           ) : null}

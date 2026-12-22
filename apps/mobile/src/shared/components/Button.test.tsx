@@ -14,13 +14,6 @@ vi.mock("../lib/haptics", () => ({
   hapticNotify: vi.fn(),
 }));
 
-vi.mock("@expo/vector-icons/Ionicons", async () => {
-  const React = await import("react");
-  return {
-    default: ({ name }: { name: string }) => React.createElement("i", { "data-icon": name }),
-  };
-});
-
 let Button: (typeof import("./Button"))["Button"];
 
 beforeAll(async () => {
@@ -195,27 +188,20 @@ describe("Button", () => {
   });
 
   it("names an icon-only button from its accessibilityLabel", () => {
-    render(
-      <Button
-        accessibilityLabel="Archive notification"
-        icon="archive"
-        iconOnly
-        onPress={vi.fn()}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Archive notification" })).toBeInTheDocument();
+    render(<Button accessibilityLabel="Open alerts" icon="alerts" iconOnly onPress={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Open alerts" })).toBeInTheDocument();
   });
 
   it("requires an accessibilityLabel on an icon-only button, by type", () => {
     // Type-checked by `npm run type-check`: an icon has no text to read.
     // @ts-expect-error iconOnly without accessibilityLabel
-    const unnamed = <Button icon="archive" iconOnly onPress={vi.fn()} />;
+    const unnamed = <Button icon="alerts" iconOnly onPress={vi.fn()} />;
     expect(unnamed.props.iconOnly).toBe(true);
   });
 
   it("renders the requested icon", () => {
-    const { container } = render(<Button icon="close" label="Dismiss" onPress={vi.fn()} />);
-    expect(container.querySelector('[data-icon="close"]')).not.toBeNull();
+    render(<Button icon="close" label="Dismiss" onPress={vi.fn()} />);
+    expect(screen.getByTestId("icon-close")).toBeInTheDocument();
   });
 
   it("fires a selection haptic on press-in by default", () => {

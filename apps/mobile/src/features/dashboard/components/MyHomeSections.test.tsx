@@ -7,7 +7,6 @@ const routerPush = vi.fn();
 const setQueryData = vi.fn();
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 vi.mock("expo-router", () => ({ router: { push: routerPush } }));
 vi.mock("../../schedule/lib/useMyNextShift", () => ({ useMyNextShift: () => undefined }));
 vi.mock("../../schedule/components/ScheduleChanges", () => ({ ScheduleChangesLine: () => null }));

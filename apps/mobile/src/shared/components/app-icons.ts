@@ -99,6 +99,20 @@ export const APP_ICONS = {
     android: "move_to_inbox",
     codepoint: 0xe168,
   },
+  home: {
+    ios: "house",
+    iosFilled: "house.fill",
+    extent: 1.44,
+    android: "home",
+    codepoint: 0xe88a,
+  },
+  account: {
+    ios: "person.crop.circle",
+    iosFilled: "person.crop.circle.fill",
+    extent: 1.18,
+    android: "account_circle",
+    codepoint: 0xe853,
+  },
   openShift: {
     ios: "person.crop.circle.dashed",
     extent: 1.18,

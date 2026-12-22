@@ -1,5 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { useMemo, type ComponentProps } from "react";
+import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
@@ -13,6 +12,7 @@ import {
 } from "../../../shared/theme/tokens";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { ProfileIcon, ProfileList } from "./ProfilePrimitives";
+import type { AppIconName } from "../../../shared/components/app-icons";
 
 export type SignOutScope = "others" | "global";
 
@@ -50,13 +50,13 @@ export function SignOutScopeSheet({
           }
           disabled={!hasOtherSessions}
           divider
-          iconName="phone-portrait-outline"
+          iconName="phone"
           label="Other devices"
           onPress={() => onSelect("others")}
         />
         <ScopeOption
           description="Including this one."
-          iconName="log-out-outline"
+          iconName="signOut"
           label="All devices"
           tone="danger"
           onPress={() => onSelect("global")}
@@ -78,7 +78,7 @@ function ScopeOption({
   description: string;
   disabled?: boolean;
   divider?: boolean;
-  iconName: ComponentProps<typeof Ionicons>["name"];
+  iconName: AppIconName;
   label: string;
   tone?: "danger";
   onPress: () => void;

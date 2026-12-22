@@ -1,6 +1,5 @@
 import { useContext, useMemo, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "../../../../shared/components/Text";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
@@ -15,6 +14,7 @@ import { MeHeroCard, UpcomingShiftsSection } from "../../../schedule/components/
 import { PreviewGroundContext } from "./preview-ground";
 import { transparent, usePreviewHome } from "./preview-home";
 import { PREVIEW_TIME } from "./sample-data";
+import { AppIcon } from "../../../../shared/components/AppIcon";
 
 // The iPhone Duo's screens, in points: open and held wide, and closed.
 const OPEN = { width: 951, height: 669, radius: 55 };
@@ -28,13 +28,7 @@ const BEZEL_COLOR = "#111827";
 const CLOSED_WIDTH_RATIO = 0.75;
 const MAX_CLOSED_WIDTH = 330;
 const FADE_SHARE = 0.24;
-const TABS = [
-  "home",
-  "calendar-outline",
-  "swap-horizontal",
-  "people-outline",
-  "person-circle-outline",
-] as const;
+const TABS = ["home", "calendar", "swap", "people", "account"] as const;
 const noop = () => undefined;
 
 /**
@@ -261,20 +255,21 @@ function SideColumn({
       <Text allowFontScaling={false} style={styles.time}>
         9:41
       </Text>
-      <Ionicons color="#FFFFFF" name="wifi" size={18} />
+      <AppIcon color="#FFFFFF" name="wifi" size={18} />
       <View style={[styles.glass, styles.round]}>
-        <Ionicons color="#FFFFFF" name="notifications-outline" size={22} />
+        <AppIcon color="#FFFFFF" name="alerts" size={22} />
       </View>
       <View style={[styles.glass, styles.arrows]}>
-        <Ionicons color="#FFFFFF" name="chevron-back" size={20} />
-        <Ionicons color="#FFFFFF" name="chevron-forward" size={20} />
+        <AppIcon color="#FFFFFF" name="back" size={20} />
+        <AppIcon color="#FFFFFF" name="forward" size={20} />
       </View>
       <View style={styles.spacer} />
       <View style={[styles.tabs, isDark ? styles.tabsDark : null]}>
         {TABS.map((name, index) => (
-          <Ionicons
+          <AppIcon
             key={name}
             color={index === 0 ? mobileColors.brand : mobileColors.textPrimary}
+            filled={index === 0}
             name={name}
             size={22}
           />

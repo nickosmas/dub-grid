@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
 import {
   Children,
@@ -6,7 +5,6 @@ import {
   isValidElement,
   useContext,
   useMemo,
-  type ComponentProps,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -47,8 +45,12 @@ import {
   type MobileIconToneName,
   mobileSpace,
 } from "../../../shared/theme/tokens";
+import { AppIcon } from "../../../shared/components/AppIcon";
+import type { AppIconName } from "../../../shared/components/app-icons";
+import { isProviderLogo, ProviderLogo, type ProviderLogoName } from "./ProviderLogo";
 
-type IconName = ComponentProps<typeof Ionicons>["name"];
+/** A row's icon: the phone's own symbol, or a calendar provider's logo. */
+type RowIconName = AppIconName | ProviderLogoName;
 
 const PROFILE_ROW_PADDING = 16;
 
@@ -293,7 +295,7 @@ export function ProfileInfoRow({
   isLast = false,
   onPress,
 }: {
-  iconName?: IconName;
+  iconName?: RowIconName;
   label: string;
   value: string;
   detail?: string;
@@ -332,9 +334,7 @@ export function ProfileInfoRow({
         {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
       </View>
       {trailing}
-      {onPress ? (
-        <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={22} />
-      ) : null}
+      {onPress ? <AppIcon color={mobileColors.textSubtle} name="forward" size={22} /> : null}
       {!isLast && IS_NATIVE_LIST ? (
         <View style={[styles.insetDivider, iconName ? styles.insetDividerIcon : null]} />
       ) : null}
@@ -358,7 +358,7 @@ export function ProfileNavRow({
   selected,
   onPress,
 }: {
-  iconName: IconName;
+  iconName: RowIconName;
   label: string;
   value?: string;
   isLast?: boolean;
@@ -395,7 +395,7 @@ export function ProfileNavRow({
         {value ? <Text style={styles.rowDetail}>{value}</Text> : null}
       </View>
       {selected === undefined ? (
-        <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={22} />
+        <AppIcon color={mobileColors.textSubtle} name="forward" size={22} />
       ) : null}
       {!isLast && IS_NATIVE_LIST && !selected ? (
         <View style={[styles.insetDivider, styles.insetDividerIcon]} />
@@ -644,7 +644,7 @@ export function ProfileChoiceGroup<TId extends string | number>({
                     ]}
                   >
                     {selected ? (
-                      <Ionicons color={mobileColors.onBrandText} name="checkmark" size={14} />
+                      <AppIcon color={mobileColors.onBrandText} name="check" size={14} />
                     ) : null}
                   </View>
                 )}
@@ -661,11 +661,19 @@ export function ProfileChoiceGroup<TId extends string | number>({
   );
 }
 
+function RowGlyph({ name, ...props }: { name: RowIconName; color: string; size: number }) {
+  return isProviderLogo(name) ? (
+    <ProviderLogo name={name} {...props} />
+  ) : (
+    <AppIcon name={name} {...props} />
+  );
+}
+
 export function ProfileIcon({
   name,
   tone,
 }: {
-  name: IconName;
+  name: RowIconName;
   /**
    * Semantic override, for the rare row whose meaning is the colour. Left off,
    * the icon is monochrome like every other row.
@@ -689,7 +697,7 @@ export function ProfileIcon({
     // A native list's row icon is the glyph alone, in the list's ink.
     return (
       <View style={styles.iconPlain}>
-        <Ionicons color={semanticColor ?? mobileColors.textSecondary} name={name} size={22} />
+        <RowGlyph color={semanticColor ?? mobileColors.textSecondary} name={name} size={22} />
       </View>
     );
   }
@@ -703,14 +711,11 @@ export function ProfileIcon({
         tone === "success" && styles.iconBadgeSuccess,
       ]}
     >
-      <Ionicons
+      <RowGlyph
         // Monochrome: a settings list is a list of labels, and a hue per row
         // competes with them for attention while meaning nothing. `textPrimary`
         // rather than a literal black, so the glyph inverts with the theme.
         color={semanticColor ?? mobileColors.textPrimary}
-        // The outline glyph, as passed. An outline at full-strength ink weighs
-        // the same as a gray solid but keeps its detail, which is what tells
-        // one row's icon from the next.
         name={name}
         size={18}
       />
@@ -798,7 +803,7 @@ export function ProfileQuickAction({
   disabled = false,
   onPress,
 }: {
-  icon: IconName;
+  icon: AppIconName;
   iconTone: MobileIconToneName;
   label: string;
   disabled?: boolean;
@@ -812,7 +817,7 @@ export function ProfileQuickAction({
       disabled={disabled}
       label={label}
       leadingAccessory={
-        <Ionicons color={mobileIconToneColor(iconTone, isDark)} name={icon} size={18} />
+        <AppIcon color={mobileIconToneColor(iconTone, isDark)} name={icon} size={18} />
       }
       onPress={onPress}
       tone="plain"

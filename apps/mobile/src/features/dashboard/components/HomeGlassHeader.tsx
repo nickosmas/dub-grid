@@ -6,7 +6,6 @@ import {
   View,
   type LayoutChangeEvent,
 } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SvgXml } from "react-native-svg";
@@ -32,6 +31,7 @@ import {
   splitHoursFigure,
 } from "../lib/home-glass-header";
 import { useHeroAmbient } from "./HeroAmbient";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 /** A day worth a word's drawing on Home, from `useHomeGreeting`. */
 export type HomeHolidayDrawing = {
@@ -188,22 +188,15 @@ export function HomeGlassWeek({
             onPress={steps.onPreviousWeek}
             onTint={tone !== "light"}
           >
-            <Ionicons color={ink.glyph(tone)} name="chevron-back" size={18} />
+            <AppIcon color={ink.glyph(tone)} name="back" size={18} />
           </ChromeIconButton>
           {heading.isThisWeek ? null : (
-            // The way this week lies: back from a later week, forward from
-            // an earlier one. Ionicons draws only the clockwise arrow.
             <ChromeIconButton
               accessibilityLabel="Today"
               onPress={steps.onToday}
               onTint={tone !== "light"}
             >
-              <Ionicons
-                color={ink.glyph(tone)}
-                name="refresh-outline"
-                size={18}
-                style={range.startDate > todayDate ? styles.mirrored : undefined}
-              />
+              <AppIcon color={ink.glyph(tone)} name="backToToday" size={18} />
             </ChromeIconButton>
           )}
           <ChromeIconButton
@@ -211,7 +204,7 @@ export function HomeGlassWeek({
             onPress={steps.onNextWeek}
             onTint={tone !== "light"}
           >
-            <Ionicons color={ink.glyph(tone)} name="chevron-forward" size={18} />
+            <AppIcon color={ink.glyph(tone)} name="forward" size={18} />
           </ChromeIconButton>
         </>
       )}
@@ -402,7 +395,7 @@ export function HomeGlassBell({ unreadCount }: { unreadCount: number }) {
           onPress={() => router.push("/alerts")}
           onTint={tone !== "light"}
         >
-          <Ionicons color={ink.glyph(tone)} name="notifications" size={19} />
+          <AppIcon color={ink.glyph(tone)} name="alerts" size={19} />
         </ChromeIconButton>
       )}
     </WashInk>
@@ -597,9 +590,6 @@ const styles = StyleSheet.create({
   steps: {
     flexDirection: "row",
     gap: mobileSpace.sm,
-  },
-  mirrored: {
-    transform: [{ scaleX: -1 }],
   },
   caption: {
     ...mobileHomeGlass.type.caption,

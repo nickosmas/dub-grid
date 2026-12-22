@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { StyleSheet } from "react-native";
@@ -14,6 +13,7 @@ import {
   mobileElevation,
 } from "../../../shared/theme/tokens";
 import { getInitials } from "./MyScheduleSections";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 type WorkingPerson = {
   employeeId: string;
@@ -55,7 +55,7 @@ export function WhoIsWorkingRow({
         size={FACE_SIZE}
         total={people.length}
       />
-      <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
+      <AppIcon color={mobileColors.textSubtle} name="forward" size={18} />
     </PressableRow>
   );
 }

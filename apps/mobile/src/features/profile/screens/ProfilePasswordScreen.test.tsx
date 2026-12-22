@@ -66,10 +66,6 @@ vi.mock("expo-router", () => ({
   },
 }));
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: Object.assign(() => null, { getImageSource: () => Promise.resolve(null) }),
-}));
-
 vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));
 
 vi.mock("@tanstack/react-query", async (importOriginal) => {

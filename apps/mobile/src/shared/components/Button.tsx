@@ -11,7 +11,6 @@ import {
 import { Text } from "./Text";
 import { FitText } from "./FitText";
 import Animated from "react-native-reanimated";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAsyncAction } from "../hooks/useAsyncAction";
 import { usePressAnimation, type PressHaptic } from "../motion/usePressAnimation";
 import { useMobileColors } from "../providers/ThemeModeProvider";
@@ -25,6 +24,8 @@ import {
   mobileText,
   type MobileColors,
 } from "../theme/tokens";
+import { AppIcon } from "./AppIcon";
+import type { AppIconName } from "./app-icons";
 
 export type ButtonTone =
   | "primary"
@@ -107,7 +108,7 @@ type ButtonProps = PropsWithChildren<
     size?: ButtonSize;
     /** @deprecated pass `size="sm"`. */
     compact?: boolean;
-    icon?: keyof typeof Ionicons.glyphMap;
+    icon?: AppIconName;
     iconPosition?: "leading" | "trailing";
     /** @deprecated pass `icon`, or a node for genuinely custom accessories. */
     leadingAccessory?: ReactNode;
@@ -205,7 +206,7 @@ export function Button({
     setContentWidth(Math.round(event.nativeEvent.layout.width));
   }, []);
   const iconNode = icon ? (
-    <Ionicons color={labelColor} name={icon} size={metrics.icon} />
+    <AppIcon color={labelColor} name={icon} size={metrics.icon} />
   ) : (
     leadingAccessory
   );

@@ -3,8 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule } from "../../../test/native";
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
-
 const useBootstrap = vi.fn();
 const handleExpiredMobileSession = vi.fn();
 const invalidateQueries = vi.fn();

@@ -49,7 +49,7 @@ function AppLockedPage({ retrying, onRetry, onSignOut }: Omit<AppLockSurfaceProp
       <View style={styles.message}>
         <ContentUnavailable
           body="Verify it's you to continue, or sign out."
-          iconName="lock-closed-outline"
+          iconName="lock"
           title="The app is locked"
         />
       </View>

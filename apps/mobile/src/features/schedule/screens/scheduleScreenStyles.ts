@@ -754,12 +754,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flexShrink: 1,
       minWidth: 0,
     },
-    // The week chevrons and the alerts bell. Shared with the sheet close
-    // button, which is the same chrome on a different surface.
-    // Ionicons draws its circular arrow clockwise; flipped, it points back.
-    iconControlMirrored: {
-      transform: [{ scaleX: -1 }],
-    },
     weekStripFrame: {
       overflow: "hidden",
     },

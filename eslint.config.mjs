@@ -10,6 +10,7 @@ import { noFloatingAsyncHandler } from "./eslint-rules/no-floating-async-handler
 import { noMisplacedUseClient } from "./eslint-rules/no-misplaced-use-client.mjs";
 import { noRawMobileMetrics } from "./eslint-rules/no-raw-mobile-metrics.mjs";
 import { noHandRolledAvatarStack } from "./eslint-rules/no-hand-rolled-avatar-stack.mjs";
+import { noForeignMobileIcons } from "./eslint-rules/no-foreign-mobile-icons.mjs";
 import { noFloatingServerWork } from "./eslint-rules/no-floating-server-work.mjs";
 import { noPlatformBranchInMobileUi } from "./eslint-rules/no-platform-branch-in-mobile-ui.mjs";
 import { noUnscopedTenantWrite } from "./eslint-rules/no-unscoped-tenant-write.mjs";
@@ -33,6 +34,7 @@ const designPlugin = {
     "no-misplaced-use-client": noMisplacedUseClient,
     "no-raw-mobile-metrics": noRawMobileMetrics,
     "no-hand-rolled-avatar-stack": noHandRolledAvatarStack,
+    "no-foreign-mobile-icons": noForeignMobileIcons,
     "no-floating-server-work": noFloatingServerWork,
     "no-platform-branch-in-mobile-ui": noPlatformBranchInMobileUi,
     "no-unscoped-tenant-write": noUnscopedTenantWrite,
@@ -229,6 +231,21 @@ const eslintConfig = defineConfig([
     plugins: { design: designPlugin },
     rules: {
       "design/no-hand-rolled-avatar-stack": "error",
+    },
+  },
+  {
+    // Every mobile icon is the phone's own, through AppIcon (owner,
+    // 2026-12-22); the calendar providers' logos are brands, not icons.
+    files: ["apps/mobile/src/**/*.{ts,tsx}", "apps/mobile/app/**/*.{ts,tsx}"],
+    ignores: [
+      "apps/mobile/src/**/*.test.{ts,tsx}",
+      "apps/mobile/src/test/**",
+      "apps/mobile/src/shared/components/AppIcon.tsx",
+      "apps/mobile/src/features/profile/components/ProviderLogo.tsx",
+    ],
+    plugins: { design: designPlugin },
+    rules: {
+      "design/no-foreign-mobile-icons": "error",
     },
   },
   {

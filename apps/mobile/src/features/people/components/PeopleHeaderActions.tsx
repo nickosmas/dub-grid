@@ -27,8 +27,8 @@ export function PeopleHeaderActions({
   split?: boolean;
 }) {
   const mobileColors = useMobileColors();
-  const addIcon = useToolbarIcon("plus", "add");
-  const filterIcon = useToolbarIcon("line.3.horizontal.decrease", "filter-list");
+  const addIcon = useToolbarIcon("add");
+  const filterIcon = useToolbarIcon("filter");
   if (split) {
     const filtered = activeFilterCount > 0;
     return (
@@ -66,11 +66,10 @@ export function PeopleHeaderActions({
       />
       {onAddPerson ? (
         <HeaderBarAction
+          icon="add"
           iconOnly
           label="Add person"
-          materialIcon="add"
           placement="right"
-          sfSymbol="plus"
           onPress={onAddPerson}
         />
       ) : null}
