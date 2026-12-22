@@ -399,6 +399,7 @@ export function AdminHomeScreen() {
       firstName={firstName}
       greeting={homeGreeting.greeting}
       holiday={holiday}
+      look={homeGreeting.look}
       sideColumn={sideColumn}
       unreadCount={bootstrapQuery.data?.unreadNotificationCount ?? 0}
       viewSwitch={

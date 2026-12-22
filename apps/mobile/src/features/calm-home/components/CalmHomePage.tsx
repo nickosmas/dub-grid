@@ -456,7 +456,9 @@ function CalmHeader<Value extends string>({
             <SegmentedControl
               accessibilityLabel="Home view"
               fixedLabels
+              onPicture
               options={viewSwitch.options}
+              sky={sky.switchGround}
               stretch
               track={sky.ink.isLight ? "tint" : "pale"}
               value={viewSwitch.value}

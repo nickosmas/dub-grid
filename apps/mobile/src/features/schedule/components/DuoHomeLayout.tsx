@@ -23,6 +23,7 @@ import {
   mobileText,
   type MobileColors,
 } from "../../../shared/theme/tokens";
+import { homeWash } from "../../../shared/theme/home-wash";
 
 export type HomeSpan = "week" | "month";
 
@@ -265,7 +266,9 @@ export function DuoHomeLayout({
                 <SegmentedControl
                   accessibilityLabel="Home view"
                   fixedLabels
+                  onPicture={calmSky != null}
                   options={view.options}
+                  sky={calmSky ? calmSky.switchGround : homeWash(look, true).colors[0]}
                   stretch
                   // Month's plain header keeps the switch quiet: no brand blue.
                   track={calmSky && !calmSky.ink.isLight ? "pale" : greeting ? "tint" : "plain"}

@@ -353,11 +353,14 @@ export const mobileHomeGlass = {
     frost: "rgba(255, 255, 255, 0.08)",
     frostEdge: "rgba(255, 255, 255, 0.16)",
     trackRim: HOME_TRACK_RIM,
-    // Solid, so no picture shows through the chosen label, and a blue taken
-    // from the sky rather than the theme's gray (owner, 2026-12-18): it
-    // stands out from every deep sky Home's top and the calm page sit on.
-    thumb: "#5468AE",
+    // Its thumb is `skyThumb`'s: solid, in the hue of the sky behind it.
     thumbLabel: "#FFFFFF",
+    /**
+     * Over a calm page's picture in the dark theme, a veil on the switch's
+     * glass: clear glass comes out as light as the thumb, which then stops
+     * reading as chosen (owner, 2026-12-22).
+     */
+    pictureGlassTint: "rgba(0, 0, 0, 0.32)",
   },
   /**
    * A segmented control on the calm Home's pale sky: the round buttons'
@@ -368,6 +371,8 @@ export const mobileHomeGlass = {
     track: "rgba(24, 33, 58, 0.1)",
     trackEdge: "rgba(24, 33, 58, 0.22)",
     thumb: "#FFFFFF",
+    /** On Liquid Glass, which would otherwise come out as white as the thumb. */
+    glassTint: "rgba(24, 33, 58, 0.16)",
   },
   /** Type on Home's top, all in sentence case: today, the week's name, the greeting, the hours. */
   type: {

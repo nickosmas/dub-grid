@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { LayoutChangeEvent, StyleSheet, useWindowDimensions } from "react-native";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { Text } from "./Text";
 import { NumericBadge } from "./NumericBadge";
 import { Pressable } from "./Pressable";
@@ -23,6 +24,7 @@ import { hapticSelection } from "../lib/haptics";
 import { useMotionPreference } from "../motion/useMotionPreference";
 import { useWashInk } from "../layout/WashInk";
 import { useMobileColors, useThemeMode } from "../providers/ThemeModeProvider";
+import { skyThumb } from "../theme/sky-thumb";
 import {
   mobileElevation,
   mobileHomeGlass,
@@ -34,6 +36,9 @@ import {
   mobileText,
   type MobileColors,
 } from "../theme/tokens";
+
+// Fixed for the app's run: the glass APIs are a property of the OS version.
+const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
 
 export type SegmentedControlSize = "sm" | "md";
 
@@ -87,6 +92,8 @@ export function SegmentedControl<Value extends string>({
   size = "md",
   disabled = false,
   track = "neutral",
+  sky,
+  onPicture = false,
   stretch = false,
   fixedLabels = false,
   accessibilityLabel,
@@ -107,8 +114,14 @@ export function SegmentedControl<Value extends string>({
    * wants no brand color (Home's Month on an open iPhone Duo).
    * `"pale"` is for a pale picture in the light theme (the calm Home's sky):
    * a see-through darker track with a white thumb and dark labels.
+   * On iOS 26 `"tint"` and `"pale"` are Liquid Glass, like the round buttons
+   * beside them, under the same solid thumb (owner, 2026-12-22).
    */
   track?: "neutral" | "background" | "tint" | "plain" | "pale";
+  /** On `"tint"`, the color behind the control: the dark theme's thumb takes its hue. Home's blue when left out. */
+  sky?: string;
+  /** Over a calm page's picture rather than a plain wash. */
+  onPicture?: boolean;
   /**
    * Spreads the track across its row and gives every segment an equal
    * share, for a label set that no longer fits a content-sized pill (the
@@ -126,6 +139,14 @@ export function SegmentedControl<Value extends string>({
   const metrics = SIZE[size];
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const edgeless = track === "tint" || track === "pale";
+  const glassy = edgeless && HAS_LIQUID_GLASS;
+  const darkThumb = useMemo(
+    () =>
+      track === "tint" && isDark
+        ? { backgroundColor: skyThumb(sky ?? mobileHomeGlass.dark.gradient[0]) }
+        : null,
+    [isDark, sky, track],
+  );
   const { enabled: motionEnabled, d } = useMotionPreference();
 
   // Each segment reports its own position and width.
@@ -171,8 +192,15 @@ export function SegmentedControl<Value extends string>({
   const wash = useWashInk("blue");
   const onBlue = track === "tint" && wash.tone !== "light";
   // The faint outline follows the sky, not the theme: wherever the words are
-  // white on a deep ground (owner, 2026-12-18).
-  const nightRim = onBlue;
+  // white on a deep ground (owner, 2026-12-18). Glass draws a rim of its own.
+  const nightRim = onBlue && !glassy;
+  const glassScheme = onBlue ? "dark" : "light";
+  const glassTint =
+    track === "pale"
+      ? mobileHomeGlass.pale.glassTint
+      : isDark && onPicture
+        ? mobileHomeGlass.dark.pictureGlassTint
+        : undefined;
 
   // Resolved on the JS thread, never inside the worklet below: Reanimated
   // serializes a captured non-worklet function as a remote-function *object*,
@@ -246,14 +274,27 @@ export function SegmentedControl<Value extends string>({
         styles.track,
         { minHeight: metrics.height },
         track === "background" && styles.trackBackground,
-        track === "tint" && styles.trackTint,
-        track === "pale" && styles.trackPale,
+        track === "tint" && !glassy && styles.trackTint,
+        track === "pale" && !glassy && styles.trackPale,
+        glassy && styles.trackGlass,
         edgeless && styles.trackEdgeless,
         nightRim && styles.trackNightRim,
         stretch && styles.trackStretch,
         disabled && styles.trackDisabled,
       ]}
     >
+      {glassy ? (
+        <GlassView
+          // A new scheme or tint is a new glass: the view doesn't redraw for a changed one.
+          key={`${glassScheme} ${glassTint ?? ""}`}
+          colorScheme={glassScheme}
+          glassEffectStyle="regular"
+          pointerEvents="none"
+          style={styles.glass}
+          tintColor={glassTint}
+        />
+      ) : null}
+
       {/* Hidden via opacity until the selected segment has been measured, so it
           never flashes at zero width on first layout. */}
       <Animated.View
@@ -264,7 +305,7 @@ export function SegmentedControl<Value extends string>({
         }}
         style={[
           styles.thumb,
-          track === "tint" && styles.thumbTint,
+          track === "tint" && (darkThumb ?? styles.thumbTint),
           track === "plain" && styles.thumbPlain,
           track === "pale" && styles.thumbPale,
           edgeless && styles.thumbEdgeless,
@@ -433,7 +474,17 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderColor: mobileHomeGlass[isDark ? "dark" : "light"].frostEdge,
     },
     thumbTint: {
-      backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].thumb,
+      backgroundColor: mobileHomeGlass.light.thumb,
+    },
+    // The glass is the track. Never clipped: a clip cuts the rim and shadow it
+    // draws to slivers (owner, 2026-12-21).
+    trackGlass: {
+      backgroundColor: "transparent",
+      overflow: "visible",
+    },
+    glass: {
+      ...StyleSheet.absoluteFill,
+      borderRadius: mobileRadii.pill,
     },
     trackStretch: {
       alignSelf: "stretch",
