@@ -649,6 +649,12 @@ one it names.
   with no band; the web keeps a gray band with small quiet text. On the phone each row's date sits at the right
   of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
   its date column, since its answers are at the right.
+- Past requests on the phone lead each row with the asker's face and show
+  how it ended as a pill where other rows show a date (Approved in green,
+  Declined, Cancelled and Expired in gray). The native All | Approved | Not
+  approved switch sits under the search only when it would split the list
+  (owner, 2026-12-21, direction 2 with direction 5's filter on the "Past
+  requests: 5 looks" boards).
 - A row opens the request as a card at the foot: who asked, the shifts, how
   many others work them, and its answers. Pulled up, or that line tapped, it
   grows upwards into everyone else on the request's own shifts, one vertical

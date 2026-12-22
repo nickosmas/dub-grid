@@ -4,6 +4,7 @@ import { formatScheduleDateLabel, formatScheduleDayReference } from "@dubgrid/sc
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
+import { Chip } from "../../../shared/components/Chip";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
@@ -52,6 +53,8 @@ type RowProps = {
   showsState?: boolean;
   /** The asker's face, where only a few rows lead the page. */
   showsFace?: boolean;
+  /** Past requests: the outcome as a pill beside the title, in the date's place. */
+  outcomePill?: boolean;
   onPress: () => void;
 };
 
@@ -133,6 +136,7 @@ function ListRow({
   face,
   selected = false,
   when,
+  outcomePill = false,
   onPress,
 }: RowProps & {
   content: RowContent;
@@ -146,12 +150,12 @@ function ListRow({
 
   return (
     <PressableRow
-      accessibilityLabel={[content.title, when, content.detail, state?.label]
+      accessibilityLabel={[content.title, outcomePill ? null : when, content.detail, state?.label]
         .filter(Boolean)
         .join(". ")}
       onPress={onPress}
       selected={selected}
-      style={[styles.row, selected && styles.selected]}
+      style={[styles.row, outcomePill && styles.rowTop, selected && styles.selected]}
     >
       {face && tone ? (
         <View style={styles.face}>
@@ -165,12 +169,16 @@ function ListRow({
         </View>
       ) : null}
       <View style={styles.body}>
-        <View style={styles.titleLine}>
+        <View style={[styles.titleLine, outcomePill && styles.titleLineTop]}>
           <Text style={styles.title}>{content.title}</Text>
-          {when ? <Text style={styles.when}>{when}</Text> : null}
+          {outcomePill && state ? (
+            <Chip label={state.label} tone={state.tone === "success" ? "success" : "neutral"} />
+          ) : when ? (
+            <Text style={styles.when}>{when}</Text>
+          ) : null}
         </View>
         <Text style={styles.detail}>{content.detail}</Text>
-        {state ? (
+        {state && !outcomePill ? (
           <Text
             style={[
               styles.state,
@@ -256,6 +264,9 @@ const createStyles = (mobileColors: MobileColors) =>
       paddingHorizontal: getScreenGutter(),
       paddingVertical: mobileSpace.md,
     },
+    rowTop: {
+      alignItems: "flex-start",
+    },
     selected: splitSelectedRowStyle(mobileColors, {
       horizontal: getScreenGutter(),
       vertical: mobileSpace.md,
@@ -277,6 +288,10 @@ const createStyles = (mobileColors: MobileColors) =>
       alignItems: "baseline",
       justifyContent: "space-between",
       columnGap: mobileSpace.md,
+    },
+    titleLineTop: {
+      alignItems: "flex-start",
+      flexWrap: "nowrap",
     },
     title: {
       ...mobileText.rowTitle,

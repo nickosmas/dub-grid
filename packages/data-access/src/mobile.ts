@@ -1430,14 +1430,33 @@ function historyRowsAfter({ createdAt: at, id }: MobileShiftRequestHistoryCursor
     : `resolved_at.lt.${at},and(resolved_at.eq.${at},id.lt.${id})`;
 }
 
+export type MobileShiftRequestHistoryOutcome = "approved" | "not_approved";
+
+type MobileShiftRequestHistoryScope = {
+  orgId: string;
+  employeeId?: string;
+  search?: RequestSearchFilter | null;
+  outcome?: MobileShiftRequestHistoryOutcome;
+};
+
+/** Past requests the reader may see, a lapsed one still waiting included. */
+/** Past requests the reader may see, a lapsed one still waiting included. */
+function historyOrFilters({ employeeId }: MobileShiftRequestHistoryScope): string[] {
+  const filters = [
+    `status.in.(${MOBILE_SHIFT_REQUEST_HISTORY_STATUSES.join(",")}),and(status.in.(open,pending_approval),expires_at.lte.${new Date().toISOString()})`,
+  ];
+  if (employeeId) {
+    assertSafeFilterValue(employeeId, "employeeId");
+    filters.push(`requester_emp_id.eq.${employeeId},target_emp_id.eq.${employeeId}`);
+  }
+  return filters;
+}
+
 export async function fetchMobileShiftRequestHistoryRows(
   serviceClient: SupabaseClient,
-  input: {
-    orgId: string;
-    employeeId?: string;
+  input: MobileShiftRequestHistoryScope & {
     limit: number;
     cursor?: MobileShiftRequestHistoryCursor | null;
-    search?: RequestSearchFilter | null;
   },
 ): Promise<{
   rows: MobileShiftRequestQueryRow[];
@@ -1451,22 +1470,14 @@ export async function fetchMobileShiftRequestHistoryRows(
     .from("shift_requests")
     // The rows are typed by hand below, so the builder needn't parse this.
     .select(`${select}${input.search?.select ?? ""}` as "*")
-    .eq("org_id", input.orgId)
-    .or(
-      `status.in.(${MOBILE_SHIFT_REQUEST_HISTORY_STATUSES.join(",")}),and(status.in.(open,pending_approval),expires_at.lte.${new Date().toISOString()})`,
-    )
+    .eq("org_id", input.orgId);
+  for (const filter of historyOrFilters(input)) query = query.or(filter);
+  if (input.outcome === "approved") query = query.eq("status", "approved");
+  if (input.outcome === "not_approved") query = query.neq("status", "approved");
+  query = applyRequestSearch(query, input.search ?? null)
     .order("resolved_at", { ascending: false, nullsFirst: true })
     .order("id", { ascending: false })
     .limit(limit + 1);
-
-  if (input.employeeId) {
-    assertSafeFilterValue(input.employeeId, "employeeId");
-    query = query.or(
-      `requester_emp_id.eq.${input.employeeId},target_emp_id.eq.${input.employeeId}`,
-    );
-  }
-
-  query = applyRequestSearch(query, input.search ?? null);
 
   if (input.cursor) query = query.or(historyRowsAfter(input.cursor));
 
@@ -1481,6 +1492,26 @@ export async function fetchMobileShiftRequestHistoryRows(
     rows: withLapsedRequestsExpired(pageRows),
     nextCursor: last ? { createdAt: last.resolved_at ?? LAPSED_CURSOR_AT, id: last.id } : null,
   };
+}
+
+/** How many past requests match, in all and approved, whatever outcome is picked. */
+export async function countMobileShiftRequestHistory(
+  serviceClient: SupabaseClient,
+  input: Omit<MobileShiftRequestHistoryScope, "outcome">,
+): Promise<{ all: number; approved: number }> {
+  const count = async (approvedOnly: boolean) => {
+    let query = serviceClient
+      .from("shift_requests")
+      .select(`id${input.search?.select ?? ""}` as "id", { count: "exact", head: true })
+      .eq("org_id", input.orgId);
+    for (const filter of historyOrFilters(input)) query = query.or(filter);
+    if (approvedOnly) query = query.eq("status", "approved");
+    const { count: total, error } = await applyRequestSearch(query, input.search ?? null);
+    if (error) throw error;
+    return total ?? 0;
+  };
+  const [all, approved] = await Promise.all([count(false), count(true)]);
+  return { all, approved };
 }
 
 const MOBILE_PEOPLE_PAGE_SIZE = 500;

@@ -149,6 +149,26 @@ describe("mobile shift-request history route", () => {
     );
   });
 
+  it("passes the outcome picked, and refuses one it doesn't know", async () => {
+    requireMobileAuth.mockResolvedValue(makeAuth({ canApproveShiftRequests: true }));
+    fetchLinkedEmployeeForUser.mockResolvedValue(null);
+
+    const { GET } = await import("./shift-request-history");
+    const picked = await GET({
+      nextUrl: new URL("http://localhost/api/mobile/v1/shift-requests/history?outcome=approved"),
+    } as never);
+    expect(picked.status).toBe(200);
+    expect(fetchMobileShiftRequestHistory).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({ outcome: "approved" }),
+    );
+
+    const unknown = await GET({
+      nextUrl: new URL("http://localhost/api/mobile/v1/shift-requests/history?outcome=expired"),
+    } as never);
+    expect(unknown.status).toBe(400);
+  });
+
   it("lets authorized managers load organization history without an employee filter", async () => {
     requireMobileAuth.mockResolvedValue(makeAuth({ canApproveShiftRequests: true }));
     fetchLinkedEmployeeForUser.mockResolvedValue(null);
