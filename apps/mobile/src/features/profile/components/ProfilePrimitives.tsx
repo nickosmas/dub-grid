@@ -232,20 +232,23 @@ export function ProfilePanel({
   const insideSheet = useIsInsideSheet();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
 
-  // On iOS a panel holding fields is a grouped form: a white card of rows,
-  // each a label and its value, with separators only between them. Anything
-  // else in it, such as password hints, is a padded row of its own.
+  // On iOS a panel holding fields is a grouped form: one field surface of
+  // rows, each a label and its value, with separators only between them.
+  // Anything else in it, such as password hints, is a padded row of its own.
+  // A text field never casts a shadow (owner, 2026-12-21): its fill draws it.
   const rows = Children.toArray(children);
   const isField = (child: ReactNode) => isValidElement(child) && child.type === ProfileTextInput;
   if (IS_NATIVE_LIST && rows.some(isField)) {
     return (
-      <View style={[styles.list, insideSheet ? styles.flatInSheet : null, style]}>
+      <View style={[styles.fieldSurface, style]}>
         <View style={styles.listClip}>
           <FormRowContext.Provider value>
             {rows.map((row, index) => (
               <View key={(row as ReactElement).key ?? index}>
                 {isField(row) ? row : <View style={styles.formExtraRow}>{row}</View>}
-                {index < rows.length - 1 ? <View style={styles.insetDivider} /> : null}
+                {index < rows.length - 1 ? (
+                  <View style={[styles.insetDivider, styles.fieldDivider]} />
+                ) : null}
               </View>
             ))}
           </FormRowContext.Provider>
@@ -441,7 +444,6 @@ export function ProfileTextInput({
     : inputProps;
   const { inputAccessoryViewID, keyboardDoneAccessory } = useKeyboardDoneAccessory(inputProps);
   const inFormRow = useContext(FormRowContext);
-  const insideSheet = useIsInsideSheet();
   if (IS_NATIVE_LIST) {
     // A grouped-form row as Contacts draws one (owner, 2026-10-31): the
     // field's name is its placeholder, left-aligned, so it is said once and
@@ -468,7 +470,7 @@ export function ProfileTextInput({
     );
     return (
       <View style={containerStyle}>
-        <View style={inFormRow ? null : [styles.list, insideSheet ? styles.flatInSheet : null]}>
+        <View style={inFormRow ? null : styles.fieldSurface}>
           {multiline ? (
             input
           ) : (
@@ -1154,6 +1156,16 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderRadius: mobileRadii.card,
       ...mobileElevation("card", isDark),
       ...groupedCardEdge(mobileColors, isDark),
+    },
+    // A text field's own surface: the field fill with no shadow, on a page,
+    // a card or a sheet alike (owner, 2026-12-21).
+    fieldSurface: {
+      backgroundColor: mobileColors.inputBackground,
+      borderRadius: mobileRadii.card,
+    },
+    // A separator drawn on the field fill, where \`borderSubtle\` vanishes.
+    fieldDivider: {
+      backgroundColor: mobileColors.controlNeutralBorder,
     },
     listClip: {
       overflow: "hidden",

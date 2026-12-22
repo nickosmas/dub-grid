@@ -21,6 +21,7 @@ import BottomSheet, {
   BottomSheetView,
 } from "@expo/ui/community/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useHingeStatus } from "../layout/useHingeStatus";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileSpace } from "../theme/tokens";
 import { AppText } from "./AppText";
@@ -77,6 +78,8 @@ const IS_IOS = Platform.OS === "ios";
 const WIDE_SHEET_MIN_WIDTH = 744;
 /** iOS 26 floats a sheet that isn't full height above the screen's foot. */
 const IOS_FLOATING_SHEETS = IS_IOS && Number.parseInt(String(Platform.Version), 10) >= 26;
+/** How far the closed iPhone Duo's floating sheet stands in from each side (measured on iOS 27). */
+const DUO_CLOSED_SHEET_INSET = 8;
 
 type SheetClose = {
   onClose: () => void;
@@ -111,6 +114,11 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
   const mobileColors = useMobileColors();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const wide = windowWidth >= WIDE_SHEET_MIN_WIDTH;
+  // The closed Duo is wider than an iPad mini, but its sheet floats like a
+  // phone's, and it lays the page out at the screen's width from its own
+  // leading edge: the trailing side ran 16 points past the sheet, cutting off
+  // the bar's action. Its page is the sheet's own width.
+  const duoClosed = useHingeStatus() === "closed";
   const keyboardHeight = useKeyboardHeight();
   const { bottom: bottomInset, top: topInset } = useSafeAreaInsets();
   const scrollBodyMaxHeight =
@@ -243,7 +251,9 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
             <BottomSheetView
               style={[
                 styles.sheet,
-                !wide && !resizable && { width: windowWidth },
+                duoClosed
+                  ? { width: windowWidth - 2 * DUO_CLOSED_SHEET_INSET }
+                  : !wide && !resizable && { width: windowWidth },
                 resizable && styles.sheetFill,
               ]}
             >

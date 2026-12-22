@@ -87,6 +87,11 @@
   dark, outlines are as strong in dark as in light, and captions and
   placeholders clear AA. `apps/mobile/src/shared/theme/contrast.test.ts` holds
   the tokens to it; a new fill or ground joins that test.
+- A text field never casts a shadow, on web or mobile (owner, 2026-12-21). Its
+  fill draws it: on mobile `inputBackground`, alone or as a group of fields
+  with `controlNeutralBorder` between them; on web `--dg-color-field`. A web
+  focus ring is not a shadow. Text on the fill clears AA, so a warning in a
+  group of fields is `dangerText`, never `danger`.
 - Nothing touches a card's edge (owner, 2026-12-16). Every card, table and
   list surface keeps clear space between its edge and whatever sits first
   and last inside it, on web and mobile: on mobile at least `mobileSpace.md`
