@@ -139,7 +139,7 @@ describe("TeamPreview", () => {
   it("shows your shift card, then shift detail's Working with by name and job pill", () => {
     render(<TeamPreview />);
 
-    expect(screen.getByText("Working with")).toBeInTheDocument();
+    expect(screen.getByText("Working with you")).toBeInTheDocument();
     expect(screen.getByText("On duty")).toBeInTheDocument();
     expect(screen.getByText("Chloe Park")).toBeInTheDocument();
     expect(screen.getByText("CP")).toBeInTheDocument();

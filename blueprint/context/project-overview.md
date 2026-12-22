@@ -851,6 +851,15 @@ one it names.
   for today", "Shift done, the rest of the day is yours"), its quiet line
   says when the shift ended, and a holiday's "Enjoy ...!" wins. The pill
   names the next actual shift, never an absence.
+- The shift page on the phone (owner, 2026-12-22): its title is the shift's
+  date, so the card has no date tile (the open iPhone Duo's pane, which has no
+  title, keeps it). The job is a colored pill to the right of the shift's name,
+  dropping under it only when it doesn't fit, on Home's shift card too. Area,
+  time and schedule notes sit under small labels, the shift's length beside
+  Time. Drop shift and Swap are both neutral. "Working with you" is a plain list
+  on the page, never in a card, and its rows open nothing. Being offline is
+  told by the toast alone, with no badge or line on pages. Design: "Shift page,
+  restructured" canvas (https://claude.ai/artifact/RFwRh9mSrwV6puJS5w9rgW).
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 
