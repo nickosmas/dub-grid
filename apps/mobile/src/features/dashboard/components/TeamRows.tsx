@@ -46,9 +46,7 @@ function TileRow({
     <>
       {tile}
       <View style={styles.copy}>
-        <Text numberOfLines={2} style={styles.title}>
-          {title}
-        </Text>
+        <Text style={styles.title}>{title}</Text>
         <Text style={styles.meta}>{meta}</Text>
       </View>
       {end}

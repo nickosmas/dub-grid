@@ -2350,15 +2350,9 @@ function SwapOptionCard({
       ]}
     >
       <View style={styles.swapOptionCopy}>
-        <Text numberOfLines={1} style={styles.swapOptionName}>
-          {entry.employeeName}
-        </Text>
+        <Text style={styles.swapOptionName}>{entry.employeeName}</Text>
         {shiftLine ? <Text style={styles.swapOptionShift}>{shiftLine}</Text> : null}
-        {focusArea ? (
-          <Text numberOfLines={1} style={styles.swapOptionArea}>
-            {focusArea}
-          </Text>
-        ) : null}
+        {focusArea ? <Text style={styles.swapOptionArea}>{focusArea}</Text> : null}
       </View>
       {active ? (
         <Ionicons color={mobileColors.brand} name="checkmark" size={20} />

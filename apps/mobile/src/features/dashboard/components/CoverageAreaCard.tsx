@@ -96,7 +96,7 @@ export function CoverageAreaCard({ section }: { section: CoverageSection }) {
           }}
           style={styles.header}
         >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={styles.name}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.name}>
             {section.focusAreaName}
           </Text>
           <Text

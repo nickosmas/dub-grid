@@ -521,7 +521,8 @@ export default function Header({ orgName }: HeaderProps) {
                       whiteSpace: "nowrap",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
-                      maxWidth: isTablet ? 112 : 200,
+                      // The width a centered nav leaves on this side, so a long name shows whole.
+                      maxWidth: isTablet ? 112 : "clamp(200px, 50vw - 500px, 420px)",
                     }}
                   >
                     {orgName}
@@ -675,7 +676,9 @@ export default function Header({ orgName }: HeaderProps) {
                   // Hidden by CSS at the narrow-header width, not by the hook, so it
                   // goes in the same frame as a resize instead of a render later.
                   <span className="dg-header-account-detail">
-                    <div style={{ textAlign: "left", maxWidth: 120 }}>
+                    <div
+                      style={{ textAlign: "left", maxWidth: "clamp(120px, 50vw - 480px, 320px)" }}
+                    >
                       <div
                         style={{
                           fontSize: "var(--dg-fs-caption)",

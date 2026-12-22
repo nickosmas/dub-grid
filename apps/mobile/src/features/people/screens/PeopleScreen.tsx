@@ -1407,9 +1407,7 @@ function PersonRow({
           <View style={styles.personNameRow}>
             <View style={styles.personNameGroup}>
               <View style={styles.personNameText}>
-                <Text numberOfLines={2} style={styles.personName}>
-                  {name}
-                </Text>
+                <Text style={styles.personName}>{name}</Text>
                 {/* Never truncated, so it stays when the name doesn't fit. */}
                 {isSelf ? <Text style={styles.personYou}>(You)</Text> : null}
               </View>
@@ -1425,11 +1423,7 @@ function PersonRow({
                 </Text>
               </View>
             ) : null}
-            {plannedLabel ? (
-              <Text fit="compact" numberOfLines={2} style={styles.personPlanned}>
-                {plannedLabel}
-              </Text>
-            ) : null}
+            {plannedLabel ? <Text style={styles.personPlanned}>{plannedLabel}</Text> : null}
           </View>
           <Text style={styles.personSubtitle}>{subtitle}</Text>
         </View>

@@ -252,9 +252,7 @@ export function TeamHoursList({
               style={styles.hoursRow}
             >
               <View style={styles.hoursLine}>
-                <Text numberOfLines={1} style={styles.hoursName}>
-                  {row.employeeName}
-                </Text>
+                <Text style={styles.hoursName}>{row.employeeName}</Text>
                 <Text style={styles.hoursDays}>
                   <Text
                     style={[

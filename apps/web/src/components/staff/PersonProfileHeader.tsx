@@ -93,7 +93,7 @@ function BioField({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-[var(--dg-radius-md)] bg-[var(--dg-color-bg)] px-3 py-2.5">
       <div className="dg-type-field-title">{label}</div>
-      <div className="mt-1 truncate text-[13px] font-medium text-[var(--dg-color-text-primary)]">
+      <div className="mt-1 [overflow-wrap:anywhere] text-[13px] font-medium text-[var(--dg-color-text-primary)]">
         {value}
       </div>
     </div>

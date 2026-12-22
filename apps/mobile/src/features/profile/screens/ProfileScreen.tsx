@@ -852,17 +852,10 @@ function OrganizationOptionRow({
         <ProfileIcon name="business-outline" tone={membership.isCurrent ? "brand" : undefined} />
       )}
       <View style={styles.orgOptionCopy}>
-        <Text
-          numberOfLines={1}
-          style={[styles.orgOptionName, membership.isCurrent && styles.orgOptionNameCurrent]}
-        >
+        <Text style={[styles.orgOptionName, membership.isCurrent && styles.orgOptionNameCurrent]}>
           {name}
         </Text>
-        {meta ? (
-          <Text numberOfLines={1} style={styles.orgOptionMeta}>
-            {meta}
-          </Text>
-        ) : null}
+        {meta ? <Text style={styles.orgOptionMeta}>{meta}</Text> : null}
       </View>
       {/* The row's own accessibilityLabel already says "current organization",
           so the mark is decorative here. */}
