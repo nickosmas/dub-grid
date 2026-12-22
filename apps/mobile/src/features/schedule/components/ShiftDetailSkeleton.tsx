@@ -16,7 +16,10 @@ import {
   type MobileColors,
   mobileSpace,
 } from "../../../shared/theme/tokens";
-import { createStyles as createShiftDetailStyles } from "../screens/shiftDetailScreenStyles";
+import {
+  createStyles as createShiftDetailStyles,
+  SHIFTMATE_ROW_MIN_HEIGHT,
+} from "../screens/shiftDetailScreenStyles";
 import { SCHEDULE_DATE_TILE_FRAME } from "./ScheduleDateTile";
 
 /**
@@ -30,6 +33,7 @@ export function ShiftDetailSkeleton({
   infoRows = 2,
   shiftmates,
   showActions = true,
+  showDateTile = false,
   showShiftmates = true,
 }: {
   infoRows?: number;
@@ -37,12 +41,13 @@ export function ShiftDetailSkeleton({
   shiftmates?: number;
   /** Drop and Swap exist on the viewer's own shift only. */
   showActions?: boolean;
+  /** Only a split's pane has it; the page's header names the day. */
+  showDateTile?: boolean;
   /** "Working with" needs the team schedule permission. */
   showShiftmates?: boolean;
 }) {
-  // A 42pt avatar row at its padding; reserved for the header, the card and
-  // the section title above the list.
-  const fillShiftmates = useSkeletonFillCount(42 + mobileSpace.md * 2, 470);
+  // Reserved for the header, the card and the section title above the list.
+  const fillShiftmates = useSkeletonFillCount(SHIFTMATE_ROW_MIN_HEIGHT, 470);
   const shiftmateCount = shiftmates ?? fillShiftmates;
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -60,17 +65,17 @@ export function ShiftDetailSkeleton({
             {/* The card as it renders: the shift name alone at heroMetric
                 (its subtitle is a teammate's name, shown only on their
                 shift), then each info row's label over its value beside its
-                32pt icon tile. */}
+                icon. */}
             <View style={detailStyles.detailHeroHeader}>
               <View style={detailStyles.detailHeroCopy}>
                 <SkeletonLine variant="heroMetric" width="56%" />
               </View>
             </View>
-            <View style={detailStyles.detailInfoStack}>
+            <View style={styles.facts}>
               {skeletonRows(infoRows, (index) => (
-                <View key={`detail-info-${index}`} style={detailStyles.detailInfoRow}>
+                <View key={`detail-info-${index}`} style={styles.fact}>
                   <SkeletonIcon />
-                  <View style={detailStyles.detailInfoCopy}>
+                  <View style={styles.factCopy}>
                     <SkeletonLine variant="label" width={index === 0 ? 64 : 76} />
                     <SkeletonLine
                       variant={index === 0 ? "rowTitle" : "body"}
@@ -81,10 +86,12 @@ export function ShiftDetailSkeleton({
               ))}
             </View>
           </View>
-          <View style={styles.dateTile}>
-            <SkeletonLine variant="label" width={28} />
-            <SkeletonLine variant="heroMetric" width={24} />
-          </View>
+          {showDateTile ? (
+            <View style={styles.dateTile}>
+              <SkeletonLine variant="label" width={28} />
+              <SkeletonLine variant="heroMetric" width={24} />
+            </View>
+          ) : null}
         </View>
         {showActions ? (
           <View style={detailStyles.detailActionsRow}>
@@ -99,15 +106,14 @@ export function ShiftDetailSkeleton({
           <SkeletonLine variant="screenTitle" width="48%" />
           <View style={detailStyles.shiftmatesList}>
             {skeletonRows(shiftmateCount, (index) => (
-              <View
-                key={`shiftmate-skeleton-${index}`}
-                style={[
-                  detailStyles.shiftmateRow,
-                  index > 0 ? detailStyles.shiftmateRowBorder : null,
-                ]}
-              >
+              <View key={`shiftmate-skeleton-${index}`} style={detailStyles.shiftmateRow}>
                 <SkeletonCircle size={42} />
-                <View style={detailStyles.shiftmateContent}>
+                <View
+                  style={[
+                    detailStyles.shiftmateContent,
+                    index > 0 ? detailStyles.shiftmateRowBorder : null,
+                  ]}
+                >
                   <SkeletonLine variant="rowTitle" width={index % 2 === 0 ? "54%" : "42%"} />
                 </View>
               </View>
@@ -123,6 +129,18 @@ const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     page: {
       gap: mobileSpacing.sectionGap,
+    },
+    facts: {
+      gap: mobileSpace.lg,
+    },
+    fact: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: mobileSpace.md,
+    },
+    factCopy: {
+      flex: 1,
+      minWidth: 0,
     },
     dateTile: {
       ...SCHEDULE_DATE_TILE_FRAME,
