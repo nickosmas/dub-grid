@@ -8,6 +8,7 @@ import {
   calmPillTone,
   deepenMarkup,
   deepenTop,
+  groundUnderSwitch,
   pictureInk,
   seasonOf,
   type CalmScene,
@@ -79,6 +80,8 @@ export function useCalmSky({
       art,
       dark,
       ink: pictureInk(art.top, dark),
+      /** The color behind My schedule | Team, whose thumb takes its hue. */
+      switchGround: groundUnderSwitch(art.top, dark),
       pill: calmPillTone(footGround(art.markup, dark), isDark),
     };
   }, [deal, holiday, isDark, moon, scene, season, time]);
