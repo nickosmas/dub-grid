@@ -19,6 +19,9 @@
 -- log reads them as automatic updates. Requests that ended before this get
 -- no rows: the log holds only what was recorded as it happened.
 --
+-- An expired request is also dated no later than its deadline, so the list
+-- and its receipt agree on when it lapsed, on the web and the phone.
+--
 -- Existing requests get what is known of them: when they were asked, and how
 -- and when they ended. When a teammate accepted an older swap was never kept,
 -- so it isn't invented.
@@ -275,6 +278,30 @@ CREATE TRIGGER trg_record_shift_request_event
   AFTER INSERT OR UPDATE OF status ON public.shift_requests
   FOR EACH ROW
   EXECUTE FUNCTION public.record_shift_request_event();
+
+-- 174 dated an expiry only when it had no answered time, so one a path had
+-- stamped with its own run (a sweep hours or days late) said it expired after
+-- its shift. A request lapses at its deadline, so turning expired now always
+-- dates it no later than that, and those already stored are put right.
+CREATE OR REPLACE FUNCTION public.shift_request_expired_at()
+RETURNS TRIGGER
+LANGUAGE PLPGSQL
+SET search_path = 'public'
+AS $$
+BEGIN
+  IF NEW.status = 'expired'
+    AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'expired') THEN
+    NEW.resolved_at := LEAST(COALESCE(NEW.resolved_at, now()), NEW.expires_at);
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.shift_request_expired_at() FROM PUBLIC, anon, authenticated;
+
+UPDATE public.shift_requests
+SET resolved_at = expires_at
+WHERE status = 'expired' AND resolved_at > expires_at;
 
 -- What is known of the requests already there: when each was asked, and how
 -- and when each that has ended ended.

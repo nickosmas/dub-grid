@@ -76,3 +76,8 @@ the history route, the domain wording, and the sheet's receipt in tests.
 - Checked: 175's integration test (each action, actor, automatic approval
   and cancel, expiry by the sweep, claim, open-shift volunteer, nothing for
   older requests), the headlines and enrichment tests.
+- An expired request whose stored answered time came after its deadline (a
+  sweep stamping its own run) listed as expiring after its shift, on the web
+  and in the phone's list, while the phone's receipt said the deadline. 175
+  now dates every request that turns expired no later than its deadline and
+  puts stored ones right, so the list and the receipt agree everywhere.

@@ -113,6 +113,26 @@ async function setStatus(id: string, status: string, admin: string | null = null
   );
 }
 
+/**
+ * The database as it stood before 175, inside the test's transaction: the
+ * local stack and CI may already have applied it.
+ */
+async function before175(): Promise<void> {
+  await db.query("ROLLBACK");
+  await db.query("BEGIN");
+  await db.query("DROP TRIGGER IF EXISTS trg_record_shift_request_event ON public.shift_requests");
+  await db.query(`
+    CREATE OR REPLACE FUNCTION public.shift_request_expired_at()
+    RETURNS TRIGGER LANGUAGE PLPGSQL SET search_path = 'public' AS $$
+    BEGIN
+      IF NEW.status = 'expired' AND NEW.resolved_at IS NULL THEN
+        NEW.resolved_at := LEAST(NEW.expires_at, now());
+      END IF;
+      RETURN NEW;
+    END;
+    $$`);
+}
+
 describe.skipIf(!reachable)("175 every step a request takes is recorded", () => {
   beforeAll(async () => {
     db = new Client(DB_CONFIG);
@@ -239,6 +259,30 @@ describe.skipIf(!reachable)("175 every step a request takes is recorded", () => 
     expect((await events(id)).find((event) => event.kind === "expired")?.at).toBe(
       rows[0].expires.getTime(),
     );
+    const request = await db.query<{ resolved: Date }>(
+      "SELECT resolved_at AS resolved FROM public.shift_requests WHERE id = $1",
+      [id],
+    );
+    expect(request.rows[0].resolved.getTime()).toBe(rows[0].expires.getTime());
+  });
+
+  it("dates an expiry already stored after its deadline at the deadline", async () => {
+    await before175();
+    await actAs(fx.requesterUser);
+    const id = await swap();
+    const { rows } = await db.query<{ expires: Date }>(
+      `UPDATE public.shift_requests
+          SET status = 'expired', created_at = now() - interval '10 days',
+              expires_at = now() - interval '6 days', resolved_at = now() - interval '1 day'
+        WHERE id = $1 RETURNING expires_at AS expires`,
+      [id],
+    );
+    await db.query(MIGRATION);
+    const request = await db.query<{ resolved: Date }>(
+      "SELECT resolved_at AS resolved FROM public.shift_requests WHERE id = $1",
+      [id],
+    );
+    expect(request.rows[0].resolved.getTime()).toBe(rows[0].expires.getTime());
   });
 
   it("records nothing when a request changes without changing its status", async () => {
@@ -249,8 +293,7 @@ describe.skipIf(!reachable)("175 every step a request takes is recorded", () => 
   });
 
   it("gives requests already there when they were asked and how they ended", async () => {
-    await db.query("ROLLBACK");
-    await db.query("BEGIN");
+    await before175();
     await actAs(fx.requesterUser);
     const approved = await swap();
     const waiting = await swap();
@@ -428,8 +471,7 @@ describe.skipIf(!reachable)("175 every step a request takes is recorded", () => 
       await db.query("UPDATE public.shift_requests SET admin_note = 'x' WHERE id = $1", [id]);
       expect(await actions(id)).toEqual([["shift_request.created", fx.requesterUser]]);
 
-      await db.query("ROLLBACK");
-      await db.query("BEGIN");
+      await before175();
       await actAs(fx.requesterUser);
       const before = await swap();
       await setStatus(before, "approved", fx.managerUser);
