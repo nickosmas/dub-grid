@@ -638,7 +638,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:464ebb91acdda21eedf559adeaac4fa127c37df7aca249b9fd2b5f7b658bddd2"
+      "evidenceFingerprint": "sha256:119e28694c5dcdadae68477b3080dc7dda717cda520bc42e522d4930d1e8ca34"
     },
     {
       "id": "dashboard",
@@ -1343,7 +1343,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:8769d96518cc9b0faa93b8b2cf3ff398e3f8f334be1c9b7e70a1869f4b9f8f1f"
+      "evidenceFingerprint": "sha256:943590be36dc7c5b71b9b5060c44bc5e0643e43111282739bfe2173203916d99"
     },
     {
       "id": "alerts",
@@ -1858,7 +1858,8 @@
             "apps/web/src/app/api/organizations/export/route.ts",
             "apps/web/src/features/organization/server/archive-export.ts",
             "apps/web/src/app/api/cron/purge-archived-organizations/route.ts",
-            "supabase/migrations/142_purge_archived_organizations.sql"
+            "supabase/migrations/142_purge_archived_organizations.sql",
+            "supabase/migrations/175_shift_request_history.sql"
           ],
           "testFiles": [
             "apps/web/src/components/settings/__tests__/nav-config.test.tsx",
@@ -1876,7 +1877,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f5db1697458664a9774a27caf6e0c1c74f4f254ba5a7e8fd16ed892e97b0d21d"
+      "evidenceFingerprint": "sha256:c565dba4b6da2c648e5c69d3d0f608ed66dddf1918ae76dc58dee4a1006cbd48"
     },
     {
       "id": "departments-focus-areas",
@@ -2145,7 +2146,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:889d2765d6aa270ed84c9fadb61995311eff23644935511e461f87b5fa04cd70"
+      "evidenceFingerprint": "sha256:e1371c7f35ff6a845e573dc5c65399e964cee50f514f34808f27615a6da3d435"
     },
     {
       "id": "integrations-exports",

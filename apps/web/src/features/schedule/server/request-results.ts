@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DepartedShift, ShiftRequestResult } from "@dubgrid/contracts";
-import type { ShiftRequestApproval } from "@dubgrid/domain";
+import type { ShiftRequestApproval, ShiftRequestEventKind } from "@dubgrid/domain";
 import { orgDb } from "@/lib/db/org-db";
 
 export interface ShiftRequestResultsViewer {
@@ -251,6 +251,43 @@ async function namesById(
  * (Settings > Display's publisher setting). The ids come from the
  * organization's own request rows. The reader's own decisions read "you".
  */
+export interface ShiftRequestEventRow {
+  kind: ShiftRequestEventKind;
+  at: string;
+  by: "requester" | "target" | "manager" | null;
+  actorUserId: string | null;
+}
+
+/** Each request's recorded steps (migration 175), oldest first. */
+export async function fetchShiftRequestEvents(
+  serviceClient: SupabaseClient,
+  orgId: string,
+  requestIds: readonly string[],
+): Promise<Map<string, ShiftRequestEventRow[]>> {
+  const events = new Map<string, ShiftRequestEventRow[]>();
+  if (requestIds.length === 0) return events;
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("shift_request_events", (rows) =>
+      rows.select("shift_request_id, kind, actor_role, actor_user_id, at"),
+    )
+    .in("shift_request_id", [...requestIds])
+    .order("at")
+    .order("id");
+  if (error) throw error;
+  for (const row of (data ?? []) as {
+    shift_request_id: string;
+    kind: ShiftRequestEventKind;
+    actor_role: ShiftRequestEventRow["by"];
+    actor_user_id: string | null;
+    at: string;
+  }[]) {
+    const list = events.get(row.shift_request_id) ?? [];
+    list.push({ kind: row.kind, at: row.at, by: row.actor_role, actorUserId: row.actor_user_id });
+    events.set(row.shift_request_id, list);
+  }
+  return events;
+}
+
 export async function fetchRequestDeciderNames(
   serviceClient: SupabaseClient,
   orgId: string,

@@ -754,6 +754,17 @@ export const mobileShiftSwapOptionsResponseSchema = z.object({
   entries: z.array(mobileScheduleEntrySchema),
 });
 
+/** One step a request took (175): who took it, by their part in it, and when. */
+export const mobileShiftRequestEventSchema = z.object({
+  kind: z.enum(["asked", "accepted", "declined", "approved", "rejected", "canceled", "expired"]),
+  at: z.string(),
+  /** Null when nobody acted, as when it expired. */
+  by: z.enum(["requester", "target", "manager"]).nullable(),
+  /** A manager's name, where the reader may see it. */
+  name: z.string().nullable(),
+});
+export type MobileShiftRequestEvent = z.infer<typeof mobileShiftRequestEventSchema>;
+
 export const mobileShiftRequestSchema = z.object({
   id: z.guid(),
   orgId: z.guid(),
@@ -778,6 +789,8 @@ export const mobileShiftRequestSchema = z.object({
   adminNote: z.string().nullable(),
   // Who decided it, on History where the reader may see it; absent elsewhere and from older servers.
   adminName: z.string().nullable().optional(),
+  // Each step it took, oldest first, on History; absent elsewhere and from older servers.
+  history: z.array(mobileShiftRequestEventSchema).optional(),
   expiresAt: z.string(),
   resolvedAt: z.string().nullable(),
   createdAt: z.string(),

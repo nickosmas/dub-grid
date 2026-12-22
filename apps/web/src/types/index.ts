@@ -14,6 +14,7 @@ import type {
   OrganizationRole,
   PlatformRole,
   ShiftDisplayMode,
+  ShiftRequestEventInput,
   ShiftRequestStatus,
   ShiftRequestType,
   ResolvedBillingPolicy,
@@ -1438,6 +1439,8 @@ export interface ShiftRequest {
   adminNote: string | null;
   /** Who decided it, where History says and the reader may see it. */
   adminName?: string | null;
+  /** Each recorded step (migration 175), on History's requests. */
+  history?: ShiftRequestEventInput[];
   expiresAt: string;
   resolvedAt: string | null;
   createdAt: string;

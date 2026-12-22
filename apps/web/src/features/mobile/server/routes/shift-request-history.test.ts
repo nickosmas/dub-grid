@@ -17,8 +17,10 @@ vi.mock("@/features/mobile/server", () => ({
 const fetchRequestDeciderNames = vi.fn(
   async (..._args: unknown[]) => new Map<string, string | null>(),
 );
+const fetchShiftRequestEvents = vi.fn(async (..._args: unknown[]) => new Map<string, unknown[]>());
 vi.mock("@/features/schedule/server/request-results", () => ({
   fetchRequestDeciderNames: (...args: unknown[]) => fetchRequestDeciderNames(...args),
+  fetchShiftRequestEvents: (...args: unknown[]) => fetchShiftRequestEvents(...args),
 }));
 
 const DANA = "44444444-4444-4444-8444-444444444444";
@@ -231,5 +233,43 @@ describe("mobile shift-request history route", () => {
 
     expect(fetchRequestDeciderNames).toHaveBeenCalledWith({}, "org-1", [DANA], false, "user-1");
     expect((await response.json()).requests[0].adminName).toBeNull();
+  });
+
+  it("tells each request's steps, naming a manager only where staff may see one", async () => {
+    const asked = {
+      kind: "asked",
+      at: "2026-04-18T00:00:00.000Z",
+      by: "requester",
+      actorUserId: "user-9",
+    };
+    const approved = {
+      kind: "approved",
+      at: "2026-04-18T10:00:00.000Z",
+      by: "manager",
+      actorUserId: DANA,
+    };
+    for (const [staffSeePublisher, name] of [
+      [true, "Dana Ortiz"],
+      [false, null],
+    ] as const) {
+      requireMobileAuth.mockResolvedValue(makeAuth({ staffSeePublisher }));
+      fetchLinkedEmployeeForUser.mockResolvedValue({ id: "emp-1" });
+      fetchMobileShiftRequestHistory.mockResolvedValue({ requests: [decided], nextCursor: null });
+      fetchShiftRequestEvents.mockResolvedValue(new Map([[decided.id, [asked, approved]]]));
+      fetchRequestDeciderNames.mockResolvedValue(
+        staffSeePublisher ? new Map([[DANA, "Dana Ortiz"]]) : new Map(),
+      );
+
+      const { GET } = await import("./shift-request-history");
+      const response = await GET({
+        nextUrl: new URL("http://localhost/api/mobile/v1/shift-requests/history"),
+      } as never);
+
+      expect(fetchShiftRequestEvents).toHaveBeenLastCalledWith({}, "org-1", [decided.id]);
+      expect((await response.json()).requests[0].history).toEqual([
+        { kind: "asked", at: asked.at, by: "requester", name: null },
+        { kind: "approved", at: approved.at, by: "manager", name },
+      ]);
+    }
   });
 });

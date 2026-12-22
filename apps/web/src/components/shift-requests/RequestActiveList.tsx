@@ -325,7 +325,7 @@ export function RequestActiveList({
                   {isOpen ? (
                     <div
                       id={detailsId}
-                      style={{ padding: compact ? "4px 8px 16px" : "4px 36px 18px 72px" }}
+                      style={{ padding: compact ? "4px 8px 16px" : "4px 16px 18px" }}
                     >
                       {renderDetails(request)}
                     </div>

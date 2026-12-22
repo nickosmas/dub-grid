@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:cacc107ad837957b8098c2dc3c33e5033f687eb69f6cbf7fa98d3ac115244b57",
+  "sourceDigest": "sha256:cc0cdb336474edfce8718faa1da3296d2f74f4de00d701cfd9f66cc957abeda3",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5862,6 +5862,16 @@
       "source": {
         "path": "supabase/migrations/174_expired_requests_dated.sql"
       }
+    },
+    {
+      "id": "migration:175_shift_request_history.sql",
+      "version": "175",
+      "name": "shift_request_history",
+      "file": "175_shift_request_history.sql",
+      "sha256": "b2449e4dcdc06f96c4660f5b4e90ccb98179a793be4fc3c38a463a446d3c4a07",
+      "source": {
+        "path": "supabase/migrations/175_shift_request_history.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6415,6 +6425,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/145_approvals_record_their_changes.sql"
+      }
+    },
+    {
+      "id": "rls:public.shift_request_events",
+      "schema": "public",
+      "table": "shift_request_events",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/175_shift_request_history.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/175_shift_request_history.sql"
       }
     },
     {

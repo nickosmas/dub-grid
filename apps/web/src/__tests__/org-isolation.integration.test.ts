@@ -290,6 +290,7 @@ describe.runIf(dbReachable)("caller_org_id / caller_org_role SQL layer", () => {
       "schedule_change_views",
       "schedule_shift_changes",
       "shift_request_changes",
+      "shift_request_events",
       "subscription_seat_history",
       "user_known_devices",
     ]);
