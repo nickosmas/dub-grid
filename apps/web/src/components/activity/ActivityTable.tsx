@@ -13,14 +13,17 @@ import {
 import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import { TruncationHint } from "@/components/ui/truncation-hint";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { useViewerUserId } from "@/lib/use-viewer-user-id";
 import {
   formatActivityDayDate,
   formatActivityTime,
   formatActivityTimestamp,
+  getAuditActorLabel,
   getAuditActorSecondaryLabel,
   type ActivityDayGroup,
 } from "@/lib/activity-log-utils";
+import { DUBGRID_SUPPORT_ACTOR_LABEL } from "@/lib/client-facing";
 import { isActivityGroup, type ActivityListItem } from "@/lib/audit/grouping";
 import { describeActivityItem, isHighRiskAction } from "@/lib/audit/activity-view";
 import {
@@ -235,6 +238,7 @@ function ActivityRow<T extends ActivityTableEntry>({
         <ActivityIdentity
           primary={byLabel}
           secondary={getAuditActorSecondaryLabel(entry, viewerId)}
+          face={<ActorFace entry={entry} />}
         />
       </TableCell>
 
@@ -245,9 +249,31 @@ function ActivityRow<T extends ActivityTableEntry>({
   );
 }
 
-function ActivityIdentity({ primary, secondary }: { primary: string; secondary?: string | null }) {
+/** Who did it, by their own name even where the row says "You"; none for the system or DubGrid support. */
+function ActorFace({ entry }: { entry: ActivityEntryLike }) {
+  if (!entry.actorId || !entry.actorName) return null;
+  if (getAuditActorLabel(entry) === DUBGRID_SUPPORT_ACTOR_LABEL) return null;
+  return (
+    <PersonAvatar
+      person={{ id: entry.actorId, avatarColor: entry.actorAvatarColor }}
+      name={entry.actorName}
+      size={22}
+    />
+  );
+}
+
+function ActivityIdentity({
+  primary,
+  secondary,
+  face,
+}: {
+  primary: string;
+  secondary?: string | null;
+  face?: React.ReactNode;
+}) {
   return (
     <div className="dg-activity-identity">
+      {face}
       {secondary && secondary !== primary ? (
         // The name can cut off, so the hint repeats it above the email.
         <Hint content={[hint(primary), hint(secondary)]}>

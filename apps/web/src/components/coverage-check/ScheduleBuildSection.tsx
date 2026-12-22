@@ -18,6 +18,7 @@ import {
 } from "@dubgrid/schedule-core";
 import { Button } from "@/components/Button";
 import { CircleCheck, History, Loader } from "lucide-react";
+import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
 import StaffMultiSelect, { type StaffOption } from "@/components/StaffMultiSelect";
 import { formatCoverageNumber, pluralize } from "./coverage-check-text";
 
@@ -42,12 +43,21 @@ export type ScheduleBuildState =
 /** Words for the people a build names, from the page's own lookups. */
 export interface SkippedWords {
   personName: (employeeId: string) => string;
+  personAvatar?: (employeeId: string) => AvatarPerson;
   formatDate: (dateKey: string) => string;
   reason: (entry: CoverageRuledOut) => string;
   /** A requirement row's name, such as "Day Shift · Supervisor". */
   rowLabel: (rowKey: string) => string;
   /** The day off absence's name, or null when the organization has none. */
   dayOffName?: string | null;
+}
+
+/** One person in a build's lists. */
+interface NameRow {
+  key: string;
+  employeeId: string;
+  name: string;
+  detail: string;
 }
 
 interface SkippedPerson {
@@ -84,7 +94,7 @@ export function groupSkipped(
 export function overThresholdLines(
   entries: ReadonlyArray<CoverageOverThreshold>,
   words: SkippedWords,
-): { key: string; name: string; detail: string }[] {
+): NameRow[] {
   const byWeek = new Map<string, { employeeId: string; weekStart: string; hours: number }>();
   for (const entry of entries) {
     const date = parseLocalDateKey(entry.dateKey);
@@ -97,19 +107,20 @@ export function overThresholdLines(
   return [...byWeek.entries()]
     .map(([key, week]) => ({
       key,
+      employeeId: week.employeeId,
       name: words.personName(week.employeeId),
       weekStart: week.weekStart,
       detail: `${formatCoverageNumber(week.hours)} hours, week of ${words.formatDate(week.weekStart)}`,
     }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.weekStart.localeCompare(b.weekStart))
-    .map(({ key, name, detail }) => ({ key, name, detail }));
+    .map(({ weekStart: _weekStart, ...row }) => row);
 }
 
 /** "Ana Diaz", "Fri, Oct 30, Sat, Oct 31": each person's dates, by name. */
 export function recurringSkippedLines(
   entries: ReadonlyArray<{ employeeId: string; dateKey: string }>,
   words: Pick<SkippedWords, "personName" | "formatDate">,
-): { key: string; name: string; detail: string }[] {
+): NameRow[] {
   const byPerson = new Map<string, string[]>();
   for (const entry of [...entries].sort((a, b) => a.dateKey.localeCompare(b.dateKey))) {
     byPerson.set(entry.employeeId, [...(byPerson.get(entry.employeeId) ?? []), entry.dateKey]);
@@ -117,6 +128,7 @@ export function recurringSkippedLines(
   return [...byPerson.entries()]
     .map(([employeeId, dateKeys]) => ({
       key: employeeId,
+      employeeId,
       name: words.personName(employeeId),
       detail: dateKeys.map(words.formatDate).join(", "),
     }))
@@ -135,7 +147,7 @@ function RecurringSkipped({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="dg-cc-caption">{caption}</div>
-      <NameList label={caption} rows={recurringSkippedLines(entries, words)} />
+      <NameList label={caption} rows={recurringSkippedLines(entries, words)} words={words} />
     </div>
   );
 }
@@ -144,7 +156,7 @@ function RecurringSkipped({
 export function runLines(
   entries: ReadonlyArray<{ employeeId: string; dateKey: string }>,
   words: Pick<SkippedWords, "personName" | "formatDate">,
-): { key: string; name: string; detail: string }[] {
+): NameRow[] {
   const byPerson = new Map<string, string[]>();
   for (const entry of entries) {
     byPerson.set(entry.employeeId, [...(byPerson.get(entry.employeeId) ?? []), entry.dateKey]);
@@ -164,6 +176,7 @@ export function runLines(
       }
       return {
         key: employeeId,
+        employeeId,
         name: words.personName(employeeId),
         detail: runs
           .map((run) =>
@@ -190,13 +203,13 @@ function SixthDays({ preview, words }: { preview: CoverageBuildPreview; words: S
       {weeks.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <div className="dg-cc-caption">{weekCaption}</div>
-          <NameList label={weekCaption} rows={weeks} />
+          <NameList label={weekCaption} rows={weeks} words={words} />
         </div>
       )}
       {preview.sixthDays.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <div className="dg-cc-caption">{runCaption}</div>
-          <NameList label={runCaption} rows={runLines(preview.sixthDays, words)} />
+          <NameList label={runCaption} rows={runLines(preview.sixthDays, words)} words={words} />
         </div>
       )}
     </>
@@ -231,7 +244,7 @@ function OverList({
       </button>
       {open && (
         <>
-          <NameList label={label} rows={list.shown} />
+          <NameList label={label} rows={list.shown} words={words} />
           {list.toggle}
         </>
       )}
@@ -239,19 +252,20 @@ function OverList({
   );
 }
 
-function NameList({
-  label,
-  rows,
-}: {
-  label: string;
-  rows: { key: string; name: string; detail: string }[];
-}) {
+function NameList({ label, rows, words }: { label: string; rows: NameRow[]; words: SkippedWords }) {
   return (
-    <ul className="dg-cc-changes" aria-label={label}>
+    <ul className="dg-cc-people" aria-label={label}>
       {rows.map((row) => (
-        <li key={row.key} className="dg-cc-change dg-cc-detail-line">
-          <span className="font-semibold">{row.name}</span>
-          <span className="dg-tabular-nums"> {row.detail}</span>
+        <li key={row.key} className="dg-cc-person dg-cc-detail-line">
+          <PersonAvatar
+            person={words.personAvatar?.(row.employeeId) ?? { id: row.employeeId }}
+            name={row.name}
+            size={24}
+          />
+          <span>
+            <span className="font-semibold">{row.name}</span>
+            <span className="dg-tabular-nums"> {row.detail}</span>
+          </span>
         </li>
       ))}
     </ul>
@@ -290,7 +304,7 @@ const CHOICE_WHY: Record<CoverageFairChoice["reason"], string> = {
 export function buildReportPeople(
   preview: CoverageBuildPreview,
   words: Pick<SkippedWords, "personName">,
-): { key: string; name: string; detail: string }[] {
+): NameRow[] {
   const people = new Map<
     string,
     { shifts: number; absences: number; daysOff: number; blanks: number; why: Set<string> }
@@ -334,6 +348,7 @@ export function buildReportPeople(
   return [...people.entries()]
     .map(([employeeId, person]) => ({
       key: employeeId,
+      employeeId,
       name: words.personName(employeeId),
       detail: [
         person.shifts > 0 ? pluralize(person.shifts, "shift", "shifts") : null,
@@ -389,7 +404,7 @@ function BuildReport({
           Applied {pluralize(buildChangeCount(preview), "change", "changes")} for{" "}
           {pluralize(preview.people, "person", "people")}
         </p>
-        <NameList label="What each person was given" rows={people.shown} />
+        <NameList label="What each person was given" rows={people.shown} words={words} />
         {people.toggle}
         <OverList entries={preview.overThreshold} words={words} />
         <SixthDays preview={preview} words={words} />
@@ -426,7 +441,7 @@ function BuildReport({
 }
 
 /** Who could not take the shifts left short: a count, with the reasons on request. */
-function SkippedList({ people }: { people: SkippedPerson[] }) {
+function SkippedList({ people, words }: { people: SkippedPerson[]; words: SkippedWords }) {
   const [open, setOpen] = useState(false);
   const list = useShowAll(people);
   if (people.length === 0) return null;
@@ -448,9 +463,11 @@ function SkippedList({ people }: { people: SkippedPerson[] }) {
             label="Not scheduled"
             rows={list.shown.map((person) => ({
               key: person.employeeId,
+              employeeId: person.employeeId,
               name: person.name,
               detail: person.lines.join("; "),
             }))}
+            words={words}
           />
           {list.toggle}
         </>
@@ -599,7 +616,9 @@ function PreviewSummary({
           Nobody qualified is free for the shifts left short.
         </p>
       )}
-      {skippedWords && <SkippedList people={groupSkipped(preview.skipped, skippedWords)} />}
+      {skippedWords && (
+        <SkippedList people={groupSkipped(preview.skipped, skippedWords)} words={skippedWords} />
+      )}
     </div>
   );
 }
@@ -752,7 +771,10 @@ export function ScheduleBuildSection({
                 : "Nothing to fill. Every shift here is staffed."}
             </p>
             {skippedWords && (
-              <SkippedList people={groupSkipped(state.preview.skipped, skippedWords)} />
+              <SkippedList
+                people={groupSkipped(state.preview.skipped, skippedWords)}
+                words={skippedWords}
+              />
             )}
             <Button type="button" className="dg-btn dg-btn-secondary" onClick={onDone}>
               Done

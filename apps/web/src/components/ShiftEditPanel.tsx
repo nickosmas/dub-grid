@@ -2613,7 +2613,20 @@ export default function ShiftEditPanel({
                           textAlign: "left",
                         }}
                       >
-                        <span style={{ fontWeight: 600 }}>
+                        <span
+                          style={{
+                            alignItems: "center",
+                            display: "flex",
+                            fontWeight: 600,
+                            gap: 10,
+                            minWidth: 0,
+                          }}
+                        >
+                          <PersonAvatar
+                            person={employee}
+                            name={`${employee.firstName} ${employee.lastName}`}
+                            size={32}
+                          />
                           {employee.firstName} {employee.lastName}
                         </span>
                         <span
@@ -3169,9 +3182,8 @@ export default function ShiftEditPanel({
                         }
                         style={{
                           display: "flex",
-                          flexDirection: "column",
-                          alignItems: "stretch",
-                          gap: 4,
+                          alignItems: "center",
+                          gap: 10,
                           width: "100%",
                           padding: "12px 14px",
                           border: "none",
@@ -3187,28 +3199,37 @@ export default function ShiftEditPanel({
                           textAlign: "left",
                         }}
                       >
-                        <span style={{ fontWeight: 600 }}>
-                          {employee.firstName} {employee.lastName}
-                        </span>
+                        <PersonAvatar
+                          person={employee}
+                          name={`${employee.firstName} ${employee.lastName}`}
+                          size={36}
+                        />
                         <span
-                          style={{
-                            color: "var(--dg-color-text-secondary)",
-                            fontSize: "var(--dg-fs-caption)",
-                            fontWeight: 600,
-                          }}
+                          style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}
                         >
-                          {optionLabel}
-                        </span>
-                        {timeLabel || focusAreaLabel ? (
+                          <span style={{ fontWeight: 600 }}>
+                            {employee.firstName} {employee.lastName}
+                          </span>
                           <span
                             style={{
-                              color: "var(--dg-color-text-muted)",
+                              color: "var(--dg-color-text-secondary)",
                               fontSize: "var(--dg-fs-caption)",
+                              fontWeight: 600,
                             }}
                           >
-                            {[focusAreaLabel, timeLabel].filter(Boolean).join(" · ")}
+                            {optionLabel}
                           </span>
-                        ) : null}
+                          {timeLabel || focusAreaLabel ? (
+                            <span
+                              style={{
+                                color: "var(--dg-color-text-muted)",
+                                fontSize: "var(--dg-fs-caption)",
+                              }}
+                            >
+                              {[focusAreaLabel, timeLabel].filter(Boolean).join(" · ")}
+                            </span>
+                          ) : null}
+                        </span>
                       </Button>
                     );
                   });

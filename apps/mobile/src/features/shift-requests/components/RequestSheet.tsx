@@ -14,20 +14,19 @@ import {
   shiftRequestEventsFromRequest,
 } from "@dubgrid/domain";
 import { formatScheduleDayLabel } from "@dubgrid/schedule-core";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { AvatarFill } from "../../../shared/components/AvatarFill";
 import { AvatarStack } from "../../../shared/components/AvatarStack";
 import { Chip } from "../../../shared/components/Chip";
+import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { RevealSheet } from "../../../shared/components/RevealSheet";
 import { useRevealProgress } from "../../../shared/components/reveal-sheet";
-import { getAvatarTone } from "../../../shared/lib/avatar-tone";
-import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { getNameInitials } from "../../../shared/lib/name-initials";
+import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
-  mobileAvatarText,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
@@ -47,7 +46,7 @@ import { requestDays } from "./RequestDetail";
 import { describeRequestRowState } from "./RequestRow";
 import { RequestMarkBadge } from "./RequestMarkBadge";
 import { RequestStatusBanner } from "./RequestStatusBanner";
-import { getRequestInitials, lowerFirst } from "./RequestTicket";
+import { lowerFirst } from "./RequestTicket";
 
 const ASKER_FACE_SIZE = 48;
 const STACK_FACE_SIZE = 30;
@@ -252,7 +251,7 @@ function RequestSummary({
   return (
     <>
       <View style={styles.who}>
-        <Face
+        <PersonAvatar
           avatarColor={request.requesterAvatarColor}
           id={request.requesterEmpId}
           name={request.requesterName}
@@ -352,7 +351,7 @@ function PastRequestSummary({
   return (
     <View style={styles.header}>
       <View style={styles.receiptHead}>
-        <Face
+        <PersonAvatar
           avatarColor={request.requesterAvatarColor}
           id={request.requesterEmpId}
           name={request.requesterName}
@@ -363,7 +362,7 @@ function PastRequestSummary({
             ground={mobileColors.surface}
             mark={describeShiftRequestMark(request)}
           />
-        </Face>
+        </PersonAvatar>
         <Text accessibilityRole="header" style={styles.receiptTitle}>
           {`${copy.title} ${lowerFirst(copy.subtitle)}`}
         </Text>
@@ -593,7 +592,7 @@ function WorkingRow({
             ground={mobileColors.surface}
             people={people.map((person) => ({
               id: person.employeeId,
-              initials: getRequestInitials(person.name),
+              initials: getNameInitials(person.name),
               avatarColor: person.avatarColor,
             }))}
             size={STACK_FACE_SIZE}
@@ -634,7 +633,7 @@ function WorkingList({
             </View>
             {shift.people.map((person) => (
               <View key={person.employeeId} accessible style={styles.person}>
-                <Face
+                <PersonAvatar
                   avatarColor={person.avatarColor}
                   id={person.employeeId}
                   name={person.name}
@@ -655,37 +654,6 @@ function WorkingList({
     </View>
   );
 }
-
-function Face({
-  id,
-  name,
-  avatarColor,
-  size,
-  children,
-}: {
-  id: string;
-  name: string;
-  avatarColor: number | null | undefined;
-  size: number;
-  /** A badge on the face's corner. */
-  children?: ReactNode;
-}) {
-  const isDark = useIsDarkMode();
-  const tone = getAvatarTone(id, isDark, avatarColor);
-  return (
-    <View style={[faceStyles.face, { width: size, height: size, borderRadius: size / 2 }]}>
-      <AvatarFill size={size} tone={tone} />
-      <Text fit="fixed" style={[mobileAvatarText(size), { color: tone.textColor }]}>
-        {getRequestInitials(name)}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
-const faceStyles = StyleSheet.create({
-  face: { alignItems: "center", justifyContent: "center", flexShrink: 0 },
-});
 
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({

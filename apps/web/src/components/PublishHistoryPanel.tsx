@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { Button } from "@/components/Button";
 import { CloseButton } from "@/components/ui/CloseButton";
+import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { fetchPublishHistory } from "@/features/schedule/client";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
@@ -459,6 +460,7 @@ export function ExpandedChangesGrouped({
   assignmentIdByPair,
   assignmentLabelMap,
   empNameMap,
+  personById,
   absenceTypeMap,
   shiftChangeResolvers,
 }: {
@@ -467,6 +469,7 @@ export function ExpandedChangesGrouped({
   assignmentIdByPair: Map<string, number>;
   assignmentLabelMap: Map<number, string>;
   empNameMap: Map<string, string>;
+  personById?: ReadonlyMap<string, AvatarPerson>;
   absenceTypeMap: Map<number, string>;
   shiftChangeResolvers?: ShiftChangeResolvers;
 }) {
@@ -508,19 +511,23 @@ export function ExpandedChangesGrouped({
                 fontSize: "var(--dg-fs-footnote)",
                 fontWeight: 600,
                 color: "var(--dg-color-text-primary)",
-                marginBottom: 3,
+                marginBottom: 4,
                 display: "flex",
                 alignItems: "center",
-                gap: 4,
+                gap: 8,
               }}
             >
-              <User size={12} style={{ opacity: 0.5 }} />
+              <PersonAvatar
+                person={personById?.get(empId) ?? { id: empId }}
+                name={empName}
+                size={22}
+              />
               {empName}
               <span style={{ fontWeight: 400, color: "var(--dg-color-text-muted)" }}>
                 ({sorted.length} change{sorted.length !== 1 ? "s" : ""})
               </span>
             </div>
-            <div style={{ paddingLeft: 16, display: "flex", flexDirection: "column", gap: 2 }}>
+            <div style={{ paddingLeft: 30, display: "flex", flexDirection: "column", gap: 2 }}>
               {sorted.map((item) =>
                 item.type === "note" ? (
                   <NoteChangeRow
@@ -573,6 +580,11 @@ export default function PublishHistoryPanel({
     }
     return map;
   }, [employees]);
+  const personById = useMemo(() => new Map(employees.map((emp) => [emp.id, emp])), [employees]);
+  const personByUserId = useMemo(
+    () => new Map(employees.flatMap((emp) => (emp.userId ? [[emp.userId, emp] as const] : []))),
+    [employees],
+  );
   const assignmentIdByPair = useMemo(
     () => createAssignmentDefinitionIdByPairMap(assignments),
     [assignments],
@@ -779,6 +791,15 @@ export default function PublishHistoryPanel({
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      {entry.publishedBy && entry.publishedByName ? (
+                        <PersonAvatar
+                          person={
+                            personByUserId.get(entry.publishedBy) ?? { id: entry.publishedBy }
+                          }
+                          name={entry.publishedByName}
+                          size={22}
+                        />
+                      ) : null}
                       <span
                         style={{
                           fontWeight: 600,
@@ -838,6 +859,7 @@ export default function PublishHistoryPanel({
                     assignmentIdByPair={assignmentIdByPair}
                     assignmentLabelMap={assignmentLabelMap}
                     empNameMap={empNameMap}
+                    personById={personById}
                     absenceTypeMap={absenceTypeMap}
                     shiftChangeResolvers={shiftChangeResolvers}
                   />

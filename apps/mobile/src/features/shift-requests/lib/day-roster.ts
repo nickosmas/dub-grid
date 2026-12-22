@@ -18,6 +18,9 @@ export type DayRosterShift = {
 export type DayRosterPerson = {
   employeeId: string;
   name: string;
+  /** Whose initials their face shows, when `name` reads "You". */
+  faceName?: string;
+  avatarColor: number | null;
   /** Their own hours, only when they differ from the shift's. */
   time: string | null;
   /** What they're doing in the request on screen ("Swapping"); null for everyone else. */
@@ -28,6 +31,8 @@ export type DayRosterPerson = {
 export type DayRosterParty = {
   employeeId: string;
   name: string;
+  faceName: string;
+  avatarColor: number | null;
   role: string;
   shiftKey: string;
   title: string;
@@ -63,6 +68,8 @@ export function withRequestParties(
     shift.people.splice(firstOther < 0 ? shift.people.length : firstOther, 0, {
       employeeId: party.employeeId,
       name: party.name,
+      faceName: party.faceName,
+      avatarColor: party.avatarColor,
       time,
       role: party.role,
     });
@@ -106,6 +113,7 @@ export function buildDayRoster(
     const people = group.entries.map((entry, index) => ({
       employeeId: entry.employeeId,
       name: entry.employeeName,
+      avatarColor: entry.employeeAvatarColor ?? null,
       time: times[index] != null && times[index] !== time ? times[index] : null,
     }));
     return {
@@ -174,7 +182,7 @@ export function buildWorkingShifts(
       shift.people.push({
         employeeId: person.employeeId,
         name: person.name,
-        avatarColor: entry?.employeeAvatarColor ?? null,
+        avatarColor: person.avatarColor,
         focusArea:
           entry?.presentation.displayFocusAreaName ?? entry?.presentation.focusAreaName ?? null,
         time: person.time,

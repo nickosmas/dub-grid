@@ -9133,7 +9133,9 @@ function SchedulerContent({
   const buildSkippedWords = useMemo(() => {
     const text = coverageSuggestions?.text;
     if (!text) return undefined;
+    const personById = new Map(employeeDirectory.map((employee) => [employee.id, employee]));
     return {
+      personAvatar: (employeeId: string) => personById.get(employeeId) ?? { id: employeeId },
       personName: (employeeId: string) =>
         employeeId === currentEmpId ? "You" : (text.personName(employeeId) ?? "Someone"),
       formatDate: text.formatDate,
@@ -9142,7 +9144,7 @@ function SchedulerContent({
       dayOffName:
         resolveDayOffAbsenceType(org?.coverageRuleConfig, absenceTypes)?.absenceType.name ?? null,
     };
-  }, [absenceTypes, coverageSuggestions, currentEmpId, org?.coverageRuleConfig]);
+  }, [absenceTypes, coverageSuggestions, currentEmpId, employeeDirectory, org?.coverageRuleConfig]);
 
   // The plan behind the preview, which Apply reuses while nothing it read has changed.
   const previewPlanRef = useRef<{
@@ -9768,6 +9770,7 @@ function SchedulerContent({
             targetsByKey.set(key, {
               key,
               empId: emp.id,
+              person: emp,
               dateKey: column.dateKey,
               date,
               empName: getEmployeeDisplayName(emp),
@@ -11707,6 +11710,8 @@ function SchedulerContent({
                           .map((employee) => ({
                             id: employee.id,
                             name: getEmployeeDisplayName(employee),
+                            userId: employee.userId,
+                            avatarColor: employee.avatarColor,
                           }))
                           .sort((a, b) => a.name.localeCompare(b.name)),
                       onExcludedChange: (employeeIds: string[]) => {

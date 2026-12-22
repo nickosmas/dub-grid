@@ -99,6 +99,7 @@ import { StatusMarkIcon } from "../components/StatusMark";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { ProfileList, ProfileSection } from "../../profile/components/ProfilePrimitives";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
+import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 
 const EMPLOYEE_STATUSES: readonly EmployeeStatus[] = ["active", "inactive", "removed"];
 
@@ -484,6 +485,17 @@ export default function PeopleScreen() {
     else openAddPersonKind(canAddScheduled ? "scheduled" : "management");
   }
   const managementUsers = managementUsersQuery.data?.managementUsers ?? [];
+  /** The color their row in the list below has. */
+  const requesterFace = (request: MobileProfileChangeRequest) => {
+    const { requesterEmployeeId: id, requesterUserId: userId } = request;
+    const person =
+      people.find((row) => row.id === id || (userId != null && row.userId === userId)) ??
+      managementUsers.find((row) => userId != null && row.userId === userId);
+    return {
+      id: person ? resolveAvatarSeed(person) : (userId ?? id ?? request.id),
+      avatarColor: person?.avatarColor,
+    };
+  };
   const isManagementTab = rosterTab === "management" && canSeeManagementRoster;
   const currentUserId = bootstrapQuery.data?.user?.id ?? null;
   const currentEmployeeId = bootstrapQuery.data?.linkedEmployee?.id ?? null;
@@ -1097,11 +1109,18 @@ export default function PeopleScreen() {
                   index < profileRequests.length - 1 && !IS_NATIVE_LIST && styles.rowDivider,
                 ]}
               >
-                <View style={[styles.requestCopy, IS_NATIVE_LIST && styles.requestCopyNative]}>
-                  <Text style={styles.personName}>{request.requesterName}</Text>
-                  <Text style={styles.personSubtitle}>
-                    {request.type === "account_deletion" ? "Account deletion" : "Name change"}
-                  </Text>
+                <View style={[styles.requestWho, IS_NATIVE_LIST && styles.requestWhoNative]}>
+                  <PersonAvatar
+                    {...requesterFace(request)}
+                    name={request.requesterName}
+                    size={REQUEST_FACE_SIZE}
+                  />
+                  <View style={styles.requestCopy}>
+                    <Text style={styles.personName}>{request.requesterName}</Text>
+                    <Text style={styles.personSubtitle}>
+                      {request.type === "account_deletion" ? "Account deletion" : "Name change"}
+                    </Text>
+                  </View>
                 </View>
                 {IS_NATIVE_LIST ? (
                   <View style={styles.requestActions}>
@@ -1320,6 +1339,7 @@ function countManagementUsersInDepartment(
 
 const PERSON_ROW_INSET = mobileSpace.sm;
 const PERSON_AVATAR_SIZE = 44;
+const REQUEST_FACE_SIZE = 40;
 const PERSON_ROW_GAP = mobileSpace.md;
 
 function PersonRow({
@@ -1479,11 +1499,18 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       alignItems: "center",
       flexDirection: "row",
     },
-    requestCopy: {
-      gap: mobileSpace.xs,
+    requestWho: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: PERSON_ROW_GAP,
     },
-    requestCopyNative: {
+    requestWhoNative: {
       flex: 1,
+      minWidth: 0,
+    },
+    requestCopy: {
+      flex: 1,
+      gap: mobileSpace.xs,
       minWidth: 0,
     },
     // Inset to the text, between rows only.
@@ -1491,7 +1518,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       backgroundColor: mobileColors.borderSubtle,
       bottom: 0,
       height: StyleSheet.hairlineWidth,
-      left: 16,
+      left: 16 + REQUEST_FACE_SIZE + PERSON_ROW_GAP,
       position: "absolute",
       right: 0,
     },

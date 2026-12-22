@@ -158,6 +158,7 @@ describe("team cards on the Home", () => {
         title="Hours these 2 weeks"
         weekStarts={["2026-05-10", "2026-05-17"]}
         nameOf={(empId) => (empId === "emp-1" ? "Alex Rivera" : `Person ${empId}`)}
+        personOf={(empId) => ({ id: empId })}
         detailsOf={() => new Map()}
         todayKey="2026-05-01"
         rows={hoursByWeek(

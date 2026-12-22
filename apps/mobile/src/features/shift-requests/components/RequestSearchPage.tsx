@@ -1,14 +1,12 @@
 import type { RequestSearchSuggestions } from "@dubgrid/domain";
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { AvatarFill } from "../../../shared/components/AvatarFill";
+import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
-import { getAvatarTone } from "../../../shared/lib/avatar-tone";
-import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
-  mobileAvatarText,
   mobileRadii,
   mobileSpace,
   mobileText,
@@ -16,7 +14,6 @@ import {
   type MobileColors,
 } from "../../../shared/theme/tokens";
 import { REQUEST_ROW_AVATAR_SIZE } from "./RequestRow";
-import { getRequestInitials } from "./RequestTicket";
 
 const CHIP_HEIGHT = 40;
 
@@ -35,7 +32,6 @@ export function RequestSearchStart({
   onPick: (search: string) => void;
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const group = (title: string, children: ReactNode) => (
     <View style={styles.group}>
@@ -73,7 +69,6 @@ export function RequestSearchStart({
             "People",
             <View>
               {people.map(({ employeeId, name, count }) => {
-                const tone = getAvatarTone(employeeId, isDark, avatarColors.get(employeeId));
                 return (
                   <PressableRow
                     key={employeeId}
@@ -81,12 +76,12 @@ export function RequestSearchStart({
                     onPress={() => onPick(name)}
                     style={styles.person}
                   >
-                    <View style={styles.avatar}>
-                      <AvatarFill size={REQUEST_ROW_AVATAR_SIZE} tone={tone} />
-                      <Text fit="fixed" style={[styles.avatarText, { color: tone.textColor }]}>
-                        {getRequestInitials(name)}
-                      </Text>
-                    </View>
+                    <PersonAvatar
+                      avatarColor={avatarColors.get(employeeId)}
+                      id={employeeId}
+                      name={name}
+                      size={REQUEST_ROW_AVATAR_SIZE}
+                    />
                     <Text style={styles.personName}>{name}</Text>
                     <Text style={styles.personCount}>{`${count} waiting on you`}</Text>
                   </PressableRow>
@@ -167,15 +162,6 @@ const createStyles = (mobileColors: MobileColors) =>
       gap: mobileSpace.md,
       minHeight: 48,
       borderRadius: mobileRadii.control,
-    },
-    avatar: {
-      width: REQUEST_ROW_AVATAR_SIZE,
-      height: REQUEST_ROW_AVATAR_SIZE,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    avatarText: {
-      ...mobileAvatarText(REQUEST_ROW_AVATAR_SIZE),
     },
     personName: {
       ...mobileText.rowTitle,

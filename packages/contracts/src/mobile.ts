@@ -965,6 +965,7 @@ export const mobileDashboardStaffHoursEntrySchema = z.object({
 export const mobileDashboardTeamHoursEntrySchema = z.object({
   employeeId: z.guid(),
   employeeName: z.string(),
+  employeeAvatarColor: z.number().int().nullable().optional(),
   totalHours: z.number(),
   daysWorked: z.number().int().nonnegative(),
   // Each day's hours from the range's first day on, 0 for a day off. Older

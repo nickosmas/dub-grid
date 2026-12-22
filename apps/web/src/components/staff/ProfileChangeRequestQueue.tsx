@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { Department, FocusArea, NamedItem } from "@/types";
+import type { Department, Employee, FocusArea, NamedItem } from "@/types";
 import { Button } from "@/components/Button";
 import {
   fetchPeopleProfileChangeRequests,
@@ -13,6 +13,7 @@ import {
 } from "@/features/account/client";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import ProgressBar from "@/components/ProgressBar";
 import { extractErrorMessage } from "@/lib/error-handling";
@@ -153,6 +154,8 @@ interface RequestReferenceData {
 }
 
 interface ProfileChangeRequestQueueProps extends RequestReferenceData {
+  /** Everyone who could have asked, for their avatars. */
+  employees?: Employee[];
   orgId: string;
 }
 
@@ -271,6 +274,7 @@ function RequestQueueSkeleton() {
 
 export function ProfileChangeRequestQueue({
   orgId,
+  employees = [],
   focusAreas,
   certifications,
   roles,
@@ -373,10 +377,22 @@ export function ProfileChangeRequestQueue({
         requests.map((request) => (
           <div key={request.id} className="dg-card">
             <div className="dg-card-header">
-              <div>
-                <div className="dg-card-title">{formatRequestType(request.type)}</div>
-                <div className="dg-card-subtitle">
-                  {request.requesterName || request.requesterEmail || "Unknown user"}
+              <div className="flex min-w-0 items-center gap-3">
+                <PersonAvatar
+                  person={
+                    employees.find((employee) => employee.id === request.requesterEmployeeId) ?? {
+                      id: request.requesterEmployeeId ?? request.id,
+                      userId: request.requesterUserId,
+                    }
+                  }
+                  name={request.requesterName || request.requesterEmail || "Unknown user"}
+                  size={36}
+                />
+                <div className="min-w-0">
+                  <div className="dg-card-title">{formatRequestType(request.type)}</div>
+                  <div className="dg-card-subtitle">
+                    {request.requesterName || request.requesterEmail || "Unknown user"}
+                  </div>
                 </div>
               </div>
               <StatusPill tone={STATUS_TONES[request.status]} className="uppercase">

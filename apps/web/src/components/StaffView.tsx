@@ -414,6 +414,7 @@ export default function StaffView({
             {activeSection === "requests" && canAccessPeopleAdminSurfaces && orgId && (
               <ProfileChangeRequestQueue
                 orgId={orgId}
+                employees={[...employees, ...(inactiveEmployees ?? [])]}
                 focusAreas={focusAreas}
                 certifications={certifications}
                 roles={roles}

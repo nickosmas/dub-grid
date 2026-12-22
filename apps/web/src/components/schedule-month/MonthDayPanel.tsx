@@ -2,6 +2,7 @@
 
 import { NoteDots, overlayNoteDotsWidth } from "@/components/schedule-grid/noteDots";
 import { CloseButton } from "@/components/ui/CloseButton";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { DRAFT_BORDER_COLORS, FILLED_PILL_BORDER, resolveShiftPillColors } from "@/lib/colors";
 import type { IndicatorType } from "@/types";
 import { MaybeHint } from "@/components/ui/hint";
@@ -16,6 +17,7 @@ import {
 
 /** A pill is one short line in the panel, too small for the grid's 9px dots. */
 const PANEL_NOTE_DOT_SIZE = 7;
+const FACE_SIZE = 22;
 
 interface MonthDayPanelProps {
   day: MonthDay;
@@ -94,6 +96,7 @@ function PersonRow({
       data-search-hit={(hasSearch && row.isHighlighted) || undefined}
       data-search-miss={(hasSearch && !row.isHighlighted) || undefined}
     >
+      <PersonAvatar person={row.person} name={row.name} size={FACE_SIZE} />
       <MaybeHint content={monthPersonPillHint(row, isNameMode)}>
         <span
           className="dg-month-person__pill"
@@ -150,6 +153,7 @@ function OffSection({
           data-search-hit={(hasSearch && row.isHighlighted) || undefined}
           data-search-miss={(hasSearch && !row.isHighlighted) || undefined}
         >
+          <PersonAvatar person={row.person} name={row.name} size={FACE_SIZE} />
           <span className="dg-month-person__name">{row.name}</span>
           {showAbsence && <span className="dg-month-person__tag">{row.absence}</span>}
         </div>
@@ -268,8 +272,9 @@ export function MonthDayPanel({
         {day.otherRequests.length > 0 && (
           <div className="dg-month-panel__section">
             <h3 className="dg-month-panel__heading">Requests</h3>
-            {day.otherRequests.map(({ empId, name, request }) => (
+            {day.otherRequests.map(({ empId, name, person, request }) => (
               <div key={empId} className="dg-month-person">
+                <PersonAvatar person={person} name={name} size={FACE_SIZE} />
                 <span className="dg-month-person__name">{name}</span>
                 <span
                   className="dg-month-person__tag"
