@@ -32,7 +32,11 @@ import { OnboardingPagination } from "../components/OnboardingPagination";
 import { CoverShiftsPreview } from "../components/previews/CoverShiftsPreview";
 import { HomePhonePreview } from "../components/previews/HomePhonePreview";
 import { TeamPreview } from "../components/previews/TeamPreview";
-import { PreviewGroundContext, PreviewWidthContext } from "../components/previews/preview-ground";
+import {
+  PreviewGroundContext,
+  PreviewOnColorContext,
+  PreviewWidthContext,
+} from "../components/previews/preview-ground";
 
 const LOCKUP_SIZE = 30;
 // Until they are measured: the logo's row, and a slide's title and two lines.
@@ -146,6 +150,9 @@ export default function OnboardingScreen() {
     goToSlide(activeIndex + 1);
   }, [activeIndex, goToSlide]);
 
+  const dots = (
+    <OnboardingPagination count={SLIDES.length} pageWidth={pageWidth} scrollX={scrollX} />
+  );
   const lastIndex = SLIDES.length - 1;
   const isLast = activeIndex >= lastIndex;
 
@@ -252,19 +259,21 @@ export default function OnboardingScreen() {
             >
               <PreviewGroundContext.Provider value={ground}>
                 <PreviewWidthContext.Provider value={isOpen ? OPEN_PREVIEW_WIDTH : null}>
-                  {SLIDES.map((slide, index) => (
-                    <OnboardingCard
-                      key={slide.title}
-                      visual={slide.visual}
-                      title={slide.title}
-                      body={slide.body}
-                      width={pageWidth}
-                      index={index}
-                      scrollX={scrollX}
-                      wide={isOpen}
-                      onCopyLayout={trackCopy}
-                    />
-                  ))}
+                  <PreviewOnColorContext.Provider value={isOpen}>
+                    {SLIDES.map((slide, index) => (
+                      <OnboardingCard
+                        key={slide.title}
+                        visual={slide.visual}
+                        title={slide.title}
+                        body={slide.body}
+                        width={pageWidth}
+                        index={index}
+                        scrollX={scrollX}
+                        wide={isOpen}
+                        onCopyLayout={trackCopy}
+                      />
+                    ))}
+                  </PreviewOnColorContext.Provider>
                 </PreviewWidthContext.Provider>
               </PreviewGroundContext.Provider>
             </AnimatedScrollView>
@@ -275,7 +284,12 @@ export default function OnboardingScreen() {
           onLayout={({ nativeEvent: { layout } }) => setFooterTop(layout.y)}
         >
           <DayPageForm look={day.look}>
-            <OnboardingPagination count={SLIDES.length} pageWidth={pageWidth} scrollX={scrollX} />
+            {isOpen ? (
+              // Opened out, the dots still stand on the pool's color.
+              <DayPageHead>{dots}</DayPageHead>
+            ) : (
+              dots
+            )}
             <Button
               label={isLast ? "Sign in" : "Continue"}
               onPress={isLast ? handleFinish : handleAdvance}

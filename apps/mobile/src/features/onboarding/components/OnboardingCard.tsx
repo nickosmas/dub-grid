@@ -103,7 +103,9 @@ export function OnboardingCard({
           </Text>
           <Text style={styles.body}>{body}</Text>
         </Animated.View>
-        <Animated.View style={[styles.visualFrame, visualStyle]}>{visual}</Animated.View>
+        <Animated.View style={[styles.visualFrame, wide && styles.visualFrameWide, visualStyle]}>
+          {visual}
+        </Animated.View>
       </View>
     </View>
   );
@@ -142,6 +144,11 @@ const styles = StyleSheet.create({
     minHeight: 0,
     alignSelf: "stretch",
     marginTop: mobileSpace.xs,
+  },
+  // The open Duo is drawn whole, where a phone fades out under the dots, so
+  // it stops a step above them.
+  visualFrameWide: {
+    marginBottom: mobileSpace.lg,
   },
   copy: {
     alignItems: "center",

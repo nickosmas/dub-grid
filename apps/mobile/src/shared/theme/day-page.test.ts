@@ -180,6 +180,15 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     for (const x of [24, width - 24]) {
       expect(ratio([1, 1, 1], at(x, 40)), `${x}`).toBeGreaterThanOrEqual(4.5);
     }
+    // The page dots, in the words' white just above the button.
+    for (const x of steps(fold - 20, fold + 20)) {
+      for (const y of steps(height - 128, height - 118)) {
+        expect(
+          ratio(parse(head.textPrimary).rgb, at(x, y)),
+          `dots ${x},${y}`,
+        ).toBeGreaterThanOrEqual(3);
+      }
+    }
     // Continue, centered at the foot, stands out from the color under it.
     const form = dayPageFormColors(look, isDark);
     const button = parse(form.buttonPrimaryBg).rgb;
