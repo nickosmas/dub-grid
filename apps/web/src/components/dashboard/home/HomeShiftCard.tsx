@@ -8,7 +8,6 @@ import { RequestResultBanner } from "@/components/request-result/RequestResultBa
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
-import { TruncationHint } from "@/components/ui/truncation-hint";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import CallOffBar from "./CallOffBar";
 import type {
@@ -373,37 +372,29 @@ function MateRow({ mate, renderNotes }: { mate: HomeCardMate; renderNotes?: Note
         size={30}
       />
       <span style={{ minWidth: 0 }}>
-        <TruncationHint content={mate.name}>
+        <span
+          style={{
+            color: "var(--dg-color-text-primary)",
+            display: "block",
+            fontSize: 14,
+            fontWeight: 600,
+            overflowWrap: "anywhere",
+          }}
+        >
+          {mate.name}
+        </span>
+        {line ? (
           <span
+            className="dg-tabular-nums"
             style={{
-              color: "var(--dg-color-text-primary)",
+              color: "var(--dg-color-text-muted)",
               display: "block",
-              fontSize: 14,
-              fontWeight: 600,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              fontSize: 13,
+              overflowWrap: "anywhere",
             }}
           >
-            {mate.name}
+            {line}
           </span>
-        </TruncationHint>
-        {line ? (
-          <TruncationHint content={line}>
-            <span
-              className="dg-tabular-nums"
-              style={{
-                color: "var(--dg-color-text-muted)",
-                display: "block",
-                fontSize: 13,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {line}
-            </span>
-          </TruncationHint>
         ) : null}
         {renderNotes && mate.notes.length > 0 ? renderNotes(mate.notes, "mate") : null}
       </span>
@@ -413,7 +404,7 @@ function MateRow({ mate, renderNotes }: { mate: HomeCardMate; renderNotes?: Note
 
 /**
  * The teammates on a shift, inside its card under a rule, in as many columns
- * as the card is wide. A very big crew scrolls past a cap.
+ * as hold a full name on one line. A very big crew scrolls past a cap.
  */
 function WorkingWith({
   shift,
@@ -458,7 +449,7 @@ function WorkingWith({
           alignContent: "start",
           columnGap: 8,
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(min(180px, 100%), 1fr))",
+          gridTemplateColumns: "repeat(auto-fill, minmax(min(240px, 100%), 1fr))",
           listStyle: "none",
           margin: 0,
           maxHeight: 360,
