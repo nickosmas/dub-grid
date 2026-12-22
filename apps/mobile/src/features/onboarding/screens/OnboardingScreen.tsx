@@ -13,9 +13,11 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native
 import { Button } from "../../../shared/components/Button";
 import { DubGridLockup, getLockupOpticalCenter } from "../../../shared/components/BrandMark";
 import {
+  AppColors,
   DayPageBackdrop,
   DayPageForm,
   DayPageHead,
+  useDayPageFold,
   usePhoneDay,
 } from "../../../shared/components/DayPage";
 import { getSideColumnTopOffset } from "../../../shared/components/screen-layout";
@@ -23,14 +25,18 @@ import { hapticSelection } from "../../../shared/lib/haptics";
 import { markHasSeenOnboarding } from "../../auth/hooks/useHasSeenOnboarding";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { dayPageColorAt, dayPageMark, dayPageWash } from "../../../shared/theme/day-page";
-import { type MobileColors } from "../../../shared/theme/tokens";
+import type { MobileColors } from "../../../shared/theme/tokens";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
 import { OnboardingCard } from "../components/OnboardingCard";
 import { OnboardingPagination } from "../components/OnboardingPagination";
 import { CoverShiftsPreview } from "../components/previews/CoverShiftsPreview";
 import { HomePhonePreview } from "../components/previews/HomePhonePreview";
 import { TeamPreview } from "../components/previews/TeamPreview";
-import { PreviewGroundContext } from "../components/previews/preview-ground";
+import {
+  PreviewGroundContext,
+  PreviewOnColorContext,
+  PreviewWidthContext,
+} from "../components/previews/preview-ground";
 
 const LOCKUP_SIZE = 30;
 // Until they are measured: the logo's row, and a slide's title and two lines.
@@ -40,6 +46,9 @@ const PREVIEW_GAP = 20;
 const PREVIEW_INSET = 40;
 // Past the foot of any screen from where the dots and the button start.
 const FOOTER_REACH = 400;
+// The width the second and third slides' screens are laid out at across an
+// open iPhone Duo: a phone's, centered, as the Duo's own mock-up is.
+const OPEN_PREVIEW_WIDTH = 400;
 
 // Three slides, then sign-in. Notifications are asked for after the first
 // sign-in instead (`NotificationsStep`), where the app can name the
@@ -62,6 +71,10 @@ const SLIDES: Array<{ visual: ReactNode; title: string; body: string }> = [
   },
 ];
 
+// Opened out, the page keeps clear of the side column on both sides alike, so
+// it centers on the fold.
+const OPEN_EDGES = ["top", "bottom"] as const;
+
 const AnimatedScrollView = Animated.ScrollView;
 
 export default function OnboardingScreen() {
@@ -74,6 +87,12 @@ export default function OnboardingScreen() {
   const [slidesTop, setSlidesTop] = useState(HEADER_ROW_HEIGHT);
   const [copyBottom, setCopyBottom] = useState(COPY_BOTTOM);
   const [footerTop, setFooterTop] = useState<number | null>(null);
+  // Opened out on an iPhone Duo, the page centers across both halves: the
+  // words over the middle, the first slide's Duo with its fold on the real one,
+  // and the button under it (owner, 2026-12-21).
+  const fold = useDayPageFold();
+  const isOpen = fold !== null;
+  const sidePadding = isOpen ? Math.max(insets.left, insets.right) : 0;
   const trackCopy = useCallback(
     (bottom: number) => setCopyBottom((current) => Math.max(current, Math.round(bottom))),
     [],
@@ -131,34 +150,70 @@ export default function OnboardingScreen() {
     goToSlide(activeIndex + 1);
   }, [activeIndex, goToSlide]);
 
+  const dots = (
+    <OnboardingPagination count={SLIDES.length} pageWidth={pageWidth} scrollX={scrollX} />
+  );
   const lastIndex = SLIDES.length - 1;
   const isLast = activeIndex >= lastIndex;
 
   const previewsTop = insets.top + slidesTop + copyBottom + PREVIEW_GAP;
   // The phone on the first slide stops at the dots, fading into the page there.
   const isDark = useIsDarkMode();
-  const { height } = useWindowDimensions();
-  const ground = dayPageColorAt(
-    dayPageWash(day.look, isDark, previewsTop, height),
-    (insets.top + (footerTop ?? height)) / height,
-  );
+  const { width, height } = useWindowDimensions();
+  const down = (insets.top + (footerTop ?? height)) / height;
+  // Opened out, the Duo has no fade to match.
+  const ground = isOpen
+    ? null
+    : dayPageColorAt(dayPageWash(day.look, isDark, previewsTop, height), down);
   const words = useMemo<AmbientRect[]>(
     () => [
-      { x: 0, y: insets.top, width: pageWidth, height: slidesTop + copyBottom },
+      { x: sidePadding, y: insets.top, width: pageWidth, height: slidesTop + copyBottom },
       ...(footerTop === null
         ? []
         : [
             // The previews, whose names sit on the page itself, then the footer.
             {
-              x: PREVIEW_INSET,
+              x: sidePadding + PREVIEW_INSET,
               y: previewsTop,
               width: pageWidth - PREVIEW_INSET * 2,
               height: insets.top + footerTop - previewsTop,
             },
-            { x: 0, y: insets.top + footerTop, width: pageWidth, height: FOOTER_REACH },
+            {
+              x: sidePadding,
+              y: insets.top + footerTop,
+              width: pageWidth,
+              height: FOOTER_REACH,
+            },
           ]),
     ],
-    [copyBottom, footerTop, insets.top, pageWidth, previewsTop, slidesTop],
+    [copyBottom, footerTop, insets.top, pageWidth, previewsTop, sidePadding, slidesTop],
+  );
+
+  const brandTop = getSideColumnTopOffset(insets, brandCentre ?? undefined);
+  const header = (
+    <View style={[styles.headerRow, { marginTop: brandTop }]}>
+      <View
+        onLayout={({ nativeEvent: { layout } }) =>
+          setBrandCentre(getLockupOpticalCenter(layout.y + layout.height / 2, LOCKUP_SIZE))
+        }
+        style={styles.brand}
+      >
+        <DubGridLockup color="#FFFFFF" fontSize={LOCKUP_SIZE} tones={dayPageMark(day.look)} />
+      </View>
+      {/* Hidden rather than removed on the last slide, where the footer's
+              own actions are the way on: unmounting it let the header row
+              shrink and nudged the logo. */}
+      <View
+        accessibilityElementsHidden={isLast}
+        importantForAccessibility={isLast ? "no-hide-descendants" : "auto"}
+        pointerEvents={isLast ? "none" : "auto"}
+        style={[styles.skipButton, isLast && styles.skipButtonHidden]}
+      >
+        <DayPageHead>
+          <Button label="Skip" onPress={handleFinish} tone="link" />
+        </DayPageHead>
+      </View>
+    </View>
   );
 
   return (
@@ -166,81 +221,75 @@ export default function OnboardingScreen() {
       {/* Outside the safe area on purpose: Yoga positions an absolute child from
           its parent's *padding* edge, so inside the SafeAreaView the colors
           would start below the notch. */}
-      <DayPageBackdrop day={day} formFoot={previewsTop} formTop={previewsTop} text={words} />
-      <SafeAreaView style={styles.safeArea}>
-        <View
-          style={[
-            styles.headerRow,
-            { marginTop: getSideColumnTopOffset(insets, brandCentre ?? undefined) },
-          ]}
-        >
+      <DayPageBackdrop
+        centred={isOpen}
+        day={day}
+        fold={fold}
+        formFoot={previewsTop}
+        formTop={previewsTop}
+        text={words}
+      />
+      <SafeAreaView
+        edges={isOpen ? OPEN_EDGES : undefined}
+        style={[styles.safeArea, isOpen && { paddingHorizontal: sidePadding }]}
+      >
+        {header}
+        {/* The previews are the app as it is, in its own colors. */}
+        <AppColors>
           <View
-            onLayout={({ nativeEvent: { layout } }) =>
-              setBrandCentre(getLockupOpticalCenter(layout.y + layout.height / 2, LOCKUP_SIZE))
-            }
-            style={styles.brand}
+            style={styles.scroller}
+            onLayout={(event) => {
+              const { width, y } = event.nativeEvent.layout;
+              setSlidesTop(y);
+              if (width > 0 && width !== pageWidth) {
+                setPageWidth(width);
+              }
+            }}
           >
-            <DubGridLockup color="#FFFFFF" fontSize={LOCKUP_SIZE} tones={dayPageMark(day.look)} />
+            <AnimatedScrollView
+              ref={scrollRef}
+              horizontal
+              pagingEnabled
+              scrollEventThrottle={16}
+              showsHorizontalScrollIndicator={false}
+              onScroll={scrollHandler}
+              onMomentumScrollEnd={handleMomentumScrollEnd}
+              decelerationRate="fast"
+              testID="onboarding-pager"
+            >
+              <PreviewGroundContext.Provider value={ground}>
+                <PreviewWidthContext.Provider value={isOpen ? OPEN_PREVIEW_WIDTH : null}>
+                  <PreviewOnColorContext.Provider value={isOpen}>
+                    {SLIDES.map((slide, index) => (
+                      <OnboardingCard
+                        key={slide.title}
+                        visual={slide.visual}
+                        title={slide.title}
+                        body={slide.body}
+                        width={pageWidth}
+                        index={index}
+                        scrollX={scrollX}
+                        wide={isOpen}
+                        onCopyLayout={trackCopy}
+                      />
+                    ))}
+                  </PreviewOnColorContext.Provider>
+                </PreviewWidthContext.Provider>
+              </PreviewGroundContext.Provider>
+            </AnimatedScrollView>
           </View>
-          {/* Hidden rather than removed on the last slide, where the footer's
-              own actions are the way on: unmounting it let the header row
-              shrink and nudged the logo. */}
-          <View
-            accessibilityElementsHidden={isLast}
-            importantForAccessibility={isLast ? "no-hide-descendants" : "auto"}
-            pointerEvents={isLast ? "none" : "auto"}
-            style={[styles.skipButton, isLast && styles.skipButtonHidden]}
-          >
-            <DayPageHead>
-              <Button label="Skip" onPress={handleFinish} tone="link" />
-            </DayPageHead>
-          </View>
-        </View>
-
-        <View
-          style={styles.scroller}
-          onLayout={(event) => {
-            const { width, y } = event.nativeEvent.layout;
-            setSlidesTop(y);
-            if (width > 0 && width !== pageWidth) {
-              setPageWidth(width);
-            }
-          }}
-        >
-          <AnimatedScrollView
-            ref={scrollRef}
-            horizontal
-            pagingEnabled
-            scrollEventThrottle={16}
-            showsHorizontalScrollIndicator={false}
-            onScroll={scrollHandler}
-            onMomentumScrollEnd={handleMomentumScrollEnd}
-            decelerationRate="fast"
-            testID="onboarding-pager"
-          >
-            <PreviewGroundContext.Provider value={ground}>
-              {SLIDES.map((slide, index) => (
-                <OnboardingCard
-                  key={slide.title}
-                  visual={slide.visual}
-                  title={slide.title}
-                  body={slide.body}
-                  width={pageWidth}
-                  index={index}
-                  scrollX={scrollX}
-                  onCopyLayout={trackCopy}
-                />
-              ))}
-            </PreviewGroundContext.Provider>
-          </AnimatedScrollView>
-        </View>
-
+        </AppColors>
         <View
           style={styles.footer}
           onLayout={({ nativeEvent: { layout } }) => setFooterTop(layout.y)}
         >
           <DayPageForm look={day.look}>
-            <OnboardingPagination count={SLIDES.length} pageWidth={pageWidth} scrollX={scrollX} />
+            {isOpen ? (
+              // Opened out, the dots still stand on the pool's color.
+              <DayPageHead>{dots}</DayPageHead>
+            ) : (
+              dots
+            )}
             <Button
               label={isLast ? "Sign in" : "Continue"}
               onPress={isLast ? handleFinish : handleAdvance}
@@ -284,7 +333,11 @@ const createStyles = (mobileColors: MobileColors) =>
     scroller: {
       flex: 1,
     },
+    // No wider than a phone's on an iPhone Duo held tall.
     footer: {
+      width: "100%",
+      maxWidth: 440,
+      alignSelf: "center",
       paddingHorizontal: 24,
       paddingBottom: 16,
       gap: 24,

@@ -634,7 +634,11 @@ one it names.
   (`hasManyRequests` in `@dubgrid/domain`).
 - On the phone, many requests are a tile for each section with its count, the
   three soonest waiting on you with faces, then Past requests; a tile opens
-  its section. A long list is plain rows on the page, never in a card and never
+  its section. Each tile's mark says what it holds, in the platform's own
+  symbols on a colored disc: a tray with an arrow in for Needs you, an empty
+  seat for Open shifts, a paper plane for Your requests, two people for Team
+  requests; never a check or a plus, which read as done and add (owner,
+  2026-12-21, direction A on the "Requests tiles: icons" page). A long list is plain rows on the page, never in a card and never
   with a button on every row: opening a row is where it is answered.
 - Long lists group into big sections, not a heading a day (owner, 2026-12-21).
   Waiting looks ahead by the soonest shift (Today, Tomorrow, Later this week,
@@ -645,6 +649,12 @@ one it names.
   with no band; the web keeps a gray band with small quiet text. On the phone each row's date sits at the right
   of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
   its date column, since its answers are at the right.
+- Past requests on the phone lead each row with the asker's face and show
+  how it ended as a pill where other rows show a date (Approved in green,
+  Declined, Cancelled and Expired in gray). The native All | Approved | Not
+  approved switch sits under the search only when it would split the list
+  (owner, 2026-12-21, direction 2 with direction 5's filter on the "Past
+  requests: 5 looks" boards).
 - A row opens the request as a card at the foot: who asked, the shifts, how
   many others work them, and its answers. Pulled up, or that line tapped, it
   grows upwards into everyone else on the request's own shifts, one vertical
@@ -655,6 +665,15 @@ one it names.
   pace, so its words never touch them (owner, 2026-12-21). Alerts and Home still open the request's page, and the open
   iPhone Duo keeps its right pane. Design: "Requests, many and few" boards,
   phone option B (https://claude.ai/artifact/UuQp1vaXSfLRK31vTCXxig).
+- Every step a request takes is recorded with who took it and when: asked,
+  a teammate's yes or no, a manager's approval or no, canceled, expired
+  (`shift_request_events`, migration 175, written by the request's own
+  trigger so every path counts). On the phone a past request opens as a short
+  receipt at the foot, not the waiting card: one sentence with its outcome
+  pill, its shifts, each step with its date and time, and the decider's
+  note; no buttons, no one else working, and it never pulls up (owner,
+  2026-12-21, direction A of the "Past request, opened" boards). A manager's
+  name shows only where the organization lets staff see the publisher.
 
 ### Mobile (item 56)
 
@@ -849,6 +868,28 @@ one it names.
   on iPhone Duo" canvas.
 - Content clears the side column and top rows line up with its camera; iOS
   ignores the portrait lock on the Duo, so the open poses always apply.
+- Sign-in, recovery and Turn on notifications split at the fold too
+  (owner, 2026-12-21): the words and the day's drawing on the left
+  half, on a pool of the day's color that gathers behind them and melts out
+  toward the far corner with no ring or band ("Pool" on the "iPhone Duo
+  washes and mockup" canvas); the form, preview or lock screen and its
+  button on a card of their own on the right half, the app's white page in
+  light and see-through in dark, clear of the keyboard. Every word reads to
+  AA on the pool and on the card, every day, both themes
+  (`day-page.test.ts`). The first run opened out is one page centered on
+  the fold instead, with no card: the pool gathers over the top middle, the
+  words stand centered under the logo and Skip, the first slide shows Home
+  on a large open iPhone Duo whose fold lies on the real one, so it folds
+  along, the other slides' screens sit centered, and the dots and Continue
+  are centered at the foot. No mock-up draws a crease. Closed, the first
+  slide shows a closed Duo; otherwise a phone (owner, 2026-12-21, the
+  "Pool in the first run" boards). Closed or held tall the pages are a
+  phone's. Beside the side column no
+  Done bar sits over a letter keyboard, whose return key already moves on
+  and submits. Home wears the holiday's drawing beside the week, with its
+  pieces drifting across the header, in every pose, Team and an empty week
+  included; Month stays plain. On a short calm page a holiday's touch comes
+  down with the sun, so nothing flies through the words.
 - Home's day pane: a worked day shows its shift cards, then Working with you.
   A day with nothing of yours says "Nothing scheduled {day}" ("yet" for one
   ahead) over a "Who's working {day}" row of stacked faces opening the
@@ -1078,7 +1119,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `172`.
+  checksum-locked through `175`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

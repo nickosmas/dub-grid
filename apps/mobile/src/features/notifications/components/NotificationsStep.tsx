@@ -4,7 +4,17 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "../../../shared/components/AppText";
 import { Button } from "../../../shared/components/Button";
-import { DayPageBackdrop, DayPageForm, usePhoneDay } from "../../../shared/components/DayPage";
+import {
+  AppColors,
+  DayPageBackdrop,
+  DayPageCard,
+  DayPageForm,
+  DayPageSide,
+  useDayPageFold,
+  useDayPageSideRects,
+  usePhoneDay,
+} from "../../../shared/components/DayPage";
+import { getSideColumnTopOffset } from "../../../shared/components/screen-layout";
 import { Text } from "../../../shared/components/Text";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import { loadNotificationsAsk, saveNotificationsAsk } from "../../../shared/lib/session";
@@ -19,6 +29,7 @@ import {
   mobileText,
   type MobileColors,
 } from "../../../shared/theme/tokens";
+import { DAY_PAGE_FORM_GUTTER } from "../../../shared/theme/day-page";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { getIsoDateInTimeZone } from "../../schedule/lib/schedule";
@@ -29,6 +40,9 @@ import { NotificationsLockScreen } from "./NotificationsLockScreen";
 
 // Until it is measured: the title and three lines under it.
 const COPY_BOTTOM = 150;
+
+// The pane past the fold touches every edge but the left one.
+const SPLIT_EDGES = ["top", "right", "bottom"] as const;
 
 type Phase = "checking" | "shown" | "done";
 
@@ -104,6 +118,12 @@ function NotificationsStepScreen({
   const day = usePhoneDay();
   const [copyBottom, setCopyBottom] = useState(COPY_BOTTOM);
   const [footerTop, setFooterTop] = useState<number | null>(null);
+  const [slotHeight, setSlotHeight] = useState<number | null>(null);
+  // Opened out on an iPhone Duo: the words and the day's drawing on the left
+  // half, the lock screen and the answer on the right.
+  const fold = useDayPageFold();
+  const isSplit = fold !== null;
+  const side = useDayPageSideRects(fold, day.drawing);
   // The lock screen starts under the copy, as the light colors turn pale.
   const previewTop = insets.top + copyBottom + mobileSpace.lg;
   const words = useMemo<AmbientRect[]>(
@@ -136,6 +156,59 @@ function NotificationsStepScreen({
     onDone();
   };
 
+  const copy = (
+    <>
+      <Text accessibilityRole="header" style={[styles.title, isSplit && styles.leading]}>
+        Turn on notifications
+      </Text>
+      <Text style={[styles.body, isSplit && styles.leading]}>
+        {`${orgName} posts your schedule in DubGrid. Hear the moment your shifts change or a request is answered.`}
+      </Text>
+    </>
+  );
+
+  // The lock screen and the answer: on a card beside the color when opened out.
+  const pane = (
+    <>
+      <View style={[styles.content, isSplit && styles.onCard]}>
+        {isSplit ? null : (
+          <View
+            style={styles.copy}
+            onLayout={({ nativeEvent: { layout } }) => setCopyBottom(layout.y + layout.height)}
+          >
+            {copy}
+          </View>
+        )}
+        <View
+          style={styles.visual}
+          onLayout={({ nativeEvent: { layout } }) => setSlotHeight(layout.height)}
+        >
+          <AppColors>
+            <NotificationsLockScreen
+              approvesRequests={approvesRequests}
+              maxHeight={slotHeight}
+              today={today}
+            />
+          </AppColors>
+        </View>
+      </View>
+      <View
+        style={[styles.footer, isSplit && styles.footerOnCard]}
+        onLayout={({ nativeEvent: { layout } }) => setFooterTop(layout.y)}
+      >
+        <DayPageForm look={day.look}>
+          <AppText align="center" style={styles.note} tone="muted" variant="meta">
+            Choose which kinds any time in Profile.
+          </AppText>
+          <View style={styles.actions}>
+            <Button label="Turn on notifications" loading={busy} onPress={() => handleTurnOn()} />
+            <Button disabled={busy} label="Not now" onPress={() => handleLater()} tone="link" />
+          </View>
+        </DayPageForm>
+      </View>
+    </>
+  );
+
   return (
     <Animated.View
       accessibilityViewIsModal
@@ -143,38 +216,40 @@ function NotificationsStepScreen({
       exiting={motionEnabled ? fadeOut(mobileMotion.duration.base) : undefined}
       style={[StyleSheet.absoluteFill, styles.root]}
     >
-      <DayPageBackdrop day={day} formFoot={previewTop} formTop={previewTop} text={words} />
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.content}>
-          <View
-            style={styles.copy}
-            onLayout={({ nativeEvent: { layout } }) => setCopyBottom(layout.y + layout.height)}
-          >
-            <Text accessibilityRole="header" style={styles.title}>
-              Turn on notifications
-            </Text>
-            <Text style={styles.body}>
-              {`${orgName} posts your schedule in DubGrid. Hear the moment your shifts change or a request is answered.`}
-            </Text>
-          </View>
-          <View style={styles.visual}>
-            <NotificationsLockScreen approvesRequests={approvesRequests} today={today} />
-          </View>
-        </View>
-        <View
-          style={styles.footer}
-          onLayout={({ nativeEvent: { layout } }) => setFooterTop(layout.y)}
+      <DayPageBackdrop
+        day={day}
+        focus={side.focus}
+        fold={fold}
+        formFoot={isSplit ? height : previewTop}
+        formTop={previewTop}
+        text={isSplit ? side.text : words}
+      />
+      {isSplit ? (
+        <DayPageSide
+          drawing={day.drawing}
+          fold={fold}
+          rects={side}
+          top={getSideColumnTopOffset(insets)}
         >
-          <DayPageForm look={day.look}>
-            <AppText align="center" style={styles.note} tone="muted" variant="meta">
-              Choose which kinds any time in Profile.
-            </AppText>
-            <View style={styles.actions}>
-              <Button label="Turn on notifications" loading={busy} onPress={() => handleTurnOn()} />
-              <Button disabled={busy} label="Not now" onPress={() => handleLater()} tone="link" />
-            </View>
-          </DayPageForm>
-        </View>
+          {copy}
+        </DayPageSide>
+      ) : null}
+      <SafeAreaView
+        edges={isSplit ? SPLIT_EDGES : undefined}
+        style={[styles.safeArea, isSplit && { marginLeft: fold }]}
+      >
+        {isSplit ? (
+          // Opened out, the lock screen and the answer sit on a card beside the
+          // color, level with the words on the other half.
+          <DayPageCard
+            look={day.look}
+            style={[styles.paneCard, { marginTop: Math.max(0, side.copyTop - insets.top) }]}
+          >
+            {pane}
+          </DayPageCard>
+        ) : (
+          pane
+        )}
       </SafeAreaView>
     </Animated.View>
   );
@@ -185,6 +260,9 @@ const createStyles = (mobileColors: MobileColors) =>
     root: {
       zIndex: 10,
       backgroundColor: mobileColors.background,
+    },
+    leading: {
+      textAlign: "left",
     },
     safeArea: {
       flex: 1,
@@ -222,6 +300,20 @@ const createStyles = (mobileColors: MobileColors) =>
       paddingHorizontal: mobileSpace["2xl"],
       paddingTop: mobileSpace.lg,
       paddingBottom: mobileSpace.lg,
+    },
+    onCard: {
+      paddingTop: 0,
+      paddingHorizontal: 0,
+    },
+    footerOnCard: {
+      paddingHorizontal: 0,
+      paddingBottom: 0,
+    },
+    paneCard: {
+      flex: 1,
+      marginLeft: DAY_PAGE_FORM_GUTTER,
+      marginRight: mobileSpace["2xl"],
+      marginBottom: mobileSpace["3xl"],
     },
     note: {
       marginBottom: mobileSpace.md,

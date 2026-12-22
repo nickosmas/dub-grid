@@ -43,7 +43,7 @@ import { buildHomeWash } from "../../dashboard/lib/home-wash";
 import {
   HomeGlassGreeting,
   HomeGlassHeader,
-  HomeGlassWeek,
+  DuoHomeWeek,
 } from "../../dashboard/components/HomeGlassHeader";
 import {
   CalmHomeGround,
@@ -1931,6 +1931,12 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // date and greeting head both panes and the week's hours top its list
   // (owner, 2026-12-01).
   const homeGlass = !isTeamScope && !homeSplit.split;
+  const homeHoliday = {
+    art: homeGreeting.art,
+    night: homeGreeting.night,
+    pick: homeGreeting.drawing,
+    year: homeGreeting.year,
+  };
   const glassHeader =
     isTopUndecided && homeGlass ? (
       <View style={styles.homeGlassHeader}>
@@ -1945,12 +1951,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
             null
           }
           greeting={homeGreeting.greeting}
-          holiday={{
-            art: homeGreeting.art,
-            night: homeGreeting.night,
-            pick: homeGreeting.drawing,
-            year: homeGreeting.year,
-          }}
+          holiday={homeHoliday}
           hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
           loading={isRangeSwitching}
           range={range}
@@ -1970,7 +1971,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const duoWeekFigure =
     !isTeamScope && homeSplit.split && !homeMonthView && !isTopUndecided ? (
       <View style={styles.duoWeekFigure}>
-        <HomeGlassWeek
+        <DuoHomeWeek
+          holiday={homeHoliday}
           hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
           loading={isRangeSwitching}
           range={range}
@@ -2158,6 +2160,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               )
             }
             look={homeGreeting.look}
+            holiday={calm ? null : homeGreeting}
             calmSky={calm ? calmSky : null}
             isUndecided={isTopUndecided}
             greeting={

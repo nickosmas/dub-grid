@@ -29,6 +29,7 @@ export function OnboardingCard({
   width,
   index,
   scrollX,
+  wide = false,
   onCopyLayout,
 }: {
   visual: ReactNode;
@@ -37,6 +38,8 @@ export function OnboardingCard({
   width: number;
   index: number;
   scrollX: SharedValue<number>;
+  /** Across both halves of an open iPhone Duo: the preview takes the page's width. */
+  wide?: boolean;
   /** The copy's foot, from the top of the slide. */
   onCopyLayout: (bottom: number) => void;
 }) {
@@ -88,9 +91,9 @@ export function OnboardingCard({
 
   return (
     <View style={[styles.page, { width }]}>
-      <View style={styles.content}>
+      <View style={[styles.content, wide && styles.contentWide]}>
         <Animated.View
-          style={[styles.copy, copyStyle]}
+          style={[styles.copy, wide && styles.copyWide, copyStyle]}
           onLayout={({ nativeEvent: { layout } }) =>
             onCopyLayout(PAGE_PADDING_TOP + layout.y + layout.height)
           }
@@ -100,7 +103,9 @@ export function OnboardingCard({
           </Text>
           <Text style={styles.body}>{body}</Text>
         </Animated.View>
-        <Animated.View style={[styles.visualFrame, visualStyle]}>{visual}</Animated.View>
+        <Animated.View style={[styles.visualFrame, wide && styles.visualFrameWide, visualStyle]}>
+          {visual}
+        </Animated.View>
       </View>
     </View>
   );
@@ -127,6 +132,9 @@ const styles = StyleSheet.create({
     maxWidth: 360,
     width: "100%",
   },
+  contentWide: {
+    maxWidth: "100%",
+  },
   // Takes the rest of the slide, so a live preview knows how tall it may
   // be; stretches so a card inside can bleed out to the app's own screen
   // gutter, where an auto-width frame would shrink-wrap it back to the
@@ -137,10 +145,19 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     marginTop: mobileSpace.xs,
   },
+  // The open Duo is drawn whole, where a phone fades out under the dots, so
+  // it stops a step above them.
+  visualFrameWide: {
+    marginBottom: mobileSpace.lg,
+  },
   copy: {
     alignItems: "center",
     gap: mobileSpace.md,
     width: "100%",
+  },
+  // Two lines across the middle of an open iPhone Duo.
+  copyWide: {
+    maxWidth: 480,
   },
   title: {
     ...mobileText.display,

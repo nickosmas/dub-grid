@@ -35,6 +35,9 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     paneSearch: {
       paddingBottom: mobileSpace.md,
     },
+    outcomeSwitch: {
+      paddingBottom: mobileSpace.sm,
+    },
     // One inset grouped card per request: the details, the shift and the
     // actions are rows of the same card, never a box inside it.
     requestCard: {
@@ -56,22 +59,8 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       marginLeft: getScreenGutter(),
       backgroundColor: mobileColors.border,
     },
-    fullDivider: {
-      marginLeft: 0,
-    },
     plainDividerPastFace: {
       marginLeft: getScreenGutter() + REQUEST_LIST_FACE_SIZE + mobileSpace.md,
-    },
-    pastRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.md,
-      paddingHorizontal: getScreenGutter(),
-    },
-    pastRowLabel: {
-      ...mobileTextWeighted("rowTitle", "regular"),
-      flex: 1,
-      color: mobileColors.textPrimary,
     },
     // The team's requests beside a few cards, as one card of rows.
     rowGroup: {

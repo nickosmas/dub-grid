@@ -13,6 +13,7 @@ import {
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { resolvePostLoginDestination } from "../lib/post-login-destination";
 import { Platform, StyleSheet, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../../shared/components/Text";
 import { Button } from "../../../shared/components/Button";
 import { AppColors } from "../../../shared/components/DayPage";
@@ -20,6 +21,7 @@ import { AuthField } from "../components/AuthField";
 import { DomainHelpSheet } from "../components/DomainHelp";
 import { OrganizationChoices } from "../components/OrganizationChoices";
 import { CODE_LENGTH, CodeBoxes } from "../components/CodeBoxes";
+import { hasSideColumn } from "../../../shared/components/screen-layout";
 import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
 import {
   AuthActions,
@@ -104,9 +106,12 @@ export default function LoginScreen() {
   // never shows it. So each field has its own bar, rendered after it, and the
   // stage focuses its first field a frame after mounting rather than through
   // autoFocus, once the bar is attached.
-  const orgDone = useKeyboardDoneAccessory({ always: true });
-  const emailDone = useKeyboardDoneAccessory({ always: true });
-  const passwordDone = useKeyboardDoneAccessory({ always: true });
+  // Beside an iPhone Duo's side column the bar is pushed in over the fields,
+  // where the return key already moves on and submits.
+  const showsDone = !hasSideColumn(useSafeAreaInsets());
+  const orgDone = useKeyboardDoneAccessory({ always: showsDone });
+  const emailDone = useKeyboardDoneAccessory({ always: showsDone });
+  const passwordDone = useKeyboardDoneAccessory({ always: showsDone });
   const codeDone = useKeyboardDoneAccessory({ always: true });
   const [orgSlug, setOrgSlug] = useState("");
   const [orgName, setOrgName] = useState<string | null>(null);

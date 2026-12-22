@@ -116,6 +116,83 @@ describe("RequestSheet", () => {
     show();
     expect(screen.queryByText(/on this shift/)).toBeNull();
   });
+
+  it("tells a finished request as a receipt: its outcome, each step and the note", () => {
+    useWorkingShifts.mockReturnValue(working(person("a", "Ana Ruiz")));
+    render(
+      <RequestSheet
+        absenceName="Sick"
+        actions={[]}
+        item={{
+          kind: "request",
+          request: {
+            ...request,
+            type: "swap",
+            status: "approved",
+            targetEmpId: "emp-owen",
+            targetName: "Owen Lee",
+            targetShiftDate: "2026-12-31",
+            targetPresentation: presentation("Night Shift"),
+            targetState: worked,
+            adminName: "Maria Lopez",
+            adminNote: "Thanks for covering!",
+            history: [
+              { kind: "asked", at: "2026-12-14T17:12:00Z", by: "requester", name: null },
+              { kind: "accepted", at: "2026-12-14T19:30:00Z", by: "target", name: null },
+              {
+                kind: "approved",
+                at: "2026-12-15T14:40:00Z",
+                by: "manager",
+                name: "Maria Lopez",
+              },
+            ],
+          } as MobileShiftRequest,
+        }}
+        linkedEmployeeId="emp-owen"
+        now={new Date("2026-12-21T12:00:00.000Z")}
+        timeZone="America/Los_Angeles"
+        viewerCanApprove={false}
+        onDismiss={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Approved")).toBeInTheDocument();
+    expect(screen.getByText("Jane Morgan asked")).toBeInTheDocument();
+    expect(screen.getByText("You accepted")).toBeInTheDocument();
+    expect(screen.getByText("Mon, Dec 14, 11:30 AM")).toBeInTheDocument();
+    expect(screen.getByText("Approved by Maria Lopez")).toBeInTheDocument();
+    expect(screen.getByText("Thanks for covering!")).toBeInTheDocument();
+    // Who works its shifts isn't what a finished request changed.
+    expect(screen.queryByText(/on these shifts/)).toBeNull();
+    expect(useWorkingShifts).toHaveBeenLastCalledWith([], expect.any(Set));
+  });
+
+  it("tells an older server's finished request from its own fields", () => {
+    useWorkingShifts.mockReturnValue(working());
+    render(
+      <RequestSheet
+        absenceName="Sick"
+        actions={[]}
+        item={{
+          kind: "request",
+          request: {
+            ...request,
+            status: "expired",
+            createdAt: "2026-09-21T23:05:00Z",
+            resolvedAt: "2026-09-24T14:00:00Z",
+            updatedAt: "2026-09-24T14:00:00Z",
+          } as MobileShiftRequest,
+        }}
+        linkedEmployeeId={null}
+        now={new Date("2026-12-21T12:00:00.000Z")}
+        timeZone="America/Los_Angeles"
+        viewerCanApprove={false}
+        onDismiss={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Jane Morgan asked")).toBeInTheDocument();
+    expect(screen.getByText("Thu, Sep 24, 7:00 AM")).toBeInTheDocument();
+  });
 });
 
 describe("shiftLines", () => {

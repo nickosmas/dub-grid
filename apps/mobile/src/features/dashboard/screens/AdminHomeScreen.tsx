@@ -50,7 +50,7 @@ import { useMyHomeSections } from "../hooks/useMyHomeSections";
 import { usePrefetchAdjacentHomeWeeks } from "../hooks/usePrefetchAdjacentHomeWeeks";
 import { WeekNavigatorHeader } from "../../schedule/components/WeekNavigatorHeader";
 import { DashboardSkeleton } from "../components/DashboardSkeleton";
-import { HomeGlassGreeting, HomeGlassHeader, HomeGlassWeek } from "../components/HomeGlassHeader";
+import { DuoHomeWeek, HomeGlassGreeting, HomeGlassHeader } from "../components/HomeGlassHeader";
 import { HomeGlassWash } from "../components/HomeGlassWash";
 import { HomeTopSkeleton } from "../components/HomeTopSkeleton";
 import { useHomeGreeting } from "../hooks/useHomeGreeting";
@@ -387,17 +387,18 @@ export function AdminHomeScreen() {
     timeZone,
     todayDate,
   };
+  const holiday = {
+    art: homeGreeting.art,
+    night: homeGreeting.night,
+    pick: homeGreeting.drawing,
+    year: homeGreeting.year,
+  };
   const glassHeader = (
     <HomeGlassHeader
       {...weekFigure}
       firstName={firstName}
       greeting={homeGreeting.greeting}
-      holiday={{
-        art: homeGreeting.art,
-        night: homeGreeting.night,
-        pick: homeGreeting.drawing,
-        year: homeGreeting.year,
-      }}
+      holiday={holiday}
       sideColumn={sideColumn}
       unreadCount={bootstrapQuery.data?.unreadNotificationCount ?? 0}
       viewSwitch={
@@ -456,7 +457,7 @@ export function AdminHomeScreen() {
       todayDate={todayDate}
     />
   );
-  const duoFigure = <HomeGlassWeek {...weekFigure} />;
+  const duoFigure = <DuoHomeWeek {...weekFigure} holiday={holiday} />;
 
   const glassWash = <HomeGlassWash height={windowHeight} look={homeGreeting.look} />;
 
@@ -816,6 +817,7 @@ export function AdminHomeScreen() {
           }
           calmSky={calm ? calmSky : null}
           look={homeGreeting.look}
+          holiday={homeGreeting}
           greeting={duoGlass ? duoGreeting : undefined}
           loading={isSwitchingWeek}
           meta={duoMeta}

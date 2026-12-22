@@ -15,6 +15,7 @@ import { mobileSpace } from "../theme/tokens";
 import { InsideSheetContext } from "./BottomSheetModal";
 import {
   RevealProgressContext,
+  revealProgress,
   revealSheetDetents,
   type RevealSheetProps,
   type RevealSizes,
@@ -69,7 +70,11 @@ export function RevealSheet({
     body: body ? sizes.body : 0,
     footer: footer ? sizes.footer : 0,
   };
-  const { snapPoints, bodyHeight: detentBodyHeight } = revealSheetDetents({
+  const {
+    snapPoints,
+    bodyHeight: detentBodyHeight,
+    rise,
+  } = revealSheetDetents({
     sizes: shown,
     topInset,
     bottomInset,
@@ -97,7 +102,7 @@ export function RevealSheet({
     restRoom.current = Math.min(restRoom.current ?? room, room);
     if (room > openBodyHeight) setOpenBodyHeight(Math.floor(room));
     const pulled = room - restRoom.current;
-    const next = bodyHeight > 0 ? Math.min(Math.max(pulled / bodyHeight, 0), 1) : 0;
+    const next = revealProgress({ pulled, rise });
     progress.value =
       Math.abs(next - progress.value) > SETTLE_STEP
         ? withTiming(next, { duration: SETTLE_MS })
@@ -112,6 +117,8 @@ export function RevealSheet({
       {header}
     </View>
   );
+  // With no actions, the foot is still a part of its own: laid out with the
+  // header, the body showed its first row through the space under it at rest.
   const footerPart = footer ? (
     <View
       style={[styles.footer, { borderTopColor: mobileColors.borderSubtle }]}
@@ -119,7 +126,9 @@ export function RevealSheet({
     >
       {footer}
     </View>
-  ) : null;
+  ) : (
+    <View style={styles.footerSpace} />
+  );
 
   return (
     <RevealProgressContext.Provider value={progress}>
@@ -186,16 +195,14 @@ export function RevealSheet({
                     )}
                   </View>
                 </RNHostView>
-                {footerPart ? (
-                  // The fill runs on to the sheet's edge, so the body never shows
-                  // under the home indicator.
-                  <Group modifiers={[background(mobileColors.surface)]}>
-                    <RNHostView matchContents={{ vertical: true }}>
-                      {/* Without a width from the first layout, its buttons size to their labels. */}
-                      <View style={{ width: sheetWidth }}>{footerPart}</View>
-                    </RNHostView>
-                  </Group>
-                ) : null}
+                {/* The fill runs on to the sheet's edge, so the body never shows
+                    under the home indicator. */}
+                <Group modifiers={[background(mobileColors.surface)]}>
+                  <RNHostView matchContents={{ vertical: true }}>
+                    {/* Without a width from the first layout, its buttons size to their labels. */}
+                    <View style={{ width: sheetWidth }}>{footerPart}</View>
+                  </RNHostView>
+                </Group>
               </VStack>
             </Group>
           </BottomSheet>
@@ -217,6 +224,8 @@ const styles = StyleSheet.create({
   header: { flexShrink: 0, paddingHorizontal: mobileSpace.xl },
   fill: { flex: 1 },
   body: { flexGrow: 0, flexShrink: 0 },
+  // The room revealSheetDetents leaves under a header with no footer.
+  footerSpace: { height: mobileSpace.lg },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: mobileSpace.xl,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hand, picture } from "../art/scenery";
+import { drawingBounds } from "../art/shape-contrast";
 import {
   OUTDOOR_FLOOR,
   SKY_TOP,
@@ -12,8 +13,10 @@ import {
   pictureDrop,
   roomBand,
   skyFloor,
+  touchDrop,
   wideFrame,
 } from "./foot";
+import { calmHolidayArt } from "../../dashboard/art/holiday-art";
 import { calmPicture } from "./picture";
 import { SCENE_HEIGHT, SCENE_WIDTH, WIDE_VIEW } from "./scene";
 
@@ -205,6 +208,26 @@ describe("skyFloor", () => {
   it("leaves the sky alone where everything already fits", () => {
     expect(skyFloor(size, bottom, 200, 300)).toBeNull();
     expect(skyFloor(size, bottom, openTop, null)).toBeNull();
+  });
+});
+
+describe("touchDrop", () => {
+  const cardinals = calmHolidayArt("christmas")!;
+
+  it("starts a holiday's birds under the words on a closed iPhone Duo", () => {
+    const size = { width: 466, height: 678 };
+    const [bottom, openTop] = [576, 300];
+    const floor = skyFloor(size, bottom, openTop, SKY_TOP.day);
+    const top = drawingBounds(cardinals)!.y + touchDrop(floor, cardinals);
+    const { scale, sceneTop } = liftedFrame(size, bottom);
+    const drop = pictureDrop(size, bottom, openTop, [floor!, OUTDOOR_FLOOR]);
+    expect(sceneTop + drop + top * scale).toBeGreaterThanOrEqual(openTop - 1);
+  });
+
+  it("leaves them where they're drawn when the sky already fits, or none fly", () => {
+    expect(touchDrop(null, cardinals)).toBe(0);
+    expect(touchDrop(300, cardinals)).toBe(0);
+    expect(touchDrop(420, null)).toBe(0);
   });
 });
 

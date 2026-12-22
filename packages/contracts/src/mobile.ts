@@ -754,6 +754,17 @@ export const mobileShiftSwapOptionsResponseSchema = z.object({
   entries: z.array(mobileScheduleEntrySchema),
 });
 
+/** One step a request took (175): who took it, by their part in it, and when. */
+export const mobileShiftRequestEventSchema = z.object({
+  kind: z.enum(["asked", "accepted", "declined", "approved", "rejected", "canceled", "expired"]),
+  at: z.string(),
+  /** Null when nobody acted, as when it expired. */
+  by: z.enum(["requester", "target", "manager"]).nullable(),
+  /** A manager's name, where the reader may see it. */
+  name: z.string().nullable(),
+});
+export type MobileShiftRequestEvent = z.infer<typeof mobileShiftRequestEventSchema>;
+
 export const mobileShiftRequestSchema = z.object({
   id: z.guid(),
   orgId: z.guid(),
@@ -778,6 +789,8 @@ export const mobileShiftRequestSchema = z.object({
   adminNote: z.string().nullable(),
   // Who decided it, on History where the reader may see it; absent elsewhere and from older servers.
   adminName: z.string().nullable().optional(),
+  // Each step it took, oldest first, on History; absent elsewhere and from older servers.
+  history: z.array(mobileShiftRequestEventSchema).optional(),
   expiresAt: z.string(),
   resolvedAt: z.string().nullable(),
   createdAt: z.string(),
@@ -875,6 +888,8 @@ export const mobileShiftRequestHistoryQuerySchema = z
     cursorId: z.guid().optional(),
     /** Anything about a request: a person, a day, a kind, a shift. */
     search: z.string().trim().max(100).optional(),
+    /** Only approved requests, or only those that weren't. */
+    outcome: z.enum(["approved", "not_approved"]).optional(),
   })
   .refine((query) => Boolean(query.cursorCreatedAt) === Boolean(query.cursorId), {
     message: "Both cursor fields are required",
@@ -884,6 +899,11 @@ export const mobileShiftRequestHistoryQuerySchema = z
 export const mobileShiftRequestHistoryResponseSchema = z.object({
   requests: z.array(mobileShiftRequestSchema),
   nextCursor: mobileShiftRequestHistoryCursorSchema.nullable(),
+  /** On a first page: how many match the search, in all and approved, whatever the outcome. */
+  counts: z
+    .object({ all: z.number().int().nonnegative(), approved: z.number().int().nonnegative() })
+    .nullable()
+    .optional(),
 });
 
 // ── Admin/super_admin dashboard (mobile home view) ──────────────────────────

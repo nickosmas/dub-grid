@@ -7,7 +7,10 @@ import {
 } from "@dubgrid/contracts";
 import { loadMobileShiftRequestHistoryPayload } from "@dubgrid/mobile-api-core";
 import { scheduleViewerVisibility } from "@dubgrid/authz";
-import { fetchRequestDeciderNames } from "@/features/schedule/server/request-results";
+import {
+  fetchRequestDeciderNames,
+  fetchShiftRequestEvents,
+} from "@/features/schedule/server/request-results";
 import logger from "@/lib/logger";
 import {
   fetchLinkedEmployeeForUser,
@@ -41,10 +44,18 @@ export async function GET(req: NextRequest) {
         }),
     });
 
+    const events = await fetchShiftRequestEvents(
+      auth.serviceClient,
+      auth.currentOrg.id,
+      payload.requests.map((request) => request.id),
+    );
+    const managers = [...events.values()].flatMap((steps) =>
+      steps.flatMap((step) => (step.by === "manager" ? [step.actorUserId] : [])),
+    );
     const deciders = await fetchRequestDeciderNames(
       auth.serviceClient,
       auth.currentOrg.id,
-      payload.requests.map((request) => request.adminUserId),
+      [...payload.requests.map((request) => request.adminUserId), ...managers],
       scheduleViewerVisibility(auth.permissions, auth.currentOrg).showPublisher,
       auth.user.id,
     );
@@ -54,6 +65,13 @@ export async function GET(req: NextRequest) {
         requests: payload.requests.map((request) => ({
           ...request,
           adminName: request.adminUserId ? (deciders.get(request.adminUserId) ?? null) : null,
+          history: (events.get(request.id) ?? []).map(({ kind, at, by, actorUserId }) => ({
+            kind,
+            at,
+            by,
+            // Only a manager's name can be hidden; the people on it are named already.
+            name: by === "manager" && actorUserId ? (deciders.get(actorUserId) ?? null) : null,
+          })),
         })),
       }),
     );

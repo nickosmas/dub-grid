@@ -211,3 +211,96 @@ describe("access headlines", () => {
     expect(describeAction({ ...nico, ...entry }, asNico)).toBe("Changed your role to Admin");
   });
 });
+
+describe("request headlines name the request by who asked", () => {
+  const request = (details: Record<string, unknown>, actorId: string | null = "user-maria") =>
+    describeAction({
+      action: "shift_request.created",
+      resourceType: "shift_request",
+      resourceId: "req-1",
+      actorId,
+      createdAt: "2026-12-14T17:00:00Z",
+      details: {
+        type: "swap",
+        first_name: "Maria",
+        last_name: "Garcia",
+        target_name: "Owen Lee",
+        shift_date: "2026-12-15",
+        target_shift_date: "2026-12-17",
+        ...details,
+      },
+    } as Entry);
+
+  it("says what was asked, with its days", () => {
+    expect(request({})).toBe("Asked to swap shifts with Owen Lee for Dec 15 and Dec 17");
+    expect(request({ type: "calloff", target_name: null, target_shift_date: null })).toBe(
+      "Asked to call off a shift for Dec 15",
+    );
+    expect(request({ type: "pickup", open_shift: true, target_shift_date: null })).toBe(
+      "Asked to pick up an open shift for Dec 15",
+    );
+    expect(request({ type: "pickup", cover: true, target_shift_date: null })).toBe(
+      "Asked Owen Lee to cover a shift for Dec 15",
+    );
+    expect(
+      request({ type: "pickup", target_name: null, target_shift_date: null, status: "open" }),
+    ).toBe("Offered a shift for pickup for Dec 15");
+  });
+
+  it("names the request in every answer, decision and ending", () => {
+    const row = (action: string, details: Record<string, unknown>, actorId: string | null) =>
+      describeAction({
+        action,
+        resourceType: "shift_request",
+        resourceId: "req-1",
+        actorId,
+        createdAt: "2026-12-14T17:00:00Z",
+        details: {
+          type: "pickup",
+          first_name: "Maria",
+          last_name: "Garcia",
+          shift_date: "2026-12-15",
+          ...details,
+        },
+      } as Entry);
+
+    expect(row("shift_request.claimed", {}, "user-owen")).toBe(
+      "Claimed Maria Garcia's shift for Dec 15",
+    );
+    expect(row("shift_request.responded", { type: "swap", accept: true }, "user-owen")).toBe(
+      "Accepted Maria Garcia's swap request for Dec 15",
+    );
+    expect(row("shift_request.responded", { type: "swap", accept: false }, "user-owen")).toBe(
+      "Declined Maria Garcia's swap request for Dec 15",
+    );
+    expect(row("shift_request.resolved", { approved: true }, "user-sam")).toBe(
+      "Approved Maria Garcia's pickup request for Dec 15",
+    );
+    expect(row("shift_request.resolved", { type: "calloff", approved: false }, "user-sam")).toBe(
+      "Rejected Maria Garcia's call-off request for Dec 15",
+    );
+    expect(row("shift_request.resolved", { approved: true, automatic: true }, "user-maria")).toBe(
+      "Maria Garcia's pickup request for Dec 15 was approved automatically",
+    );
+    expect(row("shift_request.canceled", {}, "user-maria")).toBe(
+      "Canceled Maria Garcia's pickup request for Dec 15",
+    );
+    expect(
+      row("shift_request.canceled", { reason: "Auto-cancelled: shift was called off" }, null),
+    ).toBe("Maria Garcia's pickup request for Dec 15 was canceled automatically");
+    expect(
+      describeAction(
+        {
+          action: "shift_request.resolved",
+          targetUserId: "user-nico",
+          details: { type: "swap", approved: true, shift_date: "2026-12-15" },
+          createdAt: "2026-12-14T17:00:00Z",
+        } as Entry,
+        asNico,
+      ),
+    ).toBe("Approved your swap request for Dec 15");
+    expect(row("shift_request.expired", {}, null)).toBe(
+      "Maria Garcia's pickup request for Dec 15 expired before it was decided",
+    );
+  });
+});

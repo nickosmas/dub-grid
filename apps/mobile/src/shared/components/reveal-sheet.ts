@@ -48,14 +48,35 @@ export function revealSheetDetents({
   topInset: number;
   bottomInset: number;
   windowHeight: number;
-}): { snapPoints: (number | "full")[]; bodyHeight: number } {
+}): { snapPoints: (number | "full")[]; bodyHeight: number; rise: number } {
   const rest = IOS_GRABBER_SPACE + sizes.header + (sizes.footer || mobileSpace.lg);
   const room = windowHeight - topInset - FULL_SHEET_TOP_GAP - bottomInset;
   // A header and footer that fill the screen leave no lower rest.
-  if (rest >= room) return { snapPoints: ["full"], bodyHeight: sizes.body };
-  if (sizes.body === 0) return { snapPoints: [rest], bodyHeight: 0 };
+  if (rest >= room) return { snapPoints: ["full"], bodyHeight: sizes.body, rise: 0 };
+  if (sizes.body === 0) return { snapPoints: [rest], bodyHeight: 0, rise: 0 };
   if (rest + sizes.body < room) {
-    return { snapPoints: [rest, rest + sizes.body], bodyHeight: sizes.body };
+    return { snapPoints: [rest, rest + sizes.body], bodyHeight: sizes.body, rise: sizes.body };
   }
-  return { snapPoints: [rest, "full"], bodyHeight: Math.max(room - rest - FULL_SHEET_SLACK, 0) };
+  return {
+    snapPoints: [rest, "full"],
+    bodyHeight: Math.max(room - rest - FULL_SHEET_SLACK, 0),
+    rise: room - rest,
+  };
+}
+
+/**
+ * Points short of the top at which it counts as fully pulled up, so a system
+ * height a little off the guess, or the stretch past the top, still settles
+ * the chevron at exactly upside down.
+ */
+const RISE_TOLERANCE = 6;
+
+/**
+ * How far it is pulled up, 0 to 1: how far the sheet has risen since rest
+ * over how far it can. Never the room it has open, which at full height counts
+ * the home indicator's strip the pull never covers.
+ */
+export function revealProgress({ pulled, rise }: { pulled: number; rise: number }): number {
+  const reach = Math.max(rise - RISE_TOLERANCE, 1);
+  return rise > 0 ? Math.min(Math.max(pulled / reach, 0), 1) : 0;
 }

@@ -13,6 +13,7 @@ import {
   fetchMobileScheduleNoteRows,
   fetchMobileIndicatorTypeRows,
   fetchMobilePublishHistoryRows,
+  countMobileShiftRequestHistory,
   fetchMobileShiftRequestHistoryRows,
   withLapsedRequestsExpired,
   insertMobileAuditLogEntry,
@@ -155,6 +156,7 @@ function makeShiftRequestHistoryClient(rows: MobileShiftRequestQueryRow[]) {
   const chain = {
     select: vi.fn(() => chain),
     eq: vi.fn(() => chain),
+    neq: vi.fn(() => chain),
     in: vi.fn(() => chain),
     order: vi.fn(() => chain),
     limit: vi.fn(() => chain),
@@ -210,6 +212,26 @@ describe("fetchMobileShiftRequestHistoryRows", () => {
     expect(chain.eq).toHaveBeenCalledWith("org_id", "org-1");
     expect(chain.or).toHaveBeenCalledWith("requester_emp_id.eq.emp-1,target_emp_id.eq.emp-1");
     expect(chain.or).toHaveBeenCalledWith("type.in.(swap)");
+  });
+
+  it("narrows to approved requests, or to those that weren't", async () => {
+    const approved = makeShiftRequestHistoryClient([]);
+    await fetchMobileShiftRequestHistoryRows(approved.client, {
+      orgId: "org-1",
+      limit: 25,
+      outcome: "approved",
+    });
+    expect(approved.chain.eq).toHaveBeenCalledWith("status", "approved");
+    expect(approved.chain.neq).not.toHaveBeenCalled();
+
+    const others = makeShiftRequestHistoryClient([]);
+    await fetchMobileShiftRequestHistoryRows(others.client, {
+      orgId: "org-1",
+      limit: 25,
+      outcome: "not_approved",
+    });
+    expect(others.chain.neq).toHaveBeenCalledWith("status", "approved");
+    expect(others.chain.eq).not.toHaveBeenCalledWith("status", "approved");
   });
 
   it("uses both sort keys for deterministic pages and returns the last visible cursor", async () => {
@@ -277,6 +299,43 @@ describe("fetchMobileShiftRequestHistoryRows", () => {
     expect(chain.or).toHaveBeenLastCalledWith(
       `resolved_at.not.is.null,and(resolved_at.is.null,id.lt.${lapsed.id})`,
     );
+  });
+});
+
+describe("countMobileShiftRequestHistory", () => {
+  it("counts the viewer's matching past requests in all and approved", async () => {
+    const counts = { all: 7, approved: 3 };
+    const queries: Array<{ eq: ReturnType<typeof vi.fn>; or: ReturnType<typeof vi.fn> }> = [];
+    const from = vi.fn(() => {
+      let approvedOnly = false;
+      const chain = {
+        select: vi.fn(() => chain),
+        eq: vi.fn((column: string) => {
+          if (column === "status") approvedOnly = true;
+          return chain;
+        }),
+        or: vi.fn(() => chain),
+        then: (resolve: (value: unknown) => unknown) =>
+          Promise.resolve(
+            resolve({ count: approvedOnly ? counts.approved : counts.all, error: null }),
+          ),
+      };
+      queries.push(chain);
+      return chain;
+    });
+
+    await expect(
+      countMobileShiftRequestHistory({ from } as unknown as SupabaseClient, {
+        orgId: "org-1",
+        employeeId: "emp-1",
+        search: { select: "", filters: [{ or: "type.in.(swap)" }] },
+      }),
+    ).resolves.toEqual(counts);
+    for (const query of queries) {
+      expect(query.eq).toHaveBeenCalledWith("org_id", "org-1");
+      expect(query.or).toHaveBeenCalledWith("requester_emp_id.eq.emp-1,target_emp_id.eq.emp-1");
+      expect(query.or).toHaveBeenCalledWith("type.in.(swap)");
+    }
   });
 });
 

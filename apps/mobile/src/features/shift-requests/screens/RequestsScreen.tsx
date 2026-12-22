@@ -54,7 +54,6 @@ import { RequestDetail, ShiftRoster, shiftRosterKey } from "../components/Reques
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type {
   MobileOpenShift,
@@ -157,6 +156,7 @@ import { createStyles } from "./requestsScreenStyles";
 import { RequestFilterSheet } from "../components/RequestFilterSheet";
 import { buildSeeAllView, countActiveFilters, toSeeAllRow } from "../lib/see-all";
 import { ScreenSearch, type SearchFieldHandle } from "../../../shared/components/ScreenSearch";
+import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { PaneSearch } from "../../../shared/layout/PaneSearch";
 import { HeaderFilterAction } from "../../../shared/navigation/HeaderFilterAction";
 
@@ -221,6 +221,8 @@ const SOONEST_ROWS = 3;
 
 const isSectionView = (view: RequestsView): view is RequestSectionKey =>
   view !== "overview" && view !== "history";
+
+type PastOutcome = "all" | "approved" | "not_approved";
 
 /** How much of a search's Waiting and Past shows at first, and what Past adds. */
 const WAITING_RESULTS = 8;
@@ -553,6 +555,7 @@ export default function RequestsScreen({
   );
   // In use but still empty, the search offers what would find something.
   const [searchOpen, setSearchOpen] = useState(false);
+  const [pastOutcome, setPastOutcome] = useState<PastOutcome>("all");
   const searchField = useRef<SearchFieldHandle>(null);
   const fillSearch = useCallback((search: string) => searchField.current?.fill(search), []);
   const [allWaitingShown, setAllWaitingShown] = useState(false);
@@ -567,10 +570,17 @@ export default function RequestsScreen({
   }, [typedSearch]);
   const routeSearch = (Array.isArray(params.search) ? params.search[0] : params.search) ?? "";
   const historySearch = page ? routeSearch : isSectionView(view) ? "" : restedSearch;
+  // Past requests' outcome switch filters only its own page.
+  const historyOutcome = view === "history" && pastOutcome !== "all" ? pastOutcome : null;
   const plainHistoryKey = mobileQueryKeys.shiftRequestHistory(accessToken, HISTORY_PAGE_SIZE);
   const historySearchQuery = useInfiniteQuery({
-    queryKey: mobileQueryKeys.shiftRequestHistory(accessToken, HISTORY_PAGE_SIZE, historySearch),
-    enabled: Boolean(accessToken) && historySearch !== "",
+    queryKey: mobileQueryKeys.shiftRequestHistory(
+      accessToken,
+      HISTORY_PAGE_SIZE,
+      historySearch,
+      historyOutcome,
+    ),
+    enabled: Boolean(accessToken) && (historySearch !== "" || historyOutcome != null),
     initialPageParam: null as MobileShiftRequestHistoryCursor | null,
     queryFn: ({ pageParam, signal }) =>
       getShiftRequestHistory(
@@ -579,7 +589,8 @@ export default function RequestsScreen({
           limit: HISTORY_PAGE_SIZE,
           cursorCreatedAt: pageParam?.createdAt,
           cursorId: pageParam?.id,
-          search: historySearch,
+          ...(historySearch ? { search: historySearch } : {}),
+          ...(historyOutcome ? { outcome: historyOutcome } : {}),
         },
         signal,
       ),
@@ -591,7 +602,13 @@ export default function RequestsScreen({
         ? keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery)
         : undefined,
   });
-  const shownHistoryQuery = historySearch ? historySearchQuery : historyQuery;
+  const shownHistoryQuery = historySearch || historyOutcome ? historySearchQuery : historyQuery;
+  // The outcome switch shows only when it would split the list, or is already set.
+  const pastCounts = shownHistoryQuery.data?.pages[0]?.counts ?? null;
+  const showsOutcomeSwitch =
+    view === "history" &&
+    (pastOutcome !== "all" ||
+      (pastCounts != null && pastCounts.approved > 0 && pastCounts.approved < pastCounts.all));
   // Named rather than inline so the content-state gate below can ask the same
   // question: a query that is never enabled is also never "resolved".
   const canLoadAvailabilitySchedule =
@@ -600,6 +617,9 @@ export default function RequestsScreen({
     queryKey: mobileQueryKeys.mySchedule(accessToken, requestRange),
     queryFn: ({ signal }) => getMySchedule(accessToken!, requestRange, signal),
     enabled: canLoadAvailabilitySchedule,
+    // Keyed by today's range too: a new day keeps the requests on screen.
+    placeholderData: (previousData, previousQuery) =>
+      keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery),
   });
   const refreshRequests = useCallback(() => {
     const refreshes: Array<Promise<unknown>> = [requestsQuery.refetch(), historyQuery.refetch()];
@@ -879,8 +899,9 @@ export default function RequestsScreen({
     isLoading: shownHistoryQuery.isLoading,
     error: shownHistoryQuery.error,
   });
-  // Past requests floats at the overview's foot, empty or not (owner,
-  // 2026-12-20, replacing the empty state's button). It waits for a past
+  // Past requests floats at the overview's foot, empty or not, few requests
+  // or many, on every phone and the iPhone Duo (owner, 2026-12-20, replacing
+  // the empty state's button and the many view's row; 2026-12-21). It waits for a past
   // request to open; a history that failed to load keeps it, so its page can
   // retry.
   const showPastRequests =
@@ -1074,6 +1095,11 @@ export default function RequestsScreen({
   const isFocused = useIsFocused();
   const manyWaiting = hasManyRequests(sectionItems);
   const [isMany, setIsMany] = useState(manyWaiting);
+  // Once the page has loaded, a later load (a new day's range on coming back)
+  // keeps its scroll view: one rebuilt on a page already showing opens under
+  // the header instead of below it.
+  const [hasLoaded, setHasLoaded] = useState(false);
+  if (contentState.kind !== "loading" && !hasLoaded) setHasLoaded(true);
   if (manyWaiting && !isMany) setIsMany(true);
   const wasFocusedRef = useRef(isFocused);
   useEffect(() => {
@@ -1291,14 +1317,19 @@ export default function RequestsScreen({
   // A long list's row only reads: opening it is where it is answered.
   const itemRow = (
     item: PaneItem,
-    { showsFace = false, section }: { showsFace?: boolean; section?: RequestSectionKey } = {},
+    {
+      showsFace = false,
+      section,
+      past = false,
+    }: { showsFace?: boolean; section?: RequestSectionKey; past?: boolean } = {},
   ) => {
     const id = paneItemId(item);
     const rowProps = {
       selected: split ? isShown(id) : highlightedRequestId === id,
       when: rowWhen(item),
       showsState: section !== "open-shifts",
-      showsFace,
+      showsFace: showsFace || past,
+      outcomePill: past,
       todayDate,
       onPress: () => openItem(id),
     };
@@ -1385,7 +1416,10 @@ export default function RequestsScreen({
           hasMore: shownHistoryQuery.hasNextPage,
         }).map((period) => (
           <RequestPeriodSection key={period.key} count={period.count} title={period.title}>
-            {rowList(period.items.map((request) => itemRow(asItem(request))))}
+            {rowList(
+              period.items.map((request) => itemRow(asItem(request), { past: true })),
+              { faces: true },
+            )}
           </RequestPeriodSection>
         ))}
       </View>
@@ -1415,21 +1449,6 @@ export default function RequestsScreen({
             { faces: soonestKey !== "open-shifts" },
           )}
         </RequestListSection>
-      ) : null}
-      {hasPastRequests ? (
-        <View style={styles.plainRows}>
-          <View style={[styles.plainDivider, styles.fullDivider]} />
-          <PressableRow
-            accessibilityLabel="Past requests"
-            style={styles.pastRow}
-            onPress={() => router.push("/(tabs)/requests/history")}
-          >
-            <MaterialIcons color={mobileColors.textPrimary} name="history" size={22} />
-            <Text style={styles.pastRowLabel}>Past requests</Text>
-            <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
-          </PressableRow>
-          <View style={[styles.plainDivider, styles.fullDivider]} />
-        </View>
       ) : null}
     </>
   );
@@ -1626,12 +1645,15 @@ export default function RequestsScreen({
           messages={requestActionConfirmation?.feedback.warning ?? []}
           tone="warning"
         />
+        {/* A multiline field shows its placeholder in place of its label, so
+          the placeholder says who reads the note and that it's optional, in
+          the web's own words. */}
         <ProfileTextInput
-          label={`Note to ${resolveNoteRecipients} (optional)`}
+          label={`Note to ${resolveNoteRecipients}? (Optional)`}
           maxLength={500}
           multiline
           onChangeText={setResolveNote}
-          placeholder="Anything they should know"
+          placeholder={`Note to ${resolveNoteRecipients}? (Optional)`}
           value={resolveNote}
         />
       </BottomSheetModal>
@@ -1708,8 +1730,9 @@ export default function RequestsScreen({
       // title: iOS doesn't pull a shorter page back from the last offset, and
       // scrollTo can't reach the top above a native large title. It starts over
       // once its requests load too, and when the overview's search field is
-      // added, or the title stays collapsed over them.
-      key={`${view}-${contentState.kind === "loading" ? "loading" : isMany ? "search" : "plain"}`}
+      // added, or the title stays collapsed over them. Only the first load
+      // starts it over.
+      key={`${view}-${hasLoaded ? (isMany ? "search" : "plain") : "loading"}`}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       // A skeleton is a placeholder, not content: it must not scroll, and there
@@ -1718,7 +1741,7 @@ export default function RequestsScreen({
       // state real space to centre in without leaving scroll mode.
       scrollEnabled={contentState.kind !== "loading"}
       renderOverlay={
-        showPastRequests && !isMany
+        showPastRequests
           ? () => <PastRequestsPill onPress={() => router.push("/(tabs)/requests/history")} />
           : undefined
       }
@@ -1756,6 +1779,20 @@ export default function RequestsScreen({
             placeholder={REQUEST_SEARCH_PLACEHOLDER}
             onChange={changeSearch}
             onFocusChange={setSearchOpen}
+          />
+        </View>
+      ) : null}
+      {showsOutcomeSwitch ? (
+        <View style={styles.outcomeSwitch}>
+          <SegmentedSwitch
+            accessibilityLabel="Show"
+            options={[
+              { value: "all", label: "All" },
+              { value: "approved", label: "Approved" },
+              { value: "not_approved", label: "Not approved" },
+            ]}
+            value={pastOutcome}
+            onChange={setPastOutcome}
           />
         </View>
       ) : null}
@@ -1839,7 +1876,7 @@ export default function RequestsScreen({
             />
           ) : null}
           {/* Room for Past requests, which floats at the page's foot. */}
-          {showPastRequests && !isMany ? <View style={styles.pastRequestsClearance} /> : null}
+          {showPastRequests ? <View style={styles.pastRequestsClearance} /> : null}
         </View>
       )}
       <RequestSheet

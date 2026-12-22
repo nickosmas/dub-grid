@@ -2,7 +2,7 @@ import { useContext, useMemo, useState } from "react";
 import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "../../../../shared/components/Text";
-import { getScreenGutter } from "../../../../shared/components/screen-layout";
+import { getScreenGutter, hasSideColumn } from "../../../../shared/components/screen-layout";
 import { useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
 import {
   mobileSpace,
@@ -13,35 +13,27 @@ import {
 import { HomeGlassHeader } from "../../../dashboard/components/HomeGlassHeader";
 import { HomeGlassWash } from "../../../dashboard/components/HomeGlassWash";
 import { MeHeroCard, UpcomingShiftsSection } from "../../../schedule/components/MyScheduleSections";
-import { getHeroTiming } from "../../../schedule/lib/scheduleScreenHelpers";
-import { useInvitedFirstName } from "../../lib/invited-first-name";
 import { PreviewGroundContext } from "./preview-ground";
 import { getPreviewDevice, type PreviewDeviceChrome } from "../../lib/preview-device";
-import { getTourGreeting } from "../../lib/tour-greeting";
 import { PreviewStatusIcons } from "./PreviewStatusIcons";
-import {
-  PREVIEW_SHIFTMATES,
-  PREVIEW_TIME,
-  buildPreviewHomeWeek,
-  buildPreviewScheduleEntry,
-  getPreviewToday,
-} from "./sample-data";
+import { transparent, usePreviewHome } from "./preview-home";
+import { DuoHomePreview } from "./DuoHomePreview";
+import { useSplitLayout } from "../../../../shared/layout/SplitView";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PREVIEW_TIME } from "./sample-data";
 
 /** The frame's share of the screen's width, as the board draws it (316 of 420). */
 const FRAME_WIDTH_RATIO = 0.75;
+// Never wider than a large phone's own: on an iPhone Duo the frame is still a
+// phone's, not the open screen stretched into one.
+const MAX_PHONE_WIDTH = 440;
+const PHONE_HEIGHT = 874;
 const BEZEL = 8;
 const BEZEL_COLOR = "#111827";
 /** The share of the frame the fade covers at its foot. */
 const FADE_SHARE = 0.24;
 const noop = () => undefined;
 const device = getPreviewDevice();
-
-function transparent(color: string): string {
-  const hex = color.replace("#", "");
-  if (hex.length !== 6) return "rgba(0, 0, 0, 0)";
-  const channel = (start: number) => parseInt(hex.slice(start, start + 2), 16);
-  return `rgba(${channel(0)}, ${channel(2)}, ${channel(4)}, 0)`;
-}
 
 /**
  * Home in a phone frame: its top drawn live (today, the greeting for the
@@ -81,39 +73,27 @@ function PreviewStatusBar({
   );
 }
 
+/**
+ * Home in a frame of the device the tour runs on: an iPhone or an Android
+ * phone, or on an iPhone Duo the Duo itself, open or closed as it is held.
+ */
 export function HomePhonePreview() {
+  const split = useSplitLayout();
+  const insets = useSafeAreaInsets();
+  if (split) return <DuoHomePreview open />;
+  if (hasSideColumn(insets)) return <DuoHomePreview open={false} />;
+  return <PhoneHomePreview />;
+}
+
+function PhoneHomePreview() {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const window = useWindowDimensions();
+  const windowWidth = Math.min(window.width, MAX_PHONE_WIDTH);
+  const windowHeight =
+    window.width > MAX_PHONE_WIDTH ? Math.max(window.height, PHONE_HEIGHT) : window.height;
   const [frameHeight, setFrameHeight] = useState(0);
-
-  const sample = useMemo(() => {
-    const today = getPreviewToday();
-    const week = buildPreviewHomeWeek(today);
-    const featured = week.featuredItem;
-    return {
-      today,
-      week,
-      timing: featured
-        ? getHeroTiming(
-            featured.entry,
-            featured.segment.startTime,
-            featured.segment.endTime,
-            "active",
-            today,
-            PREVIEW_TIME,
-          )
-        : null,
-      shiftmates: PREVIEW_SHIFTMATES.map(([id, name]) =>
-        buildPreviewScheduleEntry(id, name, today),
-      ),
-    };
-  }, []);
-  const invitedFirstName = useInvitedFirstName();
-  const greeting = useMemo(
-    () => getTourGreeting(sample.today, new Date().getHours(), invitedFirstName),
-    [sample.today, invitedFirstName],
-  );
+  const { sample, greeting } = usePreviewHome();
 
   const frameWidth = Math.round(windowWidth * FRAME_WIDTH_RATIO);
   const scale = (frameWidth - BEZEL * 2) / windowWidth;
