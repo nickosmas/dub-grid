@@ -53,13 +53,6 @@ the history route, the domain wording, and the sheet's receipt in tests.
   fallback fell back to the updated time, which the sweeper doesn't touch.
   An expiry is now dated at the earlier of its answered time and its
   deadline, in the fallback and in 175's recording and backfill.
-- The receipt tells how a request ended in the banner every request
-  already shows (`describeShiftRequestBanner`, item 65's tint and icon),
-  which also says why an automatic approval needed nobody ("Approved
-  automatically because you can approve requests."), replacing its own
-  outcome pill. An approved banner says who did what, so an approved receipt
-  leads with it alone; one that didn't go through keeps the ask above
-  "Nothing changed".
 - Asked, accepted, approved, declined and canceled were already stamped with
   the moment each happened (each action sets `resolved_at = now()`, and 175's
   trigger records `now()`).

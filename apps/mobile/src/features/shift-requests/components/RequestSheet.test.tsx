@@ -156,12 +156,7 @@ describe("RequestSheet", () => {
       />,
     );
 
-    // How it ended reads in the banner every request reads with, not a pill.
-    expect(screen.getByText("You and Jane swapped shifts")).toBeInTheDocument();
-    expect(screen.getByText("Approved by Maria Lopez.")).toBeInTheDocument();
-    expect(screen.queryByText("Approved")).toBeNull();
-    // The banner says who did what, so the ask isn't said above it again.
-    expect(screen.queryByText(/asked you to swap shifts/)).toBeNull();
+    expect(screen.getByText("Approved")).toBeInTheDocument();
     expect(screen.getByText("Jane Morgan asked")).toBeInTheDocument();
     expect(screen.getByText("You accepted")).toBeInTheDocument();
     expect(screen.getByText("Mon, Dec 14, 11:30 AM")).toBeInTheDocument();

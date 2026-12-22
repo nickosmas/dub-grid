@@ -18,6 +18,7 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
 import { AvatarStack } from "../../../shared/components/AvatarStack";
+import { Chip } from "../../../shared/components/Chip";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { RevealSheet } from "../../../shared/components/RevealSheet";
@@ -42,6 +43,7 @@ import {
 } from "../lib/request-shift-label";
 import { RequestCardActions, type RequestCardAction } from "./RequestCardActions";
 import { requestDays } from "./RequestDetail";
+import { describeRequestRowState } from "./RequestRow";
 import { RequestStatusBanner } from "./RequestStatusBanner";
 import { getRequestInitials, lowerFirst } from "./RequestTicket";
 
@@ -152,7 +154,6 @@ function OpenRequestSheet({
         body={null}
         header={
           <PastRequestSummary
-            viewerCanApprove={viewerCanApprove}
             absenceName={absenceName}
             day={day}
             linkedEmployeeId={linkedEmployeeId}
@@ -316,9 +317,8 @@ function requestShiftLines(
 
 /**
  * A finished request as a short receipt (owner, 2026-12-21, direction A): who
- * asked what, how it ended in the banner every request reads with, its
- * shifts, each step with when, and the decider's note. Nothing to answer and
- * nothing to pull up.
+ * asked what and how it ended, its shifts, each step with when, and the
+ * decider's note. Nothing to answer and nothing to pull up.
  */
 function PastRequestSummary({
   request,
@@ -326,18 +326,20 @@ function PastRequestSummary({
   absenceName,
   day,
   timeZone,
-  viewerCanApprove,
 }: {
   request: MobileShiftRequest;
   linkedEmployeeId: string | null;
   absenceName: string | null;
   day: (date: string) => string;
   timeZone: string | null | undefined;
-  viewerCanApprove: boolean;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const copy = describeShiftRequest(request, linkedEmployeeId);
+  const outcome = describeRequestRowState(request, {
+    needsYou: false,
+    employeeId: linkedEmployeeId,
+  });
   const steps = describeShiftRequestHistory(
     request,
     request.history?.length ? request.history : shiftRequestEventsFromRequest(request),
@@ -347,26 +349,18 @@ function PastRequestSummary({
   const note = managerNoteOf(request.adminNote);
   return (
     <View style={styles.header}>
-      {/* An approved banner already says who did what; the ask would say it twice. */}
-      {request.status === "approved" ? null : (
-        <View style={styles.receiptHead}>
-          <Face
-            avatarColor={request.requesterAvatarColor}
-            id={request.requesterEmpId}
-            name={request.requesterName}
-            size={RECEIPT_FACE_SIZE}
-          />
-          <Text accessibilityRole="header" style={styles.receiptTitle}>
-            {`${copy.title} ${lowerFirst(copy.subtitle)}`}
-          </Text>
-        </View>
-      )}
-      <RequestStatusBanner
-        banner={describeShiftRequestBanner(request, {
-          employeeId: linkedEmployeeId,
-          canApprove: viewerCanApprove,
-        })}
-      />
+      <View style={styles.receiptHead}>
+        <Face
+          avatarColor={request.requesterAvatarColor}
+          id={request.requesterEmpId}
+          name={request.requesterName}
+          size={RECEIPT_FACE_SIZE}
+        />
+        <Text accessibilityRole="header" style={styles.receiptTitle}>
+          {`${copy.title} ${lowerFirst(copy.subtitle)}`}
+        </Text>
+        <Chip label={outcome.label} tone={outcome.tone === "success" ? "success" : "neutral"} />
+      </View>
       <ShiftLines lines={requestShiftLines(request, copy, absenceName, day)} />
       <View style={styles.steps}>
         {steps.map((step, index) => (
