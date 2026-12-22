@@ -21,7 +21,7 @@ import { buildShiftJobPairKey } from "@/lib/shift-job-segments";
 import ScrollableTabs from "@/components/ScrollableTabs";
 import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
-import { OverflowHint } from "@/components/ui/overflow-hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { formatShiftWindow, secondShiftClash, type WorkingShift } from "@/lib/shift-picker-groups";
 import {
   PreferenceBanner,
@@ -450,7 +450,7 @@ export default function ShiftPicker({
         </span>
         {tag ? <PreferenceTag label={tag} /> : null}
         {detail ? (
-          <OverflowHint content={detail}>
+          <TruncationHint content={detail}>
             <span
               className="dg-tabular-nums"
               style={{
@@ -463,7 +463,7 @@ export default function ShiftPicker({
             >
               {detail}
             </span>
-          </OverflowHint>
+          </TruncationHint>
         ) : null}
       </div>
     );

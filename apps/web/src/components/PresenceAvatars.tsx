@@ -8,7 +8,7 @@ import type { OnlineUser } from "@/hooks/useSchedulePresence";
 import { getAvatarInitials } from "@/lib/utils";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
-import { OverflowHint } from "@/components/ui/overflow-hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { presenceOverflowHint } from "@/components/presenceOverflowHint";
 import { useAvatarTone } from "@/hooks/useAvatarTone";
 
@@ -311,7 +311,7 @@ export default function PresenceAvatars({
                           color: "var(--dg-color-text-primary)",
                         }}
                       >
-                        <OverflowHint content={displayPresenceName(user)}>
+                        <TruncationHint content={displayPresenceName(user)}>
                           <span
                             style={{
                               overflow: "hidden",
@@ -321,11 +321,11 @@ export default function PresenceAvatars({
                           >
                             {displayPresenceName(user)}
                           </span>
-                        </OverflowHint>
+                        </TruncationHint>
                       </div>
 
                       {details.length > 0 && (
-                        <OverflowHint content={details.join(" · ")}>
+                        <TruncationHint content={details.join(" · ")}>
                           <div
                             style={{
                               fontSize: "var(--dg-fs-badge)",
@@ -337,7 +337,7 @@ export default function PresenceAvatars({
                           >
                             {details.join(" · ")}
                           </div>
-                        </OverflowHint>
+                        </TruncationHint>
                       )}
 
                       {user.sessionCount > 1 && (

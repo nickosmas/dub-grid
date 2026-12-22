@@ -92,7 +92,7 @@ import { CloseButton } from "@/components/ui/CloseButton";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { Hint, MaybeHint } from "@/components/ui/hint";
-import { OverflowHint } from "@/components/ui/overflow-hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { hint } from "@/components/ui/hint.types";
 import { panelChipHint } from "@/components/shift-panel/panelChipHint";
 import { swapDayHint, swapWeekArrowHint } from "@/components/shift-panel/swapChooserHints";
@@ -3891,7 +3891,7 @@ export default function ShiftEditPanel({
               </MaybeHint>
             ) : null}
             {focusAreaLabel ? (
-              <OverflowHint content={focusAreaLabel}>
+              <TruncationHint content={focusAreaLabel}>
                 <span
                   style={{
                     fontSize: "var(--dg-fs-footnote)",
@@ -3906,7 +3906,7 @@ export default function ShiftEditPanel({
                 >
                   {focusAreaLabel}
                 </span>
-              </OverflowHint>
+              </TruncationHint>
             ) : null}
             {renderNoteDots(noteTypes)}
           </div>
@@ -4022,7 +4022,7 @@ export default function ShiftEditPanel({
                     </MaybeHint>
                   ) : null}
                   {focusAreaLabel ? (
-                    <OverflowHint content={focusAreaLabel}>
+                    <TruncationHint content={focusAreaLabel}>
                       <div
                         style={{
                           fontSize: "var(--dg-fs-badge)",
@@ -4037,7 +4037,7 @@ export default function ShiftEditPanel({
                       >
                         {focusAreaLabel}
                       </div>
-                    </OverflowHint>
+                    </TruncationHint>
                   ) : null}
                 </div>
                 {renderNoteDots(pillNoteTypes)}
@@ -4239,7 +4239,7 @@ export default function ShiftEditPanel({
                   flexShrink: 0,
                 }}
               />
-              <OverflowHint content={name}>
+              <TruncationHint content={name}>
                 <span
                   style={{
                     flex: 1,
@@ -4254,7 +4254,7 @@ export default function ShiftEditPanel({
                 >
                   {name}
                 </span>
-              </OverflowHint>
+              </TruncationHint>
               <Switch
                 checked={activeIds.includes(id)}
                 onChange={(next) => onNoteToggle?.(id, next, focusAreaId, shift)}
@@ -4692,11 +4692,11 @@ export default function ShiftEditPanel({
           <line x1="12" y1="5" x2="12" y2="19" />
           <line x1="5" y1="12" x2="19" y2="12" />
         </svg>
-        <OverflowHint content={label}>
+        <TruncationHint content={label}>
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {label}
           </span>
-        </OverflowHint>
+        </TruncationHint>
       </Button>
     );
   }

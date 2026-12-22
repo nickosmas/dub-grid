@@ -1,7 +1,7 @@
 import { formatShiftChangeHours } from "@dubgrid/schedule-core";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
-import { OverflowHint } from "@/components/ui/overflow-hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import type { AbsenceStripeFill } from "@/lib/absence-stripes";
 import { clockSpanMinutes, type ClockRange } from "./absence-span";
 import { fmt12h } from "./shiftEditTime";
@@ -67,7 +67,7 @@ export function AbsenceDayBar({
     <div data-absence-day-bar className="flex flex-col gap-1.5 pt-1">
       <div className="flex justify-between gap-2 text-[length:var(--dg-fs-micro)] font-semibold">
         {labels.map((label, index) => (
-          <OverflowHint key={`${label}-${index}`} content={label}>
+          <TruncationHint key={`${label}-${index}`} content={label}>
             <span
               className="dg-tabular-nums truncate"
               style={{
@@ -76,7 +76,7 @@ export function AbsenceDayBar({
             >
               {label}
             </span>
-          </OverflowHint>
+          </TruncationHint>
         ))}
       </div>
       <Hint content={hint(description)}>

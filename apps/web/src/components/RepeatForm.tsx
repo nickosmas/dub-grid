@@ -16,7 +16,7 @@ import { FILLED_PILL_BORDER } from "@/lib/colors";
 import { buildShiftDisplayParts } from "@/lib/assignable-shifts";
 import { Button } from "@/components/Button";
 import { Hint } from "@/components/ui/hint";
-import { OverflowHint } from "@/components/ui/overflow-hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { hint } from "@/components/ui/hint.types";
 import { dayMarkClass } from "@/components/ui/day-mark";
 import {
@@ -806,7 +806,7 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
               { reset: false, label: "Keep their changes" },
               { reset: true, label: "Reset to match" },
             ].map((option) => (
-              <OverflowHint key={option.label} content={option.label}>
+              <TruncationHint key={option.label} content={option.label}>
                 <Button
                   type="button"
                   onClick={() => setResetOccurrences(option.reset)}
@@ -816,7 +816,7 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
                 >
                   {option.label}
                 </Button>
-              </OverflowHint>
+              </TruncationHint>
             ))}
           </div>
           {resetOccurrences && (
