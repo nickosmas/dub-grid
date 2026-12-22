@@ -187,7 +187,8 @@
   reader acts on are `fit="compact"` and grow to `MAX_FONT_SCALE_COMPACT`
   (1.2x) and no further: button, pill, chip, badge, segment and tab labels.
   A button label additionally shrinks to its slot through `FitText`.
-  Reading text keeps `MAX_FONT_SCALE`. Padding and control geometry never
+  Reading text keeps `MAX_FONT_SCALE`. No text shrinks below `MIN_TEXT_SIZE`
+  (11pt), and iOS's own controls stop near the compact ceiling. Padding and control geometry never
   derive from the font scale.
 
 ## Database and data access

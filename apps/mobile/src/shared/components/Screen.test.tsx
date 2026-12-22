@@ -206,6 +206,11 @@ vi.mock("react-native", async () => {
   return {
     FlatList,
     Keyboard: { isVisible: () => false },
+    unstable_TextAncestorContext: React.createContext(false),
+    Dimensions: {
+      get: () => ({ width: 402, height: 874, scale: 3, fontScale: 1 }),
+      addEventListener: () => ({ remove: () => {} }),
+    },
     Platform: {
       OS: "ios",
     },

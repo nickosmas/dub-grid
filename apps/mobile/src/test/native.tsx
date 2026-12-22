@@ -564,6 +564,7 @@ export function createReactNativeModule(
     Switch,
     Text,
     TextInput,
+    unstable_TextAncestorContext: React.createContext(false),
     UIManager: {
       setLayoutAnimationEnabledExperimental: () => undefined,
     },

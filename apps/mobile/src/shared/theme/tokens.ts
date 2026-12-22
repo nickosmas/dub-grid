@@ -640,6 +640,13 @@ export const MAX_FONT_SCALE_COMPACT = 1.2;
  */
 export const MAX_TEXT_SIZE = 32;
 
+/**
+ * And the least: a smaller OS setting shrinks text no further than this, the
+ * smallest iOS itself draws. The smallest styles are already 11pt, so they
+ * hold their size.
+ */
+export const MIN_TEXT_SIZE = 11;
+
 export const mobileText = mobileTypographyTokens.text satisfies Record<string, TextStyle>;
 
 export const mobilePillOverflow = {

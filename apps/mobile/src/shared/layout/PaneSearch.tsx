@@ -1,5 +1,6 @@
 import { useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { TextInput } from "../components/TextInput";
 import { NativeSearchField, type NativeSearchFieldRef } from "../../../modules/search-field";
 import type { SearchFieldHandle } from "../components/ScreenSearch";
 import { useMobileColors } from "../providers/ThemeModeProvider";
