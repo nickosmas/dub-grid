@@ -476,7 +476,8 @@ one it names.
   shift moved and a line naming who approved it and when. Arrow in, green,
   for a pickup (from a teammate or as an open shift); two arrows, amber, for
   a swap; arrow out, gray, for a shift given away, since the person asked;
-  minus, red, for a call-off. A shift given away or called off stays on the
+  arrow down, red, for a call-off (owner, 2026-12-22, replacing a minus that
+  read as a stop sign). A shift given away or called off stays on the
   day crossed out with its banner, and the day repeats none of it above. The
   same on web and in the app (owner, 2026-12-07). Schedule notes likewise
   read under their own shift. Design: "Notes and request results on their
@@ -649,6 +650,12 @@ one it names.
   with no band; the web keeps a gray band with small quiet text. On the phone each row's date sits at the right
   of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
   its date column, since its answers are at the right.
+- A past request's row, on the web History and the phone, leads with the
+  asker's face badged with its symbol, seen from the asker: arrow in for a
+  shift taken, arrow out for one given away or offered, two arrows for a
+  swap, arrow down for a call-off; in its color when approved, gray when
+  nothing changed (`describeShiftRequestMark`; owner, 2026-12-22, A2 on the
+  "Request history details" canvas). The opened receipt's face wears it too.
 - Past requests on the phone lead each row with the asker's face and show
   how it ended as a pill where other rows show a date (Approved in green,
   Declined, Cancelled and Expired in gray). The native All | Approved | Not

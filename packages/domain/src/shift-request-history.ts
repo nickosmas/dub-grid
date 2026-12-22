@@ -1,4 +1,5 @@
 import type { ShiftRequestCopyInput } from "./shift-request-copy";
+import { readShiftRequestNote } from "./shift-request-note";
 
 export type ShiftRequestEventKind =
   "asked" | "accepted" | "declined" | "approved" | "rejected" | "canceled" | "expired";
@@ -196,4 +197,40 @@ export function shiftRequestEventsFromRequest(request: {
     default:
       return [asked];
   }
+}
+
+/** A finished request as its opened row tells it on the web, under the row that dates its outcome. */
+export interface FinishedShiftRequestStory {
+  /** Two or more steps, or none: a lone step would repeat the row. */
+  steps: ShiftRequestStep[];
+  /** Why the request settled with nobody deciding it, or what its lone step was. */
+  reason: string | null;
+}
+
+/**
+ * The steps of a finished request, plus the reason the database recorded when
+ * it settled one by itself ("Approved automatically because you can approve
+ * requests."). The row above already says what happened and when, so a story
+ * of one step is that reason alone, with no time (owner, 2026-12-22).
+ */
+export function describeFinishedShiftRequest(
+  request: People & { adminNote?: string | null },
+  events: readonly ShiftRequestEventInput[],
+  viewerEmployeeId: string | null,
+  timeZone: string | null | undefined,
+): FinishedShiftRequestStory {
+  const viewerName =
+    viewerEmployeeId == null
+      ? null
+      : viewerEmployeeId === request.requesterEmpId
+        ? request.requesterName
+        : viewerEmployeeId === request.targetEmpId
+          ? request.targetName
+          : null;
+  const note = readShiftRequestNote(request.adminNote, viewerName);
+  const reason = note?.kind === "system" ? note.text : null;
+  const steps = describeShiftRequestHistory(request, events, viewerEmployeeId, timeZone);
+  if (steps.length > 1) return { steps, reason };
+  const lone = steps[0];
+  return { steps: [], reason: reason ?? (lone ? `${lone.title}.` : null) };
 }

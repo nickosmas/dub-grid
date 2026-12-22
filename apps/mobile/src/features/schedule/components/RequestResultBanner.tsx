@@ -23,7 +23,7 @@ const GLYPHS: Record<ShiftRequestResultKind, RequestGlyph> = {
   taken: "arrow_in",
   swapped: "arrows",
   given: "arrow_out",
-  called_off: "minus",
+  called_off: "arrow_down",
 };
 
 // The same in both themes, deep enough to carry the white glyph, as on web.

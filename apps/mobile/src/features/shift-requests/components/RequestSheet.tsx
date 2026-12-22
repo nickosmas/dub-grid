@@ -9,11 +9,12 @@ import {
   describeShiftRequest,
   describeShiftRequestBanner,
   describeShiftRequestHistory,
+  describeShiftRequestMark,
   managerNoteOf,
   shiftRequestEventsFromRequest,
 } from "@dubgrid/domain";
 import { formatScheduleDayLabel } from "@dubgrid/schedule-core";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
@@ -44,6 +45,7 @@ import {
 import { RequestCardActions, type RequestCardAction } from "./RequestCardActions";
 import { requestDays } from "./RequestDetail";
 import { describeRequestRowState } from "./RequestRow";
+import { RequestMarkBadge } from "./RequestMarkBadge";
 import { RequestStatusBanner } from "./RequestStatusBanner";
 import { getRequestInitials, lowerFirst } from "./RequestTicket";
 
@@ -355,7 +357,13 @@ function PastRequestSummary({
           id={request.requesterEmpId}
           name={request.requesterName}
           size={RECEIPT_FACE_SIZE}
-        />
+        >
+          <RequestMarkBadge
+            faceSize={RECEIPT_FACE_SIZE}
+            ground={mobileColors.surface}
+            mark={describeShiftRequestMark(request)}
+          />
+        </Face>
         <Text accessibilityRole="header" style={styles.receiptTitle}>
           {`${copy.title} ${lowerFirst(copy.subtitle)}`}
         </Text>
@@ -653,11 +661,14 @@ function Face({
   name,
   avatarColor,
   size,
+  children,
 }: {
   id: string;
   name: string;
   avatarColor: number | null | undefined;
   size: number;
+  /** A badge on the face's corner. */
+  children?: ReactNode;
 }) {
   const isDark = useIsDarkMode();
   const tone = getAvatarTone(id, isDark, avatarColor);
@@ -667,6 +678,7 @@ function Face({
       <Text fit="fixed" style={[mobileAvatarText(size), { color: tone.textColor }]}>
         {getRequestInitials(name)}
       </Text>
+      {children}
     </View>
   );
 }

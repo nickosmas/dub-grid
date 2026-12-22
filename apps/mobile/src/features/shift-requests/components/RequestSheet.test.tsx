@@ -162,6 +162,8 @@ describe("RequestSheet", () => {
     expect(screen.getByText("Mon, Dec 14, 11:30 AM")).toBeInTheDocument();
     expect(screen.getByText("Approved by Maria Lopez")).toBeInTheDocument();
     expect(screen.getByText("Thanks for covering!")).toBeInTheDocument();
+    // The asker's face wears the swap's arrows, colored since it changed shifts.
+    expect(screen.getByTestId("request-mark-arrows-changed")).toBeInTheDocument();
     // Who works its shifts isn't what a finished request changed.
     expect(screen.queryByText(/on these shifts/)).toBeNull();
     expect(useWorkingShifts).toHaveBeenLastCalledWith([], expect.any(Set));
