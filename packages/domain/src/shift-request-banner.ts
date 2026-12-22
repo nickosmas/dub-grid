@@ -279,3 +279,26 @@ function describeNothingChanged(
       : `It expired before it was decided. ${kept}`,
   };
 }
+
+/** The symbol a finished request wears on its asker's face, and its color. */
+export interface ShiftRequestMark {
+  glyph: ShiftRequestBannerGlyph;
+  /** What it did to the asker's shift; "none" when nothing changed. */
+  tone: Extract<ShiftRequestBannerTone, "gained" | "changed" | "handed_on" | "lost" | "none">;
+}
+
+/**
+ * Seen from the asker, whose face it sits on: an open shift comes in, a
+ * teammate's cover or an offer to anyone goes out, a swap trades, a call-off
+ * subtracts. Colored only when it was approved, gray when nothing changed.
+ */
+export function describeShiftRequestMark(
+  request: Pick<ShiftRequestBannerInput, "type" | "status" | "targetEmpId" | "parentRequestId">,
+): ShiftRequestMark {
+  const approved = request.status === "approved";
+  if (request.type === "swap") return { glyph: "arrows", tone: approved ? "changed" : "none" };
+  if (request.type === "calloff") return { glyph: "minus", tone: approved ? "lost" : "none" };
+  if (request.parentRequestId != null || isOpenShiftVolunteer(request))
+    return { glyph: "arrow_in", tone: approved ? "gained" : "none" };
+  return { glyph: "arrow_out", tone: approved ? "handed_on" : "none" };
+}

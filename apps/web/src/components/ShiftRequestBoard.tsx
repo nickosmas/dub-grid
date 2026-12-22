@@ -36,6 +36,7 @@ import {
   type ShiftRequestHistorySort,
   type ShiftRequestOutcome,
 } from "@/features/schedule/client/api";
+import { RequestFace } from "@/components/shift-requests/RequestFace";
 import { RequestHistoryLedger } from "@/components/shift-requests/RequestHistoryLedger";
 import { RequestSteps } from "@/components/shift-requests/RequestSteps";
 import {
@@ -81,6 +82,7 @@ import {
   soonestShiftDate,
   splitRequestSections,
   describeFinishedShiftRequest,
+  describeShiftRequestMark,
   shiftRequestEventsFromRequest,
   type RequestSectionKey,
 } from "@dubgrid/domain";
@@ -265,6 +267,10 @@ export default function ShiftRequestBoard({
   assignmentNameMap,
 }: ShiftRequestBoardProps) {
   const isMobile = useMediaQuery(MOBILE);
+  const staffById = useMemo(
+    () => new Map(staffOptions.map((person) => [person.id, person])),
+    [staffOptions],
+  );
   const { resolvedTheme } = useTheme();
   const isDarkTheme = resolvedTheme === "dark";
   const canReviewOrg = canApprove || canViewAllRequests;
@@ -1468,6 +1474,18 @@ export default function ShiftRequestBoard({
                   onToggle={(id) => setOpenHistoryId((current) => (current === id ? null : id))}
                   describeRow={describeHistoryRow}
                   renderPill={renderRequestPill}
+                  renderFace={(req) => (
+                    <RequestFace
+                      person={
+                        staffById.get(req.requesterEmpId) ?? {
+                          id: req.requesterEmpId,
+                          name: req.requesterName,
+                        }
+                      }
+                      mark={describeShiftRequestMark(req)}
+                      size={isMobile ? 28 : 32}
+                    />
+                  )}
                   renderDetails={renderDetails}
                   shownCount={historyRequests.length}
                   total={historyCounts ? historyCounts[historyOutcome] : null}

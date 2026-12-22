@@ -577,6 +577,10 @@ describe("ShiftRequestBoard", () => {
     await user.click(row);
 
     expect(row).toHaveAttribute("aria-expanded", "true");
+    // A call-off that changed nothing wears its minus in gray.
+    expect(
+      row.querySelector('[data-request-face="minus"] [data-request-mark="none"]'),
+    ).not.toBeNull();
     // The row says what came of it, so no banner repeats it; the open request
     // is a card of its own, clear of the band above.
     expect(screen.queryByText("Nothing changed")).not.toBeInTheDocument();
@@ -634,6 +638,10 @@ describe("ShiftRequestBoard", () => {
     expect(screen.queryByText("Automatically approved")).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "What happened" })).not.toBeInTheDocument();
     expect(document.querySelector("[data-request-banner]")).toBeNull();
+    // The row leads with the asker's face, badged with the open shift coming in.
+    const face = document.querySelector('[data-request-face="arrow_in"]');
+    expect(face).toHaveTextContent("MM");
+    expect(face?.querySelector('[data-request-mark="gained"]')).not.toBeNull();
   });
 
   it("asks the server for the oldest decisions first when sorted that way", async () => {

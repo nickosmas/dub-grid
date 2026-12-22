@@ -1683,6 +1683,8 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
+    // Each past row's face wears what it did: an approved call-off's red minus.
+    expect(screen.getByTestId("request-mark-minus-lost")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Not approved"));
 
     expect(useInfiniteQuery).toHaveBeenLastCalledWith(
