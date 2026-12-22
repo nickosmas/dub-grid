@@ -357,7 +357,8 @@ export const mobileHomeGlass = {
     thumbLabel: "#FFFFFF",
     /**
      * Over a calm page's picture in the dark theme, a veil on the switch's
-     * glass: clear glass comes out as light as the thumb, which then stops
+     * glass, and its whole track where there is no glass: clear glass and the
+     * frosted fill both come out as light as the thumb, which then stops
      * reading as chosen (owner, 2026-12-22).
      */
     pictureGlassTint: "rgba(0, 0, 0, 0.32)",

@@ -275,6 +275,7 @@ export function SegmentedControl<Value extends string>({
         { minHeight: metrics.height },
         track === "background" && styles.trackBackground,
         track === "tint" && !glassy && styles.trackTint,
+        darkThumb != null && onPicture && !glassy && styles.trackPicture,
         track === "pale" && !glassy && styles.trackPale,
         glassy && styles.trackGlass,
         edgeless && styles.trackEdgeless,
@@ -468,6 +469,10 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     thumbNightRim: {
       top: TRACK_PADDING + 1 - TRACK_RIM,
       bottom: TRACK_PADDING + 1 - TRACK_RIM,
+    },
+    // The frosted fill is as light as the thumb over a calm picture.
+    trackPicture: {
+      backgroundColor: mobileHomeGlass.dark.pictureGlassTint,
     },
     trackTint: {
       backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].frost,
