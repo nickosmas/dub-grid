@@ -20,6 +20,7 @@ import {
 } from "react";
 import {
   FlatList,
+  Keyboard,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -107,6 +108,8 @@ import { FOLD_FADE_MS } from "../layout/fold-timing";
 import { hapticWhereControlIsSilent } from "../lib/haptics";
 
 /** How long a native header takes to lay out its large title after mount. */
+/** Less than any open large title, more than one frame of any scroll. */
+const REST_JUMP_MIN = 40;
 const HEADER_SETTLE_MS = 300;
 
 export type ScreenScrollHandle = ScrollView;
@@ -468,9 +471,63 @@ export function Screen<T = never>({
     const settled = setTimeout(measureContentTop, HEADER_SETTLE_MS);
     return () => clearTimeout(settled);
   }, [measureContentTop]);
+  // Where the page sits at rest: its first offset, then wherever the reader
+  // leaves it. iOS also reports the end of its own animated moves, which
+  // aren't a resting place.
+  const restOffsetRef = useRef<number | null>(null);
+  const lastOffsetRef = useRef<number | null>(null);
+  const userScrollingRef = useRef(false);
   const handleScrollBeginDrag: ScreenScrollViewProps["onScrollBeginDrag"] = (event) => {
+    userScrollingRef.current = true;
     measureContentTop();
     onScrollBeginDrag?.(event);
+  };
+  const handleScrollEndDrag: ScreenScrollViewProps["onScrollEndDrag"] = (event) => {
+    restOffsetRef.current = event.nativeEvent.contentOffset?.y ?? null;
+    // A drag let go without a fling sends no momentum events.
+    const velocity = event.nativeEvent.velocity?.y ?? 0;
+    if (velocity === 0) userScrollingRef.current = false;
+  };
+  const handleMomentumScrollEnd: ScreenScrollViewProps["onMomentumScrollEnd"] = (event) => {
+    if (!userScrollingRef.current) return;
+    userScrollingRef.current = false;
+    restOffsetRef.current = event.nativeEvent.contentOffset?.y ?? null;
+  };
+  // A new frame (the iPhone Duo folding) moves the top, so rest is found again.
+  const handleFrameLayout = (event: LayoutChangeEvent) => {
+    restOffsetRef.current = null;
+    lastOffsetRef.current = null;
+    scrollFrame.onLayout(event);
+  };
+  // Content changing in place under an open large title (a new day's
+  // requests on coming back to the app) can move a resting page with no
+  // finger on it: past its top, leaving a gap until touched, or all the way
+  // to 0, under the header. Neither is a place the reader chose, so the page
+  // goes back to where it rested.
+  const handleScrollAtRest: ScreenScrollViewProps["onScroll"] = (event) => {
+    const y = event.nativeEvent.contentOffset?.y;
+    if (usesIosNativeInsets && y !== undefined) {
+      const last = lastOffsetRef.current;
+      lastOffsetRef.current = y;
+      restOffsetRef.current ??= y;
+      const rest = restOffsetRef.current;
+      const atTop = rest < -REST_JUMP_MIN && last !== null && Math.abs(last - rest) <= 1;
+      const pushedPastTop = y < rest - 1;
+      const thrownUnderHeader = y >= -1;
+      if (
+        atTop &&
+        (pushedPastTop || thrownUnderHeader) &&
+        !userScrollingRef.current &&
+        !refreshingRef.current &&
+        !Keyboard.isVisible()
+      ) {
+        lastOffsetRef.current = rest;
+        // Rest is above 0, inside the header's inset, which only
+        // `scrollToOverflowEnabled` lets React Native's scrollTo reach.
+        requestAnimationFrame(() => scrollHandle.scrollTo({ y: rest, animated: false }));
+      }
+    }
+    handleScroll?.(event);
   };
   const content = (
     <View ref={contentRef} collapsable={false} onLayout={measureContentTop} style={contentStyle}>
@@ -504,7 +561,7 @@ export function Screen<T = never>({
       ItemSeparatorComponent={list.itemSeparator == null ? null : () => <>{list.itemSeparator}</>}
       onEndReached={list.onEndReached}
       onEndReachedThreshold={list.onEndReachedThreshold ?? 0.5}
-      onLayout={scrollFrame.onLayout}
+      onLayout={handleFrameLayout}
       automaticallyAdjustContentInsets={useNativeContentInsets}
       automaticallyAdjustsScrollIndicatorInsets={useNativeContentInsets}
       contentContainerStyle={contentContainerStyle}
@@ -515,7 +572,10 @@ export function Screen<T = never>({
       directionalLockEnabled={Platform.OS === "ios"}
       keyboardDismissMode={KEYBOARD_DISMISS_MODE}
       keyboardShouldPersistTaps="handled"
-      onScroll={handleScroll}
+      onScroll={handleScrollAtRest}
+      onScrollEndDrag={handleScrollEndDrag}
+      onMomentumScrollEnd={handleMomentumScrollEnd}
+      scrollToOverflowEnabled={usesIosNativeInsets}
       onContentSizeChange={handleContentSizeChange}
       onScrollBeginDrag={handleScrollBeginDrag}
       refreshControl={refreshControl}
@@ -531,7 +591,7 @@ export function Screen<T = never>({
       // Breathing room between the focused field and the keyboard, so a field
       // scrolled into view isn't flush against its top edge.
       bottomOffset={KEYBOARD_BOTTOM_OFFSET}
-      onLayout={scrollFrame.onLayout}
+      onLayout={handleFrameLayout}
       automaticallyAdjustContentInsets={useNativeContentInsets}
       automaticallyAdjustsScrollIndicatorInsets={useNativeContentInsets}
       // paddingBottom: a footer takes over clearing whatever floats at the
@@ -552,7 +612,10 @@ export function Screen<T = never>({
       directionalLockEnabled={Platform.OS === "ios"}
       keyboardDismissMode={KEYBOARD_DISMISS_MODE}
       keyboardShouldPersistTaps="handled"
-      onScroll={handleScroll}
+      onScroll={handleScrollAtRest}
+      onScrollEndDrag={handleScrollEndDrag}
+      onMomentumScrollEnd={handleMomentumScrollEnd}
+      scrollToOverflowEnabled={usesIosNativeInsets}
       onContentSizeChange={handleContentSizeChange}
       onScrollBeginDrag={handleScrollBeginDrag}
       // Mounted for the life of the screen once it can refresh, never only

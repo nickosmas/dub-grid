@@ -618,6 +618,9 @@ export default function RequestsScreen({
     queryKey: mobileQueryKeys.mySchedule(accessToken, requestRange),
     queryFn: ({ signal }) => getMySchedule(accessToken!, requestRange, signal),
     enabled: canLoadAvailabilitySchedule,
+    // Keyed by today's range too: a new day keeps the requests on screen.
+    placeholderData: (previousData, previousQuery) =>
+      keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery),
   });
   const refreshRequests = useCallback(() => {
     const refreshes: Array<Promise<unknown>> = [requestsQuery.refetch(), historyQuery.refetch()];
@@ -1092,6 +1095,11 @@ export default function RequestsScreen({
   const isFocused = useIsFocused();
   const manyWaiting = hasManyRequests(sectionItems);
   const [isMany, setIsMany] = useState(manyWaiting);
+  // Once the page has loaded, a later load (a new day's range on coming back)
+  // keeps its scroll view: one rebuilt on a page already showing opens under
+  // the header instead of below it.
+  const [hasLoaded, setHasLoaded] = useState(false);
+  if (contentState.kind !== "loading" && !hasLoaded) setHasLoaded(true);
   if (manyWaiting && !isMany) setIsMany(true);
   const wasFocusedRef = useRef(isFocused);
   useEffect(() => {
@@ -1737,8 +1745,9 @@ export default function RequestsScreen({
       // title: iOS doesn't pull a shorter page back from the last offset, and
       // scrollTo can't reach the top above a native large title. It starts over
       // once its requests load too, and when the overview's search field is
-      // added, or the title stays collapsed over them.
-      key={`${view}-${contentState.kind === "loading" ? "loading" : isMany ? "search" : "plain"}`}
+      // added, or the title stays collapsed over them. Only the first load
+      // starts it over.
+      key={`${view}-${hasLoaded ? (isMany ? "search" : "plain") : "loading"}`}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       // A skeleton is a placeholder, not content: it must not scroll, and there

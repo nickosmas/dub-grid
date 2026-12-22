@@ -81,3 +81,26 @@ the history route, the domain wording, and the sheet's receipt in tests.
   and in the phone's list, while the phone's receipt said the deadline. 175
   now dates every request that turns expired no later than its deadline and
   puts stored ones right, so the list and the receipt agree everywhere.
+
+## Follow-up: web steps, and a page that stays below its header
+
+- The web History details show each step with its time, as the phone does:
+  asked, a teammate's answer, a manager's decision or "Automatically
+  approved", canceled or expired. The banner, the shifts and the steps sit in
+  one centered column of one width.
+- On the phone, coming back to the app on a later day could leave Requests
+  and Past requests under the header, with the first rows behind the search
+  field until dragged. Two causes, both fixed:
+  - A new day's request range left the schedule query empty, so the page
+    showed its skeleton and its scroll view was rebuilt; a scroll view built
+    on a page already showing starts under the header. The schedule now keeps
+    its previous data while the new range loads, and only the first load
+    rebuilds the page.
+  - Content changing in place under an open large title can move a resting
+    page with no finger on it, past its top (a gap until touched) or to
+    offset 0 (under the header). `Screen` now puts a resting page back where
+    it rested; a reader's own scroll, a pull to refresh and the keyboard are
+    left alone.
+- Checked on the iPhone Duo simulator with the day moved forward on each
+  return to the app, on Requests and Past requests; Screen's unit tests cover
+  the two moves and a scroll left alone.

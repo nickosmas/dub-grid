@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NativeTabBarPresenceProvider } from "../navigation/NativeTabBarPresence";
 import { mobileSpacing } from "../theme/tokens";
 
@@ -205,6 +205,7 @@ vi.mock("react-native", async () => {
 
   return {
     FlatList,
+    Keyboard: { isVisible: () => false },
     Platform: {
       OS: "ios",
     },
@@ -525,6 +526,70 @@ describe("Screen", () => {
     fireEvent.scroll(screen.getByTestId("screen-scroll-view"));
 
     expect(handleScroll).toHaveBeenCalledTimes(1);
+  });
+
+  describe("a page resting under its large title", () => {
+    const scrollTo = (y: number) => {
+      const scrollView = screen.getByTestId("screen-scroll-view");
+      const event = createEvent.scroll(scrollView);
+      Object.assign(event, { contentOffset: { x: 0, y } });
+      fireEvent(scrollView, event);
+    };
+
+    beforeEach(() => {
+      vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => {
+        run(0);
+        return 0;
+      });
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("goes back to rest when content changing in place throws it under the header", () => {
+      render(
+        <Screen>
+          <div>Content</div>
+        </Screen>,
+      );
+      scrollTo(-136);
+      nativeScrollTo.mockClear();
+
+      scrollTo(0);
+
+      expect(nativeScrollTo).toHaveBeenCalledWith({ y: -136, animated: false });
+    });
+
+    it("goes back to rest when content changing in place pushes it past its top", () => {
+      render(
+        <Screen>
+          <div>Content</div>
+        </Screen>,
+      );
+      scrollTo(-136);
+      nativeScrollTo.mockClear();
+
+      scrollTo(-170);
+
+      expect(nativeScrollTo).toHaveBeenCalledWith({ y: -136, animated: false });
+    });
+
+    it("leaves a scroll that moves step by step alone", () => {
+      render(
+        <Screen>
+          <div>Content</div>
+        </Screen>,
+      );
+      scrollTo(-136);
+      nativeScrollTo.mockClear();
+
+      scrollTo(-120);
+      scrollTo(-90);
+      scrollTo(40);
+
+      expect(nativeScrollTo).not.toHaveBeenCalled();
+    });
   });
 
   it("keeps the page mounted when scrolling is locked for a skeleton", () => {
