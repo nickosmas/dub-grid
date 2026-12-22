@@ -10,7 +10,7 @@ import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SvgXml } from "react-native-svg";
 import type { MobileScheduleRange } from "@dubgrid/contracts";
-import type { HolidayArt } from "@dubgrid/domain";
+import type { HolidayArt, HolidayLook } from "@dubgrid/domain";
 import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
 import { ICON_CONTROL_SIZE } from "../../../shared/components/icon-control-style";
 import { FitLines } from "../../../shared/components/FitLines";
@@ -20,6 +20,7 @@ import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
 import { WashInk, type WashTone } from "../../../shared/layout/WashInk";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { homeWash } from "../../../shared/theme/home-wash";
 import { mobileHomeGlass, mobileSpace } from "../../../shared/theme/tokens";
 import { moonAge } from "../../calm-home/art/moon";
 import { getWeekHeading } from "../../schedule/lib/week-range-label";
@@ -420,6 +421,7 @@ export function HomeGlassHeader<Value extends string>({
   sideColumn = false,
   ownsStatusBar = true,
   holiday = null,
+  look = null,
   ...week
 }: GreetingProps &
   WeekProps &
@@ -430,6 +432,8 @@ export function HomeGlassHeader<Value extends string>({
     sideColumn?: boolean;
     ownsStatusBar?: boolean;
     holiday?: HomeHolidayDrawing | null;
+    /** The holiday look the wash behind wears, whose hue the switch's thumb takes. */
+    look?: HolidayLook | null;
   }) {
   const drawing = useHolidayDrawing(holiday);
   const ambient = useHeroAmbient(holiday?.art ?? null, holiday?.night ?? false);
@@ -462,6 +466,7 @@ export function HomeGlassHeader<Value extends string>({
             accessibilityLabel="Home view"
             fixedLabels
             options={viewSwitch.options}
+            sky={homeWash(look, true).colors[0]}
             stretch
             track="tint"
             value={viewSwitch.value}

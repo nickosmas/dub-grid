@@ -160,6 +160,11 @@ export function groundUnderWords(top: readonly string[] | string, dark: CalmDark
   });
 }
 
+/** The sky, or the wall, at the foot of the words, where My schedule | Team sits. */
+export function groundUnderSwitch(top: readonly string[] | string, dark: CalmDark | null): string {
+  return groundUnderWords(top, dark)[7];
+}
+
 /** How strong the veil under a week's cards is, and where down the page it comes in. */
 export const VEIL_OPACITY = 0.68;
 export const VEIL_STOPS = [

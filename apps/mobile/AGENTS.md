@@ -238,7 +238,9 @@ The segmented switch (admin Home's My schedule | Team, People's filter
 section) went back to each platform's own control on 2026-11-10 (owner): UIKit's
 segmented control through SwiftUI on iOS, Liquid Glass on iOS 26, and Material 3
 segmented buttons on Android in DubGrid's colors. Drawn controls that switch a
-screen's view, such as `SegmentedControl` with counts, stay shared.
+screen's view, such as `SegmentedControl` with counts, stay shared. On Home's
+sky (`track="tint"` or `"pale"`) that control's track is Liquid Glass on iOS 26;
+pass `sky` so its dark thumb takes the sky's hue.
 
 - **Materials, not layouts.** A shared control may use a platform material
   where it exists: Liquid Glass through `isLiquidGlassAvailable()` (read once
