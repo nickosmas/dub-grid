@@ -621,7 +621,8 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     signOutNotice: {
       ...mobileTextWeighted("meta", "medium"),
-      color: mobileColors.danger,
+      // On the field fill, where \`danger\` falls short of AA.
+      color: mobileColors.dangerText,
     },
     errorRow: {
       flexDirection: "row",

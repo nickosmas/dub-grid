@@ -1,7 +1,7 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { REQUEST_SECTION_TITLES, type RequestSectionKey } from "@dubgrid/domain";
-import { useMemo, type ComponentProps } from "react";
+import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { Pressable } from "../../../shared/components/Pressable";
 import { Text } from "../../../shared/components/Text";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
@@ -14,17 +14,29 @@ import {
   type MobileColors,
 } from "../../../shared/theme/tokens";
 
-// The same in both themes, deep enough for the white symbol, as a request's
-// status disc is.
-const MARK: Record<
-  RequestSectionKey,
-  { fill: string; icon: ComponentProps<typeof Ionicons>["name"] }
-> = {
-  "needs-you": { fill: "#B45309", icon: "checkmark" },
-  "open-shifts": { fill: "#15803D", icon: "add" },
-  yours: { fill: "#2563EB", icon: "swap-horizontal" },
-  team: { fill: "#52525B", icon: "people" },
+// Each mark says what the tile holds, in the platform's own symbols (owner,
+// 2026-12-21, direction A): what came in for you, a seat nobody fills, what
+// you sent, your team. A check or a plus read as done and add, which none of
+// them is. The fill is the same in both themes, deep enough for white.
+const MARK: Record<RequestSectionKey, { fill: string; symbol: SymbolViewProps["name"] }> = {
+  "needs-you": {
+    fill: "#B45309",
+    symbol: { ios: "tray.and.arrow.down.fill", android: "move_to_inbox", web: "move_to_inbox" },
+  },
+  "open-shifts": {
+    fill: "#15803D",
+    symbol: { ios: "person.crop.circle.dashed", android: "event_seat", web: "event_seat" },
+  },
+  yours: {
+    fill: "#2563EB",
+    symbol: { ios: "paperplane.fill", android: "send", web: "send" },
+  },
+  team: {
+    fill: "#52525B",
+    symbol: { ios: "person.2.fill", android: "group", web: "group" },
+  },
 };
+const SYMBOL_SIZE = 19;
 const MARK_SIZE = 34;
 
 /**
@@ -58,7 +70,12 @@ export function RequestTiles({
         >
           <View style={styles.top}>
             <View style={[styles.mark, { backgroundColor: MARK[key].fill }]}>
-              <Ionicons color="#FFFFFF" name={MARK[key].icon} size={20} />
+              <SymbolView
+                name={MARK[key].symbol}
+                size={SYMBOL_SIZE}
+                tintColor="#FFFFFF"
+                weight="semibold"
+              />
             </View>
             <Text fit="compact" numberOfLines={1} style={styles.count}>
               {count.toLocaleString("en-US")}

@@ -634,7 +634,11 @@ one it names.
   (`hasManyRequests` in `@dubgrid/domain`).
 - On the phone, many requests are a tile for each section with its count, the
   three soonest waiting on you with faces, then Past requests; a tile opens
-  its section. A long list is plain rows on the page, never in a card and never
+  its section. Each tile's mark says what it holds, in the platform's own
+  symbols on a colored disc: a tray with an arrow in for Needs you, an empty
+  seat for Open shifts, a paper plane for Your requests, two people for Team
+  requests; never a check or a plus, which read as done and add (owner,
+  2026-12-21, direction A on the "Requests tiles: icons" page). A long list is plain rows on the page, never in a card and never
   with a button on every row: opening a row is where it is answered.
 - Long lists group into big sections, not a heading a day (owner, 2026-12-21).
   Waiting looks ahead by the soonest shift (Today, Tomorrow, Later this week,

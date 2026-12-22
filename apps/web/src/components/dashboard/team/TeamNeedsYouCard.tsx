@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { describeShiftRequestNoteRecipients } from "@dubgrid/domain";
 import { ArrowDown, ArrowLeftRight, Minus, PencilLine } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import {
@@ -38,17 +39,21 @@ function RequestRow({
   areaName: string | null;
   orgId: string;
   currentEmpId: string | null;
-  onResolve?: (id: string, approved: boolean) => Promise<boolean>;
+  onResolve?: (id: string, approved: boolean, note?: string) => Promise<boolean>;
 }) {
   const [pending, setPending] = useState<PendingAnswer | null>(null);
+  // One optional note to the people on the request, as on the requests board.
+  const [note, setNote] = useState("");
   const [running, setRunning] = useState(false);
   const look = LOOK[request.type];
   const Icon = look.icon;
   const title = describeRequestTitle(request);
   const meta = describeRequestMeta(request.requesterShiftDate, shiftName, areaName);
+  const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(request)}? (Optional)`;
 
   async function ask(approve: boolean) {
     const warning = approve ? await loadApprovalDraftWarning(orgId, request, currentEmpId) : [];
+    setNote("");
     setPending({ approve, warning });
   }
 
@@ -56,7 +61,7 @@ function RequestRow({
     if (!pending || running || !onResolve) return;
     setRunning(true);
     try {
-      await onResolve(request.id, pending.approve);
+      await onResolve(request.id, pending.approve, note.trim() || undefined);
       setPending(null);
     } finally {
       setRunning(false);
@@ -69,8 +74,19 @@ function RequestRow({
         <ConfirmDialog
           title={`${pending.approve ? "Approve" : "Decline"} ${title}?`}
           message={
-            pending.warning.length > 0 ? <ApprovalDraftWarning lines={pending.warning} /> : meta
+            <>
+              {pending.warning.length > 0 ? <ApprovalDraftWarning lines={pending.warning} /> : meta}
+              <textarea
+                aria-label={notePlaceholder}
+                className="dg-input dg-input-multiline"
+                maxLength={500}
+                placeholder={notePlaceholder}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+              />
+            </>
           }
+          hasUnsavedChanges={note.trim() !== ""}
           confirmLabel={pending.approve ? "Approve" : "Decline"}
           variant={pending.warning.length > 0 ? "warning" : "info"}
           isLoading={running}
@@ -139,7 +155,7 @@ export default function TeamNeedsYouCard({
   currentEmpId: string | null;
   shiftNameOf: (request: ShiftRequest) => string;
   areaNameOf: (focusAreaId: number | null) => string | null;
-  onResolve?: (id: string, approved: boolean) => Promise<boolean>;
+  onResolve?: (id: string, approved: boolean, note?: string) => Promise<boolean>;
 }) {
   const unpublished = describeUnpublished(draftTotal);
   const count = requests.length + (unpublished ? 1 : 0);

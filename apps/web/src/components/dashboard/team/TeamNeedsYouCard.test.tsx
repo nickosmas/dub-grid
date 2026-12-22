@@ -1,0 +1,58 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { ShiftRequest } from "@/types";
+import TeamNeedsYouCard from "./TeamNeedsYouCard";
+
+vi.mock("@/components/shift-requests/approval-draft-warning", () => ({
+  ApprovalDraftWarning: () => null,
+  loadApprovalDraftWarning: async () => [],
+}));
+
+const swap = {
+  id: "req-1",
+  type: "swap",
+  status: "pending_approval",
+  requesterEmpId: "emp-1",
+  requesterName: "Jennifer Davis",
+  requesterShiftDate: "2026-12-22",
+  targetEmpId: "emp-2",
+  targetName: "Martha Harris",
+  targetShiftDate: "2026-12-24",
+} as unknown as ShiftRequest;
+
+function renderCard(onResolve: (id: string, approved: boolean, note?: string) => Promise<boolean>) {
+  render(
+    <TeamNeedsYouCard
+      requests={[swap]}
+      draftTotal={0}
+      orgId="org-1"
+      currentEmpId={null}
+      shiftNameOf={() => "Morning"}
+      areaNameOf={() => null}
+      onResolve={onResolve}
+    />,
+  );
+}
+
+describe("TeamNeedsYouCard", () => {
+  it("sends the optional note with the decision", async () => {
+    const onResolve = vi.fn(async () => true);
+    renderCard(onResolve);
+    fireEvent.click(screen.getByRole("button", { name: /^Decline / }));
+    const note = await screen.findByLabelText("Note to Jennifer and Martha? (Optional)");
+    fireEvent.change(note, { target: { value: "  We're short that day  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+    await waitFor(() =>
+      expect(onResolve).toHaveBeenCalledWith("req-1", false, "We're short that day"),
+    );
+  });
+
+  it("sends no note when none was typed", async () => {
+    const onResolve = vi.fn(async () => true);
+    renderCard(onResolve);
+    fireEvent.click(screen.getByRole("button", { name: /^Approve / }));
+    await screen.findByLabelText("Note to Jennifer and Martha? (Optional)");
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(onResolve).toHaveBeenCalledWith("req-1", true, undefined));
+  });
+});
