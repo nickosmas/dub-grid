@@ -1,8 +1,8 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import type { MobileColors } from "../theme/tokens";
+import { AppIcon } from "./AppIcon";
 
 /**
  * The pick-many mark in every list, as iOS's edit-mode selection
@@ -15,7 +15,7 @@ export function SelectionCheckbox({ checked }: { checked: boolean }) {
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   return (
     <View style={[styles.ring, checked && styles.ringChecked]}>
-      {checked ? <Ionicons color={mobileColors.onBrandText} name="checkmark" size={15} /> : null}
+      {checked ? <AppIcon color={mobileColors.onBrandText} name="check" size={15} /> : null}
     </View>
   );
 }

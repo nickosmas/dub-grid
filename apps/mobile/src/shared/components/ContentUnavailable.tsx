@@ -1,10 +1,11 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import { MAX_FONT_SCALE, mobileSpace, mobileText, type MobileColors } from "../theme/tokens";
 import { Button } from "./Button";
 import { Text } from "./Text";
+import { AppIcon } from "./AppIcon";
+import type { AppIconName } from "./app-icons";
 
 /** SwiftUI's ContentUnavailableView draws its symbol at about this size. */
 export const CONTENT_UNAVAILABLE_ICON_SIZE = 48;
@@ -31,7 +32,7 @@ export function ContentUnavailable({
   secondaryAction,
   style,
 }: {
-  iconName: keyof typeof Ionicons.glyphMap;
+  iconName: AppIconName;
   title: string;
   body?: string;
   /** Extra description lines, under the body. */
@@ -45,7 +46,7 @@ export function ContentUnavailable({
 
   return (
     <View style={[styles.root, style]}>
-      <Ionicons
+      <AppIcon
         color={mobileColors.textSubtle}
         name={iconName}
         size={CONTENT_UNAVAILABLE_ICON_SIZE}

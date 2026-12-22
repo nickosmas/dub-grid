@@ -114,7 +114,7 @@ export function OrganizationLockedScreen({
       >
         <ContentUnavailable
           body={body}
-          iconName={isSuperAdmin ? "business-outline" : "lock-closed-outline"}
+          iconName={isSuperAdmin ? "organization" : "lock"}
           primaryAction={{ label: "Try again", loading: isRetrying, onPress: onRetry }}
           secondaryAction={{ label: "Sign out", onPress: onSignOut }}
           title={isSuperAdmin ? "Organization unavailable" : NEUTRAL_TITLE}

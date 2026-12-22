@@ -1,7 +1,8 @@
 import { REQUEST_SECTION_TITLES, type RequestSectionKey } from "@dubgrid/domain";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { AppIcon } from "../../../shared/components/AppIcon";
+import type { AppIconName } from "../../../shared/components/app-icons";
 import { Pressable } from "../../../shared/components/Pressable";
 import { Text } from "../../../shared/components/Text";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
@@ -18,25 +19,13 @@ import {
 // 2026-12-21, direction A): what came in for you, a seat nobody fills, what
 // you sent, your team. A check or a plus read as done and add, which none of
 // them is. The fill is the same in both themes, deep enough for white.
-const MARK: Record<RequestSectionKey, { fill: string; symbol: SymbolViewProps["name"] }> = {
-  "needs-you": {
-    fill: "#B45309",
-    symbol: { ios: "tray.and.arrow.down.fill", android: "move_to_inbox", web: "move_to_inbox" },
-  },
-  "open-shifts": {
-    fill: "#15803D",
-    symbol: { ios: "person.crop.circle.dashed", android: "event_seat", web: "event_seat" },
-  },
-  yours: {
-    fill: "#2563EB",
-    symbol: { ios: "paperplane.fill", android: "send", web: "send" },
-  },
-  team: {
-    fill: "#52525B",
-    symbol: { ios: "person.2.fill", android: "group", web: "group" },
-  },
+const MARK: Record<RequestSectionKey, { fill: string; icon: AppIconName }> = {
+  "needs-you": { fill: "#B45309", icon: "needsYou" },
+  "open-shifts": { fill: "#15803D", icon: "openShift" },
+  yours: { fill: "#2563EB", icon: "sent" },
+  team: { fill: "#52525B", icon: "people" },
 };
-const SYMBOL_SIZE = 19;
+const ICON_SIZE = 18;
 const MARK_SIZE = 34;
 
 /**
@@ -70,12 +59,7 @@ export function RequestTiles({
         >
           <View style={styles.top}>
             <View style={[styles.mark, { backgroundColor: MARK[key].fill }]}>
-              <SymbolView
-                name={MARK[key].symbol}
-                size={SYMBOL_SIZE}
-                tintColor="#FFFFFF"
-                weight="semibold"
-              />
+              <AppIcon color="#FFFFFF" filled name={MARK[key].icon} size={ICON_SIZE} strong />
             </View>
             <Text fit="compact" numberOfLines={1} style={styles.count}>
               {count.toLocaleString("en-US")}

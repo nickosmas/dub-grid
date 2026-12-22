@@ -1,8 +1,9 @@
 import { Platform, StyleSheet } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { Stack } from "expo-router";
 import { Pressable } from "../components/Pressable";
 import { useMobileColors } from "../providers/ThemeModeProvider";
+import { AppIcon } from "../components/AppIcon";
+import { APP_ICONS } from "../components/app-icons";
 
 /**
  * A screen's Filter in the native navigation bar, trailing unless the screen
@@ -36,9 +37,9 @@ export function HeaderFilterAction({
             onPress={onPress}
             style={[styles.androidFilter, isFiltered && { backgroundColor: mobileColors.brand }]}
           >
-            <MaterialIcons
+            <AppIcon
               color={isFiltered ? mobileColors.textInverse : mobileColors.textPrimary}
-              name="filter-list"
+              name="filter"
               size={24}
             />
           </Pressable>
@@ -46,7 +47,7 @@ export function HeaderFilterAction({
       ) : (
         <Stack.Toolbar.Button
           accessibilityLabel={label}
-          icon="line.3.horizontal.decrease"
+          icon={APP_ICONS.filter.ios}
           tintColor={isFiltered ? mobileColors.brand : undefined}
           variant={isFiltered ? "prominent" : "plain"}
           onPress={onPress}

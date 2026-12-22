@@ -42,11 +42,6 @@ vi.mock("../../../shared/providers/ToastProvider", () => ({
   useToast: () => ({ pushToast }),
 }));
 
-vi.mock("@expo/vector-icons/Ionicons", async () => {
-  const React = await import("react");
-  return { default: () => React.createElement("i") };
-});
-
 let ResetPasswordScreen: (typeof import("./ResetPasswordScreen"))["default"];
 
 beforeAll(async () => {

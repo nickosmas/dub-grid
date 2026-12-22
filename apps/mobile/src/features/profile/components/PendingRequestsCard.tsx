@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import type { MobileProfileChangeRequest } from "@dubgrid/contracts";
@@ -13,6 +12,7 @@ import {
   type MobileColors,
   mobileSpace,
 } from "../../../shared/theme/tokens";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 const TYPE_LABELS: Record<MobileProfileChangeRequest["type"], string> = {
   profile_update: "Name change",
@@ -84,7 +84,13 @@ export function PendingRequestsCard({
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Ionicons color={mobileColors.warningText} name="time" size={24} style={styles.icon} />
+        <AppIcon
+          color={mobileColors.warningText}
+          filled
+          name="time"
+          size={24}
+          style={styles.icon}
+        />
         <View style={styles.headerCopy}>
           <Text style={styles.title}>{countLabel}</Text>
         </View>

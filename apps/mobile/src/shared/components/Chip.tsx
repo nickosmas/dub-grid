@@ -2,7 +2,6 @@ import { useMemo, type PropsWithChildren } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "./Text";
 import Animated from "react-native-reanimated";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { usePressAnimation } from "../motion/usePressAnimation";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import {
@@ -13,6 +12,8 @@ import {
   type MobileColors,
 } from "../theme/tokens";
 import { useAsyncAction } from "../hooks/useAsyncAction";
+import { AppIcon } from "./AppIcon";
+import type { AppIconName } from "./app-icons";
 
 export type ChipTone = "neutral" | "brand" | "success" | "warning" | "danger";
 
@@ -20,6 +21,9 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 // 13pt, the smallest size for text people read.
 const CHIP_LABEL = mobileTextWeighted("meta", "semibold");
+
+// As tall as the words beside it.
+const CHIP_ICON_SIZE = 13;
 
 /** Brings a 26pt pill past the 44pt minimum touch target. */
 const CHIP_HIT_SLOP = { top: 10, bottom: 10, left: 0, right: 0 } as const;
@@ -44,7 +48,7 @@ export function Chip({
 }: PropsWithChildren<{
   label?: string;
   tone?: ChipTone;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: AppIconName;
   /** Selected chips promote to the brand fill. Only meaningful when pressable. */
   selected?: boolean;
   disabled?: boolean;
@@ -65,7 +69,7 @@ export function Chip({
   const body = (
     <>
       {icon ? (
-        <Ionicons color={mobileColors[palette.label]} name={icon} size={CHIP_LABEL.fontSize} />
+        <AppIcon color={mobileColors[palette.label]} name={icon} size={CHIP_ICON_SIZE} />
       ) : null}
       <Text
         fit="compact"

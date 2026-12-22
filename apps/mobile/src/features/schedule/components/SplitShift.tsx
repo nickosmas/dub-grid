@@ -1,5 +1,4 @@
 import { Fragment, useMemo, type ReactNode } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
 import { Text } from "../../../shared/components/Text";
@@ -16,6 +15,7 @@ import {
   mobileSpace,
 } from "../../../shared/theme/tokens";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 type SplitShiftVariant = "compact" | "hero" | "detail" | "supporting";
 const SPLIT_SHIFT_DIVIDER_DASHES = Array.from({ length: 18 });
@@ -173,7 +173,7 @@ export function SplitShiftSegmentList({
                     <View style={styles.segmentHeroContextGroup}>
                       {focusAreaName ? (
                         <View style={styles.segmentHeroFocusRow}>
-                          <Ionicons color={metaIconColor} name="location-outline" size={16} />
+                          <AppIcon color={metaIconColor} name="focusArea" size={16} />
                           <Text
                             style={[
                               styles.segmentHeroCaptionText,
@@ -188,7 +188,7 @@ export function SplitShiftSegmentList({
                         <View style={styles.segmentHeroTimingRow}>
                           {timeRange ? (
                             <View style={styles.segmentHeroTimeGroup}>
-                              <Ionicons color={metaIconColor} name="time-outline" size={16} />
+                              <AppIcon color={metaIconColor} name="time" size={16} />
                               {/* One line always, as on the card's first shift. */}
                               <FitText
                                 align="start"
@@ -250,7 +250,7 @@ export function SplitShiftSegmentList({
                     <View style={styles.segmentContextGroup}>
                       {focusAreaName ? (
                         <View style={styles.segmentFocusRow}>
-                          <Ionicons color={metaIconColor} name="location-outline" size={16} />
+                          <AppIcon color={metaIconColor} name="focusArea" size={16} />
                           <Text style={[styles.segmentMeta, inverse && styles.segmentMetaInverse]}>
                             {focusAreaName}
                           </Text>
@@ -260,7 +260,7 @@ export function SplitShiftSegmentList({
                         <View style={styles.segmentTimingRow}>
                           {timeRange ? (
                             <>
-                              <Ionicons color={metaIconColor} name="time-outline" size={16} />
+                              <AppIcon color={metaIconColor} name="time" size={16} />
                               <FitText
                                 align="start"
                                 fill={countdown != null}

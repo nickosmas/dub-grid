@@ -1,5 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { useMemo, type ComponentProps } from "react";
+import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { AppText } from "../../../shared/components/AppText";
@@ -11,15 +10,15 @@ import { mobileRadii, mobileSpace, type MobileColors } from "../../../shared/the
 import { useAsyncAction } from "../../../shared/hooks/useAsyncAction";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { ProfileChoiceGroup, ProfileIcon } from "./ProfilePrimitives";
+import { AppIcon } from "../../../shared/components/AppIcon";
+import type { AppIconName } from "../../../shared/components/app-icons";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
-type IconName = ComponentProps<typeof Ionicons>["name"];
 
 type AppearanceOptionSpec = {
   id: ThemePreference;
   label: string;
-  icon: IconName;
+  icon: AppIconName;
 };
 
 /**
@@ -30,10 +29,10 @@ const APPEARANCE_OPTIONS: AppearanceOptionSpec[] = [
   // Outline, not the filled glyphs the settings rows use: at 30px a solid
   // shape is a heavy blob, and these three sit next to each other where the
   // outline's detail is what tells them apart at a glance.
-  { id: "light", label: "Light", icon: "sunny-outline" },
-  { id: "dark", label: "Dark", icon: "moon-outline" },
+  { id: "light", label: "Light", icon: "light" },
+  { id: "dark", label: "Dark", icon: "moon" },
   // The device itself, which is exactly what "System" follows.
-  { id: "system", label: "System", icon: "phone-portrait-outline" },
+  { id: "system", label: "System", icon: "phone" },
 ];
 
 const APPEARANCE_LABELS: Record<ThemePreference, string> = {
@@ -113,7 +112,7 @@ function AppearanceOption({
   selected,
   onPress,
 }: {
-  icon: IconName;
+  icon: AppIconName;
   label: string;
   selected: boolean;
   onPress: () => unknown;
@@ -139,7 +138,7 @@ function AppearanceOption({
     >
       {/* Full-strength ink, like the row icons: the border is what says which
           tile is on, so the glyph itself never has to change colour. */}
-      <Ionicons color={mobileColors.textPrimary} name={icon} size={30} />
+      <AppIcon color={mobileColors.textPrimary} name={icon} size={30} />
       <AppText align="center" variant="bodyStrong">
         {label}
       </AppText>

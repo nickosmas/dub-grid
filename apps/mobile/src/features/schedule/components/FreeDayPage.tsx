@@ -1,6 +1,5 @@
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { holidaysOn } from "@dubgrid/domain";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { CalmDayPage } from "../../calm-home/components/CalmDayPage";
 import {
@@ -13,6 +12,7 @@ import { freeDay } from "../../calm-home/lib/calm-day";
 import { workingThatDay } from "../lib/home-day";
 import { AvatarStack } from "../../../shared/components/AvatarStack";
 import { workingStackPeople } from "./WhoIsWorkingRow";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 /**
  * A day of yours with nothing scheduled, on a phone. Who worked or is working
@@ -62,9 +62,7 @@ export function FreeDayPage({
                 total={people.length}
               />
             }
-            icon={(color) => (
-              <Ionicons color={color} name="people-outline" size={CALM_PILL_ICON_SIZE} />
-            )}
+            icon={(color) => <AppIcon color={color} name="people" size={CALM_PILL_ICON_SIZE} />}
             label={label}
             tone={tone}
             onPress={() => router.push({ pathname: "/(tabs)/team", params: { date } })}

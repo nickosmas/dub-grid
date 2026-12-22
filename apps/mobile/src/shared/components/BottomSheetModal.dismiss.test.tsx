@@ -9,10 +9,6 @@ vi.mock("react-native-safe-area-context", async () =>
   createSafeAreaContextModule(await import("react")),
 );
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
-}));
-
 let BottomSheetModal: (typeof import("./BottomSheetModal"))["BottomSheetModal"];
 let SheetHeader: (typeof import("./BottomSheetModal"))["SheetHeader"];
 

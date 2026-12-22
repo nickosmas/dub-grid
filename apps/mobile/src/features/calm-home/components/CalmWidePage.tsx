@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
@@ -14,6 +13,7 @@ import { useCalmMarks } from "../lib/foot";
 import { calmPillWords, isCalmPillWeek } from "../lib/pill-words";
 import { CalmSentence, CardsOverSky, WeekRows, measureSettled } from "./CalmHomePage";
 import { CALM_PILL_HEIGHT, CALM_PILL_ICON_SIZE, CalmPill } from "./CalmPill";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 /** The half before the fold, inside the page's gutters. */
 function useNearHalf(): number {
@@ -143,9 +143,7 @@ export function CalmWideBody({
         {pill && next && top != null ? (
           <CalmPill
             {...pill}
-            icon={(color) => (
-              <Ionicons color={color} name="calendar-clear-outline" size={CALM_PILL_ICON_SIZE} />
-            )}
+            icon={(color) => <AppIcon color={color} name="calendar" size={CALM_PILL_ICON_SIZE} />}
             tone={sky.pill}
             onPress={() => onOpenWeek(next.date)}
           />

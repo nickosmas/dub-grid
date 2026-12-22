@@ -20,11 +20,6 @@ vi.mock("../../../shared/lib/api", () => ({
   requestPasswordRecovery: (...args: unknown[]) => requestPasswordRecovery(...args),
 }));
 
-vi.mock("@expo/vector-icons/Ionicons", async () => {
-  const React = await import("react");
-  return { default: () => React.createElement("i") };
-});
-
 let ForgotPasswordScreen: (typeof import("./ForgotPasswordScreen"))["default"];
 
 beforeAll(async () => {

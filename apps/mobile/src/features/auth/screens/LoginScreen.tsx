@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { ApiResponseError } from "@dubgrid/api-client";
 import { isRetryableAuthRecoveryError } from "@dubgrid/client-errors";
 import type { MobileAuthLoginResponse } from "@dubgrid/contracts";
@@ -740,7 +739,7 @@ export default function LoginScreen() {
                 <View style={styles.eyeButton}>
                   <Button
                     accessibilityLabel={showPassword ? "Hide password" : "Show password"}
-                    icon={showPassword ? "eye-off-outline" : "eye-outline"}
+                    icon={showPassword ? "hidePassword" : "showPassword"}
                     iconOnly
                     onPress={() => setShowPassword((current) => !current)}
                     tone="ghost"

@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, View } from "react-native";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
@@ -19,6 +18,7 @@ import {
 } from "../../../shared/theme/tokens";
 import { ProfileList } from "../../profile/components/ProfilePrimitives";
 import { AuthField } from "./AuthField";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 /** Shown before Show all, as on the web. */
 export const COLLAPSED_COUNT = 3;
@@ -185,7 +185,7 @@ function OrganizationRow({
         <Text style={styles.name}>{name}</Text>
         {org.name ? <Text style={styles.domain}>{org.slug}</Text> : null}
       </View>
-      <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={20} />
+      <AppIcon color={mobileColors.textSubtle} name="forward" size={20} />
       {!isLast && IS_NATIVE_LIST ? <View style={styles.insetDivider} /> : null}
     </PressableRow>
   );

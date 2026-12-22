@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -10,6 +9,7 @@ import { usePressAnimation } from "../motion/usePressAnimation";
 import { NumericBadge } from "../components/NumericBadge";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileElevation, mobileMotion, mobileRadii, type MobileColors } from "../theme/tokens";
+import { AppIcon } from "../components/AppIcon";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -45,7 +45,7 @@ export function AlertsHeaderButton() {
         {...pressHandlers}
         style={[styles.button, animatedStyle]}
       >
-        <Ionicons color={mobileColors.textPrimary} name="notifications-outline" size={20} />
+        <AppIcon color={mobileColors.textPrimary} name="alerts" size={20} />
       </AnimatedPressable>
       <View pointerEvents="none" style={styles.badge}>
         <NumericBadge

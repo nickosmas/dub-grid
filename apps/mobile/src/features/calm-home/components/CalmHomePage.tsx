@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import type { HolidayArt } from "@dubgrid/domain";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -52,6 +51,7 @@ import { CALM_BUTTON } from "../lib/scene";
 import { CalmBackdrop } from "./CalmBackdrop";
 import { CALM_PILL_HEIGHT, CALM_PILL_ICON_SIZE, CalmPill } from "./CalmPill";
 import { FitLines } from "../../../shared/components/FitLines";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 type CalmHeaderProps = {
   firstName: string | null;
@@ -189,11 +189,7 @@ export function CalmHomePage<Value extends string>({
               <CalmPill
                 {...pill}
                 icon={(color) => (
-                  <Ionicons
-                    color={color}
-                    name="calendar-clear-outline"
-                    size={CALM_PILL_ICON_SIZE}
-                  />
+                  <AppIcon color={color} name="calendar" size={CALM_PILL_ICON_SIZE} />
                 )}
                 tone={sky.pill}
                 onPress={() => {
@@ -425,7 +421,7 @@ function CalmHeader<Value extends string>({
               onPress={() => router.push("/alerts")}
               onTint={sky.ink.isLight}
             >
-              <Ionicons color={sky.ink.primary} name="notifications" size={19} />
+              <AppIcon color={sky.ink.primary} name="alerts" size={19} />
             </ChromeIconButton>
             {onFold ? (
               <ChromeIconButton
@@ -433,7 +429,7 @@ function CalmHeader<Value extends string>({
                 onPress={onFold}
                 onTint={sky.ink.isLight}
               >
-                <Ionicons color={sky.ink.primary} name="chevron-down" size={19} />
+                <AppIcon color={sky.ink.primary} name="down" size={19} />
               </ChromeIconButton>
             ) : null}
           </View>

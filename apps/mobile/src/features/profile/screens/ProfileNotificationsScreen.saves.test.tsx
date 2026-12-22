@@ -10,7 +10,6 @@ const getProfileNotificationPreferences = vi.fn();
 const saveProfileNotificationPreferences = vi.fn();
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));
 vi.mock("../../auth/hooks/useAccessToken", () => ({ useAccessToken: () => "token-123" }));
 vi.mock("../../auth/hooks/useBootstrap", () => ({

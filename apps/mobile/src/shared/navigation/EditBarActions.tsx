@@ -4,9 +4,12 @@ import { useEffect } from "react";
 import { Stack, useNavigation } from "expo-router";
 import { barActionIsCheckmark } from "../lib/bar-action";
 import { useMobileColors } from "../providers/ThemeModeProvider";
-import { useIosToolbarImage, useToolbarIcon } from "./useToolbarIcon";
+import { useToolbarIcon } from "./useToolbarIcon";
 
 const IS_IOS = Platform.OS === "ios";
+// iOS draws a symbol on the filled brand capsule in a pale tint of it, where
+// the system's own commit is white, so the checkmark comes as a white image.
+const WHITE_CHECKMARK = require("../../../assets/images/bar/bar-checkmark.png");
 
 /** The words `useUnsavedChangesGuard` asks with, for an editor's X. */
 export const DISCARD_CONFIRM = {
@@ -50,22 +53,18 @@ export function EditBarActions({
   // Screen options outlive the element that set them, so leaving the editor
   // has to give the back button back.
   useEffect(() => () => navigation.setOptions({ headerBackVisible: true }), [navigation]);
-  const discardIcon = useToolbarIcon("xmark", "close");
+  const discardIcon = useToolbarIcon("close");
   // Android tints the icon itself, dimming it while disabled.
-  const saveSymbol = useToolbarIcon("checkmark", save.label.startsWith("Send") ? "send" : "check");
-  const saveImage = useIosToolbarImage("checkmark", mobileColors.onBrandText);
+  const saveSymbol = useToolbarIcon(save.label.startsWith("Send") ? "sent" : "check");
   // A save is a checkmark; Send or Finish keep their words. Android's toolbar
   // draws only icons, so there a send is its arrow and the rest a checkmark.
   // In an iPhone Duo's side column words don't fit, so Send is its paper plane.
   const sideColumn = useHasSideColumn();
-  // Until the drawn checkmark exists, the system's symbol: a bar item with no
-  // icon is laid out as a wide empty capsule, which iOS animated into from the
-  // last screen's Edit and then shrank to the round checkmark. The side column
-  // takes only symbols: a drawn image left the checkmark off it, at the top
-  // of the page or nowhere.
-  const drawnCheckmark = IS_IOS && !sideColumn && saveImage != null;
-  const saveIcon = drawnCheckmark ? saveImage : saveSymbol;
-  const sendSymbol = useToolbarIcon("paperplane", "send");
+  // The side column takes only symbols: an image left the checkmark off it, at
+  // the top of the page or nowhere.
+  const drawnCheckmark = IS_IOS && !sideColumn;
+  const saveIcon = drawnCheckmark ? WHITE_CHECKMARK : saveSymbol;
+  const sendSymbol = useToolbarIcon("sent");
   const sendInColumn = IS_IOS && sideColumn && !barActionIsCheckmark(save.label);
   const saveAsCheckmark = !IS_IOS || barActionIsCheckmark(save.label) || sendInColumn;
 

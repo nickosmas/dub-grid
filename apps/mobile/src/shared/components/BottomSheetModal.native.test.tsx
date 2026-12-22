@@ -28,8 +28,6 @@ vi.mock("@expo/ui/community/bottom-sheet", () => ({
 vi.mock("react-native-safe-area-context", async () =>
   createSafeAreaContextModule(await import("react")),
 );
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
-
 /** The native sheet, loaded fresh for one platform: it reads `Platform.OS` once. */
 async function loadSheet(platformOS: "ios" | "android") {
   vi.resetModules();

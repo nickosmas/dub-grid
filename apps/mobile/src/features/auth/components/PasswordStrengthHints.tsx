@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "../../../shared/components/AppText";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
@@ -9,6 +8,7 @@ import {
   getPasswordStrengthLevel,
 } from "@dubgrid/domain";
 import { AuthNote } from "./AuthShell";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 /**
  * The password rules as plain text under the field, the way iOS lists a
@@ -39,9 +39,10 @@ export function PasswordStrengthHints({ password }: { password: string }) {
         <View style={styles.hintList}>
           {hints.map((hint) => (
             <View key={hint.id} style={styles.hintRow}>
-              <Ionicons
+              <AppIcon
                 color={hint.met ? mobileColors.success : mobileColors.textSubtle}
-                name={hint.met ? "checkmark-circle" : "ellipse-outline"}
+                filled={hint.met}
+                name={hint.met ? "success" : "unmet"}
                 size={16}
               />
               <AppText

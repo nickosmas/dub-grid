@@ -1,19 +1,19 @@
 import { Stack } from "expo-router";
 import { Platform } from "react-native";
 import { useHasSideColumn } from "./useHasSideColumn";
-import { useToolbarIcon, type MaterialIconName, type SFSymbol } from "./useToolbarIcon";
+import type { AppIconName } from "../components/app-icons";
+import { useToolbarIcon } from "./useToolbarIcon";
 
 /**
  * One button in the native navigation bar. iOS shows its words (or the SF
  * Symbol when `iconOnly`, or when the bar stands in an iPhone Duo's side
- * column, where words don't fit), Android always the Material icon, which it
+ * column, where words don't fit), Android always the Material Symbol, which it
  * draws to an image first, so the button waits for that image rather than
  * render empty.
  */
 export function HeaderBarAction({
   label,
-  sfSymbol,
-  materialIcon,
+  icon: iconName,
   placement,
   iconOnly = false,
   words = false,
@@ -21,8 +21,7 @@ export function HeaderBarAction({
   onPress,
 }: {
   label: string;
-  sfSymbol: SFSymbol;
-  materialIcon: MaterialIconName;
+  icon: AppIconName;
   placement: "left" | "right";
   iconOnly?: boolean;
   /**
@@ -33,7 +32,7 @@ export function HeaderBarAction({
   disabled?: boolean;
   onPress: () => void;
 }) {
-  const icon = useToolbarIcon(sfSymbol, materialIcon);
+  const icon = useToolbarIcon(iconName);
   const sideColumn = useHasSideColumn();
   const showsWords = Platform.OS === "ios" && !iconOnly && (!sideColumn || words);
 

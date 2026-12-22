@@ -29,7 +29,7 @@ export function AppUpdateGate({ children }: PropsWithChildren) {
       {required ? (
         <View accessibilityViewIsModal style={styles.cover}>
           <ContentUnavailable
-            iconName="arrow-up-circle-outline"
+            iconName="update"
             title="Update the app"
             body="This version is no longer supported. Install the latest version to keep going."
             primaryAction={{

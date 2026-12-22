@@ -6,7 +6,6 @@ import { createReactNativeModule } from "../../../test/native";
 const { useWorkingShifts } = vi.hoisted(() => ({ useWorkingShifts: vi.fn() }));
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 vi.mock("../hooks/useWorkingShifts", () => ({ useWorkingShifts }));
 
 const { RequestSheet, shiftLines } = await import("./RequestSheet");
