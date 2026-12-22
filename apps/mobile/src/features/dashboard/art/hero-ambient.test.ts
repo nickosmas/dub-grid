@@ -199,6 +199,22 @@ describe("what falls down a whole page with a form on it", () => {
     }
   });
 
+  it("reads the pale ground from the page's own shape when the color pools", () => {
+    const pale = (x: number, y: number) => Math.hypot((x - 475) / 1000, (y - 120) / 900) > 0.6;
+    const pooled = heroAmbient("christmas", false, 951, 669, [], null, {
+      from: 0,
+      formFoot: 0,
+      colors,
+      pale,
+    })!;
+    const [, ...pieces] = pooled.split(/(?=<g transform="translate)/);
+    expect(pieces.length).toBeGreaterThan(30);
+    for (const piece of pieces) {
+      const [x, y] = /translate\(([\d.]+) ([\d.]+)\)/.exec(piece)!.slice(1).map(Number);
+      expect(colors.some((color) => piece.includes(color))).toBe(pale(x!, y!));
+    }
+  });
+
   it("takes the page's colors only on the pale ground", () => {
     const [top, ...rest] = page(true).split(/(?=<g transform="translate)/);
     expect(top).not.toContain(colors[0]);

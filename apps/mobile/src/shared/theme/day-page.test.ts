@@ -14,6 +14,7 @@ import {
   dayPageMark,
   dayPagePool,
   dayPagePoolAt,
+  dayPagePoolCentre,
   dayPageWash,
   drawnIn,
 } from "./day-page";
@@ -156,6 +157,36 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
       (top) => top + 400,
     )) {
       expect(ratio(button, ground), where).toBeGreaterThanOrEqual(1.3);
+    }
+  });
+
+  it("reads the first run's words, status bar and button on the pool over the middle", () => {
+    const [fold, width, height] = [475.5, 951, 669];
+    const pool = dayPagePool(look, isDark, fold, width, height, dayPagePoolCentre(width, height));
+    const at = (x: number, y: number) => parse(dayPagePoolAt(pool, x, y)).rgb;
+    // The logo and Skip at either end of the top row, clear of the side
+    // column, and the title and its two lines centered under them.
+    const head = dayPageHeadColors(isDark);
+    for (const x of steps(88, width - 88)) {
+      for (const y of steps(0, 190)) {
+        for (const ink of [head.textPrimary, head.textMuted, head.brand]) {
+          expect(ratio(over(ink, at(x, y)), at(x, y)), `${ink} ${x},${y}`).toBeGreaterThanOrEqual(
+            4.5,
+          );
+        }
+      }
+    }
+    // The status bar, white in the side column on either side.
+    for (const x of [24, width - 24]) {
+      expect(ratio([1, 1, 1], at(x, 40)), `${x}`).toBeGreaterThanOrEqual(4.5);
+    }
+    // Continue, centered at the foot, stands out from the color under it.
+    const form = dayPageFormColors(look, isDark);
+    const button = parse(form.buttonPrimaryBg).rgb;
+    for (const x of steps(fold - 196, fold + 196)) {
+      for (const y of steps(height - 76, height - 24)) {
+        expect(ratio(button, at(x, y)), `${x},${y}`).toBeGreaterThanOrEqual(1.3);
+      }
     }
   });
 

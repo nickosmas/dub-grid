@@ -23,6 +23,8 @@ export type AmbientPage = {
   formFoot: number;
   colors: readonly string[] | null;
   across?: boolean;
+  /** Where the ground is pale, for a ground neither down nor across. Replaces `from`. */
+  pale?: (x: number, y: number) => boolean;
 };
 
 const CREAM = "#FFF6E0";
@@ -344,7 +346,7 @@ export function heroAmbient(
     const color = kind.colors[i % kind.colors.length]!;
     const at = `<g transform="translate(${n(x)} ${n(y)})"`;
     const overText = text.some((rect) => within(x, y, rect)) ? AMBIENT_OVER_TEXT : 1;
-    if (page && (page.across ? x : y) > page.from) {
+    if (page && (page.pale ? page.pale(x, y) : (page.across ? x : y) > page.from)) {
       const foot = page.colors ? AMBIENT_FOOT.pale : AMBIENT_FOOT.dark;
       const opacity = Math.min(overText, y < page.formFoot ? AMBIENT_BEHIND_FORM : foot);
       const own = page.colors ? page.colors[pieces.length % page.colors.length]! : color;

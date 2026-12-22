@@ -30,6 +30,8 @@ import {
   DAY_PAGE_CARD,
   dayPageCardColors,
   dayPagePool,
+  dayPagePoolCentre,
+  dayPagePoolPale,
   dayPageWash,
   drawnIn,
   type DayPagePool,
@@ -119,6 +121,7 @@ export function DayPageBackdrop({
   text = NO_TEXT,
   focus = null,
   fold = null,
+  centred = false,
   scrollY,
 }: {
   day: PhoneDay;
@@ -131,6 +134,8 @@ export function DayPageBackdrop({
   focus?: AmbientRect | null;
   /** Opened out on an iPhone Duo, where the form's half starts (`useDayPageFold`). */
   fold?: number | null;
+  /** Opened out with the words centered across both halves, as in the first run. */
+  centred?: boolean;
   scrollY?: SharedValue<number>;
 }) {
   const isDark = useIsDarkMode();
@@ -140,7 +145,20 @@ export function DayPageBackdrop({
     fold === null ? Math.max(windowHeight, formTop + DAY_PAGE_BELOW_FORM) : windowHeight;
   const { look, art, night } = day;
   const wash = fold === null ? dayPageWash(look, isDark, formTop, height) : null;
-  const pool = fold === null ? null : dayPagePool(look, isDark, fold, width, height);
+  const pool = useMemo(
+    () =>
+      fold === null
+        ? null
+        : dayPagePool(
+            look,
+            isDark,
+            fold,
+            width,
+            height,
+            centred ? dayPagePoolCentre(width, height) : undefined,
+          ),
+    [centred, fold, height, isDark, look, width],
+  );
 
   const top = Math.round(formTop / STEP) * STEP;
   const foot = Math.ceil(formFoot / STEP) * STEP;
@@ -151,11 +169,17 @@ export function DayPageBackdrop({
             // The light ground turns pale just under the first field.
             from: fold ?? (isDark ? top : top + 60),
             across: fold !== null,
+            pale:
+              pool && centred
+                ? (x, y) =>
+                    Math.hypot((x - pool.cx) / pool.rx, (y - pool.cy) / pool.ry) >
+                    dayPagePoolPale(isDark)
+                : undefined,
             formFoot: foot,
             colors: isDark ? null : DAY_PAGE_FALL[look],
           })
         : null,
-    [art, focus, fold, foot, height, isDark, look, night, text, top, width],
+    [art, centred, focus, fold, foot, height, isDark, look, night, pool, text, top, width],
   );
   const moving = useAnimatedStyle(() => ({
     transform: [{ translateY: scrollY ? -scrollY.value : 0 }],
@@ -164,8 +188,8 @@ export function DayPageBackdrop({
   return (
     <>
       {/* Opened out, the status bar stands in a column at the side, on the pale
-          half unless the Duo is turned the other way up. */}
-      <StatusBar style={pool && !isDark && insets.right > 0 ? "dark" : "light"} />
+          half unless the Duo is turned the other way up or the color is centered. */}
+      <StatusBar style={pool && !centred && !isDark && insets.right > 0 ? "dark" : "light"} />
       <Animated.View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"

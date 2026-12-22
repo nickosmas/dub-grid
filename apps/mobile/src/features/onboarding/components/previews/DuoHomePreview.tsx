@@ -39,7 +39,7 @@ const noop = () => undefined;
 
 /**
  * Home on an iPhone Duo, for the tour on one: open, the week on the left and
- * the shift on the right with the fold between; closed, the outer screen with
+ * the shift on the right, with no crease drawn, since the Duo's own fold is one; closed, the outer screen with
  * its rounded trailing corners, fading at the foot as the phone does. Both
  * keep the side column with the status bar, the bell, the arrows and the tabs.
  */
@@ -90,17 +90,6 @@ function OpenDuo() {
               <SideColumn height={OPEN.height} styles={styles} />
             </View>
           </View>
-          <LinearGradient
-            colors={[
-              "rgba(15, 23, 42, 0)",
-              "rgba(15, 23, 42, 0.16)",
-              "rgba(255, 255, 255, 0.24)",
-              "rgba(255, 255, 255, 0)",
-            ]}
-            end={{ x: 1, y: 0.5 }}
-            start={{ x: 0, y: 0.5 }}
-            style={[styles.crease, { left: fit.width / 2 - 13 * fit.scale, width: 26 * fit.scale }]}
-          />
         </View>
       ) : null}
     </View>
@@ -337,11 +326,6 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     detailPane: {
       paddingTop: mobileSpace["5xl"],
-    },
-    crease: {
-      position: "absolute",
-      top: 0,
-      bottom: 0,
     },
     column: {
       position: "absolute",

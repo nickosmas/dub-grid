@@ -58,12 +58,16 @@ export type DayPagePool = {
   locations: number[];
 };
 
+/** Where the pool gathers, and how far across it reaches as a share of the width. */
+export type DayPagePoolPlace = { x: number; y: number; reach: number };
+
 export function dayPagePool(
   look: HolidayLook | null,
   isDark: boolean,
   fold: number,
   width: number,
   height: number,
+  centre: DayPagePoolPlace = { x: fold * 0.25, y: height * 0.37, reach: 1.05 },
 ): DayPagePool {
   const wash = homeWash(look, isDark).colors;
   const [deep, middle] = look === "summer" && !isDark ? SUMMER_TOP : [wash[0]!, wash[1]!];
@@ -84,13 +88,28 @@ export function dayPagePool(
       ];
   const smooth = blurred(stops, isDark ? 0.09 : 0.085);
   return {
-    cx: fold * 0.25,
-    cy: height * 0.37,
-    rx: width * 1.05,
+    cx: centre.x,
+    cy: centre.y,
+    rx: width * centre.reach,
     ry: height * 1.35,
     colors: smooth.map(([, color]) => color),
     locations: smooth.map(([at]) => at),
   };
+}
+
+/**
+ * Where the pool gathers when the words stand centered across both halves, as
+ * in the first run opened out: over the middle, near the top.
+ */
+export function dayPagePoolCentre(width: number, height: number): DayPagePoolPlace {
+  // Reaching a little further, so the status bar stays white in the side
+  // column on either side.
+  return { x: width / 2, y: height * 0.18, reach: 1.12 };
+}
+
+/** How far out the pool has turned pale enough for the pieces' own colors. */
+export function dayPagePoolPale(isDark: boolean) {
+  return isDark ? 0.85 : 0.6;
 }
 
 /** The pool's color at a point. */

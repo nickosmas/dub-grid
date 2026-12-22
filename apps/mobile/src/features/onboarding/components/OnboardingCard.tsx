@@ -29,6 +29,7 @@ export function OnboardingCard({
   width,
   index,
   scrollX,
+  wide = false,
   onCopyLayout,
 }: {
   visual: ReactNode;
@@ -37,8 +38,10 @@ export function OnboardingCard({
   width: number;
   index: number;
   scrollX: SharedValue<number>;
-  /** The copy's foot, from the top of the slide. Absent, the copy stands beside the slides instead. */
-  onCopyLayout?: (bottom: number) => void;
+  /** Across both halves of an open iPhone Duo: the preview takes the page's width. */
+  wide?: boolean;
+  /** The copy's foot, from the top of the slide. */
+  onCopyLayout: (bottom: number) => void;
 }) {
   const { enabled: motionEnabled } = useMotionPreference();
 
@@ -88,84 +91,25 @@ export function OnboardingCard({
 
   return (
     <View style={[styles.page, { width }]}>
-      <View style={styles.content}>
-        {onCopyLayout ? (
-          <Animated.View
-            style={[styles.copy, copyStyle]}
-            onLayout={({ nativeEvent: { layout } }) =>
-              onCopyLayout(PAGE_PADDING_TOP + layout.y + layout.height)
-            }
-          >
-            <Text accessibilityRole="header" style={styles.title}>
-              {title}
-            </Text>
-            <Text style={styles.body}>{body}</Text>
-          </Animated.View>
-        ) : null}
+      <View style={[styles.content, wide && styles.contentWide]}>
+        <Animated.View
+          style={[styles.copy, wide && styles.copyWide, copyStyle]}
+          onLayout={({ nativeEvent: { layout } }) =>
+            onCopyLayout(PAGE_PADDING_TOP + layout.y + layout.height)
+          }
+        >
+          <Text accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
+          <Text style={styles.body}>{body}</Text>
+        </Animated.View>
         <Animated.View style={[styles.visualFrame, visualStyle]}>{visual}</Animated.View>
       </View>
     </View>
   );
 }
 
-/**
- * A slide's words where they stay put beside the slides, on an iPhone Duo
- * opened out: each fades into the next as its preview comes in.
- */
-export function OnboardingSideCopy({
-  title,
-  body,
-  width,
-  index,
-  isActive,
-  scrollX,
-  onHeight,
-}: {
-  title: string;
-  body: string;
-  width: number;
-  index: number;
-  isActive: boolean;
-  scrollX: SharedValue<number>;
-  onHeight: (height: number) => void;
-}) {
-  const fade = useAnimatedStyle(
-    () => ({
-      opacity: interpolate(
-        scrollX.value,
-        [(index - 0.5) * width, index * width, (index + 0.5) * width],
-        [0, 1, 0],
-        Extrapolation.CLAMP,
-      ),
-    }),
-    [index, width],
-  );
-  return (
-    <Animated.View
-      accessibilityElementsHidden={!isActive}
-      importantForAccessibility={isActive ? "auto" : "no-hide-descendants"}
-      style={[styles.sideCopy, fade]}
-      onLayout={({ nativeEvent: { layout } }) => onHeight(layout.height)}
-    >
-      <Text accessibilityRole="header" style={[styles.title, styles.leading]}>
-        {title}
-      </Text>
-      <Text style={[styles.body, styles.leading]}>{body}</Text>
-    </Animated.View>
-  );
-}
-
 const styles = StyleSheet.create({
-  sideCopy: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    gap: mobileSpace.md,
-  },
-  leading: {
-    textAlign: "left",
-  },
   page: {
     flex: 1,
     paddingHorizontal: mobileSpace["2xl"],
@@ -186,6 +130,9 @@ const styles = StyleSheet.create({
     maxWidth: 360,
     width: "100%",
   },
+  contentWide: {
+    maxWidth: "100%",
+  },
   // Takes the rest of the slide, so a live preview knows how tall it may
   // be; stretches so a card inside can bleed out to the app's own screen
   // gutter, where an auto-width frame would shrink-wrap it back to the
@@ -200,6 +147,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: mobileSpace.md,
     width: "100%",
+  },
+  // Two lines across the middle of an open iPhone Duo.
+  copyWide: {
+    maxWidth: 480,
   },
   title: {
     ...mobileText.display,
