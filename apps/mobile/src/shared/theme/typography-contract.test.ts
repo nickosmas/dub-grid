@@ -53,15 +53,15 @@ describe("mobile typography contract", () => {
     }
   });
 
-  it("caps shared field scaling so editable text stays inside its control", () => {
-    for (const [filePath, ink] of [
-      ["src/features/auth/components/AuthField.tsx", "textMuted"],
-      ["src/features/profile/components/ProfilePrimitives.tsx", "textSubtle"],
-    ] as const) {
-      expect(readFileSync(path.resolve(mobileRoot, filePath), "utf8"), filePath).toContain(
-        "maxFontSizeMultiplier={MAX_FONT_SCALE}",
-      );
-    }
+  it("draws every field through the shared TextInput, which limits its text size", () => {
+    const shared = "src/shared/components/TextInput.tsx";
+    const violations = productionFiles
+      .filter((filePath) => /<TextInput[\s/]/.test(readFileSync(filePath, "utf8")))
+      .filter((filePath) => !/components\/TextInput"/.test(readFileSync(filePath, "utf8")))
+      .map(relative)
+      .filter((filePath) => filePath !== shared);
+
+    expect(violations).toEqual([]);
   });
 
   // One placeholder ink and one caret across every field. Sign-in used a

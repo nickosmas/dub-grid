@@ -190,10 +190,17 @@ Profile > Notifications is the only other place that prompts.
 ## Text Scaling
 
 Every text in the app goes through `shared/components/Text` (and `AppText` on
-top of it); a lint rule refuses the raw `react-native` `Text` import. It caps the
-OS text-size setting at `MAX_FONT_SCALE` (1.5x) and bounds the rendered size at
-`MAX_TEXT_SIZE` (32pt) read from the style's `fontSize`, so a headline never
-outgrows its row. Two `fit` tiers keep controls in shape, always one line and
+top of it); a lint rule refuses the raw `react-native` `Text` import. Fields go
+through `shared/components/TextInput`. Both cap the OS text-size setting at
+`MAX_FONT_SCALE` (1.5x) and bound the rendered size between `MIN_TEXT_SIZE`
+(11pt) and `MAX_TEXT_SIZE` (32pt), read from the style's `fontSize`, so a
+headline never outgrows its row and a small setting never makes a caption
+unreadable. They work the size out in JavaScript (`text-scale.ts`) and never let
+the platform scale it: React Native draws platform-scaled text in the old
+setting's boxes when the setting changes while the app is open. Anything that
+remembers a text measurement keys it on `useFontScale()`. iOS's own controls
+(the search field, alerts) stop at the size `SystemTextSizeLimit` in the hinge
+module sets. Two `fit` tiers keep controls in shape, always one line and
 truncating rather than wrapping:
 
 - `fit="fixed"` renders at the designed size whatever the OS setting: header
@@ -267,8 +274,8 @@ screen's view, such as `SegmentedControl` with counts, stay shared.
 - Editable fields must use `mobileInputText()`. It names the requested Inter
   face only after Expo reports that face loaded and otherwise returns a bare
   system `fontWeight`; an unknown family can make Android `EditText`
-  non-interactive. Keep `maxFontSizeMultiplier={MAX_FONT_SCALE}` on bounded
-  fields so accessibility scaling does not clip editable content or a suffix.
+  non-interactive. Use the shared `TextInput`, which limits text size so
+  accessibility scaling does not clip editable content or a suffix.
 - Prefer the cross-platform `autoComplete` hint on editable fields. Do not pair
   it with `textContentType`: React Native gives the iOS-only prop precedence,
   which makes the autofill contract differ by platform.

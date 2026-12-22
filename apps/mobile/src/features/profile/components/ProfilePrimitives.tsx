@@ -13,7 +13,6 @@ import {
 import {
   ActivityIndicator,
   StyleSheet,
-  TextInput,
   View,
   type StyleProp,
   type TextInputProps,
@@ -23,6 +22,7 @@ import {
 import type { AvatarTone } from "@dubgrid/design-tokens";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
 import { Text } from "../../../shared/components/Text";
+import { TextInput } from "../../../shared/components/TextInput";
 import { Button, type ButtonTone } from "../../../shared/components/Button";
 import { AppSwitch } from "../../../shared/components/AppSwitch";
 import { AccessInsignia } from "../../../shared/components/AccessInsignia";
@@ -441,7 +441,6 @@ export function ProfileTextInput({
         accessibilityLabel={resolvedInputProps.accessibilityLabel ?? label}
         {...resolvedInputProps}
         inputAccessoryViewID={inputAccessoryViewID}
-        maxFontSizeMultiplier={MAX_FONT_SCALE}
         placeholder={shownPlaceholder}
         placeholderTextColor={mobileColors.textSubtle}
         selectionColor={mobileColors.brand}
@@ -493,7 +492,6 @@ export function ProfileTextInput({
             accessibilityLabel={resolvedInputProps.accessibilityLabel ?? label}
             {...labeledInputProps}
             inputAccessoryViewID={inputAccessoryViewID}
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
             placeholderTextColor={mobileColors.textSubtle}
             selectionColor={mobileColors.brand}
             style={[
@@ -511,7 +509,6 @@ export function ProfileTextInput({
           accessibilityLabel={resolvedInputProps.accessibilityLabel ?? label}
           {...labeledInputProps}
           inputAccessoryViewID={inputAccessoryViewID}
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
           placeholderTextColor={mobileColors.textSubtle}
           selectionColor={mobileColors.brand}
           style={[

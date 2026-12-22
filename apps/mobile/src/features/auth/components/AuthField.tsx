@@ -1,10 +1,15 @@
 import { forwardRef, useMemo, useState, type ReactNode } from "react";
-import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import {
+  StyleSheet,
+  View,
+  type TextInput as NativeTextInput,
+  type TextInputProps,
+} from "react-native";
+import { TextInput } from "../../../shared/components/TextInput";
 import { AppText } from "../../../shared/components/AppText";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
-  MAX_FONT_SCALE,
   mobileControl,
   mobileInputText,
   mobileRadii,
@@ -23,7 +28,7 @@ import {
  * same field rather than a near-copy that drifts.
  */
 export const AuthField = forwardRef<
-  TextInput,
+  NativeTextInput,
   TextInputProps & {
     hasError?: boolean;
     /** Rendered inside the field's trailing edge, e.g. ".dubgrid.com". */
@@ -63,7 +68,6 @@ export const AuthField = forwardRef<
       <TextInput
         ref={ref}
         {...inputProps}
-        maxFontSizeMultiplier={MAX_FONT_SCALE}
         onBlur={(event) => {
           setFocused(false);
           onBlur?.(event);

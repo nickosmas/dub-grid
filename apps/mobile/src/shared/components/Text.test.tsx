@@ -1,112 +1,106 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule } from "../../test/native";
-import { MAX_FONT_SCALE, MAX_FONT_SCALE_COMPACT, MAX_TEXT_SIZE, mobileText } from "../theme/tokens";
+import { MAX_FONT_SCALE_COMPACT, mobileText } from "../theme/tokens";
 
-const nativeText = vi.hoisted(() => ({ multipliers: [] as Array<number | undefined> }));
+const native = vi.hoisted(() => ({
+  fontScale: 1,
+  listeners: new Set<() => void>(),
+  styles: [] as unknown[],
+}));
 vi.mock("react-native", async () => {
   const React = await import("react");
-  const native = createReactNativeModule(React);
+  const module = createReactNativeModule(React);
   return {
-    ...native,
+    ...module,
+    Dimensions: {
+      get: () => ({ width: 390, height: 844, scale: 3, fontScale: native.fontScale }),
+      addEventListener: (_: string, listener: () => void) => {
+        native.listeners.add(listener);
+        return { remove: () => native.listeners.delete(listener) };
+      },
+    },
     Text: (props: Record<string, unknown>) => {
-      nativeText.multipliers.push(props.maxFontSizeMultiplier as number | undefined);
-      return React.createElement(native.Text, props);
+      native.styles.push(props.style);
+      return React.createElement(module.Text, props);
     },
   };
 });
 
 let Text: (typeof import("./Text"))["Text"];
-let resolveTextMultiplier: (typeof import("./Text"))["resolveTextMultiplier"];
-let androidLineHeight: (typeof import("./Text"))["androidLineHeight"];
+let readFontSize: (typeof import("./text-scale"))["readFontSize"];
 
 beforeAll(async () => {
-  ({ Text, resolveTextMultiplier, androidLineHeight } = await import("./Text"));
+  ({ Text } = await import("./Text"));
+  ({ readFontSize } = await import("./text-scale"));
 });
 
 beforeEach(() => {
-  nativeText.multipliers = [];
+  native.fontScale = 1;
+  native.styles = [];
 });
 
+const drawnSize = () => readFontSize(native.styles.at(-1));
+
+function changeTextSize(fontScale: number) {
+  act(() => {
+    native.fontScale = fontScale;
+    native.listeners.forEach((listener) => listener());
+  });
+}
+
 describe("Text", () => {
-  it("applies the app's text-size ceiling by default", () => {
-    render(<Text>Day Shift</Text>);
-    expect(nativeText.multipliers).toEqual([MAX_FONT_SCALE]);
+  // The size has to arrive as a style: React Native measures a changed style
+  // again, but not text the platform scaled by itself.
+  it("draws at a new size when the setting changes while the app is open", () => {
+    render(<Text style={{ fontSize: 16 }}>Day Shift</Text>);
+    expect(screen.getByText("Day Shift")).toHaveAttribute("data-allow-font-scaling", "false");
+    expect(drawnSize()).toBe(16);
+    changeTextSize(3.571);
+    expect(drawnSize()).toBe(24);
+    changeTextSize(0.75);
+    expect(drawnSize()).toBe(12);
+    changeTextSize(1);
+    expect(drawnSize()).toBe(16);
   });
 
-  it("lets a call site choose a tighter ceiling", () => {
-    render(<Text maxFontSizeMultiplier={MAX_FONT_SCALE_COMPACT}>9+</Text>);
-    expect(nativeText.multipliers).toEqual([MAX_FONT_SCALE_COMPACT]);
+  it("keeps compact text on one line, truncating, under the compact ceiling", () => {
+    native.fontScale = 2;
+    render(
+      <Text fit="compact" style={mobileText.badge}>
+        Supervisor
+      </Text>,
+    );
+    const text = screen.getByText("Supervisor");
+    expect(text).toHaveAttribute("data-number-of-lines", "1");
+    expect(text).toHaveAttribute("data-ellipsize-mode", "tail");
+    expect(text).not.toHaveAttribute("data-adjusts-font-size-to-fit");
+    expect(drawnSize()).toBeCloseTo(mobileText.badge.fontSize * MAX_FONT_SCALE_COMPACT);
   });
 
-  it("keeps body copy at the full multiplier under the size ceiling", () => {
-    render(<Text style={mobileText.body}>Sheltered Care</Text>);
-    expect(nativeText.multipliers).toEqual([MAX_FONT_SCALE]);
+  it("holds fixed text, and text that opts out of scaling, at its designed size", () => {
+    native.fontScale = 2;
+    render(
+      <Text fit="fixed" style={{ fontSize: 16 }}>
+        Fri, Oct 9
+      </Text>,
+    );
+    expect(screen.getByText("Fri, Oct 9")).toHaveAttribute("data-number-of-lines", "1");
+    expect(drawnSize()).toBe(16);
+    render(
+      <Text allowFontScaling={false} style={{ fontSize: 20 }}>
+        Good morning
+      </Text>,
+    );
+    expect(drawnSize()).toBe(20);
   });
 
-  it("holds a headline at the size ceiling instead of the multiplier", () => {
-    render(<Text style={mobileText.display}>Welcome back!</Text>);
-    expect(nativeText.multipliers).toEqual([MAX_TEXT_SIZE / mobileText.display.fontSize]);
-    expect(MAX_TEXT_SIZE / mobileText.display.fontSize).toBeLessThan(MAX_FONT_SCALE);
-  });
-
-  it("never asks for a multiplier below one, which would mean no scaling", () => {
-    expect(resolveTextMultiplier(40, undefined)).toBe(1);
-    expect(resolveTextMultiplier(undefined, undefined)).toBe(MAX_FONT_SCALE);
-    expect(resolveTextMultiplier(10, MAX_FONT_SCALE_COMPACT)).toBe(MAX_FONT_SCALE_COMPACT);
-  });
-
-  describe("androidLineHeight", () => {
-    // Android multiplies lineHeight by the uncapped OS setting, so the value
-    // handed over is pre-divided to land on the capped size.
-    it("pre-divides the line height once the setting passes the cap", () => {
-      expect(androidLineHeight(14, MAX_FONT_SCALE_COMPACT, 2)).toBeCloseTo((14 * 1.2) / 2);
-      expect(androidLineHeight(21, MAX_FONT_SCALE, 2)).toBeCloseTo((21 * 1.5) / 2);
-    });
-
-    it("leaves the style alone while the setting is within the cap, or has no line height", () => {
-      expect(androidLineHeight(14, MAX_FONT_SCALE_COMPACT, 1.1)).toBeUndefined();
-      expect(androidLineHeight(14, MAX_FONT_SCALE, 1)).toBeUndefined();
-      expect(androidLineHeight(undefined, MAX_FONT_SCALE, 2)).toBeUndefined();
-    });
-  });
-
-  describe("fit", () => {
-    it("keeps compact text on one line, truncating, under the compact ceiling", () => {
-      render(
-        <Text fit="compact" style={mobileText.badge}>
-          Supervisor
-        </Text>,
-      );
-      const text = screen.getByText("Supervisor");
-      expect(text).toHaveAttribute("data-number-of-lines", "1");
-      expect(text).toHaveAttribute("data-ellipsize-mode", "tail");
-      expect(text).not.toHaveAttribute("data-allow-font-scaling");
-      expect(text).not.toHaveAttribute("data-adjusts-font-size-to-fit");
-      expect(nativeText.multipliers).toEqual([MAX_FONT_SCALE_COMPACT]);
-    });
-
-    it("holds fixed text at its designed size on one line", () => {
-      render(<Text fit="fixed">Fri, Oct 9</Text>);
-      const text = screen.getByText("Fri, Oct 9");
-      expect(text).toHaveAttribute("data-number-of-lines", "1");
-      expect(text).toHaveAttribute("data-allow-font-scaling", "false");
-      expect(text).not.toHaveAttribute("data-adjusts-font-size-to-fit");
-    });
-
-    it("caps a looser requested multiplier but honours a tighter one", () => {
-      expect(resolveTextMultiplier(12, MAX_FONT_SCALE, "compact")).toBe(MAX_FONT_SCALE_COMPACT);
-      expect(resolveTextMultiplier(12, 1.1, "compact")).toBe(1.1);
-      expect(MAX_FONT_SCALE_COMPACT).toBeLessThan(MAX_FONT_SCALE);
-    });
-
-    it("lets a call site choose where the ellipsis goes", () => {
-      render(
-        <Text ellipsizeMode="middle" fit="compact">
-          Skilled Nursing
-        </Text>,
-      );
-      expect(screen.getByText("Skilled Nursing")).toHaveAttribute("data-ellipsize-mode", "middle");
-    });
+  it("lets a call site choose where the ellipsis goes", () => {
+    render(
+      <Text ellipsizeMode="middle" fit="compact">
+        Skilled Nursing
+      </Text>,
+    );
+    expect(screen.getByText("Skilled Nursing")).toHaveAttribute("data-ellipsize-mode", "middle");
   });
 });

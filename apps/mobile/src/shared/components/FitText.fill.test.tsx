@@ -12,6 +12,10 @@ const native = vi.hoisted(() => ({
 }));
 
 vi.mock("react-native", () => ({
+  Dimensions: {
+    get: () => ({ fontScale: 1 }),
+    addEventListener: () => ({ remove: () => {} }),
+  },
   StyleSheet: { create: <T,>(styles: T) => styles },
   View: (props: { onLayout?: (event: Layout) => void; children?: ReactNode }) => {
     if (props.onLayout) native.layoutSlot = props.onLayout;
@@ -26,8 +30,6 @@ vi.mock("./Text", () => {
       ? style.map(fontSize).reduce((last, size) => size ?? last, undefined)
       : (style?.fontSize ?? undefined);
   return {
-    readFontSize: fontSize,
-    readLineHeight: () => undefined,
     Text: (props: { onTextLayout?: (event: TextLayout) => void; style: Style }) => {
       if (props.onTextLayout) native.measureLabel = props.onTextLayout;
       else native.shownFontSize = fontSize(props.style);

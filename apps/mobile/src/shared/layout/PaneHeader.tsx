@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo, type ComponentProps } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { TextInput } from "../components/TextInput";
 import { AppText } from "../components/AppText";
 import { ChromeIconButton } from "../components/ChromeIconButton";
 import { useMobileColors } from "../providers/ThemeModeProvider";
