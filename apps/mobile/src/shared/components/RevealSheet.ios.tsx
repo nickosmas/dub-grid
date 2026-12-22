@@ -105,6 +105,8 @@ export function RevealSheet({
       {header}
     </View>
   );
+  // With no actions, the foot is still a part of its own: laid out with the
+  // header, the body showed its first row through the space under it at rest.
   const footerPart = footer ? (
     <View
       style={[styles.footer, { borderTopColor: mobileColors.borderSubtle }]}
@@ -112,7 +114,9 @@ export function RevealSheet({
     >
       {footer}
     </View>
-  ) : null;
+  ) : (
+    <View style={styles.footerSpace} />
+  );
 
   return (
     <RevealProgressContext.Provider value={progress}>
@@ -179,16 +183,14 @@ export function RevealSheet({
                     )}
                   </View>
                 </RNHostView>
-                {footerPart ? (
-                  // The fill runs on to the sheet's edge, so the body never shows
-                  // under the home indicator.
-                  <Group modifiers={[background(mobileColors.surface)]}>
-                    <RNHostView matchContents={{ vertical: true }}>
-                      {/* Without a width from the first layout, its buttons size to their labels. */}
-                      <View style={{ width: sheetWidth }}>{footerPart}</View>
-                    </RNHostView>
-                  </Group>
-                ) : null}
+                {/* The fill runs on to the sheet's edge, so the body never shows
+                    under the home indicator. */}
+                <Group modifiers={[background(mobileColors.surface)]}>
+                  <RNHostView matchContents={{ vertical: true }}>
+                    {/* Without a width from the first layout, its buttons size to their labels. */}
+                    <View style={{ width: sheetWidth }}>{footerPart}</View>
+                  </RNHostView>
+                </Group>
               </VStack>
             </Group>
           </BottomSheet>
@@ -210,6 +212,8 @@ const styles = StyleSheet.create({
   header: { flexShrink: 0, paddingHorizontal: mobileSpace.xl },
   fill: { flex: 1 },
   body: { flexGrow: 0, flexShrink: 0 },
+  // The room revealSheetDetents leaves under a header with no footer.
+  footerSpace: { height: mobileSpace.lg },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: mobileSpace.xl,

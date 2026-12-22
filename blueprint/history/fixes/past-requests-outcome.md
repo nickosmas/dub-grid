@@ -27,6 +27,11 @@ requests: 5 looks" boards, faces with the outcome as a pill, with direction
 - The history endpoint takes `outcome` (`approved` or `not_approved`) and,
   on a first page, returns `counts` (all and approved) under the same search,
   so the app knows whether to offer the switch.
+- A request card with no answers at its foot (a past request, or one you
+  can't answer) rests at its header alone on iOS. Without a footer the
+  space under the header was laid out with the list of who works the
+  shifts, whose first day showed through it; that space is now a foot of its
+  own, filled like the sheet, as the answers' bar is.
 
 ## Verified
 
