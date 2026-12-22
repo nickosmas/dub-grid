@@ -87,9 +87,9 @@ describe("skyThumb", { timeout: 120_000 }, () => {
     }
   });
 
-  it("stands out from the veiled track over every calm picture", () => {
-    for (const ground of calmGrounds) {
-      const track = overHex(mobileHomeGlass.dark.pictureGlassTint, ground);
+  it("stands out from the veiled track over every calm picture and wash top", () => {
+    for (const ground of [...washes.map((wash) => wash.colors[0]), ...calmGrounds]) {
+      const track = overHex(mobileHomeGlass.dark.veil, ground);
       expect(contrast(skyThumb(ground), track), ground).toBeGreaterThanOrEqual(1.4);
     }
   });

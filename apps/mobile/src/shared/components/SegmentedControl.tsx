@@ -93,7 +93,7 @@ export function SegmentedControl<Value extends string>({
   disabled = false,
   track = "neutral",
   sky,
-  onPicture = false,
+  veiled = false,
   stretch = false,
   fixedLabels = false,
   accessibilityLabel,
@@ -120,8 +120,8 @@ export function SegmentedControl<Value extends string>({
   track?: "neutral" | "background" | "tint" | "plain" | "pale";
   /** On `"tint"`, the color behind the control: the dark theme's thumb takes its hue. Home's blue when left out. */
   sky?: string;
-  /** Over a calm page's picture rather than a plain wash. */
-  onPicture?: boolean;
+  /** The dark theme's track wears a veil: over a calm picture, or at the bright top of a wash. */
+  veiled?: boolean;
   /**
    * Spreads the track across its row and gives every segment an equal
    * share, for a label set that no longer fits a content-sized pill (the
@@ -198,8 +198,8 @@ export function SegmentedControl<Value extends string>({
   const glassTint =
     track === "pale"
       ? mobileHomeGlass.pale.glassTint
-      : isDark && onPicture
-        ? mobileHomeGlass.dark.pictureGlassTint
+      : isDark && veiled
+        ? mobileHomeGlass.dark.veil
         : undefined;
 
   // Resolved on the JS thread, never inside the worklet below: Reanimated
@@ -275,7 +275,7 @@ export function SegmentedControl<Value extends string>({
         { minHeight: metrics.height },
         track === "background" && styles.trackBackground,
         track === "tint" && !glassy && styles.trackTint,
-        darkThumb != null && onPicture && !glassy && styles.trackPicture,
+        darkThumb != null && veiled && !glassy && styles.trackVeiled,
         track === "pale" && !glassy && styles.trackPale,
         glassy && styles.trackGlass,
         edgeless && styles.trackEdgeless,
@@ -470,9 +470,9 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       top: TRACK_PADDING + 1 - TRACK_RIM,
       bottom: TRACK_PADDING + 1 - TRACK_RIM,
     },
-    // The frosted fill is as light as the thumb over a calm picture.
-    trackPicture: {
-      backgroundColor: mobileHomeGlass.dark.pictureGlassTint,
+    // The frosted fill is as light as the thumb on these grounds.
+    trackVeiled: {
+      backgroundColor: mobileHomeGlass.dark.veil,
     },
     trackTint: {
       backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].frost,

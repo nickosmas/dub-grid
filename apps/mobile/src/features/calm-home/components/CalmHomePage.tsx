@@ -456,7 +456,7 @@ function CalmHeader<Value extends string>({
             <SegmentedControl
               accessibilityLabel="Home view"
               fixedLabels
-              onPicture
+              veiled
               options={viewSwitch.options}
               sky={sky.switchGround}
               stretch

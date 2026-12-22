@@ -356,12 +356,12 @@ export const mobileHomeGlass = {
     // Its thumb is `skyThumb`'s: solid, in the hue of the sky behind it.
     thumbLabel: "#FFFFFF",
     /**
-     * Over a calm page's picture in the dark theme, a veil on the switch's
-     * glass, and its whole track where there is no glass: clear glass and the
-     * frosted fill both come out as light as the thumb, which then stops
-     * reading as chosen (owner, 2026-12-22).
+     * In the dark theme, a veil on the switch's glass (its whole track where
+     * there is no glass) over a calm page's picture, and at a wash's bright top
+     * on the open iPhone Duo: clear glass and the frosted fill both come out as
+     * light as the thumb, which then stops reading as chosen (owner, 2026-12-22).
      */
-    pictureGlassTint: "rgba(0, 0, 0, 0.32)",
+    veil: "rgba(0, 0, 0, 0.32)",
   },
   /**
    * A segmented control on the calm Home's pale sky: the round buttons'

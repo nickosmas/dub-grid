@@ -18,7 +18,8 @@ and the adaptive thumb from simulator prototypes (owner, 2026-12-22).
   stays solid. Android and older iPhones keep the frosted track.
 - Clear glass came out as light as the thumb over a pale sky and the dark
   calm pictures, so the glass there wears a faint dark tint. Android's frosted
-  track had the same fault over the dark pictures and takes the same tint.
+  track had the same fault over the dark pictures and takes the same tint, as
+  does the open iPhone Duo's switch, which sits at a holiday color's bright top.
 - In the dark theme `skyThumb` gives the thumb the hue of the wash or picture
   behind it, at the lightest its white label still reads on. Light keeps its
   white thumb.
@@ -30,4 +31,4 @@ and the adaptive thumb from simulator prototypes (owner, 2026-12-22).
 clears AA, the hue is the sky's, and the thumb clears 1.4:1 on what it sits
 on. The app's own header and calm page were captured in the iOS 27.3
 simulator in both themes, and on an Android 13 emulator without the drawings.
-The open iPhone Duo was not checked on screen.
+The open iPhone Duo was captured in its iOS 27.3 simulator.
