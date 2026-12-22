@@ -13,6 +13,8 @@ interface RequestHistoryLedgerProps {
   onToggle: (requestId: string) => void;
   describeRow: (request: ShiftRequest) => { title: string; summary: string };
   renderPill: (request: ShiftRequest) => ReactNode;
+  /** The asker's face, badged with what the request did. */
+  renderFace: (request: ShiftRequest) => ReactNode;
   renderDetails: (request: ShiftRequest) => ReactNode;
   shownCount: number;
   /** Every request the filters match; null until the first page says. */
@@ -44,6 +46,7 @@ export function RequestHistoryLedger({
   onToggle,
   describeRow,
   renderPill,
+  renderFace,
   renderDetails,
   shownCount,
   total,
@@ -53,7 +56,7 @@ export function RequestHistoryLedger({
   loadMoreLabel,
   compact,
 }: RequestHistoryLedgerProps) {
-  const columns = compact ? "64px minmax(0, 1fr) 16px" : "64px minmax(0, 1fr) auto 16px";
+  const columns = compact ? "64px 28px minmax(0, 1fr) 16px" : "64px 32px minmax(0, 1fr) auto 16px";
 
   return (
     <div>
@@ -75,7 +78,18 @@ export function RequestHistoryLedger({
                 <li
                   key={request.id}
                   data-request-id={request.id}
-                  style={{ borderBottom: "1px solid var(--dg-color-border-subtle)" }}
+                  // An open request is a card of its own, clear of the band
+                  // above and the rows below, never a gray run into the band.
+                  style={
+                    isOpen
+                      ? {
+                          margin: "8px 0 12px",
+                          border: "1px solid var(--dg-color-border)",
+                          borderRadius: "var(--dg-radius-lg)",
+                          background: "var(--dg-color-surface)",
+                        }
+                      : { borderBottom: "1px solid var(--dg-color-border-subtle)" }
+                  }
                 >
                   <Button
                     type="button"
@@ -93,7 +107,7 @@ export function RequestHistoryLedger({
                       margin: 0,
                       border: "none",
                       borderRadius: "var(--dg-radius-md)",
-                      background: isOpen ? "var(--dg-color-surface-hover)" : "transparent",
+                      background: "transparent",
                       textAlign: "left",
                       // Buttons keep to one line; a row's words wrap.
                       whiteSpace: "normal",
@@ -123,6 +137,7 @@ export function RequestHistoryLedger({
                         {decided.time}
                       </span>
                     </span>
+                    {renderFace(request)}
                     <span style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                       <span
                         style={{

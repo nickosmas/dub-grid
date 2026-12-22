@@ -36,6 +36,7 @@ import {
   type ShiftRequestHistorySort,
   type ShiftRequestOutcome,
 } from "@/features/schedule/client/api";
+import { RequestFace } from "@/components/shift-requests/RequestFace";
 import { RequestHistoryLedger } from "@/components/shift-requests/RequestHistoryLedger";
 import { RequestSteps } from "@/components/shift-requests/RequestSteps";
 import {
@@ -80,7 +81,8 @@ import {
   REQUEST_SECTION_TITLES,
   soonestShiftDate,
   splitRequestSections,
-  describeShiftRequestHistory,
+  describeFinishedShiftRequest,
+  describeShiftRequestMark,
   shiftRequestEventsFromRequest,
   type RequestSectionKey,
 } from "@dubgrid/domain";
@@ -265,6 +267,10 @@ export default function ShiftRequestBoard({
   assignmentNameMap,
 }: ShiftRequestBoardProps) {
   const isMobile = useMediaQuery(MOBILE);
+  const staffById = useMemo(
+    () => new Map(staffOptions.map((person) => [person.id, person])),
+    [staffOptions],
+  );
   const { resolvedTheme } = useTheme();
   const isDarkTheme = resolvedTheme === "dark";
   const canReviewOrg = canApprove || canViewAllRequests;
@@ -787,6 +793,7 @@ export default function ShiftRequestBoard({
         : null;
     const absence = describeRequestAbsence(req);
     const managerNote = managerNoteOf(req.adminNote);
+    const finished = FINISHED_STATUSES.has(req.status);
 
     return (
       // One centered column, so the banner, the shifts and the steps share a width.
@@ -800,7 +807,8 @@ export default function ShiftRequestBoard({
           margin: "0 auto",
         }}
       >
-        <RequestBanner banner={banner} />
+        {/* A finished request's row already says what happened and when. */}
+        {finished ? null : <RequestBanner banner={banner} />}
         {requesterParty ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {renderShiftBlock(requesterParty, absence, req.status === "approved")}
@@ -819,14 +827,15 @@ export default function ShiftRequestBoard({
           />
         ) : null}
         {renderActions(req, isOwnRequest, isTarget, "details")}
-        {FINISHED_STATUSES.has(req.status) ? (
+        {finished ? (
           <RequestSteps
-            steps={describeShiftRequestHistory(
+            {...describeFinishedShiftRequest(
               req,
               req.history?.length ? req.history : shiftRequestEventsFromRequest(req),
               currentEmpId,
               timeZone,
             )}
+            approved={req.status === "approved"}
           />
         ) : (
           <span style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}>
@@ -1465,6 +1474,18 @@ export default function ShiftRequestBoard({
                   onToggle={(id) => setOpenHistoryId((current) => (current === id ? null : id))}
                   describeRow={describeHistoryRow}
                   renderPill={renderRequestPill}
+                  renderFace={(req) => (
+                    <RequestFace
+                      person={
+                        staffById.get(req.requesterEmpId) ?? {
+                          id: req.requesterEmpId,
+                          name: req.requesterName,
+                        }
+                      }
+                      mark={describeShiftRequestMark(req)}
+                      size={isMobile ? 28 : 32}
+                    />
+                  )}
                   renderDetails={renderDetails}
                   shownCount={historyRequests.length}
                   total={historyCounts ? historyCounts[historyOutcome] : null}

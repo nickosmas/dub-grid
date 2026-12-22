@@ -141,7 +141,7 @@ describe("describePendingRequestBanner", () => {
       ),
     ).toEqual({
       tone: "manager",
-      glyph: "minus",
+      glyph: "arrow_down",
       title: "Call-off",
       line: "Waiting for a manager",
     });
