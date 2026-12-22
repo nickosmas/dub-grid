@@ -27,30 +27,31 @@ type People = Pick<
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
-function stepFormatter(timeZone: string | null | undefined): Intl.DateTimeFormat {
-  const key = timeZone || "";
+function formatterFor(
+  timeZone: string | null | undefined,
+  part: "day" | "time",
+): Intl.DateTimeFormat {
+  const key = `${part}:${timeZone || ""}`;
   let formatter = formatters.get(key);
   if (!formatter) {
     formatter = new Intl.DateTimeFormat("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
+      ...(part === "day"
+        ? { weekday: "short", month: "short", day: "numeric" }
+        : { hour: "numeric", minute: "2-digit", hour12: true }),
       ...(timeZone ? { timeZone } : {}),
-    });
+    } as Intl.DateTimeFormatOptions);
     formatters.set(key, formatter);
   }
   return formatter;
 }
 
-/** "Mon, Dec 14, 9:12 AM" from parts, since engines join the date and time differently ("at"). */
-function stepTime(format: Intl.DateTimeFormat, at: string): string {
-  const part = Object.fromEntries(
-    format.formatToParts(new Date(at)).map(({ type, value }) => [type, value]),
-  );
-  return `${part.weekday}, ${part.month} ${part.day}, ${part.hour}:${part.minute} ${part.dayPeriod}`;
+/**
+ * "Mon, Dec 14, 9:12 AM". Formatted as two parts, since engines join a date
+ * and time differently (Hermes says "at") and Hermes has no time parts.
+ */
+function stepTime(timeZone: string | null | undefined, at: string): string {
+  const date = new Date(at);
+  return `${formatterFor(timeZone, "day").format(date)}, ${formatterFor(timeZone, "time").format(date)}`;
 }
 
 function capitalize(text: string): string {
@@ -102,12 +103,11 @@ export function describeShiftRequestHistory(
   viewerEmployeeId: string | null,
   timeZone: string | null | undefined,
 ): ShiftRequestStep[] {
-  const format = stepFormatter(timeZone);
   return [...events]
     .sort((left, right) => Date.parse(left.at) - Date.parse(right.at))
     .map((event) => ({
       title: stepTitle(event, people, viewerEmployeeId),
-      when: stepTime(format, event.at),
+      when: stepTime(timeZone, event.at),
       changedShifts: event.kind === "approved",
     }));
 }
