@@ -8,7 +8,8 @@ import {
   type TextStyle,
 } from "react-native";
 import { FIT_TEXT_MEASURE_TEST_ID } from "./fit-text-measure-id";
-import { readFontSize, readLineHeight, Text, type TextProps } from "./Text";
+import { Text, type TextProps } from "./Text";
+import { readFontSize, readLineHeight, useFontScale } from "./text-scale";
 
 /** How far a label may shrink before it gives up and truncates. */
 export const MIN_FIT_SCALE = 0.5;
@@ -67,12 +68,18 @@ type FitTextProps = Omit<TextProps, "style" | "numberOfLines" | "children"> & {
 };
 
 export function FitText(props: FitTextProps) {
-  // A new label or font size is measured from scratch. Resetting in place kept
+  const fontScale = useFontScale();
+  // A new label, font size or OS text size is measured from scratch. Resetting in place kept
   // the slot width of the label before it: one Button across sign-in's stages
   // went from "Continue" to "Verify and sign in", the longer label was judged
   // against the shorter one's slot and shrank to the floor, and a full-width
   // button never grows to undo it.
-  return <FittedText key={`${props.children}|${readFontSize(props.style) ?? ""}`} {...props} />;
+  return (
+    <FittedText
+      key={`${props.children}|${readFontSize(props.style) ?? ""}|${fontScale}`}
+      {...props}
+    />
+  );
 }
 
 function FittedText({

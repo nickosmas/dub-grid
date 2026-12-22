@@ -1,6 +1,12 @@
 import { forwardRef, useMemo, useState } from "react";
-import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import {
+  StyleSheet,
+  View,
+  type TextInput as NativeTextInput,
+  type TextInputProps,
+} from "react-native";
 import { Text } from "../../../shared/components/Text";
+import { TextInput } from "../../../shared/components/TextInput";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
@@ -36,7 +42,7 @@ type CodeBoxesProps = Pick<
  * (`one-time-code` is iOS `oneTimeCode` and Android `sms-otp`), so the code
  * from Messages or a password manager lands whole; the boxes only draw it.
  */
-export const CodeBoxes = forwardRef<TextInput, CodeBoxesProps>(function CodeBoxes(
+export const CodeBoxes = forwardRef<NativeTextInput, CodeBoxesProps>(function CodeBoxes(
   { value, hasError = false, onChangeCode, accessibilityLabel, autoFocus, inputAccessoryViewID },
   ref,
 ) {

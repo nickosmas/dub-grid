@@ -8,7 +8,8 @@ import {
   type TextStyle,
 } from "react-native";
 import { MIN_FIT_SCALE } from "./FitText";
-import { readFontSize, readLetterSpacing, readLineHeight, Text, type TextProps } from "./Text";
+import { Text, type TextProps } from "./Text";
+import { readFontSize, readLetterSpacing, readLineHeight, useFontScale } from "./text-scale";
 
 /**
  * The scale to try next for text that took `lineWidths` at `scale` in a slot
@@ -62,6 +63,7 @@ type FitLinesProps = Omit<TextProps, "style" | "numberOfLines" | "children"> & {
  * with `adjustsFontSizeToFit`, which the new architecture fits against height.
  */
 export function FitLines(props: FitLinesProps) {
+  const fontScale = useFontScale();
   const [slotWidth, setSlotWidth] = useState<number | null>(null);
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     setSlotWidth(Math.round(event.nativeEvent.layout.width));
@@ -69,7 +71,7 @@ export function FitLines(props: FitLinesProps) {
   return (
     <View onLayout={onLayout} style={styles.slot}>
       <FittedLines
-        key={`${props.children}|${props.wrapAs ?? ""}|${slotWidth ?? ""}`}
+        key={`${props.children}|${props.wrapAs ?? ""}|${slotWidth ?? ""}|${fontScale}`}
         slotWidth={slotWidth}
         {...props}
       />

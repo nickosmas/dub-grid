@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-  type LayoutChangeEvent,
-} from "react-native";
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { useFontScale } from "./text-scale";
 import { ScrollableTabStripTab } from "./ScrollableTabStripTab";
 import { hapticSelection } from "../lib/haptics";
 import { useMobileColors } from "../providers/ThemeModeProvider";
@@ -93,8 +88,8 @@ export function ScrollableTabStrip({
   // The cap grows with the label it holds, up to the compact ceiling, so a
   // raised text size widens "Skilled Nursing" instead of cutting it to
   // "Skilled Nu…" beside a wider badge.
-  const tabMaxWidth =
-    TAB_MAX_WIDTH * Math.min(useWindowDimensions().fontScale, MAX_FONT_SCALE_COMPACT);
+  // It never narrows: a smaller label needs no less than the badge beside it.
+  const tabMaxWidth = TAB_MAX_WIDTH * Math.min(Math.max(1, useFontScale()), MAX_FONT_SCALE_COMPACT);
 
   const scrollRef = useRef<ScrollView>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
