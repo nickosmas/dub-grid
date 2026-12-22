@@ -581,6 +581,10 @@ export default function PublishHistoryPanel({
     return map;
   }, [employees]);
   const personById = useMemo(() => new Map(employees.map((emp) => [emp.id, emp])), [employees]);
+  const personByUserId = useMemo(
+    () => new Map(employees.flatMap((emp) => (emp.userId ? [[emp.userId, emp] as const] : []))),
+    [employees],
+  );
   const assignmentIdByPair = useMemo(
     () => createAssignmentDefinitionIdByPairMap(assignments),
     [assignments],
@@ -787,6 +791,15 @@ export default function PublishHistoryPanel({
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      {entry.publishedBy && entry.publishedByName ? (
+                        <PersonAvatar
+                          person={
+                            personByUserId.get(entry.publishedBy) ?? { id: entry.publishedBy }
+                          }
+                          name={entry.publishedByName}
+                          size={22}
+                        />
+                      ) : null}
                       <span
                         style={{
                           fontWeight: 600,

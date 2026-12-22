@@ -2997,6 +2997,8 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-activity-identity {
   display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
   max-width: 220px;
   padding-top: 2px;

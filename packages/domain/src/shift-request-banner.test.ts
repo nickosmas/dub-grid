@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { describeShiftRequestBanner, type ShiftRequestBannerInput } from "./shift-request-banner";
+import {
+  describeShiftRequestBanner,
+  describeShiftRequestMark,
+  type ShiftRequestBannerInput,
+} from "./shift-request-banner";
 import { describeShiftRequest } from "./shift-request-copy";
 
 const BARBARA = "00000000-0000-4000-8000-000000000001";
@@ -114,7 +118,7 @@ describe("describeShiftRequestBanner while a manager must decide", () => {
   it("tells the person who asked where they stand", () => {
     expect(describeShiftRequestBanner(calloff, staff(BARBARA))).toEqual({
       tone: "manager",
-      glyph: "minus",
+      glyph: "arrow_down",
       title: "Waiting for a manager",
       line: "You're on this shift until a manager approves.",
     });
@@ -204,7 +208,7 @@ describe("describeShiftRequestBanner when nothing changed", () => {
       ),
     ).toEqual({
       tone: "none",
-      glyph: "minus",
+      glyph: "arrow_down",
       title: "Nothing changed",
       line: "Rejected by Dana Ortiz. Laura kept the shift.",
     });
@@ -241,5 +245,59 @@ describe("describeShiftRequest shift labels", () => {
     expect(
       describeShiftRequest({ ...offer, status: "approved" }, BARBARA).requesterShiftLabel,
     ).toBe("Open shift");
+  });
+});
+
+describe("describeShiftRequestMark", () => {
+  const base = { targetEmpId: null, parentRequestId: null } as const;
+
+  it("colors an approved request by what it did to the asker's shift", () => {
+    expect(
+      describeShiftRequestMark({ ...base, type: "swap", status: "approved", targetEmpId: "e2" }),
+    ).toEqual({ glyph: "arrows", tone: "changed" });
+    expect(describeShiftRequestMark({ ...base, type: "calloff", status: "approved" })).toEqual({
+      glyph: "arrow_down",
+      tone: "lost",
+    });
+    expect(describeShiftRequestMark({ ...base, type: "pickup", status: "approved" })).toEqual({
+      glyph: "arrow_in",
+      tone: "gained",
+    });
+    expect(
+      describeShiftRequestMark({ ...base, type: "pickup", status: "approved", targetEmpId: "e2" }),
+    ).toEqual({ glyph: "arrow_out", tone: "handed_on" });
+  });
+
+  it("points a cover request or an offer out, and grays whatever changed nothing", () => {
+    expect(
+      describeShiftRequestMark({ ...base, type: "pickup", status: "expired", targetEmpId: "e2" }),
+    ).toEqual({ glyph: "arrow_out", tone: "none" });
+    expect(describeShiftRequestMark({ ...base, type: "pickup", status: "expired" })).toEqual({
+      glyph: "arrow_out",
+      tone: "none",
+    });
+    expect(describeShiftRequestMark({ ...base, type: "pickup", status: "rejected" })).toEqual({
+      glyph: "arrow_in",
+      tone: "none",
+    });
+    expect(
+      describeShiftRequestMark({ ...base, type: "swap", status: "cancelled", targetEmpId: "e2" }),
+    ).toEqual({ glyph: "arrows", tone: "none" });
+    expect(describeShiftRequestMark({ ...base, type: "calloff", status: "rejected" })).toEqual({
+      glyph: "arrow_down",
+      tone: "none",
+    });
+  });
+
+  it("brings the open shift a call-off leaves in", () => {
+    expect(
+      describeShiftRequestMark({
+        ...base,
+        type: "pickup",
+        status: "approved",
+        targetEmpId: "e2",
+        parentRequestId: "r1",
+      }),
+    ).toEqual({ glyph: "arrow_in", tone: "gained" });
   });
 });

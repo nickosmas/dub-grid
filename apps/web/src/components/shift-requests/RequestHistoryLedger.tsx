@@ -5,12 +5,6 @@ import type { ReactNode } from "react";
 import { REQUEST_PAGE_SIZE, type RequestPeriodGroup } from "@dubgrid/domain";
 import { Button } from "@/components/Button";
 import type { ShiftRequest } from "@/types";
-import {
-  REQUEST_FACE_SIZE,
-  RequestFace,
-  showsRequesterFaces,
-  type RequesterOf,
-} from "./RequestFace";
 import { RequestPeriodBand } from "./RequestPeriodBand";
 
 interface RequestHistoryLedgerProps {
@@ -18,9 +12,9 @@ interface RequestHistoryLedgerProps {
   openId: string | null;
   onToggle: (requestId: string) => void;
   describeRow: (request: ShiftRequest) => { title: string; summary: string };
-  requesterOf: RequesterOf;
-  viewerEmpId: string | null;
   renderPill: (request: ShiftRequest) => ReactNode;
+  /** The asker's face, badged with what the request did. */
+  renderFace: (request: ShiftRequest) => ReactNode;
   renderDetails: (request: ShiftRequest) => ReactNode;
   shownCount: number;
   /** Every request the filters match; null until the first page says. */
@@ -51,9 +45,8 @@ export function RequestHistoryLedger({
   openId,
   onToggle,
   describeRow,
-  requesterOf,
-  viewerEmpId,
   renderPill,
+  renderFace,
   renderDetails,
   shownCount,
   total,
@@ -63,12 +56,7 @@ export function RequestHistoryLedger({
   loadMoreLabel,
   compact,
 }: RequestHistoryLedgerProps) {
-  const withFaces = showsRequesterFaces(
-    periods.flatMap((period) => period.items),
-    viewerEmpId,
-  );
-  const face = withFaces ? `${REQUEST_FACE_SIZE}px ` : "";
-  const columns = `64px ${face}minmax(0, 1fr) ${compact ? "" : "auto "}16px`;
+  const columns = compact ? "64px 28px minmax(0, 1fr) 16px" : "64px 32px minmax(0, 1fr) auto 16px";
 
   return (
     <div>
@@ -90,7 +78,18 @@ export function RequestHistoryLedger({
                 <li
                   key={request.id}
                   data-request-id={request.id}
-                  style={{ borderBottom: "1px solid var(--dg-color-border-subtle)" }}
+                  // An open request is a card of its own, clear of the band
+                  // above and the rows below, never a gray run into the band.
+                  style={
+                    isOpen
+                      ? {
+                          margin: "8px 0 12px",
+                          border: "1px solid var(--dg-color-border)",
+                          borderRadius: "var(--dg-radius-lg)",
+                          background: "var(--dg-color-surface)",
+                        }
+                      : { borderBottom: "1px solid var(--dg-color-border-subtle)" }
+                  }
                 >
                   <Button
                     type="button"
@@ -108,7 +107,7 @@ export function RequestHistoryLedger({
                       margin: 0,
                       border: "none",
                       borderRadius: "var(--dg-radius-md)",
-                      background: isOpen ? "var(--dg-color-surface-hover)" : "transparent",
+                      background: "transparent",
                       textAlign: "left",
                       // Buttons keep to one line; a row's words wrap.
                       whiteSpace: "normal",
@@ -138,7 +137,7 @@ export function RequestHistoryLedger({
                         {decided.time}
                       </span>
                     </span>
-                    {withFaces ? <RequestFace request={request} requesterOf={requesterOf} /> : null}
+                    {renderFace(request)}
                     <span style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                       <span
                         style={{

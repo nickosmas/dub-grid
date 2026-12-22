@@ -1339,6 +1339,8 @@ export interface FullAuditLogEntry {
   actorId: string | null;
   actorEmail: string | null;
   actorName: string | null;
+  /** The actor's stored avatar color in the row's organization. */
+  actorAvatarColor?: number | null;
   action: string;
   resourceType: string;
   resourceId: string | null;

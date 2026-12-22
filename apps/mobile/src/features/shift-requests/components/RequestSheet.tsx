@@ -9,6 +9,7 @@ import {
   describeShiftRequest,
   describeShiftRequestBanner,
   describeShiftRequestHistory,
+  describeShiftRequestMark,
   managerNoteOf,
   shiftRequestEventsFromRequest,
 } from "@dubgrid/domain";
@@ -43,6 +44,7 @@ import {
 import { RequestCardActions, type RequestCardAction } from "./RequestCardActions";
 import { requestDays } from "./RequestDetail";
 import { describeRequestRowState } from "./RequestRow";
+import { RequestMarkBadge } from "./RequestMarkBadge";
 import { RequestStatusBanner } from "./RequestStatusBanner";
 import { lowerFirst } from "./RequestTicket";
 
@@ -354,7 +356,13 @@ function PastRequestSummary({
           id={request.requesterEmpId}
           name={request.requesterName}
           size={RECEIPT_FACE_SIZE}
-        />
+        >
+          <RequestMarkBadge
+            faceSize={RECEIPT_FACE_SIZE}
+            ground={mobileColors.surface}
+            mark={describeShiftRequestMark(request)}
+          />
+        </PersonAvatar>
         <Text accessibilityRole="header" style={styles.receiptTitle}>
           {`${copy.title} ${lowerFirst(copy.subtitle)}`}
         </Text>

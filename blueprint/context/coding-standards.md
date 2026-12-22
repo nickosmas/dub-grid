@@ -132,9 +132,11 @@
   (owner, 2026-12-22): pickers, filters, rosters, requests, hours and review
   lists alike, always with their stored color (`PersonAvatar`, in
   `components/ui/person-avatar.tsx` on web and `shared/components/` on
-  mobile). Left without one: a list of only your own requests, names inside a
-  sentence, table "By" columns, activity logs, printouts, and rows whose icon
-  carries a warning's tone.
+  mobile). Not only lists: a hover card, popup, "By" column or detail about
+  one person shows their face too (owner, 2026-12-22). Left without one: a
+  list of only your own requests, names inside a sentence, printouts, a sheet
+  opened from the person's own page, and rows whose icon carries a warning's
+  tone.
 - Several people's faces are one component per platform (owner, 2026-12-20):
   `AvatarStack` (`components/ui/avatar-stack.tsx` on web,
   `shared/components/AvatarStack.tsx` on mobile), with its geometry in

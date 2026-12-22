@@ -6,11 +6,11 @@ import { Button } from "@/components/Button";
 import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import {
-  REQUEST_FACE_SIZE,
-  RequestFace,
+  REQUESTER_FACE_SIZE,
+  RequesterFace,
   showsRequesterFaces,
   type RequesterOf,
-} from "./RequestFace";
+} from "./RequesterFace";
 import { RequestPeriodBand } from "./RequestPeriodBand";
 import type { ShiftRequest } from "@/types";
 
@@ -180,7 +180,7 @@ export function RequestActiveList({
                         style={{
                           display: "grid",
                           gridTemplateColumns: withFaces
-                            ? `62px ${REQUEST_FACE_SIZE}px minmax(0, 1fr)`
+                            ? `62px ${REQUESTER_FACE_SIZE}px minmax(0, 1fr)`
                             : "62px minmax(0, 1fr)",
                           alignItems: "center",
                           columnGap: 12,
@@ -219,7 +219,7 @@ export function RequestActiveList({
                           </span>
                         </span>
                         {withFaces ? (
-                          <RequestFace request={request} requesterOf={requesterOf} />
+                          <RequesterFace request={request} requesterOf={requesterOf} />
                         ) : null}
                         <span
                           style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}

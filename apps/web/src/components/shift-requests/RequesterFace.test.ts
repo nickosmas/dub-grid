@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { showsRequesterFaces } from "./RequestFace";
+import { showsRequesterFaces } from "./RequesterFace";
 
 describe("showsRequesterFaces", () => {
   const by = (requesterEmpId: string) => ({ requesterEmpId });

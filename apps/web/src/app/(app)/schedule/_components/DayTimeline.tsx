@@ -1,5 +1,6 @@
 "use client";
 
+import type { AvatarPerson } from "@/components/ui/person-avatar";
 import {
   useLayoutEffect,
   useMemo,
@@ -104,6 +105,7 @@ interface DayTimelineChartProps {
   colorsForShift: (shiftId: number | null) => DayTimelineColors;
   colorsForAbsence: (absenceTypeId: number | null) => DayTimelineColors;
   avatarFor: (personId: string) => PersonAvatarLook;
+  personFor: (personId: string) => AvatarPerson;
   /** The certification's full name, for the hint on its abbreviation. */
   certificationNameFor: (personId: string) => string | null;
   /** Phone width: a narrower name column. */
@@ -226,10 +228,13 @@ function Tag({ tag, removed }: { tag: DayTimelineTag; removed: boolean }) {
 /** A bar's hover card: the grid's shift card, one row per detail. */
 function BarHover({
   bar,
+  person,
   cards,
   children,
 }: {
   bar: DayTimelineBar;
+  /** Whose bar it is; none for an open shift. */
+  person: AvatarPerson | null;
   cards: boolean;
   children: ReactElement<HTMLAttributes<HTMLDivElement> & RefAttributes<HTMLDivElement>>;
 }) {
@@ -239,6 +244,7 @@ function BarHover({
     <ShiftDetailHoverCard
       enabled
       employeeName={hover.name}
+      person={person}
       isViewer={hover.isYou}
       date={dateOf(hover.dateKey)}
       entries={[{ ...hover.entry, notes: hover.notes }]}
@@ -478,6 +484,7 @@ function DayTimelineChart({
   colorsForShift,
   colorsForAbsence,
   avatarFor,
+  personFor,
   certificationNameFor,
   compact,
   showHoverCards,
@@ -757,6 +764,7 @@ function DayTimelineChart({
                                 <BarHover
                                   key={`${bar.kind}:${bar.start}:${index}`}
                                   bar={bar}
+                                  person={row.personId ? personFor(row.personId) : null}
                                   cards={showHoverCards}
                                 >
                                   <div
@@ -1310,6 +1318,8 @@ export default function DayTimeline({
     };
   };
 
+  const personFor = (personId: string) => personById.get(personId) ?? { id: personId };
+
   const certificationNameFor = (personId: string): string | null => {
     const certificationId = personById.get(personId)?.certificationId;
     if (certificationId == null) return null;
@@ -1323,6 +1333,7 @@ export default function DayTimeline({
       colorsForShift={colorsForShift}
       colorsForAbsence={colorsForAbsence}
       avatarFor={avatarFor}
+      personFor={personFor}
       certificationNameFor={certificationNameFor}
       compact={compact}
       showHoverCards={showHoverCards}

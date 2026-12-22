@@ -63,4 +63,30 @@ describe("enrichAuditRows", () => {
     expect(entry?.targetLabel).toBe("Maria Garcia");
     expect(entry?.targetUserId).toBe("user-2");
   });
+
+  it("carries the actor's avatar color from the row's own organization", async () => {
+    const [entry] = await enrichAuditRows(
+      fakeClient({
+        profiles: [{ id: "user-1", first_name: "Dana", last_name: "Ruiz" }],
+        employees: [
+          { org_id: "org-2", user_id: "user-1", avatar_color: 9 },
+          { org_id: "org-1", user_id: "user-1", avatar_color: 4 },
+        ],
+      }),
+      [
+        {
+          id: 3,
+          org_id: "org-1",
+          actor_id: "user-1",
+          action: "shift.updated",
+          resource_type: "shift",
+          resource_id: null,
+          details: {},
+          created_at: "2026-12-14T12:00:00.000Z",
+        },
+      ],
+    );
+
+    expect(entry?.actorAvatarColor).toBe(4);
+  });
 });

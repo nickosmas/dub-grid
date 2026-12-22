@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { getAvatarTone } from "../lib/avatar-tone";
 import { getNameInitials } from "../lib/name-initials";
@@ -16,11 +17,14 @@ export function PersonAvatar({
   name,
   avatarColor,
   size,
+  children,
 }: {
   id: string;
   name: string;
   avatarColor: number | null | undefined;
   size: number;
+  /** A badge on the face's corner. */
+  children?: ReactNode;
 }) {
   const isDark = useIsDarkMode();
   const tone = getAvatarTone(id, isDark, avatarColor);
@@ -34,6 +38,7 @@ export function PersonAvatar({
       <Text fit="fixed" style={[mobileAvatarText(size), { color: tone.textColor }]}>
         {getNameInitials(name)}
       </Text>
+      {children}
     </View>
   );
 }

@@ -1,5 +1,10 @@
 import type { MobileOpenShift, MobileShiftRequest } from "@dubgrid/contracts";
-import { describeShiftRequest, soonestShiftDate } from "@dubgrid/domain";
+import {
+  describeShiftRequest,
+  describeShiftRequestMark,
+  soonestShiftDate,
+  type ShiftRequestMark,
+} from "@dubgrid/domain";
 import { formatScheduleDateLabel, formatScheduleDayReference } from "@dubgrid/schedule-core";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
@@ -25,6 +30,7 @@ import {
   getPresentationShiftLabel,
 } from "../lib/request-shift-label";
 import { describeRequestRowState } from "./RequestRow";
+import { RequestMarkBadge } from "./RequestMarkBadge";
 
 export const REQUEST_LIST_FACE_SIZE = 36;
 
@@ -133,6 +139,7 @@ export function describeRequestListRow(
 function ListRow({
   content,
   face,
+  mark,
   selected = false,
   when,
   outcomePill = false,
@@ -140,6 +147,8 @@ function ListRow({
 }: RowProps & {
   content: RowContent;
   face?: { id: string; name: string; avatarColor: number | null | undefined } | null;
+  /** Past requests: what each did, on its asker's face. */
+  mark?: ShiftRequestMark | null;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -154,7 +163,17 @@ function ListRow({
       selected={selected}
       style={[styles.row, outcomePill && styles.rowTop, selected && styles.selected]}
     >
-      {face ? <PersonAvatar {...face} size={REQUEST_LIST_FACE_SIZE} /> : null}
+      {face ? (
+        <PersonAvatar {...face} size={REQUEST_LIST_FACE_SIZE}>
+          {mark ? (
+            <RequestMarkBadge
+              faceSize={REQUEST_LIST_FACE_SIZE}
+              ground={selected ? mobileColors.selectedRowBg : mobileColors.background}
+              mark={mark}
+            />
+          ) : null}
+        </PersonAvatar>
+      ) : null}
       <View style={styles.body}>
         <View style={[styles.titleLine, outcomePill && styles.titleLineTop]}>
           <Text style={styles.title}>{content.title}</Text>
@@ -222,6 +241,7 @@ export function RequestListRow({
             }
           : null
       }
+      mark={row.outcomePill ? describeShiftRequestMark(request) : null}
     />
   );
 }

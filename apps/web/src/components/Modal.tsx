@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
 import { useCallback, useRef, useEffect, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { ChevronLeft, type LucideIcon } from "lucide-react";
@@ -24,6 +25,8 @@ interface ModalProps {
   alert?: ModalAlert;
   /** A muted line under the title, such as who the dialog is about. */
   subtitle?: string;
+  /** The one person the dialog is about: their face leads the title. */
+  person?: AvatarPerson & { name: string };
   /** Richer header content shown in place of the title text; `title` still names the dialog. */
   heading?: React.ReactNode;
   /** Shows a back button before the title, for a dialog with steps. */
@@ -53,6 +56,7 @@ export default function Modal({
   title,
   alert,
   subtitle,
+  person,
   heading,
   onBack,
   onClose,
@@ -147,6 +151,7 @@ export default function Modal({
                     <AlertIcon size={20} strokeWidth={2} aria-hidden="true" />
                   </span>
                 ) : null}
+                {person ? <PersonAvatar person={person} name={person.name} size={40} /> : null}
                 {heading ?? (
                   <div className="dg-modal-titles">
                     <span className="dg-modal-title">{title}</span>

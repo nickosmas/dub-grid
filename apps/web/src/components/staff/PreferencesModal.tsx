@@ -1,5 +1,6 @@
 "use client";
 
+import type { AvatarPerson } from "@/components/ui/person-avatar";
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { shiftDisplayName } from "@dubgrid/domain";
@@ -102,7 +103,7 @@ export interface PreferencesSave {
 }
 
 export function PreferencesModal({
-  personName,
+  person,
   shifts,
   jobs,
   focusAreaName,
@@ -111,7 +112,7 @@ export function PreferencesModal({
   onSave,
   onClose,
 }: {
-  personName: string;
+  person: AvatarPerson & { name: string };
   /** The shifts this person can be given. */
   shifts: ShiftCategory[];
   /** The jobs this person can be given. */
@@ -201,7 +202,8 @@ export function PreferencesModal({
               ? "Shift preference"
               : "Job preference"
         }
-        subtitle={personName}
+        subtitle={person.name}
+        person={person}
         onBack={step === "start" ? undefined : () => setStep("start")}
         onClose={onClose}
         onRequestClose={() => !saving && requestClose()}
