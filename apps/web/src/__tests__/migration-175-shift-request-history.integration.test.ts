@@ -1,0 +1,223 @@
+// @vitest-environment node
+
+/**
+ * Migration 175: every step a request takes is recorded, with who took it and
+ * when. Each case runs 175 from its file inside BEGIN/ROLLBACK against the
+ * seeded local database.
+ *
+ * Skipped when the local Postgres is unreachable (CI without Supabase).
+ */
+
+import { readFileSync } from "node:fs";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { Client } from "pg";
+import { migrationPath } from "./helpers/sql-inventory";
+
+const DB_URL =
+  process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
+const DB_CONFIG = {
+  connectionString: DB_URL,
+  ssl: DB_URL.includes("supabase.co") ? { rejectUnauthorized: false } : false,
+} as const;
+
+async function probeDb(): Promise<boolean> {
+  const probe = new Client(DB_CONFIG);
+  try {
+    await probe.connect();
+    await probe.query("SELECT 1 FROM public.shift_requests LIMIT 1");
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await probe.end().catch(() => undefined);
+  }
+}
+
+const reachable = await probeDb();
+
+const MIGRATION = readFileSync(migrationPath("175_shift_request_history.sql"), "utf8");
+
+type Fixture = {
+  orgId: string;
+  requesterId: string;
+  requesterUser: string;
+  targetId: string;
+  targetUser: string;
+  managerUser: string;
+  state: unknown;
+};
+let db: Client;
+let fx: Fixture;
+
+type Event = { kind: string; role: string | null; actor: string | null; at: number };
+
+async function events(id: string): Promise<Event[]> {
+  const { rows } = await db.query<{
+    kind: string;
+    role: string | null;
+    actor: string | null;
+    at: Date;
+  }>(
+    `SELECT kind, actor_role AS role, actor_user_id AS actor, at
+       FROM public.shift_request_events WHERE shift_request_id = $1 ORDER BY at, id`,
+    [id],
+  );
+  return rows.map((row) => ({ ...row, at: row.at.getTime() }));
+}
+
+/** Acts as this user, as a request's own RPC sees auth.uid(). */
+async function actAs(userId: string | null): Promise<void> {
+  await db.query("SELECT set_config('request.jwt.claims', $1, true)", [
+    userId ? JSON.stringify({ sub: userId, role: "authenticated" }) : "",
+  ]);
+}
+
+async function swap(): Promise<string> {
+  const { rows } = await db.query<{ id: string }>(
+    `INSERT INTO public.shift_requests
+       (org_id, type, status, requester_emp_id, requester_shift_date, requester_state,
+        target_emp_id, target_shift_date, target_state)
+     VALUES ($1, 'swap', 'open', $2, current_date + 30, $3::jsonb, $4, current_date + 31, $3::jsonb)
+     RETURNING id`,
+    [fx.orgId, fx.requesterId, JSON.stringify(fx.state), fx.targetId],
+  );
+  return rows[0].id;
+}
+
+async function setStatus(id: string, status: string, admin: string | null = null): Promise<void> {
+  await db.query(
+    `UPDATE public.shift_requests
+        SET status = $2::public.shift_request_status,
+            admin_user_id = COALESCE($3::uuid, admin_user_id),
+            resolved_at = CASE
+              WHEN $2::text IN ('approved', 'rejected', 'cancelled') THEN now()
+              ELSE resolved_at
+            END
+      WHERE id = $1`,
+    [id, status, admin],
+  );
+}
+
+describe.skipIf(!reachable)("175 every step a request takes is recorded", () => {
+  beforeAll(async () => {
+    db = new Client(DB_CONFIG);
+    await db.connect();
+    const { rows } = await db.query<Fixture>(
+      `SELECT r.org_id AS "orgId", requester.id AS "requesterId", requester.user_id AS "requesterUser",
+              target.id AS "targetId", target.user_id AS "targetUser", manager.user_id AS "managerUser",
+              r.requester_state AS state
+         FROM public.shift_requests r
+         JOIN public.organizations o ON o.id = r.org_id
+         JOIN public.employees requester ON requester.id = r.requester_emp_id
+         JOIN LATERAL (
+           SELECT id, user_id FROM public.employees
+            WHERE org_id = r.org_id AND user_id IS NOT NULL AND id <> r.requester_emp_id
+            ORDER BY id LIMIT 1
+         ) target ON true
+         JOIN LATERAL (
+           SELECT user_id FROM public.organization_memberships
+            WHERE org_id = r.org_id AND org_role IN ('admin', 'super_admin')
+              AND user_id NOT IN (requester.user_id, target.user_id)
+            ORDER BY user_id LIMIT 1
+         ) manager ON true
+        WHERE o.slug = 'calmhaven' AND r.type = 'pickup' AND requester.user_id IS NOT NULL
+        ORDER BY r.created_at LIMIT 1`,
+    );
+    if (!rows[0]) throw new Error("Calm Haven needs a seeded pickup. Run npm run db:reset");
+    fx = rows[0];
+  });
+
+  afterAll(async () => {
+    await db?.end();
+  });
+
+  beforeEach(async () => {
+    await db.query("BEGIN");
+    await db.query(MIGRATION);
+  });
+
+  afterEach(async () => {
+    await db.query("ROLLBACK");
+  });
+
+  it("records who asked, when a teammate accepted, and who approved", async () => {
+    await actAs(fx.requesterUser);
+    const id = await swap();
+    await actAs(fx.targetUser);
+    await setStatus(id, "pending_approval");
+    await actAs(fx.managerUser);
+    await setStatus(id, "approved", fx.managerUser);
+
+    expect((await events(id)).map(({ kind, role, actor }) => [kind, role, actor])).toEqual([
+      ["asked", "requester", fx.requesterUser],
+      ["accepted", "target", fx.targetUser],
+      ["approved", "manager", fx.managerUser],
+    ]);
+  });
+
+  it("tells a teammate's no from a manager's", async () => {
+    await actAs(fx.requesterUser);
+    const declined = await swap();
+    await actAs(fx.targetUser);
+    await setStatus(declined, "rejected");
+
+    await actAs(fx.requesterUser);
+    const rejected = await swap();
+    await actAs(fx.managerUser);
+    await setStatus(rejected, "rejected", fx.managerUser);
+
+    expect((await events(declined)).at(-1)).toMatchObject({ kind: "declined", role: "target" });
+    expect((await events(rejected)).at(-1)).toMatchObject({
+      kind: "rejected",
+      role: "manager",
+      actor: fx.managerUser,
+    });
+  });
+
+  it("dates an expiry when it lapsed, with nobody acting", async () => {
+    await actAs(fx.requesterUser);
+    const id = await swap();
+    const { rows } = await db.query<{ expires: Date }>(
+      `UPDATE public.shift_requests
+          SET created_at = now() - interval '3 days', expires_at = now() - interval '5 hours'
+        WHERE id = $1 RETURNING expires_at AS expires`,
+      [id],
+    );
+    await actAs(null);
+    await setStatus(id, "expired");
+
+    // The test moves its creation back after "asked" was written, so find the expiry by kind.
+    expect((await events(id)).find((event) => event.kind === "expired")).toEqual({
+      kind: "expired",
+      role: null,
+      actor: null,
+      at: rows[0].expires.getTime(),
+    });
+  });
+
+  it("records nothing when a request changes without changing its status", async () => {
+    await actAs(fx.requesterUser);
+    const id = await swap();
+    await db.query("UPDATE public.shift_requests SET admin_note = 'x' WHERE id = $1", [id]);
+    expect((await events(id)).map((event) => event.kind)).toEqual(["asked"]);
+  });
+
+  it("gives requests already there when they were asked and how they ended", async () => {
+    await db.query("ROLLBACK");
+    await db.query("BEGIN");
+    await actAs(fx.requesterUser);
+    const approved = await swap();
+    const waiting = await swap();
+    await setStatus(approved, "approved", fx.managerUser);
+    await setStatus(waiting, "pending_approval");
+
+    await db.query(MIGRATION);
+
+    expect((await events(approved)).map(({ kind, role }) => [kind, role])).toEqual([
+      ["asked", "requester"],
+      ["approved", "manager"],
+    ]);
+    // When it was accepted was never kept, so it isn't made up.
+    expect((await events(waiting)).map((event) => event.kind)).toEqual(["asked"]);
+  });
+});
