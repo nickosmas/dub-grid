@@ -56,3 +56,23 @@ the history route, the domain wording, and the sheet's receipt in tests.
 - Asked, accepted, approved, declined and canceled were already stamped with
   the moment each happened (each action sets `resolved_at = now()`, and 175's
   trigger records `now()`).
+
+## Follow-up: every request action in the activity log
+
+- No request action reached Settings > Activity Log. The routes never wrote
+  one, and the browser's old writes in `lib/db/requests.ts` had been refused
+  since migration 056 revoked inserts on `audit_log`; those dead functions
+  are gone.
+- 175's trigger now also writes one `audit_log` row per action, so the hourly
+  expiry, a suspension and every other path that settles a request leave one
+  too: `shift_request.created`, `.claimed` (an offered shift taken),
+  `.responded` (a teammate's yes or no), `.resolved` (a manager's decision,
+  or `automatic` when it was approved as asked), `.canceled` and the new
+  `.expired`. An expiry, and a cancel the database made itself, have no
+  actor, so Show automatic updates hides them. The row keeps the names and
+  dates, so it reads as a sentence after people are renamed or leave
+  ("Approved Maria Garcia's swap request for Dec 15"), and the one who asked
+  reads it as "your". Requests that ended before 175 get no rows.
+- Checked: 175's integration test (each action, actor, automatic approval
+  and cancel, expiry by the sweep, claim, open-shift volunteer, nothing for
+  older requests), the headlines and enrichment tests.

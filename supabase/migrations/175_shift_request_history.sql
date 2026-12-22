@@ -12,6 +12,13 @@
 -- manager, or none when nobody acted (the sweeper). Read only by the server,
 -- which decides what each viewer may see of a manager's name.
 --
+-- The same trigger writes each of those actions to the activity log
+-- (`audit_log`), which no request action reached before: the routes never
+-- wrote it, and the browser's old writes were refused since migration 056.
+-- An expiry and a cancel the database made by itself have no actor, so the
+-- log reads them as automatic updates. Requests that ended before this get
+-- no rows: the log holds only what was recorded as it happened.
+--
 -- Existing requests get what is known of them: when they were asked, and how
 -- and when they ended. When a teammate accepted an older swap was never kept,
 -- so it isn't invented.
@@ -69,6 +76,82 @@ $$;
 REVOKE ALL ON FUNCTION public.shift_request_event_kind(public.shift_request_status, UUID, UUID)
   FROM PUBLIC, anon, authenticated;
 
+-- One activity log row for what a request just did, named so the log can
+-- read it as a sentence after the people on it are renamed or leave. A
+-- reason the database wrote itself ("Auto-approved: ...") is kept apart from
+-- a manager's note. Written here rather than by each route, so the hourly
+-- expiry, a suspension and every other path that settles a request leave a
+-- row too.
+CREATE OR REPLACE FUNCTION public.log_shift_request_action(
+  p_request public.shift_requests,
+  p_action TEXT,
+  p_actor UUID,
+  p_details JSONB
+)
+RETURNS VOID
+LANGUAGE PLPGSQL
+SECURITY DEFINER
+SET search_path = 'public'
+AS $$
+DECLARE
+  v_requester public.employees;
+  v_target public.employees;
+  v_note TEXT := NULLIF(btrim(p_request.admin_note), '');
+  v_system BOOLEAN;
+BEGIN
+  SELECT * INTO v_requester FROM public.employees WHERE id = p_request.requester_emp_id;
+  IF p_request.target_emp_id IS NOT NULL THEN
+    SELECT * INTO v_target FROM public.employees WHERE id = p_request.target_emp_id;
+  END IF;
+  v_system := v_note ~ '^Auto-(approved|cancelled): ' OR v_note = 'Assigned through the published schedule';
+
+  INSERT INTO public.audit_log (
+    org_id, actor_id, actor_email, action, resource_type, resource_id, details,
+    impersonation_session_id
+  )
+  VALUES (
+    p_request.org_id,
+    p_actor,
+    (SELECT email FROM auth.users WHERE id = p_actor),
+    p_action,
+    'shift_request',
+    p_request.id::TEXT,
+    jsonb_strip_nulls(jsonb_build_object(
+      'type', p_request.type::TEXT,
+      'status', p_request.status::TEXT,
+      'first_name', v_requester.first_name,
+      'last_name', v_requester.last_name,
+      'requester_emp_id', p_request.requester_emp_id,
+      'target_emp_id', p_request.target_emp_id,
+      'target_name', NULLIF(btrim(concat_ws(' ', v_target.first_name, v_target.last_name)), ''),
+      'shift_date', p_request.requester_shift_date,
+      'target_shift_date', p_request.target_shift_date,
+      'open_shift', p_request.type = 'pickup' AND (
+        p_request.parent_request_id IS NOT NULL
+        OR (p_request.target_emp_id IS NULL AND p_request.status <> 'open')
+      ),
+      'cover', p_request.type = 'pickup' AND p_request.target_emp_id IS NOT NULL
+        AND p_request.absence_type_id IS NOT NULL AND p_request.parent_request_id IS NULL,
+      'managerNote', CASE WHEN v_system THEN NULL ELSE v_note END,
+      'reason', CASE WHEN v_system THEN v_note END
+    )) || p_details,
+    (
+      SELECT session.session_id
+      FROM public.impersonation_sessions AS session
+      WHERE session.gridmaster_id = p_actor
+        AND session.target_org_id = p_request.org_id
+        AND session.ended_at IS NULL
+        AND session.expires_at > now()
+      ORDER BY session.created_at DESC
+      LIMIT 1
+    )
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.log_shift_request_action(public.shift_requests, TEXT, UUID, JSONB)
+  FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.record_shift_request_event()
 RETURNS TRIGGER
 LANGUAGE PLPGSQL
@@ -81,6 +164,7 @@ DECLARE
   v_target_user UUID;
   v_kind TEXT;
   v_role TEXT;
+  v_note TEXT := NULLIF(btrim(NEW.admin_note), '');
 BEGIN
   SELECT user_id INTO v_requester_user FROM public.employees WHERE id = NEW.requester_emp_id;
   IF NEW.target_emp_id IS NOT NULL THEN
@@ -98,7 +182,12 @@ BEGIN
       COALESCE(v_actor, v_requester_user),
       NEW.created_at
     );
-    IF NEW.status = 'open' THEN
+    PERFORM public.log_shift_request_action(
+      NEW, 'shift_request.created', COALESCE(v_actor, v_requester_user), '{}'::JSONB
+    );
+    -- An open shift's volunteer is asked straight to a manager: waiting on
+    -- them isn't a step of its own.
+    IF NEW.status IN ('open', 'pending_approval') THEN
       RETURN NULL;
     END IF;
   ELSIF NEW.status IS NOT DISTINCT FROM OLD.status THEN
@@ -140,6 +229,40 @@ BEGIN
       ELSE now()
     END
   );
+
+  -- The activity log: a claim of an offered shift, a teammate's answer, a
+  -- decision (one the database made as it was asked says so), a cancel (one
+  -- the database made by itself has no actor, so it reads as automatic) and
+  -- an expiry, which nobody does.
+  IF v_kind = 'accepted' AND TG_OP = 'UPDATE' AND OLD.target_emp_id IS NULL THEN
+    PERFORM public.log_shift_request_action(
+      NEW, 'shift_request.claimed', COALESCE(v_actor, v_target_user), '{}'::JSONB
+    );
+  ELSIF v_kind IN ('accepted', 'declined') THEN
+    PERFORM public.log_shift_request_action(
+      NEW, 'shift_request.responded', COALESCE(v_actor, v_target_user),
+      jsonb_build_object('accept', v_kind = 'accepted')
+    );
+  ELSIF v_kind IN ('approved', 'rejected') THEN
+    PERFORM public.log_shift_request_action(
+      NEW, 'shift_request.resolved', v_actor,
+      jsonb_build_object(
+        'approved', v_kind = 'approved',
+        'automatic', v_kind = 'approved' AND COALESCE(
+          v_note ~ '^Auto-approved: ' OR v_note = 'Assigned through the published schedule',
+          FALSE
+        )
+      )
+    );
+  ELSIF v_kind = 'canceled' THEN
+    PERFORM public.log_shift_request_action(
+      NEW, 'shift_request.canceled',
+      CASE WHEN COALESCE(v_note ~ '^Auto-cancelled: ', FALSE) THEN NULL ELSE v_actor END,
+      '{}'::JSONB
+    );
+  ELSIF v_kind = 'expired' THEN
+    PERFORM public.log_shift_request_action(NEW, 'shift_request.expired', NULL, '{}'::JSONB);
+  END IF;
   RETURN NULL;
 END;
 $$;

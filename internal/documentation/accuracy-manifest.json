@@ -1858,7 +1858,8 @@
             "apps/web/src/app/api/organizations/export/route.ts",
             "apps/web/src/features/organization/server/archive-export.ts",
             "apps/web/src/app/api/cron/purge-archived-organizations/route.ts",
-            "supabase/migrations/142_purge_archived_organizations.sql"
+            "supabase/migrations/142_purge_archived_organizations.sql",
+            "supabase/migrations/175_shift_request_history.sql"
           ],
           "testFiles": [
             "apps/web/src/components/settings/__tests__/nav-config.test.tsx",
@@ -1876,7 +1877,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f5db1697458664a9774a27caf6e0c1c74f4f254ba5a7e8fd16ed892e97b0d21d"
+      "evidenceFingerprint": "sha256:51ae2c253e36fa0db8a739386f235fed4d02f2ebfc3b2537743d0edff0b070b1"
     },
     {
       "id": "departments-focus-areas",

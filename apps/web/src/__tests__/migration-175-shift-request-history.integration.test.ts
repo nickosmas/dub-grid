@@ -65,6 +65,21 @@ async function events(id: string): Promise<Event[]> {
   return rows.map((row) => ({ ...row, at: row.at.getTime() }));
 }
 
+type AuditRow = { action: string; actor: string | null; details: Record<string, unknown> };
+
+async function audit(id: string): Promise<AuditRow[]> {
+  const { rows } = await db.query<AuditRow>(
+    `SELECT action, actor_id AS actor, details
+       FROM public.audit_log
+      WHERE resource_type = 'shift_request' AND resource_id = $1
+      ORDER BY created_at, id`,
+    [id],
+  );
+  return rows;
+}
+
+const actions = async (id: string) => (await audit(id)).map(({ action, actor }) => [action, actor]);
+
 /** Acts as this user, as a request's own RPC sees auth.uid(). */
 async function actAs(userId: string | null): Promise<void> {
   await db.query("SELECT set_config('request.jwt.claims', $1, true)", [
@@ -257,5 +272,169 @@ describe.skipIf(!reachable)("175 every step a request takes is recorded", () => 
     ]);
     // When it was accepted was never kept, so it isn't made up.
     expect((await events(waiting)).map((event) => event.kind)).toEqual(["asked"]);
+  });
+
+  describe("the activity log", () => {
+    it("logs each step of a swap under the one who took it, naming the request", async () => {
+      await actAs(fx.requesterUser);
+      const id = await swap();
+      await actAs(fx.targetUser);
+      await setStatus(id, "pending_approval");
+      await actAs(fx.managerUser);
+      await db.query("UPDATE public.shift_requests SET admin_note = 'Thanks' WHERE id = $1", [id]);
+      await setStatus(id, "approved", fx.managerUser);
+
+      const rows = await audit(id);
+      expect(rows.map(({ action, actor }) => [action, actor])).toEqual([
+        ["shift_request.created", fx.requesterUser],
+        ["shift_request.responded", fx.targetUser],
+        ["shift_request.resolved", fx.managerUser],
+      ]);
+      expect(rows[1].details).toMatchObject({ type: "swap", accept: true });
+      expect(rows[2].details).toMatchObject({
+        approved: true,
+        automatic: false,
+        managerNote: "Thanks",
+        status: "approved",
+      });
+      expect(rows[0].details.first_name).toEqual(expect.any(String));
+      expect(rows[0].details.target_name).toEqual(expect.any(String));
+      expect(rows[0].details.shift_date).toEqual(expect.any(String));
+    });
+
+    it("logs a teammate's no and a manager's no apart", async () => {
+      await actAs(fx.requesterUser);
+      const declined = await swap();
+      await actAs(fx.targetUser);
+      await setStatus(declined, "rejected");
+      await actAs(fx.requesterUser);
+      const rejected = await swap();
+      await actAs(fx.managerUser);
+      await setStatus(rejected, "rejected", fx.managerUser);
+
+      expect((await audit(declined)).at(-1)).toMatchObject({
+        action: "shift_request.responded",
+        actor: fx.targetUser,
+        details: { accept: false },
+      });
+      expect((await audit(rejected)).at(-1)).toMatchObject({
+        action: "shift_request.resolved",
+        actor: fx.managerUser,
+        details: { approved: false },
+      });
+    });
+
+    it("logs an expiry with nobody acting, however the sweep runs", async () => {
+      await actAs(fx.requesterUser);
+      const id = await swap();
+      await actAs(null);
+      await db.query(
+        `UPDATE public.shift_requests SET status = 'expired', resolved_at = now() WHERE id = $1`,
+        [id],
+      );
+      expect(await actions(id)).toEqual([
+        ["shift_request.created", fx.requesterUser],
+        ["shift_request.expired", null],
+      ]);
+    });
+
+    it("logs an approval made as it was asked as automatic, keeping its reason apart", async () => {
+      await actAs(fx.requesterUser);
+      const id = await swap();
+      await db.query(
+        `UPDATE public.shift_requests
+            SET status = 'approved', admin_user_id = $2, resolved_at = now(),
+                admin_note = 'Auto-approved: Ada can approve shift requests'
+          WHERE id = $1`,
+        [id, fx.requesterUser],
+      );
+      const resolved = (await audit(id)).at(-1);
+      expect(resolved).toMatchObject({
+        action: "shift_request.resolved",
+        actor: fx.requesterUser,
+        details: {
+          approved: true,
+          automatic: true,
+          reason: "Auto-approved: Ada can approve shift requests",
+        },
+      });
+      expect(resolved?.details).not.toHaveProperty("managerNote");
+    });
+
+    it("logs a cancel the database made by itself with no actor", async () => {
+      await actAs(fx.requesterUser);
+      const id = await swap();
+      // Inside a manager's approval of another request, as 117 and 135 cancel.
+      await actAs(fx.managerUser);
+      await db.query(
+        `UPDATE public.shift_requests
+            SET status = 'cancelled', resolved_at = now(),
+                admin_note = 'Auto-cancelled: shift was called off'
+          WHERE id = $1`,
+        [id],
+      );
+      expect((await audit(id)).at(-1)).toMatchObject({
+        action: "shift_request.canceled",
+        actor: null,
+        details: { reason: "Auto-cancelled: shift was called off" },
+      });
+
+      await actAs(fx.requesterUser);
+      const own = await swap();
+      await setStatus(own, "cancelled");
+      expect((await actions(own)).at(-1)).toEqual(["shift_request.canceled", fx.requesterUser]);
+    });
+
+    it("logs a claim of an offered shift and an open shift's volunteer", async () => {
+      await actAs(fx.requesterUser);
+      const { rows } = await db.query<{ id: string }>(
+        `INSERT INTO public.shift_requests
+           (org_id, type, status, requester_emp_id, requester_shift_date, requester_state)
+         VALUES ($1, 'pickup', 'open', $2, current_date + 30, $3::jsonb)
+         RETURNING id`,
+        [fx.orgId, fx.requesterId, JSON.stringify(fx.state)],
+      );
+      const offered = rows[0].id;
+      await actAs(fx.targetUser);
+      await db.query(
+        `UPDATE public.shift_requests
+            SET target_emp_id = $2, target_shift_date = requester_shift_date,
+                status = 'pending_approval'
+          WHERE id = $1`,
+        [offered, fx.targetId],
+      );
+      expect(await actions(offered)).toEqual([
+        ["shift_request.created", fx.requesterUser],
+        ["shift_request.claimed", fx.targetUser],
+      ]);
+      expect((await audit(offered))[0].details).toMatchObject({ open_shift: false });
+
+      await actAs(fx.targetUser);
+      const volunteer = await db.query<{ id: string }>(
+        `INSERT INTO public.shift_requests
+           (org_id, type, status, requester_emp_id, requester_shift_date, requester_state)
+         VALUES ($1, 'pickup', 'pending_approval', $2, current_date + 32, $3::jsonb)
+         RETURNING id`,
+        [fx.orgId, fx.targetId, JSON.stringify(fx.state)],
+      );
+      expect(
+        (await audit(volunteer.rows[0].id)).map((row) => [row.action, row.details.open_shift]),
+      ).toEqual([["shift_request.created", true]]);
+    });
+
+    it("logs nothing for an edit that keeps the status, or for requests from before", async () => {
+      await actAs(fx.requesterUser);
+      const id = await swap();
+      await db.query("UPDATE public.shift_requests SET admin_note = 'x' WHERE id = $1", [id]);
+      expect(await actions(id)).toEqual([["shift_request.created", fx.requesterUser]]);
+
+      await db.query("ROLLBACK");
+      await db.query("BEGIN");
+      await actAs(fx.requesterUser);
+      const before = await swap();
+      await setStatus(before, "approved", fx.managerUser);
+      await db.query(MIGRATION);
+      expect(await audit(before)).toEqual([]);
+    });
   });
 });

@@ -161,6 +161,28 @@ function whose(d: AuditDetails, ctx: AuditContext, fallback: string, pageForm = 
   return `${who(d, ctx, fallback)}'s `;
 }
 
+/** " for Dec 15", or " for Dec 15 and Dec 17" for a swap's two days. */
+function requestDate(d: AuditDetails, ctx: AuditContext): string {
+  const year = ctx.createdAt?.slice(0, 4);
+  const inYear = (date: string | null) => (date && year ? date.replace(`, ${year}`, "") : date);
+  const first = inYear(d.date("shift_date"));
+  const second = inYear(d.date("target_shift_date"));
+  if (!first) return "";
+  return second && second !== first ? ` for ${first} and ${second}` : ` for ${first}`;
+}
+
+const REQUEST_NOUNS: Record<string, string> = {
+  swap: "swap",
+  calloff: "call-off",
+  pickup: "pickup",
+};
+
+/** "Maria Garcia's swap for Dec 15": the request, named by who asked. */
+function requestSubject(d: AuditDetails, ctx: AuditContext): string {
+  const noun = REQUEST_NOUNS[d.text("type") ?? ""] ?? "shift";
+  return `${whose(d, ctx, "a team member")}${noun} request${requestDate(d, ctx)}`;
+}
+
 /**
  * Tidies a headline built from optional parts: one space between words, none
  * before punctuation, and a capital first letter once a leading name drops.
@@ -1281,45 +1303,73 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   },
 
   // ── Shift requests ─────────────────────────────────────────────────────────
+  // Written by the request's own trigger (migration 175), named after the one
+  // who asked: "Approved Maria Garcia's swap for Dec 15".
   "shift_request.created": {
     category: "requests",
     severity: "create",
-    headline: (d) => {
-      const type = d.label("type");
-      return type ? `Opened a ${type.toLowerCase()} request` : "Opened a shift request";
+    headline: (d, ctx) => {
+      const date = requestDate(d, ctx);
+      const target = d.text("target_name");
+      switch (d.text("type")) {
+        case "swap":
+          return `Asked to swap shifts${target ? ` with ${target}` : ""}${date}`;
+        case "calloff":
+          return `Asked to call off a shift${date}`;
+        default:
+          if (d.bool("open_shift")) return `Asked to pick up an open shift${date}`;
+          if (d.bool("cover") && target) return `Asked ${target} to cover a shift${date}`;
+          return `Offered a shift for pickup${date}`;
+      }
     },
     details: (d) => factRows([["Note", d.text("note")]]),
   },
   "shift_request.claimed": {
     category: "requests",
     severity: "update",
-    headline: () => "Claimed an open shift",
+    headline: (d, ctx) => `Claimed ${whose(d, ctx, "a team member")}shift${requestDate(d, ctx)}`,
     details: () => [],
   },
   "shift_request.responded": {
     category: "requests",
     severity: "update",
-    headline: (d) => {
+    headline: (d, ctx) => {
       const accepted = d.bool("accept");
-      if (accepted === null) return "Responded to a shift request";
-      return accepted ? "Accepted a shift request" : "Declined a shift request";
+      const verb = accepted === null ? "Answered" : accepted ? "Accepted" : "Declined";
+      return `${verb} ${requestSubject(d, ctx)}`;
     },
     details: (d) => factRows([["Note", d.text("note")]]),
   },
   "shift_request.resolved": {
     category: "requests",
     severity: "update",
-    headline: (d) => {
+    headline: (d, ctx) => {
       const approved = d.bool("approved");
-      if (approved === null) return "Resolved a shift request";
-      return approved ? "Approved a shift request" : "Denied a shift request";
+      if (approved && d.bool("automatic")) {
+        return tidyHeadline(`${requestSubject(d, ctx)} was approved automatically`);
+      }
+      if (approved === null) return `Decided ${requestSubject(d, ctx)}`;
+      return `${approved ? "Approved" : "Rejected"} ${requestSubject(d, ctx)}`;
     },
-    details: (d) => factRows([["Note", d.text("note", "managerNote")]]),
+    details: (d) =>
+      factRows([
+        ["Note", d.text("note", "managerNote")],
+        ["Reason", d.text("reason")],
+      ]),
   },
   "shift_request.canceled": {
     category: "requests",
     severity: "delete",
-    headline: () => "Canceled a shift request",
+    headline: (d, ctx) =>
+      d.has("reason")
+        ? tidyHeadline(`${requestSubject(d, ctx)} was canceled automatically`)
+        : `Canceled ${requestSubject(d, ctx)}`,
+    details: (d) => factRows([["Reason", d.text("reason")]]),
+  },
+  "shift_request.expired": {
+    category: "requests",
+    severity: "update",
+    headline: (d, ctx) => tidyHeadline(`${requestSubject(d, ctx)} expired before it was decided`),
     details: () => [],
   },
 
