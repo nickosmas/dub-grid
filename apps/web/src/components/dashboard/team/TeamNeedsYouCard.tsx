@@ -2,24 +2,19 @@
 
 import { useState } from "react";
 import { describeShiftRequestNoteRecipients } from "@dubgrid/domain";
-import { ArrowDown, ArrowLeftRight, Minus, PencilLine } from "lucide-react";
+import { PencilLine } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import {
   ApprovalDraftWarning,
   loadApprovalDraftWarning,
 } from "@/components/shift-requests/approval-draft-warning";
 import { Button } from "@/components/Button";
-import type { ShiftRequest, ShiftRequestType } from "@/types";
-import { FootLink, IconTile, RowList, TeamCard, TileRow, type TileTone } from "./TeamParts";
+import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
+import type { ShiftRequest } from "@/types";
+import { FootLink, IconTile, RowList, TeamCard, TileRow } from "./TeamParts";
 import { describeRequestMeta, describeRequestTitle, describeUnpublished } from "./teamModel";
 
 const SHOWN = 5;
-
-const LOOK: Record<ShiftRequestType, { tone: TileTone; icon: typeof ArrowDown }> = {
-  pickup: { tone: "green", icon: ArrowDown },
-  swap: { tone: "amber", icon: ArrowLeftRight },
-  calloff: { tone: "red", icon: Minus },
-};
 
 interface PendingAnswer {
   approve: boolean;
@@ -30,6 +25,7 @@ function RequestRow({
   request,
   shiftName,
   areaName,
+  person,
   orgId,
   currentEmpId,
   onResolve,
@@ -37,6 +33,7 @@ function RequestRow({
   request: ShiftRequest;
   shiftName: string;
   areaName: string | null;
+  person: AvatarPerson;
   orgId: string;
   currentEmpId: string | null;
   onResolve?: (id: string, approved: boolean, note?: string) => Promise<boolean>;
@@ -45,8 +42,6 @@ function RequestRow({
   // One optional note to the people on the request, as on the requests board.
   const [note, setNote] = useState("");
   const [running, setRunning] = useState(false);
-  const look = LOOK[request.type];
-  const Icon = look.icon;
   const title = describeRequestTitle(request);
   const meta = describeRequestMeta(request.requesterShiftDate, shiftName, areaName);
   const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(request)}? (Optional)`;
@@ -97,11 +92,7 @@ function RequestRow({
         />
       ) : null}
       <TileRow
-        lead={
-          <IconTile tone={look.tone}>
-            <Icon size={18} strokeWidth={2.2} />
-          </IconTile>
-        }
+        lead={<PersonAvatar person={person} name={request.requesterName} size={36} />}
         title={title}
         meta={meta}
         href={onResolve ? undefined : `/schedule?requests=approval`}
@@ -147,6 +138,7 @@ export default function TeamNeedsYouCard({
   currentEmpId,
   shiftNameOf,
   areaNameOf,
+  personOf,
   onResolve,
 }: {
   requests: ShiftRequest[];
@@ -155,6 +147,7 @@ export default function TeamNeedsYouCard({
   currentEmpId: string | null;
   shiftNameOf: (request: ShiftRequest) => string;
   areaNameOf: (focusAreaId: number | null) => string | null;
+  personOf: (empId: string) => AvatarPerson;
   onResolve?: (id: string, approved: boolean, note?: string) => Promise<boolean>;
 }) {
   const unpublished = describeUnpublished(draftTotal);
@@ -172,6 +165,7 @@ export default function TeamNeedsYouCard({
             request={request}
             shiftName={shiftNameOf(request)}
             areaName={areaNameOf(request.requesterFocusAreaId)}
+            person={personOf(request.requesterEmpId)}
             orgId={orgId}
             currentEmpId={currentEmpId}
             onResolve={onResolve}

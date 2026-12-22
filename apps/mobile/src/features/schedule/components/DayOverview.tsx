@@ -27,6 +27,7 @@ import { isAdminHomeRole } from "../../auth/hooks/useTabsGate";
 import { coverageColor } from "../../dashboard/lib/coverage";
 import { getAdminDashboardQueryKey } from "../../dashboard/hooks/useAdminDashboard";
 import { buildDayCoverage, buildDayOpenShifts, findViewerDay } from "../lib/day-overview";
+import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { buildDayRoster } from "../../shift-requests/lib/day-roster";
 
 const NO_ENTRIES: readonly MobileScheduleEntry[] = [];
@@ -234,13 +235,17 @@ export function DayOverview({
                   {[shift.title, shift.focusArea, shift.time].filter(Boolean).join(" · ")}
                 </AppText>
                 {shift.people.map((person, personIndex) => (
-                  <AppText
-                    key={`${person.employeeId}-${personIndex}`}
-                    tone="secondary"
-                    variant="body"
-                  >
-                    {person.name}
-                  </AppText>
+                  <View key={`${person.employeeId}-${personIndex}`} style={styles.rowLine}>
+                    <PersonAvatar
+                      avatarColor={person.avatarColor}
+                      id={person.employeeId}
+                      name={person.name}
+                      size={ROSTER_FACE_SIZE}
+                    />
+                    <AppText style={styles.rowGrow} tone="secondary" variant="body">
+                      {person.name}
+                    </AppText>
+                  </View>
                 ))}
               </View>
             ))}
@@ -256,6 +261,8 @@ export function DayOverview({
     </Screen>
   );
 }
+
+const ROSTER_FACE_SIZE = 32;
 
 function Section({
   title,

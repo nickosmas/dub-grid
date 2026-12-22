@@ -3846,6 +3846,7 @@ const SectionBlock = memo(function SectionBlock({
                                           <ShiftDetailHoverCard
                                             enabled={showShiftDetailHoverCards}
                                             employeeName={getEmployeeDisplayName(emp)}
+                                            person={emp}
                                             isViewer={isCurrentUser}
                                             date={date}
                                             entries={taggedHoverEntries}
@@ -4299,6 +4300,7 @@ const SectionBlock = memo(function SectionBlock({
                                         <ShiftDetailHoverCard
                                           enabled={showShiftDetailHoverCards}
                                           employeeName={getEmployeeDisplayName(emp)}
+                                          person={emp}
                                           isViewer={isCurrentUser}
                                           date={date}
                                           entries={taggedHoverEntries}
@@ -5257,6 +5259,7 @@ const SectionBlock = memo(function SectionBlock({
                                     <ShiftDetailHoverCard
                                       enabled={showShiftDetailHoverCards}
                                       employeeName={getEmployeeDisplayName(emp)}
+                                      person={emp}
                                       isViewer={isCurrentUser}
                                       date={date}
                                       entries={deletedHoverEntries}
@@ -5319,6 +5322,7 @@ const SectionBlock = memo(function SectionBlock({
                                 <ShiftDetailHoverCard
                                   enabled={showShiftDetailHoverCards}
                                   employeeName={getEmployeeDisplayName(emp)}
+                                  person={emp}
                                   isViewer={isCurrentUser}
                                   date={date}
                                   entries={[

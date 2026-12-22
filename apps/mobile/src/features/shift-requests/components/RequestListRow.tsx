@@ -8,16 +8,14 @@ import {
 import { formatScheduleDateLabel, formatScheduleDayReference } from "@dubgrid/schedule-core";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import { AvatarFill } from "../../../shared/components/AvatarFill";
 import { Chip } from "../../../shared/components/Chip";
+import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
 import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
-import { getAvatarTone } from "../../../shared/lib/avatar-tone";
-import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
-  mobileAvatarText,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
@@ -33,7 +31,6 @@ import {
 } from "../lib/request-shift-label";
 import { describeRequestRowState } from "./RequestRow";
 import { RequestMarkBadge } from "./RequestMarkBadge";
-import { getRequestInitials } from "./RequestTicket";
 
 export const REQUEST_LIST_FACE_SIZE = 36;
 
@@ -57,8 +54,10 @@ type RowProps = {
   when: string | null;
   /** Off on a page that already says it: every row of Open shifts is open. */
   showsState?: boolean;
-  /** The asker's face, where only a few rows lead the page. */
+  /** The asker's face; off in your own requests, which are all you. */
   showsFace?: boolean;
+  /** Off where a few rows lead the page: one line each, and the card names the area. */
+  showsArea?: boolean;
   /** Past requests: the outcome as a pill beside the title, in the date's place. */
   outcomePill?: boolean;
   onPress: () => void;
@@ -152,10 +151,8 @@ function ListRow({
   mark?: ShiftRequestMark | null;
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const { state } = content;
-  const tone = face ? getAvatarTone(face.id, isDark, face.avatarColor) : null;
 
   return (
     <PressableRow
@@ -166,15 +163,8 @@ function ListRow({
       selected={selected}
       style={[styles.row, outcomePill && styles.rowTop, selected && styles.selected]}
     >
-      {face && tone ? (
-        <View style={styles.face}>
-          <AvatarFill size={REQUEST_LIST_FACE_SIZE} tone={tone} />
-          <Text
-            fit="fixed"
-            style={[mobileAvatarText(REQUEST_LIST_FACE_SIZE), { color: tone.textColor }]}
-          >
-            {getRequestInitials(face.name)}
-          </Text>
+      {face ? (
+        <PersonAvatar {...face} size={REQUEST_LIST_FACE_SIZE}>
           {mark ? (
             <RequestMarkBadge
               faceSize={REQUEST_LIST_FACE_SIZE}
@@ -182,7 +172,7 @@ function ListRow({
               mark={mark}
             />
           ) : null}
-        </View>
+        </PersonAvatar>
       ) : null}
       <View style={styles.body}>
         <View style={[styles.titleLine, outcomePill && styles.titleLineTop]}>
@@ -239,8 +229,7 @@ export function RequestListRow({
         todayDate: row.todayDate,
         absenceName,
         isPast,
-        // Beside a face there is room for one line, and its card names the area.
-        showsArea: !row.showsFace,
+        showsArea: row.showsArea,
         showsState: row.showsState,
       })}
       face={
@@ -288,13 +277,6 @@ const createStyles = (mobileColors: MobileColors) =>
       horizontal: getScreenGutter(),
       vertical: mobileSpace.md,
     }),
-    face: {
-      width: REQUEST_LIST_FACE_SIZE,
-      height: REQUEST_LIST_FACE_SIZE,
-      borderRadius: REQUEST_LIST_FACE_SIZE / 2,
-      alignItems: "center",
-      justifyContent: "center",
-    },
     body: {
       flex: 1,
       minWidth: 0,

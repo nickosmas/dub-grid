@@ -18,6 +18,7 @@ import { SCHEDULE_DATE_TILE_RADIUS } from "../components/ScheduleDateTile";
  */
 export const ACTION_SEGMENT_PANEL_RADIUS = mobileRadii.card;
 export const ACTION_SEGMENT_PANEL_PADDING = 14;
+export const TEAMMATE_FACE_SIZE = 40;
 export const ACTION_SEGMENT_OPTION_RADIUS = Math.min(
   ACTION_SEGMENT_PANEL_RADIUS - 4,
   Math.max(8, ACTION_SEGMENT_PANEL_RADIUS - ACTION_SEGMENT_PANEL_PADDING / 2),
@@ -706,9 +707,19 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
-    swapOptionRowDivider: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: mobileColors.borderSubtle,
+    // Starts under the name, so the faces stand in one clean column.
+    swapOptionDivider: {
+      height: StyleSheet.hairlineWidth,
+      marginLeft: 16 + TEAMMATE_FACE_SIZE + mobileSpace.md,
+      backgroundColor: mobileColors.borderSubtle,
+    },
+    everyoneFace: {
+      width: TEAMMATE_FACE_SIZE,
+      height: TEAMMATE_FACE_SIZE,
+      borderRadius: TEAMMATE_FACE_SIZE / 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: mobileColors.surfaceMuted,
     },
     swapOptionRowActive: {
       backgroundColor: mobileColors.brandSoft,

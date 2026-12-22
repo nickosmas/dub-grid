@@ -1,5 +1,6 @@
 import { formatScheduleTimeValue, type CoverageCategorySnapshot } from "@dubgrid/schedule-core";
 import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
+import type { AvatarPerson } from "@/components/ui/person-avatar";
 import { getReadableTextColor } from "@/lib/colors";
 import { formatDateKey, getEmployeeDisplayName } from "@/lib/utils";
 import type {
@@ -66,6 +67,7 @@ export interface MonthRequest {
 export interface MonthPersonRow {
   empId: string;
   name: string;
+  person: AvatarPerson;
   /** The shift's label as the grid writes it. */
   label: string;
   style: AssignmentDefinition;
@@ -112,6 +114,7 @@ export interface MonthOpenShift {
 export interface MonthOffRow {
   empId: string;
   name: string;
+  person: AvatarPerson;
   absence: string;
   /** The organization's day off absence: a planned day off, not time missed. */
   isDayOff: boolean;
@@ -134,7 +137,7 @@ export interface MonthDay {
   /** Absences other than the day off absence. */
   absent: number;
   /** People with a waiting request that day and no shift listed, so the panel still names them. */
-  otherRequests: { empId: string; name: string; request: MonthRequest }[];
+  otherRequests: { empId: string; name: string; person: AvatarPerson; request: MonthRequest }[];
   working: number;
   short: number;
   hasDraft: boolean;
@@ -261,8 +264,9 @@ export function buildMonthDay(input: MonthDayInput): MonthDay {
 
     const combined = input.shiftForKey(emp.id, date);
     const name = getEmployeeDisplayName(emp);
+    const person = { id: emp.id, userId: emp.userId, avatarColor: emp.avatarColor };
     if (!combined || combined === "OFF") {
-      if (request) otherRequests.push({ empId: emp.id, name, request });
+      if (request) otherRequests.push({ empId: emp.id, name, person, request });
       continue;
     }
     const absence = input.absenceForKey?.(emp.id, date) ?? null;
@@ -270,12 +274,13 @@ export function buildMonthDay(input: MonthDayInput): MonthDay {
       off.push({
         empId: emp.id,
         name,
+        person,
         absence: absence.name,
         isDayOff: absence.isDayOff,
         isHighlighted,
       });
       if (isHighlighted) hasHighlighted = true;
-      if (request) otherRequests.push({ empId: emp.id, name, request });
+      if (request) otherRequests.push({ empId: emp.id, name, person, request });
       continue;
     }
 
@@ -295,6 +300,7 @@ export function buildMonthDay(input: MonthDayInput): MonthDay {
       groupFor(area.id, key, groupSeed(shiftId, label, style)).people.push({
         empId: emp.id,
         name,
+        person,
         label,
         style,
         draftKind,
@@ -305,7 +311,7 @@ export function buildMonthDay(input: MonthDayInput): MonthDay {
       listed = true;
       if (isHighlighted) hasHighlighted = true;
     });
-    if (!listed && request) otherRequests.push({ empId: emp.id, name, request });
+    if (!listed && request) otherRequests.push({ empId: emp.id, name, person, request });
   }
 
   const isPast = dateKey < input.todayKey;

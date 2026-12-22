@@ -1314,21 +1314,25 @@ export default function RequestsScreen({
       underHeadings ? (start ? formatScheduleTimeValue(start) : null) : undefined,
     );
   };
+  // Your own requests are all you, and an open shift has no one yet.
+  const hasFaces = (section?: RequestSectionKey) =>
+    section !== "yours" && section !== "open-shifts";
   // A long list's row only reads: opening it is where it is answered.
   const itemRow = (
     item: PaneItem,
     {
-      showsFace = false,
+      lead = false,
       section,
       past = false,
-    }: { showsFace?: boolean; section?: RequestSectionKey; past?: boolean } = {},
+    }: { lead?: boolean; section?: RequestSectionKey; past?: boolean } = {},
   ) => {
     const id = paneItemId(item);
     const rowProps = {
       selected: split ? isShown(id) : highlightedRequestId === id,
       when: rowWhen(item),
       showsState: section !== "open-shifts",
-      showsFace: showsFace || past,
+      showsFace: hasFaces(section),
+      showsArea: !lead,
       outcomePill: past,
       todayDate,
       onPress: () => openItem(id),
@@ -1401,7 +1405,7 @@ export default function RequestsScreen({
     split || key === "team" ? (
       rowList(
         items.map((item) => itemRow(item, { section: key })),
-        { inCard: !split },
+        { inCard: !split, faces: hasFaces(key) },
       )
     ) : (
       <View style={styles.groupItems}>{items.map(itemCard)}</View>
@@ -1445,8 +1449,8 @@ export default function RequestsScreen({
           {rowList(
             sectionItems[soonestKey]
               .slice(0, SOONEST_ROWS)
-              .map((item) => itemRow(item, { showsFace: true, section: soonestKey })),
-            { faces: soonestKey !== "open-shifts" },
+              .map((item) => itemRow(item, { lead: true, section: soonestKey })),
+            { faces: hasFaces(soonestKey) },
           )}
         </RequestListSection>
       ) : null}
@@ -1493,7 +1497,10 @@ export default function RequestsScreen({
             plain
             title="Waiting"
           >
-            {rowList(shownWaiting.map((item) => itemRow(item)))}
+            {rowList(
+              shownWaiting.map((item) => itemRow(item)),
+              { faces: shownWaiting.every((item) => item.kind === "request") },
+            )}
           </RequestListSection>
         ) : null}
         {hasPast ? (
@@ -1513,7 +1520,10 @@ export default function RequestsScreen({
             plain
             title="Past"
           >
-            {rowList(shownPast.map((request) => itemRow(asItem(request))))}
+            {rowList(
+              shownPast.map((request) => itemRow(asItem(request))),
+              { faces: true },
+            )}
           </RequestListSection>
         ) : pastFailed ? (
           <StatusBanner
@@ -1570,7 +1580,10 @@ export default function RequestsScreen({
         <View>
           {seeAllView.periods.map((period) => (
             <RequestPeriodSection key={period.key} count={period.count} title={period.title}>
-              {rowList(period.items.map((row) => itemRow(row.item, { section: key })))}
+              {rowList(
+                period.items.map((row) => itemRow(row.item, { section: key })),
+                { faces: hasFaces(key) },
+              )}
             </RequestPeriodSection>
           ))}
         </View>

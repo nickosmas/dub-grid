@@ -346,6 +346,8 @@ export default function ShiftRequestBoard({
     // Staff only search their own requests, so a colleague is no suggestion.
     knownNames: canReviewOrg ? staffOptions.map(({ name }) => name) : [],
   });
+  const requesterOf = (request: ShiftRequest) =>
+    staffById.get(request.requesterEmpId) ?? { id: request.requesterEmpId };
   const { isSearching } = requestSearch;
   const suggestions = useMemo(
     () => buildRequestSearchSuggestions(active, sections["needs-you"], todayIso),
@@ -1311,6 +1313,8 @@ export default function ShiftRequestBoard({
                   focusId={null}
                   onToggle={toggleRequest}
                   describeRow={describeRow}
+                  requesterOf={requesterOf}
+                  viewerEmpId={currentEmpId}
                   renderRowActions={renderResultActions}
                   renderDetails={renderDetails}
                   compact={isMobile}
@@ -1622,6 +1626,8 @@ export default function ShiftRequestBoard({
                     focusId={focusRequestId}
                     onToggle={toggleRequest}
                     describeRow={describeRow}
+                    requesterOf={requesterOf}
+                    viewerEmpId={currentEmpId}
                     renderRowActions={renderRowActions}
                     renderDetails={renderDetails}
                     compact={isMobile}
@@ -1679,6 +1685,8 @@ export default function ShiftRequestBoard({
               focusId={focusRequestId}
               onToggle={toggleRequest}
               describeRow={describeRow}
+              requesterOf={requesterOf}
+              viewerEmpId={currentEmpId}
               renderRowActions={renderRowActions}
               renderDetails={renderDetails}
               compact={isMobile}

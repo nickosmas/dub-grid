@@ -17,11 +17,13 @@ type PartyRequest = Pick<
   | "status"
   | "requesterEmpId"
   | "requesterName"
+  | "requesterAvatarColor"
   | "requesterShiftDate"
   | "requesterState"
   | "requesterPresentation"
   | "targetEmpId"
   | "targetName"
+  | "targetAvatarColor"
   | "targetShiftDate"
   | "targetState"
   | "targetPresentation"
@@ -102,6 +104,8 @@ export function requestParties(request: PartyRequest, viewerEmpId: string | null
       date: request.requesterShiftDate,
       employeeId: request.requesterEmpId,
       name: named(request.requesterEmpId, request.requesterName),
+      faceName: request.requesterName,
+      avatarColor: request.requesterAvatarColor ?? null,
       role: roles.requester,
       ...askerShift,
     });
@@ -124,6 +128,8 @@ export function requestParties(request: PartyRequest, viewerEmpId: string | null
       date,
       employeeId: request.targetEmpId,
       name: targetName,
+      faceName: request.targetName ?? targetName,
+      avatarColor: request.targetAvatarColor ?? null,
       role: roles.target,
       ...partnerShift,
     });

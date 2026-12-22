@@ -65,6 +65,10 @@ export default function TeamSections({
     () => new Map(props.employees.map((emp) => [emp.id, getEmployeeDisplayName(emp)])),
     [props.employees],
   );
+  const personOf = useMemo(() => {
+    const byId = new Map(props.employees.map((emp) => [emp.id, emp]));
+    return (empId: string) => byId.get(empId) ?? { id: empId };
+  }, [props.employees]);
   const shiftNameOf = useCallback(
     (request: ShiftRequest) => requestShiftName(request, props.assignmentNameMap, shiftLabelById),
     [props.assignmentNameMap, shiftLabelById],
@@ -113,6 +117,7 @@ export default function TeamSections({
         currentEmpId={props.currentEmpId}
         shiftNameOf={shiftNameOf}
         areaNameOf={areaNameOf}
+        personOf={personOf}
         onResolve={canAnswer ? props.shiftRequests.resolve : undefined}
       />
     );
@@ -151,6 +156,7 @@ export default function TeamSections({
         rows={hours}
         weekStarts={weekStarts}
         nameOf={(empId) => nameById.get(empId) ?? "Someone"}
+        personOf={personOf}
         detailsOf={detailsOf}
         todayKey={todayKey}
       />

@@ -1196,7 +1196,7 @@ export function RecurringScheduleSection({
       {pausedDays > 0 && <Banner tone="warning">{pausedRecurringDaysMessage(pausedDays)}</Banner>}
       {editingPreferenceFor && (
         <PreferencesModal
-          personName={getEmployeeDisplayName(editingPreferenceFor)}
+          person={{ ...editingPreferenceFor, name: getEmployeeDisplayName(editingPreferenceFor) }}
           shifts={shiftsFor(editingPreferenceFor)}
           jobs={jobsFor(editingPreferenceFor)}
           focusAreaName={focusAreaName}

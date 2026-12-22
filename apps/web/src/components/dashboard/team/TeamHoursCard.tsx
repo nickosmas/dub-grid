@@ -15,6 +15,7 @@ import {
   formatWeekRange,
 } from "./teamModel";
 import { MaybeHint } from "@/components/ui/hint";
+import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
 import { TruncationHint } from "@/components/ui/truncation-hint";
 import { DaySquareLink, NeedsALook } from "./HoursDayCard";
 import { type DayDetail, findHoursIssues } from "./teamDayModel";
@@ -23,6 +24,10 @@ import TeamPanel from "./TeamPanel";
 
 const SHOWN = 5;
 const FINDINGS_SHOWN = 3;
+/** A face and the name beside it. */
+const NAME_WIDTH = 154;
+/** Narrow enough that two weeks and their total fit a 1024px window. */
+const COLUMN_GAP = 28;
 const SQUARE = 30;
 const SQUARE_GAP = 3;
 const FIGURE_WIDTH = 84;
@@ -221,22 +226,25 @@ function ShadeKey() {
 }
 
 type DetailsOf = (empId: string) => ReadonlyMap<string, DayDetail>;
+type PersonOf = (empId: string) => AvatarPerson;
 
 function HoursTable({
   rows,
   weekStarts,
   nameOf,
+  personOf,
   detailsOf,
   todayKey,
 }: {
   rows: PersonHours[];
   weekStarts: string[];
   nameOf: (empId: string) => string;
+  personOf: PersonOf;
   detailsOf: DetailsOf;
   todayKey: string;
 }) {
   const withTotal = weekStarts.length > 1;
-  const columns = `minmax(120px, 1fr) repeat(${weekStarts.length}, ${WEEK_WIDTH}px)${withTotal ? " 64px" : ""}`;
+  const columns = `minmax(${NAME_WIDTH}px, 1fr) repeat(${weekStarts.length}, ${WEEK_WIDTH}px)${withTotal ? " 64px" : ""}`;
   return (
     <div
       role="table"
@@ -248,7 +256,7 @@ function HoursTable({
         style={{
           alignItems: "end",
           color: "var(--dg-color-text-subtle)",
-          columnGap: 36,
+          columnGap: COLUMN_GAP,
           display: "grid",
           fontSize: 12,
           fontWeight: 500,
@@ -275,27 +283,33 @@ function HoursTable({
           style={{
             alignItems: "center",
             borderTop: "1px solid var(--dg-color-border-light)",
-            columnGap: 36,
+            columnGap: COLUMN_GAP,
             display: "grid",
             gridTemplateColumns: columns,
             padding: "9px 0",
           }}
         >
-          <TruncationHint content={nameOf(row.empId)}>
-            <span
-              role="rowheader"
-              style={{
-                color: "var(--dg-color-text-primary)",
-                fontSize: 14,
-                fontWeight: 600,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {nameOf(row.empId)}
-            </span>
-          </TruncationHint>
+          <span
+            role="rowheader"
+            style={{ alignItems: "center", display: "flex", gap: 10, minWidth: 0 }}
+          >
+            <PersonAvatar person={personOf(row.empId)} name={nameOf(row.empId)} size={28} />
+            <TruncationHint content={nameOf(row.empId)}>
+              <span
+                style={{
+                  color: "var(--dg-color-text-primary)",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  minWidth: 0,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {nameOf(row.empId)}
+              </span>
+            </TruncationHint>
+          </span>
           {row.weeks.map((week) => (
             <span role="cell" key={week.weekStart}>
               <WeekFigure week={week} name={nameOf(row.empId)} details={detailsOf(row.empId)} />
@@ -325,10 +339,12 @@ function HoursTable({
 function HoursList({
   rows,
   nameOf,
+  personOf,
   detailsOf,
 }: {
   rows: PersonHours[];
   nameOf: (empId: string) => string;
+  personOf: PersonOf;
   detailsOf: DetailsOf;
 }) {
   return (
@@ -344,7 +360,8 @@ function HoursList({
             padding: "12px 0",
           }}
         >
-          <span style={{ alignItems: "baseline", display: "flex", gap: 12 }}>
+          <span style={{ alignItems: "center", display: "flex", gap: 12 }}>
+            <PersonAvatar person={personOf(row.empId)} name={nameOf(row.empId)} size={28} />
             <span
               className="dg-type-content-group-heading"
               style={{
@@ -403,6 +420,7 @@ export default function TeamHoursCard({
   rows,
   weekStarts,
   nameOf,
+  personOf,
   detailsOf,
   todayKey,
 }: {
@@ -410,6 +428,7 @@ export default function TeamHoursCard({
   rows: PersonHours[];
   weekStarts: string[];
   nameOf: (empId: string) => string;
+  personOf: PersonOf;
   detailsOf: DetailsOf;
   todayKey: string;
 }) {
@@ -442,13 +461,16 @@ export default function TeamHoursCard({
         <div
           style={{
             minWidth:
-              120 + weekStarts.length * (WEEK_WIDTH + 36) + (weekStarts.length > 1 ? 100 : 0),
+              NAME_WIDTH +
+              weekStarts.length * (WEEK_WIDTH + COLUMN_GAP) +
+              (weekStarts.length > 1 ? 64 + COLUMN_GAP : 0),
           }}
         >
           <HoursTable
             rows={shown}
             weekStarts={weekStarts}
             nameOf={nameOf}
+            personOf={personOf}
             detailsOf={detailsOf}
             todayKey={todayKey}
           />
@@ -462,7 +484,7 @@ export default function TeamHoursCard({
       {allOpen ? (
         <TeamPanel title={title} subtitle={note} onClose={() => setAllOpen(false)}>
           <NeedsALook findings={findings} total={findings.length} nameOf={nameOf} />
-          <HoursList rows={rows} nameOf={nameOf} detailsOf={detailsOf} />
+          <HoursList rows={rows} nameOf={nameOf} personOf={personOf} detailsOf={detailsOf} />
         </TeamPanel>
       ) : null}
     </TeamCard>

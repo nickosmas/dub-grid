@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { getAvatarTone } from "../../../shared/lib/avatar-tone";
 import { Text } from "../../../shared/components/Text";
+import { getNameInitials } from "../../../shared/lib/name-initials";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileAvatarText,
@@ -160,7 +161,7 @@ export function RequestWho({
         <View style={styles.avatar}>
           <AvatarFill size={AVATAR_SIZE} tone={tone} />
           <Text fit="fixed" style={[styles.avatarText, { color: tone.textColor }]}>
-            {getRequestInitials(name)}
+            {getNameInitials(name)}
           </Text>
         </View>
       )}
@@ -200,13 +201,6 @@ function RequestTag({ label, backgroundColor, textColor }: RequestTagProps) {
 /** "Asked you to swap shifts" as it reads after a name. */
 export function lowerFirst(sentence: string): string {
   return sentence.charAt(0).toLowerCase() + sentence.slice(1);
-}
-
-export function getRequestInitials(name: string): string {
-  const parts = name.match(/[\p{L}\p{N}]+/gu) ?? [];
-  const first = parts[0]?.charAt(0).toUpperCase() ?? "";
-  const last = parts.length > 1 ? (parts[parts.length - 1]?.charAt(0).toUpperCase() ?? "") : "";
-  return `${first}${last}` || "?";
 }
 
 const createStyles = (mobileColors: MobileColors, isDark: boolean) =>

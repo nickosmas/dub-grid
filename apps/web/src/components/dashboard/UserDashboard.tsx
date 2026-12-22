@@ -37,6 +37,7 @@ import {
   toHomeWaitingMark,
 } from "./home/homeCardModel";
 import { Hint, MaybeHint } from "@/components/ui/hint";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { hint } from "@/components/ui/hint.types";
 import { buildRequestMarks } from "@/lib/request-marks";
 import { useQuery } from "@tanstack/react-query";
@@ -985,7 +986,12 @@ export default function UserDashboard(props: DashboardContentProps) {
               padding: 14,
             }}
           >
-            <div style={{ minWidth: 0 }}>
+            <PersonAvatar
+              person={employeeById.get(request.requesterEmpId) ?? { id: request.requesterEmpId }}
+              name={request.requesterName}
+              size={36}
+            />
+            <div style={{ flex: "1 1 160px", minWidth: 0 }}>
               <div style={{ color: "var(--dg-color-text-primary)", fontSize: 14, fontWeight: 600 }}>
                 {request.type === "swap"
                   ? `${request.requesterName} asks to swap`
@@ -1068,6 +1074,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       key: request.id,
       dateKey: getRelevantRequestDateKey(request, currentEmpId),
       requesterName: request.requesterName,
+      requester: employeeById.get(request.requesterEmpId) ?? { id: request.requesterEmpId },
       type: request.type,
       shiftLabel: formatRequestShiftLabel(request, shiftById),
       time: formatRequestTimeRange(request),
