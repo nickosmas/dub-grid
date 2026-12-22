@@ -5,7 +5,6 @@ import { ChevronRight } from "lucide-react";
 import { AVATAR_STACK_MAX_FACES } from "@dubgrid/design-tokens";
 import { AvatarStack } from "@/components/ui/avatar-stack";
 import { MaybeHint } from "@/components/ui/hint";
-import { TruncationHint } from "@/components/ui/truncation-hint";
 import { workingFacesLabel, type HomeWorkingPerson } from "./homeWhoIsWorkingModel";
 
 const FACE_SIZE = 26;
@@ -46,21 +45,17 @@ export function HomeWhoIsWorkingRow({
         width: 440,
       }}
     >
-      <TruncationHint content={title}>
-        <span
-          style={{
-            flex: 1,
-            fontSize: 14,
-            fontWeight: 600,
-            minWidth: 0,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {title}
-        </span>
-      </TruncationHint>
+      <span
+        style={{
+          flex: 1,
+          fontSize: 14,
+          fontWeight: 600,
+          minWidth: 0,
+          overflowWrap: "anywhere",
+        }}
+      >
+        {title}
+      </span>
       {/* Initials alone don't say who; the hint names the faces drawn. */}
       <MaybeHint content={workingFacesLabel(people, AVATAR_STACK_MAX_FACES)}>
         <span style={{ display: "inline-flex", flexShrink: 0 }}>

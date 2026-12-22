@@ -200,49 +200,37 @@ function RowLine({
         }}
       >
         <span style={{ alignItems: "center", display: "flex", gap: 8, minWidth: 0 }}>
-          <TruncationHint content={line.title}>
-            <span
-              style={{
-                fontSize: 14,
-                fontWeight: 600,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {line.struck ? <span className="sr-only">Removed: </span> : null}
-              {line.title}
-            </span>
-          </TruncationHint>
-        </span>
-        <TruncationHint content={line.time}>
           <span
-            className="dg-tabular-nums"
+            style={{
+              fontSize: 14,
+              fontWeight: 600,
+              overflowWrap: "anywhere",
+            }}
+          >
+            {line.struck ? <span className="sr-only">Removed: </span> : null}
+            {line.title}
+          </span>
+        </span>
+        <span
+          className="dg-tabular-nums"
+          style={{
+            color: INK_MUTED,
+            fontSize: 12,
+            overflowWrap: "anywhere",
+          }}
+        >
+          {line.time}
+        </span>
+        {line.detail ? (
+          <span
             style={{
               color: INK_MUTED,
               fontSize: 12,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              overflowWrap: "anywhere",
             }}
           >
-            {line.time}
+            {line.detail}
           </span>
-        </TruncationHint>
-        {line.detail ? (
-          <TruncationHint content={line.detail}>
-            <span
-              style={{
-                color: INK_MUTED,
-                fontSize: 12,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {line.detail}
-            </span>
-          </TruncationHint>
         ) : null}
         {line.noteMarks?.length ? (
           <span style={{ color: INK_MUTED, fontSize: 12, lineHeight: "16px", marginTop: 2 }}>
