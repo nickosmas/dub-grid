@@ -120,6 +120,18 @@ export default defineConfig(async () => {
           find: /^@expo\/vector-icons(\/.*)?$/,
           replacement: path.resolve(__dirname, "./src/test/shims/vector-icons.tsx"),
         },
+        // The phones' own symbols are native views; the stub carries the name.
+        {
+          find: /^expo-symbols$/,
+          replacement: path.resolve(__dirname, "./src/test/shims/expo-symbols.tsx"),
+        },
+        {
+          find: /^@expo-google-fonts\/material-symbols\/.*$/,
+          replacement: path.resolve(
+            __dirname,
+            "./src/test/expo-google-fonts-material-symbols-stub.ts",
+          ),
+        },
         // expo-linear-gradient's native color processing can't be parsed by
         // vitest; render a plain View stub instead.
         {

@@ -27,6 +27,7 @@ import { TwoFactorReenrollGate } from "../src/features/auth/components/TwoFactor
 import { ConfigurationScreen } from "../src/shared/components/ConfigurationScreen";
 import { RouteErrorScreen } from "../src/shared/components/RouteErrorScreen";
 import { StartupSplashGate } from "../src/shared/components/StartupSplashGate";
+import { APP_ICON_FONTS } from "../src/shared/components/app-icon-fonts";
 import { AppUpdateGate } from "../src/shared/components/AppUpdateGate";
 import { validateMobileEnv } from "../src/shared/lib/env";
 import { queryClient } from "../src/shared/lib/query-client";
@@ -255,7 +256,8 @@ function RootLayoutSurface({
 export default function RootLayout() {
   const envValidation = validateMobileEnv();
 
-  // Hold the splash screen until product Inter and the DM Sans wordmark load.
+  // Hold the splash screen until product Inter, the DM Sans wordmark and
+  // Android's icons load.
   // If bundled font loading errors, still proceed so the app remains usable.
   const [fontsLoaded, fontsError] = useFonts({
     Inter_300Light,
@@ -264,6 +266,7 @@ export default function RootLayout() {
     Inter_600SemiBold,
     Inter_700Bold,
     DMSans_700Bold,
+    ...APP_ICON_FONTS,
   });
   if (!fontsLoaded && !fontsError) {
     return null;
