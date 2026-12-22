@@ -194,6 +194,7 @@ describe("GET /api/gridmaster/audit-log/full", () => {
           actorId: ACTOR_ID,
           actorEmail: "admin@example.com",
           actorName: "Jordan Admin",
+          actorAvatarColor: null,
           action: "employee.updated",
           resourceType: "employee",
           resourceId: EMPLOYEE_ID,
