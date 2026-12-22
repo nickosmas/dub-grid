@@ -69,7 +69,7 @@ import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { PUSHED_BY_FOLD_PARAM, shouldReturnToSplit } from "../../../shared/layout/fold-rule";
 import { useSplitLayout } from "../../../shared/layout/SplitView";
 import { HeaderBarAction } from "../../../shared/navigation/HeaderBarAction";
-import { EDIT_SYMBOL, HeaderTextBarAction } from "../../../shared/navigation/HeaderTextAction";
+import { HeaderTextBarAction } from "../../../shared/navigation/HeaderTextAction";
 import { DISCARD_CONFIRM, EditBarActions } from "../../../shared/navigation/EditBarActions";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import {
@@ -1736,11 +1736,10 @@ export default function PersonDetailScreen({
       {embedded ? (
         canEdit && !editing ? (
           <HeaderBarAction
+            icon="edit"
             iconOnly
             label="Edit"
-            materialIcon="edit"
             placement="right"
-            sfSymbol="pencil"
             onPress={() => startEditing()}
           />
         ) : null
@@ -1750,7 +1749,7 @@ export default function PersonDetailScreen({
             canEdit && !editing
               ? {
                   label: "Edit",
-                  symbol: EDIT_SYMBOL,
+                  symbol: "edit",
                   accessibilityHint: "Opens the staff details editor",
                   onPress: () => startEditing(),
                 }
@@ -1850,7 +1849,7 @@ export default function PersonDetailScreen({
         // all there is to tell them is a planned away, with no Active above it.
         <ProfileList>
           <ProfileInfoRow
-            iconName="calendar-outline"
+            iconName="calendar"
             isLast
             label="Status"
             value={describePlannedLine(shownStatus) ?? ""}
@@ -1908,7 +1907,7 @@ export default function PersonDetailScreen({
                 {inviteRow ? (
                   <ProfileInfoRow
                     emphasis="label"
-                    iconName="mail-outline"
+                    iconName="mail"
                     isLast={!hasAccessRecord && !managesDepartments}
                     label="App invite"
                     value={inviteRow.value}
@@ -1929,7 +1928,7 @@ export default function PersonDetailScreen({
                 {hasAccessRecord ? (
                   canChangeOrgRole ? (
                     <ProfileNavRow
-                      iconName="key-outline"
+                      iconName="key"
                       isLast={!adminPermissionCount && !managesDepartments}
                       label="Access role"
                       value={ORG_ROLE_LABELS[orgRole]}
@@ -1941,7 +1940,7 @@ export default function PersonDetailScreen({
                   ) : (
                     <ProfileInfoRow
                       emphasis="label"
-                      iconName="key-outline"
+                      iconName="key"
                       isLast={!adminPermissionCount && !managesDepartments}
                       label="Access role"
                       value={ORG_ROLE_LABELS[orgRole]}
@@ -1951,7 +1950,7 @@ export default function PersonDetailScreen({
                 {hasAccessRecord && adminPermissionCount ? (
                   canChangePermissions ? (
                     <ProfileNavRow
-                      iconName="shield-checkmark-outline"
+                      iconName="permissions"
                       isLast={!managesDepartments}
                       label="Permissions"
                       value={adminPermissionCount}
@@ -1963,7 +1962,7 @@ export default function PersonDetailScreen({
                   ) : (
                     <ProfileInfoRow
                       emphasis="label"
-                      iconName="shield-checkmark-outline"
+                      iconName="permissions"
                       isLast={!managesDepartments}
                       label="Permissions"
                       value={adminPermissionCount}
@@ -1973,7 +1972,7 @@ export default function PersonDetailScreen({
                 {managesDepartments ? (
                   canChangeManagement ? (
                     <ProfileNavRow
-                      iconName="briefcase-outline"
+                      iconName="job"
                       isLast
                       label={ADMINISTRATIVE_TEAM_LABELS.plural}
                       value={managementDepartmentNames}
@@ -1982,7 +1981,7 @@ export default function PersonDetailScreen({
                   ) : (
                     <ProfileInfoRow
                       emphasis="label"
-                      iconName="briefcase-outline"
+                      iconName="job"
                       isLast
                       label={ADMINISTRATIVE_TEAM_LABELS.plural}
                       value={managementDepartmentNames}
@@ -2006,21 +2005,21 @@ export default function PersonDetailScreen({
                     its editor (owner, 2026-11-02). */}
                 {!person.email && canEdit ? (
                   <ProfileInfoRow
-                    iconName="mail-outline"
+                    iconName="mail"
                     label="Email"
                     value="Add email"
                     onPress={() => startEditing("email")}
                   />
                 ) : (
                   <ProfileInfoRow
-                    iconName="mail-outline"
+                    iconName="mail"
                     label="Email"
                     value={person.email || "No email on file"}
                   />
                 )}
                 {!person.phone && canEdit ? (
                   <ProfileInfoRow
-                    iconName="call-outline"
+                    iconName="call"
                     isLast
                     label="Phone"
                     value="Add phone"
@@ -2028,7 +2027,7 @@ export default function PersonDetailScreen({
                   />
                 ) : (
                   <ProfileInfoRow
-                    iconName="call-outline"
+                    iconName="call"
                     isLast
                     label="Phone"
                     value={person.phone || "No phone on file"}
@@ -2051,7 +2050,7 @@ export default function PersonDetailScreen({
                   so it rides on the same permission web gates it behind. */}
                 {canViewEmployeeDetails && person.employeeNumber != null ? (
                   <ProfileInfoRow
-                    iconName="card-outline"
+                    iconName="idCard"
                     label="Employee ID"
                     value={`#${person.employeeNumber}`}
                   />
@@ -2059,22 +2058,18 @@ export default function PersonDetailScreen({
                 {/* Full-time or part-time is an HR fact; the web roster hides
                   the column from regular users and so does this row. */}
                 {canViewEmployeeDetails && employmentLabel ? (
-                  <ProfileInfoRow
-                    iconName="briefcase-outline"
-                    label="Employment"
-                    value={employmentLabel}
-                  />
+                  <ProfileInfoRow iconName="job" label="Employment" value={employmentLabel} />
                 ) : null}
                 {canViewEmployeeDetails && person.firstDay ? (
                   <ProfileInfoRow
-                    iconName="calendar-outline"
+                    iconName="calendar"
                     label="First day"
                     value={formatFirstDay(person.firstDay)}
                   />
                 ) : null}
                 {showCertificationRow ? (
                   <ProfileInfoRow
-                    iconName="ribbon-outline"
+                    iconName="certification"
                     isLast={!canManageEmployees || (!person.statusChangedAt && !person.statusNote)}
                     label={certificationLabel}
                     value={certificationName}
@@ -2082,7 +2077,7 @@ export default function PersonDetailScreen({
                 ) : null}
                 {canManageEmployees && person.statusChangedAt ? (
                   <ProfileInfoRow
-                    iconName="calendar-outline"
+                    iconName="calendar"
                     isLast={!person.statusNote}
                     label="Status updated"
                     value={formatDate(person.statusChangedAt)}
@@ -2090,7 +2085,7 @@ export default function PersonDetailScreen({
                 ) : null}
                 {canManageEmployees && person.statusNote ? (
                   <ProfileInfoRow
-                    iconName="document-text-outline"
+                    iconName="document"
                     isLast
                     label="Status note"
                     value={person.statusNote}
@@ -2109,23 +2104,18 @@ export default function PersonDetailScreen({
                   instead of in a section of its own, which read as a second
                   Assignments block for anyone who had both. */}
               <ProfileInfoRow
-                iconName="business-outline"
+                iconName="organization"
                 label={departmentLabel}
                 value={scheduledDepartmentNames}
               />
               <ProfileInfoRow
-                iconName="albums-outline"
+                iconName="focusAreas"
                 isLast={!showRolesRow}
                 label={focusAreaLabel}
                 value={focusAreaNames}
               />
               {showRolesRow ? (
-                <ProfileInfoRow
-                  iconName="people-circle-outline"
-                  isLast
-                  label={roleLabel}
-                  value={roleNames}
-                />
+                <ProfileInfoRow iconName="role" isLast label={roleLabel} value={roleNames} />
               ) : null}
             </ProfileList>
           </ProfileSection>

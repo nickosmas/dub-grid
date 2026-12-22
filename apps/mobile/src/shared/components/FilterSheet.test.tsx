@@ -8,10 +8,6 @@ vi.mock("react-native-safe-area-context", async () =>
   createSafeAreaContextModule(await import("react")),
 );
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
-}));
-
 let Text: (typeof import("react-native"))["Text"];
 let FilterButton: (typeof import("./FilterSheet"))["FilterButton"];
 let FilterSheet: (typeof import("./FilterSheet"))["FilterSheet"];

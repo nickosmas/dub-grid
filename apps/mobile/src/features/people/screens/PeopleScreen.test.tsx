@@ -24,14 +24,6 @@ vi.mock("../../profile/hooks/useMobileStepUpAction", () => ({
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
-}));
-
-vi.mock("@expo/vector-icons/FontAwesome6", () => ({
-  default: () => null,
-}));
-
 vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
 

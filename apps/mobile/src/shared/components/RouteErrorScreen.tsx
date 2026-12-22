@@ -1,10 +1,10 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "./Text";
 import { ContentUnavailable } from "./ContentUnavailable";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileText, type MobileColors } from "../theme/tokens";
+import type { AppIconName } from "./app-icons";
 
 /**
  * Full-screen fallback for an unrecoverable render error or an unmatched route.
@@ -19,7 +19,7 @@ export function RouteErrorScreen({
   detail,
   actionLabel,
   onAction,
-  iconName = "alert-circle",
+  iconName = "danger",
 }: {
   title: string;
   body: string;
@@ -27,7 +27,7 @@ export function RouteErrorScreen({
   detail?: string | null;
   actionLabel?: string;
   onAction?: () => void;
-  iconName?: keyof typeof Ionicons.glyphMap;
+  iconName?: AppIconName;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);

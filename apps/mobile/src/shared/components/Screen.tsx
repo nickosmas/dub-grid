@@ -32,7 +32,6 @@ import {
   type ViewStyle,
 } from "react-native";
 import { Text } from "./Text";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   KeyboardAwareScrollView,
   type KeyboardAwareScrollViewRef,

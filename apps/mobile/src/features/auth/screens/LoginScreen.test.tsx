@@ -10,10 +10,6 @@ vi.mock("react-native-safe-area-context", async () =>
   createSafeAreaContextModule(await import("react")),
 );
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
-}));
-
 const routerPush = vi.fn();
 const routerReplace = vi.fn();
 const searchParams: { next?: string } = {};

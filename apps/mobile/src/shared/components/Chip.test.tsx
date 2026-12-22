@@ -4,13 +4,6 @@ import { createReactNativeModule } from "../../test/native";
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
-vi.mock("@expo/vector-icons/Ionicons", async () => {
-  const React = await import("react");
-  return {
-    default: ({ name }: { name: string }) => React.createElement("i", { "data-icon": name }),
-  };
-});
-
 let Chip: (typeof import("./Chip"))["Chip"];
 
 beforeAll(async () => {

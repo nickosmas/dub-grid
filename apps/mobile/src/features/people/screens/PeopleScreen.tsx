@@ -11,7 +11,6 @@ import { ActionButtons } from "../../../shared/components/ActionButtons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Stack, router, useIsFocused } from "expo-router";
 import { createSplitTopLevelStackOptions } from "../../../shared/navigation/top-level-stack";
 import { PaneSearch } from "../../../shared/layout/PaneSearch";

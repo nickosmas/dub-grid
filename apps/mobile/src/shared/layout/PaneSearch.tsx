@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { StyleSheet, View } from "react-native";
 import { TextInput } from "../components/TextInput";
@@ -12,6 +11,7 @@ import {
   mobileText,
   type MobileColors,
 } from "../theme/tokens";
+import { AppIcon } from "../components/AppIcon";
 
 /** UIKit's search field height. */
 const NATIVE_SEARCH_HEIGHT = 36;
@@ -67,7 +67,7 @@ export function PaneSearch({
 
   return (
     <View style={styles.drawn}>
-      <Ionicons color={mobileColors.textSubtle} name="search" size={18} />
+      <AppIcon color={mobileColors.textSubtle} name="search" size={18} />
       <TextInput
         accessibilityLabel={placeholder}
         autoCapitalize="none"

@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 import { useHasSideColumn } from "./useHasSideColumn";
 import { HeaderBarAction } from "./HeaderBarAction";
-import type { MaterialIconName, SFSymbol } from "./useToolbarIcon";
+import type { AppIconName } from "../components/app-icons";
 import type { NativeStackNavigationOptions } from "expo-router/native-stack";
 import { useMemo } from "react";
 import { Platform, Pressable, StyleSheet } from "react-native";
@@ -20,9 +20,6 @@ import {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-/** Edit's symbol where its word doesn't fit. */
-export const EDIT_SYMBOL = { sfSymbol: "pencil", materialIcon: "edit" } as const;
-
 export type HeaderTextAction = {
   /** A verb, never an icon: "Edit", "Done", "Select". */
   label: string;
@@ -30,7 +27,7 @@ export type HeaderTextAction = {
    * The symbol that stands for the verb where words don't fit: the iPhone
    * Duo's side column, which the bar's trailing items move into.
    */
-  symbol?: { sfSymbol: SFSymbol; materialIcon: MaterialIconName };
+  symbol?: AppIconName;
   onPress: () => void;
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -61,11 +58,10 @@ export function HeaderTextBarAction({ action }: { action: HeaderTextAction | nul
   if (sideColumn && action.symbol) {
     return (
       <HeaderBarAction
+        icon={action.symbol}
         iconOnly
         label={action.accessibilityLabel ?? action.label}
-        materialIcon={action.symbol.materialIcon}
         placement="right"
-        sfSymbol={action.symbol.sfSymbol}
         onPress={action.onPress}
       />
     );

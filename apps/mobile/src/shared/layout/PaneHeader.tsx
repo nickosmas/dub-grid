@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo, type ComponentProps } from "react";
 import { StyleSheet, View } from "react-native";
 import { TextInput } from "../components/TextInput";
@@ -12,10 +11,12 @@ import {
   mobileText,
   type MobileColors,
 } from "../theme/tokens";
+import { AppIcon } from "../components/AppIcon";
+import type { AppIconName } from "../components/app-icons";
 
 export type PaneHeaderAction = {
   label: string;
-  icon: ComponentProps<typeof Ionicons>["name"];
+  icon: AppIconName;
   onPress: () => void;
   /** Tinted, as a filter that is on. */
   active?: boolean;
@@ -56,7 +57,7 @@ export function PaneHeader({
               accessibilityLabel={action.label}
               onPress={action.onPress}
             >
-              <Ionicons
+              <AppIcon
                 color={action.active ? mobileColors.brand : mobileColors.textPrimary}
                 name={action.icon}
                 size={20}
@@ -67,7 +68,7 @@ export function PaneHeader({
       </View>
       {search ? (
         <View style={styles.search}>
-          <Ionicons color={mobileColors.textSubtle} name="search" size={18} />
+          <AppIcon color={mobileColors.textSubtle} name="search" size={18} />
           <TextInput
             accessibilityLabel={search.placeholder}
             autoCapitalize="none"

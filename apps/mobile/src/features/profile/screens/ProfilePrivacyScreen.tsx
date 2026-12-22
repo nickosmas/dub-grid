@@ -80,17 +80,17 @@ export default function ProfilePrivacyScreen({ embedded = false }: { embedded?: 
       <ProfileSection title="Policies">
         <ProfileList>
           <ProfileNavRow
-            iconName="lock-closed-outline"
+            iconName="lock"
             label="Privacy policy"
             onPress={() => openInAppBrowser(getLegalUrls().privacy, mobileColors)}
           />
           <ProfileNavRow
-            iconName="document-text-outline"
+            iconName="document"
             label="Terms of service"
             onPress={() => openInAppBrowser(getLegalUrls().terms, mobileColors)}
           />
           <ProfileNavRow
-            iconName="information-circle-outline"
+            iconName="info"
             isLast
             label="Cookie policy"
             onPress={() => openInAppBrowser(getLegalUrls().cookies, mobileColors)}

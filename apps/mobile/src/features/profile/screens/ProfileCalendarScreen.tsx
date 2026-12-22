@@ -31,6 +31,7 @@ import {
   ProfileSection,
 } from "../components/ProfilePrimitives";
 import { ProfileSkeleton } from "../components/ProfileSkeleton";
+import type { ProviderLogoName } from "../components/ProviderLogo";
 import { CAN_OPEN_APPLE_CALENDAR, shareLink } from "../lib/device-copy";
 
 type CalendarAction = CalendarSubscribeTarget | "share";
@@ -40,7 +41,7 @@ type PendingConfirmation = { kind: "replace"; action: CalendarAction } | { kind:
 const ACTIONS: ReadonlyArray<{
   action: CalendarAction;
   label: string;
-  iconName: "logo-apple" | "logo-google" | "logo-microsoft" | "share-outline";
+  iconName: ProviderLogoName | "share";
   iosOnly?: boolean;
 }> = [
   {
@@ -51,7 +52,7 @@ const ACTIONS: ReadonlyArray<{
   },
   { action: "google", label: CALENDAR_SUBSCRIBE_LABELS.google, iconName: "logo-google" },
   { action: "outlook", label: CALENDAR_SUBSCRIBE_LABELS.outlook, iconName: "logo-microsoft" },
-  { action: "share", label: "Share link", iconName: "share-outline" },
+  { action: "share", label: "Share link", iconName: "share" },
 ];
 
 async function openCalendarAction(action: CalendarAction, feedUrl: string) {
@@ -246,9 +247,7 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
             ? "Calendar apps stop receiving updates until you add a calendar again."
             : "Any calendar already using the old link stops updating."
         }
-        iconName={
-          pendingConfirmation?.kind === "disable" ? "close-circle-outline" : "refresh-outline"
-        }
+        iconName={pendingConfirmation?.kind === "disable" ? "turnOff" : "reset"}
         confirmLabel={pendingConfirmation?.kind === "disable" ? "Disable" : "Replace"}
         confirmTone={pendingConfirmation?.kind === "disable" ? "danger" : "primary"}
         loading={isBusy}

@@ -1,10 +1,10 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Pressable } from "../components/Pressable";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileSpace } from "../theme/tokens";
 import { usePaneHeader } from "./paneHeader";
+import { AppIcon } from "../components/AppIcon";
 
 /** A link back to the page the pane showed before, named for that page. */
 export type PaneBack = { label: string; onPress: () => void };
@@ -53,7 +53,7 @@ export function PaneBackLink({ back }: { back: PaneBack }) {
       onPress={back.onPress}
       style={styles.back}
     >
-      <Ionicons color={mobileColors.brand} name="chevron-back" size={18} />
+      <AppIcon color={mobileColors.brand} name="back" size={18} />
       <AppText tone="brand" variant="meta">
         {back.label}
       </AppText>

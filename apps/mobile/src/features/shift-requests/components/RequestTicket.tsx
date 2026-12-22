@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { getAvatarTone } from "../../../shared/lib/avatar-tone";
 import { Text } from "../../../shared/components/Text";
 import { getNameInitials } from "../../../shared/lib/name-initials";
@@ -23,6 +22,7 @@ import {
   withScheduleWeekday,
 } from "../../schedule/lib/schedule";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 const AVATAR_SIZE = 24;
 
@@ -172,9 +172,7 @@ export function RequestWho({
         </View>
         <View style={styles.whoAsked}>
           <Text style={styles.whoText}>{sentence}</Text>
-          {onPress ? (
-            <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
-          ) : null}
+          {onPress ? <AppIcon color={mobileColors.textSubtle} name="forward" size={18} /> : null}
         </View>
       </View>
     </Pressable>

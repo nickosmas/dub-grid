@@ -1,5 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { useMemo, type ComponentProps } from "react";
+import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
@@ -15,6 +14,8 @@ import {
 } from "../../../shared/theme/tokens";
 import { ProfileIcon } from "../../profile/components/ProfilePrimitives";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
+import { AppIcon } from "../../../shared/components/AppIcon";
+import type { AppIconName } from "../../../shared/components/app-icons";
 
 export type AddPersonKind = "scheduled" | "management";
 
@@ -46,13 +47,13 @@ export function AddPersonKindSheet({
         <KindOption
           description="Appears on the schedule, with a staff profile."
           divider
-          iconName="calendar-outline"
+          iconName="calendar"
           label="Scheduled staff"
           onPress={() => onSelect("scheduled")}
         />
         <KindOption
           description="Signs in, but isn't on the schedule."
-          iconName="key-outline"
+          iconName="key"
           label="Administrative team"
           onPress={() => onSelect("management")}
         />
@@ -70,7 +71,7 @@ function KindOption({
 }: {
   description: string;
   divider?: boolean;
-  iconName: ComponentProps<typeof Ionicons>["name"];
+  iconName: AppIconName;
   label: string;
   onPress: () => void;
 }) {
@@ -89,7 +90,7 @@ function KindOption({
         <Text style={styles.optionLabel}>{label}</Text>
         <Text style={styles.optionDescription}>{description}</Text>
       </View>
-      <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={22} />
+      <AppIcon color={mobileColors.textSubtle} name="forward" size={22} />
     </PressableRow>
   );
 }

@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import type { MobileDashboardResponse } from "@dubgrid/contracts";
 import { PressableRow } from "../../../shared/components/PressableRow";
@@ -16,6 +15,7 @@ import {
   type MobileColors,
   mobileElevation,
 } from "../../../shared/theme/tokens";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 export type CoverageSection = MobileDashboardResponse["coverageBySection"][number];
 type CoverageDay = CoverageSection["daily"][number];
@@ -105,7 +105,7 @@ export function CoverageAreaCard({ section }: { section: CoverageSection }) {
           >
             {status}
           </Text>
-          <Ionicons color={mobileColors.textMuted} name="chevron-forward" size={16} />
+          <AppIcon color={mobileColors.textMuted} name="forward" size={16} />
         </PressableRow>
         {daily.length > 0 ? (
           <View style={styles.week}>

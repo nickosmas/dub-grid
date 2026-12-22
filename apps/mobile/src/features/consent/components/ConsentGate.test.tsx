@@ -4,10 +4,6 @@ import { createReactNativeModule, keyboardDismissMock } from "../../../test/nati
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
-}));
-
 const needsConsentDecision = vi.fn();
 const setStoredConsent = vi.fn();
 const clearStoredConsent = vi.fn();

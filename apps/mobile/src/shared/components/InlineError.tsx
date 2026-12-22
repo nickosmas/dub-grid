@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { AppText } from "./AppText";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileSpace, mobileText, type MobileColors } from "../theme/tokens";
+import { AppIcon } from "./AppIcon";
 
 /**
  * The app's inline error row: a message that belongs to the surface it appears
@@ -24,7 +24,7 @@ export function InlineError({ message }: { message: string }) {
 
   return (
     <View style={styles.errorRow}>
-      <Ionicons color={mobileColors.dangerText} name="alert-circle" size={16} />
+      <AppIcon color={mobileColors.dangerText} filled name="danger" size={16} />
       <AppText style={styles.errorText} tone="danger" variant="meta">
         {message}
       </AppText>

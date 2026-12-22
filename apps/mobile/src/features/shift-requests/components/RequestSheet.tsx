@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import type {
   MobileOpenShift,
   MobileShiftRequest,
@@ -47,6 +46,7 @@ import { describeRequestRowState } from "./RequestRow";
 import { RequestMarkBadge } from "./RequestMarkBadge";
 import { RequestStatusBanner } from "./RequestStatusBanner";
 import { lowerFirst } from "./RequestTicket";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 const ASKER_FACE_SIZE = 48;
 const STACK_FACE_SIZE = 30;
@@ -603,7 +603,7 @@ function WorkingRow({
         {label}
       </Text>
       <Animated.View style={chevronStyle}>
-        <Ionicons color={mobileColors.textSubtle} name="chevron-up" size={20} />
+        <AppIcon color={mobileColors.textSubtle} name="up" size={20} />
       </Animated.View>
     </PressableRow>
   );

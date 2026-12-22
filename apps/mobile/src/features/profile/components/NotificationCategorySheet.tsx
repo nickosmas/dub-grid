@@ -1,5 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { useMemo, type ComponentProps } from "react";
+import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { AppSwitch } from "../../../shared/components/AppSwitch";
@@ -13,6 +12,7 @@ import {
 } from "../../../shared/theme/tokens";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { ProfileIcon, ProfileList } from "./ProfilePrimitives";
+import type { AppIconName } from "../../../shared/components/app-icons";
 
 export type NotificationChannel = "in_app" | "email";
 
@@ -26,17 +26,17 @@ export type NotificationCategoryDetail = {
 const CHANNELS: Array<{
   id: NotificationChannel;
   label: string;
-  icon: ComponentProps<typeof Ionicons>["name"];
+  icon: AppIconName;
 }> = [
   {
     id: "in_app",
     label: "In-app",
-    icon: "phone-portrait-outline",
+    icon: "phone",
   },
   {
     id: "email",
     label: "Email",
-    icon: "mail-outline",
+    icon: "mail",
   },
 ];
 

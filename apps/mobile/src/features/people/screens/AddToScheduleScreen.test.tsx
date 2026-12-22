@@ -17,10 +17,6 @@ const routerBack = vi.fn();
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: Object.assign(() => null, { getImageSource: () => Promise.resolve(null) }),
-}));
-
 vi.mock("@tanstack/react-query", () => ({
   onlineManager: { isOnline: () => true },
   useMutation,

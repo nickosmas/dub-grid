@@ -279,6 +279,8 @@ describe("RootLayout", () => {
       Inter_600SemiBold: "Inter_600SemiBold",
       Inter_700Bold: "Inter_700Bold",
       DMSans_700Bold: "DMSans_700Bold",
+      MaterialSymbols_400Regular: "MaterialSymbols_400Regular",
+      MaterialSymbols_400Regular_Filled: "MaterialSymbols_400Regular_Filled",
     });
   });
 

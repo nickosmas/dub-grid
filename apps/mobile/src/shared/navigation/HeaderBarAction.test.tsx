@@ -60,8 +60,7 @@ beforeEach(() => {
 
 const props = {
   label: "Mark all read",
-  sfSymbol: "checkmark.circle",
-  materialIcon: "done-all",
+  icon: "success",
   placement: "right",
 } as const;
 
@@ -91,7 +90,7 @@ describe("HeaderBarAction", () => {
     expect(screen.getByTestId("bar-left")).toContainElement(button);
   });
 
-  it("waits on Android for the Material icon's image, then shows the icon", () => {
+  it("waits on Android for the Material Symbol's image, then shows the icon", () => {
     platform.OS = "android";
     const { rerender } = render(<HeaderBarAction {...props} onPress={vi.fn()} />);
     expect(screen.queryByRole("button")).toBeNull();

@@ -1,8 +1,6 @@
 import type { MobileShiftRequest } from "@dubgrid/contracts";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { describeRequestListRow } from "./RequestListRow";
-
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 
 const shift = (shiftName: string, startTime: string, endTime: string, area: string) =>
   ({

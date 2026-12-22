@@ -7,10 +7,6 @@ import { createReactNativeModule, createScreenModule } from "../../../../test/na
 // None of these is called: the previews render the cards, not the screens.
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
-}));
-
 vi.mock("@tanstack/react-query", () => ({
   onlineManager: {
     isOnline: () => true,

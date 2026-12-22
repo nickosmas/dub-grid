@@ -36,7 +36,7 @@ export function InvitePermissionsRow({
       <ProfileSection>
         <ProfileList>
           <ProfileNavRow
-            iconName="shield-checkmark-outline"
+            iconName="permissions"
             isLast
             label="Permissions"
             value={`${count.enabled} of ${count.total}`}

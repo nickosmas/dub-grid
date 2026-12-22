@@ -246,10 +246,6 @@ vi.mock("../layout/WashInk", () => ({
   useWashInk: () => ({ ref: undefined, tone: null, onLayout: () => undefined }),
 }));
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
-}));
-
 vi.mock("react-native-safe-area-context", async () => {
   const React = await import("react");
 

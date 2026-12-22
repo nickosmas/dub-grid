@@ -1,6 +1,5 @@
 import { useMemo } from "react";
-import { ActivityIndicator, View, type StyleProp, type TextStyle } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { ActivityIndicator, View } from "react-native";
 import { router } from "expo-router";
 import type { MobileScheduleRange } from "@dubgrid/contracts";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
@@ -15,30 +14,25 @@ import { getWeekHeading } from "../lib/week-range-label";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { createStyles } from "../screens/scheduleScreenStyles";
+import { AppIcon } from "../../../shared/components/AppIcon";
+import type { AppIconName } from "../../../shared/components/app-icons";
 
 export function IconControlButton({
   accessibilityLabel,
   iconName,
   iconSize = 20,
-  iconStyle,
   onPress,
 }: {
   accessibilityLabel: string;
-  iconName: React.ComponentProps<typeof Ionicons>["name"];
+  iconName: AppIconName;
   iconSize?: number;
-  iconStyle?: StyleProp<TextStyle>;
   onPress: () => void;
 }) {
   const mobileColors = useMobileColors();
 
   return (
     <ChromeIconButton accessibilityLabel={accessibilityLabel} onPress={onPress}>
-      <Ionicons
-        color={mobileColors.textPrimary}
-        name={iconName}
-        size={iconSize}
-        style={iconStyle}
-      />
+      <AppIcon color={mobileColors.textPrimary} name={iconName} size={iconSize} />
     </ChromeIconButton>
   );
 }
@@ -47,27 +41,20 @@ export function IconControlButton({
 export function headerGlyphButton(
   key: string,
   accessibilityLabel: string,
-  iconName: React.ComponentProps<typeof Ionicons>["name"],
+  iconName: AppIconName,
   onPress: () => void,
-  iconStyle?: StyleProp<TextStyle>,
 ): ChromeGroupButton {
   return {
     key,
     accessibilityLabel,
     onPress,
-    icon: <ChromeGlyph iconName={iconName} iconStyle={iconStyle} />,
+    icon: <ChromeGlyph iconName={iconName} />,
   };
 }
 
-function ChromeGlyph({
-  iconName,
-  iconStyle,
-}: {
-  iconName: React.ComponentProps<typeof Ionicons>["name"];
-  iconStyle?: StyleProp<TextStyle>;
-}) {
+function ChromeGlyph({ iconName }: { iconName: AppIconName }) {
   const mobileColors = useMobileColors();
-  return <Ionicons color={mobileColors.textPrimary} name={iconName} size={20} style={iconStyle} />;
+  return <AppIcon color={mobileColors.textPrimary} name={iconName} size={20} />;
 }
 
 export function AlertsChromeButton({ unreadCount }: { unreadCount: number }) {
@@ -90,7 +77,7 @@ export function AlertsChromeButton({ unreadCount }: { unreadCount: number }) {
       }
       onPress={() => router.push("/alerts")}
     >
-      <Ionicons color={mobileColors.textPrimary} name="notifications-outline" size={20} />
+      <AppIcon color={mobileColors.textPrimary} name="alerts" size={20} />
     </ChromeIconButton>
   );
 }
@@ -174,23 +161,11 @@ export function WeekNavigatorHeader({
           <View style={styles.meWeekNavigatorActions}>
             <ChromeButtonGroup
               buttons={[
-                headerGlyphButton("previous", "Previous week", "chevron-back", onPreviousWeek),
-                // A circular arrow, "return to today", pointing the way this
-                // week lies: back from a later week, forward from an earlier
-                // one. Ionicons draws only the clockwise arrow, so the
-                // backward one is that glyph mirrored.
+                headerGlyphButton("previous", "Previous week", "back", onPreviousWeek),
                 ...(heading.isThisWeek
                   ? []
-                  : [
-                      headerGlyphButton(
-                        "today",
-                        "Today",
-                        "refresh-outline",
-                        onToday,
-                        range.startDate > todayDate ? styles.iconControlMirrored : undefined,
-                      ),
-                    ]),
-                headerGlyphButton("next", "Next week", "chevron-forward", onNextWeek),
+                  : [headerGlyphButton("today", "Today", "backToToday", onToday)]),
+                headerGlyphButton("next", "Next week", "forward", onNextWeek),
               ]}
             />
             <AlertsChromeButton unreadCount={unreadCount} />

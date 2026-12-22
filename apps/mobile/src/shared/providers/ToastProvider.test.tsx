@@ -5,10 +5,6 @@ import { createReactNativeModule } from "../../test/native";
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
-}));
-
 let isOffline = false;
 
 vi.mock("./NetworkStateProvider", () => ({

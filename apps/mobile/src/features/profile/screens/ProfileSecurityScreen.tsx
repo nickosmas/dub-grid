@@ -177,12 +177,12 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
           <ProfileSection title="Sign-in">
             <ProfileList>
               <ProfileNavRow
-                iconName="key-outline"
+                iconName="key"
                 label="Password"
                 onPress={() => router.push("/(tabs)/profile/password")}
               />
               <ProfileNavRow
-                iconName="shield-checkmark-outline"
+                iconName="permissions"
                 isLast
                 label="Two-factor authentication"
                 value={profileQuery.data.user.mfaEnabled ? "Enabled" : "Not enabled"}
@@ -194,7 +194,7 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
           <ProfileSection title="Devices">
             <ProfileList>
               <ProfileNavRow
-                iconName="phone-portrait-outline"
+                iconName="phone"
                 isLast
                 label="Signed-in devices"
                 value={formatSessionCount(activeSessionCount)}
