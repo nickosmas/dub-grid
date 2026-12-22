@@ -167,6 +167,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
     windowHeight,
     scrollable,
     expandable,
+    grabber: !gate,
     wide,
     androidResizable: androidResizableRef.current,
   });

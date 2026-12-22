@@ -65,16 +65,20 @@ export function useKeyboardController() {
   return { enabled: true, setEnabled: () => {} };
 }
 
-export function useKeyboardState() {
-  return {
-    isVisible: false,
-    height: 0,
-    duration: 0,
-    timestamp: 0,
-    target: -1,
-    type: "default",
-    appearance: "default",
-  };
+const KEYBOARD_STATE = {
+  isVisible: false,
+  height: 0,
+  duration: 0,
+  timestamp: 0,
+  target: -1,
+  type: "default",
+  appearance: "default",
+};
+
+export function useKeyboardState<T = typeof KEYBOARD_STATE>(
+  selector?: (state: typeof KEYBOARD_STATE) => T,
+): T {
+  return selector ? selector(KEYBOARD_STATE) : (KEYBOARD_STATE as T);
 }
 
 export function useKeyboardContext() {

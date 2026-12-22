@@ -20,6 +20,12 @@ export type SheetOpenSizeInput = {
   scrollable: boolean;
   expandable: boolean;
   /**
+   * A gate hides the grabber, and `@expo/ui` then puts no space above the
+   * content. Counting it anyway left a gate's detent that much taller than
+   * the sheet, as empty space under its buttons. Defaults to true.
+   */
+  grabber?: boolean;
+  /**
    * A regular-width screen, where iOS presents a sheet as a centred form
    * sheet (iPhone Duo open). Sized to its content, `@expo/ui` passes React
    * Native only the sheet's height, so the content can't learn the width; a
@@ -54,7 +60,7 @@ export function sheetOpenSize(input: SheetOpenSizeInput): SheetOpenSize {
   const footerHeight = hasBarFooter ? sizes.footer : -(floating ? 1 : 2) * bottomInset;
   const naturalHeight =
     sizes.content > 0
-      ? IOS_GRABBER_SPACE + sizes.header + sizes.content + footerHeight + mobileSpace.sm
+      ? (input.grabber === false ? 0 : IOS_GRABBER_SPACE) + sizes.header + sizes.content + footerHeight + mobileSpace.sm
       : 0;
   // The tallest a sheet gets: the system's full-height sheet, which stops
   // short of the status bar.

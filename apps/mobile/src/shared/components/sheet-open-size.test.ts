@@ -70,6 +70,21 @@ describe("sheetOpenSize", () => {
     });
   });
 
+  // A gate (the privacy choice) hides its grabber, and with it the space
+  // `@expo/ui` puts above the content.
+  it("counts no grabber space for a gate's detent", () => {
+    const gate = {
+      ...base,
+      scrollable: false,
+      wide: true,
+      grabber: false,
+      hasBarFooter: true,
+      sizes: { header: 60, content: 300, footer: 80 },
+    };
+    // header 60 + content 300 + footer 80 + gap 8
+    expect(sheetOpenSize(gate).snapPoints).toEqual([448]);
+  });
+
   it("leaves Android's sizing alone on a wide screen", () => {
     const android = { ...base, isIos: false, floating: false, scrollable: false, wide: true };
     expect(sheetOpenSize(android)).toMatchObject({ resizable: false, snapPoints: undefined });

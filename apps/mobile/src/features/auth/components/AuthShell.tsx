@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView, useKeyboardState } from "react-native-keyboard-controller";
 import { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
@@ -36,6 +36,7 @@ import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { dayPageMark } from "../../../shared/theme/day-page";
 import {
   MAX_FONT_SCALE,
+  mobileControl,
   mobileHomeGlass,
   mobileRadii,
   mobileSpace,
@@ -43,6 +44,7 @@ import {
 } from "../../../shared/theme/tokens";
 import { KEYBOARD_DISMISS_MODE } from "../../../shared/components/keyboard-dismiss";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
+import { formKeyboardOffset } from "../lib/form-keyboard-offset";
 
 const LOCKUP_SIZE = 30;
 // The logo's room at that size, which what falls turns faint behind.
@@ -73,6 +75,8 @@ const MAX_COLUMN_WIDTH = 380;
  * a field that has just been scrolled into view isn't flush against it.
  */
 const KEYBOARD_BOTTOM_OFFSET = mobileSpace["2xl"];
+/** The least room a focused field risen to the top keeps above it. */
+const KEYBOARD_TOP_MARGIN = mobileSpace.lg;
 
 /**
  * The frame every public auth screen sits in: Home's own colors down the whole
@@ -110,6 +114,18 @@ export function AuthShell({
   const [column, setColumn] = useState({ top: COLUMN_TOP, height: 0 });
   const [headerHeight, setHeaderHeight] = useState<number>(minHeader);
   const scrollY = useSharedValue(0);
+  const keyboardHeight = useKeyboardState((state) => (state.isVisible ? state.height : 0));
+  // The keyboard covers the foot of the page, and on an open iPhone Duo the
+  // lower part of the form: everything under the focused field has to come up
+  // with it, not only the field. Measured from the scroll view and the window
+  // alone, so it holds whatever the form sits on.
+  const keyboardOffset = formKeyboardOffset({
+    windowHeight: height,
+    keyboardHeight,
+    visibleTop: insets.top + KEYBOARD_TOP_MARGIN,
+    fieldHeight: mobileControl.lg,
+    minimum: KEYBOARD_BOTTOM_OFFSET,
+  });
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
   });
@@ -201,7 +217,7 @@ export function AuthShell({
             and did nothing at all on Android, where `behavior` was undefined.
             Keyboard geometry now comes from the app-wide `<KeyboardProvider>`. */}
         <KeyboardAwareScrollView
-          bottomOffset={KEYBOARD_BOTTOM_OFFSET}
+          bottomOffset={keyboardOffset}
           contentContainerStyle={[
             styles.scrollContent,
             { paddingBottom: getScreenBottomPadding("stack", insets.bottom) },
