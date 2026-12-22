@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
 import { YouLabel } from "@/components/ui/you-label";
 import React, { useRef, useState } from "react";
 import { isNewShiftChange, type ShiftChange } from "@dubgrid/schedule-core";
@@ -99,6 +100,7 @@ function isPublishedLine(label: string): boolean {
 export function ShiftDetailHoverCard({
   enabled,
   employeeName,
+  person,
   isViewer = false,
   date,
   entries,
@@ -116,6 +118,8 @@ export function ShiftDetailHoverCard({
 }: {
   enabled: boolean;
   employeeName: string;
+  /** Whose day it is, for their face beside the name; null for an open shift. */
+  person: AvatarPerson | null;
   /** The signed-in person's own row, marked "You" beside the name. */
   isViewer?: boolean;
   date: Date;
@@ -210,39 +214,43 @@ export function ShiftDetailHoverCard({
                 padding: "10px 12px",
                 background: "var(--dg-color-bg-secondary)",
                 borderRadius: "var(--dg-radius-sm)",
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
               }}
             >
-              <div
-                data-shift-detail-name
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  minWidth: 0,
-                  fontSize: "var(--dg-fs-label)",
-                  fontWeight: 700,
-                }}
-              >
-                <span
+              {person ? <PersonAvatar person={person} name={employeeName} size={32} /> : null}
+              <div style={{ minWidth: 0 }}>
+                <div
+                  data-shift-detail-name
                   style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
                     minWidth: 0,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    fontSize: "var(--dg-fs-label)",
+                    fontWeight: 700,
                   }}
                 >
-                  {employeeName}
-                </span>
-                {isViewer ? <YouLabel /> : null}
-              </div>
-              <div
-                style={{
-                  marginTop: 2,
-                  fontSize: "var(--dg-fs-caption)",
-                  color: "var(--dg-color-text-muted)",
-                }}
-              >
-                {SHIFT_DETAIL_DATE_FORMATTER.format(date)}
+                  <span
+                    style={{
+                      minWidth: 0,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {employeeName}
+                  </span>
+                  {isViewer ? <YouLabel /> : null}
+                </div>
+                <div
+                  style={{
+                    marginTop: 2,
+                    fontSize: "var(--dg-fs-caption)",
+                    color: "var(--dg-color-text-muted)",
+                  }}
+                >
+                  {SHIFT_DETAIL_DATE_FORMATTER.format(date)}
+                </div>
               </div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 12 }}>

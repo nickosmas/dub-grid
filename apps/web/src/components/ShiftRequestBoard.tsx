@@ -33,10 +33,12 @@ import DateRangePicker from "@/components/ui/date-range-picker";
 import {
   fetchShiftRequestHistory,
   type ShiftRequestHistoryCursor,
+  type ShiftRequestHistorySort,
   type ShiftRequestOutcome,
 } from "@/features/schedule/client/api";
-import { groupHistoryByMonth } from "@/components/shift-requests/request-history";
+import { RequestFace } from "@/components/shift-requests/RequestFace";
 import { RequestHistoryLedger } from "@/components/shift-requests/RequestHistoryLedger";
+import { RequestSteps } from "@/components/shift-requests/RequestSteps";
 import {
   RequestBanner,
   RequestNoteBox,
@@ -48,8 +50,13 @@ import {
   type ActiveRequestGroup,
   type ActiveRequestRow,
 } from "@/components/shift-requests/RequestActiveList";
+import { REQUEST_LIST_INSET } from "@/components/shift-requests/RequestPeriodBand";
+import { RequestSearchField } from "@/components/shift-requests/RequestSearchField";
+import { useRequestSearch } from "@/components/shift-requests/use-request-search";
 import { queryKeys } from "@/lib/query-keys";
 import {
+  buildRequestSearchSuggestions,
+  compareBySoonestShift,
   describeClaimApproval,
   describeShiftRequest,
   describeShiftRequestBanner,
@@ -65,12 +72,18 @@ import {
   pluralLabelNoun,
   singularLabelNoun,
   filterRequests,
-  groupRequestsByShiftDay,
+  groupPastByPeriod,
+  groupWaitingByPeriod,
   REQUEST_PAGE_SIZE,
+  hasManyRequests,
   REQUEST_SECTION_ORDER,
+  REQUEST_SECTION_PREVIEW,
   REQUEST_SECTION_TITLES,
   soonestShiftDate,
   splitRequestSections,
+  describeFinishedShiftRequest,
+  describeShiftRequestMark,
+  shiftRequestEventsFromRequest,
   type RequestSectionKey,
 } from "@dubgrid/domain";
 import {
@@ -132,14 +145,6 @@ const TARGET_SECTIONS: Record<Exclude<ShiftRequestBoardTarget, "history">, Reque
   approval: "needs-you",
 };
 
-/** How many of each section the overview shows before See all. */
-const OVERVIEW_PREVIEW: Record<RequestSectionKey, number> = {
-  "needs-you": 5,
-  yours: 5,
-  "open-shifts": 3,
-  team: 3,
-};
-
 const REQUEST_TYPE_TABS: Array<{ value: ShiftRequestType | "all"; label: string }> = [
   { value: "all", label: "All" },
   { value: "calloff", label: "Call-offs" },
@@ -153,10 +158,20 @@ const KIND_LABEL: Record<ShiftRequestType, string> = {
   calloff: "Call-off",
 };
 
-// The row's answer; the note and Cancel wait in the opened details.
-const ROW_ACTION_KEYS = new Set(["claim", "accept", "decline", "reject", "approve"]);
+// The row's answer; the note, and withdrawing someone else's request with one,
+// wait in the opened details.
+const ROW_ACTION_KEYS = new Set(["claim", "accept", "decline", "reject", "approve", "cancel"]);
 
 /** "Dec 7 at 8:10 AM" in the reader's time zone; another year adds it. */
+const REQUEST_DETAILS_WIDTH = 480;
+
+const FINISHED_STATUSES: ReadonlySet<string> = new Set([
+  "approved",
+  "rejected",
+  "cancelled",
+  "expired",
+]);
+
 function formatAskedAt(value: string): string {
   const at = new Date(value);
   const date = at.toLocaleDateString("en-US", {
@@ -186,6 +201,18 @@ function formatShiftDate(dateStr: string): string {
 
 function hoursRemaining(expiresAt: string): number {
   return Math.max(0, Math.round((new Date(expiresAt).getTime() - Date.now()) / 3600000));
+}
+
+/** "Expires Dec 20, 3:40 PM", behind the row's "3d left". */
+function expiryHint(expiresAt: string, timeZone: string): string {
+  const when = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  }).format(new Date(expiresAt));
+  return `${hoursRemaining(expiresAt) <= 0 ? "Expired" : "Expires"} ${when}`;
 }
 
 function timeRemainingLabel(expiresAt: string): string {
@@ -240,6 +267,10 @@ export default function ShiftRequestBoard({
   assignmentNameMap,
 }: ShiftRequestBoardProps) {
   const isMobile = useMediaQuery(MOBILE);
+  const staffById = useMemo(
+    () => new Map(staffOptions.map((person) => [person.id, person])),
+    [staffOptions],
+  );
   const { resolvedTheme } = useTheme();
   const isDarkTheme = resolvedTheme === "dark";
   const canReviewOrg = canApprove || canViewAllRequests;
@@ -288,6 +319,46 @@ export default function ShiftRequestBoard({
     return map;
   }, [sections]);
 
+  const todayIso = getIsoDateInTimeZone(new Date(), timeZone);
+  const active = useMemo(
+    () => REQUEST_SECTION_ORDER.flatMap((key) => sections[key]).sort(compareBySoonestShift),
+    [sections],
+  );
+  const focusAreasOf = (request: ShiftRequest) => [
+    request.requesterFocusAreaId ?? request.requesterPresentation?.focusAreaId ?? null,
+    request.targetFocusAreaId ?? request.targetPresentation?.focusAreaId ?? null,
+  ];
+  // What a row names besides people, so a search finds what it shows.
+  const searchedNamesOf = (request: ShiftRequest) => [
+    ...[...(request.requesterSegments ?? []), ...(request.targetSegments ?? [])].flatMap(
+      (segment) => [segment.shiftName, segment.isShiftOnly ? null : segment.jobName],
+    ),
+    ...focusAreasOf(request).map((id) => (id == null ? null : focusAreaNameMap?.get(id))),
+    request.absenceTypeId == null ? null : absenceTypeMap?.get(request.absenceTypeId)?.name,
+  ];
+  const requestSearch = useRequestSearch({
+    orgId,
+    assignmentNameMap,
+    timeZone,
+    todayIso,
+    active,
+    namesOf: searchedNamesOf,
+    // Staff only search their own requests, so a colleague is no suggestion.
+    knownNames: canReviewOrg ? staffOptions.map(({ name }) => name) : [],
+  });
+  const requesterOf = (request: ShiftRequest) =>
+    staffById.get(request.requesterEmpId) ?? { id: request.requesterEmpId };
+  const { isSearching } = requestSearch;
+  const suggestions = useMemo(
+    () => buildRequestSearchSuggestions(active, sections["needs-you"], todayIso),
+    [active, sections, todayIso],
+  );
+
+  // Few enough and every section shows whole; more, and each shows its first.
+  const manyWaiting = hasManyRequests(sections);
+  const previewOf = (key: RequestSectionKey) =>
+    manyWaiting ? REQUEST_SECTION_PREVIEW[key] : Infinity;
+
   // A request named by an alert or a shift opens where it sits: in place on
   // the overview, or in its section's See all when the overview cuts it off.
   const focusPlacedRef = useRef(false);
@@ -297,7 +368,7 @@ export default function ShiftRequestBoard({
       const index = sections[key].findIndex((request) => request.id === focusRequestId);
       if (index < 0) continue;
       focusPlacedRef.current = true;
-      if (index >= OVERVIEW_PREVIEW[key]) {
+      if (hasManyRequests(sections) && index >= REQUEST_SECTION_PREVIEW[key]) {
         setSection(key);
         setSectionShown(Math.ceil((index + 1) / REQUEST_PAGE_SIZE) * REQUEST_PAGE_SIZE);
       }
@@ -313,7 +384,7 @@ export default function ShiftRequestBoard({
       ?.scrollIntoView?.({ block: "nearest" });
   }, [focusRequestId, activeTab, section, loading]);
 
-  // History pages from the server, newest decision first: every filter runs
+  // History pages from the server, by decision time in the chosen order: every filter runs
   // in the query, so an organization with thousands of decided requests
   // loads 25 at a time, and the counts describe the whole history rather than
   // what has loaded. Anyone who can't review the organization's requests gets
@@ -322,6 +393,7 @@ export default function ShiftRequestBoard({
   const [historyTo, setHistoryTo] = useState("");
   const [historyType, setHistoryType] = useState<ShiftRequestType | "all">("all");
   const [historyOutcome, setHistoryOutcome] = useState<ShiftRequestOutcome | "all">("all");
+  const [historySort, setHistorySort] = useState<ShiftRequestHistorySort>("newest");
   const [historyStaff, setHistoryStaff] = useState<string[]>([]);
   const [openHistoryId, setOpenHistoryId] = useState<string | null>(null);
   const historyPeople = canReviewOrg ? historyStaff : [];
@@ -334,6 +406,7 @@ export default function ShiftRequestBoard({
       historyType,
       historyOutcome,
       historyPeople,
+      historySort,
       timeZone,
     ],
     queryFn: ({ pageParam }) =>
@@ -342,6 +415,7 @@ export default function ShiftRequestBoard({
         assignmentNameMap,
         {
           timeZone,
+          sort: historySort,
           ...(historyOutcome === "all" ? {} : { outcome: historyOutcome }),
           ...(historyType === "all" ? {} : { type: historyType }),
           ...(historyPeople.length ? { people: historyPeople } : {}),
@@ -355,23 +429,29 @@ export default function ShiftRequestBoard({
     // The counts and rows stay up while a new filter loads, rather than the
     // control losing its numbers on every click.
     placeholderData: keepPreviousData,
-    enabled: Boolean(orgId) && activeTab === "history",
+    enabled: Boolean(orgId),
     staleTime: 60_000,
   });
   const historyPages = historyQuery.data?.pages;
+  // A search earns its place once there are many requests, or a long History,
+  // and stays from then on rather than leaving as requests are decided.
+  const [offersSearch, setOffersSearch] = useState(false);
+  if (!offersSearch && (historyQuery.hasNextPage || manyWaiting)) setOffersSearch(true);
   const historyRequests = useMemo(
     () => historyPages?.flatMap((page) => page.requests) ?? [],
     [historyPages],
   );
   const historyCounts = historyPages?.[0]?.counts ?? null;
-  const historyMonths = useMemo(
+  const historyPeriods = useMemo(
     () =>
-      groupHistoryByMonth(
-        historyRequests,
-        Object.assign({}, ...(historyPages ?? []).map((page) => page.monthCounts)),
-        timeZone,
-      ),
-    [historyPages, historyRequests, timeZone],
+      groupPastByPeriod(historyRequests, {
+        today: getIsoDateInTimeZone(new Date(), timeZone),
+        answeredOn: (request) =>
+          getIsoDateInTimeZone(new Date(request.resolvedAt ?? request.createdAt), timeZone),
+        hasMore: historyQuery.hasNextPage,
+        monthCounts: Object.assign({}, ...(historyPages ?? []).map((page) => page.monthCounts)),
+      }),
+    [historyPages, historyRequests, historyQuery.hasNextPage, timeZone],
   );
   // The shift-date window is the lookup itself, with its own clear, and the
   // outcome is always in view, so only the type and staff filters count here.
@@ -418,10 +498,6 @@ export default function ShiftRequestBoard({
     { value: "history", label: "History" },
   ];
 
-  const focusAreasOf = (request: ShiftRequest) => [
-    request.requesterFocusAreaId ?? request.requesterPresentation?.focusAreaId ?? null,
-    request.targetFocusAreaId ?? request.targetPresentation?.focusAreaId ?? null,
-  ];
   const sectionRequests = section ? sections[section] : [];
   // The type tabs count within the other filters, so each says what picking
   // it would show.
@@ -470,23 +546,23 @@ export default function ShiftRequestBoard({
     panelBodyRef.current?.scrollTo?.({ top: 0 });
   };
 
-  const todayIso = getIsoDateInTimeZone(new Date(), timeZone);
   const tomorrowIso = getIsoDateInTimeZone(new Date(Date.now() + 86_400_000), timeZone);
-  function dayParts(date: string): { weekday: string; date: string; heading: string } {
+  function dayParts(date: string): { weekday: string; date: string } {
     const at = new Date(`${date}T00:00:00`);
     const weekday = at.toLocaleDateString("en-US", { weekday: "short" });
     const monthDay = at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
     const relative = date === todayIso ? "Today" : date === tomorrowIso ? "Tomorrow" : null;
+    const year = date.slice(0, 4);
     return {
-      weekday: relative ?? weekday,
+      // Another year's day is told by its year, not its weekday.
+      weekday: relative ?? (year === todayIso.slice(0, 4) ? weekday : year),
       date: monthDay,
-      heading: [relative, `${weekday}, ${monthDay}`].filter(Boolean).join(" \u00b7 "),
     };
   }
 
-  // An active row: the day of its soonest shift, who is on it, and what was
-  // asked, with the shift spelled out so the row can be answered unopened.
-  function describeActiveRow(req: ShiftRequest): ActiveRequestRow {
+  // A row: the day of its soonest shift, who is on it, and what was asked,
+  // with the shift spelled out so the row can be answered unopened.
+  function describeRow(req: ShiftRequest): ActiveRequestRow {
     const copy = describeShiftRequest(req, currentEmpId);
     const target = req.targetEmpId === currentEmpId ? "You" : req.targetName;
     const who =
@@ -506,17 +582,21 @@ export default function ShiftRequestBoard({
       }
     }
     if (requesterParty?.focusAreaName) what += ` \u00b7 ${requesterParty.focusAreaName}`;
+    const absence = req.absenceTypeId == null ? null : absenceTypeMap?.get(req.absenceTypeId)?.name;
+    if (absence && req.type === "calloff") what += ` \u00b7 ${absence}`;
     const day = dayParts(soonestShiftDate(req));
     // What waits on someone else says on whom; what waits on you, or on
     // anyone to claim it, needs no such line.
     const home = sectionOf.get(req.id);
+    const isActive = home != null;
     return {
       weekday: day.weekday,
       date: day.date,
       who,
       summary: what,
       waiting: home === "yours" || home === "team" ? describeShiftRequestWaitingOn(req) : null,
-      timeLeft: timeRemainingLabel(req.expiresAt),
+      timeLeft: isActive ? timeRemainingLabel(req.expiresAt) : null,
+      timeLeftHint: isActive ? expiryHint(req.expiresAt, timeZone) : null,
     };
   }
 
@@ -715,10 +795,22 @@ export default function ShiftRequestBoard({
         : null;
     const absence = describeRequestAbsence(req);
     const managerNote = managerNoteOf(req.adminNote);
+    const finished = FINISHED_STATUSES.has(req.status);
 
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <RequestBanner banner={banner} />
+      // One centered column, so the banner, the shifts and the steps share a width.
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 12,
+          width: "100%",
+          maxWidth: REQUEST_DETAILS_WIDTH,
+          margin: "0 auto",
+        }}
+      >
+        {/* A finished request's row already says what happened and when. */}
+        {finished ? null : <RequestBanner banner={banner} />}
         {requesterParty ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {renderShiftBlock(requesterParty, absence, req.status === "approved")}
@@ -737,9 +829,21 @@ export default function ShiftRequestBoard({
           />
         ) : null}
         {renderActions(req, isOwnRequest, isTarget, "details")}
-        <span style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}>
-          Asked {formatAskedAt(req.createdAt)}
-        </span>
+        {finished ? (
+          <RequestSteps
+            {...describeFinishedShiftRequest(
+              req,
+              req.history?.length ? req.history : shiftRequestEventsFromRequest(req),
+              currentEmpId,
+              timeZone,
+            )}
+            approved={req.status === "approved"}
+          />
+        ) : (
+          <span style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}>
+            Asked {formatAskedAt(req.createdAt)}
+          </span>
+        )}
       </div>
     );
   }
@@ -975,7 +1079,7 @@ export default function ShiftRequestBoard({
       const cancelNote = managerCancel ? resolveNotes[req.id]?.trim() || undefined : undefined;
       actions.push(
         <Button
-          key="cancel"
+          key={managerCancel ? "withdraw" : "cancel"}
           className="dg-btn dg-btn-secondary"
           disabled={hasRunningAction}
           onClick={() =>
@@ -1019,37 +1123,54 @@ export default function ShiftRequestBoard({
 
   // ── Render ───────────────────────────────────────────────────────────────
 
-  const overviewGroups: ActiveRequestGroup[] = REQUEST_SECTION_ORDER.filter(
-    (key) => sections[key].length > 0,
-  ).map((key) => {
+  const hasActiveRequests = REQUEST_SECTION_ORDER.some((key) => sections[key].length > 0);
+  const overviewGroups: ActiveRequestGroup[] = REQUEST_SECTION_ORDER.flatMap((key) => {
     const all = sections[key];
-    const preview = OVERVIEW_PREVIEW[key];
-    return {
+    if (all.length === 0) return [];
+    // A section that fits is all there: nothing to count and nothing to open.
+    const hasMore = all.length > previewOf(key);
+    const group: ActiveRequestGroup = {
       key,
       title: REQUEST_SECTION_TITLES[key],
-      count: all.length,
-      requests: all.slice(0, preview),
-      action:
-        all.length > preview
-          ? {
-              label: `See all ${all.length.toLocaleString("en-US")}`,
-              ariaLabel: `See all ${REQUEST_SECTION_TITLES[key].toLowerCase()}`,
-              onClick: () => openSection(key),
-            }
-          : undefined,
+      count: hasMore ? all.length : null,
+      requests: all.slice(0, previewOf(key)),
+      action: hasMore
+        ? {
+            label: "See all",
+            ariaLabel: `See all ${REQUEST_SECTION_TITLES[key].toLowerCase()}`,
+            onClick: () => openSection(key),
+          }
+        : undefined,
     };
+    return [group];
   });
+  const { waiting, past } = requestSearch;
+  const resultGroups: ActiveRequestGroup[] = [
+    {
+      key: "waiting",
+      title: "Waiting",
+      count: waiting.count,
+      requests: waiting.requests,
+      action: waiting.hasMore
+        ? { label: "See all", ariaLabel: "See all waiting", onClick: waiting.showAll }
+        : undefined,
+    },
+    {
+      key: "past",
+      title: "Past",
+      count: past.count,
+      requests: past.requests,
+      action: past.hasMore
+        ? { label: "Show more", ariaLabel: "Show more past requests", onClick: past.showMore }
+        : undefined,
+    },
+  ].filter((group) => group.requests.length > 0);
   const sectionShownRequests = sectionMatches.slice(0, sectionShown);
-  const sectionDays: ActiveRequestGroup[] = groupRequestsByShiftDay(
+  const sectionPeriods: ActiveRequestGroup[] = groupWaitingByPeriod(
     sectionShownRequests,
     sectionMatches,
-  ).map((day) => ({
-    key: day.date,
-    title: dayParts(day.date).heading,
-    count: day.count,
-    requests: day.items,
-    sticky: true,
-  }));
+    todayIso,
+  ).map(({ key, title, count, items }) => ({ key, title, count, requests: items, isPeriod: true }));
   const renderRowActions = (req: ShiftRequest) =>
     renderActions(
       req,
@@ -1058,7 +1179,14 @@ export default function ShiftRequestBoard({
       "row",
     );
   const toggleRequest = (id: string) => setOpenRequestId((current) => (current === id ? null : id));
-  const showSkeleton = loading && overviewGroups.length === 0;
+  const renderResultActions = (req: ShiftRequest) =>
+    sectionOf.has(req.id) ? renderRowActions(req) : renderRequestPill(req);
+  const changeSearch = (next: string) => {
+    requestSearch.setSearch(next);
+    setOpenRequestId(null);
+    panelBodyRef.current?.scrollTo?.({ top: 0 });
+  };
+  const showSkeleton = loading && !hasActiveRequests;
 
   return createPortal(
     <>
@@ -1131,32 +1259,101 @@ export default function ShiftRequestBoard({
           {!isMobile && <CloseButton size="lg" onClick={close} aria-label="Close panel" />}
         </div>
 
-        <div className="shrink-0 bg-[var(--dg-color-surface)] px-5">
-          <UnderlineTabs<Tab>
-            compact
-            aria-label="Shift request lists"
-            idPrefix="shift-requests"
-            items={tabs}
-            value={activeTab}
-            onChange={(next) => {
-              setActiveTab(next);
-              if (next === "requests") openSection(null);
-            }}
-          />
-        </div>
+        {offersSearch || isSearching ? (
+          <div className="shrink-0 bg-[var(--dg-color-surface)] px-5 pb-2">
+            <RequestSearchField
+              value={requestSearch.search}
+              onChange={changeSearch}
+              suggestions={suggestions}
+              staff={staffOptions}
+            />
+          </div>
+        ) : null}
+        {isSearching ? null : (
+          <div className="shrink-0 bg-[var(--dg-color-surface)] px-5">
+            <UnderlineTabs<Tab>
+              compact
+              aria-label="Shift request lists"
+              idPrefix="shift-requests"
+              items={tabs}
+              value={activeTab}
+              onChange={(next) => {
+                setActiveTab(next);
+                panelBodyRef.current?.scrollTo?.({ top: 0 });
+                if (next === "requests") openSection(null);
+              }}
+            />
+          </div>
+        )}
 
         {/* Scrollable content */}
         <div
-          {...underlineTabPanelProps("shift-requests", activeTab)}
+          {...(isSearching ? {} : underlineTabPanelProps("shift-requests", activeTab))}
           ref={panelBodyRef}
           style={{
             flex: 1,
             minHeight: 0,
             overflowY: "auto",
             padding: isMobile ? "16px" : "20px 24px",
+            // Pinned headings reach over the padding, so no row shows above one.
+            [REQUEST_LIST_INSET as string]: isMobile ? "16px" : "20px",
           }}
         >
-          {activeTab === "history" ? (
+          {isSearching ? (
+            <>
+              <p role="status" className="sr-only">
+                {requestSearch.isSettled
+                  ? `${(waiting.count + past.count).toLocaleString("en-US")} requests found`
+                  : ""}
+              </p>
+              {resultGroups.length > 0 ? (
+                <RequestActiveList
+                  groups={resultGroups}
+                  openId={openRequestId}
+                  focusId={null}
+                  onToggle={toggleRequest}
+                  describeRow={describeRow}
+                  requesterOf={requesterOf}
+                  viewerEmpId={currentEmpId}
+                  renderRowActions={renderResultActions}
+                  renderDetails={renderDetails}
+                  compact={isMobile}
+                />
+              ) : null}
+              {past.failed ? (
+                <EmptyState
+                  size="compact"
+                  title="Past requests couldn't be searched"
+                  action={
+                    <Button type="button" className="dg-btn dg-btn-secondary" onClick={past.retry}>
+                      Try again
+                    </Button>
+                  }
+                />
+              ) : requestSearch.nothingFound ? (
+                <EmptyState
+                  size="compact"
+                  title={`No requests match \u201c${requestSearch.typed}\u201d`}
+                  description={
+                    requestSearch.meant ? undefined : "Try a name, a date like Dec 24, or a shift."
+                  }
+                  action={
+                    requestSearch.meant ? (
+                      <Button
+                        type="button"
+                        className="dg-btn dg-btn-secondary"
+                        onClick={() => changeSearch(requestSearch.meant ?? "")}
+                      >
+                        Did you mean {requestSearch.meant}?
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              ) : resultGroups.length === 0 ? (
+                <CardGridSkeleton cards={3} singleColumn label="Searching requests" />
+              ) : null}
+            </>
+          ) : activeTab === "history" ? (
             <>
               <div
                 // Each filter is at least as wide as its own value and shares
@@ -1242,16 +1439,19 @@ export default function ShiftRequestBoard({
                       }}
                     />
                   </div>
-                  {isMobile ? null : (
-                    <span
-                      style={{
-                        fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-text-muted)",
-                      }}
-                    >
-                      Newest decision first
-                    </span>
-                  )}
+                  <CustomSelect
+                    ariaLabel="Sort"
+                    fontSize="var(--dg-fs-caption)"
+                    onChange={(next) => {
+                      setHistorySort(next);
+                      setOpenHistoryId(null);
+                    }}
+                    options={[
+                      { value: "newest", label: "Newest decision first" },
+                      { value: "oldest", label: "Oldest decision first" },
+                    ]}
+                    value={historySort}
+                  />
                 </div>
               </div>
               {historyRequests.length === 0 ? (
@@ -1273,24 +1473,37 @@ export default function ShiftRequestBoard({
                 )
               ) : (
                 <RequestHistoryLedger
-                  months={historyMonths}
+                  periods={historyPeriods}
                   openId={openHistoryId}
                   onToggle={(id) => setOpenHistoryId((current) => (current === id ? null : id))}
                   describeRow={describeHistoryRow}
                   renderPill={renderRequestPill}
+                  renderFace={(req) => (
+                    <RequestFace
+                      person={
+                        staffById.get(req.requesterEmpId) ?? {
+                          id: req.requesterEmpId,
+                          name: req.requesterName,
+                        }
+                      }
+                      mark={describeShiftRequestMark(req)}
+                      size={isMobile ? 28 : 32}
+                    />
+                  )}
                   renderDetails={renderDetails}
                   shownCount={historyRequests.length}
                   total={historyCounts ? historyCounts[historyOutcome] : null}
                   hasMore={historyQuery.hasNextPage}
                   loadingMore={historyQuery.isFetchingNextPage}
                   onLoadMore={() => void historyQuery.fetchNextPage()}
+                  loadMoreLabel={historySort === "oldest" ? "Show newer" : "Show older"}
                   compact={isMobile}
                 />
               )}
             </>
           ) : section ? (
             <>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 4 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 12 }}>
                 <Button
                   type="button"
                   className="dg-btn dg-btn-ghost"
@@ -1408,44 +1621,48 @@ export default function ShiftRequestBoard({
               ) : (
                 <>
                   <RequestActiveList
-                    groups={sectionDays}
+                    groups={sectionPeriods}
                     openId={openRequestId}
                     focusId={focusRequestId}
                     onToggle={toggleRequest}
-                    describeRow={describeActiveRow}
+                    describeRow={describeRow}
+                    requesterOf={requesterOf}
+                    viewerEmpId={currentEmpId}
                     renderRowActions={renderRowActions}
                     renderDetails={renderDetails}
                     compact={isMobile}
                   />
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      gap: 10,
-                      padding: "20px 0 8px",
-                    }}
-                  >
-                    <span
-                      className="dg-tabular-nums"
+                  {sectionMatches.length > REQUEST_PAGE_SIZE ? (
+                    <div
                       style={{
-                        fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-text-muted)",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        gap: 10,
+                        padding: "20px 0 8px",
                       }}
                     >
-                      Showing {sectionShownRequests.length.toLocaleString("en-US")} of{" "}
-                      {sectionMatches.length.toLocaleString("en-US")}
-                    </span>
-                    {sectionShownRequests.length < sectionMatches.length ? (
-                      <Button
-                        type="button"
-                        className="dg-btn dg-btn-secondary"
-                        onClick={() => setSectionShown((shown) => shown + REQUEST_PAGE_SIZE)}
+                      <span
+                        className="dg-tabular-nums"
+                        style={{
+                          fontSize: "var(--dg-fs-footnote)",
+                          color: "var(--dg-color-text-muted)",
+                        }}
                       >
-                        Show more
-                      </Button>
-                    ) : null}
-                  </div>
+                        Showing {sectionShownRequests.length.toLocaleString("en-US")} of{" "}
+                        {sectionMatches.length.toLocaleString("en-US")}
+                      </span>
+                      {sectionShownRequests.length < sectionMatches.length ? (
+                        <Button
+                          type="button"
+                          className="dg-btn dg-btn-secondary"
+                          onClick={() => setSectionShown((shown) => shown + REQUEST_PAGE_SIZE)}
+                        >
+                          Show more
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </>
               )}
             </>
@@ -1467,7 +1684,9 @@ export default function ShiftRequestBoard({
               openId={openRequestId}
               focusId={focusRequestId}
               onToggle={toggleRequest}
-              describeRow={describeActiveRow}
+              describeRow={describeRow}
+              requesterOf={requesterOf}
+              viewerEmpId={currentEmpId}
               renderRowActions={renderRowActions}
               renderDetails={renderDetails}
               compact={isMobile}

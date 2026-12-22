@@ -10,6 +10,7 @@ import {
 } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
+import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { InlineError } from "../../../shared/components/InlineError";
 import {
   removeMobileManagementUser,
@@ -333,11 +334,19 @@ export function ManagementUserActionsSheet({
       >
         {/* One field, wrapped: the sheet body puts 16 between its direct
             children, which would break a label off from its own value. */}
-        <View style={styles.field}>
-          <AppText tone="secondary" variant="meta">
-            {ADMINISTRATIVE_TEAM_LABELS.plural}
-          </AppText>
-          <AppText tone="muted">{departmentNames.join(", ") || "None"}</AppText>
+        <View style={styles.identity}>
+          <PersonAvatar
+            avatarColor={displayed.avatarColor}
+            id={displayed.userId ?? displayed.id}
+            name={fullName}
+            size={48}
+          />
+          <View style={styles.field}>
+            <AppText tone="secondary" variant="meta">
+              {ADMINISTRATIVE_TEAM_LABELS.plural}
+            </AppText>
+            <AppText tone="muted">{departmentNames.join(", ") || "None"}</AppText>
+          </View>
         </View>
       </BottomSheetModal>
 
@@ -406,7 +415,14 @@ export function ManagementUserActionsSheet({
 }
 
 const styles = StyleSheet.create({
+  identity: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: mobileSpace.md,
+  },
   field: {
+    flex: 1,
+    minWidth: 0,
     gap: mobileSpace.xs,
   },
 });

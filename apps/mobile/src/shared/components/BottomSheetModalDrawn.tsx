@@ -1,6 +1,5 @@
 import { ActionButtons } from "./ActionButtons";
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { Modal, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Pressable } from "./Pressable";
 import { AppLockOverlay } from "./AppLockSurface";
@@ -23,6 +22,8 @@ import { AppText } from "./AppText";
 import { SHEET_OVERDRAG_LIMIT, useSheetDragToDismiss } from "../hooks/useSheetDragToDismiss";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { KEYBOARD_DISMISS_MODE } from "./keyboard-dismiss";
+import { AppIcon } from "./AppIcon";
+import type { AppIconName } from "./app-icons";
 
 /**
  * Whether the subtree is rendered inside a sheet.
@@ -386,7 +387,7 @@ export function BottomSheetModal({
                   ]}
                   onPress={handleDismiss}
                 >
-                  <Ionicons color={mobileColors.textPrimary} name="close" size={20} />
+                  <AppIcon color={mobileColors.textPrimary} name="close" size={20} />
                 </Pressable>
               ) : null}
             </Animated.View>
@@ -553,13 +554,13 @@ export function SheetHeader({
 }: {
   title: string;
   subtitle?: string;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: AppIconName;
 }) {
   const mobileColors = useMobileColors();
 
   return (
     <View style={sheetHeaderStyles.root}>
-      {icon ? <Ionicons color={mobileColors.brand} name={icon} size={28} /> : null}
+      {icon ? <AppIcon color={mobileColors.brand} name={icon} size={28} /> : null}
       {/* Chrome-sized (no OS text scaling), like `fit="fixed"`, but allowed a
           second line: a title that names a person ("Deactivate Margaret
           Sullivan?") must not lose the name to an ellipsis for the sake of one

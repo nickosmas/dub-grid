@@ -1044,12 +1044,17 @@ export function getShiftRequestHistory(
     limit?: number;
     cursorCreatedAt?: string;
     cursorId?: string;
+    /** Part of the name of anyone on the request. */
+    search?: string;
+    outcome?: "approved" | "not_approved";
   },
   signal?: AbortSignal,
 ) {
   return mobileApiRequest(
     appendQueryParams("/api/mobile/v1/shift-requests/history", {
       limit: query?.limit?.toString(),
+      search: query?.search,
+      outcome: query?.outcome,
       cursorCreatedAt: query?.cursorCreatedAt,
       cursorId: query?.cursorId,
     }),

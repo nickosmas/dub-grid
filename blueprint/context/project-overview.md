@@ -310,8 +310,9 @@ one it names.
   Day, Easter, the Fourth, Labor Day, Halloween, Thanksgiving, Christmas Eve
   and Day ("Merry Christmas,") and New Year's Eve ("Cheers to 2027,"), plus
   Leap Day and the first days of the seasons (in the organization's time
-  zone); Dec 20 to 30 adds "Happy holidays," and "Season's greetings," to
-  the draw. Each day spells itself out in a few human, playful greetings,
+  zone). From Dec 20 to 30, while Home wears the holidays, every greeting
+  is a holiday one ("Happy holidays,", "Season's greetings,", "Warm
+  wishes,"), never an everyday one (owner, 2026-12-20). Each day spells itself out in a few human, playful greetings,
   one drawn per visit ("Happy first day of fall," or "Sweater weather is
   here,", "Trick or treat,", "Grateful for you,", "Hoppy Easter,"), and
   its calm line is one "Enjoy ...!" ("Enjoy a spooky Halloween!",
@@ -323,28 +324,56 @@ one it names.
   the Gregorian computus, equinoxes and solstices to the minute), never a
   list of dates that runs out (owner, 2026-12-11).
 - On those days the phone's Home top wears the holiday's colors, light and
-  dark, with a drawing of its own beside the type, never under it, and each
-  day but New Year's has two drawings, one dealt per visit to Home (Christmas Eve a
+  dark, with a big drawing of its own beside the week's hours, cut to its
+  own edges, while the week's arrows move to a row of their own under them;
+  it scrolls with the page, never fading (owner, 2026-12-20, replacing the
+  same day's fade on scroll), and never sits over the bell, the arrows or the
+  switch (owner, 2026-12-20). The holiday's elements drift across the whole
+  top, not only round the drawing (snow at Christmas and in winter, confetti
+  by day and sparkles after dark at New Year, hearts, shamrocks, petals,
+  leaves, stars, and bats after dark on Halloween), faint where they pass
+  over words and controls and thinning toward the page (owner, 2026-12-20,
+  `hero-ambient.test.ts`). Each
+  day has two drawings, one dealt per visit to Home (Christmas Eve a
   fireplace with stockings on the mantel or Santa's sack of gifts, and after
   dark Santa's sleigh across the moon, Rudolph leading, or a snowy cottage
   with lit windows; Christmas a trimmed tree with gifts or a wreath;
   Valentine's two lovebirds perched on a branch with heart balloons and a
   heart an arrow runs through, or a love letter; Thanksgiving a turkey or a
-  pie; Halloween pumpkins and a spider or a candy pail, and after dark a
+  pie with a slice cut out; Halloween pumpkins and a spider or a candy pail, and after dark a
   ghost or a witch's hat under the moon; St. Patrick's a Celtic harp or a
   leprechaun holding up a gold coin; Easter a bunny among eggs or a basket
   and a chick; summer a sun in sunglasses or an ice cream, and after dark
   the moon or a campfire; the Fourth a Stars and Stripes on a porch bracket
   or a top hat, with fireworks after dark; Labor Day a hard hat on a
-  toolbox or a grill; winter a snowman or cocoa; New Year's Day only a desk
-  calendar on the 1st, last year's page flying off, with fireworks after
-  dark; New Year's Eve only an alarm clock a minute before midnight wearing a
-  party hat, a party popper bursting beside it by day, with no champagne; owner, 2026-12-12). Each look reads the caption under the hours at least as well as
+  toolbox or a grill; winter a snowman or cocoa; New Year's Day the year in
+  big gold numerals or a tall clock tower striking midnight; New Year's Eve a
+  year counter rolling the ending year into the new one or a clock a minute
+  before midnight with the new year where its 12 would be; New Year's
+  drawings read the year, their fireworks go off by day too, and none has
+  champagne; owner, 2026-12-12, New Year's redrawn 2026-12-20). Each look reads the caption under the hours at least as well as
   the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
   its card's colors.
+- Signing in, recovery and the first run in the app wear the same day's
+  colors, by the phone's own date since no organization is known yet: Home's
+  own gradient down the whole page, with no card, the brand's blue on
+  ordinary days (owner, 2026-12-21, option 1b, replacing the soft halo).
+  The logo, the title and its line are white on the color; the title and its
+  line sit beside the day's drawing, the same one while the app is open,
+  which gives way at large text sizes, and the first run's slides keep their own
+  previews instead. Light: solid white fields, a button and links in the
+  day's color. Dark: see-through fields, a white button and white links.
+  What drifts on a holiday goes all the way down, barely there behind the
+  form and in the day's deeper colors where the light page is pale. The
+  colors turn pale by where the form starts, never by a share of the screen,
+  and scroll with the page, so every word reads to AA on every day in both
+  themes; messages and password rules sit on the fields' own fill
+  (`day-page.test.ts`). The privacy sheet over them only darkens the page.
+  The web's sign-in keeps its own. Design: "Sign-in screens in the day's
+  colors" canvas.
 - Drawings follow the hour where the organization is (owner, 2026-12-12):
-  fireworks, a moon, Santa's sleigh, a witch and bats show only once the sun
-  is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing
+  fireworks (New Year's drawings aside, owner, 2026-12-20), a moon, Santa's
+  sleigh, a witch and bats show only once the sun is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing
   rests on the ground with a shadow, hangs from the edge of the frame, or
   flies (owner, 2026-12-12).
 - The calm page says the holiday on a happy day or a free today ("Enjoy a merry
@@ -358,8 +387,13 @@ one it names.
   HAPPY NEW YEAR banner on New Year's Day and fireworks after dark, the same
   banner with confetti on New Year's Eve and fireworks after dark, the Christmas
   star on Christmas Eve). On those days the picture
-  leaves out its own plane or walk so the two never collide. It never sits
-  over a room's wall, and stays as it was for a sick day, grief, a
+  leaves out its own plane or walk so the two never collide, and is always
+  an outdoor one, never a room, so the touch has a sky (owner, 2026-12-20).
+  From Dec 20 to 30, as Home's top wears the holidays, a free or happy calm
+  day says "Enjoy the holidays!" and wears Christmas's cardinals and snow
+  (owner, 2026-12-20, replacing the same day's "keeping its own sentence"):
+  words beside a holiday scene always speak of the holiday, so the touch
+  shows only beside a holiday sentence. The picture stays as it was for a sick day, grief, leave, a
   call-off and every other reading.
 - A greeting, and the calm sentence, never take more than two lines: past
   that every line shrinks together by measurement (`FitLines` on the phone,
@@ -393,7 +427,8 @@ one it names.
   work: Dashboard on web carries no count (owner, 2026-12-14, replacing
   63c's count beside Dashboard), and tab bar items never carry a count
   badge, on any platform (owner, 2026-12-06, replacing 63d's Home tab
-  badge). Pending work shows in Needs you on the page itself.
+  badge). Pending work shows in Needs you on the web Home and on the app's
+  Requests tab.
 
 ### Schedule changes (item 62)
 
@@ -441,7 +476,8 @@ one it names.
   shift moved and a line naming who approved it and when. Arrow in, green,
   for a pickup (from a teammate or as an open shift); two arrows, amber, for
   a swap; arrow out, gray, for a shift given away, since the person asked;
-  minus, red, for a call-off. A shift given away or called off stays on the
+  arrow down, red, for a call-off (owner, 2026-12-22, replacing a minus that
+  read as a stop sign). A shift given away or called off stays on the
   day crossed out with its banner, and the day repeats none of it above. The
   same on web and in the app (owner, 2026-12-07). Schedule notes likewise
   read under their own shift. Design: "Notes and request results on their
@@ -585,6 +621,67 @@ one it names.
   and when, in the shift's banner instead of a chip. Web only (2026-11-14).
   Design: "Request marks on the schedule" canvas.
 
+### Request search (owner, 2026-12-21)
+
+- One search on the web and the phone finds requests by anyone on them, a
+  date, day, weekend or holiday, a kind or outcome, and the shift, job, area
+  or absence, alone or together ("diane swap dec 24"). Opened empty, it
+  suggests days, kinds and people that would find something; a misspelled name
+  offers the one it may have meant. Results are two lists, Waiting and Past,
+  one row a request. `parseRequestSearch` in `@dubgrid/domain` is the only
+  reading of what was typed.
+- Up to four requests in all stay plain: every one shows, with no search,
+  counts or See all. The fifth starts the many view, on the web and the phone
+  (`hasManyRequests` in `@dubgrid/domain`).
+- On the phone, many requests are a tile for each section with its count, the
+  three soonest waiting on you with faces, then Past requests; a tile opens
+  its section. Each tile's mark says what it holds, in the platform's own
+  symbols on a colored disc: a tray with an arrow in for Needs you, an empty
+  seat for Open shifts, a paper plane for Your requests, two people for Team
+  requests; never a check or a plus, which read as done and add (owner,
+  2026-12-21, direction A on the "Requests tiles: icons" page). A long list is plain rows on the page, never in a card and never
+  with a button on every row: opening a row is where it is answered.
+- Long lists group into big sections, not a heading a day (owner, 2026-12-21).
+  Waiting looks ahead by the soonest shift (Today, Tomorrow, Later this week,
+  Next week, then months); the past looks back by when it was answered, in
+  Alerts' words. `request-periods.ts` in `@dubgrid/domain` names them for both
+  apps. A section's heading never competes with a row's title: on the phone it
+  is gray text of regular weight at a heading's size, straight on the page
+  with no band; the web keeps a gray band with small quiet text. On the phone each row's date sits at the right
+  of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
+  its date column, since its answers are at the right.
+- A past request's row, on the web History and the phone, leads with the
+  asker's face badged with its symbol, seen from the asker: arrow in for a
+  shift taken, arrow out for one given away or offered, two arrows for a
+  swap, arrow down for a call-off; in its color when approved, gray when
+  nothing changed (`describeShiftRequestMark`; owner, 2026-12-22, A2 on the
+  "Request history details" canvas). The opened receipt's face wears it too.
+- Past requests on the phone lead each row with the asker's face and show
+  how it ended as a pill where other rows show a date (Approved in green,
+  Declined, Cancelled and Expired in gray). The native All | Approved | Not
+  approved switch sits under the search only when it would split the list
+  (owner, 2026-12-21, direction 2 with direction 5's filter on the "Past
+  requests: 5 looks" boards).
+- A row opens the request as a card at the foot: who asked, the shifts, how
+  many others work them, and its answers. Pulled up, or that line tapped, it
+  grows upwards into everyone else on the request's own shifts, one vertical
+  list by shift, never the rest of the day, which isn't what changes (owner,
+  2026-12-21); the answers never leave the foot, and it opens and folds smoothly
+  (`RevealSheet`). The faces beside that line fade little by little the
+  whole time they fold away to the left, and the line follows at the same
+  pace, so its words never touch them (owner, 2026-12-21). Alerts and Home still open the request's page, and the open
+  iPhone Duo keeps its right pane. Design: "Requests, many and few" boards,
+  phone option B (https://claude.ai/artifact/UuQp1vaXSfLRK31vTCXxig).
+- Every step a request takes is recorded with who took it and when: asked,
+  a teammate's yes or no, a manager's approval or no, canceled, expired
+  (`shift_request_events`, migration 175, written by the request's own
+  trigger so every path counts). On the phone a past request opens as a short
+  receipt at the foot, not the waiting card: one sentence with its outcome
+  pill, its shifts, each step with its date and time, and the decider's
+  note; no buttons, no one else working, and it never pulls up (owner,
+  2026-12-21, direction A of the "Past request, opened" boards). A manager's
+  name shows only where the organization lets staff see the publisher.
+
 ### Mobile (item 56)
 
 - One DubGrid design on both phones, native only where iOS, Android or the
@@ -593,8 +690,15 @@ one it names.
   for cross-platform apps rather than drawing each control per platform, and
   Android keeps DubGrid's brand colors rather than wallpaper colors
   (2026-11-09). A lint rule keeps platform checks out of screens.
+- Every icon in the app is the phone's own symbol, SF Symbols on iPhone and
+  Material Symbols on Android, named by meaning in one map (`AppIcon`; owner,
+  2026-12-22). Outlined at rest; filled when selected, when it states a status,
+  and on a colored disc. Appearance is a half circle. Calendar providers keep
+  their logos.
 - On a day with no work, My schedule on a phone is one calm page (item 66,
-  owner, 2026-12-10): a large sentence in the greeting's place,
+  owner, 2026-12-10): a sentence in the greeting's place, at the
+  greeting's own size so Home reads the same worked, calm or on a holiday
+  (owner, 2026-12-20),
   their name only in a wish ("Enjoy your vacation, Nico!", but "That week
   is all yours" alone, since a name on every statement reads stilted;
   owner, 2026-12-12), and at the foot a
@@ -610,9 +714,9 @@ one it names.
   left out on a week not published yet or one nobody works, where Team
   gives way to yours (owner, 2026-12-13); the bell and the arrows are round
   buttons with a fill of their own on every sky; no capitals. The foot holds only the pill, which opens the week holding the
-  next shift over the calm page's own sky, the sentence still on top, the
-  sky darkening under the week's cards in the dark theme but never to
-  black; a chevron-down button under the bell folds it back to the calm
+  next shift over the calm page's own picture, the sentence still on top, the
+  picture under a veil in its sky's own tone where the cards run, never
+  black or white; a chevron-down button under the bell folds it back to the calm
   page, as the Home tab and Back do (owner, 2026-12-14, replacing
   2026-12-13 round 5's usual week view). No day in that week is marked on
   a phone, since the Upcoming card above already names it; only the open
@@ -631,13 +735,17 @@ one it names.
   view, never beside the pill, and the picture ends above the pill over its
   own ground (owner, 2026-12-13). On the sky, My schedule | Team raises its
   chosen segment as every segmented control does, light and dark (owner,
-  2026-12-15). The pill shows only on the
+  2026-12-15). Its track is Liquid Glass on iOS 26, like the round
+  buttons, under a solid thumb; in the dark theme the thumb takes the hue of
+  the sky or holiday behind it, as bright on every one (`skyThumb`,
+  `sky-thumb.test.ts`), never one blue for all; light keeps its white thumb
+  (owner, 2026-12-22). The pill shows only on the
   week holding today, since on a past or later week it would read as that
   week's; there the foot keeps its place, empty. It is see-through like the
   round buttons (their frost and edge, Liquid Glass on iOS 26), its words in
   the ink that reads over the ground under it, with a stronger veil of the
-  same family only where the frost can't hold them to AA
-  (`calm-pill.test.ts`; owner, 2026-12-13). The wording and picture come from reading the absence's
+  same family only where the frost can't hold them to AA, on Liquid Glass as
+  its tint (`calm-pill.test.ts`; owner, 2026-12-13). The wording and picture come from reading the absence's
   _name_ and whether it was called off, is several days, or began mid-shift;
   it is never asked in Settings. An unknown name says "No shift today", and
   "Enjoy..." (the only lines with "!") never shows for a call-off or beside a
@@ -657,16 +765,26 @@ one it names.
   ink that reads over that picture (owner, 2026-12-11). In the dark theme the
   words and every control are the dark theme's own, and the sky itself
   deepens so a day still reads as day: deep blue overhead, sun and land lit
-  (owner, 2026-12-11); under the open week it darkens but never to black. A
-  manager's Team keeps the same sentence, sky and switch on a day off, the
+  (owner, 2026-12-11). A
+  manager's Team keeps the same sentence, picture and switch on a day off, the
   team's week under the switch (owner, 2026-12-11), its cards over that same
-  sky as the opened week's are, never on the page's gray (owner, 2026-12-15). The open iPhone Duo keeps
-  its split.
+  veiled picture as the opened week's are, never on the page's gray (owner,
+  2026-12-15). One day has one look: My schedule, Team and the week the pill
+  opened share one picture in one place and one sentence, and switching
+  between them changes only what is under the switch; a holiday's touch falls
+  back behind the cards, and no flake sits on the sun or moon (owner,
+  2026-12-20, `scene.test.ts`). Opening the app never shows a guess: the
+  launch splash stays until Home knows whether the day is calm and its picture
+  is in place, 4 seconds at most, and past that the top is a neutral skeleton,
+  never the blue or a holiday's colors that may turn out wrong (owner,
+  2026-12-20). The open iPhone Duo
+  keeps its split on a week with any shift of yours; a week with none is this
+  same calm page across both halves (owner, 2026-12-21, item 59).
   Any day off in your week, past or ahead, opens on the same calm page: an
   absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
   scheduled yet, never promised free ("Nothing scheduled on Saturday
-  yet", "Your schedule is clear next week, for now"; owner, 2026-12-12), over
-  what that day offers. On that day page, who worked or is working is the
+  yet", "Your schedule is clear next week, for now"; owner, 2026-12-12).
+  On that day page, who worked or is working is the
   see-through pill at its foot, just above the tab bar, never a card
   (owner, 2026-12-15); Home's foot has the next shift's pill and a day
   page's has Who's working, so the two never meet. A day page leaves for
@@ -714,11 +832,17 @@ one it names.
   and the picture moves down to center what goes on in it between them: a
   room's drawing, or outdoors everything from the sun, the moon or what flies
   down to the ground things stand on, with their shadows. Only plain near
-  ground passes behind the foot, and the ground runs on from where the
-  picture is cut. Where the open space is too short, nothing goes behind the
+  ground passes behind the foot, and it runs on to the foot of the screen as
+  the picture drew it, stretched from where what goes on ends, never one row
+  drawn out flat (owner, 2026-12-19). Where the open space is too short, nothing goes behind the
   words or the switch (owner, 2026-12-18): outdoors the sun or moon comes
   down until the picture fits, and a room's drawing keeps its top under the
-  switch while its floor passes behind the pill.
+  switch while its floor passes behind the pill. The picture holds still as
+  the weeks step (owner, 2026-12-19): Home measures the open space under its
+  top at its tallest (a two-line sentence, a quiet line, and the switch on a
+  Home that shows it some weeks), and outdoors centers from the highest the
+  sky reaches at that hour, never from the week's own moon. Nothing moves
+  unless it must, and then smoothly.
 - Away is only the staff status (owner, 2026-12-16). No status line says Away
   because of an absence: a day off, vacation, sick or any other absence card
   names its absence and carries no status line; On duty and Upcoming stay.
@@ -736,8 +860,24 @@ one it names.
   for today", "Shift done, the rest of the day is yours"), its quiet line
   says when the shift ended, and a holiday's "Enjoy ...!" wins. The pill
   names the next actual shift, never an absence.
+- The shift page on the phone (owner, 2026-12-22): its title is the shift's
+  date, so the card has no date tile (the open iPhone Duo's pane, which has no
+  title, keeps it). The job is a colored pill to the right of the shift's name,
+  dropping under it only when it doesn't fit, on Home's shift card too. Area,
+  time and schedule notes sit under small labels, the shift's length beside
+  Time. Drop shift and Swap are both neutral. "Working with you" is a plain list
+  on the page, never in a card, and its rows open nothing. Being offline is
+  told by the toast alone, with no badge or line on pages. Design: "Shift page,
+  restructured" canvas (https://claude.ai/artifact/RFwRh9mSrwV6puJS5w9rgW).
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
+
+- The app's Home lists no requests, on any phone or view (owner, 2026-12-21):
+  the Requests tab is one tap away and holds them all. That covers requests to
+  answer or approve, your own, and open shifts to pick up. A shift with a
+  request waiting on it keeps its line, since that is about the shift, and
+  Team keeps its short shifts and the count of changes not published. The web
+  Home keeps its lists, where requests are a panel inside Schedule, not a tab.
 
 ### iPhone Duo (item 59)
 
@@ -753,15 +893,43 @@ one it names.
   on iPhone Duo" canvas.
 - Content clears the side column and top rows line up with its camera; iOS
   ignores the portrait lock on the Duo, so the open poses always apply.
-- Home's day pane: a worked day shows its shift cards, the day's Needs you
-  and Your requests, then Working with you. A day off shows Needs you, Your
-  requests and Open shifts you can pick up, then a "Who's working {day}" row
-  of stacked faces opening the Schedule tab on that date; with none of those,
-  "Nothing needs you {day}" and the row. A week with none of your shifts
-  covers the week in the pane, or is one empty state when nothing needs you;
-  no roster on Home. On a phone, a free day in Your week opens the same day
-  as a pushed page, Who's working its foot's pill, and an empty week shows Who's working under its empty
-  state (owner, 2026-12-08). Design: "Working that day" canvas.
+- Sign-in, recovery and Turn on notifications split at the fold too
+  (owner, 2026-12-21): the words and the day's drawing on the left
+  half, on a pool of the day's color that gathers behind them and melts out
+  toward the far corner with no ring or band ("Pool" on the "iPhone Duo
+  washes and mockup" canvas); the form, preview or lock screen and its
+  button on a card of their own on the right half, the app's white page in
+  light and see-through in dark, clear of the keyboard. Every word reads to
+  AA on the pool and on the card, every day, both themes
+  (`day-page.test.ts`). The first run opened out is one page centered on
+  the fold instead, with no card: the pool gathers over the top middle, the
+  words stand centered under the logo and Skip, the first slide shows Home
+  on a large open iPhone Duo whose fold lies on the real one, so it folds
+  along, the other slides' screens sit centered, and the dots and Continue
+  are centered at the foot. No mock-up draws a crease. Closed, the first
+  slide shows a closed Duo; otherwise a phone (owner, 2026-12-21, the
+  "Pool in the first run" boards). Closed or held tall the pages are a
+  phone's. Beside the side column no
+  Done bar sits over a letter keyboard, whose return key already moves on
+  and submits. Home wears the holiday's drawing beside the week, with its
+  pieces drifting across the header, in every pose, Team and an empty week
+  included; Month stays plain. On a short calm page a holiday's touch comes
+  down with the sun, so nothing flies through the words.
+- Home's day pane: a worked day shows its shift cards, then Working with you.
+  A day with nothing of yours says "Nothing scheduled {day}" ("yet" for one
+  ahead) over a "Who's working {day}" row of stacked faces opening the
+  Schedule tab on that date. A week with none of your shifts is one calm
+  page across both halves, partly folded too, as on a phone (owner,
+  2026-12-21, replacing the empty state): the sentence in the greeting's
+  place, the week's dates and the next shift's pill in the left half, and the
+  picture standing in the right, its land running on under the words. A
+  picture's one-of-a-kind things (a cabin, a pond, a bridge) are drawn once.
+  Team keeps the sentence and the picture, veiled under its cards, and
+  nothing at the top moves between the two. The pill goes to the week holding
+  the next shift, beside its day. Month stays Month. No roster on Home. On a phone, a free day in Your
+  week opens the same day as a pushed page, Who's working its foot's pill, and
+  an empty week shows Who's working under its empty state (owner, 2026-12-08).
+  Design: "Working that day" canvas.
 
 ### Platform and security
 
@@ -976,7 +1144,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `172`.
+  checksum-locked through `175`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

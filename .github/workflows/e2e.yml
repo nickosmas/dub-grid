@@ -84,9 +84,13 @@ jobs:
       # that sudo starts. dpkg outlives that kill and holds its lock for a while,
       # so the repair repeats until the lock frees; run once, it can fail and
       # leave the retry to stop at "dpkg was interrupted".
+      # The runner image also lists packages.microsoft.com, which answers 403 now
+      # and then and fails the whole update. Playwright's packages all come from
+      # Ubuntu, so that source is dropped first.
       - name: Install Playwright system dependencies
         timeout-minutes: 20
         run: |
+          grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f || true
           for attempt in 1 2 3; do
             sudo env "PATH=$PATH" timeout 300 node_modules/.bin/playwright install-deps ${{ matrix.browser }} && exit 0
             echo "playwright install-deps failed or stalled (attempt $attempt of 3)" >&2
@@ -106,9 +110,14 @@ jobs:
       # outgoing connections, so a connection made while the images download can
       # hold one. Inbucket then cannot bind 54324 ("address already in use"), and
       # since stopping Supabase does not free it, every retry below fails too.
-      # Reserving the range keeps the kernel from handing these ports out.
+      # Reserving the range keeps the kernel from handing these ports out, and
+      # closing what already holds one covers a connection older than this step:
+      # the runner's own link to GitHub once sat on 54322 for the whole job. The
+      # runner reconnects by itself, on a port outside the range.
       - name: Reserve Supabase's local ports
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+        run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          sudo ss -tnpK '( sport >= :54320 and sport <= :54329 )'
 
       # Every shard pulls the same images at once, and ghcr.io answers that burst
       # with "error from registry: retry-after" before any test runs. A failed

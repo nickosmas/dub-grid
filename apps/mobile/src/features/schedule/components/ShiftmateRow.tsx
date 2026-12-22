@@ -22,6 +22,7 @@ import {
 } from "../lib/scheduleScreenChips";
 import { getInitials, isGeneralDetailSegment } from "../lib/shiftDetailHelpers";
 import { createStyles } from "../screens/shiftDetailScreenStyles";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 
 export type EyebrowDisplay = "inside" | "outside";
 
@@ -204,21 +205,14 @@ export function ShiftmateRow({
   ].filter(Boolean);
 
   return (
-    <View style={[styles.shiftmateRow, !isFirst && styles.shiftmateRowBorder]}>
-      <View
-        style={[
-          styles.shiftmateAvatar,
-          {
-            backgroundColor: avatarTone.backgroundColor,
-            borderColor: avatarTone.borderColor,
-          },
-        ]}
-      >
+    <View style={styles.shiftmateRow}>
+      <View style={styles.shiftmateAvatar}>
+        <AvatarFill size={42} tone={avatarTone} />
         <Text fit="fixed" style={[styles.shiftmateAvatarText, { color: avatarTone.textColor }]}>
           {getInitials(entry.employeeName)}
         </Text>
       </View>
-      <View style={styles.shiftmateContent}>
+      <View style={[styles.shiftmateContent, !isFirst && styles.shiftmateRowBorder]}>
         {/* At a raised text size the pill moves under the name, the same
             way the Schedule tab's team rows do, so neither squeezes the other. */}
         <View style={[styles.shiftmateHeader, stackJobPill && styles.shiftmateHeaderStacked]}>

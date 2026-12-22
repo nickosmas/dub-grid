@@ -4,6 +4,7 @@ import {
   fetchMobileAbsenceTypeRows,
   fetchMobileFocusAreaRowsInDepartmentOrder,
   fetchMobileManagementRosterRows,
+  fetchMobileOpenShiftContextRows,
   fetchMobileNotificationsPage,
   fetchMobilePeopleRows,
   fetchMobileRoleRows,
@@ -12,6 +13,7 @@ import {
   fetchMobileScheduleNoteRows,
   fetchMobileIndicatorTypeRows,
   fetchMobilePublishHistoryRows,
+  countMobileShiftRequestHistory,
   fetchMobileShiftRequestHistoryRows,
   withLapsedRequestsExpired,
   insertMobileAuditLogEntry,
@@ -154,6 +156,7 @@ function makeShiftRequestHistoryClient(rows: MobileShiftRequestQueryRow[]) {
   const chain = {
     select: vi.fn(() => chain),
     eq: vi.fn(() => chain),
+    neq: vi.fn(() => chain),
     in: vi.fn(() => chain),
     order: vi.fn(() => chain),
     limit: vi.fn(() => chain),
@@ -190,6 +193,47 @@ describe("fetchMobileShiftRequestHistoryRows", () => {
     expect(chain.limit).toHaveBeenCalledWith(26);
   });
 
+  it("adds a search's joins and filters inside the viewer's own requests", async () => {
+    const { client, chain } = makeShiftRequestHistoryClient([]);
+
+    await fetchMobileShiftRequestHistoryRows(client, {
+      orgId: "org-1",
+      employeeId: "emp-1",
+      limit: 25,
+      search: {
+        select: ",requester_match_0:employees(id)",
+        filters: [{ or: "type.in.(swap)" }],
+      },
+    });
+
+    expect(chain.select).toHaveBeenCalledWith(
+      expect.stringContaining(",requester_match_0:employees(id)"),
+    );
+    expect(chain.eq).toHaveBeenCalledWith("org_id", "org-1");
+    expect(chain.or).toHaveBeenCalledWith("requester_emp_id.eq.emp-1,target_emp_id.eq.emp-1");
+    expect(chain.or).toHaveBeenCalledWith("type.in.(swap)");
+  });
+
+  it("narrows to approved requests, or to those that weren't", async () => {
+    const approved = makeShiftRequestHistoryClient([]);
+    await fetchMobileShiftRequestHistoryRows(approved.client, {
+      orgId: "org-1",
+      limit: 25,
+      outcome: "approved",
+    });
+    expect(approved.chain.eq).toHaveBeenCalledWith("status", "approved");
+    expect(approved.chain.neq).not.toHaveBeenCalled();
+
+    const others = makeShiftRequestHistoryClient([]);
+    await fetchMobileShiftRequestHistoryRows(others.client, {
+      orgId: "org-1",
+      limit: 25,
+      outcome: "not_approved",
+    });
+    expect(others.chain.neq).toHaveBeenCalledWith("status", "approved");
+    expect(others.chain.eq).not.toHaveBeenCalledWith("status", "approved");
+  });
+
   it("uses both sort keys for deterministic pages and returns the last visible cursor", async () => {
     const first = makeShiftRequestRow(
       "00000000-0000-4000-8000-000000000003",
@@ -216,13 +260,82 @@ describe("fetchMobileShiftRequestHistoryRows", () => {
 
     expect(result).toEqual({
       rows: [first, second],
-      nextCursor: { createdAt: second.created_at, id: second.id },
+      nextCursor: { createdAt: second.resolved_at, id: second.id },
     });
-    expect(chain.order).toHaveBeenNthCalledWith(1, "created_at", { ascending: false });
+    expect(chain.order).toHaveBeenNthCalledWith(1, "resolved_at", {
+      ascending: false,
+      nullsFirst: true,
+    });
     expect(chain.order).toHaveBeenNthCalledWith(2, "id", { ascending: false });
     expect(chain.or).toHaveBeenCalledWith(
-      "created_at.lt.2026-04-04T10:00:00.000Z,and(created_at.eq.2026-04-04T10:00:00.000Z,id.lt.00000000-0000-4000-8000-000000000004)",
+      "resolved_at.lt.2026-04-04T10:00:00.000Z,and(resolved_at.eq.2026-04-04T10:00:00.000Z,id.lt.00000000-0000-4000-8000-000000000004)",
     );
+  });
+
+  it("pages on from a lapsed request the sweeper hasn't dated", async () => {
+    const lapsed = {
+      ...makeShiftRequestRow("00000000-0000-4000-8000-000000000002", "2026-04-02T10:00:00.000Z"),
+      status: "open" as const,
+      expires_at: "2026-04-05T15:00:00.000Z",
+      resolved_at: null,
+    };
+    const next = makeShiftRequestRow(
+      "00000000-0000-4000-8000-000000000001",
+      "2026-04-01T10:00:00.000Z",
+    );
+    const { client, chain } = makeShiftRequestHistoryClient([lapsed, next]);
+
+    const page = await fetchMobileShiftRequestHistoryRows(client, { orgId: "org-1", limit: 1 });
+    // It was over when it expired, which is the day it sits under.
+    expect(page.rows).toEqual([
+      { ...lapsed, status: "expired", resolved_at: "2026-04-05T15:00:00.000Z" },
+    ]);
+
+    await fetchMobileShiftRequestHistoryRows(client, {
+      orgId: "org-1",
+      limit: 1,
+      cursor: page.nextCursor,
+    });
+    expect(chain.or).toHaveBeenLastCalledWith(
+      `resolved_at.not.is.null,and(resolved_at.is.null,id.lt.${lapsed.id})`,
+    );
+  });
+});
+
+describe("countMobileShiftRequestHistory", () => {
+  it("counts the viewer's matching past requests in all and approved", async () => {
+    const counts = { all: 7, approved: 3 };
+    const queries: Array<{ eq: ReturnType<typeof vi.fn>; or: ReturnType<typeof vi.fn> }> = [];
+    const from = vi.fn(() => {
+      let approvedOnly = false;
+      const chain = {
+        select: vi.fn(() => chain),
+        eq: vi.fn((column: string) => {
+          if (column === "status") approvedOnly = true;
+          return chain;
+        }),
+        or: vi.fn(() => chain),
+        then: (resolve: (value: unknown) => unknown) =>
+          Promise.resolve(
+            resolve({ count: approvedOnly ? counts.approved : counts.all, error: null }),
+          ),
+      };
+      queries.push(chain);
+      return chain;
+    });
+
+    await expect(
+      countMobileShiftRequestHistory({ from } as unknown as SupabaseClient, {
+        orgId: "org-1",
+        employeeId: "emp-1",
+        search: { select: "", filters: [{ or: "type.in.(swap)" }] },
+      }),
+    ).resolves.toEqual(counts);
+    for (const query of queries) {
+      expect(query.eq).toHaveBeenCalledWith("org_id", "org-1");
+      expect(query.or).toHaveBeenCalledWith("requester_emp_id.eq.emp-1,target_emp_id.eq.emp-1");
+      expect(query.or).toHaveBeenCalledWith("type.in.(swap)");
+    }
   });
 });
 
@@ -318,6 +431,16 @@ describe("fetchMobilePublishHistoryRows", () => {
     };
     return { from: vi.fn(() => chain) } as unknown as SupabaseClient;
   }
+
+  it("asks for no changes when only the published dates are wanted", async () => {
+    const client = makeHistoryClient([]);
+    const rows = await fetchMobilePublishHistoryRows(client, "org-1", { datesOnly: true });
+    const select = (
+      client.from("publish_history") as unknown as { select: ReturnType<typeof vi.fn> }
+    ).select;
+    expect(select.mock.calls[0][0]).not.toContain("schedule_publish_changes");
+    expect(rows[0]).toMatchObject({ start_date: "2026-05-04", changes: [] });
+  });
 
   // Notes share schedule_publish_changes with cells, and mobile has no note
   // surface. Left in, a note row reaches the app as a "New" with no state.
@@ -791,5 +914,42 @@ describe("fetchMobileAbsenceTypeRows", () => {
     const { query, client } = absenceTypesClient();
     await fetchMobileAbsenceTypeRows(client, "org-1", { includeArchived: true });
     expect(query.is).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchMobileOpenShiftContextRows", () => {
+  /** Every table answers windowed, capped at 1,000 rows as PostgREST does. */
+  function cappedClient(rowsByTable: Record<string, unknown[]>) {
+    const from = vi.fn((table: string) => {
+      const rows = rowsByTable[table] ?? [];
+      const chain: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "is", "in", "or", "neq", "order"]) {
+        chain[method] = vi.fn(() => chain);
+      }
+      chain.maybeSingle = vi.fn(async () => ({ data: rows[0] ?? null, error: null }));
+      chain.range = vi.fn(async (start: number, end: number) => ({
+        data: rows.slice(start, Math.min(end + 1, start + 1000)),
+        error: null,
+      }));
+      (chain as { then: unknown }).then = (resolve: (value: unknown) => unknown) =>
+        resolve({ data: rows.slice(0, 1000), error: null });
+      return chain;
+    });
+    return { from } as unknown as SupabaseClient;
+  }
+
+  it("keeps every coverage requirement and active person past the response cap", async () => {
+    const requirements = Array.from({ length: 1200 }, (_, id) => ({ id }));
+    const employees = Array.from({ length: 1100 }, (_, id) => ({ id: `emp-${id}` }));
+    const client = cappedClient({
+      coverage_requirements: requirements,
+      employees,
+      organizations: [{ coverage_rule_config: null, default_shift_enabled: true }],
+    });
+
+    const rows = await fetchMobileOpenShiftContextRows(client, "org-1");
+
+    expect(rows.coverageRequirementRows).toHaveLength(1200);
+    expect(rows.employeeRows).toHaveLength(1100);
   });
 });

@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, View } from "react-native";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
+import { AppColors } from "../../../shared/components/DayPage";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
@@ -18,6 +18,7 @@ import {
 } from "../../../shared/theme/tokens";
 import { ProfileList } from "../../profile/components/ProfilePrimitives";
 import { AuthField } from "./AuthField";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 /** Shown before Show all, as on the web. */
 export const COLLAPSED_COUNT = 3;
@@ -87,62 +88,65 @@ export function OrganizationChoices({
         ) : null}
       </ProfileList>
 
-      <BottomSheetModal
-        debugName="Your organizations"
-        expandable
-        header={<SheetHeader title="Your organizations" />}
-        scrollable
-        visible={sheetOpen && collapsible}
-        onDismiss={() => setSheetOpen(false)}
-      >
-        <View style={styles.sheetBody}>
-          {searchable ? (
-            <AuthField
-              accessibilityLabel="Find an organization"
-              autoCapitalize="none"
-              autoComplete="off"
-              autoCorrect={false}
-              clearButtonMode="while-editing"
-              placeholder="Find an organization"
-              returnKeyType="search"
-              value={query}
-              onChangeText={setQuery}
-            />
-          ) : null}
-          {matches.length > 0 ? (
-            <ProfileList>
-              {rows(matches, (org) => {
-                setSheetOpen(false);
-                onChoose(org);
-              })}
-            </ProfileList>
-          ) : (
-            <Text
-              accessibilityLiveRegion="polite"
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
-              style={styles.empty}
-            >
-              None of your organizations match &ldquo;{query.trim()}&rdquo;. Try its domain instead.
+      <AppColors>
+        <BottomSheetModal
+          debugName="Your organizations"
+          expandable
+          header={<SheetHeader title="Your organizations" />}
+          scrollable
+          visible={sheetOpen && collapsible}
+          onDismiss={() => setSheetOpen(false)}
+        >
+          <View style={styles.sheetBody}>
+            {searchable ? (
+              <AuthField
+                accessibilityLabel="Find an organization"
+                autoCapitalize="none"
+                autoComplete="off"
+                autoCorrect={false}
+                clearButtonMode="while-editing"
+                placeholder="Find an organization"
+                returnKeyType="search"
+                value={query}
+                onChangeText={setQuery}
+              />
+            ) : null}
+            {matches.length > 0 ? (
+              <ProfileList>
+                {rows(matches, (org) => {
+                  setSheetOpen(false);
+                  onChoose(org);
+                })}
+              </ProfileList>
+            ) : (
+              <Text
+                accessibilityLiveRegion="polite"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={styles.empty}
+              >
+                None of your organizations match &ldquo;{query.trim()}&rdquo;. Try its domain
+                instead.
+              </Text>
+            )}
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.footnote}>
+              Touch and hold an organization to forget it.
             </Text>
-          )}
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.footnote}>
-            Touch and hold an organization to forget it.
-          </Text>
-        </View>
-      </BottomSheetModal>
+          </View>
+        </BottomSheetModal>
 
-      <ConfirmationModal
-        body="It comes off this phone's list. You can still sign in to it with its domain."
-        confirmLabel="Forget"
-        confirmTone="danger"
-        title={`Forget ${forgetting?.name ?? forgetting?.slug ?? ""}?`}
-        visible={forgetting !== null}
-        onCancel={() => setForgetting(null)}
-        onConfirm={() => {
-          if (forgetting) onForget(forgetting.slug);
-          setForgetting(null);
-        }}
-      />
+        <ConfirmationModal
+          body="It comes off this phone's list. You can still sign in to it with its domain."
+          confirmLabel="Forget"
+          confirmTone="danger"
+          title={`Forget ${forgetting?.name ?? forgetting?.slug ?? ""}?`}
+          visible={forgetting !== null}
+          onCancel={() => setForgetting(null)}
+          onConfirm={() => {
+            if (forgetting) onForget(forgetting.slug);
+            setForgetting(null);
+          }}
+        />
+      </AppColors>
     </>
   );
 }
@@ -178,16 +182,10 @@ function OrganizationRow({
       onPress={onChoose}
     >
       <View style={styles.rowCopy}>
-        <Text numberOfLines={1} style={styles.name}>
-          {name}
-        </Text>
-        {org.name ? (
-          <Text numberOfLines={1} style={styles.domain}>
-            {org.slug}
-          </Text>
-        ) : null}
+        <Text style={styles.name}>{name}</Text>
+        {org.name ? <Text style={styles.domain}>{org.slug}</Text> : null}
       </View>
-      <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={20} />
+      <AppIcon color={mobileColors.textSubtle} name="forward" size={20} />
       {!isLast && IS_NATIVE_LIST ? <View style={styles.insetDivider} /> : null}
     </PressableRow>
   );

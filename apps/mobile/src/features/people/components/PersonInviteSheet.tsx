@@ -102,7 +102,7 @@ export function PersonInviteSheet({
     >
       <ProfileSection>
         <ProfileList>
-          <ProfileInfoRow iconName="mail-outline" isLast label="Sends to" value={email} />
+          <ProfileInfoRow iconName="mail" isLast label="Sends to" value={email} />
         </ProfileList>
       </ProfileSection>
       <OrgRoleChoice

@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "../../../shared/components/AppText";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
@@ -8,11 +7,13 @@ import {
   getPasswordStrengthHints,
   getPasswordStrengthLevel,
 } from "@dubgrid/domain";
+import { AuthNote } from "./AuthShell";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 /**
  * The password rules as plain text under the field, the way iOS lists a
- * password's requirements: no box of their own, each rule led by a check that
- * fills in once it is met.
+ * password's requirements, on the fields' own fill: each rule led by a check
+ * that fills in once it is met.
  */
 export function PasswordStrengthHints({ password }: { password: string }) {
   const mobileColors = useMobileColors();
@@ -23,43 +24,45 @@ export function PasswordStrengthHints({ password }: { password: string }) {
   const levelTone = level === 2 ? "success" : level === 0 ? "danger" : "warning";
 
   return (
-    <View accessibilityLabel="Password strength hints" style={styles.root}>
-      <View style={styles.header}>
-        <AppText style={styles.headerText} tone="muted" variant="meta">
-          Password strength
-        </AppText>
-        {hasStartedTyping ? (
-          <AppText style={styles.headerText} tone={levelTone} variant="meta">
-            {PASSWORD_STRENGTH_LABELS[level]}
+    <AuthNote>
+      <View accessibilityLabel="Password strength hints" style={styles.root}>
+        <View style={styles.header}>
+          <AppText style={styles.headerText} tone="muted" variant="meta">
+            Password strength
           </AppText>
-        ) : null}
-      </View>
-      <View style={styles.hintList}>
-        {hints.map((hint) => (
-          <View key={hint.id} style={styles.hintRow}>
-            <Ionicons
-              color={hint.met ? mobileColors.success : mobileColors.textSubtle}
-              name={hint.met ? "checkmark-circle" : "ellipse-outline"}
-              size={16}
-            />
-            <AppText
-              style={styles.hintText}
-              tone={hint.met ? "secondary" : "subtle"}
-              variant="meta"
-            >
-              {hint.label}
+          {hasStartedTyping ? (
+            <AppText style={styles.headerText} tone={levelTone} variant="meta">
+              {PASSWORD_STRENGTH_LABELS[level]}
             </AppText>
-          </View>
-        ))}
+          ) : null}
+        </View>
+        <View style={styles.hintList}>
+          {hints.map((hint) => (
+            <View key={hint.id} style={styles.hintRow}>
+              <AppIcon
+                color={hint.met ? mobileColors.success : mobileColors.textSubtle}
+                filled={hint.met}
+                name={hint.met ? "success" : "unmet"}
+                size={16}
+              />
+              <AppText
+                style={styles.hintText}
+                tone={hint.met ? "secondary" : "subtle"}
+                variant="meta"
+              >
+                {hint.label}
+              </AppText>
+            </View>
+          ))}
+        </View>
       </View>
-    </View>
+    </AuthNote>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     gap: mobileSpace.sm,
-    paddingHorizontal: mobileSpace.xs,
   },
   header: {
     flexDirection: "row",

@@ -141,7 +141,7 @@ function FocusAreaList({ names, label }: { names: string[]; label: string }) {
 
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="min-w-0 truncate">{shown.join(", ")}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{shown.join(", ")}</span>
       {hidden > 0 ? (
         <>
           <button

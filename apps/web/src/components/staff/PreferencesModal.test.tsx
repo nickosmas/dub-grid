@@ -21,7 +21,7 @@ function open(overrides: Partial<Parameters<typeof PreferencesModal>[0]> = {}) {
   const onSave = vi.fn().mockResolvedValue(undefined);
   render(
     <PreferencesModal
-      personName="Queen Nwosu"
+      person={{ id: "queen", name: "Queen Nwosu" }}
       shifts={SHIFTS}
       jobs={JOBS}
       focusAreaName={areaName}

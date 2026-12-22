@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import type { MobileProfileSession } from "@dubgrid/contracts";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
@@ -49,6 +48,8 @@ import {
   formatSessionPlatform,
   formatSessionLocation,
 } from "../components/session-format";
+import { AppIcon } from "../../../shared/components/AppIcon";
+import type { AppIconName } from "../../../shared/components/app-icons";
 
 type SessionConfirmation =
   { kind: "scope"; scope: SignOutScope } | { kind: "revoke"; session: MobileProfileSession };
@@ -261,7 +262,7 @@ export default function ProfileSessionsScreen() {
                 >
                   <Text style={styles.disclosureLabel}>Inactive devices ({stale.length})</Text>
                   <DisclosureChevron
-                    closed={IS_NATIVE_LIST ? "chevron-forward" : "chevron-down"}
+                    closed={IS_NATIVE_LIST ? "forward" : "down"}
                     color={mobileColors.textSubtle}
                     open={isStaleOpen}
                     size={IS_NATIVE_LIST ? 17 : 20}
@@ -322,7 +323,7 @@ export default function ProfileSessionsScreen() {
       />
       <ConfirmationModal
         body={confirmationBody}
-        iconName="log-out-outline"
+        iconName="signOut"
         confirmLabel="Sign out"
         confirmTone="danger"
         loading={revokeMutation.isPending || sessionScopeLoading != null}
@@ -358,9 +359,9 @@ function SessionRow({
       {IS_NATIVE_LIST ? (
         // The device's glyph alone, in the list's ink, as Settings marks a row.
         <View style={styles.sessionGlyph}>
-          <Ionicons
+          <AppIcon
             color={mobileColors.textSecondary}
-            name={SESSION_PLATFORM_ICONS[session.platform ?? ""] ?? "help-circle-outline"}
+            name={SESSION_PLATFORM_ICONS[session.platform ?? ""] ?? "unknownDevice"}
             size={24}
           />
         </View>
@@ -373,9 +374,7 @@ function SessionRow({
       )}
       <View style={styles.sessionCopy}>
         <View style={styles.sessionTitleRow}>
-          <Text numberOfLines={1} style={styles.sessionTitle}>
-            {label}
-          </Text>
+          <Text style={styles.sessionTitle}>{label}</Text>
           {session.isCurrent ? (
             <View style={styles.sessionCurrentBadge}>
               <Text fit="compact" style={styles.sessionCurrentBadgeText}>
@@ -385,25 +384,19 @@ function SessionRow({
           ) : null}
         </View>
         <Text style={styles.sessionBody}>{formatSessionClient(session)}</Text>
-        <Text numberOfLines={1} style={styles.sessionBody}>
-          {formatSessionLocation(session)}
-        </Text>
+        <Text style={styles.sessionBody}>{formatSessionLocation(session)}</Text>
         <Text style={styles.sessionBody}>{formatSessionLastActive(session.lastActiveAt)}</Text>
       </View>
-      <Ionicons
-        color={mobileColors.textSubtle}
-        name="chevron-forward"
-        size={IS_NATIVE_LIST ? 17 : 22}
-      />
+      <AppIcon color={mobileColors.textSubtle} name="forward" size={IS_NATIVE_LIST ? 17 : 22} />
       {!isLast && IS_NATIVE_LIST ? <View style={styles.sessionInsetDivider} /> : null}
     </PressableRow>
   );
 }
 
-const SESSION_PLATFORM_ICONS: Record<string, React.ComponentProps<typeof Ionicons>["name"]> = {
-  ios: "phone-portrait-outline",
-  android: "phone-portrait-outline",
-  web: "desktop-outline",
+const SESSION_PLATFORM_ICONS: Record<string, AppIconName> = {
+  ios: "phone",
+  android: "phone",
+  web: "computer",
 };
 
 const createStyles = (mobileColors: MobileColors) =>

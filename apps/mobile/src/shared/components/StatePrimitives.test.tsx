@@ -4,10 +4,6 @@ import { createReactNativeModule } from "../../test/native";
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
-}));
-
 let StatusBanner: (typeof import("./StatusBanner"))["StatusBanner"];
 let EmptyStateCard: (typeof import("./EmptyStateCard"))["EmptyStateCard"];
 let CardRowListSkeleton: (typeof import("./skeleton"))["CardRowListSkeleton"];

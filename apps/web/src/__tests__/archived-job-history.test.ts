@@ -133,13 +133,38 @@ describe("a cell that holds an archived job", () => {
   });
 
   it("keeps its hours and times in published output (calendar feed, CSV)", () => {
-    const details = buildPublishedSegmentDetails({ focusAreas, shiftCategories, jobs });
+    const details = buildPublishedSegmentDetails({ shiftCategories, jobs });
     expect(details.get(buildShiftJobPairKey(10, 35))).toMatchObject({
       startTime: "19:00",
       endTime: "07:00",
       durationHours: 12,
     });
     expect(details.get(buildShiftJobPairKey(null, 36))).toMatchObject({ durationHours: 8 });
+  });
+});
+
+describe("a published day on a shift archived since", () => {
+  it("keeps its hours and times", () => {
+    const details = buildPublishedSegmentDetails({
+      shiftCategories: [{ ...shiftCategories[0], archivedAt: ARCHIVED_AT }],
+      jobs: [charge],
+    });
+    expect(details.get(buildShiftJobPairKey(10, 37))).toMatchObject({
+      startTime: "19:00",
+      endTime: "07:00",
+      durationHours: 12,
+    });
+  });
+
+  it("keeps a job's day on a shift the job no longer applies to", () => {
+    const details = buildPublishedSegmentDetails({
+      shiftCategories: [
+        ...shiftCategories,
+        { ...shiftCategories[0], id: 11, name: "Day Shift", startTime: "07:00", endTime: "15:00" },
+      ],
+      jobs: [job(38, "Aide", { applicableShiftIds: [10] })],
+    });
+    expect(details.get(buildShiftJobPairKey(11, 38))).toMatchObject({ durationHours: 8 });
   });
 });
 

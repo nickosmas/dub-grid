@@ -190,10 +190,17 @@ Profile > Notifications is the only other place that prompts.
 ## Text Scaling
 
 Every text in the app goes through `shared/components/Text` (and `AppText` on
-top of it); a lint rule refuses the raw `react-native` `Text` import. It caps the
-OS text-size setting at `MAX_FONT_SCALE` (1.5x) and bounds the rendered size at
-`MAX_TEXT_SIZE` (32pt) read from the style's `fontSize`, so a headline never
-outgrows its row. Two `fit` tiers keep controls in shape, always one line and
+top of it); a lint rule refuses the raw `react-native` `Text` import. Fields go
+through `shared/components/TextInput`. Both cap the OS text-size setting at
+`MAX_FONT_SCALE` (1.5x) and bound the rendered size between `MIN_TEXT_SIZE`
+(11pt) and `MAX_TEXT_SIZE` (32pt), read from the style's `fontSize`, so a
+headline never outgrows its row and a small setting never makes a caption
+unreadable. They work the size out in JavaScript (`text-scale.ts`) and never let
+the platform scale it: React Native draws platform-scaled text in the old
+setting's boxes when the setting changes while the app is open. Anything that
+remembers a text measurement keys it on `useFontScale()`. iOS's own controls
+(the search field, alerts) stop at the size `SystemTextSizeLimit` in the hinge
+module sets. Two `fit` tiers keep controls in shape, always one line and
 truncating rather than wrapping:
 
 - `fit="fixed"` renders at the designed size whatever the OS setting: header
@@ -218,10 +225,11 @@ screen or control needs no per-platform work.
 
 | Native (the platform supplies it)                                              | One shared DubGrid control                                           |
 | ------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Icons (`AppIcon`)                                                              |                                                                      |
 | Navigation bar, its buttons and back (`HeaderBarAction`, `HeaderFilterAction`) | Toast (`ToastSurface`, at the top)                                   |
 | Tab bar (one list in `src/shared/navigation/app-tabs.ts`)                      | Tab strip (`ScrollableTabStripTab`)                                  |
 | Segmented switch (`SegmentedSwitch`: SwiftUI picker, Material 3 buttons)       | Pick-one and pick-many marks (`SelectionCheck`, `SelectionCheckbox`) |
-| Search (`ScreenSearch`, `Stack.SearchBar`)                                     | Status symbols (`ToneSymbol`, Material icons)                        |
+| Search (`ScreenSearch`, `Stack.SearchBar`)                                     | Status symbols (`ToneSymbol`)                                        |
 | System alerts (`ConfirmationModal.native`), discards included                  | Round header button (`ChromeIconButton`), text fields, lists         |
 | Sheets (`BottomSheetModal.native`, `SheetBarAction.native`)                    |                                                                      |
 | iOS date calendar (`NativeDateCalendar.ios`), share, haptics                   |                                                                      |
@@ -230,7 +238,9 @@ The segmented switch (admin Home's My schedule | Team, People's filter
 section) went back to each platform's own control on 2026-11-10 (owner): UIKit's
 segmented control through SwiftUI on iOS, Liquid Glass on iOS 26, and Material 3
 segmented buttons on Android in DubGrid's colors. Drawn controls that switch a
-screen's view, such as `SegmentedControl` with counts, stay shared.
+screen's view, such as `SegmentedControl` with counts, stay shared. On Home's
+sky (`track="tint"` or `"pale"`) that control's track is Liquid Glass on iOS 26;
+pass `sky` so its dark thumb takes the sky's hue.
 
 - **Materials, not layouts.** A shared control may use a platform material
   where it exists: Liquid Glass through `isLiquidGlassAvailable()` (read once
@@ -267,8 +277,8 @@ screen's view, such as `SegmentedControl` with counts, stay shared.
 - Editable fields must use `mobileInputText()`. It names the requested Inter
   face only after Expo reports that face loaded and otherwise returns a bare
   system `fontWeight`; an unknown family can make Android `EditText`
-  non-interactive. Keep `maxFontSizeMultiplier={MAX_FONT_SCALE}` on bounded
-  fields so accessibility scaling does not clip editable content or a suffix.
+  non-interactive. Use the shared `TextInput`, which limits text size so
+  accessibility scaling does not clip editable content or a suffix.
 - Prefer the cross-platform `autoComplete` hint on editable fields. Do not pair
   it with `textContentType`: React Native gives the iOS-only prop precedence,
   which makes the autofill contract differ by platform.
@@ -340,21 +350,21 @@ whole vocabulary. `design/no-raw-mobile-metrics` fails lint on a raw
 `fontSize` or an off-ramp spacing literal; a 1pt optical nudge and a value
 computed from tokens (`mobileSpace["5xl"] + mobileSpace["2xl"]`) both pass.
 
-| Metric          | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spacing         | `mobileSpace`: 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48. The 2 / 6 / 10 / 14 sub-grid is banned; round, don't add                                                                                                                                                                                                                                                                                                                                             |
-| Type            | `mobileText` only: `display` 28 (one headline on a headerless screen), `screenTitle` 22, `title` 20 (card and section headings over their own surface), `sectionTitle` 16, `cardTitle` 16, `input` 16 (editable text, paired with `mobileInputText()` for the family), `rowTitle` 15, `body` 14, `meta` 13, `label`/`caption` 12, `badge` 11, `micro` 10 (non-interactive badges only). A different weight goes through `mobileTextWeighted(variant, weight)` |
-| Control height  | `mobileControl`: `sm` 36 (pads its target with `hitSlop`), `md` 44, `lg` 52. Buttons, fields, search, segmented and icon controls share it                                                                                                                                                                                                                                                                                                                    |
-| List row        | `mobileListRow`: min 44, 12 vertical padding, 4 between title and caption; `PressableRow` carries the floor                                                                                                                                                                                                                                                                                                                                                   |
-| Page gutter     | `getScreenGutter()`: 20 on iOS (the large-title inset), 16 on Android                                                                                                                                                                                                                                                                                                                                                                                         |
-| Section rhythm  | `mobileSpacing.sectionGap` 24 between sections; a card heading sits 8 above its surface                                                                                                                                                                                                                                                                                                                                                                       |
-| Card surface    | `getCardSurfaceStyle`: 16 padding, 12 internal gap, `card` radius; the shadow is the only edge in light mode                                                                                                                                                                                                                                                                                                                                                  |
-| Badge / chip    | Fill only, never a stroke; 8 × 4 padding; one badge per row, secondary facts go in `caption`                                                                                                                                                                                                                                                                                                                                                                  |
-| Edges           | One separator per surface: a stroke _or_ a shadow, never both (icon controls, badges, cards all follow this)                                                                                                                                                                                                                                                                                                                                                  |
-| Icons           | Ionicons: a glyph that names a thing (calendar, key, location, a tab) is the `-outline` variant; a glyph that states a status (`checkmark-circle`, `alert-circle`, `information-circle`, `close-circle`, `warning`, `shield-checkmark`) is filled. A checkmark is `checkmark`, never the double `checkmark-done`                                                                                                                                              |
-| Avatar initials | `mobileAvatarText(diameter)` sets the size from the circle; never add `adjustsFontSizeToFit` to initials, which shrank "CH" to a fraction of its circle on iOS                                                                                                                                                                                                                                                                                                |
-| Dashboard       | No pills: a status is a tone-coloured word, a count is a figure, a type is a coloured word in the caption; a card's affordance is the header-right "See all ›", shown only when the card holds rows back from its three-row preview                                                                                                                                                                                                                           |
-| Choosing        | A set of choices is a grouped list (`ProfileChoiceGroup`): a caption over a framed list of 44pt rows, a 22pt mark at the end that fills brand with a check. Pick-many rows wear a ring when idle; pick-one (`selection="single"`) rows show nothing until chosen. Never a wrapped cloud of chips (they ragged, truncated long names and hid which groups took one choice), and not a dropdown row with a picker sheet (tried, rejected on sight)              |
+| Metric          | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Spacing         | `mobileSpace`: 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48. The 2 / 6 / 10 / 14 sub-grid is banned; round, don't add                                                                                                                                                                                                                                                                                                                                                              |
+| Type            | `mobileText` only: `display` 28 (one headline on a headerless screen), `screenTitle` 22, `title` 20 (card and section headings over their own surface), `sectionTitle` 16, `cardTitle` 16, `input` 16 (editable text, paired with `mobileInputText()` for the family), `rowTitle` 15, `body` 14, `meta` 13, `label`/`caption` 12, `badge` 11, `micro` 10 (non-interactive badges only). A different weight goes through `mobileTextWeighted(variant, weight)`                  |
+| Control height  | `mobileControl`: `sm` 36 (pads its target with `hitSlop`), `md` 44, `lg` 52. Buttons, fields, search, segmented and icon controls share it                                                                                                                                                                                                                                                                                                                                     |
+| List row        | `mobileListRow`: min 44, 12 vertical padding, 4 between title and caption; `PressableRow` carries the floor                                                                                                                                                                                                                                                                                                                                                                    |
+| Page gutter     | `getScreenGutter()`: 20 on iOS (the large-title inset), 16 on Android                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Section rhythm  | `mobileSpacing.sectionGap` 24 between sections; a card heading sits 8 above its surface                                                                                                                                                                                                                                                                                                                                                                                        |
+| Card surface    | `getCardSurfaceStyle`: 16 padding, 12 internal gap, `card` radius; the shadow is the only edge in light mode                                                                                                                                                                                                                                                                                                                                                                   |
+| Badge / chip    | Fill only, never a stroke; 8 × 4 padding; one badge per row, secondary facts go in `caption`                                                                                                                                                                                                                                                                                                                                                                                   |
+| Edges           | One separator per surface: a stroke _or_ a shadow, never both (icon controls, badges, cards all follow this)                                                                                                                                                                                                                                                                                                                                                                   |
+| Icons           | `<AppIcon name>`: the phone's own symbol (SF Symbols on iOS, Material Symbols on Android), named by meaning, never by glyph, from the one map in `app-icons.ts` (owner, 2026-12-22). Outlined at rest; `filled` when selected, when it states a status or tone, and on a colored disc. A meaning the map lacks is added there with both symbols; `design/no-foreign-mobile-icons` refuses other icon sets. Only the calendar providers' logos (`ProviderLogo`) are drawn apart |
+| Avatar initials | `mobileAvatarText(diameter)` sets the size from the circle; never add `adjustsFontSizeToFit` to initials, which shrank "CH" to a fraction of its circle on iOS                                                                                                                                                                                                                                                                                                                 |
+| Dashboard       | No pills: a status is a tone-coloured word, a count is a figure, a type is a coloured word in the caption; a card's affordance is the header-right "See all ›", shown only when the card holds rows back from its three-row preview                                                                                                                                                                                                                                            |
+| Choosing        | A set of choices is a grouped list (`ProfileChoiceGroup`): a caption over a framed list of 44pt rows, a 22pt mark at the end that fills brand with a check. Pick-many rows wear a ring when idle; pick-one (`selection="single"`) rows show nothing until chosen. Never a wrapped cloud of chips (they ragged, truncated long names and hid which groups took one choice), and not a dropdown row with a picker sheet (tried, rejected on sight)                               |
 
 ### Double-tap
 
@@ -706,7 +716,10 @@ sweeps in phase. It is off entirely under reduce motion.
   `alignSelf: "stretch"` on the child wins.
 - **Cards are borderless in light mode with `mobileElevation("card")`, and keep
   the hairline `borderSubtle` in dark mode** — a shadow is invisible against a
-  near-black page, so the edge is what separates card from background.
+  near-black page, so the edge is what separates card from background. The
+  light page and sheets are white, so the card's shadow is its only edge there,
+  in a sheet too (owner, 2026-12-20); a card style that skips
+  `mobileElevation("card", isDark)` vanishes into the page.
 - **Never set `fontWeight` next to a registered Inter `fontFamily`, and outside
   `mobileInputText()` never set `fontWeight` without a family.** Weight on
   ordinary mobile text is carried entirely by the family name.

@@ -118,15 +118,11 @@ const MOBILE_LIGHT = {
    */
   selectedRowBg: "#EEF0F4",
   /**
-   * The grouped page: iOS's `systemGroupedBackground`, the gray a Settings
-   * list sits on, used on Android too. White cards separate from it by fill
-   * alone, as native grouped lists do, so cards carry no shadow
-   * (`mobileElevation("card")` is flat) and no border (owner, 2026-10-31:
-   * surfaces "fully native"). Between iOS's #F2F2F7, which read too dark
-   * (owner, 2026-11-20), and #F7F7FA, whose white cards barely parted from
-   * it (owner, 2026-11-30); still no border or shadow.
+   * The page, white (owner, 2026-12-20, replacing the grouped gray #F4F4F8
+   * of 2026-11-30). Cards are white too and lift off it by shadow alone,
+   * with no border: `mobileElevation("card")`.
    */
-  background: "#F4F4F8",
+  background: "#FFFFFF",
   /**
    * A split's sidebar, beside a white content pane, as Calendar's month sits
    * on the open iPhone Duo: almost off white. iOS's #F2F2F7 and the page's
@@ -214,6 +210,11 @@ const MOBILE_LIGHT = {
    */
   surfaceSecondary: "#EEF1F5",
   inputBackground: "#EEF1F5",
+  // The same gray on white, in ink: over a halo that fades to the page, a solid
+  // gray would match it somewhere and vanish.
+  inputBackgroundOnHalo: "rgba(15,23,42,0.07)",
+  /** The same field's edge: none, but over a dark page's color it takes a thin light one. */
+  inputEdgeOnHalo: "transparent",
   surfaceMuted: "#F1F3F6",
   successSoft: "#D1FADF",
   warningSoft: "#FEF3C7",
@@ -298,6 +299,8 @@ const MOBILE_DARK = {
    */
   surfaceSecondary: "#242426",
   inputBackground: "#242426",
+  inputBackgroundOnHalo: "rgba(255,255,255,0.1)",
+  inputEdgeOnHalo: "transparent",
   surfaceMuted: "#242426",
   border: "#323237",
   successSoft: "#173A25",
@@ -336,7 +339,7 @@ const HOME_TRACK_RIM = "rgba(255, 255, 255, 0.22)";
  */
 export const mobileHomeGlass = {
   light: {
-    gradient: ["#2D5BE3", "#4B76EC", "#A6BDF6", "#E4EBFC", "#F4F4F8"],
+    gradient: ["#2D5BE3", "#4B76EC", "#A6BDF6", "#E4EBFC", "#FFFFFF"],
     gradientLocations: [0, 0.28, 0.48, 0.62, 1],
     frost: "rgba(255, 255, 255, 0.2)",
     frostEdge: "rgba(255, 255, 255, 0.38)",
@@ -350,11 +353,15 @@ export const mobileHomeGlass = {
     frost: "rgba(255, 255, 255, 0.08)",
     frostEdge: "rgba(255, 255, 255, 0.16)",
     trackRim: HOME_TRACK_RIM,
-    // Solid, so no picture shows through the chosen label, and a blue taken
-    // from the sky rather than the theme's gray (owner, 2026-12-18): it
-    // stands out from every deep sky Home's top and the calm page sit on.
-    thumb: "#5468AE",
+    // Its thumb is `skyThumb`'s: solid, in the hue of the sky behind it.
     thumbLabel: "#FFFFFF",
+    /**
+     * In the dark theme, a veil on the switch's glass (its whole track where
+     * there is no glass) over a calm page's picture, and at a wash's bright top
+     * on the open iPhone Duo: clear glass and the frosted fill both come out as
+     * light as the thumb, which then stops reading as chosen (owner, 2026-12-22).
+     */
+    veil: "rgba(0, 0, 0, 0.32)",
   },
   /**
    * A segmented control on the calm Home's pale sky: the round buttons'
@@ -365,6 +372,8 @@ export const mobileHomeGlass = {
     track: "rgba(24, 33, 58, 0.1)",
     trackEdge: "rgba(24, 33, 58, 0.22)",
     thumb: "#FFFFFF",
+    /** On Liquid Glass, which would otherwise come out as white as the thumb. */
+    glassTint: "rgba(24, 33, 58, 0.16)",
   },
   /** Type on Home's top, all in sentence case: today, the week's name, the greeting, the hours. */
   type: {
@@ -374,8 +383,12 @@ export const mobileHomeGlass = {
     dates: { fontFamily: "Inter_400Regular", fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
     caption: { fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 20 },
     greeting: { fontFamily: "Inter_400Regular", fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
-    /** The calm Home's one sentence, on a day with no work in it. */
-    headline: { fontFamily: "Inter_300Light", fontSize: 42, lineHeight: 48, letterSpacing: -0.8 },
+    /**
+     * The calm Home's one sentence, on a day with no work in it: the greeting's
+     * own size, so Home reads the same worked, calm or on a holiday (owner,
+     * 2026-12-20).
+     */
+    headline: { fontFamily: "Inter_400Regular", fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
     /** The week's hours, large, with a faint "h" (owner, 2026-12-13). */
     figure: { fontFamily: "Inter_300Light", fontSize: 80, lineHeight: 88, letterSpacing: -4.4 },
     /** The time on the notifications step's lock screen. */
@@ -421,7 +434,7 @@ export const calmGlassColors: MobileColors = {
   cardBorder: "rgba(255, 255, 255, 0.2)",
   border: "rgba(255, 255, 255, 0.2)",
   borderSubtle: "rgba(255, 255, 255, 0.16)",
-  hoursOffEdge: "#6B8FEF",
+  hoursOffEdge: "#8AA8F7",
   textPrimary: "#FFFFFF",
   textSecondary: "rgba(255, 255, 255, 0.9)",
   textMuted: "rgba(255, 255, 255, 0.82)",
@@ -456,14 +469,14 @@ export const mobileTypography = mobileTypographyTokens;
 export const mobileBrandTypography = mobileBrandTypographyTokens;
 
 /**
- * Avatar initials use the actual Inter medium face on both native platforms.
+ * Avatar initials use the actual Inter semibold face on both native platforms.
  * Render them with `fit="fixed"`: the disc is fixed, and scaled initials
  * truncated to "M.." inside it.
  */
 export function mobileAvatarText(diameter: number): TextStyle {
   const { fontSize } = getAvatarTypography(diameter);
   return {
-    fontFamily: mobileTypography.fontFamily.medium,
+    fontFamily: mobileTypography.fontFamily.semibold,
     fontSize,
     lineHeight: Math.ceil(fontSize * 1.2),
     maxWidth: "100%",
@@ -531,8 +544,9 @@ export function mobileElevation(
   level: MobileElevationLevel,
   isDark: boolean,
 ): MobileElevation & ViewStyle {
-  // A card is a grouped list's section: flat, separated from the page by fill.
-  return getMobileElevation(level === "card" ? "flat" : level, isDark);
+  // A card lifts off the white page by shadow; on dark, a shadow can't show,
+  // so the card's lighter fill parts it from the page.
+  return getMobileElevation(level === "card" && isDark ? "flat" : level, isDark);
 }
 
 /**
@@ -631,6 +645,13 @@ export const MAX_FONT_SCALE_COMPACT = 1.2;
  * `fontSize`; a style without one gets the multiplier alone.
  */
 export const MAX_TEXT_SIZE = 32;
+
+/**
+ * And the least: a smaller OS setting shrinks text no further than this, the
+ * smallest iOS itself draws. The smallest styles are already 11pt, so they
+ * hold their size.
+ */
+export const MIN_TEXT_SIZE = 11;
 
 export const mobileText = mobileTypographyTokens.text satisfies Record<string, TextStyle>;
 

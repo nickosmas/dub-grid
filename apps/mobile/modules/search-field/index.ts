@@ -1,8 +1,13 @@
-import type { ComponentType } from "react";
+import type { ComponentType, Ref } from "react";
 import type { NativeSyntheticEvent, ViewProps } from "react-native";
 
+/** `setText` is missing from a build older than it. */
+export type NativeSearchFieldRef = { setText?: (text: string) => Promise<void> };
+
 export type NativeSearchFieldProps = ViewProps & {
+  ref?: Ref<NativeSearchFieldRef>;
   placeholder: string;
+  onFocusChange?: (event: NativeSyntheticEvent<{ focused: boolean }>) => void;
   onChangeText: (event: NativeSyntheticEvent<{ text: string }>) => void;
 };
 

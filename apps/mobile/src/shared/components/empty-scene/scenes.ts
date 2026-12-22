@@ -352,7 +352,7 @@ export const EMPTY_SCENES: Record<EmptySceneKind, readonly EmptySceneShape[]> = 
       dash: "4 2",
     },
   ],
-  // Your day off beside an empty open shift: nothing to answer or pick up.
+  // Your day beside an empty shift. No plus, which would read as a button.
   "day-off-none": [
     { shape: "rect", x: 10, y: 30, width: 72, height: 80, rx: 18, fill: "ink" },
     {
@@ -366,7 +366,6 @@ export const EMPTY_SCENES: Record<EmptySceneKind, readonly EmptySceneShape[]> = 
       strokeWidth: 2,
       dash: "4 2",
     },
-    { shape: "path", d: "M142 58V82M130 70H154", stroke: "ink", strokeWidth: 7 },
   ],
   "me-week-empty": weekSceneShapes("me-week-empty", { letters: SAMPLE_WEEK, todayIndex: 1 }),
   "me-week-done": weekSceneShapes("me-week-done", { letters: SAMPLE_WEEK, todayIndex: 4 }),

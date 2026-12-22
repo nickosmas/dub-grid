@@ -4,9 +4,15 @@ import { useTheme } from "next-themes";
 import { getAvatarTone, getAvatarTypography, resolveAvatarSeed } from "@dubgrid/design-tokens";
 import { getInitials } from "@/lib/utils";
 
+/** Who an avatar is for: their stored color, or the seed for one, so a person reads the same color everywhere. */
+export interface AvatarPerson {
+  id: string;
+  userId?: string | null;
+  avatarColor?: number | null;
+}
+
 interface PersonAvatarProps {
-  /** Their stored color, or the seed for one, so a person reads the same color everywhere. */
-  person: { id: string; userId?: string | null; avatarColor?: number | null };
+  person: AvatarPerson;
   name: string;
   size?: number;
 }
@@ -20,15 +26,14 @@ export function PersonAvatar({ person, name, size = 44 }: PersonAvatarProps) {
     person.avatarColor,
   );
   return (
-    <div
+    <span
       aria-hidden="true"
       style={{
         ...getAvatarTypography(size),
         width: size,
         height: size,
         borderRadius: "50%",
-        background: tone.backgroundColor,
-        border: `1px solid ${tone.borderColor}`,
+        background: tone.background,
         color: tone.textColor,
         display: "flex",
         alignItems: "center",
@@ -37,6 +42,6 @@ export function PersonAvatar({ person, name, size = 44 }: PersonAvatarProps) {
       }}
     >
       {getInitials(name)}
-    </div>
+    </span>
   );
 }

@@ -1,5 +1,7 @@
 import { describeEmploymentStatus } from "@dubgrid/domain";
 import type { ReactNode } from "react";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 
 // Shared presentational helpers for the OrganizationDetail tabs.
 
@@ -51,7 +53,15 @@ export function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-export function MiniStat({ label, value }: { label: string; value: number }) {
+export function MiniStat({
+  label,
+  value,
+  valueHint,
+}: {
+  label: string;
+  value: number;
+  valueHint?: readonly string[];
+}) {
   return (
     <div
       style={{
@@ -62,15 +72,17 @@ export function MiniStat({ label, value }: { label: string; value: number }) {
         minWidth: 80,
       }}
     >
-      <div
-        style={{
-          fontSize: "var(--dg-fs-card-title)",
-          fontWeight: 700,
-          color: "var(--dg-color-text-primary)",
-        }}
-      >
-        {value}
-      </div>
+      <Hint content={(valueHint ?? []).map(hint)} disabled={!valueHint}>
+        <div
+          style={{
+            fontSize: "var(--dg-fs-card-title)",
+            fontWeight: 700,
+            color: "var(--dg-color-text-primary)",
+          }}
+        >
+          {value}
+        </div>
+      </Hint>
       <div
         style={{
           fontSize: "var(--dg-fs-footnote)",

@@ -6,6 +6,9 @@ import type { DateRange } from "react-day-picker";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/Button";
+import { MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
+import { applyRangeDisabledHint, clearDisabledHint } from "./date-picker-hints";
 import { MOBILE, useMediaQuery } from "@/hooks/useMediaQuery";
 
 // No weekday: the trigger shares a toolbar column with other controls, and
@@ -68,7 +71,8 @@ export function formatDateRangeLabel(value: DateRangeValue, placeholder: string)
  * A date range behind a field-style trigger. Days are chosen on a draft that
  * only reaches `onChange` through Apply, so a list filtered by the range does
  * not refetch on the first tap with a half-made range and again on the
- * second; closing any other way throws the draft away. Clear commits at once.
+ * second; closing any other way throws the draft away. Clear empties the days
+ * picked so far, and with `allowClear` also commits an empty range at once.
  */
 export default function DateRangePicker({
   id,
@@ -97,17 +101,40 @@ export default function DateRangePicker({
   const [started, setStarted] = useState(false);
   const triggerRef = useRef<HTMLDivElement>(null);
 
+  // Keyed on the dates, not the object: callers pass a fresh `{ from, to }`
+  // every render, and a background re-render must not wipe days mid-pick.
+  const { from: valueFrom, to: valueTo } = value;
   useEffect(() => {
     if (open) {
-      setDraft(toDraft(value));
+      setDraft(toDraft({ from: valueFrom, to: valueTo }));
       setStarted(false);
     }
-  }, [open, value]);
+  }, [open, valueFrom, valueTo]);
 
   const hasSelection = Boolean(value.from || value.to);
   const draftValue = fromDraft(draft);
   const draftComplete = Boolean(draftValue.from && draftValue.to);
   const draftChanged = draftValue.from !== value.from || draftValue.to !== value.to;
+  const clearsValue = allowClear && hasSelection;
+  const canClear = clearsValue || (started && draft != null);
+
+  function clear() {
+    if (clearsValue) {
+      onChange({ from: "", to: "" });
+      setOpen(false);
+      return;
+    }
+    setDraft(undefined);
+    setStarted(false);
+  }
+
+  const triggerLabel = formatDateRangeLabel(value, placeholder);
+  const clearHint = canClear ? null : clearDisabledHint({ allowClear, hasSelection, range: true });
+  const applyHint = applyRangeDisabledHint({
+    hasStart: Boolean(draftValue.from),
+    hasEnd: Boolean(draftValue.to),
+    changed: draftChanged,
+  });
 
   function apply() {
     if (!draftComplete) return;
@@ -167,17 +194,19 @@ export default function DateRangePicker({
               flexShrink: 0,
             }}
           />
-          <span
-            style={{
-              flex: 1,
-              minWidth: 0,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {formatDateRangeLabel(value, placeholder)}
-          </span>
+          <TruncationHint content={triggerLabel}>
+            <span
+              style={{
+                flex: 1,
+                minWidth: 0,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {triggerLabel}
+            </span>
+          </TruncationHint>
           <ChevronDown
             size={14}
             style={{
@@ -216,6 +245,9 @@ export default function DateRangePicker({
               mode="range"
               defaultMonth={draft?.from}
               numberOfMonths={isMobile ? 1 : 2}
+              // Side by side, a month's spill-over days repeat its neighbour's,
+              // and a range would shade the same days twice.
+              showOutsideDays={isMobile}
               selected={draft}
               onSelect={(next, day) => {
                 // Two taps make a range: the first date, then the last. Over
@@ -240,27 +272,28 @@ export default function DateRangePicker({
                 borderTop: "1px solid var(--dg-color-border-light)",
               }}
             >
-              <Button
-                type="button"
-                className="dg-btn dg-btn-secondary"
-                onClick={() => {
-                  onChange({ from: "", to: "" });
-                  setOpen(false);
-                }}
-                disabled={!allowClear || !hasSelection}
-                style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
-              >
-                Clear
-              </Button>
-              <Button
-                type="button"
-                className="dg-btn dg-btn-primary"
-                onClick={apply}
-                disabled={!draftComplete || !draftChanged}
-                style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
-              >
-                Apply
-              </Button>
+              <MaybeHint content={clearHint}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-secondary"
+                  onClick={clear}
+                  disabled={clearHint !== null}
+                  style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
+                >
+                  Clear
+                </Button>
+              </MaybeHint>
+              <MaybeHint content={applyHint}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-primary"
+                  onClick={apply}
+                  disabled={applyHint !== null}
+                  style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
+                >
+                  Apply
+                </Button>
+              </MaybeHint>
             </div>
           </PopoverContent>
         </Popover>

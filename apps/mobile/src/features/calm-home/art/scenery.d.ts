@@ -15,6 +15,8 @@ export type DrawnPicture = {
   warm?: boolean;
   /** Outdoors, where the highest thing going on in the sky begins: the sun, the moon, what flies. */
   focus?: number;
+  /** Outdoors, the sun or moon that shows: its center and radius. */
+  disc?: readonly [x: number, y: number, r: number];
 };
 
 export type DealtPlace = { t?: string; j?: string; win?: number; a?: string; room?: string };
@@ -33,6 +35,8 @@ export function picture(
   moonAge?: number,
   /** Outdoors, the highest the sun or moon's top may sit, for a page with little open space. */
   skyFloor?: number,
+  /** Runs a picture's width past each edge (x from -390 to 780), for a wide page. */
+  wide?: boolean,
 ): DrawnPicture;
 
 /** The order pictures are dealt in for a kind of day, a season and an hour. */

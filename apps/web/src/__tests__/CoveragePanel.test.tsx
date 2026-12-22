@@ -117,6 +117,13 @@ function dateHeading(name: RegExp) {
   return found;
 }
 
+/** What a row says aloud: its text without the hidden initials on a face. */
+function spokenText(element: HTMLElement): string {
+  const copy = element.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+  return copy.textContent ?? "";
+}
+
 describe("CoveragePanel", () => {
   it("shows a neutral unpublished message before the first publish", () => {
     renderPanel({
@@ -930,7 +937,7 @@ describe("CoveragePanel", () => {
       expect(section().queryByRole("list", { name: "Not scheduled" })).not.toBeInTheDocument();
       fireEvent.click(section().getByRole("button", { name: "2 people couldn't be scheduled" }));
       const list = within(section().getByRole("list", { name: "Not scheduled" }));
-      expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      expect(list.getAllByRole("listitem").map(spokenText)).toEqual([
         "Ana Crawford Mon, Oct 26: Sick that day",
         "Ben Shepherd Mon, Oct 26: Sick that day; Tue, Oct 27: has a request waiting that day",
       ]);
@@ -954,7 +961,7 @@ describe("CoveragePanel", () => {
       expect(section().queryByRole("list", { name: "Over 40 hours a week" })).toBeNull();
       fireEvent.click(toggle);
       const list = within(section().getByRole("list", { name: "Over 40 hours a week" }));
-      expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      expect(list.getAllByRole("listitem").map(spokenText)).toEqual([
         "Ana Crawford 48 hours, week of Sun, Oct 25",
         "Ben Shepherd 44 hours, week of Sun, Oct 25",
         "Ben Shepherd 42.5 hours, week of Sun, Nov 1",
@@ -1124,7 +1131,7 @@ describe("CoveragePanel", () => {
         built();
         expect(section().getByText("Applied 5 changes for 2 people")).toBeInTheDocument();
         const list = within(section().getByRole("list", { name: "What each person was given" }));
-        expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+        expect(list.getAllByRole("listitem").map(spokenText)).toEqual([
           "Ana Crawford 2 shifts · Fewest hours, Only one free",
           "Ben Shepherd 3 shifts · Recurring schedule, Restored",
         ]);
@@ -1140,9 +1147,7 @@ describe("CoveragePanel", () => {
         });
         const name = "Recurring shifts left out: too many days in a row or in a week";
         expect(
-          within(section().getByRole("list", { name }))
-            .getAllByRole("listitem")
-            .map((item) => item.textContent),
+          within(section().getByRole("list", { name })).getAllByRole("listitem").map(spokenText),
         ).toEqual(["Ben Shepherd Mon, Oct 26, Tue, Oct 27"]);
       });
 
@@ -1179,10 +1184,10 @@ describe("CoveragePanel", () => {
         const rows = within(
           section().getByRole("list", { name: "What each person was given" }),
         ).getAllByRole("listitem");
-        expect(rows.map((row) => row.textContent)).toContain(
+        expect(rows.map(spokenText)).toContain(
           "Ana Crawford 2 shifts · 2 days off · Fewest hours, Only one free",
         );
-        expect(rows.map((row) => row.textContent)).toContain("cat 1 day off");
+        expect(rows.map(spokenText)).toContain("cat 1 day off");
       });
 
       it("names the days left blank for someone short of 5 days a week", () => {
@@ -1194,7 +1199,7 @@ describe("CoveragePanel", () => {
         const rows = within(
           section().getByRole("list", { name: "What each person was given" }),
         ).getAllByRole("listitem");
-        expect(rows.map((row) => row.textContent)).toContain("cat 1 day off · 1 day left blank");
+        expect(rows.map(spokenText)).toContain("cat 1 day off · 1 day left blank");
       });
 
       it("links each shift still short to its cell", () => {
@@ -1279,12 +1284,12 @@ describe("CoveragePanel", () => {
       expect(
         within(section().getByRole("list", { name: "6 days in a row" }))
           .getAllByRole("listitem")
-          .map((item) => item.textContent),
+          .map(spokenText),
       ).toEqual(["Ana Crawford Mon, Oct 26 to Tue, Oct 27", "Ben Shepherd 2026-10-28"]);
       expect(
         within(section().getByRole("list", { name: "6 days in a week" }))
           .getAllByRole("listitem")
-          .map((item) => item.textContent),
+          .map(spokenText),
       ).toEqual(["Ana Crawford week of Sun, Oct 25"]);
     });
 

@@ -3,8 +3,6 @@ import { createReactNativeModule } from "../../../test/native";
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 vi.mock("expo-router", () => ({ router: { push: vi.fn() } }));
-vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
-
 let getOpenShiftsEmptyCopy: (typeof import("./OpenShiftsCard"))["getOpenShiftsEmptyCopy"];
 
 beforeAll(async () => {

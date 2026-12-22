@@ -5,8 +5,6 @@ import {
   describeHoursRow,
   hoursSquares,
   hoursWeekHeads,
-  describeRequestMeta,
-  describeRequestTitle,
   describeUnpublished,
   busiestThisWeek,
   describeShortShift,
@@ -137,35 +135,7 @@ describe("formatLastPublished", () => {
   });
 });
 
-describe("Needs you rows", () => {
-  const request = (type: "swap" | "calloff" | "pickup", targetName: string | null) =>
-    ({
-      type,
-      requesterName: "Aisha Patel",
-      targetName,
-      requesterShiftDate: "2026-12-16",
-      requesterPresentation: {
-        label: "D",
-        shiftName: "Day Shift",
-        focusAreaName: "Skilled Nursing",
-        startTime: null,
-        endTime: null,
-        segments: [],
-      },
-    }) as unknown as Parameters<typeof describeRequestTitle>[0];
-
-  it("leads with the type, then who", () => {
-    expect(describeRequestTitle(request("swap", "Dana Brooks"))).toBe(
-      "Swap · Aisha Patel and Dana Brooks",
-    );
-    expect(describeRequestTitle(request("calloff", null))).toBe("Call-off · Aisha Patel");
-    expect(describeRequestTitle(request("pickup", "Dana Brooks"))).toBe("Pickup · Aisha Patel");
-  });
-  it("puts the day first, then the shift and area", () => {
-    expect(describeRequestMeta(request("swap", null))).toBe(
-      "Wed, Dec 16 · Day Shift · Skilled Nursing",
-    );
-  });
+describe("describeUnpublished", () => {
   it("counts unpublished changes, and says nothing at zero", () => {
     expect(describeUnpublished(6)).toBe("6 changes not published");
     expect(describeUnpublished(1)).toBe("1 change not published");

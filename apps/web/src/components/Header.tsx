@@ -39,7 +39,8 @@ import { getAvatarTypography, getAvatarTone } from "@dubgrid/design-tokens";
 import * as Sentry from "@/lib/sentry";
 import NotificationBell from "@/components/NotificationBell";
 import ThemeToggleButton from "@/components/ThemeToggleButton";
-import { MaybeHint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import CreateSandboxDialog from "@/components/test-sandbox/CreateSandboxDialog";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { exitSandbox } from "@/features/account/client";
@@ -520,7 +521,8 @@ export default function Header({ orgName }: HeaderProps) {
                       whiteSpace: "nowrap",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
-                      maxWidth: isTablet ? 112 : 200,
+                      // The width a centered nav leaves on this side, so a long name shows whole.
+                      maxWidth: isTablet ? 112 : "clamp(200px, 50vw - 500px, 420px)",
                     }}
                   >
                     {orgName}
@@ -615,103 +617,108 @@ export default function Header({ orgName }: HeaderProps) {
             {!isGridmaster && <NotificationBell hidden={onAlertsPage} />}
           </div>
           <div ref={menuRef} style={{ position: "relative", flexShrink: 0 }}>
-            <Button
-              onClick={() => setMenuOpen((o) => !o)}
-              ref={accountTriggerRef}
-              aria-label="Account menu"
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                background: menuOpen ? "var(--dg-color-bg-secondary)" : "transparent",
-                border: "1px solid " + (menuOpen ? "var(--dg-color-border)" : "transparent"),
-                borderRadius: "var(--dg-btn-radius)",
-                // At 125% zoom a normal desktop becomes the narrow-header
-                // layout. Match the billing-notice compaction above so the
-                // account text cannot force a horizontal page overflow.
-                padding: isTablet || isHeaderNarrow ? 4 : "4px 8px 4px 4px",
-                minHeight: 44,
-                cursor: "pointer",
-                fontFamily: "inherit",
-                transition: "background 150ms ease, border-color 150ms ease",
-              }}
-              onMouseEnter={(e) => {
-                if (!menuOpen) {
-                  e.currentTarget.style.background = "var(--dg-color-bg-secondary)";
-                  e.currentTarget.style.borderColor = "var(--dg-color-border)";
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!menuOpen) {
-                  e.currentTarget.style.background = "transparent";
-                  e.currentTarget.style.borderColor = "transparent";
-                }
-              }}
-            >
-              <div
+            {/* Narrow headers show only the initials and a long name or role
+                cuts off, so the hint always names both. */}
+            <Hint content={hint(`${displayName}, ${roleLabel}`)} side="bottom">
+              <Button
+                onClick={() => setMenuOpen((o) => !o)}
+                ref={accountTriggerRef}
+                aria-label="Account menu"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
                 style={{
-                  ...getAvatarTypography(28),
-                  width: 28,
-                  height: 28,
-                  boxSizing: "border-box",
-                  borderRadius: "50%",
-                  background: avatarTone.backgroundColor,
-                  border: `1px solid ${avatarTone.borderColor}`,
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  justifyContent: "center",
-                  color: avatarTone.textColor,
-                  flexShrink: 0,
+                  gap: 8,
+                  background: menuOpen ? "var(--dg-color-bg-secondary)" : "transparent",
+                  border: "1px solid " + (menuOpen ? "var(--dg-color-border)" : "transparent"),
+                  borderRadius: "var(--dg-btn-radius)",
+                  // At 125% zoom a normal desktop becomes the narrow-header
+                  // layout. Match the billing-notice compaction above so the
+                  // account text cannot force a horizontal page overflow.
+                  padding: isTablet || isHeaderNarrow ? 4 : "4px 8px 4px 4px",
+                  minHeight: 44,
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                  transition: "background 150ms ease, border-color 150ms ease",
+                }}
+                onMouseEnter={(e) => {
+                  if (!menuOpen) {
+                    e.currentTarget.style.background = "var(--dg-color-bg-secondary)";
+                    e.currentTarget.style.borderColor = "var(--dg-color-border)";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!menuOpen) {
+                    e.currentTarget.style.background = "transparent";
+                    e.currentTarget.style.borderColor = "transparent";
+                  }
                 }}
               >
-                {initials}
-              </div>
-              {!isTablet && (
-                // Hidden by CSS at the narrow-header width, not by the hook, so it
-                // goes in the same frame as a resize instead of a render later.
-                <span className="dg-header-account-detail">
-                  <div style={{ textAlign: "left", maxWidth: 120 }}>
+                <div
+                  style={{
+                    ...getAvatarTypography(28),
+                    width: 28,
+                    height: 28,
+                    boxSizing: "border-box",
+                    borderRadius: "50%",
+                    background: avatarTone.background,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: avatarTone.textColor,
+                    flexShrink: 0,
+                  }}
+                >
+                  {initials}
+                </div>
+                {!isTablet && (
+                  // Hidden by CSS at the narrow-header width, not by the hook, so it
+                  // goes in the same frame as a resize instead of a render later.
+                  <span className="dg-header-account-detail">
                     <div
-                      style={{
-                        fontSize: "var(--dg-fs-caption)",
-                        fontWeight: 600,
-                        color: "var(--dg-color-text-primary)",
-                        lineHeight: 1.2,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
+                      style={{ textAlign: "left", maxWidth: "clamp(120px, 50vw - 480px, 320px)" }}
                     >
-                      {displayName}
+                      <div
+                        style={{
+                          fontSize: "var(--dg-fs-caption)",
+                          fontWeight: 600,
+                          color: "var(--dg-color-text-primary)",
+                          lineHeight: 1.2,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {displayName}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "var(--dg-fs-footnote)",
+                          color: "var(--dg-color-text-muted)",
+                          lineHeight: 1.2,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {roleLabel}
+                      </div>
                     </div>
-                    <div
+                    <ChevronDown
+                      size={12}
+                      strokeWidth={2.5}
+                      color="var(--dg-color-text-muted)"
                       style={{
-                        fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-text-muted)",
-                        lineHeight: 1.2,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
+                        flexShrink: 0,
+                        transition: "transform 150ms ease",
+                        transform: menuOpen ? "rotate(180deg)" : "rotate(0deg)",
                       }}
-                    >
-                      {roleLabel}
-                    </div>
-                  </div>
-                  <ChevronDown
-                    size={12}
-                    strokeWidth={2.5}
-                    color="var(--dg-color-text-muted)"
-                    style={{
-                      flexShrink: 0,
-                      transition: "transform 150ms ease",
-                      transform: menuOpen ? "rotate(180deg)" : "rotate(0deg)",
-                    }}
-                  />
-                </span>
-              )}
-            </Button>
+                    />
+                  </span>
+                )}
+              </Button>
+            </Hint>
 
             {menuOpen && (
               <div

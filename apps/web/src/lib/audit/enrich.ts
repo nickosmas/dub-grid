@@ -48,6 +48,9 @@ export async function enrichAuditRows<TId = number>(
       employeeTargetIds.add(resourceId);
     } else if (resourceType === "shift" || resourceType === "schedule_note") {
       employeeTargetIds.add(cellEmployeeId(resourceId));
+    } else if (resourceType === "shift_request") {
+      const requester = stringOrNull(details.requester_emp_id);
+      if (requester) employeeTargetIds.add(requester);
     } else if (resourceType === "user" || resourceType === "organization_membership") {
       profileTargetIds.add(resourceId);
     } else if (resourceType === "invitation") {
@@ -60,6 +63,7 @@ export async function enrichAuditRows<TId = number>(
   const profileLabels = await fetchProfileLabels(serviceClient, [
     ...new Set([...actorIds, ...profileTargetIds]),
   ]);
+  const actorColors = await fetchActorColors(serviceClient, [...actorIds]);
   const employeeLabels = await fetchEmployeeLabels(serviceClient, [...employeeTargetIds]);
   const invitationLabels = await fetchInvitationLabels(serviceClient, [...invitationTargetIds]);
   const organizationLabels = await fetchOrganizationLabels(serviceClient, [
@@ -81,6 +85,9 @@ export async function enrichAuditRows<TId = number>(
       actorId,
       actorEmail: stringOrNull(row.actor_email),
       actorName: actorId ? (profileLabels.get(actorId)?.name ?? null) : null,
+      actorAvatarColor: actorId
+        ? (actorColors.get(`${stringOrNull(row.org_id)}:${actorId}`) ?? null)
+        : null,
       action: row.action as string,
       resourceType,
       resourceId,
@@ -107,6 +114,7 @@ async function selectByIds(
   table: string,
   columns: string,
   ids: string[],
+  idColumn = "id",
 ): Promise<AuditRow[]> {
   const rows: AuditRow[] = [];
   for (let index = 0; index < ids.length; index += ID_CHUNK) {
@@ -114,7 +122,7 @@ async function selectByIds(
     const { data, error } = await serviceClient
       .from(table)
       .select(columns)
-      .in("id", ids.slice(index, index + ID_CHUNK));
+      .in(idColumn, ids.slice(index, index + ID_CHUNK));
     if (error) throw error;
     rows.push(...((data ?? []) as unknown as AuditRow[]));
   }
@@ -132,6 +140,20 @@ async function fetchProfileLabels(serviceClient: SupabaseClient, ids: string[]) 
           { name: fullName(row.first_name, row.last_name), email: null, userId: String(row.id) },
         ] as const,
     ),
+  );
+}
+
+/** Keyed by organization and account, since a person's color is stored per organization. */
+async function fetchActorColors(serviceClient: SupabaseClient, userIds: string[]) {
+  const data = await selectByIds(
+    serviceClient,
+    "employees",
+    "org_id, user_id, avatar_color",
+    userIds,
+    "user_id",
+  );
+  return new Map(
+    data.map((row) => [`${row.org_id}:${row.user_id}`, row.avatar_color as number | null] as const),
   );
 }
 
@@ -212,6 +234,10 @@ function resolveTargetIdentity(input: {
   } else if (input.resourceType === "shift" || input.resourceType === "schedule_note") {
     // A schedule cell or note is keyed by person and date; name the person.
     entity = input.employeeLabels.get(cellEmployeeId(input.resourceId));
+  } else if (input.resourceType === "shift_request") {
+    // A request is named by the one who asked.
+    const requester = stringOrNull(input.details.requester_emp_id);
+    entity = requester ? input.employeeLabels.get(requester) : undefined;
   } else if (input.resourceType === "user" || input.resourceType === "organization_membership") {
     entity = input.profileLabels.get(input.resourceId);
   } else if (input.resourceType === "invitation") {

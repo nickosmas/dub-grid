@@ -1,10 +1,15 @@
 import { forwardRef, useMemo, useState, type ReactNode } from "react";
-import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import {
+  StyleSheet,
+  View,
+  type TextInput as NativeTextInput,
+  type TextInputProps,
+} from "react-native";
+import { TextInput } from "../../../shared/components/TextInput";
 import { AppText } from "../../../shared/components/AppText";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
-  MAX_FONT_SCALE,
   mobileControl,
   mobileInputText,
   mobileRadii,
@@ -23,7 +28,7 @@ import {
  * same field rather than a near-copy that drifts.
  */
 export const AuthField = forwardRef<
-  TextInput,
+  NativeTextInput,
   TextInputProps & {
     hasError?: boolean;
     /** Rendered inside the field's trailing edge, e.g. ".dubgrid.com". */
@@ -63,7 +68,6 @@ export const AuthField = forwardRef<
       <TextInput
         ref={ref}
         {...inputProps}
-        maxFontSizeMultiplier={MAX_FONT_SCALE}
         onBlur={(event) => {
           setFocused(false);
           onBlur?.(event);
@@ -72,7 +76,7 @@ export const AuthField = forwardRef<
           setFocused(true);
           onFocus?.(event);
         }}
-        placeholderTextColor={mobileColors.textSubtle}
+        placeholderTextColor={mobileColors.textMuted}
         selectionColor={mobileColors.brand}
         style={[styles.input, variant === "code" ? styles.inputCode : styles.inputFlex, style]}
       />
@@ -88,14 +92,6 @@ export const AuthField = forwardRef<
   );
 });
 
-/**
- * Inline validation message, paired with a field or a whole stage.
- *
- * Kept as a named re-export so auth screens can go on importing it from beside
- * the field it annotates; the component itself is shared.
- */
-export { InlineError as AuthFieldError } from "../../../shared/components/InlineError";
-
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     row: {
@@ -107,8 +103,11 @@ const createStyles = (mobileColors: MobileColors) =>
       borderColor: mobileColors.inputBorder,
       backgroundColor: mobileColors.surface,
     },
+    // Drawn by its fill on the phones, with an edge only over a dark color.
     rowNative: {
-      borderWidth: 0,
+      borderWidth: 1,
+      borderColor: mobileColors.inputEdgeOnHalo,
+      backgroundColor: mobileColors.inputBackgroundOnHalo,
     },
     rowCode: {
       // The code's 32pt line plus its padding already clears the floor; this

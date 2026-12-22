@@ -6,6 +6,7 @@ import {
   screenScrollToMock,
 } from "../../../test/native";
 
+const device = vi.hoisted(() => ({ split: null as { listWidth: number; tall: boolean } | null }));
 const routerReplace = vi.fn();
 const markHasSeenOnboarding = vi.fn(() => Promise.resolve());
 const getPromptPermissionState = vi.fn();
@@ -17,8 +18,9 @@ vi.mock("react-native-safe-area-context", async () =>
   createSafeAreaContextModule(await import("react")),
 );
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
+vi.mock("../../../shared/layout/SplitView", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useSplitLayout: () => device.split,
 }));
 
 vi.mock("expo-router", () => ({
@@ -84,6 +86,7 @@ describe("OnboardingScreen", () => {
     markHasSeenOnboarding.mockClear();
     getPromptPermissionState.mockReset();
     requestPromptPermission.mockReset();
+    device.split = null;
   });
 
   it("is three slides: the welcome over Home, covering shifts, and the team", async () => {
@@ -174,5 +177,21 @@ describe("OnboardingScreen", () => {
 
     await screen.findByRole("button", { name: "Sign in" });
     expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument();
+  });
+
+  // One page across both halves, as on a phone, never the words on one half
+  // and the slides on a card on the other (owner, 2026-12-21).
+  it("is one centered page on an iPhone Duo opened out, its slides walked the same way", async () => {
+    device.split = { listWidth: 400, tall: false };
+    await renderScreen();
+
+    expect(screen.getAllByRole("header").map((heading) => heading.textContent)).toEqual([
+      "Welcome to DubGrid",
+      "Cover shifts on the go",
+      "Know who you work with",
+    ]);
+    expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screenScrollToMock).toHaveBeenLastCalledWith({ x: windowWidth, animated: true });
   });
 });

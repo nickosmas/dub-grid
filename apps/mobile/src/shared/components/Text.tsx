@@ -1,11 +1,10 @@
-import { forwardRef, type ElementRef } from "react";
+import { forwardRef, useContext, type ElementRef } from "react";
 import {
-  PixelRatio,
-  Platform,
   Text as NativeText,
+  unstable_TextAncestorContext as TextAncestorContext,
   type TextProps as NativeTextProps,
 } from "react-native";
-import { MAX_FONT_SCALE, MAX_FONT_SCALE_COMPACT, MAX_TEXT_SIZE } from "../theme/tokens";
+import { scaleTextStyle, useFontScale } from "./text-scale";
 
 /**
  * Text that is part of a control's shape rather than something to read at
@@ -30,119 +29,47 @@ export type TextFit = "fixed" | "compact";
 
 export type TextProps = NativeTextProps & { fit?: TextFit };
 
-/**
- * react-native's `Text` with the app's text-size limits applied by default.
- *
- * React Native honours the OS text-size setting with no ceiling of its own,
- * and the OS ceilings are high: iOS Larger Text reaches 310%. `MAX_FONT_SCALE`
- * has always been the app's answer, but it only held where a primitive
- * remembered to pass `maxFontSizeMultiplier`, which was a quarter of the
- * app's text. The rest scaled to the OS maximum, so a hero's time wrapped one
- * character per line while the button beside it stayed small. Every text in
- * the app now comes through here; the lint rule refuses the raw import.
- *
- * On top of the multiplier, `MAX_TEXT_SIZE` bounds the rendered size in
- * points, read from the style's `fontSize`, so a headline never outgrows the
- * row it sits in. A call site that needs a tighter multiplier passes its own,
- * or marks the text `fit="compact"`, which caps it at `MAX_FONT_SCALE_COMPACT`;
- * the size ceiling still applies to both.
- */
-export function resolveTextMultiplier(
-  fontSize: number | undefined,
-  requested: number | null | undefined,
-  fit?: TextFit,
-): number {
-  const ceiling = fit === "compact" ? MAX_FONT_SCALE_COMPACT : MAX_FONT_SCALE;
-  const multiplier = Math.min(requested ?? ceiling, ceiling);
-  if (!fontSize || fontSize <= 0) return multiplier;
-  // React Native treats a value below 1 as no scaling at all, so the size
-  // ceiling can shrink the multiplier to 1 but never past it.
-  return Math.max(1, Math.min(multiplier, MAX_TEXT_SIZE / fontSize));
-}
-
-/** The numeric `key` a nested style array resolves to, last one wins, like the renderer. */
-function readStyleNumber(
-  style: unknown,
-  key: "fontSize" | "lineHeight" | "letterSpacing",
-): number | undefined {
-  if (!style) return undefined;
-  if (Array.isArray(style)) {
-    return style.reduce<number | undefined>(
-      (size, entry: unknown) => readStyleNumber(entry, key) ?? size,
-      undefined,
-    );
-  }
-  if (typeof style !== "object") return undefined;
-  const value = (style as Record<string, unknown>)[key];
-  return typeof value === "number" ? value : undefined;
-}
-
-export function readFontSize(style: unknown): number | undefined {
-  return readStyleNumber(style, "fontSize");
-}
-
-export function readLineHeight(style: unknown): number | undefined {
-  return readStyleNumber(style, "lineHeight");
-}
-
-export function readLetterSpacing(style: unknown): number | undefined {
-  return readStyleNumber(style, "letterSpacing");
-}
-
-/**
- * The `lineHeight` to hand Android so the rendered line comes out at
- * `lineHeight * multiplier`, or undefined when the style's own value is right.
- *
- * Android scales `fontSize` by the OS setting capped at
- * `maxFontSizeMultiplier`, but scales `lineHeight` by the uncapped setting
- * (`TextAttributeProps.setLineHeight` calls `toPixelFromSP` without the
- * cap; `setFontSize` passes it). At a 2.0 setting with a 1.2 cap, a badge's
- * 11pt digits sat in a 28pt line: the count dot stretched into an oval and
- * every capped label carried air above and below that read as padding.
- * iOS applies the cap to both. Pre-dividing by the setting lets Android's
- * multiplication land on the capped value.
- */
-export function androidLineHeight(
-  lineHeight: number | undefined,
-  multiplier: number,
-  fontScale: number,
-): number | undefined {
-  if (lineHeight == null || fontScale <= multiplier) return undefined;
-  return (lineHeight * multiplier) / fontScale;
-}
-
 // A fitted text sits in a row beside an icon or a count, and has to be the
 // part that gives way for the ellipsis to appear at all.
 const FIT_STYLE = { flexShrink: 1 } as const;
 
+/**
+ * react-native's `Text` with the app's text-size limits applied by default.
+ *
+ * The OS text-size setting has no limits of its own that a layout survives:
+ * iOS Larger Text reaches 310%, and its smallest step takes an 11pt badge to
+ * 9pt. Every text in the app comes through here, and `resolveTextScale` bounds
+ * it both ways; the lint rule refuses the raw import. A call site that needs a
+ * tighter ceiling passes `maxFontSizeMultiplier`, or marks the text `fit`.
+ *
+ * The size is worked out here rather than left to the platform's own scaling
+ * (`allowFontScaling`). When the setting changes while the app is open, React
+ * Native re-measures its native tree, but React's next render clones nodes
+ * that still hold the old measurements: text drew at the new size in boxes of
+ * the old one, cut off when larger and floating in gaps when smaller. A size
+ * that arrives as a style is an ordinary change, always measured again. It
+ * also spares Android's uncapped line heights.
+ */
 export const Text = forwardRef<ElementRef<typeof NativeText>, TextProps>(function Text(
-  { fit, maxFontSizeMultiplier, style, ...props },
+  { allowFontScaling, fit, maxFontSizeMultiplier, style, ...props },
   ref,
 ) {
+  const inheritsSize = useContext(TextAncestorContext);
+  const scaled = scaleTextStyle(style, useFontScale(), {
+    fit: allowFontScaling === false ? "fixed" : fit,
+    inheritsSize,
+    requested: maxFontSizeMultiplier,
+  });
   const fitProps: NativeTextProps = fit
-    ? {
-        ellipsizeMode: props.ellipsizeMode ?? "tail",
-        numberOfLines: 1,
-        ...(fit === "fixed" ? { allowFontScaling: false } : null),
-      }
+    ? { ellipsizeMode: props.ellipsizeMode ?? "tail", numberOfLines: 1 }
     : {};
-  const scales = fit !== "fixed" && props.allowFontScaling !== false;
-  const multiplier = resolveTextMultiplier(readFontSize(style), maxFontSizeMultiplier, fit);
-  const lineHeight =
-    Platform.OS === "android" && scales
-      ? androidLineHeight(
-          readStyleNumber(style, "lineHeight"),
-          multiplier,
-          PixelRatio.getFontScale(),
-        )
-      : undefined;
   return (
     <NativeText
       ref={ref}
       {...props}
       {...fitProps}
-      maxFontSizeMultiplier={multiplier}
-      style={[fit ? FIT_STYLE : null, style, lineHeight != null ? { lineHeight } : null]}
+      allowFontScaling={false}
+      style={[fit ? FIT_STYLE : null, style, scaled]}
     />
   );
 });

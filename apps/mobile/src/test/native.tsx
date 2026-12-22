@@ -347,7 +347,13 @@ export function createReactNativeModule(
         ref,
         type: "button",
         disabled,
-        onClick: onPress as (() => void) | undefined,
+        // A touch goes to the innermost pressable only, never on to the card around it.
+        onClick: onPress
+          ? (event: ReactType.MouseEvent) => {
+              event.stopPropagation();
+              (onPress as (event: ReactType.MouseEvent) => void)(event);
+            }
+          : undefined,
         // Mapped to mouse down/up so press *feedback* is testable: the press
         // animation and its haptic both fire on press-in, not on press.
         onMouseDown: disabled ? undefined : (onPressIn as (() => void) | undefined),
@@ -558,6 +564,7 @@ export function createReactNativeModule(
     Switch,
     Text,
     TextInput,
+    unstable_TextAncestorContext: React.createContext(false),
     UIManager: {
       setLayoutAnimationEnabledExperimental: () => undefined,
     },
@@ -578,6 +585,7 @@ export function createSafeAreaContextModule(React: ReactModule) {
     React.createElement("div", pickDomProps(props), children as ReactType.ReactNode);
 
   return {
+    SafeAreaInsetsContext: React.createContext({ top: 0, right: 0, bottom: 0, left: 0 }),
     SafeAreaListener: () => null,
     SafeAreaProvider,
     SafeAreaView,

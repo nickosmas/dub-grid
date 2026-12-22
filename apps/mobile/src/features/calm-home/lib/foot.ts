@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
-import { bottomRow } from "../art/shape-contrast";
+import type { PictureTime } from "../art/scenery";
+import { bottomRow, drawingBounds } from "../art/shape-contrast";
 import { DARK_DIM, SCENE_HEIGHT, SCENE_WIDTH, mixHex, type CalmDark } from "./scene";
 
 /** One window coordinate the calm page measures and its picture reads. Null until measured. */
@@ -34,10 +35,11 @@ function windowMark() {
  * its foot begins (the picture ends above it, so the pill never covers what is
  * going on in it), where the page opens up under the words and the switch,
  * where Team's cards begin, and where the pill last was, which the opened week
- * grows out of and folds back into.
+ * grows out of and folds back into. `words` is how tall the open iPhone Duo's
+ * sentence is, which moves the page under it.
  */
 export function createCalmMarks() {
-  return { foot: windowMark(), open: windowMark(), pill: windowMark() };
+  return { foot: windowMark(), open: windowMark(), pill: windowMark(), words: windowMark() };
 }
 
 export type CalmMarks = ReturnType<typeof createCalmMarks>;
@@ -49,6 +51,23 @@ export type CalmMarks = ReturnType<typeof createCalmMarks>;
 const homeMarks = createCalmMarks();
 export const CalmMarksContext = createContext<CalmMarks>(homeMarks);
 export const useCalmMarks = () => useContext(CalmMarksContext);
+
+/**
+ * How much taller the calm page's top can grow than it is now: its sentence
+ * at two lines with one quiet line under it, and the switch where the page
+ * hides it for a week. The picture is centered under that tallest top, so
+ * stepping between weeks whose sentences differ never moves it (owner,
+ * 2026-12-19).
+ */
+export function headerSlack(top: {
+  copy: number | null;
+  tallestCopy: number | null;
+  hiddenSwitch: number;
+}): number {
+  const words =
+    top.copy == null || top.tallestCopy == null ? 0 : Math.max(0, top.tallestCopy - top.copy);
+  return Math.round(words + top.hiddenSwitch);
+}
 
 /** Clear space between the picture's foot and the pill. */
 export const FOOT_CLEARANCE = 8;
@@ -74,15 +93,71 @@ export function liftedFrame(size: { width: number; height: number }, bottom: num
   };
 }
 
+export type PictureFrame = ReturnType<typeof liftedFrame>;
+
 /**
- * One row of the picture alone, to stretch under it: its last, or the row
- * where a picture moved down is cut off, so the ground runs on without a step.
+ * The same on the open iPhone Duo: the words take the half before the fold
+ * and the picture stands in the other, up to the side column (`inset`), so
+ * nothing going on in it is cut or sits in the fold. Its land runs on under
+ * the words and the column, so it is drawn large enough to reach both sides.
  */
-export function bottomRowOf(markup: string, row = SCENE_HEIGHT - 1): string {
-  return markup.replace(
-    `viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}"`,
-    `viewBox="0 ${Math.min(Math.max(row, 0), SCENE_HEIGHT - 1)} ${SCENE_WIDTH} 1"`,
+export function wideFrame(
+  size: { width: number; height: number },
+  bottom: number,
+  inset: number,
+): PictureFrame {
+  const pictureHeight = Math.max(bottom, 0);
+  const from = size.width / 2;
+  const middle = (from + size.width - inset) / 2;
+  // Whole points, so the picture's edges fall between pixels and no line shows
+  // where its land runs on.
+  const width = Math.ceil(
+    Math.max(
+      size.width - inset - from,
+      (SCENE_WIDTH * pictureHeight) / SCENE_HEIGHT,
+      Math.max(middle, size.width - middle) / 1.5 + 1,
+    ),
   );
+  const scale = width / SCENE_WIDTH;
+  return {
+    pictureHeight,
+    groundHeight: size.height - pictureHeight,
+    width,
+    left: Math.round(middle - width / 2),
+    sceneTop: pictureHeight - SCENE_HEIGHT * scale,
+    sceneHeight: SCENE_HEIGHT * scale,
+    scale,
+  };
+}
+
+/**
+ * The picture from `row` down to its last row alone, to stretch under it to
+ * the foot of the screen; from its last row, just that row drawn out.
+ */
+export function groundFrom(markup: string, row = SCENE_HEIGHT - 1): string {
+  const from = Math.min(Math.max(row, 0), SCENE_HEIGHT - 1);
+  return markup.replace(
+    /viewBox="(-?\d+) 0 (\d+) \d+"/,
+    (_whole, left, width) => `viewBox="${left} ${from} ${width} ${SCENE_HEIGHT - from}"`,
+  );
+}
+
+/**
+ * Where the picture gives way to its ground, on screen (`y`) and as the
+ * picture's row. Under what goes on in it (`band`'s foot) lies only near
+ * ground, which runs on from there to the foot of the screen, stretched, so a
+ * path or a shore carries on as it was drawn rather than one row of it drawn
+ * out flat (owner, 2026-12-19). Without a band, where the picture is cut.
+ */
+export function groundStart(
+  frame: PictureFrame,
+  drop: number,
+  band: readonly [number, number] | null,
+): { y: number; row: number } {
+  if (band == null) {
+    return { y: frame.pictureHeight, row: SCENE_HEIGHT - 1 - drop / frame.scale };
+  }
+  return { y: frame.sceneTop + drop + band[1] * frame.scale, row: band[1] };
 }
 
 /**
@@ -122,20 +197,35 @@ export function roomBand(name: string): readonly [number, number] | null {
  */
 export const OUTDOOR_FLOOR = 700;
 
-/** Outdoors with nothing in the sky (the sun behind a hill or under the sea), where the land rises. */
-export const OUTDOOR_HORIZON = 380;
+/**
+ * Outdoors, the highest the sun, the moon or what flies reaches in any
+ * picture at each hour (`foot.test.ts` holds every picture to it). The page
+ * centers the land under this rather than under the sky drawn for the week on
+ * screen, whose moon rises and sets with its phase, so stepping between weeks
+ * never moves the picture (owner, 2026-12-19).
+ */
+export const SKY_TOP: Readonly<Record<PictureTime, number>> = {
+  dawn: 350,
+  day: 252,
+  evening: 350,
+  night: 287,
+};
 
 /**
  * Where what goes on in a picture lies, top to bottom: a room's drawing, or
- * outdoors from the highest thing in the sky to the floor everything stands on.
+ * outdoors from `skyTop`, the highest its sky may reach, to the floor
+ * everything stands on.
  */
-export function pictureBand(art: {
-  top: readonly string[] | string;
-  name: string;
-  focus: number | null;
-}): readonly [number, number] | null {
+export function pictureBand(
+  art: {
+    top: readonly string[] | string;
+    name: string;
+    focus: number | null;
+  },
+  skyTop: number,
+): readonly [number, number] | null {
   if (typeof art.top === "string") return roomBand(art.name);
-  return [Math.min(art.focus ?? OUTDOOR_HORIZON, OUTDOOR_FLOOR), OUTDOOR_FLOOR];
+  return [Math.min(art.focus ?? Infinity, skyTop, OUTDOOR_FLOOR), OUTDOOR_FLOOR];
 }
 
 /**
@@ -148,11 +238,23 @@ export function skyFloor(
   bottom: number,
   openTop: number,
   focus: number | null,
+  frame: PictureFrame = liftedFrame(size, bottom),
 ): number | null {
-  const { scale } = liftedFrame(size, bottom);
+  const { scale } = frame;
   const room = (bottom - openTop) / scale - SKY_MARGIN;
   const floor = Math.ceil((OUTDOOR_FLOOR - room) / 4) * 4;
   return focus != null && focus < floor && floor < OUTDOOR_FLOOR ? floor : null;
+}
+
+/**
+ * How far a holiday's touch comes down with the sun, in the picture's units,
+ * where the open page is short: its birds and flakes start under the words
+ * too, rather than fly through them. No further than that, so they keep to
+ * what sky is left.
+ */
+export function touchDrop(floor: number | null, touch: string | null): number {
+  if (floor == null || !touch) return 0;
+  return Math.max(0, Math.round(floor - (drawingBounds(touch)?.y ?? floor)));
 }
 
 /** Clear sky kept between the words and the sun or moon, in the picture's units. */
@@ -172,8 +274,9 @@ export function pictureDrop(
   bottom: number,
   openTop: number,
   band: readonly [number, number],
+  frame: PictureFrame = liftedFrame(size, bottom),
 ): number {
-  const { pictureHeight, scale, sceneTop } = liftedFrame(size, bottom);
+  const { pictureHeight, scale, sceneTop } = frame;
   const bandTop = sceneTop + band[0] * scale;
   const bandBottom = sceneTop + band[1] * scale;
   if (bandBottom - bandTop > pictureHeight - openTop) return Math.max(0, openTop - bandTop);

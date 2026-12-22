@@ -9,6 +9,7 @@ import {
   mobileTextWeighted,
   mobileTypography,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { SCHEDULE_DATE_TILE_RADIUS } from "../components/ScheduleDateTile";
 
@@ -17,6 +18,9 @@ import { SCHEDULE_DATE_TILE_RADIUS } from "../components/ScheduleDateTile";
  */
 export const ACTION_SEGMENT_PANEL_RADIUS = mobileRadii.card;
 export const ACTION_SEGMENT_PANEL_PADDING = 14;
+export const TEAMMATE_FACE_SIZE = 40;
+/** One coworker under Working with, their face clear of the next. */
+export const SHIFTMATE_ROW_MIN_HEIGHT = 56;
 export const ACTION_SEGMENT_OPTION_RADIUS = Math.min(
   ACTION_SEGMENT_PANEL_RADIUS - 4,
   Math.max(8, ACTION_SEGMENT_PANEL_RADIUS - ACTION_SEGMENT_PANEL_PADDING / 2),
@@ -41,6 +45,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       marginTop: 0,
     },
     shiftDetailCard: {
+      ...mobileElevation("card", isDark),
       backgroundColor: mobileColors.surface,
       borderRadius: HERO_CARD_RADIUS,
       borderCurve: "continuous",
@@ -52,11 +57,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       marginBottom: 8,
       padding: HERO_PADDING,
       gap: mobileSpace.lg,
-      shadowColor: isDark ? "transparent" : "rgba(15, 23, 42, 0.08)",
-      shadowOffset: { width: 0, height: 16 },
-      shadowOpacity: 1,
-      shadowRadius: 20,
-      elevation: 5,
     },
     detailSummaryRow: {
       flexDirection: "row",
@@ -85,13 +85,16 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       flexDirection: "row",
       alignItems: "center",
       flexWrap: "wrap",
-      gap: mobileSpace.sm,
+      columnGap: mobileSpace.sm,
+      rowGap: mobileSpace.xs,
     },
     detailHeroPillRow: {
       flexDirection: "row",
       alignItems: "center",
+      flexShrink: 1,
       flexWrap: "wrap",
-      gap: mobileSpace.md,
+      maxWidth: "100%",
+      gap: mobileSpace.sm,
     },
     detailHeroTitle: {
       ...mobileText.heroMetric,
@@ -122,13 +125,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     detailHeaderJobPillEyebrow: {
       ...mobileText.cardTitle,
       color: mobileColors.textMuted,
-    },
-    detailInfoStack: {
-      width: "100%",
-      gap: mobileSpace.md,
-    },
-    detailWhereWhen: {
-      gap: mobileSpace.sm,
     },
     // Parts a two-shift day's header from its shifts, as the Published line's rule does.
     detailHeaderRule: {
@@ -191,33 +187,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       color: mobileColors.textMuted,
       textDecorationLine: "line-through",
     },
-    // The time row's own gap, so every row's text starts in one column.
-    detailInfoRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.sm,
-    },
-    // A tinted, fill-only tile with a hue per row, so the card scans by colour
-    // the way the profile rows do. Its bordered predecessor was dropped when
-    // the shared Card lost its icon frame; this one carries no stroke.
-    detailIconTile: {
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    detailInfoCopy: {
-      flex: 1,
-      minWidth: 0,
-      gap: mobileSpace.xs,
-    },
-    detailInfoLabel: {
-      ...mobileText.label,
-      color: mobileColors.textMuted,
-    },
-    // Home's shift card: the focus area at body size, quieter than the time.
-    detailInfoValue: {
-      ...mobileText.body,
-      color: mobileColors.textSecondary,
-    },
     detailNoteGroups: {
       gap: mobileSpace.sm,
     },
@@ -227,11 +196,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     detailNoteGroupTitle: {
       ...mobileText.bodyStrong,
       color: mobileColors.textSecondary,
-    },
-    // Home's shift card: the time is the row that stands out.
-    detailTimeValue: {
-      ...mobileText.sectionTitle,
-      color: mobileColors.textPrimary,
     },
     previousShiftSheetDetails: {
       gap: mobileSpace.md,
@@ -363,21 +327,20 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     shiftmateSegmentTitle: {
       flexShrink: 1,
       minWidth: 0,
-      ...mobileText.sectionTitle,
-      color: mobileColors.textPrimary,
+      ...mobileText.bodyStrong,
+      color: mobileColors.textSecondary,
     },
     shiftmateSegmentTime: {
       flexShrink: 0,
-      ...mobileTextWeighted("meta", "semibold"),
+      ...mobileTextWeighted("meta", "regular"),
       color: mobileColors.textMuted,
     },
     shiftmateRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 12,
-      paddingHorizontal: 0,
-      paddingVertical: mobileSpace.md,
+      gap: mobileSpace.md,
     },
+    // Starts under the name, so the faces stand in one clean column.
     shiftmateRowBorder: {
       borderTopWidth: 1,
       borderTopColor: mobileColors.borderSubtle,
@@ -386,7 +349,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       width: 42,
       height: 42,
       borderRadius: 21,
-      borderWidth: 1,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -395,6 +357,10 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     },
     shiftmateContent: {
       flex: 1,
+      alignSelf: "stretch",
+      justifyContent: "center",
+      minHeight: SHIFTMATE_ROW_MIN_HEIGHT,
+      paddingVertical: mobileSpace.md,
       gap: mobileSpace.xs,
       minWidth: 0,
     },
@@ -453,6 +419,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       borderWidth: 1,
       borderColor: mobileColors.cardBorder,
       backgroundColor: mobileColors.surface,
+      ...mobileElevation("card", isDark),
     },
     actionSegmentPanel: {
       gap: mobileSpace.md,
@@ -478,6 +445,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       gap: mobileSpace.sm,
       borderWidth: 1,
       borderColor: mobileColors.cardBorder,
+      ...mobileElevation("card", isDark),
     },
     swapSummaryLabel: {
       // Sentence case, not all caps: a shouted label competes with the card
@@ -512,6 +480,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       padding: 16,
       gap: 8,
       position: "relative",
+      ...mobileElevation("card", isDark),
     },
     coverageOptionCardDanger: {
       borderColor: mobileColors.dangerBorder,
@@ -707,9 +676,19 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
-    swapOptionRowDivider: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: mobileColors.borderSubtle,
+    // Starts under the name, so the faces stand in one clean column.
+    swapOptionDivider: {
+      height: StyleSheet.hairlineWidth,
+      marginLeft: 16 + TEAMMATE_FACE_SIZE + mobileSpace.md,
+      backgroundColor: mobileColors.borderSubtle,
+    },
+    everyoneFace: {
+      width: TEAMMATE_FACE_SIZE,
+      height: TEAMMATE_FACE_SIZE,
+      borderRadius: TEAMMATE_FACE_SIZE / 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: mobileColors.surfaceMuted,
     },
     swapOptionRowActive: {
       backgroundColor: mobileColors.brandSoft,

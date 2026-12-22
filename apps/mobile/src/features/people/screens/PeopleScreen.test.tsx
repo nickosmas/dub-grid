@@ -24,14 +24,6 @@ vi.mock("../../profile/hooks/useMobileStepUpAction", () => ({
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
-}));
-
-vi.mock("@expo/vector-icons/FontAwesome6", () => ({
-  default: () => null,
-}));
-
 vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
 
@@ -1128,10 +1120,61 @@ describe("PeopleScreen", () => {
     render(<PeopleScreen />);
 
     fireEvent.click(screen.getByLabelText(/^Open people filters and sort/));
-    fireEvent.click(screen.getByText("RN"));
+    // The row's subtitle names the certification too, so pick the filter's.
+    fireEvent.click(screen.getByRole("checkbox", { name: "RN" }));
 
     expect(screen.queryByText("June Patel")).not.toBeInTheDocument();
     expect(screen.getByText("Mina Diaz")).toBeInTheDocument();
+  });
+
+  it("sums a person up in one line: certification, first focus area and how many more", () => {
+    useBootstrap.mockReturnValue({
+      data: {
+        currentOrg: { labels: { department: "Departments" } },
+        focusAreas: [
+          { id: 1, name: "Skilled Nursing" },
+          { id: 2, name: "Night Shift" },
+          { id: 3, name: "Sheltered Care" },
+        ],
+        certifications: [{ id: 3, name: "Christian Science Nurse III", abbr: "CSN III" }],
+        departments: [],
+        permissions: { canManageEmployees: true },
+      },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    } as never);
+    useQuery.mockReturnValue({
+      data: {
+        people: [
+          buildPerson({
+            id: "emp-1",
+            firstName: "Mina",
+            lastName: "Diaz",
+            certificationId: 3,
+            focusAreaIds: [1, 2, 3],
+          }),
+          buildPerson({
+            id: "emp-2",
+            firstName: "June",
+            lastName: "Patel",
+            certificationId: null,
+            focusAreaIds: [3],
+            seniority: 2,
+          }),
+        ],
+      },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<PeopleScreen />);
+
+    expect(screen.getByText("CSN III · Skilled Nursing +2")).toBeInTheDocument();
+    expect(screen.getByText("Sheltered Care")).toBeInTheDocument();
   });
 
   it("filters the staff directory by role for managers, under the organization's label", () => {

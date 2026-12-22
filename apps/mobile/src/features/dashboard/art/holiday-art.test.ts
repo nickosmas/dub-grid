@@ -10,8 +10,16 @@ import {
   seasonOf,
 } from "../../calm-home/lib/scene";
 import { homeWash } from "../../../shared/theme/home-wash";
-import { SHAPE_BAR as BAR } from "../../calm-home/art/shape-contrast";
-import { calmHolidayArt, homeHolidayArt, homeHolidayArtCount } from "./holiday-art";
+import { SHAPE_BAR as BAR, drawingBounds } from "../../calm-home/art/shape-contrast";
+import {
+  HOME_ART_BOX,
+  HOME_ART_CROPS,
+  calmHolidayArt,
+  homeArtCropKey,
+  homeArtInner,
+  homeHolidayArt,
+  homeHolidayArtCount,
+} from "./holiday-art";
 
 type Paint = { color: string; opacity: number; on: string | null; label: string };
 type Shape = { paints: Paint[]; label: string };
@@ -106,20 +114,56 @@ describe("Home's holiday drawings", () => {
       ),
     );
     expect(new Set(drawings).size).toBe(drawings.length);
-    // The New Year's days keep one drawing each (owner, 2026-12-12).
-    const ONE = new Set<HolidayArt>(["new_years_day", "new_years_eve"]);
-    for (const [art] of HOME_ARTS) expect(homeHolidayArtCount(art), art).toBe(ONE.has(art) ? 1 : 2);
+    // Every day has two, the New Year's days too (owner, 2026-12-20).
+    for (const [art] of HOME_ARTS) expect(homeHolidayArtCount(art), art).toBe(2);
   });
 
-  it("shows fireworks only at night", () => {
-    for (const [art] of HOME_ARTS) {
-      for (const pick of [0, 1]) {
-        expect(homeHolidayArt(art, false, pick) ?? "", art).not.toContain("data-firework");
+  // The three New Year drawings that read the year: the big numerals, the
+  // counter and the clock (the clock tower shows none).
+  const YEAR_DRAWINGS = [
+    ["new_years_day", 0],
+    ["new_years_eve", 0],
+    ["new_years_eve", 1],
+  ] as const;
+
+  it("reads the year in New Year's drawings, each year as wide as any other", () => {
+    for (const [art, drawing] of YEAR_DRAWINGS) {
+      const at2027 = homeArtInner(art, drawing, false, undefined, 2027)!;
+      expect(homeArtInner(art, drawing, false, undefined, 2028), art).not.toBe(at2027);
+      // The frame is cut once for every year, so no year may reach past another.
+      const frame = drawingBounds(at2027)!;
+      for (const year of [2029, 2031, 2045, 2069, 2088, 2190, 2999]) {
+        const b = drawingBounds(homeArtInner(art, drawing, false, undefined, year)!)!;
+        const label = `${art}/${drawing} ${year}`;
+        expect(b.x, label).toBeGreaterThanOrEqual(frame.x - 2.5);
+        expect(b.y, label).toBeGreaterThanOrEqual(frame.y - 2.5);
+        expect(b.x + b.width, label).toBeLessThanOrEqual(frame.x + frame.width + 2.5);
+        expect(b.y + b.height, label).toBeLessThanOrEqual(frame.y + frame.height + 2.5);
       }
     }
-    for (const art of ["independence_day", "new_years_eve"] as const) {
-      expect(homeHolidayArt(art, true), art).toContain("data-firework");
+  });
+
+  it("rolls the counter from the year ending to the one beginning, every digit that changes", () => {
+    // Each digit is a round-joined stroke; the housing's arrow is the same for any year.
+    const digits = (year: number) =>
+      homeArtInner("new_years_eve", 0, false, undefined, year)!.split('stroke-linejoin="round"')
+        .length;
+    // 2026 to 2027 rolls one digit, 2029 to 2030 two, 2999 to 3000 all four.
+    expect(digits(2029) - digits(2026)).toBe(1);
+    expect(digits(2999) - digits(2026)).toBe(3);
+  });
+
+  it("shows fireworks by day only on New Year's, everywhere else after dark", () => {
+    // New Year's fireworks go off by day too (owner, 2026-12-20).
+    const byDay = new Set<HolidayArt>(["new_years_day", "new_years_eve"]);
+    for (const [art] of HOME_ARTS) {
+      for (const pick of [0, 1]) {
+        const day = homeHolidayArt(art, false, pick) ?? "";
+        if (byDay.has(art)) expect(day, art).toContain("data-firework");
+        else expect(day, art).not.toContain("data-firework");
+      }
     }
+    expect(homeHolidayArt("independence_day", true)).toContain("data-firework");
   });
 
   it("keeps butterflies out of the night", () => {
@@ -134,6 +178,63 @@ describe("Home's holiday drawings", () => {
     for (const [id] of DAYS) expect(calmHolidayArt(id, true) ?? "", id).not.toContain(BUTTERFLY);
   });
 
+  it("cuts every drawing to its own edges, never through it", () => {
+    const box = [
+      HOME_ART_BOX.x,
+      HOME_ART_BOX.y,
+      HOME_ART_BOX.x + HOME_ART_BOX.width,
+      HOME_ART_BOX.y + HOME_ART_BOX.height,
+    ];
+    const keys = new Set<string>();
+    for (const [art] of HOME_ARTS) {
+      for (const drawing of [0, 1]) {
+        for (const night of [false, true]) {
+          // Every phase of the moon a drawing can show.
+          const reach = Array.from({ length: 60 }, (_, age) =>
+            homeArtInner(art, drawing, night, age / 2),
+          )
+            .map((inner) => (inner ? drawingBounds(inner) : null))
+            .filter((b) => b !== null)
+            .reduce<number[] | null>(
+              (all, b) => [
+                Math.min(all?.[0] ?? Infinity, b.x),
+                Math.min(all?.[1] ?? Infinity, b.y),
+                Math.max(all?.[2] ?? -Infinity, b.x + b.width),
+                Math.max(all?.[3] ?? -Infinity, b.y + b.height),
+              ],
+              null,
+            );
+          const key = homeArtCropKey(art, drawing, night);
+          if (!reach) continue;
+          keys.add(key);
+          const crop = HOME_ART_CROPS[key];
+          expect(crop, key).toBeDefined();
+          const [x, y, w, h] = crop!;
+          // What the drawing reaches inside Home's box, give or take a point.
+          const want = [
+            Math.max(box[0]!, reach[0]!),
+            Math.max(box[1]!, reach[1]!),
+            Math.min(box[2]!, reach[2]!),
+            Math.min(box[3]!, reach[3]!),
+          ];
+          for (const [have, need, side] of [
+            [x, want[0]!, "left"],
+            [y, want[1]!, "top"],
+            [x + w, want[2]!, "right"],
+            [y + h, want[3]!, "bottom"],
+          ] as const) {
+            expect(Math.abs(have - need), `${key} ${side}`).toBeLessThanOrEqual(2.5);
+          }
+          expect(
+            x <= want[0]! && y <= want[1]! && x + w >= want[2]! && y + h >= want[3]!,
+            key,
+          ).toBe(true);
+        }
+      }
+    }
+    expect(Object.keys(HOME_ART_CROPS).sort()).toEqual([...keys].sort());
+  });
+
   it.each(
     HOME_ARTS.flatMap(([art, look]) =>
       [false, true].flatMap((night) => [0, 1].map((pick) => [art, look, night, pick] as const)),
@@ -145,8 +246,9 @@ describe("Home's holiday drawings", () => {
       expect(shapes.length).toBeGreaterThan(3);
       for (const isDark of [false, true]) {
         const wash = homeWash(look, isDark);
-        // The drawing spans y 140 to 336 of the 844 frame, the same share of the wash.
-        const grounds = [140, 200, 260, 336].map((y) =>
+        // The drawing sits beside the week, about 18% to 36% down the wash on
+        // a phone, and fades as it rises with the page.
+        const grounds = [100, 150, 200, 250, 300].map((y) =>
           colorAt(wash.colors, wash.locations, y / 844),
         );
         const low = worst(shapes, grounds);
@@ -231,5 +333,16 @@ describe("the calm page's holiday touches", () => {
       expect(calmHolidayArt(id, false, true) ?? "", id).not.toContain("#4A6A8A");
     }
     expect(calmHolidayArt("christmas", false, true)).toContain("#C8202E");
+  });
+
+  it("leaves out a flake that would land on the sun or moon, and only that one", () => {
+    const flakes = (art: string | null) => art?.match(/translate\(/g)?.length ?? 0;
+    for (const id of ["christmas", "winter", "christmas_eve"] as const) {
+      const all = calmHolidayArt(id, false)!;
+      const spots = [...all.matchAll(/translate\((\d+) (\d+)\)[^>]*>(?=[^]*?#4A6A8A)/g)];
+      const [, x, y] = spots.at(-1)!.map(Number);
+      expect(flakes(calmHolidayArt(id, false, false, [x, y, 23])), id).toBe(flakes(all) - 1);
+      expect(calmHolidayArt(id, false, false, [200, 100, 23]), id).toBe(all);
+    }
   });
 });

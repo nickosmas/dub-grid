@@ -304,6 +304,15 @@
 .dg-field-raised {
   --dg-color-field: var(--dg-color-surface);
 }
+/* A note or reason: several lines, still the field's look. */
+.dg-input-multiline {
+  display: block;
+  height: auto;
+  min-height: 72px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  resize: vertical;
+}
 .dg-input::placeholder {
   color: var(--dg-color-text-faint);
 }
@@ -1229,6 +1238,24 @@
   margin: 0;
   padding-left: 18px;
   list-style: disc;
+}
+.dg-cc-people {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The face sits on the name's line however far the reasons wrap. */
+.dg-cc-person {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.dg-cc-person > span:last-child {
+  min-width: 0;
+  padding-top: 2px;
 }
 .dg-cc-change::marker {
   color: var(--dg-color-text-subtle);
@@ -2970,8 +2997,10 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-activity-identity {
   display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-  max-width: 220px;
+  max-width: clamp(220px, 22vw, 340px);
   padding-top: 2px;
 }
 .dg-activity-identity-primary {
@@ -3846,9 +3875,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 .dg-draft-banner-title {
   font-weight: 700;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 /* Draft breakdown chips */
 .dg-draft-chip {
@@ -4425,23 +4452,67 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-org-choices__name {
   max-width: 100%;
-  overflow: hidden;
   color: var(--dg-color-text-primary);
   font-size: var(--dg-fs-body);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .dg-org-choices__domain {
   max-width: 100%;
-  overflow: hidden;
   color: var(--dg-color-text-subtle);
   font-size: var(--dg-fs-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .dg-org-choices__forget {
   flex: none;
+}
+.dg-domain-help__address-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 20px 20px 16px;
+  border-radius: 12px;
+  background: var(--dg-color-bg-secondary);
+}
+.dg-domain-help__address {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: 999px;
+  background: var(--dg-color-surface);
+  color: var(--dg-color-text-subtle);
+  font-size: var(--dg-fs-title);
+}
+.dg-domain-help__address-mark {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--dg-color-brand-bg);
+  color: var(--dg-color-brand);
+  font-weight: 600;
+}
+.dark .dg-domain-help__address-mark,
+.dark .dg-domain-help__sent-mark {
+  color: var(--dg-color-brand-light);
+}
+.dg-domain-help__address-caption {
+  margin: 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-body-sm);
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+.dg-domain-help__heading {
+  margin: 22px 0 12px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  font-weight: 600;
+  line-height: 1.45;
 }
 .dg-domain-help__places {
   display: flex;
@@ -4455,24 +4526,21 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   display: flex;
   gap: 12px;
 }
-.dg-domain-help__step {
+.dg-domain-help__icon {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 999px;
-  background: var(--dg-color-surface-hover);
-  color: var(--dg-color-text-secondary);
-  font-size: var(--dg-fs-label);
-  font-weight: 600;
+  margin-top: 1px;
+  color: var(--dg-color-brand);
 }
 .dg-domain-help__place-title {
   display: block;
   margin-bottom: 2px;
   color: var(--dg-color-text-primary);
-  font-size: var(--dg-fs-body-sm);
+  font-size: var(--dg-fs-body);
   font-weight: 600;
 }
 .dg-domain-help__email {
@@ -4487,7 +4555,33 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   margin: 0;
 }
 .dg-domain-help__aside {
-  margin-top: 12px;
+  margin-top: 10px;
+  text-wrap: balance;
+}
+.dg-domain-help__sent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 12px 0;
+  text-align: center;
+}
+.dg-domain-help__sent-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: var(--dg-color-brand-bg);
+  color: var(--dg-color-brand);
+}
+.dg-domain-help__sent-copy {
+  margin: 0;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  line-height: 1.55;
+  text-wrap: balance;
 }
 .dg-domain-help__actions {
   display: grid;
@@ -5122,9 +5216,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   min-height: 28px;
 }
 .dg-filter-field-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: var(--dg-type-control-size);
   font-weight: 600;
   color: var(--dg-color-text-primary);
@@ -5150,9 +5242,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-checkbox-choice-label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .dg-filter-divider {
   flex: none;

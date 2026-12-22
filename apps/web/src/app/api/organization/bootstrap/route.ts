@@ -44,6 +44,7 @@ import {
   ORGANIZATION_COLS,
   ORG_ROLE_COLS,
   SHIFT_CATEGORY_COLS,
+  fetchAllRowsResult,
 } from "@/lib/db/shared";
 import logger from "@/lib/logger";
 import { CacheKey, cacheThrough, TTL } from "@/lib/cache";
@@ -204,8 +205,13 @@ function loadBootstrapData(timer: Timer, deadlineAt: number, targetOrgId: string
                 .query("departments", (rows) => rows.select(DEPARTMENT_COLS))
                 .is("archived_at", null)
                 .order("sort_order", { ascending: true }),
-              orgDb(serviceClient, targetOrgId).query("coverage_requirements", (rows) =>
-                rows.select(COVERAGE_REQ_COLS),
+              // One row per area, job, shift and weekday, so it alone can pass
+              // the response cap; paged, it never comes back quietly short.
+              fetchAllRowsResult((from, to) =>
+                orgDb(serviceClient, targetOrgId)
+                  .query("coverage_requirements", (rows) => rows.select(COVERAGE_REQ_COLS))
+                  .order("id", { ascending: true })
+                  .range(from, to),
               ),
               orgDb(serviceClient, targetOrgId)
                 .query("absence_types", (rows) => rows.select(ABSENCE_TYPE_COLS))

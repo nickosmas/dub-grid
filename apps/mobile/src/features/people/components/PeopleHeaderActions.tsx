@@ -27,19 +27,12 @@ export function PeopleHeaderActions({
   split?: boolean;
 }) {
   const mobileColors = useMobileColors();
-  const addIcon = useToolbarIcon("person.badge.plus", "person-add-alt");
-  const filterIcon = useToolbarIcon("line.3.horizontal.decrease", "filter-list");
+  const addIcon = useToolbarIcon("add");
+  const filterIcon = useToolbarIcon("filter");
   if (split) {
     const filtered = activeFilterCount > 0;
     return (
       <Stack.Toolbar placement="left">
-        {onAddPerson && addIcon ? (
-          <Stack.Toolbar.Button
-            accessibilityLabel="Add person"
-            icon={addIcon}
-            onPress={onAddPerson}
-          />
-        ) : null}
         <Stack.Toolbar.Button
           accessibilityLabel={
             filtered
@@ -51,27 +44,35 @@ export function PeopleHeaderActions({
           variant={filtered ? "prominent" : "plain"}
           onPress={onOpenFilters}
         />
+        {onAddPerson && addIcon ? (
+          <Stack.Toolbar.Button
+            accessibilityLabel="Add person"
+            icon={addIcon}
+            onPress={onAddPerson}
+          />
+        ) : null}
       </Stack.Toolbar>
     );
   }
   return (
     <>
-      {/* Add person on the leading edge, Filter on the trailing one. */}
-      {onAddPerson ? (
-        <HeaderBarAction
-          iconOnly
-          label="Add person"
-          materialIcon="person-add-alt"
-          placement="left"
-          sfSymbol="person.badge.plus"
-          onPress={onAddPerson}
-        />
-      ) : null}
+      {/* Filter on the leading edge, Add on the trailing one, as a messaging
+          app's contacts put them (owner, 2026-12-20). */}
       <HeaderFilterAction
         accessibilityLabel="Open people filters and sort"
         activeCount={activeFilterCount}
+        placement="left"
         onPress={onOpenFilters}
       />
+      {onAddPerson ? (
+        <HeaderBarAction
+          icon="add"
+          iconOnly
+          label="Add person"
+          placement="right"
+          onPress={onAddPerson}
+        />
+      ) : null}
     </>
   );
 }

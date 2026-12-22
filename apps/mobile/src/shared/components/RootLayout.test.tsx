@@ -266,11 +266,11 @@ describe("RootLayout", () => {
     expect(screen.getByTestId("stack")).toBeInTheDocument();
     // The hide is an effect that can land after the shell under load.
     await waitFor(() => expect(splashScreen.hideAsync).toHaveBeenCalledTimes(1));
-    // The light page is the grouped gray; the navigation theme has to follow
-    // it or the bar behind a screen transition flashes the old page.
+    // The light page is white; the navigation theme has to follow it or the
+    // bar behind a screen transition flashes the old page.
     expect(navigationThemeValues.at(-1)?.colors).toMatchObject({
-      background: "#F4F4F8",
-      card: "#F4F4F8",
+      background: "#FFFFFF",
+      card: "#FFFFFF",
     });
     expect(fontState.loadedMaps.at(-1)).toEqual({
       Inter_300Light: "Inter_300Light",
@@ -279,6 +279,8 @@ describe("RootLayout", () => {
       Inter_600SemiBold: "Inter_600SemiBold",
       Inter_700Bold: "Inter_700Bold",
       DMSans_700Bold: "DMSans_700Bold",
+      MaterialSymbols_400Regular: "MaterialSymbols_400Regular",
+      MaterialSymbols_400Regular_Filled: "MaterialSymbols_400Regular_Filled",
     });
   });
 

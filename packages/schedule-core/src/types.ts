@@ -137,11 +137,6 @@ export type WeeklyHoursSummary = {
   statusLabel: string;
 };
 
-export type MeShiftRequestSections = {
-  coverRequests: MobileShiftRequest[];
-  openShiftRequests: MobileShiftRequest[];
-};
-
 export type AvailableShiftFeedItem =
   | {
       kind: "open_shift";

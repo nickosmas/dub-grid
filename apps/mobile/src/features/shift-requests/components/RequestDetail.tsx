@@ -3,8 +3,14 @@ import { describeRequestForViewer, formatScheduleDayLabel } from "@dubgrid/sched
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "../../../shared/components/AppText";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { mobileRadii, mobileSpace, type MobileColors } from "../../../shared/theme/tokens";
+import { PersonAvatar } from "../../../shared/components/PersonAvatar";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import {
+  mobileRadii,
+  mobileSpace,
+  type MobileColors,
+  mobileElevation,
+} from "../../../shared/theme/tokens";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useDayRoster } from "../hooks/useDayRoster";
@@ -15,6 +21,8 @@ import { requestParties, shiftRosterKey } from "../lib/request-parties";
 import { RequestListSection } from "./RequestListSection";
 
 export { shiftRosterKey };
+
+const ROSTER_FACE_SIZE = 32;
 
 const askedFormatter = (timeZone: string | null | undefined) =>
   new Intl.DateTimeFormat(undefined, {
@@ -27,7 +35,7 @@ const askedFormatter = (timeZone: string | null | undefined) =>
 
 /**
  * The whole request, the right pane of the split view on an open iPhone Duo:
- * who asked what and when, its card with the shifts and answers, then who
+ * who asked what and when, its banner and shifts, then who
  * works the shifts it is about. The card already spells out what answering
  * does, so nothing above it repeats that. The list beside it only names each
  * request.
@@ -42,9 +50,9 @@ export function RequestDetail({
   titleInHeader = false,
 }: {
   request: MobileShiftRequest;
-  /** Who asked and what, its kind and status above. */
-  heading: { title: string; eyebrow?: string; subtitle: string };
-  /** The request's card, answers included. */
+  /** The kind of request, and who asked what. */
+  heading: { title: string; subtitle: string };
+  /** The request's banner and shifts; its answers sit at the page's foot. */
   card: ReactNode;
   viewerEmpId: string | null;
   now: Date;
@@ -53,7 +61,8 @@ export function RequestDetail({
   titleInHeader?: boolean;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const accessToken = useAccessToken();
   const bootstrap = useBootstrap(accessToken).data;
   const asked = useMemo(() => {
@@ -71,15 +80,7 @@ export function RequestDetail({
   return (
     <View style={styles.page}>
       <View style={styles.heading}>
-        {titleInHeader ? (
-          heading.eyebrow ? (
-            <AppText tone="secondary" variant="meta">
-              {heading.eyebrow}
-            </AppText>
-          ) : null
-        ) : (
-          <PaneTitle eyebrow={heading.eyebrow} title={heading.title} />
-        )}
+        {titleInHeader ? null : <PaneTitle title={heading.title} />}
         <AppText tone="secondary" variant="body">
           {heading.subtitle}
         </AppText>
@@ -108,7 +109,9 @@ export function RequestDetail({
  * Each day the request touches and the shift on it the request is about: the
  * asker's on their date, the other person's on theirs (both when it's one day).
  */
-function requestDays(request: MobileShiftRequest): { date: string; shifts: ReadonlySet<string> }[] {
+export function requestDays(
+  request: MobileShiftRequest,
+): { date: string; shifts: ReadonlySet<string> }[] {
   const days = new Map<string, Set<string>>();
   const add = (
     date: string | null,
@@ -144,7 +147,8 @@ export function ShiftRoster({
   timeZone: string | null | undefined;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const dayRoster = useDayRoster(date, shifts);
   const rosterShifts = useMemo(
     () =>
@@ -179,8 +183,13 @@ export function ShiftRoster({
                 testID={person.role ? "roster-request-party" : undefined}
               >
                 <View style={styles.rosterNameLine}>
+                  <PersonAvatar
+                    avatarColor={person.avatarColor}
+                    id={person.employeeId}
+                    name={person.faceName ?? person.name}
+                    size={ROSTER_FACE_SIZE}
+                  />
                   <AppText
-                    numberOfLines={1}
                     style={styles.rosterName}
                     tone={person.role ? undefined : "secondary"}
                     variant={person.role ? "rowTitle" : "body"}
@@ -209,7 +218,7 @@ function lowerRelativeDay(label: string): string {
     : label;
 }
 
-function createStyles(mobileColors: MobileColors) {
+function createStyles(mobileColors: MobileColors, isDark: boolean) {
   return StyleSheet.create({
     page: {
       gap: mobileSpace.lg,
@@ -221,6 +230,7 @@ function createStyles(mobileColors: MobileColors) {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     rosterRow: {
       gap: mobileSpace.xs,
@@ -232,7 +242,7 @@ function createStyles(mobileColors: MobileColors) {
       marginBottom: mobileSpace.xs,
     },
     rosterPerson: {
-      alignItems: "baseline",
+      alignItems: "center",
       flexDirection: "row",
       gap: mobileSpace.sm,
       justifyContent: "space-between",

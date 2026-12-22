@@ -8,7 +8,6 @@ import {
   isPasswordAcceptable,
   passwordsMatch,
 } from "@dubgrid/domain";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "@tanstack/react-query";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
@@ -53,6 +52,7 @@ import { ProfileSkeleton } from "../components/ProfileSkeleton";
 import { useMobileStepUpAction } from "../hooks/useMobileStepUpAction";
 import { getMobileStepUpMethod } from "../lib/step-up";
 import { reauthenticateMobileMfa } from "../../../shared/lib/mfa-lifecycle";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 type PasswordField = "currentPassword" | "newPassword" | "confirmPassword";
 
@@ -85,9 +85,10 @@ function PasswordStrengthHints({ password }: { password: string }) {
             {IS_NATIVE_LIST ? (
               // The system's own mark for a rule met, as the passwords
               // Settings suggests list theirs.
-              <Ionicons
+              <AppIcon
                 color={hint.met ? mobileColors.successText : mobileColors.textSubtle}
-                name={hint.met ? "checkmark-circle" : "ellipse-outline"}
+                filled={hint.met}
+                name={hint.met ? "success" : "unmet"}
                 size={17}
               />
             ) : (
@@ -127,9 +128,9 @@ function PasswordVisibilityToggle({
       onPress={onPress}
       style={styles.passwordVisibilityButton}
     >
-      <Ionicons
+      <AppIcon
         color={mobileColors.textMuted}
-        name={isVisible ? "eye-off-outline" : "eye-outline"}
+        name={isVisible ? "hidePassword" : "showPassword"}
         size={22}
       />
     </Pressable>
@@ -533,7 +534,7 @@ export default function ProfilePasswordScreen() {
         }
         confirmLabel={passwordChanged ? "Sign out everywhere" : "Update and sign out"}
         confirmTone="warning"
-        iconName="key-outline"
+        iconName="key"
         loading={passwordSaving}
         onCancel={() => {
           setIsConfirming(false);
@@ -621,7 +622,8 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     signOutNotice: {
       ...mobileTextWeighted("meta", "medium"),
-      color: mobileColors.danger,
+      // On the field fill, where \`danger\` falls short of AA.
+      color: mobileColors.dangerText,
     },
     errorRow: {
       flexDirection: "row",

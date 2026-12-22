@@ -43,40 +43,40 @@ describe("mobile typography contract", () => {
   });
 
   it("routes editable product fields through the load-safe Inter helper", () => {
-    for (const filePath of [
-      "src/features/auth/components/AuthField.tsx",
-      "src/features/profile/components/ProfilePrimitives.tsx",
-    ]) {
+    for (const [filePath, ink] of [
+      ["src/features/auth/components/AuthField.tsx", "textMuted"],
+      ["src/features/profile/components/ProfilePrimitives.tsx", "textSubtle"],
+    ] as const) {
       expect(readFileSync(path.resolve(mobileRoot, filePath), "utf8"), filePath).toContain(
         "mobileInputText",
       );
     }
   });
 
-  it("caps shared field scaling so editable text stays inside its control", () => {
-    for (const filePath of [
-      "src/features/auth/components/AuthField.tsx",
-      "src/features/profile/components/ProfilePrimitives.tsx",
-    ]) {
-      expect(readFileSync(path.resolve(mobileRoot, filePath), "utf8"), filePath).toContain(
-        "maxFontSizeMultiplier={MAX_FONT_SCALE}",
-      );
-    }
+  it("draws every field through the shared TextInput, which limits its text size", () => {
+    const shared = "src/shared/components/TextInput.tsx";
+    const violations = productionFiles
+      .filter((filePath) => /<TextInput[\s/]/.test(readFileSync(filePath, "utf8")))
+      .filter((filePath) => !/components\/TextInput"/.test(readFileSync(filePath, "utf8")))
+      .map(relative)
+      .filter((filePath) => filePath !== shared);
+
+    expect(violations).toEqual([]);
   });
 
   // One placeholder ink and one caret across every field. Sign-in used a
-  // lighter placeholder (2.6:1 on white) than the rest of the app.
+  // lighter placeholder (2.6:1 on white) than the rest of the app. Its fields
+  // sit on the day's halo, so theirs is a step darker (home-wash.test.ts).
   it("gives every shared field the readable placeholder and the brand caret", () => {
-    for (const filePath of [
-      "src/features/auth/components/AuthField.tsx",
-      "src/features/profile/components/ProfilePrimitives.tsx",
-    ]) {
+    for (const [filePath, ink] of [
+      ["src/features/auth/components/AuthField.tsx", "textMuted"],
+      ["src/features/profile/components/ProfilePrimitives.tsx", "textSubtle"],
+    ] as const) {
       const source = readFileSync(path.resolve(mobileRoot, filePath), "utf8");
       const inputs = source.match(/<TextInput\b/g)?.length ?? 0;
-      expect(
-        source.match(/placeholderTextColor=\{mobileColors\.textSubtle\}/g)?.length,
-        filePath,
-      ).toBe(inputs);
+      expect(source.split(`placeholderTextColor={mobileColors.${ink}}`).length - 1, filePath).toBe(
+        inputs,
+      );
       expect(source.match(/selectionColor=\{mobileColors\.brand\}/g)?.length, filePath).toBe(
         inputs,
       );

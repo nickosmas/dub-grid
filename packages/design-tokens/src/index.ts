@@ -51,6 +51,14 @@ export {
 } from "./numeric-badge";
 export { getAvatarTypography } from "./avatar-typography";
 export {
+  AVATAR_STACK_MAX_FACES,
+  formatAvatarStackOverflow,
+  getAvatarStackCountFontSize,
+  getAvatarStackGeometry,
+  splitAvatarStack,
+  type AvatarStackGeometry,
+} from "./avatar-stack";
+export {
   EDITOR_ACTION_LABELS,
   getEditorDismissLabel,
   getMobileEditorDismissLabel,

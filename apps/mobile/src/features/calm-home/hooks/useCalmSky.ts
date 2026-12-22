@@ -2,12 +2,13 @@ import { useMemo } from "react";
 import { useIsDarkMode } from "../../../shared/providers/ThemeModeProvider";
 import { footGround } from "../lib/foot";
 import { moonAge } from "../art/moon";
-import { calmPicture } from "../lib/picture";
+import { calmPicture, outdoorDeal } from "../lib/picture";
 import {
   calmDark,
   calmPillTone,
   deepenMarkup,
   deepenTop,
+  groundUnderSwitch,
   pictureInk,
   seasonOf,
   type CalmScene,
@@ -54,10 +55,11 @@ export function useCalmSky({
     return Math.round(moonAge(new Date(minute * 60_000 + (ahead || 0))) * 10) / 10;
   }, [minute, seasonDate, todayDate]);
   return useMemo(() => {
-    const whole = calmPicture(scene, season, time, deal, false, moon);
+    const shown = holiday ? outdoorDeal(scene, season, time, deal, moon) : deal;
+    const whole = calmPicture(scene, season, time, shown, false, moon);
     const drawn =
       holiday && typeof whole.top !== "string"
-        ? calmPicture(scene, season, time, deal, true, moon)
+        ? calmPicture(scene, season, time, shown, true, moon)
         : whole;
     const dark = calmDark(isDark, time, drawn.top);
     const art = {
@@ -71,11 +73,15 @@ export function useCalmSky({
       season,
       time,
       deal,
+      /** The deal the picture is drawn from: on a holiday, the first outdoors from `deal` on. */
+      pictureDeal: shown,
       moon,
       bare: drawn !== whole,
       art,
       dark,
       ink: pictureInk(art.top, dark),
+      /** The color behind My schedule | Team, whose thumb takes its hue. */
+      switchGround: groundUnderSwitch(art.top, dark),
       pill: calmPillTone(footGround(art.markup, dark), isDark),
     };
   }, [deal, holiday, isDark, moon, scene, season, time]);

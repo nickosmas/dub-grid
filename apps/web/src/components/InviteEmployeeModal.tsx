@@ -285,6 +285,11 @@ export default function InviteEmployeeModal({
             ? "Invite to an administrative team"
             : `Invite ${getEmployeeDisplayName(employee)}`
         }
+        person={
+          isManagementInvite || !employee
+            ? undefined
+            : { ...employee, name: getEmployeeDisplayName(employee) }
+        }
         onClose={onClose}
         onRequestClose={() => !sending && requestClose()}
         style={{ maxWidth: 480 }}

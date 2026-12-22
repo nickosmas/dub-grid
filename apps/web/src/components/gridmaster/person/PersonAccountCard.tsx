@@ -143,7 +143,7 @@ export function PersonAccountCard({
               </span>
               {acceptance.userAgent ? (
                 <MaybeHint content={acceptance.userAgent}>
-                  <span className="block truncate text-[var(--dg-color-text-muted)]">
+                  <span className="block [overflow-wrap:anywhere] text-[var(--dg-color-text-muted)]">
                     {describeUserAgent(acceptance.userAgent)}
                   </span>
                 </MaybeHint>
@@ -161,7 +161,7 @@ export function PersonAccountCard({
               </span>
               {choice.userAgent ? (
                 <MaybeHint content={choice.userAgent}>
-                  <span className="block truncate text-[var(--dg-color-text-muted)]">
+                  <span className="block [overflow-wrap:anywhere] text-[var(--dg-color-text-muted)]">
                     {describeUserAgent(choice.userAgent)}
                   </span>
                 </MaybeHint>

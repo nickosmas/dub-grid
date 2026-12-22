@@ -16,7 +16,7 @@ const onlineUser = (overrides: Partial<OnlineUser> = {}): OnlineUser => ({
 });
 
 describe("PresenceAvatars", () => {
-  it("counts and renders other people only", () => {
+  it("counts and stacks other people only", () => {
     render(
       <PresenceAvatars
         onlineUsers={[
@@ -31,14 +31,26 @@ describe("PresenceAvatars", () => {
       />,
     );
 
-    const otherAvatar = screen.getByRole("img", { name: '"Riley RN' });
-
+    const chip = screen.getByRole("button", { expanded: false });
     expect(screen.getByRole("status")).toHaveTextContent("1 online");
-    expect(screen.queryByRole("img", { name: "Me" })).not.toBeInTheDocument();
-    expect(otherAvatar).toHaveTextContent("RR");
+    expect(chip).toHaveTextContent("RR");
+    expect(chip).not.toHaveTextContent("AA");
+  });
 
-    fireEvent.mouseEnter(otherAvatar);
-    expect(screen.getByText('"Riley RN')).toBeInTheDocument();
+  it("draws three faces and counts the rest", () => {
+    render(
+      <PresenceAvatars
+        onlineUsers={["Ana Bell", "Ben Cole", "Cy Dunn", "Di Eads", "Ed Fox"].map((name, i) =>
+          onlineUser({ editorSessionId: `s${i}`, userId: `u${i}`, userName: name }),
+        )}
+      />,
+    );
+
+    const chip = screen.getByRole("button", { expanded: false });
+    expect(chip).toHaveTextContent("AB");
+    expect(chip).toHaveTextContent("CD");
+    expect(chip).not.toHaveTextContent("DE");
+    expect(chip).toHaveTextContent("+2");
   });
 
   it("renders nothing when only the current account is supplied", () => {

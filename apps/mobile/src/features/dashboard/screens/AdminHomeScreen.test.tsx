@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createSafeAreaContextModule } from "../../../test/native";
+import type { ReactNode } from "react";
 import type { CalmHome } from "../../calm-home/lib/calm-home";
 
 const useSessionState = vi.fn();
@@ -36,6 +37,14 @@ vi.mock("expo-router", () => ({
 // The split's panes only render on an open iPhone Duo.
 vi.mock("../../schedule/screens/ShiftDetailScreen", () => ({ default: () => null }));
 vi.mock("../../schedule/components/DayOverview", () => ({ DayOverview: () => null }));
+vi.mock("../../schedule/components/HomeDayPane", () => ({ HomeDayPane: () => null }));
+vi.mock("../../schedule/components/ScheduleChanges", () => ({ ScheduleChangesLine: () => null }));
+
+let splitLayout: { listWidth: number; tall: boolean } | null = null;
+vi.mock("../../../shared/layout/SplitView", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/layout/SplitView")>()),
+  useSplitLayout: () => splitLayout,
+}));
 
 vi.mock("../../../shared/providers/AuthSessionProvider", () => ({
   useSessionState,
@@ -52,8 +61,9 @@ vi.mock("../hooks/useAdminDashboard", () => ({
 // The calm page has its own tests; these are for a day with work in it, but for
 // the switch a week nobody has published leaves out.
 let calmHome: CalmHome | null = null;
+let calmDeciding = false;
 vi.mock("../../calm-home/hooks/useCalmHome", () => ({
-  useCalmHome: () => ({ calm: calmHome, deciding: false }),
+  useCalmHome: () => ({ calm: calmHome, deciding: calmDeciding }),
 }));
 
 vi.mock("../hooks/useMyHomeSections", () => ({
@@ -70,9 +80,24 @@ vi.mock("../hooks/usePrefetchAdjacentHomeWeeks", () => ({
 // and for which period.
 vi.mock("../components/MyHomeSections", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../components/MyHomeSections")>()),
-  MyHomeSections: ({ range }: { range: { startDate: string; endDate: string } }) => (
+  MyHomeSections: ({
+    range,
+    calm,
+  }: {
+    range: { startDate: string; endDate: string };
+    calm?: {
+      chrome: { onOpenWeek: (date: string | null) => void };
+      team?: ReactNode;
+    } | null;
+  }) => (
     <div>
       my-home-sections
+      {calm ? (
+        <button onClick={() => calm.chrome.onOpenWeek(null)} type="button">
+          open-my-week
+        </button>
+      ) : null}
+      {calm?.team}
       <span data-testid="my-home-range">{`${range.startDate}..${range.endDate}`}</span>
     </div>
   ),
@@ -110,7 +135,12 @@ const EMPTY_DASHBOARD_DATA = {
     title: "Nothing needs attention",
     description: "No open gaps or pending requests right now.",
   },
-  metrics: { coveragePct: 96, openGapCount: 0, pendingApprovalsCount: 0, draftSummary: null },
+  metrics: {
+    coveragePct: 96,
+    openGapCount: 0,
+    pendingApprovalsCount: 1,
+    draftSummary: { newCount: 3, modifiedCount: 0, deletedCount: 0, total: 3 },
+  },
   coverageBySection: [],
   openShifts: [],
   activity: [],
@@ -181,9 +211,6 @@ function makeMine(overrides: Record<string, unknown> = {}) {
     requestsError: null,
     scheduleResponse: undefined,
     refetch: refetchMine,
-    pendingAction: null,
-    runRequestAction: vi.fn(),
-    confirmationModal: null,
     ...overrides,
   };
 }
@@ -217,6 +244,8 @@ describe("AdminHomeScreen", () => {
     routerPush.mockReset();
     capturedOnRefresh = undefined;
     calmHome = null;
+    calmDeciding = false;
+    splitLayout = null;
     useSessionState.mockReturnValue({ accessToken: "token-1" });
   });
 
@@ -247,7 +276,126 @@ describe("AdminHomeScreen", () => {
 
     // My schedule draws the calm page, where the switch is left out.
     expect(screen.getByText("my-home-sections")).toBeInTheDocument();
-    expect(screen.queryByText("Pickup · Casey Lee")).not.toBeInTheDocument();
+    expect(screen.queryByText("3 changes not published")).not.toBeInTheDocument();
+  });
+
+  it("keeps one sentence and one picture whichever view is on, the opened week included", () => {
+    useBootstrap.mockReturnValue({
+      isLoading: false,
+      data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
+    });
+    useAdminDashboard.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: EMPTY_DASHBOARD_DATA,
+    });
+    const view = render(<AdminHomeScreen />);
+    showView("My schedule");
+    calmHome = {
+      headline: "You're free today",
+      headlines: ["You're free today"],
+      line: null,
+      scene: "off",
+      next: null,
+      isWeekEmpty: false,
+      isWeek: false,
+      isUnpublished: false,
+    } as CalmHome;
+    // The calm page's own top, its switch included, is mocked away here.
+    view.rerender(<AdminHomeScreen />);
+    expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+    expect(screen.queryByTestId("calm-veil")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("open-my-week"));
+    expect(screen.getByText("You're free today")).toBeInTheDocument();
+    expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+
+    showView("Team");
+    expect(screen.getByText("3 changes not published")).toBeInTheDocument();
+    expect(screen.getByText("You're free today")).toBeInTheDocument();
+    expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+    expect(screen.getByTestId("calm-veil")).toBeInTheDocument();
+    expect(screen.queryByText(/^(Good|Morning|Hello|Evening|Happy)/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Hide your week"));
+    expect(screen.getByText("open-my-week")).toBeInTheDocument();
+    expect(screen.queryByText("3 changes not published")).not.toBeInTheDocument();
+  });
+
+  describe("open on the iPhone Duo", () => {
+    const EMPTY_WEEK = {
+      headline: "Nothing scheduled this week",
+      headlines: ["Nothing scheduled this week"],
+      line: "Unscheduled",
+      scene: "off",
+      next: null,
+      isWeekEmpty: true,
+      isWeek: true,
+      isUnpublished: false,
+    } as CalmHome;
+
+    beforeEach(() => {
+      splitLayout = { listWidth: 360, tall: false };
+      calmHome = EMPTY_WEEK;
+      useBootstrap.mockReturnValue({
+        isLoading: false,
+        data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
+      });
+      useAdminDashboard.mockReturnValue({
+        isLoading: false,
+        isError: false,
+        data: EMPTY_DASHBOARD_DATA,
+      });
+    });
+
+    it("is one calm page for a week with none of your shifts, on Team as well", () => {
+      setMine({
+        entries: [],
+        teamEntries: [
+          { id: "shift-2", employeeId: "emp-2", date: "2026-05-12", shiftIds: [1], segments: [] },
+        ],
+      });
+      render(<AdminHomeScreen />);
+      showView("My schedule");
+      expect(screen.getByText("Nothing scheduled this week")).toBeInTheDocument();
+      expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+      expect(screen.queryByTestId("calm-veil")).not.toBeInTheDocument();
+      expect(screen.queryByText("my-home-sections")).not.toBeInTheDocument();
+
+      showView("Team");
+      expect(screen.getByText("Nothing scheduled this week")).toBeInTheDocument();
+      expect(screen.getByText("3 changes not published")).toBeInTheDocument();
+      expect(screen.getByTestId("calm-veil")).toBeInTheDocument();
+      showView("My schedule");
+    });
+
+    it("keeps the week beside its day on a day off in a week with shifts", () => {
+      render(<AdminHomeScreen />);
+      showView("My schedule");
+      expect(screen.queryByTestId("calm-picture")).not.toBeInTheDocument();
+      expect(screen.getByText("my-home-sections")).toBeInTheDocument();
+    });
+  });
+
+  it("draws neither top while it isn't known which one the day has", () => {
+    useBootstrap.mockReturnValue({
+      isLoading: false,
+      data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
+    });
+    useAdminDashboard.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: EMPTY_DASHBOARD_DATA,
+    });
+    calmDeciding = true;
+    const view = render(<AdminHomeScreen />);
+    expect(screen.getByTestId("home-top-skeleton")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Open alerts")).not.toBeInTheDocument();
+
+    calmDeciding = false;
+    view.rerender(<AdminHomeScreen />);
+    expect(screen.queryByTestId("home-top-skeleton")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Open alerts")).toBeInTheDocument();
   });
 
   it("shows skeleton placeholders while either query is loading", async () => {
@@ -315,14 +463,16 @@ describe("AdminHomeScreen", () => {
     showView("My schedule");
 
     expect(screen.getByText("my-home-sections")).toBeInTheDocument();
-    expect(screen.queryByText("Pickup · Casey Lee")).not.toBeInTheDocument();
+    expect(screen.queryByText("3 changes not published")).not.toBeInTheDocument();
 
     showView("Team");
 
-    // The request waiting on the manager, in Needs you.
-    expect(screen.getByText("Pickup · Casey Lee")).toBeInTheDocument();
+    expect(screen.getByText("3 changes not published")).toBeInTheDocument();
     expect(screen.queryByText("my-home-sections")).not.toBeInTheDocument();
     expect(screen.queryByText("Your team")).not.toBeInTheDocument();
+    // The request waiting on them is on the Requests tab, not here.
+    expect(screen.queryByText("Needs you")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Casey Lee/)).not.toBeInTheDocument();
     expect(screen.queryByText("Open shifts")).not.toBeInTheDocument();
 
     showView("My schedule");
@@ -330,7 +480,7 @@ describe("AdminHomeScreen", () => {
     expect(screen.getByText("my-home-sections")).toBeInTheDocument();
   });
 
-  it("adds no card when nothing is short and nothing waits", () => {
+  it("adds no card when nothing is short and everything is published", () => {
     useBootstrap.mockReturnValue({
       isLoading: false,
       data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
@@ -338,13 +488,16 @@ describe("AdminHomeScreen", () => {
     useAdminDashboard.mockReturnValue({
       isLoading: false,
       isError: false,
-      data: { ...EMPTY_DASHBOARD_DATA, actionQueue: [] },
+      data: {
+        ...EMPTY_DASHBOARD_DATA,
+        metrics: { ...EMPTY_DASHBOARD_DATA.metrics, draftSummary: null },
+      },
     });
 
     render(<AdminHomeScreen />);
     showView("Team");
 
-    expect(screen.queryByText("Pickup · Casey Lee")).not.toBeInTheDocument();
+    expect(screen.queryByText("3 changes not published")).not.toBeInTheDocument();
     expect(screen.queryByText("All set")).not.toBeInTheDocument();
     expect(screen.queryByText("Needs you")).not.toBeInTheDocument();
     expect(screen.queryByText(/^Short /)).not.toBeInTheDocument();
@@ -390,8 +543,8 @@ describe("AdminHomeScreen", () => {
     expect(screen.getByText("9 short")).toBeInTheDocument();
   });
 
-  // Drafts are published on the web; Needs you counts them and opens nothing.
-  it("counts changes not published in Needs you", () => {
+  // Drafts are published on the web, so the row opens nothing.
+  it("counts changes not published", () => {
     useBootstrap.mockReturnValue({
       isLoading: false,
       data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
@@ -415,50 +568,6 @@ describe("AdminHomeScreen", () => {
     expect(screen.queryByText("All set")).not.toBeInTheDocument();
   });
 
-  it("shows the pending-approvals queue to a super_admin too", () => {
-    useBootstrap.mockReturnValue({
-      isLoading: false,
-      data: makeBootstrapData({
-        effectiveRole: "super_admin",
-        focusAreaIds: [1],
-        departmentIds: [],
-      }),
-    });
-    useAdminDashboard.mockReturnValue({
-      isLoading: false,
-      isError: false,
-      data: EMPTY_DASHBOARD_DATA,
-    });
-
-    render(<AdminHomeScreen />);
-    showView("Team");
-
-    expect(screen.getByText("Pickup · Casey Lee")).toBeInTheDocument();
-  });
-
-  it("leaves the approvals card and figure out for an admin who can't approve", () => {
-    useBootstrap.mockReturnValue({
-      isLoading: false,
-      data: makeBootstrapData({
-        effectiveRole: "admin",
-        focusAreaIds: [1],
-        departmentIds: [],
-        canApproveShiftRequests: false,
-      }),
-    });
-    useAdminDashboard.mockReturnValue({
-      isLoading: false,
-      isError: false,
-      data: { ...EMPTY_DASHBOARD_DATA, actionQueue: [] },
-    });
-
-    render(<AdminHomeScreen />);
-    showView("Team");
-
-    expect(screen.queryByText("Needs you")).not.toBeInTheDocument();
-    expect(screen.queryByText(/pending approval/)).not.toBeInTheDocument();
-  });
-
   it("gives a management-only admin the team alone, with no switch", () => {
     useBootstrap.mockReturnValue({
       isLoading: false,
@@ -474,7 +583,7 @@ describe("AdminHomeScreen", () => {
 
     expect(screen.queryByRole("button", { name: "My schedule" })).not.toBeInTheDocument();
     expect(screen.queryByText("my-home-sections")).not.toBeInTheDocument();
-    expect(screen.getByText("Pickup · Casey Lee")).toBeInTheDocument();
+    expect(screen.getByText("3 changes not published")).toBeInTheDocument();
   });
 
   it("gives the team alone to an admin with no staff profile", () => {
@@ -492,7 +601,7 @@ describe("AdminHomeScreen", () => {
     render(<AdminHomeScreen />);
 
     expect(screen.queryByRole("button", { name: "Team" })).not.toBeInTheDocument();
-    expect(screen.getByText("Pickup · Casey Lee")).toBeInTheDocument();
+    expect(screen.getByText("3 changes not published")).toBeInTheDocument();
   });
 
   it("keeps My schedule for a management admin who is also scheduled", () => {
@@ -528,7 +637,7 @@ describe("AdminHomeScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
 
     expect(screen.getByRole("button", { name: "Team" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("Pickup · Casey Lee")).toBeInTheDocument();
+    expect(screen.getByText("3 changes not published")).toBeInTheDocument();
   });
 
   it("warms every read of My schedule for the weeks either side of the one shown", () => {
@@ -632,7 +741,7 @@ describe("AdminHomeScreen", () => {
     showView("Team");
 
     expect(screen.getByTestId("period-loading")).toBeInTheDocument();
-    expect(screen.queryByText("Pickup · Casey Lee")).not.toBeInTheDocument();
+    expect(screen.queryByText("3 changes not published")).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^Coverage/)).not.toBeInTheDocument();
     showView("My schedule");
   });

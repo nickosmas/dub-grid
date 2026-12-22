@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import type { HomeCardTone } from "./homeShiftCardModel";
 import type { HomeListRow, HomeStaffLists as HomeStaffListsModel } from "./homeStaffListsModel";
 
@@ -49,7 +50,17 @@ function ListCard({
   );
 }
 
-function Row({ title, meta, trailing }: { title: string; meta: string; trailing: ReactNode }) {
+function Row({
+  lead,
+  title,
+  meta,
+  trailing,
+}: {
+  lead?: ReactNode;
+  title: string;
+  meta: string;
+  trailing: ReactNode;
+}) {
   return (
     <li
       style={{
@@ -61,6 +72,7 @@ function Row({ title, meta, trailing }: { title: string; meta: string; trailing:
         padding: "13px 20px",
       }}
     >
+      {lead}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ color: "var(--dg-color-text-primary)", fontSize: 14, fontWeight: 600 }}>
           {title}
@@ -97,6 +109,7 @@ export function HomeNeedsYouList<AskPayload>({
         row.kind === "ask" ? (
           <Row
             key={row.key}
+            lead={<PersonAvatar person={row.person} name={row.personName} size={36} />}
             title={row.title}
             meta={row.meta}
             trailing={
@@ -188,6 +201,7 @@ export default function HomeStaffLists<OpenPayload, AskPayload>({
             ) : row.kind === "ask" ? (
               <Row
                 key={row.key}
+                lead={<PersonAvatar person={row.person} name={row.personName} size={36} />}
                 title={row.title}
                 meta={row.meta}
                 trailing={

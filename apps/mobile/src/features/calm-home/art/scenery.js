@@ -130,6 +130,9 @@ const nudge = (c, behind, bar, toward) => {
 const at = (x, y, s, inner, cls) =>
   `<g transform="translate(${f1(x)} ${f1(y)}) scale(${s})">${cls ? `<g class="${cls}">${inner}</g>` : inner}</g>`;
 const flip = (inner) => `<g transform="translate(390 0) scale(-1 1)">${inner}</g>`;
+// A place's one landmark (the barn, the pond, the train), which the land running
+// on past a wide page's picture leaves out: there is only one of it.
+const lone = (x, drawn) => (x.beyond ? "" : drawn);
 const smooth = (pts) => {
   let d = `M${f1(pts[0][0])} ${f1(pts[0][1])}`;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -141,13 +144,18 @@ const smooth = (pts) => {
   }
   return d;
 };
-const ridge = (r, y, amp, n) =>
-  smooth(
-    Array.from({ length: n + 1 }, (_, i) => [
-      -20 + (430 * i) / n,
-      y + (i % 2 ? 1 : -1) * amp * (0.45 + 0.55 * r()),
-    ]),
-  ) + "V860H-20Z";
+const ridge = (r, y, amp, n) => {
+  const pts = Array.from({ length: n + 1 }, (_, i) => [
+    -20 + (430 * i) / n,
+    y + (i % 2 ? 1 : -1) * amp * (0.45 + 0.55 * r()),
+  ]);
+  if (!r.wide) return smooth(pts) + "V860H-20Z";
+  // Mirrored past the edges, it lies level where it meets itself: no crease.
+  pts[0][0] = 0;
+  pts[n][0] = 390;
+  const all = [[-pts[1][0], pts[1][1]], ...pts, [780 - pts[n - 1][0], pts[n - 1][1]]];
+  return smooth(all) + `V860H${f1(all[0][0])}Z`;
+};
 const wave = (y, amp, n, ph) =>
   smooth(
     Array.from({ length: n * 2 + 3 }, (_, i) => [
@@ -1026,6 +1034,7 @@ let heavens = function (x, id) {
 };
 // the sun or moon on the water, straight below it
 const glint = (x, y0, y1) => {
+  if (x.beyond) return "";
   if (x.wet === "rain" || x.wet === "snow" || x.frozen || x.sunHidden) return "";
   if (x.night && !moonShows(x.moonAge)) return "";
   let s = "";
@@ -1528,22 +1537,28 @@ const TERR = {
       at(64, 588, 1.35, T.tree(x, 0)) +
       at(344, 592, 1.6, T.tree(x, 1)) +
       P(ridge(x.r, 586, 6, 3), x.c.leaf) +
-      E(195, 640, 186, 44, x.c.leafD) +
-      E(195, 638, 178, 39, x.water) +
-      (x.ice ? L("M90 636L150 628M230 650L300 640", x.c.white, 1.6, 0.8) : "") +
+      lone(
+        x,
+        E(195, 640, 186, 44, x.c.leafD) +
+          E(195, 638, 178, 39, x.water) +
+          (x.ice ? L("M90 636L150 628M230 650L300 640", x.c.white, 1.6, 0.8) : ""),
+      ) +
       w +
-      [
-        [26, 664],
-        [36, 668],
-        [356, 666],
-        [368, 662],
-      ]
-        .map(
-          (q) =>
-            L(`M${q[0]} ${q[1]}V${q[1] - 44}`, x.c.pine, 2.6) +
-            R(q[0] - 3, q[1] - 56, 6, 20, 3, x.c.trunk),
-        )
-        .join("") +
+      lone(
+        x,
+        [
+          [26, 664],
+          [36, 668],
+          [356, 666],
+          [368, 662],
+        ]
+          .map(
+            (q) =>
+              L(`M${q[0]} ${q[1]}V${q[1] - 44}`, x.c.pine, 2.6) +
+              R(q[0] - 3, q[1] - 56, 6, 20, 3, x.c.trunk),
+          )
+          .join(""),
+      ) +
       P(ridge(x.r, 692, 4, 3), x.c.leaf),
   },
   hills: {
@@ -1625,9 +1640,10 @@ const TERR = {
         [190, 620, 1.1],
         [356, 620, 1.5],
       ]) +
-      shade(x, 112, 638, 46) +
-      at(148, 546, 1, T.smoke(x), "bob") +
-      at(112, 638, 1.3, T.cabin(x)) +
+      lone(
+        x,
+        shade(x, 112, 638, 46) + at(148, 546, 1, T.smoke(x), "bob") + at(112, 638, 1.3, T.cabin(x)),
+      ) +
       P(ridge(x.r, 644, 6, 3), x.c.leaf) +
       g,
   },
@@ -1642,9 +1658,12 @@ const TERR = {
       P("M-10 560L70 440L140 520L220 420L320 540L400 460V860H-10Z", x.c.slateL) +
       P(ridge(x.r, 560, 16, 4), x.c.leafL) +
       P(ridge(x.r, 606, 8, 3), x.c.leaf) +
-      P(
-        "M206 606C250 622 160 640 186 668C212 704 300 720 240 860H50C112 760 124 690 134 660C146 628 196 622 192 606Z",
-        x.water,
+      lone(
+        x,
+        P(
+          "M206 606C250 622 160 640 186 668C212 704 300 720 240 860H50C112 760 124 690 134 660C146 628 196 622 192 606Z",
+          x.water,
+        ),
       ) +
       at(46, 650, 1.4, T.tree(x, 0)) +
       at(88, 656, 1, T.tree(x, 1)) +
@@ -1659,9 +1678,7 @@ const TERR = {
     draw: (x, w, g, a) =>
       a +
       P(ridge(x.r, 556, 16, 3), x.c.leafL) +
-      at(312, 588, 1.1, T.mill(x)) +
-      shade(x, 92, 618, 44) +
-      at(92, 618, 1.2, T.barn(x)) +
+      lone(x, at(312, 588, 1.1, T.mill(x)) + shade(x, 92, 618, 44) + at(92, 618, 1.2, T.barn(x))) +
       P(ridge(x.r, 616, 6, 3), x.c.leaf) +
       [0, 1, 2, 3, 4, 5, 6].map((i) => R(8 + i * 62, 628, 7, 30, 3, fence(x))).join("") +
       R(-10, 634, 420, 5, 2.5, fence(x)) +
@@ -1785,7 +1802,7 @@ const TERR = {
       return (
         a +
         P(ridge(x.r, 530, 14, 3), x.c.slateL) +
-        at(300, 572, 1.15, T.mill(x)) +
+        lone(x, at(300, 572, 1.15, T.mill(x))) +
         at(70, 568, 0.9, T.tree(x, 1)) +
         P("M-10 566C120 550 270 554 400 566V860H-10Z", x.c.leafL) +
         [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
@@ -3137,10 +3154,13 @@ function roomScene(x, type, v, uid, things) {
               ? T[n](o)
               : "";
   const wetSky = x.wet === "rain" || x.wet === "snow";
-  let sky = heavens({ ...x, sunPos: [258, x.sunPos[1] > 440 ? 468 : 404, 24] }, "q" + uid);
+  let sky = heavens(
+    { ...x, wide: false, sunPos: [258, x.sunPos[1] > 440 ? 468 : 404, 24] },
+    "q" + uid,
+  );
   return (
     `<clipPath id="w${uid}">${shape}</clipPath>` +
-    R(-5, -5, 400, 860, 0, wall) +
+    R(x.wide ? -390 : -5, -5, x.wide ? 1170 : 400, 860, 0, wall) +
     `<g clip-path="url(#w${uid})">` +
     sky +
     WVIEW(x, v) +
@@ -3218,16 +3238,18 @@ heavens = function (x, id) {
     sk = wetSky ? grey[x.time] : x.time === "day" ? DAYSKY[x.season] : SKIES[x.time][pick];
   x.sk = sk;
   x.hid = id;
-  let s = `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sk[0]}"/><stop offset=".45" stop-color="${sk[1]}"/><stop offset=".72" stop-color="${sk[2]}"/></linearGradient><rect width="390" height="844" fill="url(#${id})"/>`;
+  let s = `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sk[0]}"/><stop offset=".45" stop-color="${sk[1]}"/><stop offset=".72" stop-color="${sk[2]}"/></linearGradient><rect${x.wide ? ' x="-390"' : ""} width="${x.wide ? 1170 : 390}" height="844" fill="url(#${id})"/>`;
+  // Past the picture's edges on a wide page: only stars, with no second sun or moon.
+  if (x.beyond) s = "";
   if (wetSky) {
     const [a, b] = WET_DECK[x.night ? "night" : x.time];
-    return (
-      s +
+    if (x.beyond) return "";
+    const deck =
       deckOf(x, "d" + id, 250, b, 0.7) +
       `<g class="drift">` +
       deckOf({ seed: x.seed + 9 }, "e" + id, 300, a, 0.55) +
-      "</g>"
-    );
+      "</g>";
+    return s + (x.wide ? `<g transform="translate(-390 0) scale(3 1)">${deck}</g>` : deck);
   }
   const [mx, my, mr] = x.sunPos;
   if (x.night) {
@@ -3239,9 +3261,9 @@ heavens = function (x, id) {
       if (Math.hypot(a - mx, b - my) > 70)
         s += O(a, b, q() < 0.3 ? 1.6 : 1, "#E6ECFA", f1(0.35 + q() * 0.5));
     }
-    s += moonAt(x, mx, my);
-  } else s += halo("s" + id, mx, my, mr * 2.8, x.sun, 0.36) + O(mx, my, mr, x.sun);
-  if (x.wet === "clouds") {
+    if (!x.beyond) s += moonAt(x, mx, my);
+  } else if (!x.beyond) s += halo("s" + id, mx, my, mr * 2.8, x.sun, 0.36) + O(mx, my, mr, x.sun);
+  if (x.wet === "clouds" && !x.beyond) {
     const n = 2 + Math.floor(r() * 3),
       clear = [...(x.keep || []), ...(x.night ? [[mx - 36, my - 36, mx + 36, my + 36]] : [])];
     for (let i = 0; i < n; i++) {
@@ -3438,8 +3460,11 @@ Object.assign(TERR, {
       a +
       P(wave(536, 2, 5, 0), x.c.seaL) +
       glint(x, 544, 590) +
-      P("M318 566L326 508C332 500 348 500 354 508L364 566Z", x.c.slate) +
-      P("M326 508C332 500 348 500 354 508L356 516H325Z", x.c.leafD) +
+      lone(
+        x,
+        P("M318 566L326 508C332 500 348 500 354 508L364 566Z", x.c.slate) +
+          P("M326 508C332 500 348 500 354 508L356 516H325Z", x.c.leafD),
+      ) +
       P("M-10 486C30 474 80 470 118 480C128 520 120 540 136 580L150 640L-10 660Z", x.c.slateL) +
       P("M60 560L76 600L90 572L120 620L136 580L150 640H40Z", x.c.slate, 0.6) +
       P("M-10 478C30 462 80 460 122 476C122 492 110 490 96 496C70 488 30 500-10 504Z", x.c.leaf) +
@@ -3472,19 +3497,23 @@ Object.assign(TERR, {
       P("M236 464C290 458 350 464 400 474V640H246Z", x.c.slate) +
       P("M-10 474C50 462 110 460 160 464L158 478C110 474 50 480-10 490Z", x.c.leafD) +
       P("M236 464C290 458 350 464 400 474V490C350 478 290 474 238 478Z", x.c.leafD) +
-      P("M156 462H240L248 650H148Z", x.c.slateD) +
-      P("M166 464C180 460 216 460 230 464L238 650H158Z", x.k(x.night ? "#C9D8F4" : "#EAF5FB")) +
-      L("M180 480V600M196 470V620M213 490V610M188 620V640", x.waterL, 4, 0.9) +
+      (x.beyond
+        ? P("M150 464H246V650H146Z", x.c.slate) + P("M150 464H246V480H150Z", x.c.leafD)
+        : P("M156 462H240L248 650H148Z", x.c.slateD) +
+          P("M166 464C180 460 216 460 230 464L238 650H158Z", x.k(x.night ? "#C9D8F4" : "#EAF5FB")) +
+          L("M180 480V600M196 470V620M213 490V610M188 620V640", x.waterL, 4, 0.9)) +
       P(wave(636, 2, 4, 0), x.water) +
-      [
-        [158, 640, 26],
-        [190, 644, 34],
-        [224, 642, 30],
-        [248, 646, 20],
-      ]
-        .map((q) => O(q[0], q[1], q[2] * 0.6, x.c.white, 0.8))
-        .join("") +
-      E(200, 656, 90, 8, x.c.white, 0.5) +
+      lone(
+        x,
+        [
+          [158, 640, 26],
+          [190, 644, 34],
+          [224, 642, 30],
+          [248, 646, 20],
+        ]
+          .map((q) => O(q[0], q[1], q[2] * 0.6, x.c.white, 0.8))
+          .join("") + E(200, 656, 90, 8, x.c.white, 0.5),
+      ) +
       w +
       P("M-10 660C60 640 80 690 160 700H400V860H-10Z", x.c.leaf) +
       (x.ice ? "" : flowers(x, 690, 700, 6, [x.c.white])),
@@ -3547,7 +3576,10 @@ Object.assign(TERR, {
         ]) +
         P(ridge(x.r, 608, 5, 3), x.c.leafL) +
         P(ridge(x.r, 640, 5, 3), x.c.leaf) +
-        P("M400 640C300 640 240 660 120 700H230C290 672 340 662 400 660Z", x.c.sand) +
+        P(
+          "M400 640C300 640 240 660 120 700C60 722 24 780 12 870H176C178 800 196 722 230 700C290 672 340 662 400 660Z",
+          x.c.sand,
+        ) +
         g
       );
     },
@@ -3561,7 +3593,7 @@ Object.assign(TERR, {
       a +
       P("M-10 540L80 440L150 506L240 420L330 520L400 460V860H-10Z", x.c.slateL) +
       P(ridge(x.r, 570, 14, 3), x.c.leafL) +
-      at(168, 545, 1.25, T.train(x)) +
+      lone(x, at(168, 545, 1.25, T.train(x))) +
       [-20, 42, 104, 166, 228, 290, 352].map((q) => bay(q, 552, x.c.peach)).join("") +
       R(-10, 546, 410, 9, 0, x.c.brown) +
       P(ridge(x.r, 632, 10, 3), x.c.leaf) +
@@ -3579,17 +3611,20 @@ Object.assign(TERR, {
       a +
       P(wave(530, 2, 5, 0), x.c.seaL) +
       glint(x, 538, 566) +
-      P("M64 574C100 536 150 520 200 522C260 522 300 548 322 574Z", x.c.sand) +
-      P("M84 566C112 538 154 526 200 528C252 528 288 546 304 566Z", x.c.leafD) +
-      at(214, 470, 0.7, T.smoke(x), "bob") +
-      at(196, 538, 0.85, T.cabin(x)) +
-      row(x, T.pine(x), [
-        [126, 548, 0.8],
-        [150, 542, 0.95],
-        [252, 544, 0.9],
-        [276, 552, 0.7],
-      ]) +
-      E(194, 576, 130, 7, x.c.slateD, 0.25) +
+      lone(
+        x,
+        P("M64 574C100 536 150 520 200 522C260 522 300 548 322 574Z", x.c.sand) +
+          P("M84 566C112 538 154 526 200 528C252 528 288 546 304 566Z", x.c.leafD) +
+          at(214, 470, 0.7, T.smoke(x), "bob") +
+          at(196, 538, 0.85, T.cabin(x)) +
+          row(x, T.pine(x), [
+            [126, 548, 0.8],
+            [150, 542, 0.95],
+            [252, 544, 0.9],
+            [276, 552, 0.7],
+          ]) +
+          E(194, 576, 130, 7, x.c.slateD, 0.25),
+      ) +
       P(wave(584, 3, 5, 0), x.c.sea) +
       w +
       P(wave(626, 4, 4, 1), x.c.sea) +
@@ -3646,20 +3681,25 @@ Object.assign(TERR, {
         [364, 588, 0.9],
       ]) +
       P(ridge(x.r, 596, 5, 3), x.c.leaf) +
-      P(
-        "M176 598C196 606 170 620 162 640C150 680 100 760 90 860H310C296 760 240 690 228 640C222 616 226 604 206 598Z",
-        x.water,
+      lone(
+        x,
+        P(
+          "M176 598C196 606 170 620 162 640C150 680 100 760 90 860H310C296 760 240 690 228 640C222 616 226 604 206 598Z",
+          x.water,
+        ) + L("M92 640Q195 612 298 640", x.c.brown, 11),
       ) +
-      L("M92 640Q195 612 298 640", x.c.brown, 11) +
       g +
-      L("M96 610Q195 582 294 610", x.c.trunk, 4.4) +
-      [104, 128, 158, 195, 232, 262, 286]
-        .map((q) => {
-          const t = (q - 92) / 206,
-            y = 640 - 56 * t * (1 - t);
-          return L(`M${q} ${f1(y)}V${f1(y - 30)}`, x.c.trunk, 4);
-        })
-        .join("") +
+      lone(
+        x,
+        L("M96 610Q195 582 294 610", x.c.trunk, 4.4) +
+          [104, 128, 158, 195, 232, 262, 286]
+            .map((q) => {
+              const t = (q - 92) / 206,
+                y = 640 - 56 * t * (1 - t);
+              return L(`M${q} ${f1(y)}V${f1(y - 30)}`, x.c.trunk, 4);
+            })
+            .join(""),
+      ) +
       [
         [40, 668, 1.5],
         [352, 672, 1.6],
@@ -3741,15 +3781,18 @@ Object.assign(TERR, {
         )
         .join("") +
       P(ridge(x.r, 598, 5, 3), x.c.leafL) +
-      E(195, 668, 190, 16, x.c.leafD, 0.8) +
-      R(36, 608, 300, 56, 26, x.c.trunk) +
-      L("M70 626H210M110 644H280M240 630H306", mix(x.c.trunk, "#FFFFFF", 0.2), 3) +
-      E(330, 636, 18, 28, x.c.sandD) +
-      E(330, 636, 11, 18, x.c.brown) +
-      E(330, 636, 5, 8, x.c.sandD) +
-      P(
-        "M40 618C50 600 100 606 130 606C180 600 240 606 290 608C260 620 240 612 214 622C190 612 160 626 130 616C100 628 70 612 40 618Z",
-        x.ice ? x.c.white : x.c.leafD,
+      lone(
+        x,
+        E(195, 668, 190, 16, x.c.leafD, 0.8) +
+          R(36, 608, 300, 56, 26, x.c.trunk) +
+          L("M70 626H210M110 644H280M240 630H306", mix(x.c.trunk, "#FFFFFF", 0.2), 3) +
+          E(330, 636, 18, 28, x.c.sandD) +
+          E(330, 636, 11, 18, x.c.brown) +
+          E(330, 636, 5, 8, x.c.sandD) +
+          P(
+            "M40 618C50 600 100 606 130 606C180 600 240 606 290 608C260 620 240 612 214 622C190 612 160 626 130 616C100 628 70 612 40 618Z",
+            x.ice ? x.c.white : x.c.leafD,
+          ),
       ) +
       g +
       P(ridge(x.r, 674, 4, 3), x.c.leaf) +
@@ -3860,39 +3903,43 @@ Object.assign(TERR, {
         P(ridge(x.r, 566, 18, 3), x.c.slateL) +
         P(ridge(x.r, 610, 12, 3), x.c.leafL) +
         P(ridge(x.r, 654, 8, 3), x.c.leaf) +
-        P("M344 870C358 760 356 640 352 560C350 480 354 420 364 360H420V870Z", x.c.trunk) +
-        // The branch the owl sits on parts from the sky by its fill alone.
-        P(
-          "M366 556C326 520 250 530 140 508C240 512 320 504 364 520Z",
-          standOut(x.c.trunk, skyBehind(x)),
-        ) +
-        L("M260 520C240 502 226 494 206 486M182 513C166 526 150 532 130 534", x.c.trunk, 4.4) +
-        (x.ice
-          ? L(
-              "M376 372C370 330 346 310 326 280M384 366C388 330 384 300 392 262M366 400C350 380 330 370 306 364",
-              x.c.trunk,
-              9,
-            ) + L("M346 518C300 506 240 514 150 507", x.c.white, 4.6)
-          : [
-              [396, 330, 70],
-              [346, 352, 42],
-              [372, 404, 44],
-              [330, 312, 30],
-            ]
-              .map((q, i) => O(q[0], q[1], q[2], x.c[i % 2 ? "crownB" : "crownA"]))
-              .join("") +
-            [
-              [140, 506, -10],
-              [156, 498, 30],
-              [134, 532, 20],
-              [150, 534, -30],
-              [208, 484, 40],
-              [222, 492, -20],
-              [176, 522, 60],
-              [268, 506, -40],
-            ]
-              .map((q, i) => lv(q[0], q[1], x.c["crown" + "ABC"[i % 3]], q[2]))
-              .join("")) +
+        (x.left
+          ? ""
+          : P("M344 870C358 760 356 640 352 560C350 480 354 420 364 360H420V870Z", x.c.trunk) +
+            // The branch the owl sits on parts from the sky by its fill alone.
+            P(
+              "M366 556C326 520 250 530 140 508C240 512 320 504 364 520Z",
+              standOut(x.c.trunk, skyBehind(x)),
+            ) +
+            L("M260 520C240 502 226 494 206 486M182 513C166 526 150 532 130 534", x.c.trunk, 4.4) +
+            // On a wide page its whole width shows, so it narrows into its boughs.
+            (x.wide && x.ice ? P("M363 380C366 352 378 330 383 272H400V380Z", x.c.trunk) : "") +
+            (x.ice
+              ? L(
+                  "M376 372C370 330 346 310 326 280M384 366C388 330 384 300 392 262M366 400C350 380 330 370 306 364",
+                  x.c.trunk,
+                  9,
+                ) + L("M346 518C300 506 240 514 150 507", x.c.white, 4.6)
+              : [
+                  [396, 330, 70],
+                  [346, 352, 42],
+                  [372, 404, 44],
+                  [330, 312, 30],
+                ]
+                  .map((q, i) => O(q[0], q[1], q[2], x.c[i % 2 ? "crownB" : "crownA"]))
+                  .join("") +
+                [
+                  [140, 506, -10],
+                  [156, 498, 30],
+                  [134, 532, 20],
+                  [150, 534, -30],
+                  [208, 484, 40],
+                  [222, 492, -20],
+                  [176, 522, 60],
+                  [268, 506, -40],
+                ]
+                  .map((q, i) => lv(q[0], q[1], x.c["crown" + "ABC"[i % 3]], q[2]))
+                  .join(""))) +
         g +
         a
       );
@@ -3983,11 +4030,10 @@ TERR.harbor.draw = (x, w, g, a) =>
   P(ridge(x.r, 522, 7, 3), x.c.slateL) +
   P(wave(546, 3, 5, 0), x.c.seaL) +
   glint(x, 552, 600) +
-  (x.lit ? beam(x, 318, 404) : "") +
+  (x.lit ? lone(x, beam(x, 318, 404)) : "") +
   P("M400 512C350 510 300 530 272 570L240 660H400Z", x.c.slate) +
   P("M400 506C352 504 304 524 276 560C310 552 350 560 400 548Z", x.c.leaf) +
-  at(332, 524, 1.5, T.lighthouse(x)) +
-  at(372, 526, 0.6, T.cabin(x)) +
+  lone(x, at(332, 524, 1.5, T.lighthouse(x)) + at(372, 526, 0.6, T.cabin(x))) +
   P(wave(606, 4, 4, 0), x.c.sea) +
   E(262, 620, 50, 4, x.c.white, 0.6) +
   w +
@@ -4875,7 +4921,7 @@ hand = function (type, season, time) {
   return out;
 };
 let M = 0;
-picture = function (type, season, time, v, bare, age = FULL, skyFloor) {
+picture = function (type, season, time, v, bare, age = FULL, skyFloor, wide = false) {
   const list = hand(type, season, time),
     i = v % list.length,
     o = list[i],
@@ -4891,6 +4937,7 @@ picture = function (type, season, time, v, bare, age = FULL, skyFloor) {
       x = Object.assign(world(season, time, seed, wet, false), { moonAge: age }),
       bloom =
         type === "bereave" && (season === "fall" || season === "summer") ? "vase" : BLOOM[season];
+    x.wide = wide;
     return {
       svg: roomScene(x, type, seed % 4, id, [o.a, bloom]),
       top: wallOf(x, type),
@@ -4903,12 +4950,13 @@ picture = function (type, season, time, v, bare, age = FULL, skyFloor) {
       x = Object.assign(world(season, time, seed, wet, false), { moonAge: age });
     x.sk = SKY[time];
     const q = inside(x, type),
-      rm = ROOMS[o.room];
+      rm = ROOMS[o.room],
+      [side, across] = wide ? [-390, 1170] : [-5, 400];
     return {
       svg:
-        R(-5, -5, 400, 860, 0, q.wall) +
+        R(side, -5, across, 860, 0, q.wall) +
         (o.room === "bed" || o.room === "kitchen" || o.room === "nook" || o.room === "hearth"
-          ? R(-5, 652, 400, 200, 0, q.floor)
+          ? R(side, 652, across, 200, 0, q.floor)
           : "") +
         rm.d(x, q, id, type === "bereave" ? 0 : o.v + (seed % 2) * 2),
       top: q.wall,
@@ -4918,7 +4966,8 @@ picture = function (type, season, time, v, bare, age = FULL, skyFloor) {
   }
   const q = TERR[o.t],
     u = SUBJ[o.j],
-    flipped = seed % 2 === 1 && o.t !== "fields",
+    // On a wide page the words are on the left, so a tree beside the picture is on its right.
+    flipped = seed % 2 === 1 && o.t !== "fields" && !(wide && o.t === "branch"),
     wet = weatherAt(o.t, weatherFor(type, season, u, v, seed)),
     x = world(season, time, seed, wet, flipped);
   x.moonAge = age;
@@ -4941,6 +4990,7 @@ picture = function (type, season, time, v, bare, age = FULL, skyFloor) {
     x.sunHidden ? Infinity : x.sunPos[1] - disc - 12,
     ...(x.keep || []).map((b) => b[1]),
   );
+  x.wide = wide;
   let s = heavens(x, id);
   const dr0 = put && !bare ? u.d(x, ...put) : (put && u.d(x, ...put), "");
   // Where the subject stands: the ground there holds it up (see SUP).
@@ -4950,6 +5000,19 @@ picture = function (type, season, time, v, bare, age = FULL, skyFloor) {
       : dr0;
   // Fireflies and balloons are near, in front of the land rather than behind it.
   const over = o.j === "fireflies" || o.j === "balloons";
+  // The hills take their shapes from `x.r` as they are drawn; the land beyond
+  // the edges takes the same ones, so the two meet.
+  const drawnFrom = x.r,
+    shapes = [];
+  if (wide)
+    x.r = Object.assign(
+      () => {
+        const next = drawnFrom();
+        shapes.push(next);
+        return next;
+      },
+      { wide },
+    );
   let land = q.draw(
     x,
     u.k === "w" ? dr : "",
@@ -4957,17 +5020,42 @@ picture = function (type, season, time, v, bare, age = FULL, skyFloor) {
     u.k === "a" && !over ? dr : "",
   );
   if (over) land += dr;
-  s += flipped ? flip(land) : land;
-  if (wet === "mist") s += mistOver(x, id);
-  if (wet === "rain") s += rain(x, 34, q.roof);
-  if (wet === "snow") s += snowfall(x, 44, q.roof);
+  // What falls or drifts in front of the land.
+  let front = "";
+  if (wet === "mist") front += mistOver(x, id);
+  if (wet === "rain") front += rain(x, 34, q.roof);
+  if (wet === "snow") front += snowfall(x, 44, q.roof);
   if (
     season === "fall" &&
     wet !== "rain" &&
     ["orchard", "garden", "pond", "city", "branch", "porch", "bridge"].includes(o.t) &&
     o.j !== "leaves"
   )
-    s += leavesFalling(x);
+    front += leavesFalling(x);
+  if (flipped) land = flip(land);
+  if (wide) {
+    // The land runs on past both edges as its own mirror image, so it meets
+    // the picture without a seam, and holds nothing that is going on in it.
+    const beyond = (left) => {
+        let next = 0;
+        const r = Object.assign(() => shapes[next++] ?? 0.5, { wide }),
+          past = { ...x, beyond: true, left, r },
+          still = q.draw(past, "", "", "");
+        return heavens(past, id) + (flipped ? flip(still) : still) + front;
+      },
+      clip = `clip-path="url(#e${id})"`;
+    s =
+      `<clipPath id="e${id}"><rect width="390" height="844"/></clipPath>` +
+      s +
+      // Lapped a little under the picture, so no seam shows.
+      [0.8, 779.2]
+        .map(
+          (at) =>
+            `<g transform="translate(${at} 0) scale(-1 1)"><g ${clip}>${beyond(at < 390)}</g></g>`,
+        )
+        .join("") +
+      `<g ${clip}>${land}${front}</g>`;
+  } else s += land + front;
   const nm = [q.n, u.n].filter(Boolean).join(", with ");
   return {
     svg: s,
@@ -4976,6 +5064,10 @@ picture = function (type, season, time, v, bare, age = FULL, skyFloor) {
     of: list.length,
     warm: WARM.has(o.t),
     focus: Number.isFinite(focus) ? Math.round(focus) : undefined,
+    disc:
+      x.sunHidden || wet === "rain" || wet === "snow" || (x.night && !moonShows(age))
+        ? undefined
+        : [x.sunPos[0], x.sunPos[1], disc],
   };
 };
 TERR.falls.h = ["falls"];

@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from "react-native";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
-import type { HolidayLook } from "@dubgrid/domain";
+import type { HolidayArt, HolidayLook } from "@dubgrid/domain";
 import { getScheduleMonthStartDate } from "@dubgrid/schedule-core";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { DropdownPicker } from "../../../shared/components/DropdownPicker";
@@ -13,13 +13,17 @@ import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { useSplitLayout } from "../../../shared/layout/SplitView";
 import { HeaderAbovePanesContext } from "../../../shared/layout/DetailPaneContext";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { calmInkHeight } from "../../calm-home/lib/scene";
+import type { CalmSky } from "../../calm-home/hooks/useCalmSky";
 import { hapticSelection } from "../../../shared/lib/haptics";
+import { useHeroAmbient } from "../../dashboard/components/HeroAmbient";
 import {
   mobileHomeGlass,
   mobileSpace,
   mobileText,
   type MobileColors,
 } from "../../../shared/theme/tokens";
+import { homeWash } from "../../../shared/theme/home-wash";
 
 export type HomeSpan = "week" | "month";
 
@@ -34,7 +38,7 @@ const DETAIL_CARD_INSET = mobileSpace.md;
 const SPAN_LABEL_MIN_WIDTH = 72;
 
 // Week's header: the date line, its gap and the one-line greeting.
-const GREETING_HEIGHT =
+export const GREETING_HEIGHT =
   mobileHomeGlass.type.date.lineHeight + (mobileHomeGlass.type.greeting.lineHeight ?? 36);
 
 const SPAN_OPTIONS = [
@@ -115,6 +119,9 @@ export function addMonthsToIso(monthStart: string, months: number): string {
 export function DuoHomeLayout({
   background,
   look = null,
+  holiday = null,
+  calmSky = null,
+  isUndecided = false,
   title,
   greeting,
   titleYear,
@@ -124,11 +131,18 @@ export function DuoHomeLayout({
   dayPane = false,
   view,
   span,
+  isSpanHeld = false,
   children,
 }: {
   background?: ReactNode;
   /** The holiday look `background` wears, which moves where its ink turns. */
   look?: HolidayLook | null;
+  /** The day whose pieces fall across the header, over `background`. */
+  holiday?: { art: HolidayArt | null; night: boolean } | null;
+  /** Set when `background` is the calm page's picture: its ink, all the way down. */
+  calmSky?: CalmSky | null;
+  /** Not known yet whether the top is the day's wash or a calm page: neither is drawn, nor the switches. */
+  isUndecided?: boolean;
   title?: string;
   /** Home's blue top: the date and greeting in the title's place. */
   greeting?: ReactNode;
@@ -143,14 +157,16 @@ export function DuoHomeLayout({
    * in Month so switching spans changes only their colors.
    */
   dayPane?: boolean;
-  /** My schedule | Team, for someone who has both. */
+  /** My schedule | Team, for someone who has both; null keeps its place empty for a week without it. */
   view?: {
     value: "mine" | "team";
     options: ReadonlyArray<{ value: "mine" | "team"; label: string }>;
     onChange: (next: "mine" | "team") => void;
-  };
+  } | null;
   /** Week | Month, for My schedule. */
   span?: { value: HomeSpan; onChange: (next: HomeSpan) => void };
+  /** Keeps the menu's place without showing it: Team on a calm week, whose top never moves. */
+  isSpanHeld?: boolean;
   children: ReactNode;
 }) {
   const mobileColors = useMobileColors();
@@ -163,21 +179,33 @@ export function DuoHomeLayout({
   // edge, so the header and the cards under it line up (owner, 2026-12-01):
   // partly folded, that is the half past the fold.
   const split = useSplitLayout();
+  const [spanWidth, setSpanWidth] = useState(0);
   const switchesWidth =
     split && dayPane
       ? windowWidth - split.listWidth - insets.right - 2 * gutter - 2 * DETAIL_CARD_INSET
       : null;
 
+  const ambient = useHeroAmbient(
+    background == null || isUndecided || calmSky ? null : (holiday?.art ?? null),
+    holiday?.night ?? false,
+  );
+
   return (
     // The wash runs the window's height, so text on it follows where it sits.
-    <WashInkProvider height={background == null ? 0 : windowHeight} look={look}>
-      <View style={[styles.page, background == null && styles.plainPage]}>
-        {background ? (
+    <WashInkProvider
+      height={
+        calmSky ? calmInkHeight(calmSky) : background == null || isUndecided ? 0 : windowHeight
+      }
+      look={calmSky ? null : look}
+    >
+      <View style={[styles.page, background == null && !isUndecided && styles.plainPage]}>
+        {background && !isUndecided ? (
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             {background}
           </View>
         ) : null}
         <View
+          ref={ambient.rootRef}
           style={[
             styles.header,
             {
@@ -186,9 +214,13 @@ export function DuoHomeLayout({
               paddingRight: insets.right + gutter,
             },
           ]}
+          onLayout={ambient.onRootLayout}
         >
+          {ambient.layer}
           {greeting ? (
-            <View style={styles.heading}>{greeting}</View>
+            <View style={styles.heading} onLayout={ambient.track.greeting}>
+              {greeting}
+            </View>
           ) : (
             <View style={styles.heading}>
               <Text accessibilityRole="header" fit="fixed" numberOfLines={1} style={styles.title}>
@@ -221,8 +253,9 @@ export function DuoHomeLayout({
               dayPane && styles.switchesOverCards,
               switchesWidth != null && { width: switchesWidth },
             ]}
+            onLayout={ambient.track.switch}
           >
-            {view ? (
+            {view && !isUndecided ? (
               // Gives way to the room over the pane; its labels keep their size.
               <View
                 style={[
@@ -234,15 +267,37 @@ export function DuoHomeLayout({
                   accessibilityLabel="Home view"
                   fixedLabels
                   options={view.options}
+                  sky={calmSky ? calmSky.switchGround : homeWash(look, true).colors[0]}
                   stretch
                   // Month's plain header keeps the switch quiet: no brand blue.
-                  track={greeting ? "tint" : "plain"}
+                  track={calmSky && !calmSky.ink.isLight ? "pale" : greeting ? "tint" : "plain"}
+                  veiled
                   value={view.value}
                   onChange={view.onChange}
                 />
               </View>
             ) : null}
-            {span ? <HomeSpanMenu onTint={greeting != null} span={span} /> : null}
+            {view === null ? <View style={styles.viewSwitchFill} /> : null}
+            {span && !isUndecided ? (
+              // Drawn anew when it hides or shows, since its glass never draws
+              // once faded in from nothing; its place keeps the width meanwhile.
+              <View
+                key={isSpanHeld ? "held" : "shown"}
+                accessibilityElementsHidden={isSpanHeld}
+                importantForAccessibility={isSpanHeld ? "no-hide-descendants" : "auto"}
+                pointerEvents={isSpanHeld ? "none" : "auto"}
+                style={[{ minWidth: spanWidth }, isSpanHeld && styles.held]}
+                onLayout={({ nativeEvent }) => {
+                  const { width } = nativeEvent.layout;
+                  setSpanWidth((known) => Math.max(known, width));
+                }}
+              >
+                <HomeSpanMenu
+                  onTint={calmSky ? calmSky.ink.isLight : greeting != null}
+                  span={span}
+                />
+              </View>
+            ) : null}
           </View>
         </View>
         <SafeAreaInsetsContext.Provider value={bodyInsets}>
@@ -298,6 +353,9 @@ const createStyles = (mobileColors: MobileColors) =>
     viewSwitch: {
       flexShrink: 1,
       minWidth: 0,
+    },
+    held: {
+      opacity: 0,
     },
     // Takes the row's width beside the Week | Month menu.
     viewSwitchFill: {

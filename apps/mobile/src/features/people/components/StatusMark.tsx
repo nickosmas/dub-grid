@@ -1,6 +1,5 @@
-import { useMemo, type ComponentProps } from "react";
+import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   describeReturn,
   describeStatusCard,
@@ -30,22 +29,22 @@ import {
   mobileTextWeighted,
   type MobileColors,
 } from "../../../shared/theme/tokens";
+import { AppIcon } from "../../../shared/components/AppIcon";
+import type { AppIconName } from "../../../shared/components/app-icons";
 
-type IconName = ComponentProps<typeof Ionicons>["name"];
-
-export const STATUS_MARK_ICONS: Record<StatusMarkKind, IconName> = {
-  suspended: "lock-closed",
+export const STATUS_MARK_ICONS: Record<StatusMarkKind, AppIconName> = {
+  suspended: "lock",
   away: "moon",
   planned: "calendar",
-  archived: "person-remove",
+  archived: "offboarded",
 };
 
 /** The icon for each status a person can be in or be moved to. */
-export const STATUS_KIND_ICONS: Record<StatusChoiceKind, IconName> = {
-  active: "checkmark",
+export const STATUS_KIND_ICONS: Record<StatusChoiceKind, AppIconName> = {
+  active: "check",
   away: "moon",
-  suspended: "lock-closed",
-  archived: "person-remove",
+  suspended: "lock",
+  archived: "offboarded",
 };
 
 /** The tint of the status each choice leads to. */
@@ -95,8 +94,9 @@ export function StatusMarkIcon({ person, size = 14 }: { person: StatusState; siz
   if (!mark) return null;
   return (
     <View accessible accessibilityLabel={mark.label} accessibilityRole="image" testID="status-mark">
-      <Ionicons
+      <AppIcon
         color={statusToneColors(mobileColors, mark.tone).text}
+        filled
         name={STATUS_MARK_ICONS[mark.kind]}
         size={size}
       />
@@ -110,7 +110,7 @@ export function StatusIconCircle({
   tone,
   size = 32,
 }: {
-  name: IconName;
+  name: AppIconName;
   tone: StatusTone;
   size?: number;
 }) {
@@ -129,7 +129,7 @@ export function StatusIconCircle({
         width: size,
       }}
     >
-      <Ionicons color={colors.text} name={name} size={Math.round(size / 2)} />
+      <AppIcon color={colors.text} filled name={name} size={Math.round(size / 2)} />
     </View>
   );
 }
@@ -145,7 +145,7 @@ export interface StatusSheetOpening {
 /** A line under the status row: a fact with an optional link that acts on it. */
 export interface StatusCardLine {
   key: string;
-  icon: IconName;
+  icon: AppIconName;
   text: string;
   tone?: StatusTone;
   link?: {
@@ -219,12 +219,12 @@ export function StaffStatusCard({
   const colors = statusToneColors(mobileColors, current.tone);
   const plannedText = describePlannedLine(person);
   const allLines: StatusCardLine[] = [
-    ...(starts ? [{ key: "starts", icon: "calendar-outline" as const, text: starts.title }] : []),
+    ...(starts ? [{ key: "starts", icon: "calendar" as const, text: starts.title }] : []),
     ...(plannedText
       ? [
           {
             key: "planned",
-            icon: "calendar-outline" as const,
+            icon: "calendar" as const,
             text: plannedText,
             link: onChangeStatus
               ? {
@@ -268,7 +268,7 @@ export function StaffStatusCard({
             style={styles.row}
           >
             {rowContent}
-            <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={22} />
+            <AppIcon color={mobileColors.textSubtle} name="forward" size={22} />
           </PressableRow>
         ) : (
           <View accessibilityLabel={label} accessibilityRole="summary" style={styles.row}>
@@ -278,7 +278,7 @@ export function StaffStatusCard({
         {allLines.map((line) => (
           <View key={line.key} style={styles.line} testID={`status-line-${line.key}`}>
             <View style={styles.lineDivider} />
-            <Ionicons
+            <AppIcon
               color={
                 line.tone
                   ? statusToneColors(mobileColors, line.tone).text

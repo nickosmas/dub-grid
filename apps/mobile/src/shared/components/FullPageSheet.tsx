@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   type LayoutChangeEvent,
   Modal,
@@ -22,6 +21,7 @@ import { liftSheetActions, type ButtonProps } from "./sheet-bar-actions";
 import { BarAction } from "./SheetBarAction";
 import { AppLockOverlay } from "./AppLockSurface";
 import { useAppLockSurface } from "../lib/app-lock";
+import { AppIcon } from "./AppIcon";
 
 // iOS presents a page sheet below the status bar; Android's full-screen
 // modal covers it, so its bar pads past the inset.
@@ -162,7 +162,7 @@ export function FullPageSheet({
                 onPress={handleDismiss}
                 style={[styles.closeButton, dismissDisabled && styles.closeButtonDisabled]}
               >
-                <Ionicons color={mobileColors.textPrimary} name="close" size={20} />
+                <AppIcon color={mobileColors.textPrimary} name="close" size={20} />
               </Pressable>
             </View>
           )}
@@ -224,7 +224,7 @@ function NativeSheetBar({
       <View style={[barStyles.side, { minWidth: sideWidth }]}>
         <View onLayout={measure("leading")} style={barStyles.sideContent}>
           <ChromeIconButton accessibilityLabel="Close" disabled={closeDisabled} onPress={onClose}>
-            <Ionicons color={closeColor} name="close" size={22} />
+            <AppIcon color={closeColor} name="close" size={22} />
           </ChromeIconButton>
           {back ? <BarAction action={back} kind="secondary" /> : null}
         </View>
@@ -233,7 +233,7 @@ function NativeSheetBar({
         <AppText
           accessibilityRole="header"
           align="center"
-          fit="fixed"
+          allowFontScaling={false}
           numberOfLines={2}
           variant="cardTitle"
         >

@@ -76,7 +76,8 @@ import {
   SearchClearButton,
   clearSearchOnEscape,
 } from "@/components/ui/search-clear";
-import { MaybeHint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { Menu, MenuContent, MenuItem } from "@/components/ui/menu";
 import { NumericBadge } from "@/components/ui/numeric-badge";
 import { EmptyState } from "@/components/EmptyState";
@@ -105,7 +106,7 @@ import { InlineRoleSelect } from "./InlineRoleSelect";
 import { updateOrganizationMembershipGuarded } from "@/features/organization/client/access";
 import { useStepUpAction, type StepUpRun } from "@/hooks/useStepUpAction";
 import { AddManagementUserToScheduleModal } from "./AddManagementUserToScheduleModal";
-import { SortIcon } from "./SortIcon";
+import { SortIcon } from "@/components/ui/sort-icon";
 import { StaffContextBar } from "./StaffContextBar";
 import {
   BulkStatusDialog,
@@ -138,6 +139,7 @@ import { ButtonLoading } from "@/components/ButtonSpinner";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import ScrollableTabs from "@/components/ScrollableTabs";
 import { lockPageScroll } from "@/lib/page-scroll-lock";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 
 const REORDER_SETTLE_MS = 220;
 
@@ -1306,53 +1308,73 @@ export function MembersSection({
                 </ScrollableTabs>
               )}
 
-              <Button
-                ref={filterBtnRef}
-                onClick={() => setFilterOpen((current) => !current)}
-                aria-label="Filter"
-                aria-expanded={filterOpen}
-                aria-haspopup="dialog"
-                className="dg-btn dg-btn-secondary"
-                style={{ position: "relative" }}
+              <MaybeHint
+                content={
+                  isMobile
+                    ? (showManagement ? managementActiveFilterCount : activeFilterCount) > 0
+                      ? `Filter (${showManagement ? managementActiveFilterCount : activeFilterCount} on)`
+                      : "Filter"
+                    : null
+                }
               >
-                {isMobile ? (
-                  <SlidersHorizontal size={14} strokeWidth={2.25} aria-hidden="true" />
-                ) : (
-                  "Filter"
-                )}
-                {/* Counts the half you're looking at, so it never reports
+                <Button
+                  ref={filterBtnRef}
+                  onClick={() => setFilterOpen((current) => !current)}
+                  aria-label="Filter"
+                  aria-expanded={filterOpen}
+                  aria-haspopup="dialog"
+                  className="dg-btn dg-btn-secondary"
+                  style={{ position: "relative" }}
+                >
+                  {isMobile ? (
+                    <SlidersHorizontal size={14} strokeWidth={2.25} aria-hidden="true" />
+                  ) : (
+                    "Filter"
+                  )}
+                  {/* Counts the half you're looking at, so it never reports
                     filters the visible list isn't being narrowed by. */}
-                <NumericBadge
-                  count={showManagement ? managementActiveFilterCount : activeFilterCount}
-                  label={`${showManagement ? managementActiveFilterCount : activeFilterCount} active filters`}
-                  size="sm"
-                  tone="brand"
-                  style={{ position: "absolute", top: -6, right: -6 }}
-                />
-              </Button>
+                  <NumericBadge
+                    count={showManagement ? managementActiveFilterCount : activeFilterCount}
+                    label={`${showManagement ? managementActiveFilterCount : activeFilterCount} active filters`}
+                    size="sm"
+                    tone="brand"
+                    style={{ position: "absolute", top: -6, right: -6 }}
+                  />
+                </Button>
+              </MaybeHint>
 
               {canShowReorder && (
-                <Button
-                  onClick={() => {
-                    if (!hasReorderableStaffRows) return;
-                    handleEnterReorder();
-                    setExpandedEmpId(null);
-                    setPage(1);
-                  }}
-                  className="dg-btn dg-btn-secondary"
-                  aria-label="Reorder"
-                  disabled={!hasReorderableStaffRows}
+                <MaybeHint
+                  content={
+                    !hasReorderableStaffRows
+                      ? "Needs at least 2 staff in the list"
+                      : isMobile
+                        ? "Reorder staff"
+                        : null
+                  }
                 >
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-                    <rect x="3" y="2" width="2" height="2" rx="1" />
-                    <rect x="9" y="2" width="2" height="2" rx="1" />
-                    <rect x="3" y="6" width="2" height="2" rx="1" />
-                    <rect x="9" y="6" width="2" height="2" rx="1" />
-                    <rect x="3" y="10" width="2" height="2" rx="1" />
-                    <rect x="9" y="10" width="2" height="2" rx="1" />
-                  </svg>
-                  {isMobile ? "" : "Reorder"}
-                </Button>
+                  <Button
+                    onClick={() => {
+                      if (!hasReorderableStaffRows) return;
+                      handleEnterReorder();
+                      setExpandedEmpId(null);
+                      setPage(1);
+                    }}
+                    className="dg-btn dg-btn-secondary"
+                    aria-label="Reorder"
+                    disabled={!hasReorderableStaffRows}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                      <rect x="3" y="2" width="2" height="2" rx="1" />
+                      <rect x="9" y="2" width="2" height="2" rx="1" />
+                      <rect x="3" y="6" width="2" height="2" rx="1" />
+                      <rect x="9" y="6" width="2" height="2" rx="1" />
+                      <rect x="3" y="10" width="2" height="2" rx="1" />
+                      <rect x="9" y="10" width="2" height="2" rx="1" />
+                    </svg>
+                    {isMobile ? "" : "Reorder"}
+                  </Button>
+                </MaybeHint>
               )}
 
               <div
@@ -1427,7 +1449,9 @@ export function MembersSection({
                   content={
                     !featureFlags.csvExport
                       ? "Exports are unavailable right now. Try again in a moment."
-                      : null
+                      : !hasExportableStaffRows
+                        ? "No staff to export"
+                        : null
                   }
                 >
                   <Button
@@ -1626,13 +1650,15 @@ export function MembersSection({
                     <div className="dg-staff-directory-table dg-staff-directory-table--without-status min-w-[1280px]">
                       <div className="dg-staff-directory-header bg-[var(--dg-color-bg)]">
                         <div className="dg-staff-directory-head-cell flex">
-                          <span className="inline-flex select-none items-center gap-1">
-                            ID{" "}
-                            <SortIcon
-                              active={sortConfig.key === "seniority"}
-                              dir={sortConfig.dir}
-                            />
-                          </span>
+                          <Hint content={hint("Seniority order")}>
+                            <span className="inline-flex select-none items-center gap-1">
+                              ID{" "}
+                              <SortIcon
+                                active={sortConfig.key === "seniority"}
+                                dir={sortConfig.dir}
+                              />
+                            </span>
+                          </Hint>
                         </div>
                         <div className="dg-staff-directory-head-cell flex">
                           <span className="inline-flex items-center gap-1">
@@ -1713,16 +1739,18 @@ export function MembersSection({
                                     className="h-3.5 w-3.5 cursor-pointer accent-[var(--dg-color-brand)]"
                                   />
                                 )}
-                                <span
-                                  className="inline-flex cursor-pointer select-none items-center gap-1"
-                                  onClick={() => handleSort("seniority")}
-                                >
-                                  ID{" "}
-                                  <SortIcon
-                                    active={sortConfig.key === "seniority"}
-                                    dir={sortConfig.dir}
-                                  />
-                                </span>
+                                <Hint content={hint("Sort by seniority")}>
+                                  <span
+                                    className="inline-flex cursor-pointer select-none items-center gap-1"
+                                    onClick={() => handleSort("seniority")}
+                                  >
+                                    ID{" "}
+                                    <SortIcon
+                                      active={sortConfig.key === "seniority"}
+                                      dir={sortConfig.dir}
+                                    />
+                                  </span>
+                                </Hint>
                               </div>
                             </TableHead>
                           )}
@@ -1949,13 +1977,13 @@ export function MembersSection({
                                   ...getAvatarTypography(32),
                                   background: isPending
                                     ? "var(--dg-color-surface)"
-                                    : avatarTone.backgroundColor,
+                                    : avatarTone.background,
                                   color: isPending
                                     ? "var(--dg-color-text-muted)"
                                     : avatarTone.textColor,
                                   border: isPending
                                     ? "1px solid var(--dg-color-border-light)"
-                                    : `1px solid ${avatarTone.borderColor}`,
+                                    : undefined,
                                 }}
                               >
                                 {initials}
@@ -1972,21 +2000,25 @@ export function MembersSection({
                                   {person.employeeId &&
                                   (canManageEmployees ||
                                     isCurrentUsersEmployee(person.userId, currentUserId)) ? (
-                                    <Link
-                                      href={getEmployeeProfileHref(
-                                        person.employeeId,
-                                        person.userId,
-                                        currentUserId,
-                                      )}
-                                      onClick={(event) => event.stopPropagation()}
-                                      className="truncate text-[length:var(--dg-fs-body)] font-medium text-[var(--dg-color-text-primary)] hover:underline"
-                                    >
-                                      {displayName}
-                                    </Link>
+                                    <TruncationHint content={displayName}>
+                                      <Link
+                                        href={getEmployeeProfileHref(
+                                          person.employeeId,
+                                          person.userId,
+                                          currentUserId,
+                                        )}
+                                        onClick={(event) => event.stopPropagation()}
+                                        className="truncate text-[length:var(--dg-fs-body)] font-medium text-[var(--dg-color-text-primary)] hover:underline"
+                                      >
+                                        {displayName}
+                                      </Link>
+                                    </TruncationHint>
                                   ) : (
-                                    <span className="truncate text-[length:var(--dg-fs-body)] font-medium text-[var(--dg-color-text-primary)]">
-                                      {displayName}
-                                    </span>
+                                    <TruncationHint content={displayName}>
+                                      <span className="truncate text-[length:var(--dg-fs-body)] font-medium text-[var(--dg-color-text-primary)]">
+                                        {displayName}
+                                      </span>
+                                    </TruncationHint>
                                   )}
                                   {isYou ? <YouLabel /> : null}
                                   {/* A pending invite is badged too: the row
@@ -2013,9 +2045,11 @@ export function MembersSection({
                                   )}
                                 </div>
                                 {person.email && (
-                                  <div className="mt-0.5 truncate text-[12px] text-[var(--dg-color-text-muted)]">
-                                    {person.email}
-                                  </div>
+                                  <TruncationHint content={person.email}>
+                                    <div className="mt-0.5 truncate text-[12px] text-[var(--dg-color-text-muted)]">
+                                      {person.email}
+                                    </div>
+                                  </TruncationHint>
                                 )}
                               </div>
                             </div>

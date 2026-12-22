@@ -31,6 +31,7 @@ export type AuditAction =
   | "shift_request.responded"
   | "shift_request.resolved"
   | "shift_request.canceled"
+  | "shift_request.expired"
   // Organization settings
   | "org.updated"
   | "org.created"

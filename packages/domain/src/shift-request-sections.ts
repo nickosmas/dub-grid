@@ -22,8 +22,31 @@ export const REQUEST_SECTION_TITLES: Record<RequestSectionKey, string> = {
   team: "Team requests",
 };
 
+/** How many of each section the page shows before See all, once there are many. */
+export const REQUEST_SECTION_PREVIEW: Record<RequestSectionKey, number> = {
+  "needs-you": 5,
+  yours: 5,
+  "open-shifts": 3,
+  team: 3,
+};
+
+/** Up to this many in all, the page shows every request plainly (owner, 2026-12-21). */
+const FEW_REQUESTS = 4;
+
+/** Enough on the page to need the search, counts and See all, and rows on a phone. */
+export function hasManyRequests(
+  sections: Readonly<Record<RequestSectionKey, readonly unknown[]>>,
+): boolean {
+  return REQUEST_SECTION_ORDER.reduce((all, key) => all + sections[key].length, 0) > FEW_REQUESTS;
+}
+
 /** How many a See all page adds each time. */
 export const REQUEST_PAGE_SIZE = 25;
+
+interface ShiftTimes {
+  startTime?: string | null;
+  segments?: ReadonlyArray<{ startTime?: string | null }> | null;
+}
 
 export interface SectionableRequest {
   id: string;
@@ -36,6 +59,8 @@ export interface SectionableRequest {
   targetName: string | null;
   targetShiftDate: string | null;
   createdAt: string;
+  requesterPresentation?: ShiftTimes | null;
+  targetPresentation?: ShiftTimes | null;
 }
 
 export interface RequestViewer {
@@ -70,10 +95,25 @@ export function soonestShiftDate(request: SectionableRequest): string {
     : request.requesterShiftDate;
 }
 
-/** Soonest shift first, then the oldest ask, then a stable tie-break. */
+/** When that soonest shift starts, "15:00:00"; null with no set hours. */
+export function soonestShiftStart(request: SectionableRequest): string | null {
+  const shift =
+    soonestShiftDate(request) === request.requesterShiftDate
+      ? request.requesterPresentation
+      : request.targetPresentation;
+  const segment = shift?.segments?.find(({ startTime }) => startTime);
+  return segment?.startTime ?? shift?.startTime ?? null;
+}
+
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+// No set hours sorts after every clock time.
+const startOrder = (request: SectionableRequest) => soonestShiftStart(request) ?? "~";
+
+/** Soonest shift first, by day then start, then the oldest ask, then a stable tie-break. */
 export function compareBySoonestShift(a: SectionableRequest, b: SectionableRequest): number {
   return (
     soonestShiftDate(a).localeCompare(soonestShiftDate(b)) ||
+    compareText(startOrder(a), startOrder(b)) ||
     a.createdAt.localeCompare(b.createdAt) ||
     a.id.localeCompare(b.id)
   );
@@ -126,8 +166,6 @@ export interface RequestFilters {
   focusAreaIds?: readonly number[];
   /** People on either side of the request. */
   people?: readonly string[];
-  /** Matches either person's name. */
-  search?: string;
 }
 
 /**
@@ -139,7 +177,6 @@ export function filterRequests<T extends SectionableRequest>(
   filters: RequestFilters,
   focusAreasOf: (request: T) => ReadonlyArray<number | null>,
 ): T[] {
-  const query = filters.search?.trim().toLocaleLowerCase() ?? "";
   return rows.filter((request) => {
     if (filters.types?.length && !filters.types.includes(request.type)) return false;
     if (
@@ -154,10 +191,6 @@ export function filterRequests<T extends SectionableRequest>(
       !focusAreasOf(request).some((id) => id != null && filters.focusAreaIds!.includes(id))
     ) {
       return false;
-    }
-    if (query) {
-      const names = `${request.requesterName}\n${request.targetName ?? ""}`.toLocaleLowerCase();
-      if (!names.includes(query)) return false;
     }
     return true;
   });
@@ -176,31 +209,4 @@ export function countRequestsBy<T, K>(
     }
   }
   return counts;
-}
-
-export interface RequestDay<T> {
-  /** The soonest shift's day, `YYYY-MM-DD`. */
-  date: string;
-  /** How many requests in the whole list fall on this day, loaded or not. */
-  count: number;
-  items: T[];
-}
-
-/**
- * The shown requests under their soonest shift's day. `all` is the whole
- * filtered list, so a day says "46" while only 3 of them are shown.
- */
-export function groupRequestsByShiftDay<T extends SectionableRequest>(
-  shown: readonly T[],
-  all: readonly T[] = shown,
-): RequestDay<T>[] {
-  const totals = countRequestsBy(all, (request) => [soonestShiftDate(request)]);
-  const days: RequestDay<T>[] = [];
-  for (const request of shown) {
-    const date = soonestShiftDate(request);
-    const last = days[days.length - 1];
-    if (last?.date === date) last.items.push(request);
-    else days.push({ date, count: totals.get(date) ?? 0, items: [request] });
-  }
-  return days;
 }

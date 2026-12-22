@@ -6,6 +6,8 @@ import Modal from "@/components/Modal";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import { RequestResultBanner } from "@/components/request-result/RequestResultBanner";
 import { PersonAvatar } from "@/components/ui/person-avatar";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import CallOffBar from "./CallOffBar";
 import type {
@@ -182,27 +184,29 @@ function DateTile({ weekday, day }: { weekday: string; day: string }) {
 
 function ProgressBar({ progress }: { progress: number }) {
   return (
-    <div
-      aria-hidden
-      style={{
-        alignSelf: "center",
-        background: "var(--dg-color-border)",
-        borderRadius: 999,
-        flex: "1 1 24px",
-        height: 6,
-        minWidth: 24,
-        overflow: "hidden",
-      }}
-    >
+    <Hint content={hint(`${Math.round(progress * 100)}% of the shift done`)}>
       <div
+        aria-hidden
         style={{
-          background: "var(--dg-color-success)",
+          alignSelf: "center",
+          background: "var(--dg-color-border)",
           borderRadius: 999,
-          height: "100%",
-          width: `${Math.round(progress * 100)}%`,
+          flex: "1 1 24px",
+          height: 6,
+          minWidth: 24,
+          overflow: "hidden",
         }}
-      />
-    </div>
+      >
+        <div
+          style={{
+            background: "var(--dg-color-success)",
+            borderRadius: 999,
+            height: "100%",
+            width: `${Math.round(progress * 100)}%`,
+          }}
+        />
+      </div>
+    </Hint>
   );
 }
 
@@ -374,9 +378,7 @@ function MateRow({ mate, renderNotes }: { mate: HomeCardMate; renderNotes?: Note
             display: "block",
             fontSize: 14,
             fontWeight: 600,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            overflowWrap: "anywhere",
           }}
         >
           {mate.name}
@@ -388,9 +390,7 @@ function MateRow({ mate, renderNotes }: { mate: HomeCardMate; renderNotes?: Note
               color: "var(--dg-color-text-muted)",
               display: "block",
               fontSize: 13,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              overflowWrap: "anywhere",
             }}
           >
             {line}
@@ -404,7 +404,7 @@ function MateRow({ mate, renderNotes }: { mate: HomeCardMate; renderNotes?: Note
 
 /**
  * The teammates on a shift, inside its card under a rule, in as many columns
- * as the card is wide. A very big crew scrolls past a cap.
+ * as hold a full name on one line. A very big crew scrolls past a cap.
  */
 function WorkingWith({
   shift,
@@ -449,7 +449,7 @@ function WorkingWith({
           alignContent: "start",
           columnGap: 8,
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(min(180px, 100%), 1fr))",
+          gridTemplateColumns: "repeat(auto-fill, minmax(min(240px, 100%), 1fr))",
           listStyle: "none",
           margin: 0,
           maxHeight: 360,

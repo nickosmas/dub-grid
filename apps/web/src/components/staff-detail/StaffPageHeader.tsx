@@ -48,8 +48,7 @@ export function StaffPageHeader({ employee, orgRole, work, pager, actions }: Sta
             <AvatarFallback
               style={{
                 ...getAvatarTypography(64),
-                background: avatarTone.backgroundColor,
-                border: `1px solid ${avatarTone.borderColor}`,
+                background: avatarTone.background,
                 color: avatarTone.textColor,
               }}
             >

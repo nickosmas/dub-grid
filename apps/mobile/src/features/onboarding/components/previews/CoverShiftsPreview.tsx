@@ -2,7 +2,12 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { getScreenGutter } from "../../../../shared/components/screen-layout";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
-import { OpenShiftCard, RequestCard } from "../../../shift-requests/screens/RequestsScreen";
+import {
+  OpenShiftCard,
+  RequestCard,
+  buildRequestActions,
+  buildVolunteerAction,
+} from "../../../shift-requests/screens/RequestsScreen";
 import { createStyles as createRequestsStyles } from "../../../shift-requests/screens/requestsScreenStyles";
 import { OnboardingPreviewStage } from "./OnboardingPreviewStage";
 import {
@@ -13,7 +18,7 @@ import {
   getPreviewToday,
 } from "./sample-data";
 
-const noop = () => undefined;
+const previewActions = { onAction: () => undefined, pendingAction: null };
 
 /**
  * Two of the things the slide names, as the Requests tab draws them
@@ -39,18 +44,21 @@ export function CoverShiftsPreview() {
       <View style={[styles.content, requestsStyles.section]}>
         <View style={requestsStyles.groupItems}>
           <OpenShiftCard
-            linkedEmployeeId={PREVIEW_EMPLOYEE_ID}
-            onAction={noop}
+            claim={buildVolunteerAction(openShift, {
+              linkedEmployeeId: PREVIEW_EMPLOYEE_ID,
+              ...previewActions,
+            })}
             openShift={openShift}
-            pendingAction={null}
           />
           <RequestCard
-            canApprove={false}
+            actions={buildRequestActions(swap, {
+              canApprove: false,
+              linkedEmployeeId: PREVIEW_REQUEST_EMPLOYEE_ID,
+              ...previewActions,
+            })}
             highlighted={false}
             linkedEmployeeId={PREVIEW_REQUEST_EMPLOYEE_ID}
             now={now}
-            onAction={noop}
-            pendingAction={null}
             request={swap}
             timeZone={null}
           />

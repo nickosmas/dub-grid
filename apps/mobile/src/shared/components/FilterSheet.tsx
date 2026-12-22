@@ -16,13 +16,14 @@ import { PressableRow } from "./PressableRow";
 import { SelectionCheck } from "./SelectionCheck";
 import { SelectionCheckbox } from "./SelectionCheckbox";
 import { IS_NATIVE_LIST } from "../lib/native-list";
-import { useMobileColors } from "../providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import {
   mobileRadii,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../theme/tokens";
 
 /** How far a row's surface is inset inside its slot. Matches the org picker. */
@@ -104,7 +105,8 @@ export function SelectionSection({
   children: ReactNode;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   // Flattened here rather than pushed onto the ten call sites: sections mix a
   // literal first row ("All focus areas") with a mapped array, so only this
   // component can see which row is last and which sits next to a selected one.
@@ -140,6 +142,7 @@ export function SelectionSection({
 export function SelectionRow({
   label,
   detail,
+  leading,
   selected,
   multiple = false,
   showDivider = true,
@@ -148,6 +151,8 @@ export function SelectionRow({
 }: {
   label: string;
   detail?: string;
+  /** Before the label, such as the face of the person the row picks. */
+  leading?: ReactNode;
   selected: boolean;
   /**
    * A choice in a filter that takes several: a checkbox on every row, ticked
@@ -160,7 +165,8 @@ export function SelectionRow({
   onPress: () => void;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
 
   // Two boxes. The outer slot is full-bleed and owns the divider, so the list
   // keeps its flush grouped look; the inner box is the inset, rounded,
@@ -181,6 +187,7 @@ export function SelectionRow({
           selected && !multiple && !IS_NATIVE_LIST && styles.selectionRowSelected,
         ]}
       >
+        {leading}
         <View style={styles.selectionRowCopy}>
           <Text
             style={[
@@ -221,7 +228,7 @@ export function FilterButton({
       }
       expanded={expanded}
       fullWidth
-      icon="options-outline"
+      icon="filter"
       label="Filter"
       trailingAccessory={<NumericBadge count={activeCount} tone="brand" />}
       onPress={onPress}
@@ -233,7 +240,7 @@ export function FilterButton({
   );
 }
 
-const createStyles = (mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     section: {
       gap: mobileSpace.md,
@@ -250,13 +257,10 @@ const createStyles = (mobileColors: MobileColors) =>
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
       borderWidth: 1,
-      // A hairline, not `cardBorder`. Cards on the page are drawn by their
-      // shadow, which is why `cardBorder` is transparent in light mode - but a
-      // card inside a sheet is deliberately flat (see `flatInSheet`), so with
-      // no shadow to draw it there was no edge at all in light mode. Dark is
-      // unchanged: `cardBorder` already resolves to this token there.
+      // Lifted off the white sheet by its shadow, as cards on the page are.
       borderColor: IS_NATIVE_LIST ? "transparent" : mobileColors.borderSubtle,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     /** The full-bleed box a row occupies. Carries the divider and nothing else. */
     selectionSlot: {},

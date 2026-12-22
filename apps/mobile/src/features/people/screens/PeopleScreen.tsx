@@ -11,8 +11,6 @@ import { ActionButtons } from "../../../shared/components/ActionButtons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Stack, router, useIsFocused } from "expo-router";
 import { createSplitTopLevelStackOptions } from "../../../shared/navigation/top-level-stack";
 import { PaneSearch } from "../../../shared/layout/PaneSearch";
@@ -99,6 +97,8 @@ import { statusForViewer } from "../lib/statusForViewer";
 import { StatusMarkIcon } from "../components/StatusMark";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { ProfileList, ProfileSection } from "../../profile/components/ProfilePrimitives";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
+import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 
 const EMPLOYEE_STATUSES: readonly EmployeeStatus[] = ["active", "inactive", "removed"];
 
@@ -434,6 +434,17 @@ export default function PeopleScreen() {
   const profileRequests = profileRequestsQuery.data?.requests ?? [];
   const focusAreas = bootstrapQuery.data?.focusAreas ?? [];
   const certifications = bootstrapQuery.data?.certifications ?? [];
+  // A row names a certification by its short form (owner, 2026-12-20).
+  const certificationAbbrById = useMemo(
+    () =>
+      new Map(
+        (bootstrapQuery.data?.certifications ?? []).map((certification) => [
+          certification.id,
+          certification.abbr || certification.name,
+        ]),
+      ),
+    [bootstrapQuery.data?.certifications],
+  );
   const roles = bootstrapQuery.data?.roles ?? [];
   const certificationLabel =
     bootstrapQuery.data?.currentOrg.labels.certification ?? "Certifications";
@@ -473,6 +484,17 @@ export default function PeopleScreen() {
     else openAddPersonKind(canAddScheduled ? "scheduled" : "management");
   }
   const managementUsers = managementUsersQuery.data?.managementUsers ?? [];
+  /** The color their row in the list below has. */
+  const requesterFace = (request: MobileProfileChangeRequest) => {
+    const { requesterEmployeeId: id, requesterUserId: userId } = request;
+    const person =
+      people.find((row) => row.id === id || (userId != null && row.userId === userId)) ??
+      managementUsers.find((row) => userId != null && row.userId === userId);
+    return {
+      id: person ? resolveAvatarSeed(person) : (userId ?? id ?? request.id),
+      avatarColor: person?.avatarColor,
+    };
+  };
   const isManagementTab = rosterTab === "management" && canSeeManagementRoster;
   const currentUserId = bootstrapQuery.data?.user?.id ?? null;
   const currentEmployeeId = bootstrapQuery.data?.linkedEmployee?.id ?? null;
@@ -779,12 +801,20 @@ export default function PeopleScreen() {
     const focusAreasForPerson = [...focusAreaMap]
       .filter(([focusAreaId, name]) => person.focusAreaIds.includes(focusAreaId) && Boolean(name))
       .map(([, name]) => name);
-    const subtitle =
+    // A line that tells people apart: their certification, then their
+    // first focus area and how many more (owner, 2026-12-20), rather than
+    // every area, which most rows share.
+    const areaSummary =
       focusAreasForPerson.length > 0
-        ? focusAreasForPerson.join(", ")
-        : canManageEmployees
-          ? person.email || person.phone || "No contact on file"
-          : `No ${singularLabelNoun(focusAreaLabel)}`;
+        ? `${focusAreasForPerson[0]}${focusAreasForPerson.length > 1 ? ` +${focusAreasForPerson.length - 1}` : ""}`
+        : null;
+    const certificationAbbr =
+      person.certificationId === null ? null : certificationAbbrById.get(person.certificationId);
+    const subtitle =
+      [certificationAbbr, areaSummary].filter(Boolean).join(" · ") ||
+      (canManageEmployees
+        ? person.email || person.phone || "No contact on file"
+        : `No ${singularLabelNoun(focusAreaLabel)}`);
     const isSelf =
       (currentEmployeeId !== null && person.id === currentEmployeeId) ||
       (currentUserId !== null && person.userId !== null && person.userId === currentUserId);
@@ -1078,11 +1108,18 @@ export default function PeopleScreen() {
                   index < profileRequests.length - 1 && !IS_NATIVE_LIST && styles.rowDivider,
                 ]}
               >
-                <View style={[styles.requestCopy, IS_NATIVE_LIST && styles.requestCopyNative]}>
-                  <Text style={styles.personName}>{request.requesterName}</Text>
-                  <Text style={styles.personSubtitle}>
-                    {request.type === "account_deletion" ? "Account deletion" : "Name change"}
-                  </Text>
+                <View style={[styles.requestWho, IS_NATIVE_LIST && styles.requestWhoNative]}>
+                  <PersonAvatar
+                    {...requesterFace(request)}
+                    name={request.requesterName}
+                    size={REQUEST_FACE_SIZE}
+                  />
+                  <View style={styles.requestCopy}>
+                    <Text style={styles.personName}>{request.requesterName}</Text>
+                    <Text style={styles.personSubtitle}>
+                      {request.type === "account_deletion" ? "Account deletion" : "Name change"}
+                    </Text>
+                  </View>
                 </View>
                 {IS_NATIVE_LIST ? (
                   <View style={styles.requestActions}>
@@ -1300,6 +1337,9 @@ function countManagementUsersInDepartment(
 }
 
 const PERSON_ROW_INSET = mobileSpace.sm;
+const PERSON_AVATAR_SIZE = 44;
+const REQUEST_FACE_SIZE = 40;
+const PERSON_ROW_GAP = mobileSpace.md;
 
 function PersonRow({
   id,
@@ -1366,7 +1406,7 @@ function PersonRow({
       .join("") || "?";
 
   return (
-    <View style={!isLast && styles.personRowDivider}>
+    <View>
       <PressableRow
         accessibilityLabel={isSelf ? `${name} (You)` : name}
         selected={selected}
@@ -1374,15 +1414,8 @@ function PersonRow({
         onPress={onPress}
         style={[styles.personRow, selected === true && splitSelectedRowStyle(mobileColors)]}
       >
-        <View
-          style={[
-            styles.personAvatar,
-            {
-              backgroundColor: avatarTone.backgroundColor,
-              borderColor: avatarTone.borderColor,
-            },
-          ]}
-        >
+        <View style={styles.personAvatar}>
+          <AvatarFill size={44} tone={avatarTone} />
           <Text fit="fixed" style={[styles.personAvatarText, { color: avatarTone.textColor }]}>
             {initials}
           </Text>
@@ -1393,9 +1426,7 @@ function PersonRow({
           <View style={styles.personNameRow}>
             <View style={styles.personNameGroup}>
               <View style={styles.personNameText}>
-                <Text numberOfLines={2} style={styles.personName}>
-                  {name}
-                </Text>
+                <Text style={styles.personName}>{name}</Text>
                 {/* Never truncated, so it stays when the name doesn't fit. */}
                 {isSelf ? <Text style={styles.personYou}>(You)</Text> : null}
               </View>
@@ -1411,20 +1442,13 @@ function PersonRow({
                 </Text>
               </View>
             ) : null}
-            {plannedLabel ? (
-              <Text fit="compact" numberOfLines={2} style={styles.personPlanned}>
-                {plannedLabel}
-              </Text>
-            ) : null}
+            {plannedLabel ? <Text style={styles.personPlanned}>{plannedLabel}</Text> : null}
           </View>
-          <Text numberOfLines={2} style={styles.personSubtitle}>
-            {subtitle}
-          </Text>
+          <Text style={styles.personSubtitle}>{subtitle}</Text>
         </View>
-        {navigable && selected === undefined ? (
-          <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={22} />
-        ) : null}
       </PressableRow>
+      {/* Starts under the name, so the faces stand in one clean column. */}
+      {isLast ? null : <View style={styles.personRowDivider} />}
     </View>
   );
 }
@@ -1448,7 +1472,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       alignItems: "center",
       borderRadius: mobileRadii.control,
       flexDirection: "row",
-      gap: 8,
+      gap: PERSON_ROW_GAP,
       marginHorizontal: -PERSON_ROW_INSET,
       minHeight: 76,
       overflow: "hidden",
@@ -1457,8 +1481,9 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     // On the wrapper, so the rounded row does not clip the hairline.
     personRowDivider: {
-      borderBottomColor: mobileColors.borderSubtle,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      backgroundColor: mobileColors.borderSubtle,
+      height: StyleSheet.hairlineWidth,
+      marginLeft: PERSON_AVATAR_SIZE + PERSON_ROW_GAP,
     },
     rowDivider: {
       borderBottomColor: mobileColors.borderSubtle,
@@ -1473,11 +1498,18 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       alignItems: "center",
       flexDirection: "row",
     },
-    requestCopy: {
-      gap: mobileSpace.xs,
+    requestWho: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: PERSON_ROW_GAP,
     },
-    requestCopyNative: {
+    requestWhoNative: {
       flex: 1,
+      minWidth: 0,
+    },
+    requestCopy: {
+      flex: 1,
+      gap: mobileSpace.xs,
       minWidth: 0,
     },
     // Inset to the text, between rows only.
@@ -1485,7 +1517,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       backgroundColor: mobileColors.borderSubtle,
       bottom: 0,
       height: StyleSheet.hairlineWidth,
-      left: 16,
+      left: 16 + REQUEST_FACE_SIZE + PERSON_ROW_GAP,
       position: "absolute",
       right: 0,
     },
@@ -1497,7 +1529,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     personAvatar: {
       alignItems: "center",
       borderRadius: 22,
-      borderWidth: 1,
       height: 44,
       justifyContent: "center",
       width: 44,
@@ -1531,7 +1562,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingBottom: mobileSpace.md,
     },
     personName: {
-      ...mobileText.cardTitle,
+      ...mobileTextWeighted("cardTitle", "medium"),
       color: mobileColors.textPrimary,
       flexShrink: 1,
     },
@@ -1543,7 +1574,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       minWidth: 0,
     },
     personYou: {
-      ...mobileText.cardTitle,
+      ...mobileTextWeighted("cardTitle", "medium"),
       color: mobileColors.textSecondary,
       flexShrink: 0,
     },

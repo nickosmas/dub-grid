@@ -1,5 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import type { HolidayId } from "@dubgrid/domain";
+import type { HolidayArt } from "@dubgrid/domain";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import {
@@ -32,6 +31,7 @@ import { useMotionPreference } from "../../../shared/motion/useMotionPreference"
 import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
 import {
   calmGlassColors,
+  mobileControl,
   mobileHomeGlass,
   mobileMotion,
   mobileSpace,
@@ -42,15 +42,16 @@ import { HomeGlassWeek, type HomeViewSwitch } from "../../dashboard/components/H
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import type { CalmSky } from "../hooks/useCalmSky";
 import type { CalmHome } from "../lib/calm-home";
-import { useCalmMarks } from "../lib/foot";
+import { headerSlack, useCalmMarks } from "../lib/foot";
 import { foldIntoPill, growFromPill } from "../lib/pill-motion";
 import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
 import { calmPillWords, isCalmPillWeek } from "../lib/pill-words";
 import { CALM_BUTTON } from "../lib/scene";
 import { CalmBackdrop } from "./CalmBackdrop";
-import { CALM_PILL_HEIGHT, CalmPill } from "./CalmPill";
+import { CALM_PILL_HEIGHT, CALM_PILL_ICON_SIZE, CalmPill } from "./CalmPill";
 import { FitLines } from "../../../shared/components/FitLines";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 type CalmHeaderProps = {
   firstName: string | null;
@@ -63,6 +64,11 @@ type WeekFigure = ComponentProps<typeof HomeGlassWeek>;
 /** What the two Homes hand the calm page about its top: shared by the staff and manager Home. */
 export type CalmPageChrome<Value extends string> = CalmHeaderProps & {
   viewSwitch?: HomeViewSwitch<Value>;
+  /**
+   * Some weeks of this Home show My schedule | Team: on those that don't, the
+   * picture still centers as though it were there, so it holds still.
+   */
+  hasSwitchSomeWeeks?: boolean;
   /** The week on screen; no steps where the iPhone Duo's side column holds the arrows. */
   week: WeekFigure;
   /** The pill: opens the week holding the next shift (its date), or this week. */
@@ -71,24 +77,22 @@ export type CalmPageChrome<Value extends string> = CalmHeaderProps & {
   onFold?: () => void;
 };
 
-/** The `WashInkProvider` height that keeps section titles white all the way down a deep sky. */
-export function calmInkHeight(sky: CalmSky): number {
-  return sky.ink.isLight ? Number.MAX_SAFE_INTEGER : 0;
-}
-
-/** The calm Home's picture, still behind the page as it scrolls, and just its sky behind a week's cards. */
+/** The calm Home's picture, still behind the page as it scrolls, veiled behind a week's cards. */
 export function CalmHomeGround({
   sky,
-  isPlain = false,
+  isVeiled = false,
   accent = null,
+  wide = false,
 }: {
   sky: CalmSky;
-  /** Team's week, or the opened week, runs down the page, so only the sky stays. */
-  isPlain?: boolean;
+  /** Team's week, or the opened week, runs down the page over the picture. */
+  isVeiled?: boolean;
   /** The holiday's touch, beside a sentence that enjoys it. */
-  accent?: HolidayId | null;
+  accent?: HolidayArt | null;
+  /** Open on the iPhone Duo (`CalmWideWords`). */
+  wide?: boolean;
 }) {
-  return <CalmBackdrop accent={accent} centered isPlain={isPlain} sky={sky} />;
+  return <CalmBackdrop accent={accent} centered isVeiled={isVeiled} sky={sky} wide={wide} />;
 }
 
 /**
@@ -111,7 +115,7 @@ export function CalmHomePage<Value extends string>({
   calm: CalmHome;
   sky: CalmSky;
   chrome: CalmPageChrome<Value>;
-  /** What needs you first: a changed schedule, a swap asked of you. */
+  /** A schedule that changed since your last look. */
   notices: ReactNode;
   /** The team's cards for the week on screen, when Team is chosen. */
   team?: ReactNode;
@@ -132,18 +136,22 @@ export function CalmHomePage<Value extends string>({
   const open = useRef<View>(null);
   const foot = useRef<View>(null);
   const marks = useCalmMarks();
-  useEffect(
-    () => () => {
-      marks.foot.set(null);
-      marks.open.set(null);
-    },
-    [marks],
-  );
+  // The picture centers under the top's tallest form, so a shorter sentence
+  // on another week leaves it where it was (owner, 2026-12-19).
+  const slack = useRef(0);
+  const markOpen = () =>
+    measureSettled(open, (y) => marks.open.set(y == null ? null : y + slack.current));
+  const onSlack = (next: number) => {
+    if (next === slack.current) return;
+    slack.current = next;
+    markOpen();
+  };
 
   if (team != null) {
     return (
       <View style={[styles.front, { minHeight }]}>
         <CalmHeader calm={calm} chrome={chrome} sky={sky} />
+        <UnseenMarks height={minHeight + pull} />
         <Animated.View
           key="team"
           entering={riseIn(d(mobileMotion.duration.base))}
@@ -161,15 +169,16 @@ export function CalmHomePage<Value extends string>({
 
   return (
     <View style={[styles.front, { minHeight: minHeight + pull, marginBottom: -pull }]}>
-      <CalmHeader calm={calm} chrome={chrome} sky={sky} />
-      <Animated.View
-        key="mine"
-        entering={fadeIn(d(mobileMotion.duration.base))}
-        style={styles.rest}
-      >
-        {notices ? <View style={styles.notices}>{notices}</View> : null}
+      <CalmHeader calm={calm} chrome={chrome} sky={sky} onSlack={onSlack} />
+      {/* Only the notices fade in: Liquid Glass that starts at zero opacity never draws. */}
+      <View key="mine" style={styles.rest}>
+        {notices ? (
+          <Animated.View entering={fadeIn(d(mobileMotion.duration.base))} style={styles.notices}>
+            {notices}
+          </Animated.View>
+        ) : null}
         {/* Where the page is open: the picture centers what goes on in it here. */}
-        <View ref={open} onLayout={() => measureSettled(open, marks.open.set)} style={styles.foot}>
+        <View ref={open} onLayout={markOpen} style={styles.foot}>
           {/* Held in place without the pill, so the picture ends where it does on this week. */}
           <View
             ref={foot}
@@ -179,6 +188,9 @@ export function CalmHomePage<Value extends string>({
             {pill ? (
               <CalmPill
                 {...pill}
+                icon={(color) => (
+                  <AppIcon color={color} name="calendar" size={CALM_PILL_ICON_SIZE} />
+                )}
                 tone={sky.pill}
                 onPress={() => {
                   // The opened week grows out of the pill, and folds back into it.
@@ -189,7 +201,7 @@ export function CalmHomePage<Value extends string>({
             ) : null}
           </View>
         </View>
-      </Animated.View>
+      </View>
     </View>
   );
 }
@@ -205,16 +217,24 @@ export function CalmOpenWeekPage<Value extends string>({
   sky,
   chrome,
   children,
+  team,
 }: {
   calm: CalmHome;
   sky: CalmSky;
   chrome: CalmPageChrome<Value> & { onFold: () => void };
   /** The week's own sections, as the usual Home draws them. */
   children: ReactNode;
+  /** The team's cards for the same week, when Team is chosen: the same top over them. */
+  team?: ReactNode;
 }) {
   const { minHeight } = useCalmPageHeight();
   const { d } = useMotionPreference();
   const pillTop = useCalmMarks().pill.get();
+  const content = team == null ? "mine" : "team";
+  // The week grows out of the pill; only switching view after that fades.
+  const [firstContent] = useState(content);
+  const hasSwitched = useRef(false);
+  if (content !== firstContent) hasSwitched.current = true;
   return (
     <View style={[styles.front, { minHeight }]}>
       <CalmHeader calm={calm} chrome={chrome} sky={sky} />
@@ -224,7 +244,14 @@ export function CalmOpenWeekPage<Value extends string>({
         style={[styles.open, styles.fromTop]}
       >
         <WeekRows isLoading={chrome.week.loading ?? false}>
-          <CardsOverSky sky={sky}>{children}</CardsOverSky>
+          <CardsOverSky sky={sky}>
+            <Animated.View
+              key={content}
+              entering={hasSwitched.current ? fadeIn(d(mobileMotion.duration.base)) : undefined}
+            >
+              {team == null ? children : <View style={styles.cards}>{team}</View>}
+            </Animated.View>
+          </CardsOverSky>
         </WeekRows>
       </Animated.View>
     </View>
@@ -236,7 +263,7 @@ export function CalmOpenWeekPage<Value extends string>({
  * takes on the sky's color; over a pale one they keep the app's theme (owner,
  * 2026-12-16).
  */
-function CardsOverSky({ sky, children }: { sky: CalmSky; children: ReactNode }) {
+export function CardsOverSky({ sky, children }: { sky: CalmSky; children: ReactNode }) {
   if (!sky.ink.isLight) return <>{children}</>;
   return (
     <ThemeScope theme="dark" colors={calmGlassColors}>
@@ -266,12 +293,38 @@ export function useCalmPageHeight(): { minHeight: number; pull: number } {
 }
 
 /**
+ * Opened straight onto Team, nothing has measured where My schedule's page
+ * opens up and ends yet, so the picture couldn't take the place it has there.
+ * Stands in for both until My schedule measures its own, and never moves a
+ * picture that already has its place.
+ */
+function UnseenMarks({ height }: { height: number }) {
+  const marks = useCalmMarks();
+  const open = useRef<View>(null);
+  const foot = useRef<View>(null);
+  const [isNeeded] = useState(() => marks.foot.get() == null || marks.open.get() == null);
+  if (!isNeeded) return null;
+  return (
+    <>
+      <View ref={open} onLayout={() => measureSettled(open, marks.open.set)} />
+      <View pointerEvents="none" style={[styles.unseen, { height }]}>
+        <View
+          ref={foot}
+          onLayout={() => measureSettled(foot, marks.foot.set)}
+          style={pillStyles.place}
+        />
+      </View>
+    </>
+  );
+}
+
+/**
  * Where a view sits on screen once the page holds still. Folding the week
  * with the Home tab mounts the calm page while the page is still scrolled,
  * and a single reading kept that offset, drawing the picture too high
  * (owner, 2026-12-18), so it reads again each frame until two agree.
  */
-function measureSettled(view: RefObject<View | null>, set: (y: number | null) => void) {
+export function measureSettled(view: RefObject<View | null>, set: (y: number | null) => void) {
   let last: number | null | undefined;
   let frames = 0;
   const read = () =>
@@ -289,7 +342,7 @@ function measureSettled(view: RefObject<View | null>, set: (y: number | null) =>
 const SETTLE_FRAMES = 30;
 
 /** The week's rows, keeping the last week's height while the next one loads so the page holds still. */
-function WeekRows({ isLoading, children }: { isLoading: boolean; children: ReactNode }) {
+export function WeekRows({ isLoading, children }: { isLoading: boolean; children: ReactNode }) {
   const [height, setHeight] = useState(0);
   return (
     <View
@@ -309,34 +362,48 @@ function CalmHeader<Value extends string>({
   calm,
   chrome,
   sky,
+  onSlack,
 }: {
   calm: CalmHome;
   chrome: CalmPageChrome<Value>;
   sky: CalmSky;
+  /** How much taller this top can grow than it is now, for the picture to center under. */
+  onSlack?: (slack: number) => void;
 }) {
   const focused = useIsFocused();
   const { firstName, todayDate, unreadCount, viewSwitch, week, onFold } = chrome;
-  const dealt = dealSaid(calm, sky.deal);
+  const measures = useRef<{ copy: number | null; tallestCopy: number | null }>({
+    copy: null,
+    tallestCopy: null,
+  });
+  const switchSlot = useRef(mobileControl.md + mobileSpace.xl);
+  const showsSwitch = viewSwitch != null && !calm.isUnpublished;
+  const hidesSwitch = (chrome.hasSwitchSomeWeeks ?? false) && !showsSwitch;
+  const report = (part?: Partial<typeof measures.current>) => {
+    measures.current = { ...measures.current, ...part };
+    onSlack?.(
+      headerSlack({ ...measures.current, hiddenSwitch: hidesSwitch ? switchSlot.current : 0 }),
+    );
+  };
+  useEffect(report);
   return (
     <ChromeButtonGroundProvider value={CALM_BUTTON[sky.ink.isLight ? "onDeep" : "onPale"]}>
       <View>
         {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
         <View style={styles.greetingRow}>
-          <View style={styles.greetingCopy}>
-            <Text fit="fixed" style={[styles.date, { color: sky.ink.secondary }]}>
-              {formatHomeDateLine(todayDate)}
-            </Text>
-            <FitLines
-              accessibilityRole="header"
-              allowFontScaling={false}
-              maxLines={2}
-              style={[styles.headline, { color: sky.ink.primary }]}
-            >
-              {addressHeadline(dealt.headline, firstName)}
-            </FitLines>
-            {dealt.line ? (
-              <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
+          <View
+            style={styles.greetingCopy}
+            onLayout={
+              onSlack ? (event) => report({ copy: event.nativeEvent.layout.height }) : undefined
+            }
+          >
+            {onSlack ? (
+              <TallestCopy
+                date={formatHomeDateLine(todayDate)}
+                onHeight={(height) => report({ tallestCopy: height })}
+              />
             ) : null}
+            <CalmSentence calm={calm} firstName={firstName} sky={sky} todayDate={todayDate} />
           </View>
           <View style={styles.bell}>
             <ChromeIconButton
@@ -354,7 +421,7 @@ function CalmHeader<Value extends string>({
               onPress={() => router.push("/alerts")}
               onTint={sky.ink.isLight}
             >
-              <Ionicons color={sky.ink.primary} name="notifications" size={19} />
+              <AppIcon color={sky.ink.primary} name="alerts" size={19} />
             </ChromeIconButton>
             {onFold ? (
               <ChromeIconButton
@@ -362,7 +429,7 @@ function CalmHeader<Value extends string>({
                 onPress={onFold}
                 onTint={sky.ink.isLight}
               >
-                <Ionicons color={sky.ink.primary} name="chevron-down" size={19} />
+                <AppIcon color={sky.ink.primary} name="down" size={19} />
               </ChromeIconButton>
             ) : null}
           </View>
@@ -370,20 +437,28 @@ function CalmHeader<Value extends string>({
         <View style={styles.week}>
           <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
             {onFold ? (
-              // Open, the week tells its hours as on every scheduled week.
-              <HomeGlassWeek {...week} coverage={null} />
+              // Open, the week tells its hours, or Team's coverage, as on every scheduled week.
+              <HomeGlassWeek {...week} />
             ) : (
               // Team keeps its coverage figure; My schedule has none to show.
               <HomeGlassWeek {...week} hours={0} shiftCount={0} />
             )}
           </WashInkFixed>
         </View>
-        {viewSwitch && !calm.isUnpublished ? (
-          <View style={styles.viewSwitch}>
+        {viewSwitch && showsSwitch ? (
+          <View
+            style={styles.viewSwitch}
+            onLayout={(event) => {
+              const { height } = event.nativeEvent.layout;
+              switchSlot.current = height + mobileSpace.xl;
+            }}
+          >
             <SegmentedControl
               accessibilityLabel="Home view"
               fixedLabels
+              veiled
               options={viewSwitch.options}
+              sky={sky.switchGround}
               stretch
               track={sky.ink.isLight ? "tint" : "pale"}
               value={viewSwitch.value}
@@ -393,6 +468,66 @@ function CalmHeader<Value extends string>({
         ) : null}
       </View>
     </ChromeButtonGroundProvider>
+  );
+}
+
+/** Today, the day's or week's sentence, and its quiet line. */
+export function CalmSentence({
+  calm,
+  firstName,
+  sky,
+  todayDate,
+}: {
+  calm: CalmHome;
+  firstName: string | null;
+  sky: CalmSky;
+  todayDate: string;
+}) {
+  const dealt = dealSaid(calm, sky.deal);
+  return (
+    <>
+      <Text fit="fixed" style={[styles.date, { color: sky.ink.secondary }]}>
+        {formatHomeDateLine(todayDate)}
+      </Text>
+      <FitLines
+        accessibilityRole="header"
+        allowFontScaling={false}
+        maxLines={2}
+        style={[styles.headline, { color: sky.ink.primary }]}
+      >
+        {addressHeadline(dealt.headline, firstName)}
+      </FitLines>
+      {dealt.line ? (
+        <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The sentence's tallest form, unseen: today, two lines of the headline and
+ * one quiet line, measured where the real one sits.
+ */
+/** Any glyph sets one line's height; no words, so nothing reads or finds it. */
+const LINE_HEIGHT_GLYPH = "\u00A0";
+
+function TallestCopy({ date, onHeight }: { date: string; onHeight: (height: number) => void }) {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={styles.tallest}
+      onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
+    >
+      <Text fit="fixed" style={styles.date}>
+        {date}
+      </Text>
+      <View style={styles.twoLines} />
+      <Text numberOfLines={1} style={styles.line}>
+        {LINE_HEIGHT_GLYPH}
+      </Text>
+    </View>
   );
 }
 
@@ -428,6 +563,16 @@ const styles = StyleSheet.create({
     right: -2,
   },
   headline: mobileHomeGlass.type.headline,
+  tallest: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    opacity: 0,
+  },
+  twoLines: {
+    height: mobileHomeGlass.type.headline.lineHeight * 2,
+  },
   line: {
     ...mobileTextWeighted("bodyStrong", "regular"),
     marginTop: mobileSpace.xs,
@@ -441,6 +586,13 @@ const styles = StyleSheet.create({
   notices: {
     gap: mobileSpace.lg,
     marginTop: mobileSpace.lg,
+  },
+  unseen: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    justifyContent: "flex-end",
   },
   fromTop: {
     transformOrigin: "top",

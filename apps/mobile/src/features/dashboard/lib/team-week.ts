@@ -1,4 +1,4 @@
-import type { MobileDashboardResponse, MobileShiftRequest } from "@dubgrid/contracts";
+import type { MobileDashboardResponse } from "@dubgrid/contracts";
 import { hoursShade, weekDayLimits, type DayLimit, type HoursShade } from "@dubgrid/schedule-core";
 import { formatUsTime } from "../../../shared/lib/dates";
 
@@ -216,21 +216,6 @@ export function formatLastPublished(
   return `Published ${day} at ${time}${by}`;
 }
 
-const REQUEST_WORD: Record<MobileShiftRequest["type"], string> = {
-  pickup: "Pickup",
-  swap: "Swap",
-  calloff: "Call-off",
-};
-
-/** "Swap · Aisha Patel and Dana Brooks", "Call-off · Marcus Lee": the type, then who. */
-export function describeRequestTitle(request: MobileShiftRequest): string {
-  const people =
-    request.type === "swap" && request.targetName
-      ? `${request.requesterName} and ${request.targetName}`
-      : request.requesterName;
-  return `${REQUEST_WORD[request.type]} · ${people}`;
-}
-
 /** "Wed, Dec 16". */
 export function formatDayDate(isoDate: string): string {
   const [year, month, day] = isoDate.split("-").map(Number);
@@ -240,14 +225,6 @@ export function formatDayDate(isoDate: string): string {
     day: "numeric",
     timeZone: "UTC",
   });
-}
-
-/** "Fri, Dec 18 · Night Shift · 11:00 PM - Sat 7:00 AM": the day first, then the shift. */
-export function describeRequestMeta(request: MobileShiftRequest): string {
-  const presentation = request.requesterPresentation;
-  const shift = spellShift(presentation);
-  const area = presentation.focusAreaName?.trim();
-  return [formatDayDate(request.requesterShiftDate), shift, area].filter(Boolean).join(" · ");
 }
 
 /** "6 changes not published", or null with nothing waiting. */

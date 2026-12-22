@@ -12,6 +12,9 @@ import {
   type ShiftCategory,
 } from "@/types";
 import { useTheme } from "next-themes";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { archivedNamesHint } from "@/features/gridmaster/gridmaster-hints";
 import { gmHeaderStyle, gmTableStyle } from "@/components/gridmaster/table-styles";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 
@@ -58,16 +61,18 @@ export function ConfigTab({
           {organization.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea} (
           {activeFocusAreas.length})
           {archivedFocusAreas.length > 0 && (
-            <span
-              style={{
-                fontWeight: 400,
-                fontSize: "var(--dg-fs-caption)",
-                color: "var(--dg-color-text-muted)",
-                marginLeft: 8,
-              }}
-            >
-              +{archivedFocusAreas.length} archived
-            </span>
+            <Hint content={hint(archivedNamesHint(archivedFocusAreas))}>
+              <span
+                style={{
+                  fontWeight: 400,
+                  fontSize: "var(--dg-fs-caption)",
+                  color: "var(--dg-color-text-muted)",
+                  marginLeft: 8,
+                }}
+              >
+                +{archivedFocusAreas.length} archived
+              </span>
+            </Hint>
           )}
         </div>
         <div style={sectionBodyStyle}>
@@ -103,16 +108,18 @@ export function ConfigTab({
         <div style={sectionHeaderStyle}>
           Shifts ({activeShiftCategories.length})
           {archivedShiftCategories.length > 0 && (
-            <span
-              style={{
-                fontWeight: 400,
-                fontSize: "var(--dg-fs-caption)",
-                color: "var(--dg-color-text-muted)",
-                marginLeft: 8,
-              }}
-            >
-              +{archivedShiftCategories.length} archived
-            </span>
+            <Hint content={hint(archivedNamesHint(archivedShiftCategories))}>
+              <span
+                style={{
+                  fontWeight: 400,
+                  fontSize: "var(--dg-fs-caption)",
+                  color: "var(--dg-color-text-muted)",
+                  marginLeft: 8,
+                }}
+              >
+                +{archivedShiftCategories.length} archived
+              </span>
+            </Hint>
           )}
         </div>
         <div
@@ -226,16 +233,18 @@ export function ConfigTab({
         <div style={sectionHeaderStyle}>
           Jobs ({activeJobs.length})
           {archivedJobs.length > 0 && (
-            <span
-              style={{
-                fontWeight: 400,
-                fontSize: "var(--dg-fs-caption)",
-                color: "var(--dg-color-text-muted)",
-                marginLeft: 8,
-              }}
-            >
-              +{archivedJobs.length} archived
-            </span>
+            <Hint content={hint(archivedNamesHint(archivedJobs))}>
+              <span
+                style={{
+                  fontWeight: 400,
+                  fontSize: "var(--dg-fs-caption)",
+                  color: "var(--dg-color-text-muted)",
+                  marginLeft: 8,
+                }}
+              >
+                +{archivedJobs.length} archived
+              </span>
+            </Hint>
           )}
         </div>
         <div
@@ -328,16 +337,18 @@ export function ConfigTab({
         <div style={sectionHeaderStyle}>
           Absence Types ({activeAbsenceTypes.length})
           {archivedAbsenceTypes.length > 0 && (
-            <span
-              style={{
-                fontWeight: 400,
-                fontSize: "var(--dg-fs-caption)",
-                color: "var(--dg-color-text-muted)",
-                marginLeft: 8,
-              }}
-            >
-              +{archivedAbsenceTypes.length} archived
-            </span>
+            <Hint content={hint(archivedNamesHint(archivedAbsenceTypes))}>
+              <span
+                style={{
+                  fontWeight: 400,
+                  fontSize: "var(--dg-fs-caption)",
+                  color: "var(--dg-color-text-muted)",
+                  marginLeft: 8,
+                }}
+              >
+                +{archivedAbsenceTypes.length} archived
+              </span>
+            </Hint>
           )}
         </div>
         <div
@@ -415,17 +426,21 @@ export function ConfigTab({
                           borderBottom: "1px solid var(--dg-color-border-light)",
                         }}
                       >
-                        <span
-                          style={{
-                            display: "inline-block",
-                            width: 20,
-                            height: 20,
-                            borderRadius: "var(--dg-radius-xs)",
-                            background: at.background,
-                            border: `1px solid ${at.border}`,
-                            verticalAlign: "middle",
-                          }}
-                        />
+                        <Hint content={hint(`${at.name} color`)}>
+                          <span
+                            role="img"
+                            aria-label={`${at.name} color`}
+                            style={{
+                              display: "inline-block",
+                              width: 20,
+                              height: 20,
+                              borderRadius: "var(--dg-radius-xs)",
+                              background: at.background,
+                              border: `1px solid ${at.border}`,
+                              verticalAlign: "middle",
+                            }}
+                          />
+                        </Hint>
                       </td>
                     </tr>
                   );

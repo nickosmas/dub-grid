@@ -77,6 +77,7 @@ export const TENANT_TABLES = [
   "schedule_shift_changes",
   "shift_categories",
   "shift_request_changes",
+  "shift_request_events",
   "shift_requests",
   "shift_series",
   "subscriptions",

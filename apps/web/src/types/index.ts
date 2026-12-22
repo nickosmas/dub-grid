@@ -14,6 +14,7 @@ import type {
   OrganizationRole,
   PlatformRole,
   ShiftDisplayMode,
+  ShiftRequestEventInput,
   ShiftRequestStatus,
   ShiftRequestType,
   ResolvedBillingPolicy,
@@ -1126,6 +1127,8 @@ export interface GridmasterImpersonationSummary {
   sessionId: string;
   gridmasterId: string;
   targetUserId: string;
+  /** Filled by the security route; other summaries leave it out. */
+  targetUserEmail?: string | null;
   targetOrgId: string;
   justification: string;
   ipAddress: string | null;
@@ -1336,6 +1339,8 @@ export interface FullAuditLogEntry {
   actorId: string | null;
   actorEmail: string | null;
   actorName: string | null;
+  /** The actor's stored avatar color in the row's organization. */
+  actorAvatarColor?: number | null;
   action: string;
   resourceType: string;
   resourceId: string | null;
@@ -1436,6 +1441,8 @@ export interface ShiftRequest {
   adminNote: string | null;
   /** Who decided it, where History says and the reader may see it. */
   adminName?: string | null;
+  /** Each recorded step (migration 175), on History's requests. */
+  history?: ShiftRequestEventInput[];
   expiresAt: string;
   resolvedAt: string | null;
   createdAt: string;

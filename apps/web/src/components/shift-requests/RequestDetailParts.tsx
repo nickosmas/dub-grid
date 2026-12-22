@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { REQUEST_GLYPH_PATHS } from "@dubgrid/design-tokens";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { REQUEST_GLYPH_BARE_VIEWBOX, REQUEST_GLYPH_PATHS } from "@dubgrid/design-tokens";
 import type {
   ShiftRequestBanner,
   ShiftRequestBannerGlyph,
@@ -89,28 +91,28 @@ export function RequestBanner({ banner }: { banner: ShiftRequestBanner }) {
 /** The arrows glyph turned to point along two stacked shifts. */
 export function SwapMark() {
   return (
-    <span
-      role="img"
-      aria-label="swaps with"
-      style={{ display: "flex", justifyContent: "center", padding: "2px 0" }}
-    >
-      <svg
-        aria-hidden="true"
-        width={18}
-        height={18}
-        viewBox="0 0 24 24"
-        style={{ transform: "rotate(90deg)" }}
-      >
-        <g
-          fill="none"
-          stroke="var(--dg-color-result-changed)"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <GlyphPaths glyph="arrows" />
-        </g>
-      </svg>
+    <span style={{ display: "flex", justifyContent: "center", padding: "2px 0" }}>
+      <Hint content={hint("Swaps with")}>
+        <span role="img" aria-label="swaps with" style={{ display: "inline-flex" }}>
+          <svg
+            aria-hidden="true"
+            width={28}
+            height={28}
+            viewBox={REQUEST_GLYPH_BARE_VIEWBOX}
+            style={{ transform: "rotate(90deg)" }}
+          >
+            <g
+              fill="none"
+              stroke="var(--dg-color-result-changed)"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <GlyphPaths glyph="arrows" />
+            </g>
+          </svg>
+        </span>
+      </Hint>
     </span>
   );
 }
@@ -130,7 +132,7 @@ export interface RequestShiftBlockProps {
   absence?: { label: string; covering: string | null } | null;
 }
 
-/** One shift of a request: its date tile, then whose shift, what, when and where. */
+/** One shift of a request as a card: its date tile, then whose shift, what, when and where. */
 export function RequestShiftBlock({
   label,
   shiftName,
@@ -145,7 +147,19 @@ export function RequestShiftBlock({
   const tile = getScheduleDateTileParts(date, todayIso);
   const shownTime = time && tile.namesMonth ? withScheduleWeekday(time, date) : time;
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "48px minmax(0, 1fr)", columnGap: 12 }}>
+    <div
+      data-request-shift-card=""
+      style={{
+        display: "grid",
+        gridTemplateColumns: "48px minmax(0, 1fr)",
+        columnGap: 12,
+        alignItems: "start",
+        padding: "10px 12px",
+        border: "1px solid var(--dg-color-border)",
+        borderRadius: "var(--dg-radius-md)",
+        background: "var(--dg-color-surface)",
+      }}
+    >
       <span
         role="img"
         aria-label={tile.accessibilityLabel}

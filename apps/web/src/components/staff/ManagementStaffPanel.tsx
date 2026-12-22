@@ -4,6 +4,7 @@ import { ChevronRight, Clock } from "lucide-react";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useSlideoverClose, useSlideoverEscape } from "@/hooks/useSlideoverClose";
 import { useInvitationActionConfirm } from "./useInvitationActionConfirm";
+import { singularLabelNoun } from "@dubgrid/domain";
 import { Button } from "@/components/Button";
 import { useTheme } from "next-themes";
 import { createPortal } from "react-dom";
@@ -504,15 +505,13 @@ export function ManagementStaffPanel({
                 width: 44,
                 height: 44,
                 borderRadius: "50%",
-                background: isPending ? "var(--dg-color-surface)" : avatarTone.backgroundColor,
+                background: isPending ? "var(--dg-color-surface)" : avatarTone.background,
                 color: isPending ? "var(--dg-color-text-muted)" : avatarTone.textColor,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 flexShrink: 0,
-                border: isPending
-                  ? "1px solid var(--dg-color-border-light)"
-                  : `1px solid ${avatarTone.borderColor}`,
+                border: isPending ? "1px solid var(--dg-color-border-light)" : undefined,
               }}
             >
               {initials}
@@ -572,9 +571,7 @@ export function ManagementStaffPanel({
                   fontSize: "var(--dg-fs-body-sm)",
                   color: "var(--dg-color-text-muted)",
                   marginTop: 4,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
+                  overflowWrap: "anywhere",
                 }}
               >
                 {person.email}
@@ -1109,21 +1106,33 @@ export function ManagementStaffPanel({
                   </Button>
                 }
                 primaryAction={
-                  <Button
-                    onClick={handleSave}
-                    disabled={
-                      saving ||
-                      !hasChanges ||
-                      !currentDraft.firstName ||
-                      !currentDraft.lastName ||
-                      currentDraft.managementDepartmentIds.length === 0
+                  <MaybeHint
+                    content={
+                      saving
+                        ? null
+                        : !currentDraft.firstName || !currentDraft.lastName
+                          ? "Enter a first and last name"
+                          : currentDraft.managementDepartmentIds.length === 0
+                            ? `Pick a ${singularLabelNoun(departmentLabel)}`
+                            : null
                     }
-                    className="dg-btn dg-btn-primary"
                   >
-                    <ButtonLoading loading={saving} spinnerSize={16}>
-                      {EDITOR_ACTION_LABELS.save}
-                    </ButtonLoading>
-                  </Button>
+                    <Button
+                      onClick={handleSave}
+                      disabled={
+                        saving ||
+                        !hasChanges ||
+                        !currentDraft.firstName ||
+                        !currentDraft.lastName ||
+                        currentDraft.managementDepartmentIds.length === 0
+                      }
+                      className="dg-btn dg-btn-primary"
+                    >
+                      <ButtonLoading loading={saving} spinnerSize={16}>
+                        {EDITOR_ACTION_LABELS.save}
+                      </ButtonLoading>
+                    </Button>
+                  </MaybeHint>
                 }
               />
             ) : undefined

@@ -110,8 +110,12 @@ describe("GridmasterAccountsView", () => {
     expect(screen.queryByRole("button", { name: /impersonate/i })).not.toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: "Demote" })[0]).toBeDisabled();
-      expect(screen.getAllByRole("button", { name: "Deactivate" })[0]).toBeDisabled();
+      // A hinted disabled button is aria-disabled so its reason can show on hover.
+      for (const name of ["Force Logout", "Demote", "Deactivate"]) {
+        const own = screen.getAllByRole("button", { name })[0];
+        expect(own).toHaveAttribute("aria-disabled", "true");
+        expect(own).toHaveAccessibleDescription("You can't do this to your own account");
+      }
     });
   });
 

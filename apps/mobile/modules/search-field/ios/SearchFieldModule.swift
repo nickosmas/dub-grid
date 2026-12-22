@@ -10,10 +10,16 @@ public class SearchFieldModule: Module {
     Name("SearchField")
 
     View(SearchFieldView.self) {
-      Events("onChangeText")
+      Events("onChangeText", "onFocusChange")
 
       Prop("placeholder") { (view: SearchFieldView, value: String) in
         view.field.placeholder = value
+      }
+
+      // The caller already knows this text, so no change event follows.
+      AsyncFunction("setText") { (view: SearchFieldView, text: String) in
+        view.field.text = text
+        view.field.resignFirstResponder()
       }
     }
   }
@@ -22,6 +28,7 @@ public class SearchFieldModule: Module {
 final class SearchFieldView: ExpoView, UISearchTextFieldDelegate {
   let field = UISearchTextField()
   let onChangeText = EventDispatcher()
+  let onFocusChange = EventDispatcher()
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -41,6 +48,14 @@ final class SearchFieldView: ExpoView, UISearchTextFieldDelegate {
 
   @objc private func changed() {
     onChangeText(["text": field.text ?? ""])
+  }
+
+  func textFieldDidBeginEditing(_ textField: UITextField) {
+    onFocusChange(["focused": true])
+  }
+
+  func textFieldDidEndEditing(_ textField: UITextField) {
+    onFocusChange(["focused": false])
   }
 
   func textFieldShouldReturn(_ textField: UITextField) -> Bool {

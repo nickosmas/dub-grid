@@ -160,24 +160,34 @@ export function groundUnderWords(top: readonly string[] | string, dark: CalmDark
   });
 }
 
-/**
- * Under the open week in the dark theme the sky darkens toward the foot, as
- * every dark page does, but never to black: the day still shows behind the
- * cards (owner, 2026-12-11).
- */
-export const OPEN_SHADE = {
-  color: "#08090D",
-  stops: [
-    { at: 0.3, opacity: 0 },
-    { at: 0.56, opacity: 0.5 },
-    { at: 1, opacity: 0.62 },
-  ],
-} as const;
+/** The sky, or the wall, at the foot of the words, where My schedule | Team sits. */
+export function groundUnderSwitch(top: readonly string[] | string, dark: CalmDark | null): string {
+  return groundUnderWords(top, dark)[7];
+}
 
-/** In the dark theme, what the open week's words sit on below the sentence, at each step of its shade. */
-export function groundUnderOpenWeek(top: readonly string[] | string): string[] {
-  const held = mixHex(groundUnderWords(top, null)[8], "#000000", DARK_DIM);
-  return OPEN_SHADE.stops.map((stop) => mixHex(held, OPEN_SHADE.color, stop.opacity));
+/** How strong the veil under a week's cards is, and where down the page it comes in. */
+export const VEIL_OPACITY = 0.68;
+export const VEIL_STOPS = [
+  { at: 0.18, opacity: 0 },
+  { at: 0.34, opacity: VEIL_OPACITY },
+  { at: 1, opacity: VEIL_OPACITY },
+] as const;
+
+/**
+ * Under a week's cards, Team's or the opened week's, the picture stays and a
+ * veil in its own sky's tone settles over it: darker under light words, paler
+ * under dark ones, never black or white, so the page keeps one picture
+ * whichever view is on it and everything written over it still reads (owner,
+ * 2026-12-20, replacing the sky alone). `top` is the sky as drawn.
+ */
+export function veilColor(top: readonly string[] | string, isLightInk: boolean): string {
+  const held = groundUnderWords(top, null)[8];
+  return isLightInk ? mixHex(held, "#08090D", 0.6) : mixHex(held, "#FFFFFF", 0.2);
+}
+
+/** What a color of the picture becomes under the veil, dimmed first as the dark theme dims it all. */
+export function underVeil(color: string, veil: string, isDarkTheme: boolean): string {
+  return mixHex(isDarkTheme ? mixHex(color, "#000000", DARK_DIM) : color, veil, VEIL_OPACITY);
 }
 
 const DARK_INK = { primary: "#18213A", secondary: ["#4A5674", "#3D4966", "#2C3752"] } as const;
@@ -216,6 +226,8 @@ export type CalmPillTone = {
   /** Light words, as on a deep sky. */
   isLight: boolean;
   fill: string;
+  /** The veil Liquid Glass wears for words its own frost can't hold up. */
+  glassTint: string | undefined;
   edge: string;
   primary: string;
   secondary: string;
@@ -264,6 +276,7 @@ export function calmPillTone(ground: readonly string[], isDarkTheme: boolean): C
   return {
     isLight,
     fill,
+    glassTint: fill === frosts[0] ? undefined : fill,
     edge: CALM_BUTTON[isLight ? "onDeep" : "onPale"].edge,
     primary: ink.primary,
     secondary: ink.secondary.find((color) => weakest(color, fill) >= 4.5) ?? ink.primary,
@@ -272,3 +285,10 @@ export function calmPillTone(ground: readonly string[], isDarkTheme: boolean): C
 
 export const SCENE_WIDTH = 390;
 export const SCENE_HEIGHT = 844;
+/** A picture run on by its own width past each edge. */
+export const WIDE_VIEW = `${-SCENE_WIDTH} 0 ${SCENE_WIDTH * 3} ${SCENE_HEIGHT}`;
+
+/** The `WashInkProvider` height that keeps section titles white all the way down a deep sky. */
+export function calmInkHeight(sky: { ink: { isLight: boolean } }): number {
+  return sky.ink.isLight ? Number.MAX_SAFE_INTEGER : 0;
+}

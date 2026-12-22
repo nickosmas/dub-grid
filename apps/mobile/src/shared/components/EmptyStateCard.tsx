@@ -68,10 +68,9 @@ export function EmptyStateCard({
    * `"link"` renders the action as underlined-weight text with a trailing
    * arrow instead of a filled pill — for a card whose empty state points at a
    * fuller view of the same thing ("View full schedule") rather than asking
-   * for a new action. `"wide"` is a full-size button across the state, as a
-   * page's own action is ("Add to an administrative team").
+   * for a new action.
    */
-  actionVariant?: "button" | "link" | "wide";
+  actionVariant?: "button" | "link";
   compact?: boolean;
   fillScreen?: boolean;
 }) {
@@ -141,7 +140,7 @@ export function EmptyStateCard({
         {/* On Home's blue wash the drawing, title and body each turn white
             over the blue, by where each one sits. */}
         <View style={variant.copy}>
-          <WashInk initial="light">
+          <WashInk initial="light" message>
             {(tone) => (
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE}
@@ -152,7 +151,7 @@ export function EmptyStateCard({
             )}
           </WashInk>
           {body ? (
-            <WashInk initial="light">
+            <WashInk initial="light" message>
               {(tone) => (
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
@@ -169,16 +168,12 @@ export function EmptyStateCard({
             {actionVariant === "link" ? (
               <Button
                 compact
-                icon="arrow-forward"
+                icon="arrow"
                 iconPosition="trailing"
                 label={actionLabel}
                 onPress={onAction}
                 tone="link"
               />
-            ) : actionVariant === "wide" ? (
-              <View style={styles.wideAction}>
-                <Button label={actionLabel} onPress={onAction} tone="secondary" />
-              </View>
             ) : (
               <Button compact label={actionLabel} onPress={onAction} tone="secondary" />
             )}
@@ -209,9 +204,6 @@ const CARD_CONTENT_GAP = 12;
 // Owns the page: sits on the ground itself, with no panel behind it.
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
-    wideAction: {
-      alignSelf: "stretch",
-    },
     card: {
       // No panel. This sits inside a card, and information belongs directly on
       // that card's surface rather than in a box drawn on top of it. The

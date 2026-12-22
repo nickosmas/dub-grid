@@ -2,15 +2,21 @@ import { useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { StyleSheet, View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { useBootstrap } from "../../features/auth/hooks/useBootstrap";
+import { isManagementOnly } from "../../features/auth/hooks/employmentStatus";
 import { authEntryRecorder } from "../../features/auth/lib/auth-entry-measurement";
 import { prefetchHomeQueries } from "../../features/auth/lib/prefetch-home";
 import { useHasSeenOnboarding } from "../../features/auth/hooks/useHasSeenOnboarding";
 import { useSessionState } from "../providers/AuthSessionProvider";
 import { useAppLockState } from "../providers/AppLockProvider";
 import { appLockUnsupported } from "../lib/app-lock";
+import { useStartupHold } from "../lib/startup-hold";
 import { AppSplashScreen } from "./AppSplashScreen";
 
 const MAX_BOOTSTRAP_SPLASH_MS = 15_000;
+/** Home mounts within a few frames of its data; a launch that opens elsewhere waits no longer. */
+const HOME_CLAIM_MS = 400;
+/** Past this Home shows a plain skeleton itself, rather than keep the launch image up. */
+const HOME_HOLD_MS = 4_000;
 
 /**
  * The app's one and only splash.
@@ -90,19 +96,51 @@ export function StartupSplashGate({ children }: PropsWithChildren) {
       !bootstrapBudgetElapsed
     );
 
+  // Home's top is the day's colors or the calm page, and only its own reads
+  // tell which, so the splash stays over it until it knows, rather than show a
+  // holiday and swap it for a day off (owner, 2026-12-20).
+  const homeHold = useStartupHold();
+  const [homeWait, setHomeWait] = useState<"claim" | "hold" | "over">("claim");
+  // A management-only user has no Home: they open on the Schedule.
+  const opensHome =
+    bootstrapData != null &&
+    !(
+      bootstrapData.effectiveRole === "user" &&
+      isManagementOnly(
+        bootstrapData.linkedEmployee?.focusAreaIds ?? [],
+        bootstrapData.linkedEmployee?.departmentIds ?? [],
+      )
+    );
+  const waitsForHome = isStartupResolved && Boolean(accessToken) && opensHome;
+  useEffect(() => {
+    if (!waitsForHome) return;
+    const claim = setTimeout(() => setHomeWait("hold"), HOME_CLAIM_MS);
+    const hold = setTimeout(() => setHomeWait("over"), HOME_HOLD_MS);
+    return () => {
+      clearTimeout(claim);
+      clearTimeout(hold);
+    };
+  }, [waitsForHome]);
+  const isHomeSettled =
+    !waitsForHome ||
+    homeHold === "settled" ||
+    homeWait === "over" ||
+    (homeWait === "hold" && homeHold === "unclaimed");
+  const isFirstScreenReady = isStartupResolved && isHomeSettled;
+
   // Latched during render rather than synced in an effect: an effect would
   // leave the splash up for one extra frame after the app is ready, and this
   // assignment is monotonic, so a double render can't undo it.
   const hasCompletedRef = useRef(false);
-  if (isStartupResolved) {
+  if (isFirstScreenReady) {
     hasCompletedRef.current = true;
   }
 
   useEffect(() => {
-    if (isStartupResolved) {
+    if (isFirstScreenReady) {
       authEntryRecorder.markStartupGateReady();
     }
-  }, [isStartupResolved]);
+  }, [isFirstScreenReady]);
 
   return (
     <View style={styles.root}>

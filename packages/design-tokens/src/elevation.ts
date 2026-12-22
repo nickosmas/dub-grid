@@ -129,31 +129,22 @@ export const mobileElevationTokens: Record<MobileElevationLevel, MobileElevation
     elevation: 4,
   },
   /**
-   * Cards. Load-bearing in light mode, not decorative: the mobile page is white
-   * and `cardBorder` is transparent there, so a card shares its fill with the
-   * ground it sits on and this shadow is the *only* thing drawing its edge.
-   *
-   * Two layers rather than one, for the same reason `floatBar` has two: a tight
-   * layer draws the edge, a much wider ambient one gives it height.
-   *
-   * Tuned soft and wide — a large blur at low alpha, so a card reads as gently
-   * lifted rather than outlined. The ambient layer is held just above the 0.08
-   * alpha `contrast.test.ts` requires, and that floor is not decorative: with a
-   * white page and no card border, this shadow is the only thing drawing a
-   * card, so lowering the alpha further makes cards disappear rather than
-   * merely softer.
+   * Cards. The light page is white and cards carry no border, so this shadow
+   * is the only thing drawing their edge (owner, 2026-12-20). The weight sits
+   * underneath but spreads wide, as Airbnb's cards do (owner, 2026-12-21),
+   * and every layer blurs wide: a tight one drew a dark line under each card,
+   * and a ring read as the border the owner doesn't want. `boxShadow` owns
+   * both platforms, so the layer shadow is off.
    */
   card: {
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    // Zero because `boxShadow` below owns the Android cast too — the same
-    // pairing `floatBar` uses. Leaving both on double-draws the shadow.
+    shadowColor: "#101828",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
     elevation: 0,
     boxShadow: [
-      { offsetX: 0, offsetY: 1, blurRadius: 8, color: "rgba(15, 23, 42, 0.05)" },
-      { offsetX: 0, offsetY: 8, blurRadius: 44, color: "rgba(15, 23, 42, 0.09)" },
+      { offsetX: 0, offsetY: 2, blurRadius: 16, color: "rgba(16, 24, 40, 0.04)" },
+      { offsetX: 0, offsetY: 8, blurRadius: 32, color: "rgba(16, 24, 40, 0.07)" },
     ],
   },
   float: {

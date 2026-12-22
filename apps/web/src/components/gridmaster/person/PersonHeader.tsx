@@ -23,9 +23,11 @@ export function PersonHeader({
     <header className="dg-card">
       <div className="dg-card-body flex flex-col gap-3">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="dg-type-page-title truncate">{name}</h2>
+          <h2 className="dg-type-page-title min-w-0 max-w-full [overflow-wrap:anywhere]">{name}</h2>
           {email && email !== name ? (
-            <span className="truncate text-[13px] text-[var(--dg-color-text-muted)]">{email}</span>
+            <span className="min-w-0 max-w-full text-[13px] text-[var(--dg-color-text-muted)] [overflow-wrap:anywhere]">
+              {email}
+            </span>
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2" aria-label="Account state">

@@ -87,6 +87,11 @@
   dark, outlines are as strong in dark as in light, and captions and
   placeholders clear AA. `apps/mobile/src/shared/theme/contrast.test.ts` holds
   the tokens to it; a new fill or ground joins that test.
+- A text field never casts a shadow, on web or mobile (owner, 2026-12-21). Its
+  fill draws it: on mobile `inputBackground`, alone or as a group of fields
+  with `controlNeutralBorder` between them; on web `--dg-color-field`. A web
+  focus ring is not a shadow. Text on the fill clears AA, so a warning in a
+  group of fields is `dangerText`, never `danger`.
 - Nothing touches a card's edge (owner, 2026-12-16). Every card, table and
   list surface keeps clear space between its edge and whatever sits first
   and last inside it, on web and mobile: on mobile at least `mobileSpace.md`
@@ -118,6 +123,28 @@
   (Decline, Reject, Cancel), discarding a form's unsaved edits and clearing
   a filter are not. When two destructive actions share a group, only the
   stronger is red and the other is secondary.
+- A person's avatar is their stored color as a top-light gradient with white
+  semibold initials and no edge, the same in both themes (owner, 2026-12-20,
+  palette Distinct in `@dubgrid/design-tokens`, 24 colors at least 0.09
+  OKLab apart). Web paints `tone.background`;
+  mobile draws `AvatarFill` first inside the round view.
+- A list of staff leads each row with the person's avatar, on web and mobile
+  (owner, 2026-12-22): pickers, filters, rosters, requests, hours and review
+  lists alike, always with their stored color (`PersonAvatar`, in
+  `components/ui/person-avatar.tsx` on web and `shared/components/` on
+  mobile). Not only lists: a hover card, popup, "By" column or detail about
+  one person shows their face too (owner, 2026-12-22). Left without one: a
+  list of only your own requests, names inside a sentence, printouts, a sheet
+  opened from the person's own page, and rows whose icon carries a warning's
+  tone.
+- Several people's faces are one component per platform (owner, 2026-12-20):
+  `AvatarStack` (`components/ui/avatar-stack.tsx` on web,
+  `shared/components/AvatarStack.tsx` on mobile), with its geometry in
+  `@dubgrid/design-tokens`. Each face tucks over the one before it, three at
+  most, then "+N" in a last face of its own, tinted with its ink (owner,
+  2026-12-20); a ring of the ground parts the faces, cut out instead on
+  glass. A surface that needs something new extends it;
+  `design/no-hand-rolled-avatar-stack` fails faces overlapped anywhere else.
 - Peer action buttons use a two-column grid with equal width and height. Two
   actions sit side by side; four use two equal rows. For an odd action count,
   the final action spans both columns (three is two above, one full-width below;
@@ -160,7 +187,8 @@
   reader acts on are `fit="compact"` and grow to `MAX_FONT_SCALE_COMPACT`
   (1.2x) and no further: button, pill, chip, badge, segment and tab labels.
   A button label additionally shrinks to its slot through `FitText`.
-  Reading text keeps `MAX_FONT_SCALE`. Padding and control geometry never
+  Reading text keeps `MAX_FONT_SCALE`. No text shrinks below `MIN_TEXT_SIZE`
+  (11pt), and iOS's own controls stop near the compact ceiling. Padding and control geometry never
   derive from the font scale.
 
 ## Database and data access

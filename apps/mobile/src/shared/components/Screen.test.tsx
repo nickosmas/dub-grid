@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NativeTabBarPresenceProvider } from "../navigation/NativeTabBarPresence";
 import { mobileSpacing } from "../theme/tokens";
 
@@ -205,6 +205,12 @@ vi.mock("react-native", async () => {
 
   return {
     FlatList,
+    Keyboard: { isVisible: () => false },
+    unstable_TextAncestorContext: React.createContext(false),
+    Dimensions: {
+      get: () => ({ width: 402, height: 874, scale: 3, fontScale: 1 }),
+      addEventListener: () => ({ remove: () => {} }),
+    },
     Platform: {
       OS: "ios",
     },
@@ -238,10 +244,6 @@ vi.mock("react-native", async () => {
 vi.mock("../layout/WashInk", () => ({
   useWashInkTick: () => null,
   useWashInk: () => ({ ref: undefined, tone: null, onLayout: () => undefined }),
-}));
-
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
 }));
 
 vi.mock("react-native-safe-area-context", async () => {
@@ -345,6 +347,24 @@ describe("Screen", () => {
     expect(container.contains(footerText)).toBe(true);
   });
 
+  it("keeps the scroll view top-level under an overlay, so a large title still collapses", () => {
+    const { container } = render(
+      <Screen footer={<span>Footer content</span>} renderOverlay={() => <span>Floating pill</span>}>
+        <div>Content</div>
+      </Screen>,
+    );
+
+    const scrollView = screen.getByTestId("screen-scroll-view");
+    const pill = screen.getByText("Floating pill");
+
+    // An overlay once wrapped the scroll view in a root View, and the
+    // Requests and Past requests titles stopped collapsing (owner,
+    // 2026-12-20).
+    expect(container.firstElementChild).toBe(scrollView);
+    expect(scrollView.contains(pill)).toBe(false);
+    expect(container.contains(pill)).toBe(true);
+  });
+
   it("gives scroll content a small gap instead of the full bottom-padding clearance once a footer takes over that job", () => {
     render(
       <Screen bottomPaddingMode="tabbed" footer={<span>Footer content</span>}>
@@ -397,6 +417,27 @@ describe("Screen", () => {
     expect(footerStyle).toEqual(
       expect.arrayContaining([expect.objectContaining({ paddingBottom: 79 })]),
     );
+  });
+
+  it("keeps no room under the footer for a tab bar that stands in the side column", () => {
+    Object.assign(safeAreaInsets, { top: 0, right: 74 });
+    try {
+      render(
+        <NativeTabBarPresenceProvider>
+          <Screen bottomPaddingMode="tabbed" footer={<span>Footer content</span>}>
+            <div>Page body</div>
+          </Screen>
+        </NativeTabBarPresenceProvider>,
+      );
+
+      const footerNode = screen.getByText("Footer content").parentElement;
+      const footerStyle = JSON.parse(footerNode?.getAttribute("data-style") ?? "null");
+      expect(footerStyle).toEqual(
+        expect.arrayContaining([expect.objectContaining({ paddingBottom: 16 })]),
+      );
+    } finally {
+      Object.assign(safeAreaInsets, { top: 8, right: 0 });
+    }
   });
 
   it("renders a virtualized list with the children as its header", () => {
@@ -488,6 +529,70 @@ describe("Screen", () => {
     expect(handleScroll).toHaveBeenCalledTimes(1);
   });
 
+  describe("a page resting under its large title", () => {
+    const scrollTo = (y: number) => {
+      const scrollView = screen.getByTestId("screen-scroll-view");
+      const event = createEvent.scroll(scrollView);
+      Object.assign(event, { contentOffset: { x: 0, y } });
+      fireEvent(scrollView, event);
+    };
+
+    beforeEach(() => {
+      vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => {
+        run(0);
+        return 0;
+      });
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("goes back to rest when content changing in place throws it under the header", () => {
+      render(
+        <Screen>
+          <div>Content</div>
+        </Screen>,
+      );
+      scrollTo(-136);
+      nativeScrollTo.mockClear();
+
+      scrollTo(0);
+
+      expect(nativeScrollTo).toHaveBeenCalledWith({ y: -136, animated: false });
+    });
+
+    it("goes back to rest when content changing in place pushes it past its top", () => {
+      render(
+        <Screen>
+          <div>Content</div>
+        </Screen>,
+      );
+      scrollTo(-136);
+      nativeScrollTo.mockClear();
+
+      scrollTo(-170);
+
+      expect(nativeScrollTo).toHaveBeenCalledWith({ y: -136, animated: false });
+    });
+
+    it("leaves a scroll that moves step by step alone", () => {
+      render(
+        <Screen>
+          <div>Content</div>
+        </Screen>,
+      );
+      scrollTo(-136);
+      nativeScrollTo.mockClear();
+
+      scrollTo(-120);
+      scrollTo(-90);
+      scrollTo(40);
+
+      expect(nativeScrollTo).not.toHaveBeenCalled();
+    });
+  });
+
   it("keeps the page mounted when scrolling is locked for a skeleton", () => {
     const { rerender } = render(
       <Screen onRefresh={vi.fn()} scrollEnabled>
@@ -510,17 +615,27 @@ describe("Screen", () => {
     expect(screen.getByText("Body")).toBe(body);
   });
 
-  it("keeps a stable root shell when a custom overlay is requested", () => {
-    const { container } = render(
-      <Screen renderOverlay={() => null}>
+  it("keeps the same scroll view as an overlay comes and goes", () => {
+    const { rerender } = render(
+      <Screen>
         <div>Content</div>
       </Screen>,
     );
-
     const scrollView = screen.getByTestId("screen-scroll-view");
 
-    expect(container.firstElementChild).not.toBe(scrollView);
-    expect(container.firstElementChild?.contains(scrollView)).toBe(true);
+    rerender(
+      <Screen renderOverlay={() => <span>Switching</span>}>
+        <div>Content</div>
+      </Screen>,
+    );
+    expect(screen.getByTestId("screen-scroll-view")).toBe(scrollView);
+
+    rerender(
+      <Screen>
+        <div>Content</div>
+      </Screen>,
+    );
+    expect(screen.getByTestId("screen-scroll-view")).toBe(scrollView);
   });
 
   it("renders a page background behind everything and lets the sticky header paint its own slice", () => {

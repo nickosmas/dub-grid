@@ -2,16 +2,19 @@
 
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
+import { REQUEST_PAGE_SIZE, type RequestPeriodGroup } from "@dubgrid/domain";
 import { Button } from "@/components/Button";
 import type { ShiftRequest } from "@/types";
-import type { HistoryMonth } from "@/components/shift-requests/request-history";
+import { RequestPeriodBand } from "./RequestPeriodBand";
 
 interface RequestHistoryLedgerProps {
-  months: HistoryMonth<ShiftRequest>[];
+  periods: RequestPeriodGroup<ShiftRequest>[];
   openId: string | null;
   onToggle: (requestId: string) => void;
   describeRow: (request: ShiftRequest) => { title: string; summary: string };
   renderPill: (request: ShiftRequest) => ReactNode;
+  /** The asker's face, badged with what the request did. */
+  renderFace: (request: ShiftRequest) => ReactNode;
   renderDetails: (request: ShiftRequest) => ReactNode;
   shownCount: number;
   /** Every request the filters match; null until the first page says. */
@@ -19,6 +22,8 @@ interface RequestHistoryLedgerProps {
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
+  /** "Show older", or "Show newer" when the oldest decisions come first. */
+  loadMoreLabel: string;
   compact: boolean;
 }
 
@@ -31,63 +36,40 @@ function decidedParts(request: ShiftRequest): { date: string; time: string } {
 }
 
 /**
- * Decided requests as one row each under the month they were decided, the
- * newest first. A row opens in place to the request's full details; older
- * months load a page at a time.
+ * Decided requests as one row each, under Today, Last week or the month they
+ * were decided. A row opens in place to the request's full details; older ones
+ * load a page at a time.
  */
 export function RequestHistoryLedger({
-  months,
+  periods,
   openId,
   onToggle,
   describeRow,
   renderPill,
+  renderFace,
   renderDetails,
   shownCount,
   total,
   hasMore,
   loadingMore,
   onLoadMore,
+  loadMoreLabel,
   compact,
 }: RequestHistoryLedgerProps) {
-  const columns = compact ? "64px minmax(0, 1fr) 16px" : "64px minmax(0, 1fr) auto 16px";
+  const columns = compact ? "64px 28px minmax(0, 1fr) 16px" : "64px 32px minmax(0, 1fr) auto 16px";
 
   return (
     <div>
-      {months.map((month) => (
-        <section key={month.key} aria-labelledby={`request-history-${month.key}`}>
-          <div
-            style={{
-              position: "sticky",
-              top: 0,
-              zIndex: 1,
-              display: "flex",
-              alignItems: "baseline",
-              gap: 8,
-              padding: "14px 8px 8px",
-              background: "var(--dg-color-surface)",
-              borderBottom: "1px solid var(--dg-color-border)",
-            }}
-          >
-            <h3
-              id={`request-history-${month.key}`}
-              style={{
-                margin: 0,
-                fontSize: "var(--dg-fs-caption)",
-                fontWeight: 600,
-                color: "var(--dg-color-text-primary)",
-              }}
-            >
-              {month.label}
-            </h3>
-            <span
-              className="dg-tabular-nums"
-              style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}
-            >
-              {month.count.toLocaleString("en-US")}
-            </span>
-          </div>
+      {periods.map((period) => (
+        <section key={period.key} aria-labelledby={`request-history-${period.key}`}>
+          <RequestPeriodBand
+            as="h3"
+            count={period.count}
+            headingId={`request-history-${period.key}`}
+            title={period.title}
+          />
           <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-            {month.requests.map((request) => {
+            {period.items.map((request) => {
               const isOpen = openId === request.id;
               const { title, summary } = describeRow(request);
               const decided = decidedParts(request);
@@ -96,7 +78,18 @@ export function RequestHistoryLedger({
                 <li
                   key={request.id}
                   data-request-id={request.id}
-                  style={{ borderBottom: "1px solid var(--dg-color-border-subtle)" }}
+                  // An open request is a card of its own, clear of the band
+                  // above and the rows below, never a gray run into the band.
+                  style={
+                    isOpen
+                      ? {
+                          margin: "8px 0 12px",
+                          border: "1px solid var(--dg-color-border)",
+                          borderRadius: "var(--dg-radius-lg)",
+                          background: "var(--dg-color-surface)",
+                        }
+                      : { borderBottom: "1px solid var(--dg-color-border-subtle)" }
+                  }
                 >
                   <Button
                     type="button"
@@ -114,8 +107,10 @@ export function RequestHistoryLedger({
                       margin: 0,
                       border: "none",
                       borderRadius: "var(--dg-radius-md)",
-                      background: isOpen ? "var(--dg-color-surface-hover)" : "transparent",
+                      background: "transparent",
                       textAlign: "left",
+                      // Buttons keep to one line; a row's words wrap.
+                      whiteSpace: "normal",
                       font: "inherit",
                       color: "inherit",
                       cursor: "pointer",
@@ -142,6 +137,7 @@ export function RequestHistoryLedger({
                         {decided.time}
                       </span>
                     </span>
+                    {renderFace(request)}
                     <span style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                       <span
                         style={{
@@ -181,10 +177,7 @@ export function RequestHistoryLedger({
                   {isOpen ? (
                     <div
                       id={detailsId}
-                      style={{
-                        padding: compact ? "4px 8px 16px" : "4px 38px 18px 86px",
-                        maxWidth: compact ? undefined : 680,
-                      }}
+                      style={{ padding: compact ? "4px 8px 16px" : "4px 16px 18px" }}
                     >
                       {renderDetails(request)}
                     </div>
@@ -204,7 +197,7 @@ export function RequestHistoryLedger({
           padding: "20px 0 8px",
         }}
       >
-        {total !== null ? (
+        {total !== null && (hasMore || shownCount > REQUEST_PAGE_SIZE) ? (
           <span
             className="dg-tabular-nums"
             style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}
@@ -219,15 +212,9 @@ export function RequestHistoryLedger({
             loading={loadingMore}
             onClick={onLoadMore}
           >
-            Show older
+            {loadMoreLabel}
           </Button>
-        ) : (
-          <span
-            style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-secondary)" }}
-          >
-            That&apos;s everything for these filters.
-          </span>
-        )}
+        ) : null}
       </div>
     </div>
   );

@@ -1,6 +1,4 @@
 import type { ReactNode } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { Platform, StyleSheet, type StyleProp, type TextStyle } from "react-native";
 import Animated from "react-native-reanimated";
 import { useWashInk } from "../layout/WashInk";
@@ -8,6 +6,7 @@ import { useMobileColors } from "../providers/ThemeModeProvider";
 import { MAX_FONT_SCALE, mobileHomeGlass, mobileRadii, mobileSpace } from "../theme/tokens";
 import { Pressable } from "./Pressable";
 import { Text } from "./Text";
+import { AppIcon } from "./AppIcon";
 
 const IS_ANDROID = Platform.OS === "android";
 
@@ -39,11 +38,7 @@ export function SectionHeading({
   if (!onOpen) {
     return (
       <Animated.View ref={wash.ref} onLayout={wash.onLayout} style={styles.row}>
-        <Text
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          numberOfLines={1}
-          style={[titleStyle, styles.titleFill, ink]}
-        >
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[titleStyle, styles.titleFill, ink]}>
           {title}
         </Text>
         {accessory}
@@ -65,23 +60,19 @@ export function SectionHeading({
           pressed && !IS_ANDROID && styles.linkPressed,
         ]}
       >
-        <Text
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          numberOfLines={1}
-          style={[titleStyle, styles.titleShrink, ink]}
-        >
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[titleStyle, styles.titleShrink, ink]}>
           {title}
         </Text>
         {IS_ANDROID ? (
-          <MaterialIcons
+          <AppIcon
             color={onBlue ? mobileHomeGlass.textSecondary : mobileColors.textSecondary}
-            name="arrow-forward"
+            name="arrow"
             size={22}
           />
         ) : (
-          <Ionicons
+          <AppIcon
             color={onBlue ? mobileHomeGlass.textSecondary : mobileColors.textSubtle}
-            name="chevron-forward"
+            name="forward"
             size={18}
           />
         )}

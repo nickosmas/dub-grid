@@ -5,6 +5,7 @@ import {
   sentRequestFromAction,
 } from "../../notifications/lib/request-sent-signal";
 import {
+  buildRequestSearchSuggestions,
   compareBySoonestShift,
   DEFAULT_ORGANIZATION_LABELS,
   describeAwaitingRecipient,
@@ -15,11 +16,18 @@ import {
   isAwaitingRecipient,
   isRequestNeedingYou,
   formatShiftRequestNote,
+  groupPastByPeriod,
+  hasManyRequests,
   managerNoteOf,
+  parseRequestSearch,
   pluralLabelNoun,
   REQUEST_PAGE_SIZE,
   REQUEST_SECTION_TITLES,
+  searchRequests,
   shiftRequestViewerName,
+  soonestShiftDate,
+  soonestShiftStart,
+  suggestRequestSearch,
   type RequestFilters,
   type RequestSectionKey,
 } from "@dubgrid/domain";
@@ -38,14 +46,13 @@ import {
   createDetailStackOptions,
   createSplitTopLevelStackOptions,
 } from "../../../shared/navigation/top-level-stack";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { shouldPushPickOnClose } from "../../../shared/layout/fold-rule";
 import { SplitView, useSplitLayout } from "../../../shared/layout/SplitView";
-import { NARROW_LIST_MAX_WIDTH } from "../../../shared/layout/split-layout";
 import { PaneTitle } from "../../../shared/layout/PaneTitle";
 import { RequestDetail, ShiftRoster, shiftRosterKey } from "../components/RequestDetail";
+import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type {
   MobileOpenShift,
@@ -67,6 +74,7 @@ import { ProfileTextInput } from "../../profile/components/ProfilePrimitives";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { Screen } from "../../../shared/components/Screen";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
+import { useModalHandoff } from "../../../shared/hooks/useModalHandoff";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesGuard";
@@ -106,6 +114,14 @@ import {
   getMobileRequestActionSuccessToast,
 } from "../lib/request-action-feedback";
 import { getMineEmptyState } from "../lib/mine-empty-state";
+import { REQUEST_SEARCH_PLACEHOLDER } from "../lib/request-search-placeholder";
+import {
+  formatRequestRowWhen,
+  getPresentationFocusAreaName,
+  getPresentationShiftLabel,
+  getPresentationTimeRange,
+  requestAnsweredAt,
+} from "../lib/request-shift-label";
 import { SplitShiftSegmentList } from "../../schedule/components/SplitShift";
 import {
   getOpenShiftFocusAreaName,
@@ -115,28 +131,39 @@ import {
   addDaysToIsoDate,
   buildAvailableOpenShiftFeed,
   formatScheduleDayLabel,
+  formatScheduleTimeValue,
   formatScheduleTimeRange,
   getIsoDateInTimeZone,
   getSplitShiftSegmentsFromPresentation,
   hasShiftRequestStarted,
 } from "../../schedule/lib/schedule";
 import { RequestCardActions, type RequestCardAction } from "../components/RequestCardActions";
+import { OpenShiftListRow, RequestListRow } from "../components/RequestListRow";
+import { RequestSearchEmpty, RequestSearchStart } from "../components/RequestSearchPage";
+import { RequestSheet } from "../components/RequestSheet";
+import { RequestTiles } from "../components/RequestTiles";
 import { RequestStatusBanner, requestToneFill } from "../components/RequestStatusBanner";
-import { RequestTag, RequestTicket, RequestWho, lowerFirst } from "../components/RequestTicket";
+import { RequestTicket, RequestWho, lowerFirst } from "../components/RequestTicket";
 import {
   RequestListActionRow,
-  RequestListLinkRow,
+  PAST_REQUESTS_PILL_CLEARANCE,
+  PastRequestsPill,
+  RequestPeriodSection,
   RequestListSection,
 } from "../components/RequestListSection";
 import { createStyles } from "./requestsScreenStyles";
 import { RequestFilterSheet } from "../components/RequestFilterSheet";
 import { buildSeeAllView, countActiveFilters, toSeeAllRow } from "../lib/see-all";
-import { ScreenSearch } from "../../../shared/components/ScreenSearch";
+import { ScreenSearch, type SearchFieldHandle } from "../../../shared/components/ScreenSearch";
+import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { PaneSearch } from "../../../shared/layout/PaneSearch";
 import { HeaderFilterAction } from "../../../shared/navigation/HeaderFilterAction";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 const ACTIVE_REQUEST_STATUSES = new Set(["open", "pending_approval"]);
 const HISTORY_PAGE_SIZE = 25;
+/** How long typing rests before past requests are searched on the server. */
+const HISTORY_SEARCH_DELAY_MS = 250;
 
 type ShiftRequestsResponse = Awaited<ReturnType<typeof getShiftRequests>>;
 
@@ -182,11 +209,25 @@ const SECTION_ROUTES: Record<RequestSectionKey, string> = {
   team: "/(tabs)/requests/team",
 };
 
+/** Once there are many: the tiles' order, and whose soonest few lead the page. */
+const TILE_ORDER: readonly RequestSectionKey[] = ["needs-you", "open-shifts", "yours", "team"];
+const SOONEST_TITLES: Record<RequestSectionKey, string> = {
+  "needs-you": "Soonest, waiting on you",
+  "open-shifts": "Soonest open shifts",
+  yours: "Your soonest requests",
+  team: "Soonest team requests",
+};
+const SOONEST_ROWS = 3;
+
 const isSectionView = (view: RequestsView): view is RequestSectionKey =>
   view !== "overview" && view !== "history";
 
-/** How many of a section the overview shows before See all. */
-const OVERVIEW_PREVIEW = 3;
+type PastOutcome = "all" | "approved" | "not_approved";
+
+/** How much of a search's Waiting and Past shows at first, and what Past adds. */
+const WAITING_RESULTS = 8;
+const PAST_RESULTS = 5;
+const PAST_RESULTS_STEP = 10;
 type RequestActionBody =
   | { action: "cancel"; empId: string; note?: string }
   | { action: "claim"; claimerEmpId: string }
@@ -260,42 +301,6 @@ function readOptionalColor(value: string | null | undefined): string | null {
   }
 
   return trimmedValue.toLowerCase() === "transparent" ? null : trimmedValue;
-}
-
-function getPresentationShiftLabel(presentation: ResolvedSchedulePresentation | null): string {
-  const primarySegment = presentation?.segments?.[0] ?? null;
-
-  return primarySegment?.shiftName ?? presentation?.shiftName ?? presentation?.label ?? "Shift";
-}
-
-/** The shift's hours; on its day, an overnight shift names both days. */
-function getPresentationTimeRange(
-  presentation: ResolvedSchedulePresentation | null,
-  state: ScheduleCellState | null,
-  date: string | null,
-): string | null {
-  const segments = presentation?.segments ?? [];
-  const firstSegmentWithTime = segments.find((segment) => segment.startTime && segment.endTime);
-  const lastSegmentWithTime =
-    [...segments].reverse().find((segment) => segment.startTime && segment.endTime) ?? null;
-
-  if (firstSegmentWithTime && lastSegmentWithTime) {
-    return formatScheduleTimeRange(
-      firstSegmentWithTime.startTime,
-      lastSegmentWithTime.endTime,
-      date,
-    );
-  }
-
-  if (presentation?.startTime && presentation.endTime) {
-    return formatScheduleTimeRange(presentation.startTime, presentation.endTime, date);
-  }
-
-  return formatScheduleTimeRange(
-    state?.customStartTime ?? null,
-    state?.customEndTime ?? null,
-    date,
-  );
 }
 
 function getOpenShiftLabel(openShift: MobileOpenShift): string {
@@ -440,6 +445,8 @@ export default function RequestsScreen({
   const params = useLocalSearchParams<{
     id?: string | string[];
     requestId?: string | string[];
+    /** The search a past request was opened from, so its page finds it. */
+    search?: string | string[];
     tab?: string | string[];
   }>();
   const accessToken = useAccessToken();
@@ -502,6 +509,106 @@ export default function RequestsScreen({
       ),
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
+  const routeTab = useMemo(() => {
+    const rawTab = Array.isArray(params.tab) ? params.tab[0] : params.tab;
+
+    if (
+      rawTab === "available" ||
+      rawTab === "all" ||
+      rawTab === "mine" ||
+      rawTab === "approval" ||
+      rawTab === "history"
+    ) {
+      return rawTab;
+    }
+
+    return null;
+  }, [params.tab]);
+  const highlightedRequestId = useMemo(() => {
+    const rawRequestId = Array.isArray(params.requestId) ? params.requestId[0] : params.requestId;
+
+    return rawRequestId ?? null;
+  }, [params.requestId]);
+  // An old link that names a tab still lands on what replaced it.
+  const view: RequestsView =
+    viewProp ??
+    (routeTab === "available"
+      ? "open-shifts"
+      : routeTab === "history"
+        ? "history"
+        : routeTab === "all"
+          ? "team"
+          : routeTab === "approval"
+            ? "needs-you"
+            : routeTab === "mine"
+              ? "yours"
+              : "overview");
+  // Active requests are searched on the phone as you type; past ones load 25
+  // at a time, so the server searches them once typing rests.
+  const [searchText, setSearchText] = useState("");
+  const [restedSearch, setRestedSearch] = useState("");
+  const typedSearch = searchText.trim();
+  const isSearching = typedSearch !== "";
+  const searchTerms = useMemo(
+    () => parseRequestSearch(typedSearch, todayDate),
+    [typedSearch, todayDate],
+  );
+  // In use but still empty, the search offers what would find something.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [pastOutcome, setPastOutcome] = useState<PastOutcome>("all");
+  const searchField = useRef<SearchFieldHandle>(null);
+  const fillSearch = useCallback((search: string) => searchField.current?.fill(search), []);
+  const [allWaitingShown, setAllWaitingShown] = useState(false);
+  const [pastShown, setPastShown] = useState(PAST_RESULTS);
+  useEffect(() => {
+    if (!typedSearch) {
+      setRestedSearch("");
+      return;
+    }
+    const timer = setTimeout(() => setRestedSearch(typedSearch), HISTORY_SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [typedSearch]);
+  const routeSearch = (Array.isArray(params.search) ? params.search[0] : params.search) ?? "";
+  const historySearch = page ? routeSearch : isSectionView(view) ? "" : restedSearch;
+  // Past requests' outcome switch filters only its own page.
+  const historyOutcome = view === "history" && pastOutcome !== "all" ? pastOutcome : null;
+  const plainHistoryKey = mobileQueryKeys.shiftRequestHistory(accessToken, HISTORY_PAGE_SIZE);
+  const historySearchQuery = useInfiniteQuery({
+    queryKey: mobileQueryKeys.shiftRequestHistory(
+      accessToken,
+      HISTORY_PAGE_SIZE,
+      historySearch,
+      historyOutcome,
+    ),
+    enabled: Boolean(accessToken) && (historySearch !== "" || historyOutcome != null),
+    initialPageParam: null as MobileShiftRequestHistoryCursor | null,
+    queryFn: ({ pageParam, signal }) =>
+      getShiftRequestHistory(
+        accessToken!,
+        {
+          limit: HISTORY_PAGE_SIZE,
+          cursorCreatedAt: pageParam?.createdAt,
+          cursorId: pageParam?.id,
+          ...(historySearch ? { search: historySearch } : {}),
+          ...(historyOutcome ? { outcome: historyOutcome } : {}),
+        },
+        signal,
+      ),
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    // The last search's matches hold while the next loads, but never the whole
+    // list, which with nothing typed is what this key reads.
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery && previousQuery.queryKey.length > plainHistoryKey.length
+        ? keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery)
+        : undefined,
+  });
+  const shownHistoryQuery = historySearch || historyOutcome ? historySearchQuery : historyQuery;
+  // The outcome switch shows only when it would split the list, or is already set.
+  const pastCounts = shownHistoryQuery.data?.pages[0]?.counts ?? null;
+  const showsOutcomeSwitch =
+    view === "history" &&
+    (pastOutcome !== "all" ||
+      (pastCounts != null && pastCounts.approved > 0 && pastCounts.approved < pastCounts.all));
   // Named rather than inline so the content-state gate below can ask the same
   // question: a query that is never enabled is also never "resolved".
   const canLoadAvailabilitySchedule =
@@ -510,9 +617,14 @@ export default function RequestsScreen({
     queryKey: mobileQueryKeys.mySchedule(accessToken, requestRange),
     queryFn: ({ signal }) => getMySchedule(accessToken!, requestRange, signal),
     enabled: canLoadAvailabilitySchedule,
+    // Keyed by today's range too: a new day keeps the requests on screen.
+    placeholderData: (previousData, previousQuery) =>
+      keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery),
   });
   const refreshRequests = useCallback(() => {
     const refreshes: Array<Promise<unknown>> = [requestsQuery.refetch(), historyQuery.refetch()];
+
+    if (historySearch) refreshes.push(historySearchQuery.refetch());
 
     if (linkedEmployeeId && !canViewAllRequests) {
       refreshes.push(availabilityScheduleQuery.refetch());
@@ -523,6 +635,8 @@ export default function RequestsScreen({
     availabilityScheduleQuery,
     canViewAllRequests,
     historyQuery,
+    historySearch,
+    historySearchQuery,
     linkedEmployeeId,
     requestsQuery,
   ]);
@@ -742,7 +856,7 @@ export default function RequestsScreen({
   const historyRequests = useMemo(() => {
     const requestById = new Map<string, MobileShiftRequest>();
 
-    for (const page of historyQuery.data?.pages ?? []) {
+    for (const page of shownHistoryQuery.data?.pages ?? []) {
       for (const request of page.requests) {
         if (!requestById.has(request.id)) {
           requestById.set(request.id, request);
@@ -751,7 +865,7 @@ export default function RequestsScreen({
     }
 
     return [...requestById.values()];
-  }, [historyQuery.data]);
+  }, [shownHistoryQuery.data]);
   const contentState = useMobileContentState({
     // "The queries resolved", not "some derived bucket is non-empty". The old
     // form re-entered `loading` any time a refetch transiently emptied every
@@ -776,47 +890,26 @@ export default function RequestsScreen({
       requestsQuery.isLoading || bootstrapQuery.isLoading || availabilityScheduleQuery.isLoading,
     error: requestsQuery.error ?? bootstrapQuery.error ?? availabilityScheduleQuery.error,
   });
-  const hasPastRequests = historyRequests.length > 0 || historyQuery.error != null;
+  const hasPastRequests =
+    (historyQuery.data?.pages.some((loaded) => loaded.requests.length > 0) ?? false) ||
+    historyQuery.error != null;
   const historyContentState = useMobileContentState({
-    hasData: historyQuery.data !== undefined,
-    isEmpty: historyRequests.length === 0,
-    isLoading: historyQuery.isLoading,
-    error: historyQuery.error,
+    hasData: shownHistoryQuery.data !== undefined,
+    isEmpty: historyRequests.length === 0 && !shownHistoryQuery.hasNextPage,
+    isLoading: shownHistoryQuery.isLoading,
+    error: shownHistoryQuery.error,
   });
-  const routeTab = useMemo(() => {
-    const rawTab = Array.isArray(params.tab) ? params.tab[0] : params.tab;
-
-    if (
-      rawTab === "available" ||
-      rawTab === "all" ||
-      rawTab === "mine" ||
-      rawTab === "approval" ||
-      rawTab === "history"
-    ) {
-      return rawTab;
-    }
-
-    return null;
-  }, [params.tab]);
-  const highlightedRequestId = useMemo(() => {
-    const rawRequestId = Array.isArray(params.requestId) ? params.requestId[0] : params.requestId;
-
-    return rawRequestId ?? null;
-  }, [params.requestId]);
-  // An old link that names a tab still lands on what replaced it.
-  const view: RequestsView =
-    viewProp ??
-    (routeTab === "available"
-      ? "open-shifts"
-      : routeTab === "history"
-        ? "history"
-        : routeTab === "all"
-          ? "team"
-          : routeTab === "approval"
-            ? "needs-you"
-            : routeTab === "mine"
-              ? "yours"
-              : "overview");
+  // Past requests floats at the overview's foot, empty or not, few requests
+  // or many, on every phone and the iPhone Duo (owner, 2026-12-20, replacing
+  // the empty state's button and the many view's row; 2026-12-21). It waits for a past
+  // request to open; a history that failed to load keeps it, so its page can
+  // retry.
+  const showPastRequests =
+    view === "overview" &&
+    !isSearching &&
+    !searchOpen &&
+    hasPastRequests &&
+    (contentState.kind === "ready" || contentState.kind === "empty");
   const viewTitle = VIEW_TITLES[view];
   // What waits on you: a teammate's ask to answer, or, if you approve, a
   // request to decide. Both mean you have to act, so they share a section.
@@ -866,6 +959,8 @@ export default function RequestsScreen({
   const split = useSplitLayout();
   const foldEntering = useFoldEntering(split !== null);
   const [pickedRequestId, setPickedRequestId] = useState<string | null>(null);
+  const [sheetItemId, setSheetItemId] = useState<string | null>(null);
+  const handoff = useModalHandoff();
   const asItem = (request: MobileShiftRequest): PaneItem => ({ kind: "request", request });
   const openShiftPaneItems = useMemo(
     () =>
@@ -897,24 +992,129 @@ export default function RequestsScreen({
   const focusAreaTitle = pluralLabelNoun(
     bootstrapQuery.data?.currentOrg.labels?.focusArea ?? DEFAULT_ORGANIZATION_LABELS.focusArea,
   );
+  const absenceTypes = bootstrapQuery.data?.absenceTypes;
+  const absenceNameOf = useCallback(
+    (request: MobileShiftRequest) =>
+      request.absenceTypeId == null
+        ? null
+        : (absenceTypes?.find((type) => type.id === request.absenceTypeId)?.name?.trim() ?? null),
+    [absenceTypes],
+  );
+  // Every request still waiting, soonest shift first, as the search reads them.
+  const waitingRows = useMemo(
+    () =>
+      Object.values(sectionItems)
+        .flat()
+        .map((item) => toSeeAllRow(item, absenceNameOf))
+        .sort(compareBySoonestShift),
+    [sectionItems, absenceNameOf],
+  );
   const seeAllView = useMemo(
     () =>
       buildSeeAllView(
-        isSectionView(view) ? sectionItems[view].map(toSeeAllRow) : [],
+        isSectionView(view)
+          ? searchRequests(
+              sectionItems[view].map((item) => toSeeAllRow(item, absenceNameOf)),
+              searchTerms,
+              (row) => row.names,
+            )
+          : [],
         seeAllFilters,
         seeAllShown,
         focusAreaNames,
+        todayDate,
       ),
-    [view, sectionItems, seeAllFilters, seeAllShown, focusAreaNames],
+    [
+      view,
+      sectionItems,
+      absenceNameOf,
+      searchTerms,
+      seeAllFilters,
+      seeAllShown,
+      focusAreaNames,
+      todayDate,
+    ],
   );
   const changeSeeAllFilters = useCallback((filters: RequestFilters) => {
     setSeeAllFilters(filters);
     setSeeAllShown(REQUEST_PAGE_SIZE);
   }, []);
-  const setSeeAllSearch = useCallback((search: string) => {
-    setSeeAllFilters((filters) => ({ ...filters, search }));
+  const changeSearch = useCallback((search: string) => {
+    setSearchText(search);
     setSeeAllShown(REQUEST_PAGE_SIZE);
+    setAllWaitingShown(false);
+    setPastShown(PAST_RESULTS);
   }, []);
+  const waitingMatches = useMemo(
+    () =>
+      view === "overview" && isSearching
+        ? searchRequests(waitingRows, searchTerms, (row) => row.names).map((row) => row.item)
+        : [],
+    [view, isSearching, waitingRows, searchTerms],
+  );
+  const shownWaiting = allWaitingShown ? waitingMatches : waitingMatches.slice(0, WAITING_RESULTS);
+  const shownPast = historySearch ? historyRequests.slice(0, pastShown) : [];
+  const searchSuggestions = useMemo(
+    () =>
+      buildRequestSearchSuggestions(
+        waitingRows,
+        sectionItems["needs-you"].flatMap((item) =>
+          item.kind === "request" ? [item.request] : [],
+        ),
+        todayDate,
+      ),
+    [waitingRows, sectionItems, todayDate],
+  );
+  const avatarColors = useMemo(
+    () =>
+      new Map(
+        requests.map((request) => [request.requesterEmpId, request.requesterAvatarColor ?? null]),
+      ),
+    [requests],
+  );
+  const showsSuggestions =
+    view === "overview" &&
+    searchOpen &&
+    !isSearching &&
+    Object.values(searchSuggestions).some((offers) => offers.length > 0);
+  // A name a misspelled search may have meant, from everything the page holds.
+  const suggestSearch = () =>
+    suggestRequestSearch(
+      typedSearch,
+      [
+        ...waitingRows.flatMap((row) => [row.requesterName, row.targetName, ...row.names]),
+        ...(historyQuery.data?.pages.flatMap((loaded) =>
+          loaded.requests.flatMap((request) => [request.requesterName, request.targetName]),
+        ) ?? []),
+      ],
+      todayDate,
+    );
+  // Many waiting: compact rows, a search, and each section's first few. Once
+  // it starts it holds while the page is open, so answering requests never
+  // redraws the list under a finger; coming back to the page looks again.
+  const isFocused = useIsFocused();
+  const manyWaiting = hasManyRequests(sectionItems);
+  const [isMany, setIsMany] = useState(manyWaiting);
+  // Once the page has loaded, a later load (a new day's range on coming back)
+  // keeps its scroll view: one rebuilt on a page already showing opens under
+  // the header instead of below it.
+  const [hasLoaded, setHasLoaded] = useState(false);
+  if (contentState.kind !== "loading" && !hasLoaded) setHasLoaded(true);
+  if (manyWaiting && !isMany) setIsMany(true);
+  const wasFocusedRef = useRef(isFocused);
+  useEffect(() => {
+    const returned = isFocused && !wasFocusedRef.current;
+    wasFocusedRef.current = isFocused;
+    if (returned && !isSearching && !searchOpen) setIsMany(manyWaiting);
+  }, [isFocused, isSearching, searchOpen, manyWaiting]);
+  // Many show as a tile for each kind over the soonest few of the first.
+  const soonestKey = isMany
+    ? (TILE_ORDER.find((key) => sectionItems[key].length > 0) ?? null)
+    : null;
+  const previewOf = useCallback(
+    (key: RequestSectionKey) => (!isMany ? Infinity : key === soonestKey ? SOONEST_ROWS : 0),
+    [isMany, soonestKey],
+  );
   // A request an alert points at is loaded and shown, however far down.
   useEffect(() => {
     if (!highlightedRequestId || !isSectionView(view)) return;
@@ -934,7 +1134,7 @@ export default function RequestsScreen({
       );
       if (index < 0) continue;
       openedFocusRef.current = highlightedRequestId;
-      if (index >= OVERVIEW_PREVIEW) {
+      if (index >= previewOf(key)) {
         router.push({
           pathname: SECTION_ROUTES[key] as "/(tabs)/requests/needs-you",
           params: { requestId: highlightedRequestId },
@@ -942,15 +1142,29 @@ export default function RequestsScreen({
       }
       return;
     }
-  }, [page, view, highlightedRequestId, sectionItems]);
+  }, [page, view, highlightedRequestId, sectionItems, previewOf]);
   // Every item the page lists, in its order; the Duo's right pane shows one.
   const tabItems = useMemo((): PaneItem[] => {
     if (view === "history") return historyRequests.map(asItem);
     if (isSectionView(view)) {
-      return seeAllView.days.flatMap((day) => day.items.map((row) => row.item));
+      return seeAllView.periods.flatMap((period) => period.items.map((row) => row.item));
     }
-    return Object.values(sectionItems).flatMap((items) => items.slice(0, OVERVIEW_PREVIEW));
-  }, [view, historyRequests, seeAllView.days, sectionItems]);
+    if (isSearching) {
+      return [...shownWaiting, ...shownPast.map(asItem)];
+    }
+    return (Object.keys(sectionItems) as RequestSectionKey[]).flatMap((key) =>
+      sectionItems[key].slice(0, previewOf(key)),
+    );
+  }, [
+    view,
+    historyRequests,
+    isSearching,
+    shownWaiting,
+    shownPast,
+    seeAllView.periods,
+    sectionItems,
+    previewOf,
+  ]);
   const tabRequests = useMemo(
     () => tabItems.flatMap((item) => (item.kind === "request" ? [item.request] : [])),
     [tabItems],
@@ -961,7 +1175,10 @@ export default function RequestsScreen({
   // page across the screen.
   const tabLoading =
     view === "history" ? historyContentState.kind === "loading" : contentState.kind === "loading";
-  const showsSplit = split !== null && (shownItem !== null || tabLoading);
+  // A search that finds nothing keeps it too, or its field would be drawn anew
+  // on the wider page and drop what was typed.
+  const showsSplit =
+    split !== null && (shownItem !== null || tabLoading || isSearching || searchOpen);
   // A See all page is pushed, with Back and its own large title.
   const requestsStackOptions = useMemo(
     () =>
@@ -1014,12 +1231,9 @@ export default function RequestsScreen({
   }, [page, split, highlightedRequestId]);
   const isShown = (id: string) =>
     split !== null && shownItem !== null && paneItemId(shownItem) === id;
-  // A held-tall list pane is too narrow for the name beside its pill.
-  const narrowList = split !== null && split.listWidth < NARROW_LIST_MAX_WIDTH;
   // Folding closed keeps a picked request in view: the closed list shows it
   // outlined, with its answers, the way a link to a request does. A default
   // the split chose on its own leaves the list as it was.
-  const isFocused = useIsFocused();
   const wasSplitRef = useRef(split !== null);
   useEffect(() => {
     const wasSplit = wasSplitRef.current;
@@ -1032,106 +1246,298 @@ export default function RequestsScreen({
       pickedRequest &&
       shouldPushPickOnClose({ wasSplit, isSplit: split !== null, pickedId: pickedRequestId })
     ) {
-      openRequestPage(pickedRequestId as string);
+      openRequestPage(pickedRequestId as string, historySearch);
     }
-  }, [split, isFocused, pickedRequestId, tabRequests]);
-  // Split, each request is a row of one grouped list, as Mail lists mail,
-  // and the whole request opens beside it; closed, each is its own card.
-  const requestItem = (
-    request: MobileShiftRequest,
-    { canApprove: canApproveHere }: { canApprove: boolean },
-  ) => (
-    <RequestCard
-      key={request.id}
-      variant={split ? "row" : "card"}
-      selected={isShown(request.id)}
-      onSelect={() => setPickedRequestId(request.id)}
-      stackHeader={narrowList}
-      now={now}
-      timeZone={timeZone}
-      canApprove={canApproveHere}
-      linkedEmployeeId={linkedEmployeeId}
-      pendingAction={pendingAction}
-      onAction={(body) => runRequestAction(request.id, body)}
-      highlighted={!split && highlightedRequestId === request.id}
-      onOpen={split ? undefined : () => openRequestPage(request.id)}
-      request={request}
-    />
+  }, [split, isFocused, pickedRequestId, tabRequests, historySearch]);
+  const mayApprove = (request: MobileShiftRequest) =>
+    canApprove && request.status === "pending_approval" && needsYouIds.has(request.id);
+  // On a phone, anything in the list opens over it as a sheet; an answer
+  // closes the sheet before its confirmation, since UIKit shows one at a time.
+  const answerFromSheet = (id: string) => (body: RequestActionBody) => {
+    setSheetItemId(null);
+    handoff(() => runRequestAction(id, body));
+  };
+  const sheetItem = useMemo((): PaneItem | null => {
+    if (!sheetItemId || split) return null;
+    const listed = tabItems.find((item) => paneItemId(item) === sheetItemId);
+    if (listed) return listed;
+    const request = [...requests, ...historyRequests].find(({ id }) => id === sheetItemId);
+    return request ? { kind: "request", request } : null;
+  }, [sheetItemId, split, tabItems, requests, historyRequests]);
+  const actionsFor = (
+    item: PaneItem | null,
+    onAction: (id: string) => (body: RequestActionBody) => void,
+  ): RequestCardAction[] => {
+    if (!item) return [];
+    const context = { linkedEmployeeId, onAction: onAction(paneItemId(item)), pendingAction };
+    if (item.kind === "request") {
+      return buildRequestActions(item.request, {
+        ...context,
+        canApprove: canApprove && item.request.requesterEmpId !== linkedEmployeeId,
+      });
+    }
+    const claim = buildVolunteerAction(item.openShift, context);
+    return claim && item.openShift.canVolunteer !== false ? [claim] : [];
+  };
+  const sheetActions = useMemo(
+    () => actionsFor(sheetItem, answerFromSheet),
+    [sheetItem, linkedEmployeeId, pendingAction, canApprove, runRequestAction, handoff],
   );
-  const openShiftItem = (item: PaneItem) =>
-    item.kind === "open_shift" ? (
+  // A page or pane keeps its answers in reach at the foot, over whatever scrolls.
+  const pageFooter = (item: PaneItem | null) => {
+    const actions = actionsFor(item, (id) => (body) => runRequestAction(id, body));
+    return actions.length > 0 ? <RequestCardActions actions={actions} /> : undefined;
+  };
+  const openItem = (id: string) => {
+    if (split) return setPickedRequestId(id);
+    // Left up, the keyboard comes back as the sheet closes and scrolls the list.
+    Keyboard.dismiss();
+    setSheetItemId(id);
+  };
+  // A waiting request goes by its soonest shift, a past one by its answer.
+  const isPastRequest = (request: MobileShiftRequest) =>
+    request.status !== "open" && request.status !== "pending_approval";
+  const rowWhen = (item: PaneItem) => {
+    const underHeadings = view === "history" || isSectionView(view);
+    if (item.kind === "request" && isPastRequest(item.request)) {
+      const { date, time } = requestAnsweredAt(item.request, timeZone);
+      return formatRequestRowWhen(date, todayDate, underHeadings ? time : undefined);
+    }
+    // An open shift's line already gives its hours.
+    if (item.kind === "open_shift") {
+      return formatRequestRowWhen(item.openShift.date, todayDate, underHeadings ? null : undefined);
+    }
+    const start = soonestShiftStart(item.request);
+    return formatRequestRowWhen(
+      soonestShiftDate(item.request),
+      todayDate,
+      underHeadings ? (start ? formatScheduleTimeValue(start) : null) : undefined,
+    );
+  };
+  // Your own requests are all you, and an open shift has no one yet.
+  const hasFaces = (section?: RequestSectionKey) =>
+    section !== "yours" && section !== "open-shifts";
+  // A long list's row only reads: opening it is where it is answered.
+  const itemRow = (
+    item: PaneItem,
+    {
+      lead = false,
+      section,
+      past = false,
+    }: { lead?: boolean; section?: RequestSectionKey; past?: boolean } = {},
+  ) => {
+    const id = paneItemId(item);
+    const rowProps = {
+      selected: split ? isShown(id) : highlightedRequestId === id,
+      when: rowWhen(item),
+      showsState: section !== "open-shifts",
+      showsFace: hasFaces(section),
+      showsArea: !lead,
+      outcomePill: past,
+      todayDate,
+      onPress: () => openItem(id),
+    };
+    return item.kind === "open_shift" ? (
+      <OpenShiftListRow key={id} {...rowProps} openShift={item.openShift} />
+    ) : (
+      <RequestListRow
+        key={id}
+        {...rowProps}
+        absenceName={absenceNameOf(item.request)}
+        linkedEmployeeId={linkedEmployeeId}
+        isPast={isPastRequest(item.request)}
+        needsYou={needsYouIds.has(id)}
+        request={item.request}
+      />
+    );
+  };
+  // With only a few, each is its own card with its answers on it.
+  const itemCard = (item: PaneItem) =>
+    item.kind === "request" ? (
+      <RequestCard
+        key={item.request.id}
+        now={now}
+        timeZone={timeZone}
+        actions={buildRequestActions(item.request, {
+          canApprove: mayApprove(item.request),
+          linkedEmployeeId,
+          onAction: (body) => runRequestAction(item.request.id, body),
+          pendingAction,
+        })}
+        linkedEmployeeId={linkedEmployeeId}
+        highlighted={highlightedRequestId === item.request.id}
+        onOpen={() => openItem(item.request.id)}
+        request={item.request}
+      />
+    ) : (
       <OpenShiftCard
         key={item.openShift.id}
-        variant={split ? "row" : "card"}
-        selected={isShown(item.openShift.id)}
-        onSelect={() => setPickedRequestId(item.openShift.id)}
-        onOpen={split ? undefined : () => openRequestPage(item.openShift.id)}
-        linkedEmployeeId={linkedEmployeeId}
-        pendingAction={pendingAction}
-        onAction={(body) => runRequestAction(item.openShift.id, body)}
+        onOpen={() => openItem(item.openShift.id)}
+        claim={buildVolunteerAction(item.openShift, {
+          linkedEmployeeId,
+          onAction: (body) => runRequestAction(item.openShift.id, body),
+          pendingAction,
+        })}
         openShift={item.openShift}
         todayDate={todayDate}
       />
-    ) : (
-      requestItem(item.request, { canApprove: false })
     );
-  // A team request is one row that opens its page; the manager acts there.
-  const teamRow = (request: MobileShiftRequest) => (
-    <RequestCard
-      key={request.id}
-      variant="row"
-      selected={isShown(request.id)}
-      onSelect={() => (split ? setPickedRequestId(request.id) : openRequestPage(request.id))}
-      stackHeader={narrowList}
-      now={now}
-      timeZone={timeZone}
-      canApprove={canApprove}
-      linkedEmployeeId={linkedEmployeeId}
-      pendingAction={pendingAction}
-      onAction={(body) => runRequestAction(request.id, body)}
-      highlighted={false}
-      request={request}
-    />
-  );
-  const rowList = (items: ReactNode[]) => (
-    <View style={styles.rowGroup}>
+  const rowList = (items: ReactNode[], { inCard = false, faces = false } = {}) => (
+    <View style={inCard ? styles.rowGroup : styles.plainRows}>
       {items.map((item, index) => (
         <Fragment key={isValidElement(item) && item.key != null ? item.key : index}>
-          {index > 0 ? <View style={styles.rowDivider} /> : null}
+          {index > 0 ? (
+            <View
+              style={[
+                inCard ? styles.rowDivider : styles.plainDivider,
+                faces && styles.plainDividerPastFace,
+              ]}
+            />
+          ) : null}
           {item}
         </Fragment>
       ))}
     </View>
   );
-  const grouped = (items: ReactNode[]) =>
-    split ? (
-      <View style={styles.rowGroup}>
-        {items.map((item, index) => (
-          <Fragment key={isValidElement(item) && item.key != null ? item.key : index}>
-            {index > 0 ? <View style={styles.rowDivider} /> : null}
-            {item}
-          </Fragment>
+  // With a few, each is a card; the manager acts on a team request once it's
+  // open, so those are always rows.
+  const fewList = (key: RequestSectionKey, items: PaneItem[]) =>
+    split || key === "team" ? (
+      rowList(
+        items.map((item) => itemRow(item, { section: key })),
+        { inCard: !split, faces: hasFaces(key) },
+      )
+    ) : (
+      <View style={styles.groupItems}>{items.map(itemCard)}</View>
+    );
+  // Past requests as a page of its own.
+  const pastRequestList = () => (
+    <>
+      <View>
+        {groupPastByPeriod(historyRequests, {
+          today: todayDate,
+          answeredOn: (request) => requestAnsweredAt(request, timeZone).date,
+          hasMore: shownHistoryQuery.hasNextPage,
+        }).map((period) => (
+          <RequestPeriodSection key={period.key} count={period.count} title={period.title}>
+            {rowList(
+              period.items.map((request) => itemRow(asItem(request), { past: true })),
+              { faces: true },
+            )}
+          </RequestPeriodSection>
         ))}
       </View>
-    ) : (
-      items
+      {shownHistoryQuery.hasNextPage ? (
+        <RequestListActionRow
+          label="Load more"
+          loading={shownHistoryQuery.isFetchingNextPage}
+          onPress={() => shownHistoryQuery.fetchNextPage()}
+        />
+      ) : null}
+    </>
+  );
+  const manyOverview = () => (
+    <>
+      <RequestTiles
+        tiles={TILE_ORDER.flatMap((key) =>
+          sectionItems[key].length > 0 ? [{ key, count: sectionItems[key].length }] : [],
+        )}
+        onOpen={(key) => router.push(SECTION_ROUTES[key] as "/(tabs)/requests/team")}
+      />
+      {soonestKey ? (
+        <RequestListSection plain title={SOONEST_TITLES[soonestKey]}>
+          {rowList(
+            sectionItems[soonestKey]
+              .slice(0, SOONEST_ROWS)
+              .map((item) => itemRow(item, { lead: true, section: soonestKey })),
+            { faces: hasFaces(soonestKey) },
+          )}
+        </RequestListSection>
+      ) : null}
+    </>
+  );
+  const searchedOverview = () => {
+    const pastRested = historySearch === typedSearch;
+    const hasPast = historySearch !== "" && historyContentState.kind === "ready";
+    const pastFailed = historySearch !== "" && historyContentState.kind === "error";
+    const isWaiting = hasPastRequests && (!pastRested || historyContentState.kind === "loading");
+    if (waitingMatches.length === 0 && !hasPast && !pastFailed) {
+      return isWaiting ? (
+        <CardRowListSkeleton rows={3} />
+      ) : (
+        <RequestSearchEmpty
+          meant={suggestSearch()}
+          title={`No requests match “${typedSearch}”`}
+          onPick={fillSearch}
+        />
+      );
+    }
+    const morePast = historyRequests.length > pastShown || shownHistoryQuery.hasNextPage;
+    const showMorePast = () => {
+      const next = pastShown + PAST_RESULTS_STEP;
+      setPastShown(next);
+      if (next > historyRequests.length && shownHistoryQuery.hasNextPage) {
+        void shownHistoryQuery.fetchNextPage();
+      }
+    };
+    return (
+      <>
+        {waitingMatches.length > 0 ? (
+          <RequestListSection
+            action={
+              shownWaiting.length < waitingMatches.length
+                ? {
+                    label: "See all",
+                    accessibilityLabel: "See all waiting",
+                    onPress: () => setAllWaitingShown(true),
+                  }
+                : undefined
+            }
+            count={waitingMatches.length}
+            plain
+            title="Waiting"
+          >
+            {rowList(
+              shownWaiting.map((item) => itemRow(item)),
+              { faces: shownWaiting.every((item) => item.kind === "request") },
+            )}
+          </RequestListSection>
+        ) : null}
+        {hasPast ? (
+          <RequestListSection
+            action={
+              morePast
+                ? {
+                    label: "Show more",
+                    accessibilityLabel: "Show more past requests",
+                    onPress: showMorePast,
+                  }
+                : undefined
+            }
+            count={
+              shownHistoryQuery.hasNextPage ? `${historyRequests.length}+` : historyRequests.length
+            }
+            plain
+            title="Past"
+          >
+            {rowList(
+              shownPast.map((request) => itemRow(asItem(request))),
+              { faces: true },
+            )}
+          </RequestListSection>
+        ) : pastFailed ? (
+          <StatusBanner
+            actionLabel="Try again"
+            body={historyContentState.message}
+            title="Couldn't search past requests"
+            onAction={() => {
+              void historySearchQuery.refetch();
+            }}
+          />
+        ) : null}
+      </>
     );
-
-  // Each section's items as its overview and See all list them.
-  const sectionEntry = (key: RequestSectionKey, item: PaneItem) => {
-    if (key === "open-shifts") return openShiftItem(item);
-    if (item.kind !== "request") return null;
-    if (key === "team") return teamRow(item.request);
-    return requestItem(item.request, {
-      canApprove: key === "needs-you" && canApprove && item.request.status === "pending_approval",
-    });
   };
-  const sectionList = (key: RequestSectionKey, items: PaneItem[]) =>
-    key === "team" ? (
-      rowList(items.map((item) => sectionEntry(key, item)))
-    ) : (
-      <View style={styles.groupItems}>{grouped(items.map((item) => sectionEntry(key, item)))}</View>
-    );
   const seeAllFilterCount = countActiveFilters(seeAllFilters);
   const seeAllPage = (key: RequestSectionKey) => {
     const total = seeAllView.matches.length;
@@ -1141,6 +1547,15 @@ export default function RequestsScreen({
           fillScreen
           scene={key === "open-shifts" ? "pickup-none" : "active-none"}
           title={`No ${REQUEST_SECTION_TITLES[key].toLowerCase()}`}
+        />
+      );
+    }
+    if (total === 0 && isSearching && seeAllFilterCount === 0) {
+      return (
+        <RequestSearchEmpty
+          meant={suggestSearch()}
+          title={`No requests match “${typedSearch}”`}
+          onPick={fillSearch}
         />
       );
     }
@@ -1157,21 +1572,21 @@ export default function RequestsScreen({
     }
     return (
       <>
-        <Text style={styles.seeAllSummary}>
-          {`${total.toLocaleString("en-US")} · soonest shift first`}
-        </Text>
-        {seeAllView.days.map((day) => (
-          <RequestListSection
-            key={day.date}
-            count={day.count}
-            title={formatScheduleDayLabel(day.date, now, timeZone)}
-          >
-            {sectionList(
-              key,
-              day.items.map((row) => row.item),
-            )}
-          </RequestListSection>
-        ))}
+        {isSearching || seeAllFilterCount > 0 ? (
+          <Text style={styles.seeAllSummary}>
+            {`${total.toLocaleString("en-US")} of ${sectionItems[key].length.toLocaleString("en-US")}`}
+          </Text>
+        ) : null}
+        <View>
+          {seeAllView.periods.map((period) => (
+            <RequestPeriodSection key={period.key} count={period.count} title={period.title}>
+              {rowList(
+                period.items.map((row) => itemRow(row.item, { section: key })),
+                { faces: hasFaces(key) },
+              )}
+            </RequestPeriodSection>
+          ))}
+        </View>
         {seeAllView.shown < total ? (
           <>
             <Text style={styles.seeAllSummary}>
@@ -1243,12 +1658,15 @@ export default function RequestsScreen({
           messages={requestActionConfirmation?.feedback.warning ?? []}
           tone="warning"
         />
+        {/* A multiline field shows its placeholder in place of its label, so
+          the placeholder says who reads the note and that it's optional, in
+          the web's own words. */}
         <ProfileTextInput
-          label={`Note to ${resolveNoteRecipients} (optional)`}
+          label={`Note to ${resolveNoteRecipients}? (Optional)`}
           maxLength={500}
           multiline
           onChangeText={setResolveNote}
-          placeholder="Anything they should know"
+          placeholder={`Note to ${resolveNoteRecipients}? (Optional)`}
           value={resolveNote}
         />
       </BottomSheetModal>
@@ -1258,6 +1676,13 @@ export default function RequestsScreen({
   const pageScreen = (
     <Screen
       bottomPaddingMode="tabbed"
+      footer={pageFooter(
+        pageRequest
+          ? { kind: "request", request: pageRequest }
+          : pageOpenShift
+            ? { kind: "open_shift", openShift: pageOpenShift }
+            : null,
+      )}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
     >
@@ -1269,14 +1694,12 @@ export default function RequestsScreen({
           card={
             <RequestCard
               variant="detail"
-              canApprove={canApprove}
               highlighted={false}
               linkedEmployeeId={linkedEmployeeId}
               now={now}
-              onAction={(body) => runRequestAction(pageRequest.id, body)}
-              pendingAction={pendingAction}
               request={pageRequest}
               timeZone={timeZone}
+              viewerCanApprove={canApprove}
             />
           }
           now={now}
@@ -1286,15 +1709,7 @@ export default function RequestsScreen({
         />
       ) : pageOpenShift ? (
         <OpenShiftDetail
-          card={
-            <OpenShiftCard
-              linkedEmployeeId={linkedEmployeeId}
-              onAction={(body) => runRequestAction(pageOpenShift.id, body)}
-              openShift={pageOpenShift}
-              pendingAction={pendingAction}
-              todayDate={todayDate}
-            />
-          }
+          card={<OpenShiftCard openShift={pageOpenShift} todayDate={todayDate} />}
           now={now}
           openShift={pageOpenShift}
           timeZone={timeZone}
@@ -1326,8 +1741,11 @@ export default function RequestsScreen({
       bottomPaddingMode="tabbed"
       // Each view is its own scroll view, opening at its top under the large
       // title: iOS doesn't pull a shorter page back from the last offset, and
-      // scrollTo can't reach the top above a native large title.
-      key={view}
+      // scrollTo can't reach the top above a native large title. It starts over
+      // once its requests load too, and when the overview's search field is
+      // added, or the title stays collapsed over them. Only the first load
+      // starts it over.
+      key={`${view}-${hasLoaded ? (isMany ? "search" : "plain") : "loading"}`}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       // A skeleton is a placeholder, not content: it must not scroll, and there
@@ -1335,6 +1753,11 @@ export default function RequestsScreen({
       // Everything else scrolls — `Screen`'s `flexGrow: 1` gives a `fillScreen`
       // state real space to centre in without leaving scroll mode.
       scrollEnabled={contentState.kind !== "loading"}
+      renderOverlay={
+        showPastRequests
+          ? () => <PastRequestsPill onPress={() => router.push("/(tabs)/requests/history")} />
+          : undefined
+      }
     >
       {/* The page's own large title in every pose, as People's. */}
       <Stack.Screen options={requestsStackOptions} />
@@ -1345,13 +1768,6 @@ export default function RequestsScreen({
             activeCount={seeAllFilterCount}
             onPress={() => setFilterSheetVisible(true)}
           />
-          {split ? (
-            <View style={styles.paneSearch}>
-              <PaneSearch placeholder="Search people" onChange={setSeeAllSearch} />
-            </View>
-          ) : (
-            <ScreenSearch placeholder="Search people" onSearchChange={setSeeAllSearch} />
-          )}
           <RequestFilterSheet
             filters={seeAllFilters}
             focusAreaTitle={focusAreaTitle}
@@ -1361,6 +1777,37 @@ export default function RequestsScreen({
             onClose={() => setFilterSheetVisible(false)}
           />
         </>
+      ) : null}
+      {view === "overview" && !isMany ? null : !split ? (
+        <ScreenSearch
+          ref={searchField}
+          placeholder={REQUEST_SEARCH_PLACEHOLDER}
+          onOpenChange={setSearchOpen}
+          onSearchChange={changeSearch}
+        />
+      ) : showsSplit ? (
+        <View style={styles.paneSearch}>
+          <PaneSearch
+            ref={searchField}
+            placeholder={REQUEST_SEARCH_PLACEHOLDER}
+            onChange={changeSearch}
+            onFocusChange={setSearchOpen}
+          />
+        </View>
+      ) : null}
+      {showsOutcomeSwitch ? (
+        <View style={styles.outcomeSwitch}>
+          <SegmentedSwitch
+            accessibilityLabel="Show"
+            options={[
+              { value: "all", label: "All" },
+              { value: "approved", label: "Approved" },
+              { value: "not_approved", label: "Not approved" },
+            ]}
+            value={pastOutcome}
+            onChange={setPastOutcome}
+          />
+        </View>
       ) : null}
       {view === "history" ? (
         <View style={styles.section}>
@@ -1377,22 +1824,21 @@ export default function RequestsScreen({
               title="Couldn't load past requests"
               variant="centered"
               onAction={() => {
-                void historyQuery.refetch();
+                void shownHistoryQuery.refetch();
               }}
             />
           ) : historyContentState.kind === "empty" ? (
-            <EmptyStateCard fillScreen scene="history-none" title="No past requests" />
+            historySearch ? (
+              <RequestSearchEmpty
+                meant={suggestSearch()}
+                title={`No past requests match “${typedSearch}”`}
+                onPick={fillSearch}
+              />
+            ) : (
+              <EmptyStateCard fillScreen scene="history-none" title="No past requests" />
+            )
           ) : (
-            <>
-              {grouped(historyRequests.map((request) => requestItem(request, { canApprove })))}
-              {historyQuery.hasNextPage ? (
-                <RequestListActionRow
-                  label="Load more"
-                  loading={historyQuery.isFetchingNextPage}
-                  onPress={() => historyQuery.fetchNextPage()}
-                />
-              ) : null}
-            </>
+            pastRequestList()
           )}
         </View>
       ) : contentState.kind === "loading" ? (
@@ -1413,49 +1859,51 @@ export default function RequestsScreen({
         />
       ) : isSectionView(view) ? (
         <View style={styles.section}>{seeAllPage(view)}</View>
+      ) : isSearching ? (
+        <View style={styles.section}>{searchedOverview()}</View>
+      ) : showsSuggestions ? (
+        <RequestSearchStart
+          avatarColors={avatarColors}
+          suggestions={searchSuggestions}
+          onPick={fillSearch}
+        />
       ) : (
         <View style={styles.section}>
-          {(Object.keys(SECTION_ROUTES) as RequestSectionKey[]).map((key) => {
-            const items = sectionItems[key];
-            if (items.length === 0) return null;
-            const title = REQUEST_SECTION_TITLES[key];
-            return (
-              <RequestListSection
-                key={key}
-                action={
-                  items.length > OVERVIEW_PREVIEW
-                    ? {
-                        label: "See all",
-                        accessibilityLabel: `See all ${title.toLowerCase()}`,
-                        onPress: () => router.push(SECTION_ROUTES[key] as "/(tabs)/requests/team"),
-                      }
-                    : undefined
-                }
-                count={items.length}
-                title={title}
-              >
-                {sectionList(key, items.slice(0, OVERVIEW_PREVIEW))}
-              </RequestListSection>
-            );
-          })}
-          {/* With nothing to show, the empty state itself opens Past requests;
-              otherwise their row closes the page (owner, 2026-12-06). Neither
-              is offered until there is a past request to open; a history that
-              failed to load keeps it, so its page can retry. */}
+          {isMany
+            ? manyOverview()
+            : (Object.keys(SECTION_ROUTES) as RequestSectionKey[]).map((key) =>
+                sectionItems[key].length > 0 ? (
+                  <RequestListSection
+                    key={key}
+                    plain={split !== null}
+                    title={REQUEST_SECTION_TITLES[key]}
+                  >
+                    {fewList(key, sectionItems[key])}
+                  </RequestListSection>
+                ) : null,
+              )}
           {contentState.kind === "empty" ? (
             <OverviewEmptyState
               canViewScheduleTab={canViewScheduleTab}
               hasOwnShifts={hasOwnShifts}
-              showPastRequests={hasPastRequests}
-            />
-          ) : hasPastRequests ? (
-            <RequestListLinkRow
-              label="Past requests"
-              onPress={() => router.push("/(tabs)/requests/history")}
             />
           ) : null}
+          {/* Room for Past requests, which floats at the page's foot. */}
+          {showPastRequests ? <View style={styles.pastRequestsClearance} /> : null}
         </View>
       )}
+      <RequestSheet
+        absenceName={sheetItem?.kind === "request" ? absenceNameOf(sheetItem.request) : null}
+        actions={sheetActions}
+        item={sheetItem}
+        linkedEmployeeId={linkedEmployeeId}
+        now={now}
+        timeZone={timeZone}
+        viewerCanApprove={canApprove}
+        onDismiss={() => {
+          setSheetItemId(null);
+        }}
+      />
       {actionModals}
     </Screen>
   );
@@ -1475,20 +1923,21 @@ export default function RequestsScreen({
       list={listScreen}
       detail={
         shownItem ? (
-          <Screen bottomPaddingMode="tabbed" key={paneItemId(shownItem)}>
+          <Screen
+            bottomPaddingMode="tabbed"
+            footer={pageFooter(shownItem)}
+            key={paneItemId(shownItem)}
+          >
             {shownItem.kind === "request" ? (
               <RequestDetail
                 heading={describeRequestHeading(shownItem.request, linkedEmployeeId)}
                 card={
                   <RequestCard
                     variant="detail"
-                    canApprove={canApprove && shownItem.request.requesterEmpId !== linkedEmployeeId}
                     viewerCanApprove={canApprove}
                     highlighted={false}
                     linkedEmployeeId={linkedEmployeeId}
                     now={now}
-                    onAction={(body) => runRequestAction(shownItem.request.id, body)}
-                    pendingAction={pendingAction}
                     request={shownItem.request}
                     timeZone={timeZone}
                   />
@@ -1500,15 +1949,7 @@ export default function RequestsScreen({
               />
             ) : (
               <OpenShiftDetail
-                card={
-                  <OpenShiftCard
-                    linkedEmployeeId={linkedEmployeeId}
-                    onAction={(body) => runRequestAction(shownItem.openShift.id, body)}
-                    openShift={shownItem.openShift}
-                    pendingAction={pendingAction}
-                    todayDate={todayDate}
-                  />
-                }
+                card={<OpenShiftCard openShift={shownItem.openShift} todayDate={todayDate} />}
                 now={now}
                 openShift={shownItem.openShift}
                 timeZone={timeZone}
@@ -1532,8 +1973,11 @@ function isGuid(id: string): boolean {
   return GUID.test(id);
 }
 
-function openRequestPage(id: string) {
-  router.push({ pathname: "/(tabs)/requests/[id]", params: { id } });
+function openRequestPage(id: string, search = "") {
+  router.push({
+    pathname: "/(tabs)/requests/[id]",
+    params: search ? { id, search } : { id },
+  });
 }
 
 type PaneItem =
@@ -1578,87 +2022,35 @@ function OpenShiftDetail({
   );
 }
 
-function OverviewEmptyState({
-  showPastRequests,
-  ...props
-}: Parameters<typeof getMineEmptyState>[0] & { showPastRequests: boolean }) {
+function OverviewEmptyState(props: Parameters<typeof getMineEmptyState>[0]) {
   const state = getMineEmptyState(props);
 
-  return (
-    <EmptyStateCard
-      actionLabel={showPastRequests ? "See past requests" : undefined}
-      actionVariant="wide"
-      body={state.body}
-      fillScreen
-      onAction={showPastRequests ? () => router.push("/(tabs)/requests/history") : undefined}
-      scene="requests-none"
-      title={state.title}
-    />
-  );
+  return <EmptyStateCard body={state.body} fillScreen scene="requests-none" title={state.title} />;
 }
 
-// Exported for the first-run tour's live preview of a swap and a call-off.
-export function RequestCard({
-  request,
-  linkedEmployeeId,
-  canApprove,
-  highlighted,
-  pendingAction,
-  onAction,
-  now,
-  timeZone,
-  stackHeader = false,
-  variant = "card",
-  selected = false,
-  onSelect,
-  onOpen,
-  viewerCanApprove = canApprove,
-}: {
-  request: MobileShiftRequest;
-  /**
-   * The reader can approve requests, which decides what the detail's banner
-   * says their answer does; `canApprove` only offers Approve and Reject.
-   */
-  viewerCanApprove?: boolean;
-  /**
-   * "row": one line of a split view's grouped list, picked to show the whole
-   * request beside it. "detail": the card in the pane beside it, whose title
-   * already names who asked and what.
-   */
-  variant?: "card" | "row" | "detail";
-  selected?: boolean;
-  onSelect?: () => void;
-  /** The closed list's card opens the request's page from anywhere on it. */
-  onOpen?: () => void;
+type RequestActionContext = {
   linkedEmployeeId: string | null;
-  canApprove: boolean;
-  highlighted: boolean;
-  /** The pill under the name rather than beside it. */
-  stackHeader?: boolean;
   pendingAction: PendingRequestAction;
   onAction: (body: RequestActionBody) => void;
-  now: Date;
-  timeZone: string | null | undefined;
-}) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const chipTones = useMemo(() => createChipTones(mobileColors), [mobileColors]);
-  const isSwap = request.type === "swap" && request.targetName != null;
-  const pill = describeShiftRequestPill(request.type, request.status);
-  const pillTone = pill.tone === "kind" ? chipTones[request.type] : chipTones[pill.tone];
-  const copy = describeShiftRequest(request, linkedEmployeeId);
-  const accessToken = useAccessToken();
-  const absenceTypes = useBootstrap(accessToken).data?.absenceTypes;
+};
 
-  const awaitingRecipient = isAwaitingRecipient(request);
+/** What the reader may do with a request, the way forward last. */
+export function buildRequestActions(
+  request: MobileShiftRequest,
+  {
+    canApprove,
+    linkedEmployeeId,
+    pendingAction,
+    onAction,
+  }: RequestActionContext & { canApprove: boolean },
+): RequestCardAction[] {
   // The requester withdraws their own request; a manager may also withdraw
   // one still waiting on its recipient, since nothing else can move it.
   const canCancel =
     (Boolean(linkedEmployeeId) &&
       request.requesterEmpId === linkedEmployeeId &&
       (request.status === "open" || request.status === "pending_approval")) ||
-    (canApprove && awaitingRecipient);
+    (canApprove && isAwaitingRecipient(request));
   const canClaim =
     Boolean(linkedEmployeeId) &&
     request.type === "pickup" &&
@@ -1682,7 +2074,7 @@ export function RequestCard({
     loading: pendingAction?.key === getMobileRequestActionKey(request.id, body),
     onPress: () => onAction(body),
   });
-  const actions: RequestCardAction[] = [
+  return [
     ...(canCancel
       ? [action({ action: "cancel", empId: request.requesterEmpId }, "Cancel request", "plain")]
       : []),
@@ -1710,62 +2102,74 @@ export function RequestCard({
         ]
       : []),
   ];
+}
 
-  const statusPill = (
-    <View style={[styles.statusChip, { backgroundColor: pillTone.backgroundColor }]}>
-      <Text fit="compact" style={[styles.statusChipText, { color: pillTone.textColor }]}>
-        {pill.label}
-      </Text>
-    </View>
-  );
+/** Claim on an open shift, for someone with shifts of their own. */
+export function buildVolunteerAction(
+  openShift: MobileOpenShift,
+  { linkedEmployeeId, pendingAction, onAction }: RequestActionContext,
+): RequestCardAction | null {
+  if (!linkedEmployeeId) return null;
+  const body: RequestActionBody = {
+    action: "volunteer_open_shift",
+    empId: linkedEmployeeId,
+    shiftDate: openShift.date,
+    focusAreaId: openShift.focusAreaId,
+    state: openShift.state,
+  };
+  return {
+    key: "claim",
+    label: "Claim",
+    emphasis: "primary",
+    disabled: Boolean(pendingAction) || openShift.canVolunteer === false,
+    loading: pendingAction?.key === getMobileRequestActionKey(openShift.id, body),
+    onPress: () => {
+      if (openShift.canVolunteer !== false) onAction(body);
+    },
+  };
+}
 
-  if (variant === "row") {
-    const shiftLines = [
-      describeRequestShiftLine(
-        request.requesterPresentation,
-        request.requesterShiftDate,
-        now,
-        timeZone,
-      ),
-      ...(isSwap
-        ? [
-            describeRequestShiftLine(
-              request.targetPresentation ?? null,
-              request.targetShiftDate,
-              now,
-              timeZone,
-            ),
-          ]
-        : []),
-    ].filter(Boolean);
-    return (
-      <Pressable
-        accessibilityLabel={`Show ${request.requesterName}'s request`}
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        onPress={onSelect}
-        style={[styles.requestRow, selected && styles.requestRowSelected]}
-      >
-        <View style={[styles.cardHeader, stackHeader && styles.cardHeaderStacked]}>
-          <Text
-            numberOfLines={2}
-            style={[styles.requestTitle, stackHeader && styles.requestTitleStacked]}
-          >
-            {copy.title}
-          </Text>
-          {statusPill}
-        </View>
-        <Text numberOfLines={2} style={styles.metaText}>
-          {copy.subtitle}
-        </Text>
-        {shiftLines.map((line, index) => (
-          <Text key={index} numberOfLines={2} style={styles.rowShiftText}>
-            {line}
-          </Text>
-        ))}
-      </Pressable>
-    );
-  }
+// Exported for the first-run tour's live preview of a swap and a call-off.
+export function RequestCard({
+  request,
+  linkedEmployeeId,
+  actions = [],
+  highlighted,
+  now,
+  timeZone,
+  variant = "card",
+  onOpen,
+  viewerCanApprove = false,
+}: {
+  request: MobileShiftRequest;
+  /**
+   * The reader can approve requests, which decides what the detail's banner
+   * says their answer does.
+   */
+  viewerCanApprove?: boolean;
+  /** Answers on the card itself; a page or pane keeps them at its foot. */
+  actions?: readonly RequestCardAction[];
+  /** "detail": on its own page or pane, whose title already names who asked and what. */
+  variant?: "card" | "detail";
+  /** The closed list's card opens the request's page from anywhere on it. */
+  onOpen?: () => void;
+  linkedEmployeeId: string | null;
+  highlighted: boolean;
+  now: Date;
+  timeZone: string | null | undefined;
+}) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const chipTones = useMemo(() => createChipTones(mobileColors), [mobileColors]);
+  const isSwap = request.type === "swap" && request.targetName != null;
+  const pill = describeShiftRequestPill(request.type, request.status);
+  const pillTone = pill.tone === "kind" ? chipTones[request.type] : chipTones[pill.tone];
+  const copy = describeShiftRequest(request, linkedEmployeeId);
+  const accessToken = useAccessToken();
+  const absenceTypes = useBootstrap(accessToken).data?.absenceTypes;
+
+  const awaitingRecipient = isAwaitingRecipient(request);
 
   // Everyone but the person asked sees who it waits on; they see the answers.
   const awaitingNote =
@@ -1774,15 +2178,15 @@ export function RequestCard({
     ) : null;
   const todayDate = getIsoDateInTimeZone(now, timeZone);
   // The sentence already says what was asked; once it is no longer open the
-  // tag beside it says where it stands.
+  // tag in the card's corner says where it stands.
   const statusTag =
-    request.status === "open" ? null : (
-      <RequestTag
-        backgroundColor={pillTone.backgroundColor}
-        label={pill.label.split(" · ").pop() ?? pill.label}
-        textColor={pillTone.textColor}
-      />
-    );
+    request.status === "open"
+      ? null
+      : {
+          backgroundColor: pillTone.backgroundColor,
+          label: pill.label.split(" · ").pop() ?? pill.label,
+          textColor: pillTone.textColor,
+        };
   const adminNote = formatShiftRequestNote(
     request.adminNote,
     shiftRequestViewerName(request, linkedEmployeeId),
@@ -1846,7 +2250,7 @@ export function RequestCard({
               ]}
               testID="request-swap-disc"
             >
-              <Ionicons color="#FFFFFF" name="swap-vertical" size={16} />
+              <AppIcon color="#FFFFFF" name="trade" size={16} />
             </View>
           </View>
           <RequestShift
@@ -1905,34 +2309,14 @@ export function RequestCard({
   );
 }
 
-/** A request's shift on one line, for a split list's row: the shift and its day. */
-function describeRequestShiftLine(
-  presentation: ResolvedSchedulePresentation | null,
-  date: string | null,
-  now: Date,
-  timeZone: string | null | undefined,
-): string {
-  return [
-    getPresentationShiftLabel(presentation),
-    date ? formatScheduleDayLabel(date, now, timeZone) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-/** The pane's title for a request: who asked and what, its kind and status above. */
 /**
  * The page names the kind of request; who asked whom is one sentence under
- * it, as the card says it. A settled request's status sits above.
+ * it, as the card says it. Where it stands is the banner's to say.
  */
 function describeRequestHeading(request: MobileShiftRequest, linkedEmployeeId: string | null) {
   const copy = describeShiftRequest(request, linkedEmployeeId);
-  const isOpen = request.status === "open";
   return {
     title: describeShiftRequestPill(request.type, "open").label,
-    eyebrow: isOpen
-      ? undefined
-      : describeShiftRequestPill(request.type, request.status).label.split(" · ").at(-1),
     subtitle: `${copy.title} ${lowerFirst(copy.subtitle)}`,
   };
 }
@@ -1994,11 +2378,7 @@ function RequestShift({
       isMentored: segment.isMentored === true,
     }))
     .filter(({ chip, isMentored }) => chip != null || isMentored);
-  const focusAreaName =
-    presentation?.displayFocusAreaName ??
-    presentation?.focusAreaName ??
-    segments[0]?.displayFocusAreaName ??
-    null;
+  const focusAreaName = getPresentationFocusAreaName(presentation);
 
   return (
     <RequestTicket
@@ -2037,32 +2417,21 @@ function RequestShift({
 // Exported for the first-run tour's live preview of the Available list.
 export function OpenShiftCard({
   openShift,
-  linkedEmployeeId,
-  pendingAction,
-  onAction,
+  claim = null,
   todayDate = null,
-  variant = "card",
-  selected = false,
-  onSelect,
   onOpen,
 }: {
   openShift: MobileOpenShift;
-  linkedEmployeeId: string | null;
-  pendingAction: PendingRequestAction;
-  onAction: (body: RequestActionBody) => void;
+  /** Claim on the card itself; a page or pane keeps it at its foot. */
+  claim?: RequestCardAction | null;
   /** Fills the date tile blue on the day itself. */
   todayDate?: string | null;
-  /** "row": one line of a split view's grouped list, as a request's row. */
-  variant?: "card" | "row";
-  selected?: boolean;
-  onSelect?: () => void;
   /** The closed list's card opens the open shift's page from anywhere on it. */
   onOpen?: () => void;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const openShiftChipTone = useMemo(() => createChipTones(mobileColors), [mobileColors]).openShift;
   const shiftLabel = getOpenShiftLabel(openShift);
   const focusAreaName = getOpenShiftFocusAreaName(openShift);
   const jobChip = getOpenShiftJobChip(mobileColors, isDark, openShift);
@@ -2076,49 +2445,6 @@ export function OpenShiftCard({
     openShift.canVolunteer === false
       ? (openShift.volunteerBlockReason ?? "You can't volunteer for this shift right now.")
       : null;
-  const volunteerBody: RequestActionBody | null = linkedEmployeeId
-    ? {
-        action: "volunteer_open_shift",
-        empId: linkedEmployeeId,
-        shiftDate: openShift.date,
-        focusAreaId: openShift.focusAreaId,
-        state: openShift.state,
-      }
-    : null;
-
-  if (variant === "row") {
-    return (
-      <Pressable
-        accessibilityLabel={`Show the open ${shiftLabel}`}
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        onPress={onSelect}
-        style={[styles.requestRow, selected && styles.requestRowSelected]}
-      >
-        <View style={styles.cardHeader}>
-          <Text numberOfLines={2} style={styles.requestTitle}>
-            {shiftLabel}
-          </Text>
-          <View style={[styles.statusChip, { backgroundColor: openShiftChipTone.backgroundColor }]}>
-            <Text
-              fit="compact"
-              style={[styles.statusChipText, { color: openShiftChipTone.textColor }]}
-            >
-              Open shift
-            </Text>
-          </View>
-        </View>
-        <Text numberOfLines={2} style={styles.metaText}>
-          {openShift.needed} teammate{openShift.needed === 1 ? "" : "s"} needed
-        </Text>
-        <Text numberOfLines={2} style={styles.rowShiftText}>
-          {[focusAreaName, timeRange].filter(Boolean).join(" · ")}
-        </Text>
-      </Pressable>
-    );
-  }
-
-  const claimKey = volunteerBody ? getMobileRequestActionKey(openShift.id, volunteerBody) : null;
 
   const ticket = (
     <RequestTicket
@@ -2154,26 +2480,7 @@ export function OpenShiftCard({
   const rest = (
     <>
       {volunteerBlockReason ? <Text style={styles.metaText}>{volunteerBlockReason}</Text> : null}
-      {volunteerBody ? (
-        <RequestCardActions
-          actions={[
-            {
-              key: "claim",
-              label: "Claim",
-              emphasis: "primary",
-              disabled: Boolean(pendingAction) || openShift.canVolunteer === false,
-              loading: pendingAction?.key === claimKey,
-              onPress: () => {
-                if (openShift.canVolunteer === false) {
-                  return;
-                }
-
-                onAction(volunteerBody);
-              },
-            },
-          ]}
-        />
-      ) : null}
+      {claim ? <RequestCardActions actions={[claim]} /> : null}
     </>
   );
 

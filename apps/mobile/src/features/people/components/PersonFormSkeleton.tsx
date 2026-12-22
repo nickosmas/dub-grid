@@ -122,6 +122,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderRadius: mobileRadii.card,
       borderWidth: 1,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     choiceRow: {
       alignItems: "center",

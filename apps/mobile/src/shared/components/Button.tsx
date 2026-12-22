@@ -11,7 +11,6 @@ import {
 import { Text } from "./Text";
 import { FitText } from "./FitText";
 import Animated from "react-native-reanimated";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAsyncAction } from "../hooks/useAsyncAction";
 import { usePressAnimation, type PressHaptic } from "../motion/usePressAnimation";
 import { useMobileColors } from "../providers/ThemeModeProvider";
@@ -25,6 +24,8 @@ import {
   mobileText,
   type MobileColors,
 } from "../theme/tokens";
+import { AppIcon } from "./AppIcon";
+import type { AppIconName } from "./app-icons";
 
 export type ButtonTone =
   | "primary"
@@ -91,6 +92,50 @@ function isTextLabel(value: ReactNode): value is string | number {
   return typeof value === "string" || typeof value === "number";
 }
 
+/**
+ * An icon button has no text to read, so its type requires
+ * `accessibilityLabel`; a text button falls back to its label.
+ */
+type ButtonLabelling =
+  | { iconOnly: true; accessibilityLabel: string }
+  | { iconOnly?: false; accessibilityLabel?: string };
+
+type ButtonProps = PropsWithChildren<
+  ButtonLabelling & {
+    label?: string;
+    tone?: ButtonTone;
+    shape?: ButtonShape;
+    size?: ButtonSize;
+    /** @deprecated pass `size="sm"`. */
+    compact?: boolean;
+    icon?: AppIconName;
+    iconPosition?: "leading" | "trailing";
+    /** @deprecated pass `icon`, or a node for genuinely custom accessories. */
+    leadingAccessory?: ReactNode;
+    /** Optional content after the label, such as a count badge. */
+    trailingAccessory?: ReactNode;
+    /** Toggle state for segment/filter usage. Surfaced to assistive tech. */
+    selected?: boolean;
+    /** Set when the button opens a sheet or panel, so screen readers announce it. */
+    expanded?: boolean;
+    disabled?: boolean;
+    /**
+     * Overrides the busy state the button works out for itself. Only needed when
+     * the pending flag lives outside this button (a shared `actionLoading` keyed
+     * by row, say); an `onPress` returning a promise already spins on its own.
+     */
+    loading?: boolean;
+    /** Defaults to true for text buttons, false for `iconOnly`. */
+    fullWidth?: boolean;
+    haptic?: PressHaptic;
+    /**
+     * The press event is forwarded, so a button nested inside a pressable row can
+     * call `stopPropagation` and keep the row from also firing.
+     */
+    onPress: (event: GestureResponderEvent) => void | Promise<unknown>;
+  }
+>;
+
 export function Button({
   children,
   label,
@@ -111,42 +156,7 @@ export function Button({
   fullWidth,
   haptic = "selection",
   onPress,
-}: PropsWithChildren<{
-  label?: string;
-  tone?: ButtonTone;
-  shape?: ButtonShape;
-  size?: ButtonSize;
-  /** @deprecated pass `size="sm"`. */
-  compact?: boolean;
-  icon?: keyof typeof Ionicons.glyphMap;
-  iconPosition?: "leading" | "trailing";
-  /** Icon button. Requires `accessibilityLabel`, since it has no text. */
-  iconOnly?: boolean;
-  accessibilityLabel?: string;
-  /** @deprecated pass `icon`, or a node for genuinely custom accessories. */
-  leadingAccessory?: ReactNode;
-  /** Optional content after the label, such as a count badge. */
-  trailingAccessory?: ReactNode;
-  /** Toggle state for segment/filter usage. Surfaced to assistive tech. */
-  selected?: boolean;
-  /** Set when the button opens a sheet or panel, so screen readers announce it. */
-  expanded?: boolean;
-  disabled?: boolean;
-  /**
-   * Overrides the busy state the button works out for itself. Only needed when
-   * the pending flag lives outside this button (a shared `actionLoading` keyed
-   * by row, say); an `onPress` returning a promise already spins on its own.
-   */
-  loading?: boolean;
-  /** Defaults to true for text buttons, false for `iconOnly`. */
-  fullWidth?: boolean;
-  haptic?: PressHaptic;
-  /**
-   * The press event is forwarded, so a button nested inside a pressable row can
-   * call `stopPropagation` and keep the row from also firing.
-   */
-  onPress: (event: GestureResponderEvent) => void | Promise<unknown>;
-}>) {
+}: ButtonProps) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
@@ -196,7 +206,7 @@ export function Button({
     setContentWidth(Math.round(event.nativeEvent.layout.width));
   }, []);
   const iconNode = icon ? (
-    <Ionicons color={labelColor} name={icon} size={metrics.icon} />
+    <AppIcon color={labelColor} name={icon} size={metrics.icon} />
   ) : (
     leadingAccessory
   );

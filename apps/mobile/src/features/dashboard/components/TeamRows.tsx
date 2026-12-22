@@ -1,8 +1,6 @@
-import { useMemo, type ComponentProps, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
-import type { MobileDashboardResponse, MobileShiftRequest } from "@dubgrid/contracts";
+import type { MobileDashboardResponse } from "@dubgrid/contracts";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
@@ -14,22 +12,17 @@ import {
   mobileTextWeighted,
   type MobileColors,
 } from "../../../shared/theme/tokens";
-import {
-  describeRequestMeta,
-  describeRequestTitle,
-  describeShortShift,
-  describeShortShiftMeta,
-  relativeDayWord,
-} from "../lib/team-week";
+import { describeShortShift, describeShortShiftMeta, relativeDayWord } from "../lib/team-week";
+import { AppIcon } from "../../../shared/components/AppIcon";
+import type { AppIconName } from "../../../shared/components/app-icons";
 
 type OpenShift = MobileDashboardResponse["openShifts"][number];
-type IconName = ComponentProps<typeof Ionicons>["name"];
 
 const TILE = 44;
 
 /**
- * A Team row: a 44pt tile that says what the row is (a request's kind, or a
- * day), a bold title with its line under it, then whatever sits at the end.
+ * A Team row: a 44pt tile that says what the row is (a day, or what
+ * waits), a bold title with its line under it, then whatever sits at the end.
  * Rows that open something end in a chevron.
  */
 function TileRow({
@@ -53,15 +46,11 @@ function TileRow({
     <>
       {tile}
       <View style={styles.copy}>
-        <Text numberOfLines={2} style={styles.title}>
-          {title}
-        </Text>
+        <Text style={styles.title}>{title}</Text>
         <Text style={styles.meta}>{meta}</Text>
       </View>
       {end}
-      {onPress ? (
-        <Ionicons color={mobileColors.textMuted} name="chevron-forward" size={16} />
-      ) : null}
+      {onPress ? <AppIcon color={mobileColors.textMuted} name="forward" size={16} /> : null}
     </>
   );
   if (!onPress) {
@@ -78,48 +67,18 @@ function TileRow({
   );
 }
 
-function IconTile({ name, ink, fill }: { name: IconName; ink: string; fill: string }) {
+function IconTile({ name, ink, fill }: { name: AppIconName; ink: string; fill: string }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   return (
     <View style={[styles.tile, { backgroundColor: fill }]}>
-      <Ionicons color={ink} name={name} size={20} />
+      <AppIcon color={ink} name={name} size={20} />
     </View>
   );
 }
 
-/** The way each request moves a shift, in the colors its result banner uses. */
-function requestLook(
-  type: MobileShiftRequest["type"],
-  colors: MobileColors,
-): { name: IconName; ink: string; fill: string } {
-  if (type === "swap") {
-    return { name: "swap-horizontal", ink: colors.warningText, fill: colors.warningSoft };
-  }
-  if (type === "calloff") {
-    return { name: "remove", ink: colors.dangerText, fill: colors.dangerSoft };
-  }
-  return { name: "arrow-down", ink: colors.successText, fill: colors.successSoft };
-}
-
-/** A request waiting on the manager; it opens the request, where it is answered. */
-export function NeedsRequestRow({ request }: { request: MobileShiftRequest }) {
-  const mobileColors = useMobileColors();
-  const title = describeRequestTitle(request);
-  const meta = describeRequestMeta(request);
-  return (
-    <TileRow
-      accessibilityLabel={`${title}, ${meta}`}
-      meta={meta}
-      tile={<IconTile {...requestLook(request.type, mobileColors)} />}
-      title={title}
-      onPress={() => router.push({ pathname: "/(tabs)/requests/[id]", params: { id: request.id } })}
-    />
-  );
-}
-
 /** "6 changes not published": published from the web, so the row opens nothing. */
-export function NeedsUnpublishedRow({ label }: { label: string }) {
+export function UnpublishedRow({ label }: { label: string }) {
   const mobileColors = useMobileColors();
   return (
     <TileRow
@@ -129,7 +88,7 @@ export function NeedsUnpublishedRow({ label }: { label: string }) {
         <IconTile
           fill={mobileColors.surfaceMuted}
           ink={mobileColors.textMuted}
-          name="create-outline"
+          name="unpublished"
         />
       }
       title={label}

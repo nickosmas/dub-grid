@@ -21,7 +21,6 @@ import { buildShiftJobPairKey } from "@/lib/shift-job-segments";
 import ScrollableTabs from "@/components/ScrollableTabs";
 import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
-import { TruncationHint } from "@/components/ui/truncation-hint";
 import { formatShiftWindow, secondShiftClash, type WorkingShift } from "@/lib/shift-picker-groups";
 import {
   PreferenceBanner,
@@ -406,9 +405,7 @@ export default function ShiftPicker({
     fontWeight: 700,
     fontSize: "var(--dg-fs-label)",
     lineHeight: 1.2,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
+    overflowWrap: "anywhere",
   };
 
   const tileSecondaryStyle: React.CSSProperties = {
@@ -416,9 +413,7 @@ export default function ShiftPicker({
     fontSize: "var(--dg-fs-footnote)",
     fontWeight: 600,
     lineHeight: 1.2,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
+    overflowWrap: "anywhere",
   };
 
   const tileGrid: React.CSSProperties = {
@@ -450,20 +445,16 @@ export default function ShiftPicker({
         </span>
         {tag ? <PreferenceTag label={tag} /> : null}
         {detail ? (
-          <TruncationHint content={detail}>
-            <span
-              className="dg-tabular-nums"
-              style={{
-                fontSize: "var(--dg-fs-footnote)",
-                color: "var(--dg-color-text-subtle)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {detail}
-            </span>
-          </TruncationHint>
+          <span
+            className="dg-tabular-nums"
+            style={{
+              fontSize: "var(--dg-fs-footnote)",
+              color: "var(--dg-color-text-subtle)",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {detail}
+          </span>
         ) : null}
       </div>
     );

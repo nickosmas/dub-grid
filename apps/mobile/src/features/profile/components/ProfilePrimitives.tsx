@@ -1,4 +1,3 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
 import {
   Children,
@@ -6,21 +5,22 @@ import {
   isValidElement,
   useContext,
   useMemo,
-  type ComponentProps,
   type ReactElement,
   type ReactNode,
 } from "react";
 import {
   ActivityIndicator,
   StyleSheet,
-  TextInput,
   View,
   type StyleProp,
   type TextInputProps,
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import type { AvatarTone } from "@dubgrid/design-tokens";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 import { Text } from "../../../shared/components/Text";
+import { TextInput } from "../../../shared/components/TextInput";
 import { Button, type ButtonTone } from "../../../shared/components/Button";
 import { AppSwitch } from "../../../shared/components/AppSwitch";
 import { AccessInsignia } from "../../../shared/components/AccessInsignia";
@@ -45,8 +45,12 @@ import {
   type MobileIconToneName,
   mobileSpace,
 } from "../../../shared/theme/tokens";
+import { AppIcon } from "../../../shared/components/AppIcon";
+import type { AppIconName } from "../../../shared/components/app-icons";
+import { isProviderLogo, ProviderLogo, type ProviderLogoName } from "./ProviderLogo";
 
-type IconName = ComponentProps<typeof Ionicons>["name"];
+/** A row's icon: the phone's own symbol, or a calendar provider's logo. */
+type RowIconName = AppIconName | ProviderLogoName;
 
 const PROFILE_ROW_PADDING = 16;
 
@@ -84,8 +88,7 @@ export function ProfileHero({
   title,
   subtitle,
   orgRole,
-  avatarStyle,
-  avatarTextStyle,
+  avatarTone,
   titleAdornment,
   style,
   children,
@@ -108,8 +111,8 @@ export function ProfileHero({
    * members with no account get none.
    */
   orgRole?: string | null;
-  avatarStyle?: StyleProp<ViewStyle>;
-  avatarTextStyle?: StyleProp<TextStyle>;
+  /** The person's own color; without one the avatar is the brand's. */
+  avatarTone?: AvatarTone;
   /** Drawn right after the name, such as the status icon. */
   titleAdornment?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -131,10 +134,15 @@ export function ProfileHero({
         {hasIdentity ? (
           <View style={[styles.heroTop, isCentered && styles.heroTopCentered]}>
             {initials ? (
-              <View style={[styles.avatar, isCentered && styles.avatarLarge, avatarStyle]}>
+              <View style={[styles.avatar, isCentered && styles.avatarLarge]}>
+                {avatarTone ? <AvatarFill size={isCentered ? 96 : 64} tone={avatarTone} /> : null}
                 <Text
                   fit="fixed"
-                  style={[styles.avatarText, isCentered && styles.avatarTextLarge, avatarTextStyle]}
+                  style={[
+                    styles.avatarText,
+                    isCentered && styles.avatarTextLarge,
+                    avatarTone && { color: avatarTone.textColor },
+                  ]}
                 >
                   {initials}
                 </Text>
@@ -143,10 +151,7 @@ export function ProfileHero({
             <View style={[styles.heroCopy, isCentered && styles.heroCopyCentered]}>
               {title ? (
                 <View style={[styles.heroTitleRow, isCentered && styles.heroTitleRowCentered]}>
-                  <Text
-                    numberOfLines={2}
-                    style={[styles.heroTitle, isCentered && styles.heroTitleCentered]}
-                  >
+                  <Text style={[styles.heroTitle, isCentered && styles.heroTitleCentered]}>
                     {title}
                   </Text>
                   {titleAdornment}
@@ -154,10 +159,7 @@ export function ProfileHero({
                 </View>
               ) : null}
               {subtitle ? (
-                <Text
-                  numberOfLines={1}
-                  style={[styles.heroSubtitle, isCentered && styles.heroSubtitleCentered]}
-                >
+                <Text style={[styles.heroSubtitle, isCentered && styles.heroSubtitleCentered]}>
                   {subtitle}
                 </Text>
               ) : null}
@@ -226,20 +228,23 @@ export function ProfilePanel({
   const insideSheet = useIsInsideSheet();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
 
-  // On iOS a panel holding fields is a grouped form: a white card of rows,
-  // each a label and its value, with separators only between them. Anything
-  // else in it, such as password hints, is a padded row of its own.
+  // On iOS a panel holding fields is a grouped form: one field surface of
+  // rows, each a label and its value, with separators only between them.
+  // Anything else in it, such as password hints, is a padded row of its own.
+  // A text field never casts a shadow (owner, 2026-12-21): its fill draws it.
   const rows = Children.toArray(children);
   const isField = (child: ReactNode) => isValidElement(child) && child.type === ProfileTextInput;
   if (IS_NATIVE_LIST && rows.some(isField)) {
     return (
-      <View style={[styles.list, insideSheet ? styles.flatInSheet : null, style]}>
+      <View style={[styles.fieldSurface, style]}>
         <View style={styles.listClip}>
           <FormRowContext.Provider value>
             {rows.map((row, index) => (
               <View key={(row as ReactElement).key ?? index}>
                 {isField(row) ? row : <View style={styles.formExtraRow}>{row}</View>}
-                {index < rows.length - 1 ? <View style={styles.insetDivider} /> : null}
+                {index < rows.length - 1 ? (
+                  <View style={[styles.insetDivider, styles.fieldDivider]} />
+                ) : null}
               </View>
             ))}
           </FormRowContext.Provider>
@@ -290,7 +295,7 @@ export function ProfileInfoRow({
   isLast = false,
   onPress,
 }: {
-  iconName?: IconName;
+  iconName?: RowIconName;
   label: string;
   value: string;
   detail?: string;
@@ -319,7 +324,6 @@ export function ProfileInfoRow({
       <View style={styles.rowCopy}>
         <Text style={emphasis === "label" ? styles.navLabel : styles.rowLabel}>{label}</Text>
         <Text
-          numberOfLines={2}
           style={[
             emphasis === "label" ? styles.rowDetail : styles.rowValue,
             onPress && { color: mobileColors.brand },
@@ -327,16 +331,10 @@ export function ProfileInfoRow({
         >
           {value}
         </Text>
-        {detail ? (
-          <Text numberOfLines={2} style={styles.rowDetail}>
-            {detail}
-          </Text>
-        ) : null}
+        {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
       </View>
       {trailing}
-      {onPress ? (
-        <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={22} />
-      ) : null}
+      {onPress ? <AppIcon color={mobileColors.textSubtle} name="forward" size={22} /> : null}
       {!isLast && IS_NATIVE_LIST ? (
         <View style={[styles.insetDivider, iconName ? styles.insetDividerIcon : null]} />
       ) : null}
@@ -360,7 +358,7 @@ export function ProfileNavRow({
   selected,
   onPress,
 }: {
-  iconName: IconName;
+  iconName: RowIconName;
   label: string;
   value?: string;
   isLast?: boolean;
@@ -394,14 +392,10 @@ export function ProfileNavRow({
       <ProfileIcon name={iconName} />
       <View style={styles.rowCopy}>
         <Text style={styles.navLabel}>{label}</Text>
-        {value ? (
-          <Text numberOfLines={1} style={styles.rowDetail}>
-            {value}
-          </Text>
-        ) : null}
+        {value ? <Text style={styles.rowDetail}>{value}</Text> : null}
       </View>
       {selected === undefined ? (
-        <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={22} />
+        <AppIcon color={mobileColors.textSubtle} name="forward" size={22} />
       ) : null}
       {!isLast && IS_NATIVE_LIST && !selected ? (
         <View style={[styles.insetDivider, styles.insetDividerIcon]} />
@@ -435,7 +429,6 @@ export function ProfileTextInput({
     : inputProps;
   const { inputAccessoryViewID, keyboardDoneAccessory } = useKeyboardDoneAccessory(inputProps);
   const inFormRow = useContext(FormRowContext);
-  const insideSheet = useIsInsideSheet();
   if (IS_NATIVE_LIST) {
     // A grouped-form row as Contacts draws one (owner, 2026-10-31): the
     // field's name is its placeholder, left-aligned, so it is said once and
@@ -448,7 +441,6 @@ export function ProfileTextInput({
         accessibilityLabel={resolvedInputProps.accessibilityLabel ?? label}
         {...resolvedInputProps}
         inputAccessoryViewID={inputAccessoryViewID}
-        maxFontSizeMultiplier={MAX_FONT_SCALE}
         placeholder={shownPlaceholder}
         placeholderTextColor={mobileColors.textSubtle}
         selectionColor={mobileColors.brand}
@@ -462,7 +454,7 @@ export function ProfileTextInput({
     );
     return (
       <View style={containerStyle}>
-        <View style={inFormRow ? null : [styles.list, insideSheet ? styles.flatInSheet : null]}>
+        <View style={inFormRow ? null : styles.fieldSurface}>
           {multiline ? (
             input
           ) : (
@@ -500,7 +492,6 @@ export function ProfileTextInput({
             accessibilityLabel={resolvedInputProps.accessibilityLabel ?? label}
             {...labeledInputProps}
             inputAccessoryViewID={inputAccessoryViewID}
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
             placeholderTextColor={mobileColors.textSubtle}
             selectionColor={mobileColors.brand}
             style={[
@@ -518,7 +509,6 @@ export function ProfileTextInput({
           accessibilityLabel={resolvedInputProps.accessibilityLabel ?? label}
           {...labeledInputProps}
           inputAccessoryViewID={inputAccessoryViewID}
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
           placeholderTextColor={mobileColors.textSubtle}
           selectionColor={mobileColors.brand}
           style={[
@@ -651,7 +641,7 @@ export function ProfileChoiceGroup<TId extends string | number>({
                     ]}
                   >
                     {selected ? (
-                      <Ionicons color={mobileColors.onBrandText} name="checkmark" size={14} />
+                      <AppIcon color={mobileColors.onBrandText} name="check" size={14} />
                     ) : null}
                   </View>
                 )}
@@ -668,11 +658,19 @@ export function ProfileChoiceGroup<TId extends string | number>({
   );
 }
 
+function RowGlyph({ name, ...props }: { name: RowIconName; color: string; size: number }) {
+  return isProviderLogo(name) ? (
+    <ProviderLogo name={name} {...props} />
+  ) : (
+    <AppIcon name={name} {...props} />
+  );
+}
+
 export function ProfileIcon({
   name,
   tone,
 }: {
-  name: IconName;
+  name: RowIconName;
   /**
    * Semantic override, for the rare row whose meaning is the colour. Left off,
    * the icon is monochrome like every other row.
@@ -696,7 +694,7 @@ export function ProfileIcon({
     // A native list's row icon is the glyph alone, in the list's ink.
     return (
       <View style={styles.iconPlain}>
-        <Ionicons color={semanticColor ?? mobileColors.textSecondary} name={name} size={22} />
+        <RowGlyph color={semanticColor ?? mobileColors.textSecondary} name={name} size={22} />
       </View>
     );
   }
@@ -710,14 +708,11 @@ export function ProfileIcon({
         tone === "success" && styles.iconBadgeSuccess,
       ]}
     >
-      <Ionicons
+      <RowGlyph
         // Monochrome: a settings list is a list of labels, and a hue per row
         // competes with them for attention while meaning nothing. `textPrimary`
         // rather than a literal black, so the glyph inverts with the theme.
         color={semanticColor ?? mobileColors.textPrimary}
-        // The outline glyph, as passed. An outline at full-strength ink weighs
-        // the same as a gray solid but keeps its detail, which is what tells
-        // one row's icon from the next.
         name={name}
         size={18}
       />
@@ -805,7 +800,7 @@ export function ProfileQuickAction({
   disabled = false,
   onPress,
 }: {
-  icon: IconName;
+  icon: AppIconName;
   iconTone: MobileIconToneName;
   label: string;
   disabled?: boolean;
@@ -819,7 +814,7 @@ export function ProfileQuickAction({
       disabled={disabled}
       label={label}
       leadingAccessory={
-        <Ionicons color={mobileIconToneColor(iconTone, isDark)} name={icon} size={18} />
+        <AppIcon color={mobileIconToneColor(iconTone, isDark)} name={icon} size={18} />
       }
       onPress={onPress}
       tone="plain"
@@ -981,8 +976,8 @@ export function useProfilePrimitiveStyles() {
 }
 
 /**
- * A grouped list card's edge: none on the gray page in light mode, a hairline
- * in dark, where the card and the page are close.
+ * A grouped list card's edge: none in light mode, where its shadow draws it
+ * on the white page, a hairline in dark, where the card and the page are close.
  */
 export function groupedCardEdge(mobileColors: MobileColors, isDark: boolean): ViewStyle {
   if (!IS_NATIVE_LIST) return { borderColor: mobileColors.cardBorder, borderWidth: 1 };
@@ -1130,19 +1125,8 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingHorizontal: mobileSpace.lg,
       marginTop: -4,
     },
-    // Cancels the card shadow when this is rendered inside a sheet, and hands
-    // the edge to a hairline instead. On the page the shadow is the whole edge,
-    // which is why `cardBorder` is transparent in light mode; dropping the
-    // shadow here without putting something back left these with no edge at all
-    // there. Dark is unchanged, since `cardBorder` already resolves to
-    // `borderSubtle`.
-    flatInSheet: {
-      boxShadow: undefined,
-      shadowOpacity: 0,
-      elevation: 0,
-      // A native sheet is the grouped gray, where the white card needs no edge.
-      borderColor: IS_NATIVE_LIST ? "transparent" : mobileColors.borderSubtle,
-    },
+    // A sheet is white like the page, so a card in one keeps its shadow.
+    flatInSheet: {},
     panel: {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
@@ -1159,6 +1143,16 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderRadius: mobileRadii.card,
       ...mobileElevation("card", isDark),
       ...groupedCardEdge(mobileColors, isDark),
+    },
+    // A text field's own surface: the field fill with no shadow, on a page,
+    // a card or a sheet alike (owner, 2026-12-21).
+    fieldSurface: {
+      backgroundColor: mobileColors.inputBackground,
+      borderRadius: mobileRadii.card,
+    },
+    // A separator drawn on the field fill, where \`borderSubtle\` vanishes.
+    fieldDivider: {
+      backgroundColor: mobileColors.controlNeutralBorder,
     },
     listClip: {
       overflow: "hidden",

@@ -14,10 +14,6 @@ const pushToast = vi.fn();
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
-vi.mock("@expo/vector-icons/Ionicons", () => ({
-  default: () => null,
-}));
-
 vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));
 
 vi.mock("expo-router", () => ({

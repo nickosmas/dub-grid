@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  hasManyRequests,
   compareBySoonestShift,
   countRequestsBy,
   filterRequests,
-  groupRequestsByShiftDay,
   isRequestNeedingYou,
   soonestShiftDate,
+  soonestShiftStart,
   splitRequestSections,
   type SectionableRequest,
 } from "./shift-request-sections";
@@ -71,6 +72,20 @@ describe("ordering", () => {
     const newer = req({ createdAt: "2026-12-05T00:00:00Z" });
     const older = req({ createdAt: "2026-12-02T00:00:00Z" });
     expect([later, newer, older].sort(compareBySoonestShift)).toEqual([older, newer, later]);
+  });
+
+  it("reads one day by when its shifts start, work with no set hours last", () => {
+    const at = (startTime: string | null) =>
+      req({ requesterPresentation: { startTime: null, segments: [{ startTime }] } });
+    const [night, day, open] = [at("23:00:00"), at("07:00:00"), at(null)];
+    expect([open, night, day].sort(compareBySoonestShift)).toEqual([day, night, open]);
+    // A swap starts with whichever of its shifts comes first.
+    const swap = req({
+      targetShiftDate: "2026-12-08",
+      requesterPresentation: { startTime: "07:00:00" },
+      targetPresentation: { startTime: "15:00:00" },
+    });
+    expect(soonestShiftStart(swap)).toBe("15:00:00");
   });
 });
 
@@ -150,11 +165,6 @@ describe("filterRequests", () => {
     expect(filterRequests(rows, { people: ["bo"] }, areas)).toEqual([swap]);
     expect(filterRequests(rows, { focusAreaIds: [1] }, areas)).toEqual([calloff]);
   });
-
-  it("searches either person's name", () => {
-    expect(filterRequests(rows, { search: " bell " }, areas)).toEqual([swap]);
-    expect(filterRequests(rows, { search: "cole" }, areas)).toEqual([calloff]);
-  });
 });
 
 describe("counts and days", () => {
@@ -165,15 +175,21 @@ describe("counts and days", () => {
     ]);
     expect([...counts]).toEqual([[1, 1]]);
   });
+});
 
-  it("groups the shown requests by day with the whole list's count", () => {
-    const a = req({ requesterShiftDate: "2026-12-08" });
-    const b = req({ requesterShiftDate: "2026-12-08" });
-    const c = req({ requesterShiftDate: "2026-12-09" });
-    const days = groupRequestsByShiftDay([a, c], [a, b, c]);
-    expect(days).toEqual([
-      { date: "2026-12-08", count: 2, items: [a] },
-      { date: "2026-12-09", count: 1, items: [c] },
-    ]);
+describe("hasManyRequests", () => {
+  const sections = (needs: number, yours: number, open: number, team: number) => ({
+    "needs-you": Array.from({ length: needs }),
+    yours: Array.from({ length: yours }),
+    "open-shifts": Array.from({ length: open }),
+    team: Array.from({ length: team }),
+  });
+
+  it("starts after four requests, counted across the whole page", () => {
+    expect(hasManyRequests(sections(0, 0, 0, 0))).toBe(false);
+    expect(hasManyRequests(sections(4, 0, 0, 0))).toBe(false);
+    expect(hasManyRequests(sections(1, 1, 1, 1))).toBe(false);
+    expect(hasManyRequests(sections(5, 0, 0, 0))).toBe(true);
+    expect(hasManyRequests(sections(2, 1, 1, 1))).toBe(true);
   });
 });

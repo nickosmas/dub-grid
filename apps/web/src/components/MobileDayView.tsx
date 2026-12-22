@@ -807,7 +807,7 @@ export default function MobileDayView({
                             background: sc ? `${sc.color}30` : "var(--dg-color-border-light)",
                             padding: "2px 8px",
                             borderRadius: "var(--dg-radius-md)",
-                            maxWidth: isNameMode ? 140 : undefined,
+                            maxWidth: "100%",
                             overflow: "hidden",
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",

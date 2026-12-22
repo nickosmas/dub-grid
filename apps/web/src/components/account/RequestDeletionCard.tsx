@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/Button";
+import { MaybeHint } from "@/components/ui/hint";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { Banner } from "@/components/ui/Banner";
@@ -108,14 +109,16 @@ export function RequestDeletionCard({
             <p className="m-0 min-w-0 flex-1 basis-60 text-[14px] text-[var(--dg-color-text-secondary)]">
               A Super Admin reviews your request before your account is deleted.
             </p>
-            <Button
-              type="button"
-              onClick={() => setConfirming(true)}
-              disabled={busy || !orgId}
-              className="dg-btn dg-btn-danger dg-btn-sm"
-            >
-              <ButtonLoading loading={busy}>Request account deletion</ButtonLoading>
-            </Button>
+            <MaybeHint content={!busy && !orgId ? "Available inside an organization" : null}>
+              <Button
+                type="button"
+                onClick={() => setConfirming(true)}
+                disabled={busy || !orgId}
+                className="dg-btn dg-btn-danger dg-btn-sm"
+              >
+                <ButtonLoading loading={busy}>Request account deletion</ButtonLoading>
+              </Button>
+            </MaybeHint>
           </div>
         )}
       </div>

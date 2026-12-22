@@ -3846,6 +3846,7 @@ const SectionBlock = memo(function SectionBlock({
                                           <ShiftDetailHoverCard
                                             enabled={showShiftDetailHoverCards}
                                             employeeName={getEmployeeDisplayName(emp)}
+                                            person={emp}
                                             isViewer={isCurrentUser}
                                             date={date}
                                             entries={taggedHoverEntries}
@@ -4299,6 +4300,7 @@ const SectionBlock = memo(function SectionBlock({
                                         <ShiftDetailHoverCard
                                           enabled={showShiftDetailHoverCards}
                                           employeeName={getEmployeeDisplayName(emp)}
+                                          person={emp}
                                           isViewer={isCurrentUser}
                                           date={date}
                                           entries={taggedHoverEntries}
@@ -5257,6 +5259,7 @@ const SectionBlock = memo(function SectionBlock({
                                     <ShiftDetailHoverCard
                                       enabled={showShiftDetailHoverCards}
                                       employeeName={getEmployeeDisplayName(emp)}
+                                      person={emp}
                                       isViewer={isCurrentUser}
                                       date={date}
                                       entries={deletedHoverEntries}
@@ -5319,6 +5322,7 @@ const SectionBlock = memo(function SectionBlock({
                                 <ShiftDetailHoverCard
                                   enabled={showShiftDetailHoverCards}
                                   employeeName={getEmployeeDisplayName(emp)}
+                                  person={emp}
                                   isViewer={isCurrentUser}
                                   date={date}
                                   entries={[
@@ -5393,8 +5397,7 @@ const SectionBlock = memo(function SectionBlock({
                                       // The person's own chip, the same one the
                                       // roster and the people table draw, so the
                                       // marker reads as the same someone.
-                                      background: cellEditorTone?.backgroundColor,
-                                      border: `1px solid ${cellEditorTone?.borderColor}`,
+                                      background: cellEditorTone?.background,
                                       color: cellEditorTone?.textColor,
                                       // Two initials at the badge size run wider
                                       // than this 20px circle, so the marker

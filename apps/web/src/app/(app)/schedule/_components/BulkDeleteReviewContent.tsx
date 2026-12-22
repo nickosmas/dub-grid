@@ -1,6 +1,9 @@
+import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
+
 export type BulkDeleteReviewTarget = {
   key: string;
   empId: string;
+  person?: AvatarPerson;
   date: Date;
   empName: string;
   shiftLabel: string;
@@ -46,6 +49,7 @@ export function getBulkDeleteReviewPeople(targets: BulkDeleteReviewTarget[]) {
     {
       key: string;
       empName: string;
+      person: AvatarPerson;
       targets: BulkDeleteReviewTarget[];
     }
   >();
@@ -58,6 +62,7 @@ export function getBulkDeleteReviewPeople(targets: BulkDeleteReviewTarget[]) {
       peopleById.set(target.empId, {
         key: target.empId,
         empName: target.empName,
+        person: target.person ?? { id: target.empId },
         targets: [target],
       });
     }
@@ -129,12 +134,13 @@ export default function BulkDeleteReviewContent({
             role="listitem"
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr auto",
+              gridTemplateColumns: "auto 1fr auto",
               gap: 8,
               alignItems: "center",
               fontSize: "var(--dg-fs-caption)",
             }}
           >
+            <PersonAvatar person={person.person} name={person.empName} size={24} />
             <strong>{person.empName}</strong>
             <span
               style={{

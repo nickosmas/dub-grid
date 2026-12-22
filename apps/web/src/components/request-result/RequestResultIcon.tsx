@@ -6,7 +6,7 @@ const GLYPHS: Record<ShiftRequestResultKind, RequestGlyph> = {
   taken: "arrow_in",
   swapped: "arrows",
   given: "arrow_out",
-  called_off: "minus",
+  called_off: "arrow_down",
 };
 
 /** The fill and tint of a result, by whether its person gained, changed, handed on or lost the shift. */

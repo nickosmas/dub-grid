@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { ApiResponseError } from "@dubgrid/api-client";
 import { isRetryableAuthRecoveryError } from "@dubgrid/client-errors";
 import type { MobileAuthLoginResponse } from "@dubgrid/contracts";
@@ -13,15 +12,23 @@ import {
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { resolvePostLoginDestination } from "../lib/post-login-destination";
 import { Platform, StyleSheet, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../../shared/components/Text";
 import { Button } from "../../../shared/components/Button";
+import { AppColors } from "../../../shared/components/DayPage";
 import { AuthField } from "../components/AuthField";
 import { DomainHelpSheet } from "../components/DomainHelp";
 import { OrganizationChoices } from "../components/OrganizationChoices";
 import { CODE_LENGTH, CodeBoxes } from "../components/CodeBoxes";
-import { InlineError } from "../../../shared/components/InlineError";
+import { hasSideColumn } from "../../../shared/components/screen-layout";
 import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
-import { AuthActions, AuthShell } from "../components/AuthShell";
+import {
+  AuthActions,
+  AuthError,
+  AuthHeader,
+  AuthProgress,
+  AuthShell,
+} from "../components/AuthShell";
 import { NetworkConnectionRecoveryScreen } from "./NetworkConnectionRecoveryScreen";
 import {
   useIsConsentDecisionPending,
@@ -65,7 +72,6 @@ import {
   mobileText,
   mobileTextWeighted,
   mobileTypography,
-  type MobileColors,
 } from "../../../shared/theme/tokens";
 
 type Stage = "organization" | "credentials" | "mfa";
@@ -82,8 +88,6 @@ function isValidEmail(value: string): boolean {
 }
 
 export default function LoginScreen() {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const { accessToken, isLoading, restoreError, retryRestore, clearSessionAndSignIn } =
     useSessionState();
   // A protected route that sent us here names itself in `next`.
@@ -101,9 +105,12 @@ export default function LoginScreen() {
   // never shows it. So each field has its own bar, rendered after it, and the
   // stage focuses its first field a frame after mounting rather than through
   // autoFocus, once the bar is attached.
-  const orgDone = useKeyboardDoneAccessory({ always: true });
-  const emailDone = useKeyboardDoneAccessory({ always: true });
-  const passwordDone = useKeyboardDoneAccessory({ always: true });
+  // Beside an iPhone Duo's side column the bar is pushed in over the fields,
+  // where the return key already moves on and submits.
+  const showsDone = !hasSideColumn(useSafeAreaInsets());
+  const orgDone = useKeyboardDoneAccessory({ always: showsDone });
+  const emailDone = useKeyboardDoneAccessory({ always: showsDone });
+  const passwordDone = useKeyboardDoneAccessory({ always: showsDone });
   const codeDone = useKeyboardDoneAccessory({ always: true });
   const [orgSlug, setOrgSlug] = useState("");
   const [orgName, setOrgName] = useState<string | null>(null);
@@ -528,7 +535,7 @@ export default function LoginScreen() {
   // "Continue to" names the organization in full. Its domain is a last resort for
   // when no name is coming, and must never flash ahead of a name that is still
   // on its way, so the line stays blank while we're still finding out.
-  // `styles.subtitle` reserves its height so nothing shifts.
+  // The header reserves its height so nothing shifts.
   const orgSubtitle = orgName ? (
     <>
       Continue to{" "}
@@ -554,33 +561,6 @@ export default function LoginScreen() {
     : orgName
       ? `Sign in to ${orgName}`
       : "Sign in";
-
-  // The web's sign-in line, linking the same pages. Shown on both steps, as
-  // the web shows it on both of its pages: a remembered phone signs in from
-  // the credentials step without passing the organization step.
-  const termsLine = (
-    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.termsText}>
-      By continuing, you agree to DubGrid&apos;s{" "}
-      <Text
-        accessibilityRole="link"
-        maxFontSizeMultiplier={MAX_FONT_SCALE}
-        style={styles.termsLink}
-        onPress={() => void openInAppBrowser(getLegalUrls().terms, mobileColors)}
-      >
-        Terms of Service
-      </Text>{" "}
-      and{" "}
-      <Text
-        accessibilityRole="link"
-        maxFontSizeMultiplier={MAX_FONT_SCALE}
-        style={styles.termsLink}
-        onPress={() => void openInAppBrowser(getLegalUrls().privacy, mobileColors)}
-      >
-        Privacy Policy
-      </Text>
-      .
-    </Text>
-  );
 
   const backToOrganizations =
     remembered.length > 0 ? (
@@ -621,28 +601,18 @@ export default function LoginScreen() {
           Done bar never attaches to the next stage's field. */}
       {checkingRememberedOrg ? (
         <View key="checking" style={styles.stage}>
-          {slowRememberedOrg ? (
-            <Text
-              accessibilityLiveRegion="polite"
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
-              style={styles.progressText}
-            >
-              Checking your organization
-            </Text>
-          ) : null}
+          <AuthHeader subtitle={slowRememberedOrg ? "Checking your organization" : null} title="" />
         </View>
       ) : stage === "organization" && choosing ? (
         <View key="choosing" style={styles.stage}>
-          <View style={styles.header}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
-              Sign in
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              {remembered.length === 1
+          <AuthHeader
+            subtitle={
+              remembered.length === 1
                 ? "Continue to your organization."
-                : "Choose your organization."}
-            </Text>
-          </View>
+                : "Choose your organization."
+            }
+            title="Sign in"
+          />
 
           <OrganizationChoices
             organizations={remembered}
@@ -664,19 +634,12 @@ export default function LoginScreen() {
                 tone="link"
               />
             </AuthActions>
-            {termsLine}
+            <TermsLine />
           </View>
         </View>
       ) : stage === "organization" ? (
         <View key="organization" style={styles.stage}>
-          <View style={styles.header}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
-              Sign in
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              Enter your organization's domain.
-            </Text>
-          </View>
+          <AuthHeader subtitle="Enter your organization's domain." title="Sign in" />
 
           <View style={styles.fields}>
             <AuthField
@@ -699,7 +662,7 @@ export default function LoginScreen() {
             />
             {orgDone.keyboardDoneAccessory}
 
-            {error ? <InlineError message={error} /> : null}
+            {error ? <AuthError message={error} /> : null}
           </View>
 
           <View style={styles.actions}>
@@ -721,30 +684,24 @@ export default function LoginScreen() {
               {backToOrganizations}
             </AuthActions>
             {orgLoading ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={styles.progressText}
-              >
+              <AuthProgress>
                 {slowSubmission
                   ? "This is taking longer than usual. We’re still checking your organization."
                   : "Checking your organization"}
-              </Text>
+              </AuthProgress>
             ) : null}
-            {termsLine}
+            <TermsLine />
           </View>
-          <DomainHelpSheet visible={domainHelpOpen} onDismiss={() => setDomainHelpOpen(false)} />
+          <AppColors>
+            <DomainHelpSheet visible={domainHelpOpen} onDismiss={() => setDomainHelpOpen(false)} />
+          </AppColors>
         </View>
       ) : stage === "credentials" ? (
         <View key="credentials" style={styles.stage}>
-          <View style={styles.header}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
-              {credentialsTitle}
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              {openedFromRememberedOrg ? orgSubtitle : "Enter your email and password."}
-            </Text>
-          </View>
+          <AuthHeader
+            subtitle={openedFromRememberedOrg ? orgSubtitle : "Enter your email and password."}
+            title={credentialsTitle}
+          />
 
           <View style={styles.fields}>
             <AuthField
@@ -782,7 +739,7 @@ export default function LoginScreen() {
                 <View style={styles.eyeButton}>
                   <Button
                     accessibilityLabel={showPassword ? "Hide password" : "Show password"}
-                    icon={showPassword ? "eye-off-outline" : "eye-outline"}
+                    icon={showPassword ? "hidePassword" : "showPassword"}
                     iconOnly
                     onPress={() => setShowPassword((current) => !current)}
                     tone="ghost"
@@ -795,7 +752,7 @@ export default function LoginScreen() {
             />
             {passwordDone.keyboardDoneAccessory}
 
-            {error ? <InlineError message={error} /> : null}
+            {error ? <AuthError message={error} /> : null}
           </View>
 
           <View style={styles.actions}>
@@ -809,7 +766,6 @@ export default function LoginScreen() {
                 />
               }
             >
-              <Button label="Switch organization" onPress={switchOrganization} tone="link" />
               <Button
                 label="Forgot password?"
                 tone="link"
@@ -822,29 +778,22 @@ export default function LoginScreen() {
                   });
                 }}
               />
+              <Button label="Switch organization" onPress={switchOrganization} tone="link" />
             </AuthActions>
             {submitting && slowSubmission ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={styles.progressText}
-              >
+              <AuthProgress>
                 Signing in is taking longer than usual. We’re still working in the background.
-              </Text>
+              </AuthProgress>
             ) : null}
-            {termsLine}
+            <TermsLine />
           </View>
         </View>
       ) : (
         <View key="mfa" style={styles.stage}>
-          <View style={styles.header}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
-              Two-factor authentication
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              Enter the 6-digit code from your authenticator app.
-            </Text>
-          </View>
+          <AuthHeader
+            subtitle="Enter the 6-digit code from your authenticator app."
+            title="Two-factor authentication"
+          />
 
           <View style={styles.fields}>
             <CodeBoxes
@@ -863,7 +812,7 @@ export default function LoginScreen() {
             />
             {codeDone.keyboardDoneAccessory}
 
-            {error ? <InlineError message={error} /> : null}
+            {error ? <AuthError message={error} /> : null}
           </View>
 
           <View style={styles.actions}>
@@ -889,21 +838,11 @@ export default function LoginScreen() {
               />
             </AuthActions>
             {submitting && slowSubmission ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={styles.progressText}
-              >
+              <AuthProgress>
                 Verification is taking longer than usual. We’re still working in the background.
-              </Text>
+              </AuthProgress>
             ) : submitting ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={styles.progressText}
-              >
-                Checking your code
-              </Text>
+              <AuthProgress>Checking your code</AuthProgress>
             ) : null}
           </View>
         </View>
@@ -912,56 +851,66 @@ export default function LoginScreen() {
   );
 }
 
-const createStyles = (mobileColors: MobileColors) =>
-  StyleSheet.create({
-    stage: {
-      gap: 24,
-    },
-    header: {
-      gap: mobileSpace.sm,
-    },
-    title: {
-      ...mobileText.display,
-      color: mobileColors.textPrimary,
-    },
-    subtitle: {
-      ...mobileText.body,
-      color: mobileColors.textMuted,
-      // Holds one line's height while the organization's name is still being
-      // resolved, so the header doesn't jump when the copy lands.
-      minHeight: mobileText.body.lineHeight,
-    },
-    subtitleStrong: {
-      color: mobileColors.textPrimary,
-      fontFamily: mobileTypography.fontFamily.bold,
-    },
-    fields: {
-      gap: 12,
-    },
-    // Centres the round toggle inside the field's trailing edge. The button
-    // brings its own 44pt target, so this only handles the inset.
-    eyeButton: {
-      alignItems: "center",
-      justifyContent: "center",
-      paddingRight: mobileSpace.xs,
-      alignSelf: "center",
-    },
-    actions: {
-      gap: 16,
-    },
-    termsText: {
-      ...mobileText.caption,
-      color: mobileColors.textMuted,
-      textAlign: "center",
-    },
-    termsLink: {
-      ...mobileTextWeighted("caption", "semibold"),
-      color: mobileColors.brand,
-    },
-    progressText: {
-      ...mobileText.body,
-      color: mobileColors.textMuted,
-      textAlign: "center",
-      lineHeight: 20,
-    },
-  });
+/**
+ * The web's sign-in line, linking the same pages. Shown on both steps, as the
+ * web shows it on both of its pages: a remembered phone signs in from the
+ * credentials step without passing the organization step.
+ */
+function TermsLine() {
+  const mobileColors = useMobileColors();
+  const link = [styles.termsLink, { color: mobileColors.brand }];
+  return (
+    <Text
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
+      style={[styles.termsText, { color: mobileColors.textSecondary }]}
+    >
+      By continuing, you agree to DubGrid&apos;s{" "}
+      <Text
+        accessibilityRole="link"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={link}
+        onPress={() => void openInAppBrowser(getLegalUrls().terms, mobileColors)}
+      >
+        Terms of Service
+      </Text>{" "}
+      and{" "}
+      <Text
+        accessibilityRole="link"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={link}
+        onPress={() => void openInAppBrowser(getLegalUrls().privacy, mobileColors)}
+      >
+        Privacy Policy
+      </Text>
+      .
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  stage: {
+    gap: 24,
+  },
+  subtitleStrong: {
+    fontFamily: mobileTypography.fontFamily.bold,
+  },
+  fields: {
+    gap: 12,
+  },
+  // Centres the round toggle inside the field's trailing edge. The button
+  // brings its own 44pt target, so this only handles the inset.
+  eyeButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingRight: mobileSpace.xs,
+    alignSelf: "center",
+  },
+  actions: {
+    gap: 16,
+  },
+  termsText: {
+    ...mobileText.caption,
+    textAlign: "center",
+  },
+  termsLink: mobileTextWeighted("caption", "semibold"),
+});

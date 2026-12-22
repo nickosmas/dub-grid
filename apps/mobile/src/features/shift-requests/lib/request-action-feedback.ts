@@ -139,7 +139,6 @@ export function getMobileRequestActionFeedback({
     case "decline":
       return {
         confirmLabel: "Decline",
-        confirmStyle: "destructive",
         key,
         message: SHIFT_REQUEST_DECLINE_MESSAGE,
         title: "Decline request?",
@@ -155,7 +154,6 @@ export function getMobileRequestActionFeedback({
     case "reject":
       return {
         confirmLabel: "Reject",
-        confirmStyle: "destructive",
         key,
         message: "The original schedule will stay in place.",
         title: "Reject request?",
@@ -163,7 +161,6 @@ export function getMobileRequestActionFeedback({
     case "cancel":
       return {
         confirmLabel: "Cancel request",
-        confirmStyle: "destructive",
         key,
         // Cancelling over the recipient's head is the one case that needs a
         // caution: they were asked and have not answered yet.

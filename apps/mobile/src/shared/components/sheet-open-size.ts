@@ -1,11 +1,11 @@
 import { mobileSpace } from "../theme/tokens";
 
 /** The space `@expo/ui` puts between the grabber and a detent sheet's content. */
-const IOS_GRABBER_SPACE = 16;
+export const IOS_GRABBER_SPACE = 16;
 /** Before the content is measured, a sheet that scrolls opens at this share. */
 const UNMEASURED_OPEN_SHARE = 0.7;
 /** How far below the status bar the system's full-height sheet starts. */
-const FULL_SHEET_TOP_GAP = 10;
+export const FULL_SHEET_TOP_GAP = 10;
 export type SheetSizes = { header: number; content: number; footer: number };
 
 export type SheetOpenSizeInput = {

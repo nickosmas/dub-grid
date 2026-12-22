@@ -1,6 +1,6 @@
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { describe, expect, it } from "vitest";
-import { buildDayRoster } from "./day-roster";
+import { buildDayRoster, buildWorkingShifts } from "./day-roster";
 
 type Segment = MobileScheduleEntry["presentation"]["segments"][number];
 
@@ -61,6 +61,14 @@ function entry(
 }
 
 describe("buildDayRoster", () => {
+  it("carries each person's stored avatar color, or null for their seed's", () => {
+    const [shift] = buildDayRoster(
+      [{ ...entry("Lena Novak", DAY), employeeAvatarColor: 9 }, entry("Priya Patel", DAY)],
+      "2026-11-19",
+    );
+    expect(shift!.people.map((person) => person.avatarColor)).toEqual([9, null]);
+  });
+
   it("groups the day's worked shifts with who works them, in shift order", () => {
     const roster = buildDayRoster(
       [
@@ -133,5 +141,55 @@ describe("buildDayRoster", () => {
   it("leaves out absences and is empty for a day with no shifts", () => {
     expect(buildDayRoster([entry("Marcus Lee", null)], "2026-11-19")).toEqual([]);
     expect(buildDayRoster([], "2026-11-19")).toEqual([]);
+  });
+});
+
+describe("buildWorkingShifts", () => {
+  const date = "2026-11-19";
+  const keyOf = (shift: Segment) => buildDayRoster([entry("Any", shift)], date)[0]!.key;
+  const names = (shifts: ReturnType<typeof buildWorkingShifts>) =>
+    shifts.map(({ title, people }) => [title, people.map(({ name }) => name)]);
+
+  it("lists only the request's own shift, not the rest of the day", () => {
+    const entries = [entry("Lena Novak", DAY), entry("Grace Kim", EVENING)];
+    const shifts = buildWorkingShifts(entries, date, new Set([keyOf(EVENING)]), new Set());
+    expect(names(shifts)).toEqual([["Evening Shift", ["Grace Kim"]]]);
+  });
+
+  it("lists the whole day when the request's shift can't be told", () => {
+    const entries = [entry("Lena Novak", DAY), entry("Grace Kim", EVENING)];
+    expect(names(buildWorkingShifts(entries, date, new Set(), new Set()))).toEqual([
+      ["Day Shift", ["Lena Novak"]],
+      ["Evening Shift", ["Grace Kim"]],
+    ]);
+  });
+
+  it("leaves out the request's people, and a shift only they work", () => {
+    const entries = [entry("Lena Novak", DAY), entry("Grace Kim", EVENING)];
+    expect(names(buildWorkingShifts(entries, date, new Set(), new Set(["emp-Grace Kim"])))).toEqual(
+      [["Day Shift", ["Lena Novak"]]],
+    );
+  });
+
+  it("reads one shift kept per area as one, with each person's own area", () => {
+    const otherArea = entry("Priya Patel", { ...DAY, shiftId: 7, focusAreaId: 3 });
+    otherArea.presentation = {
+      ...otherArea.presentation,
+      focusAreaId: 3,
+      focusAreaName: "West Wing",
+      displayFocusAreaName: "West Wing",
+    };
+    const shifts = buildWorkingShifts(
+      [entry("Lena Novak", DAY), otherArea],
+      date,
+      new Set(),
+      new Set(),
+    );
+    expect(names(shifts)).toEqual([["Day Shift", ["Lena Novak", "Priya Patel"]]]);
+    expect(shifts[0]!.people.map(({ focusArea }) => focusArea)).toEqual(["ICU", "West Wing"]);
+  });
+
+  it("leaves absences out", () => {
+    expect(buildWorkingShifts([entry("Sam Rivera", null)], date, new Set(), new Set())).toEqual([]);
   });
 });

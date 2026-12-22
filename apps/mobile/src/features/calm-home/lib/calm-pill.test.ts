@@ -76,6 +76,7 @@ describe("the calm pill reads on every picture's foot", () => {
     });
     expect(calmPillTone(["#F4F6FB"], false)).toMatchObject({
       isLight: false,
+      glassTint: undefined,
       fill: CALM_BUTTON.onPale.fill,
       edge: CALM_BUTTON.onPale.edge,
     });
@@ -85,6 +86,8 @@ describe("the calm pill reads on every picture's foot", () => {
     const tone = calmPillTone(["#D1C3AA"], true);
     expect(tone.isLight).toBe(true);
     expect(tone.fill).not.toBe(CALM_BUTTON.onDeep.fill);
+    // Liquid Glass wears it too, or its words fall to 2.8:1 there.
+    expect(tone.glassTint).toBe(tone.fill);
     expect(contrast(tone.primary, overHex(tone.fill, "#D1C3AA"))).toBeGreaterThanOrEqual(4.5);
   });
 });

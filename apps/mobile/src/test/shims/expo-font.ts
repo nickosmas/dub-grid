@@ -7,4 +7,7 @@ export function isLoaded(): boolean {
 export function useFonts(): [boolean, Error | null] {
   return [true, null];
 }
-export default { loadAsync, isLoaded, useFonts };
+export async function renderToImageAsync(): Promise<{ uri: string }> {
+  return { uri: "icon" };
+}
+export default { loadAsync, isLoaded, useFonts, renderToImageAsync };

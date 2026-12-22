@@ -172,9 +172,7 @@ export function TileRow({
             fontSize: 14,
             fontWeight: 600,
             lineHeight: "20px",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            overflowWrap: "anywhere",
           }}
         >
           {title}

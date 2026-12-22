@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { findPendingRequestOn } from "../lib/pending-request-days";
 import { StyleSheet, View } from "react-native";
-import type { MobileScheduleEntry, MobileScheduleRange } from "@dubgrid/contracts";
+import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
 import {
   buildUpcomingMeScheduleItems,
   getScheduleEntryAbsenceTypeId,
@@ -15,24 +15,19 @@ import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { emptySceneDayFromIso } from "../../../shared/components/empty-scene/day-scene";
 import { Screen } from "../../../shared/components/Screen";
 import { Text } from "../../../shared/components/Text";
-import {
-  workingThatWeek,
-  hasHomeNeeds,
-  homeDayItems,
-  homeNeeds,
-  workingThatDay,
-  type HomeNeeds,
-  type HomeNeedsInput,
-} from "../lib/home-day";
-import { HomeNeedsSections, HomePaneSectionTitle, WhoIsWorkingRow } from "./HomeNeedsSections";
+import { homeDayItems, workingThatDay } from "../lib/home-day";
+import { WhoIsWorkingRow } from "./WhoIsWorkingRow";
+import { WashInk } from "../../../shared/layout/WashInk";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
+  mobileAvatarText,
   mobileHomeGlass,
   mobileRadii,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import {
   getMeHeroShiftmates,
@@ -47,13 +42,14 @@ import {
 import { getHeroStatus, type HeroStatus } from "../lib/hero-status";
 import { useMyNextShift } from "../lib/useMyNextShift";
 import { JobPill, MeHeroCard, getInitials } from "./MyScheduleSections";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 
 /**
  * The day beside Home's week on an open iPhone Duo. A day you work shows each
  * shift as Home's own shift card, which carries its date and who works with
- * you, then what in that day needs you. A day off shows what you can do about
- * it: what needs you, your own requests and the shifts you could take, with a
- * way to see who works it on the Schedule tab rather than a list of them here.
+ * you. A day with nothing of yours says so, with a way to see who works it on
+ * the Schedule tab. Requests and open shifts stay on the Requests tab, one tap
+ * away (owner, 2026-12-21).
  */
 export function HomeDayPane({
   date,
@@ -63,7 +59,8 @@ export function HomeDayPane({
   teamEntries,
   onOpenEntry,
   showPastChanges = false,
-  needs,
+  requests,
+  viewerId,
 }: {
   date: string;
   todayDate: string;
@@ -76,31 +73,20 @@ export function HomeDayPane({
   onOpenEntry: (entry: MobileScheduleEntry) => void;
   /** An Admin still sees a past day's change tags. */
   showPastChanges?: boolean;
-  /** The requests and open shifts the day's sections read; null until they load. */
-  needs: HomeNeedsInput | null;
+  /** For the line on a shift whose request still waits. */
+  requests: readonly MobileShiftRequest[];
+  viewerId: string | null;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const nextShift = useMyNextShift();
 
   const items = useMemo(() => homeDayItems(entries, date), [entries, date]);
-  const viewerId = needs?.viewerId ?? entries[0]?.employeeId ?? null;
-  const dayNeeds = useMemo(() => (needs ? homeNeeds(needs, date, date) : NO_NEEDS), [needs, date]);
   const offDayPeople = useMemo(
     () => (items.length > 0 ? [] : workingThatDay(teamEntries, date, viewerId ?? undefined)),
     [items.length, teamEntries, date, viewerId],
   );
-  const sections = (openShiftsTitle: string | null) => (
-    <HomeNeedsSections
-      linkedEmployeeId={viewerId}
-      needs={dayNeeds}
-      now={needs?.now ?? new Date()}
-      openShiftsTitle={openShiftsTitle}
-      timeZone={needs?.timeZone}
-      todayDate={todayDate}
-    />
-  );
-
   if (items.length > 0) {
     return (
       <Screen bottomPaddingMode="tabbed">
@@ -117,7 +103,7 @@ export function HomeDayPane({
                   shiftmates={NO_SHIFTMATES}
                   showPastChanges={showPastChanges}
                   pendingRequest={findPendingRequestOn(
-                    needs?.requests ?? [],
+                    requests,
                     item.entry.employeeId,
                     item.date,
                     item.segment,
@@ -140,13 +126,13 @@ export function HomeDayPane({
               </View>
             );
           })}
-          {sections(null)}
         </View>
       </Screen>
     );
   }
 
   const word = date === todayDate ? "today" : weekdayName(date);
+  const isAwaited = date >= todayDate && entries.length + teamEntries.length === 0;
   const who =
     offDayPeople.length > 0 ? (
       <WhoIsWorkingRow
@@ -156,79 +142,20 @@ export function HomeDayPane({
       />
     ) : null;
 
-  if (hasHomeNeeds(dayNeeds)) {
-    return (
-      <Screen bottomPaddingMode="tabbed">
-        <View style={styles.page}>
-          {sections("Open shifts you can pick up")}
-          {who}
-        </View>
-      </Screen>
-    );
-  }
-
   return (
     <Screen bottomPaddingMode="tabbed">
       <EmptyStateCard
-        body="No requests, and no open shifts you can take."
+        body={isAwaited ? "Your shifts show here once they're published." : undefined}
         fillScreen
         scene="day-off-none"
         sceneDay={emptySceneDayFromIso(date)}
         sceneTinted
-        title={`Nothing needs you ${word}`}
+        title={`Nothing scheduled ${word}${date > todayDate ? " yet" : ""}`}
       />
       {who ? <View style={styles.foot}>{who}</View> : null}
     </Screen>
   );
 }
-
-/**
- * Beside an empty week, where there is no day to pick: what in the whole week
- * needs you and the shifts you could take, each row naming its day.
- */
-export function HomeWeekPane({
-  range,
-  todayDate,
-  teamEntries,
-  needs,
-}: {
-  range: MobileScheduleRange;
-  todayDate: string;
-  teamEntries: readonly MobileScheduleEntry[];
-  needs: HomeNeedsInput;
-}) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const weekNeeds = useMemo(
-    () => homeNeeds(needs, range.startDate, range.endDate),
-    [needs, range.startDate, range.endDate],
-  );
-  const working = workingThatWeek(teamEntries, needs.viewerId);
-  const inWeek = todayDate >= range.startDate && todayDate <= range.endDate;
-  return (
-    <Screen bottomPaddingMode="tabbed">
-      <View style={styles.page}>
-        <HomeNeedsSections
-          linkedEmployeeId={needs.viewerId}
-          needs={weekNeeds}
-          now={needs.now}
-          openShiftsTitle="Open shifts you can pick up this week"
-          timeZone={needs.timeZone}
-          todayDate={todayDate}
-        />
-        {working.length > 0 ? (
-          <WhoIsWorkingRow
-            people={working}
-            date={inWeek ? todayDate : range.startDate}
-            title="Who's working this week"
-          />
-        ) : null}
-      </View>
-    </Screen>
-  );
-}
-
-const NO_NEEDS: HomeNeeds = { needsYou: [], yours: [], openShifts: [] };
 
 /** "Tuesday": the pane's day, within the week beside it. */
 function weekdayName(date: string): string {
@@ -255,7 +182,17 @@ function PeopleList({
   const isDark = useIsDarkMode();
   return (
     <View style={styles.section}>
-      <HomePaneSectionTitle>{title}</HomePaneSectionTitle>
+      {/* White while it sits over the blue at the top of the wash. */}
+      <WashInk initial="light">
+        {(tone) => (
+          <Text
+            accessibilityRole="header"
+            style={[styles.sectionTitle, tone === "blue" && styles.sectionTitleOnBlue]}
+          >
+            {title}
+          </Text>
+        )}
+      </WashInk>
       <View style={styles.peopleCard}>
         {people.map((entry, index) => {
           const tone = getAvatarTone(entry.employeeId, isDark, entry.employeeAvatarColor);
@@ -266,12 +203,8 @@ function PeopleList({
               key={entry.employeeId}
               style={[styles.personRow, index > 0 && styles.personRowDivider]}
             >
-              <View
-                style={[
-                  styles.avatar,
-                  { backgroundColor: tone.backgroundColor, borderColor: tone.borderColor },
-                ]}
-              >
+              <View style={styles.avatar}>
+                <AvatarFill size={AVATAR_SIZE} tone={tone} />
                 <Text fit="fixed" style={[styles.avatarText, { color: tone.textColor }]}>
                   {getInitials(entry.employeeName)}
                 </Text>
@@ -279,17 +212,13 @@ function PeopleList({
               {/* The pill drops under the name when both don't fit, so a long
                   job never cuts the name short. */}
               <View style={styles.personCopy}>
-                <Text numberOfLines={2} style={styles.personName}>
-                  {entry.employeeName}
-                </Text>
+                <Text style={styles.personName}>{entry.employeeName}</Text>
                 <View style={styles.personJob}>
                   {/* A General shift has no pill: its own name says what they work. */}
                   {chip ? (
                     <JobPill chip={chip} compact />
                   ) : item ? (
-                    <Text numberOfLines={1} style={styles.personShift}>
-                      {getScheduleItemShiftName(item)}
-                    </Text>
+                    <Text style={styles.personShift}>{getScheduleItemShiftName(item)}</Text>
                   ) : null}
                 </View>
               </View>
@@ -331,14 +260,8 @@ function firstItemOf(entry: MobileScheduleEntry): MeScheduleSegmentItem | null {
 
 const AVATAR_SIZE = 40;
 
-const createStyles = (mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
-    // In from the pane's edges as far as a shift card stands, so a day off
-    // and a worked day line up.
-    page: {
-      gap: mobileSpace.lg,
-      paddingHorizontal: mobileSpace.md,
-    },
     // The card's glow blurs 20pt, as wide as the page's gutter, so the pane's
     // edge cut it in a straight line; this room lets it fade out first.
     cards: {
@@ -352,6 +275,14 @@ const createStyles = (mobileColors: MobileColors) =>
     section: {
       gap: mobileSpace.sm,
     },
+    sectionTitle: {
+      ...mobileTextWeighted("sectionTitle", "semibold"),
+      paddingHorizontal: mobileSpace.sm,
+      color: mobileColors.textPrimary,
+    },
+    sectionTitleOnBlue: {
+      color: mobileHomeGlass.text,
+    },
     // The way to the Schedule tab, at the foot of an empty day.
     foot: {
       paddingHorizontal: mobileSpace.md,
@@ -362,6 +293,7 @@ const createStyles = (mobileColors: MobileColors) =>
       borderRadius: mobileRadii.card,
       borderCurve: "continuous",
       paddingHorizontal: mobileSpace.lg,
+      ...mobileElevation("card", isDark),
     },
     personRow: {
       flexDirection: "row",
@@ -377,12 +309,11 @@ const createStyles = (mobileColors: MobileColors) =>
       width: AVATAR_SIZE,
       height: AVATAR_SIZE,
       borderRadius: AVATAR_SIZE / 2,
-      borderWidth: 1,
       alignItems: "center",
       justifyContent: "center",
     },
     avatarText: {
-      ...mobileTextWeighted("body", "medium"),
+      ...mobileAvatarText(AVATAR_SIZE),
     },
     personCopy: {
       flex: 1,
@@ -402,6 +333,7 @@ const createStyles = (mobileColors: MobileColors) =>
     personJob: {
       justifyContent: "center",
       flexShrink: 0,
+      maxWidth: "100%",
     },
     personShift: {
       ...mobileText.body,

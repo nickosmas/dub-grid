@@ -334,6 +334,7 @@ describe("saving coverage requirements", () => {
         chain.is = passthrough;
         chain.in = passthrough;
         chain.maybeSingle = async () => ({ data: null, error: null });
+        chain.range = async () => ({ data: [], error: null });
         chain.insert = (rows: unknown) => {
           inserts.push({ table, rows });
           return chain;
@@ -456,6 +457,7 @@ describe("batch saves", () => {
           return { data: { id: nextId++, ...row }, error: null };
         };
         chain.maybeSingle = async () => ({ data: null, error: null });
+        chain.range = () => chain;
         chain.then = (resolve: (v: unknown) => unknown) => {
           const rows = [payload].flat() as Array<Record<string, unknown> | null>;
           const refused =

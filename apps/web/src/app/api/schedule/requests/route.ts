@@ -1,4 +1,5 @@
 import { redirectBodyOrgIds } from "@/app/api/shared/redirect-org-ids";
+import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import { orgDb } from "@/lib/db/org-db";
 import { resolveAbsenceNameMask } from "@/lib/server/absence-visibility";
 import { NextRequest, NextResponse } from "next/server";
@@ -21,11 +22,19 @@ import {
   resolveEffectiveOrgId,
   type AuthorizedOrgRequest,
 } from "@/app/api/shared/permissions";
-import { withoutHiddenRequests } from "@dubgrid/data-access";
+import {
+  applyRequestSearch,
+  buildRequestSearchFilter,
+  fetchRequestSearchNames,
+  withoutHiddenRequests,
+} from "@dubgrid/data-access";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { fetchSegmentResolutionMaps } from "@/app/api/shared/schedule";
-import { fetchRequestDeciderNames } from "@/features/schedule/server/request-results";
+import {
+  fetchRequestDeciderNames,
+  fetchShiftRequestEvents,
+} from "@/features/schedule/server/request-results";
 import {
   dispatchNotificationEventAfterResponse,
   type NotificationEvent,
@@ -40,6 +49,7 @@ import { API_ERRORS } from "@dubgrid/client-errors";
 import {
   DECIDED_STATUSES,
   HISTORY_PAGE_SIZE,
+  HISTORY_SORTS,
   hiddenStaffList,
   historyCursorClause,
   historyMonthKey,
@@ -80,9 +90,12 @@ const requestSchema = z
       outcome: z.enum(DECIDED_STATUSES).optional(),
       type: shiftRequestTypeSchema.optional(),
       people: z.array(z.guid()).max(200).optional(),
+      /** Anything about a request: a person, a day, a kind, a shift. */
+      search: z.string().trim().max(100).optional(),
       startDate: z.string().date().optional(),
       endDate: z.string().date().optional(),
       timeZone: z.string().min(1).max(64).refine(isValidTimeZone),
+      sort: z.enum(HISTORY_SORTS).optional(),
       cursor: z
         .object({ resolvedAt: z.string().max(40).nullable(), id: z.guid() })
         .nullable()
@@ -268,13 +281,33 @@ function emptyOutcomeCounts(): Record<DecidedStatus | "all", number> {
   return { all: 0, approved: 0, rejected: 0, cancelled: 0, expired: 0 };
 }
 
+const loadAbsenceMask = (auth: ReaderAuth) =>
+  resolveAbsenceNameMask(auth.serviceClient, auth.orgId, {
+    showAbsenceNames: auth.scheduleVisibility.showAbsenceNames,
+    userId: auth.actor.id,
+  });
+
+async function loadRequestSearch(
+  auth: ReaderAuth,
+  input: { search?: string; timeZone: string; employeeId: string | null },
+) {
+  if (!input.search) return null;
+  const [names, mask] = await Promise.all([
+    fetchRequestSearchNames(auth.serviceClient, auth.orgId),
+    loadAbsenceMask(auth),
+  ]);
+  return buildRequestSearchFilter({
+    search: input.search,
+    today: getIsoDateInTimeZone(new Date(), input.timeZone),
+    names,
+    absenceNames: mask && { mask, employeeId: input.employeeId },
+  });
+}
+
 async function loadRequestMapping(auth: ReaderAuth, assignmentLabels: Array<[number, string]>) {
   const [{ assignmentIdByPair, segmentCompatibility }, absenceMask] = await Promise.all([
     fetchSegmentResolutionMaps(auth.serviceClient, auth.orgId),
-    resolveAbsenceNameMask(auth.serviceClient, auth.orgId, {
-      showAbsenceNames: auth.scheduleVisibility.showAbsenceNames,
-      userId: auth.actor.id,
-    }),
+    loadAbsenceMask(auth),
   ]);
   return {
     assignmentLabelMap: new Map<number, string>(assignmentLabels),
@@ -522,26 +555,35 @@ export async function POST(req: NextRequest) {
         const { canReviewEveryRequest, actorEmployeeId } = await resolveRequestScope(auth);
         // Someone who can't review the organization's requests and has no
         // employee record here has no history of their own to read.
-        if (!canReviewEveryRequest && !actorEmployeeId) {
-          return NextResponse.json({
+        const nothing = () =>
+          NextResponse.json({
             requests: [],
             nextCursor: null,
             counts: data.cursor ? null : emptyOutcomeCounts(),
             monthCounts: {},
           });
-        }
+        if (!canReviewEveryRequest && !actorEmployeeId) return nothing();
 
-        const hiddenStaffIds = await fetchHiddenStaffIds(auth);
+        const [hiddenStaffIds, search] = await Promise.all([
+          fetchHiddenStaffIds(auth),
+          loadRequestSearch(auth, {
+            search: data.search,
+            timeZone: data.timeZone,
+            employeeId: actorEmployeeId,
+          }),
+        ]);
+        if (search === false) return nothing();
         const hidden = hiddenStaffList(hiddenStaffIds);
 
         const db = orgDb(auth.serviceClient, auth.orgId);
         // The embeds are mapped by hand, so neither builder needs to parse its
         // select, and both share one type the filters below can take.
+        const withMatch = (select: string) => `${select}${search?.select ?? ""}`;
         const pageRows = () =>
-          db.query("shift_requests", (rows) => rows.select(REQUEST_SELECT as string));
+          db.query("shift_requests", (rows) => rows.select(withMatch(REQUEST_SELECT)));
         const countRows = () =>
           db.query("shift_requests", (rows) =>
-            rows.select("id" as string, { count: "exact", head: true }),
+            rows.select(withMatch("id"), { count: "exact", head: true }),
           );
         type HistoryQuery = ReturnType<typeof pageRows>;
 
@@ -567,17 +609,19 @@ export async function POST(req: NextRequest) {
           if (data.startDate || data.endDate) {
             next = next.or(shiftDateRangeClause(data.startDate, data.endDate));
           }
-          return next;
+          return applyRequestSearch(next, search);
         };
         const withOutcome = (query: HistoryQuery): HistoryQuery =>
           data.outcome
             ? query.eq("status", data.outcome)
             : query.in("status", [...DECIDED_STATUSES]);
 
+        const sort = data.sort ?? "newest";
+        const ascending = sort === "oldest";
         let pageQuery = withOutcome(filtered(pageRows()))
-          .order("resolved_at", { ascending: false, nullsFirst: false })
-          .order("id", { ascending: false });
-        if (data.cursor) pageQuery = pageQuery.or(historyCursorClause(data.cursor));
+          .order("resolved_at", { ascending, nullsFirst: false })
+          .order("id", { ascending });
+        if (data.cursor) pageQuery = pageQuery.or(historyCursorClause(data.cursor, sort));
 
         // The outcome counts belong to the filters, not the page, so only the
         // first page reads them.
@@ -631,10 +675,18 @@ export async function POST(req: NextRequest) {
           };
         }
 
+        const events = await fetchShiftRequestEvents(
+          auth.serviceClient,
+          auth.orgId,
+          shown.map((row) => row.id as string),
+        );
+        const managers = [...events.values()].flatMap((steps) =>
+          steps.flatMap((step) => (step.by === "manager" ? [step.actorUserId] : [])),
+        );
         const deciders = await fetchRequestDeciderNames(
           auth.serviceClient,
           auth.orgId,
-          shown.map((row) => row.admin_user_id as string | null),
+          [...shown.map((row) => row.admin_user_id as string | null), ...managers],
           auth.scheduleVisibility.showPublisher,
           auth.actor.id,
         );
@@ -642,6 +694,13 @@ export async function POST(req: NextRequest) {
           requests: shown.map((row) => ({
             ...toShiftRequest(row, mapping),
             adminName: deciders.get(row.admin_user_id as string) ?? null,
+            history: (events.get(row.id as string) ?? []).map(({ kind, at, by, actorUserId }) => ({
+              kind,
+              at,
+              by,
+              // Only a manager's name can be hidden; the people on it are named already.
+              name: by === "manager" && actorUserId ? (deciders.get(actorUserId) ?? null) : null,
+            })),
           })),
           nextCursor,
           counts,

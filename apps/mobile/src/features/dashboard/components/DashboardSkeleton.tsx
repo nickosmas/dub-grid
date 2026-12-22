@@ -17,6 +17,7 @@ import {
   mobileSpacing,
   type MobileColors,
   mobileText,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 
 /**
@@ -25,7 +26,7 @@ import {
  * screen behind the card renders the same rows.
  */
 type DashboardRowVariant =
-  /** A Needs you row: two stacked lines, a chevron. */
+  /** A short shift: two stacked lines, a chevron. */
   | "text"
   /** A coverage row: label row above a 6pt progress track. */
   | "meter"
@@ -334,5 +335,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderColor: mobileColors.cardBorder,
       paddingHorizontal: mobileSpace.lg,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
   });

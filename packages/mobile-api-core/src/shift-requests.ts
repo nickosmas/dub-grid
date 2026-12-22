@@ -61,6 +61,8 @@ type FetchMobileShiftRequestHistory = (
     employeeId?: string;
     limit: number;
     cursor?: MobileShiftRequestHistoryCursor | null;
+    search?: string;
+    outcome?: "approved" | "not_approved";
   },
 ) => Promise<MobileShiftRequestHistoryResponse>;
 
@@ -468,6 +470,8 @@ export async function loadMobileShiftRequestHistoryPayload<
     limit?: number;
     cursorCreatedAt?: string;
     cursorId?: string;
+    search?: string;
+    outcome?: "approved" | "not_approved";
   },
   deps: {
     fetchLinkedEmployeeForUser: FetchLinkedEmployeeForUser<TEmployee>;
@@ -492,6 +496,8 @@ export async function loadMobileShiftRequestHistoryPayload<
     orgId: auth.currentOrg.id,
     ...(!canViewAllRequests && linkedEmployee ? { employeeId: linkedEmployee.id } : {}),
     limit: input.limit ?? 25,
+    ...(input.search ? { search: input.search } : {}),
+    ...(input.outcome ? { outcome: input.outcome } : {}),
     ...(input.cursorCreatedAt && input.cursorId
       ? { cursor: { createdAt: input.cursorCreatedAt, id: input.cursorId } }
       : {}),

@@ -35,7 +35,7 @@ describe("homeWash", () => {
 
   it("ends every look on the page's own ground", () => {
     for (const look of looks) {
-      expect(homeWash(look, false).colors.at(-1)).toBe("#F4F4F8");
+      expect(homeWash(look, false).colors.at(-1)).toBe("#FFFFFF");
       expect(homeWash(look, true).colors.at(-1)).toBe("#000000");
     }
   });

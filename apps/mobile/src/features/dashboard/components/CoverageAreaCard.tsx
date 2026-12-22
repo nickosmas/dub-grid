@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import type { MobileDashboardResponse } from "@dubgrid/contracts";
 import { PressableRow } from "../../../shared/components/PressableRow";
@@ -14,7 +13,9 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
+import { AppIcon } from "../../../shared/components/AppIcon";
 
 export type CoverageSection = MobileDashboardResponse["coverageBySection"][number];
 type CoverageDay = CoverageSection["daily"][number];
@@ -95,7 +96,7 @@ export function CoverageAreaCard({ section }: { section: CoverageSection }) {
           }}
           style={styles.header}
         >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={styles.name}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.name}>
             {section.focusAreaName}
           </Text>
           <Text
@@ -104,7 +105,7 @@ export function CoverageAreaCard({ section }: { section: CoverageSection }) {
           >
             {status}
           </Text>
-          <Ionicons color={mobileColors.textMuted} name="chevron-forward" size={16} />
+          <AppIcon color={mobileColors.textMuted} name="forward" size={16} />
         </PressableRow>
         {daily.length > 0 ? (
           <View style={styles.week}>
@@ -165,6 +166,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingHorizontal: mobileSpace.lg,
       paddingBottom: mobileSpace.lg,
       overflow: "hidden",
+      ...mobileElevation("card", isDark),
     },
     header: {
       flexDirection: "row",

@@ -58,6 +58,7 @@ public class HingeAppDelegateSubscriber: ExpoAppDelegateSubscriber {
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     TextStorageObserverGuard.install()
+    SystemTextSizeLimit.install()
     return true
   }
 }

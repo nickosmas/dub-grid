@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { EmptyState } from "@/components/EmptyState";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import type { SectionCoverage } from "@/lib/dashboard-stats";
 import type { PublishedWindowState } from "@/lib/schedule-logic";
 import { TEAM_COVERAGE_ID } from "./teamIds";
@@ -127,7 +128,7 @@ export default function CoverageByAreaCard({
             alignItems: "center",
             display: "grid",
             gap: 4,
-            gridTemplateColumns: `minmax(120px, 150px) ${columns} 84px`,
+            gridTemplateColumns: `fit-content(min(260px, 40vw)) ${columns} 84px`,
             minWidth: 820,
           }}
         >
@@ -140,6 +141,7 @@ export default function CoverageByAreaCard({
                 position: "sticky",
                 zIndex: 1,
                 alignSelf: "stretch",
+                minWidth: 120,
               }}
             >
               <span className="sr-only">Area</span>
@@ -203,19 +205,21 @@ export default function CoverageByAreaCard({
                     zIndex: 1,
                   }}
                 >
-                  <span
-                    className="dg-type-content-group-heading"
-                    style={{
-                      color: "var(--dg-color-text-primary)",
-                      fontSize: 14,
-                      fontWeight: 600,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {area.focusAreaName}
-                  </span>
+                  <TruncationHint content={area.focusAreaName}>
+                    <span
+                      className="dg-type-content-group-heading"
+                      style={{
+                        color: "var(--dg-color-text-primary)",
+                        fontSize: 14,
+                        fontWeight: 600,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {area.focusAreaName}
+                    </span>
+                  </TruncationHint>
                   {need ? (
                     <span style={{ color: "var(--dg-color-text-subtle)", fontSize: 12 }}>
                       {need}

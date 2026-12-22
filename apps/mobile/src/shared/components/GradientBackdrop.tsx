@@ -13,16 +13,20 @@ const DEFAULT_AURORA_HEIGHT = 320;
 
 export function GradientBackdrop({
   kind = "brandWash",
+  colors: ownColors,
   height,
   style,
 }: {
   kind?: SoftGradientKind;
+  /** In place of the kind's own colors, on its geometry. */
+  colors?: readonly [string, string, string];
   /** A pixel height, or `"100%"` to fill the parent. Defaults per kind. */
   height?: number | `${number}%`;
   style?: StyleProp<ViewStyle>;
 }) {
   const isDark = useIsDarkMode();
-  const colors = useMemo(() => mobileSoftGradientStops(kind, isDark), [kind, isDark]);
+  const kindColors = useMemo(() => mobileSoftGradientStops(kind, isDark), [kind, isDark]);
+  const colors = ownColors ?? kindColors;
   const resolvedHeight = height ?? (kind === "aurora" ? DEFAULT_AURORA_HEIGHT : "100%");
 
   return (

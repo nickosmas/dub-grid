@@ -22,6 +22,8 @@ type WashInkValue = {
   height: number;
   /** How far down the wash, as a fraction, the blue gives way to light. */
   turn: number;
+  /** The same for a message in the middle of the page, which has to read on its own. */
+  messageTurn: number;
   /** One tone throughout, on a ground that isn't the wash. */
   fixed?: WashTone;
 };
@@ -32,6 +34,10 @@ const WashInkContext = createContext<WashInkValue | null>(null);
 // blue top keeps it at rest: turning sooner darkened the week's caption and
 // My schedule | Team while they still sat on the blue (owner, 2026-12-01).
 const WHITE_INK_MAX_LUMINANCE = 0.6;
+
+// An empty state's words sit where the wash fades, not on the blue, so they
+// turn as soon as white falls under 3:1.
+export const MESSAGE_INK_MAX_LUMINANCE = 0.3;
 
 function channel(hex: string, start: number): number {
   return parseInt(hex.slice(start, start + 2), 16) / 255;
@@ -68,9 +74,9 @@ export function washTurn(
   return 1;
 }
 
-function lightTurn(look: HolidayLook | null | undefined): number {
+function lightTurn(look: HolidayLook | null | undefined, maxLuminance?: number): number {
   const wash = homeWash(look, false);
-  return washTurn(wash.colors, wash.locations);
+  return washTurn(wash.colors, wash.locations, maxLuminance);
 }
 
 /**
@@ -99,7 +105,15 @@ export function WashInkProvider({
     tick.value += 1;
   }, [height, isDark, look, turn, tick]);
   const value = useMemo(
-    () => (isDark || height <= 0 ? null : { tick, height, turn: turn ?? lightTurn(look) }),
+    () =>
+      isDark || height <= 0
+        ? null
+        : {
+            tick,
+            height,
+            turn: turn ?? lightTurn(look),
+            messageTurn: turn ?? lightTurn(look, MESSAGE_INK_MAX_LUMINANCE),
+          },
     [isDark, height, look, turn, tick],
   );
   return <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>;
@@ -116,7 +130,10 @@ export function WashInkOff({ children }: { children: ReactNode }) {
 /** One tone for everything inside, on a picture that keeps its colors as the page scrolls. */
 export function WashInkFixed({ tone, children }: { tone: WashTone; children: ReactNode }) {
   const tick = useSharedValue(0);
-  const value = useMemo(() => ({ tick, height: 0, turn: 1, fixed: tone }), [tick, tone]);
+  const value = useMemo(
+    () => ({ tick, height: 0, turn: 1, messageTurn: 1, fixed: tone }),
+    [tick, tone],
+  );
   return <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>;
 }
 
@@ -129,15 +146,15 @@ export function useWashInkTick(): SharedValue<number> | null {
  * Where this piece sits on Home's wash: attach `ref` and `onLayout` to an
  * `Animated.View` around it. `tone` is null off the wash (or in dark mode),
  * so the piece keeps its own colors; otherwise it starts at `initial` until
- * measured and follows the scroll after that.
+ * measured and follows the scroll after that. A `message` turns dark sooner.
  */
-export function useWashInk(initial: WashTone) {
+export function useWashInk(initial: WashTone, message = false) {
   const wash = useContext(WashInkContext);
   const ref = useAnimatedRef<Animated.View>();
   const [tone, setTone] = useState<WashTone>(initial);
   const tick = wash?.tick;
   const height = wash?.height ?? 0;
-  const turn = wash?.turn ?? 1;
+  const turn = (message ? wash?.messageTurn : wash?.turn) ?? 1;
 
   useAnimatedReaction(
     () => {
@@ -169,14 +186,16 @@ export function useWashInk(initial: WashTone) {
  */
 export function WashInk({
   initial,
+  message,
   style,
   children,
 }: {
   initial: WashTone;
+  message?: boolean;
   style?: StyleProp<ViewStyle>;
   children: (tone: WashTone | null) => ReactNode;
 }) {
-  const { ref, tone, onLayout } = useWashInk(initial);
+  const { ref, tone, onLayout } = useWashInk(initial, message);
   return (
     <Animated.View ref={ref} onLayout={onLayout} style={style}>
       {children(tone)}

@@ -126,6 +126,12 @@ describe("mobile contracts", () => {
 
   it("requires complete bounded cursors for mobile shift-request history", () => {
     expect(mobileShiftRequestHistoryQuerySchema.parse({ limit: "25" })).toEqual({ limit: 25 });
+    expect(mobileShiftRequestHistoryQuerySchema.parse({ outcome: "not_approved" })).toEqual({
+      outcome: "not_approved",
+    });
+    expect(mobileShiftRequestHistoryQuerySchema.safeParse({ outcome: "expired" }).success).toBe(
+      false,
+    );
     expect(
       mobileShiftRequestHistoryQuerySchema.safeParse({
         cursorCreatedAt: "2026-04-01T10:00:00.000Z",

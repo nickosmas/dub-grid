@@ -18,6 +18,7 @@ import { EMAIL_UNAVAILABLE_MESSAGE } from "@dubgrid/client-errors";
 
 import { Form } from "@/components/Form";
 import { Button } from "@/components/Button";
+import { MaybeHint } from "@/components/ui/hint";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import Modal from "@/components/Modal";
 import {
@@ -744,14 +745,16 @@ export function ProfilePanel({
                     {displayName}
                   </span>
                   {pendingNameRequest ? null : (
-                    <Button
-                      type="button"
-                      onClick={() => setRequestingNameChange(true)}
-                      disabled={!orgId}
-                      className="dg-btn dg-btn-secondary dg-btn-sm"
-                    >
-                      Request a name change
-                    </Button>
+                    <MaybeHint content={!orgId ? "Available inside an organization" : null}>
+                      <Button
+                        type="button"
+                        onClick={() => setRequestingNameChange(true)}
+                        disabled={!orgId}
+                        className="dg-btn dg-btn-secondary dg-btn-sm"
+                      >
+                        Request a name change
+                      </Button>
+                    </MaybeHint>
                   )}
                 </div>
                 {pendingNameRequest ? (

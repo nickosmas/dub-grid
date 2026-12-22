@@ -14,13 +14,25 @@ import {
   overtimeHoursOnDates,
   type OperationsReportType,
   type OperationsReportSourceData,
+  loadOperationsReport,
   loadOperationsReportFilterOptions,
+  reportNeedsSchedule,
+  withoutContactDetails,
 } from "./operations";
-import { buildOperationsReportMetrics } from "@/features/reports/shared/table";
+import {
+  buildOperationsReportMetrics,
+  formatReportCellForDisplay,
+  type OperationsReportCell,
+} from "@/features/reports/shared/table";
 import { resolvePublishedScheduleEntry } from "@/lib/published-shifts";
 import { assembleDashboardCoverage } from "@dubgrid/schedule-core";
 
 const ORG_ID = "11111111-1111-4111-8111-111111111111";
+
+/** A row as a person reads it, whatever sort key a cell carries. */
+function displayed(row: OperationsReportCell[]): string[] {
+  return row.map(formatReportCellForDisplay);
+}
 
 function pdfHex(value: string): string {
   return Buffer.from(value, "latin1").toString("hex");
@@ -362,6 +374,8 @@ describe("operations reports", () => {
       const source = buildSource();
       return buildSource({
         jobs: [...source.jobs, { id: 71, name: "Med Tech" }],
+        // An absence a manager wrote, not one an approved call-off left.
+        shiftRequests: [],
         publishedRows: [
           { ...source.publishedRows[0], published_rest_of_day_absence_type_id: 50 },
           source.publishedRows[1],
@@ -613,7 +627,7 @@ describe("operations reports", () => {
     );
     const table = buildOperationsReportTable(payload, "absences-calloffs");
     const calloffRow = table.rows.find((row) => row[0] === "Call-off")!;
-    expect(calloffRow.slice(5)).toEqual([
+    expect(displayed(calloffRow.slice(5))).toEqual([
       "Day",
       "North",
       "7:00 AM - 3:30 PM",
@@ -698,7 +712,7 @@ describe("operations reports", () => {
       target: "Blake Diaz",
       targetShiftDate: "2026-05-04",
       targetShift: "Night",
-      targetTime: "11:00 PM - 7:00 AM",
+      targetTime: "Mon 11:00 PM - Tue 7:00 AM",
     });
     expect(payload.reports.staffHours[0]).toMatchObject({
       scheduledHours: 8,
@@ -1146,11 +1160,11 @@ describe("operations reports", () => {
     });
     expect(fullPayload.reports.staffHours[0]).toMatchObject({
       scheduledHours: 9.5,
-      shiftCount: 1,
+      shiftCount: 3,
     });
     expect(fullPayload.reports.shiftPeriodSummary).toMatchObject({
       totalScheduledHours: 9.5,
-      totalShifts: 1,
+      totalShifts: 3,
     });
     expect(fullPayload.reports.coverage[0]).toMatchObject({
       focusArea: "South",
@@ -1169,7 +1183,7 @@ describe("operations reports", () => {
     );
     expect(northPayload.reports.staffHours[0]).toMatchObject({
       scheduledHours: 5.5,
-      shiftCount: 1,
+      shiftCount: 2,
     });
     expect(northPayload.reports.coverage).toHaveLength(0);
 
@@ -1228,6 +1242,37 @@ describe("operations reports", () => {
     expect(buildOperationsReportCsv(payload, "schedule-matrix")).toContain(
       'Employee,Schedule areas,"May 3, 2026","May 4, 2026"',
     );
+  });
+
+  it("exports rows in the order the person sorted the preview", () => {
+    const payload = buildOperationsReportPayload(buildSource(), {
+      startDate: "2026-05-03",
+      endDate: "2026-05-04",
+    });
+    const firstCells = (csv: string) =>
+      csv
+        .split("\r\n")
+        .slice(1)
+        .map((line) => line.split(",")[0]);
+
+    expect(firstCells(buildOperationsReportCsv(payload, "staff-hours"))).toEqual([
+      "Avery Ng",
+      "Blake Diaz",
+    ]);
+    expect(
+      firstCells(buildOperationsReportCsv(payload, "staff-hours", { column: 1, dir: "asc" })),
+    ).toEqual(["Blake Diaz", "Avery Ng"]);
+    expect(
+      buildOperationsReportTable(payload, "staff-hours", { column: 0, dir: "desc" }).rows.map(
+        (row) => row[0],
+      ),
+    ).toEqual(["Blake Diaz", "Avery Ng"]);
+    expect(buildOperationsReportCsv(payload, "staff-hours", { column: 99, dir: "asc" })).toBe(
+      buildOperationsReportCsv(payload, "staff-hours"),
+    );
+    expect(
+      buildOperationsReportCsv(payload, "shift-period-summary", { column: 0, dir: "desc" }),
+    ).toBe(buildOperationsReportCsv(payload, "shift-period-summary"));
   });
 
   it("builds every export table from the preview column and row shape", () => {
@@ -1518,7 +1563,7 @@ describe("operations reports", () => {
     for (const expectation of expectations) {
       const table = buildOperationsReportTable(payload, expectation.report);
       expect(table.headers).toEqual(expectation.headers);
-      expect(table.rows[0]).toEqual(expectation.firstRow);
+      expect(displayed(table.rows[0])).toEqual(displayed(expectation.firstRow));
       expect(table.rows[0]).toHaveLength(table.headers.length);
     }
   });
@@ -1657,7 +1702,7 @@ describe("operations reports", () => {
     });
 
     expect(buildOperationsReportTable(payload, "staff-hours").rows).toEqual([]);
-    expect(buildOperationsReportTable(payload, "shift-notes").rows).toEqual([
+    expect(buildOperationsReportTable(payload, "shift-notes").rows.map(displayed)).toEqual([
       ["May 3, 2026", "Avery Ng", "Late", "North"],
     ]);
   });
@@ -1829,8 +1874,6 @@ describe("report reads page past the API row cap", () => {
 
     // The employee list is longer than one page, so every row survived.
     expect(filterOptions.employees).toHaveLength(pageSize + 3);
-    const employeeRanges = ranges.filter(([from]) => from === 0 || from === pageSize);
-    expect(employeeRanges.length).toBeGreaterThanOrEqual(2);
     expect(ranges).toContainEqual([0, pageSize - 1]);
     expect(ranges).toContainEqual([pageSize, pageSize * 2 - 1]);
   });
@@ -2316,7 +2359,7 @@ describe("a report request carries one report", () => {
     expect(scoped.reports.employeeDirectory).toEqual([]);
     expect(scoped.reports.accountAccess).toEqual([]);
     expect(scoped.reports.scheduleMatrix.rows).toEqual([]);
-    expect(scoped.filterOptions).toEqual(full.filterOptions);
+    expect(scoped.filterOptions.employees).toEqual([]);
   });
 
   it("sends no one's email or phone with a report that doesn't show them", () => {
@@ -2342,7 +2385,19 @@ describe("a report request carries one report", () => {
       "schedule-matrix",
       "shift-notes",
     ] as const) {
-      const scoped = scopeReportPayload(full, report);
+      // Loaded as the route loads it: no coverage or schedule where the report skips them.
+      const source = buildSource();
+      const loaded = buildOperationsReportPayload(
+        {
+          ...source,
+          coverage: reportNeedsCoverage(report) ? source.coverage : [],
+          ...(reportNeedsSchedule(report)
+            ? {}
+            : { publishedRows: [], shiftRequests: [], scheduleNotes: [] }),
+        },
+        range,
+      );
+      const scoped = scopeReportPayload(loaded, report);
       expect(buildOperationsReportTable(scoped, report)).toEqual(
         buildOperationsReportTable(full, report),
       );
@@ -2424,5 +2479,405 @@ describe("shift labels for retired shifts", () => {
         (option) => option.id,
       ),
     ).toEqual(["60"]);
+  });
+});
+
+describe("sorting a report by a time column", () => {
+  it("orders by time of day, with no time last", () => {
+    const payload = buildOperationsReportPayload(buildSource(), {
+      startDate: "2026-05-03",
+      endDate: "2026-05-03",
+    });
+    const detail = payload.reports.mentoringDetail[0];
+    const sorted = buildOperationsReportTable(
+      {
+        ...payload,
+        reports: {
+          ...payload.reports,
+          mentoringDetail: ["1:00 PM", "7:00 AM", "", "11:30 PM"].map((startTime) => ({
+            ...detail,
+            startTime,
+          })),
+        },
+      },
+      "mentoring-detail",
+      { column: 5, dir: "asc" },
+    );
+    expect(sorted.headers[5]).toBe("Start time");
+    expect(sorted.rows.map((row) => formatReportCellForDisplay(row[5]))).toEqual([
+      "7:00 AM",
+      "1:00 PM",
+      "11:30 PM",
+      "Not set",
+    ]);
+  });
+});
+
+describe("reports read each shift as it was worked", () => {
+  const AVERY_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const day = { startDate: "2026-05-03", endDate: "2026-05-03" };
+  const workedRow = (
+    segments: Array<{ shiftId: number; jobId?: number; startTime: string; endTime: string }>,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    ...buildSource().publishedRows[0],
+    resolvedSegments: segments.map((segment) => ({
+      jobId: 70,
+      label: "Shift",
+      ...segment,
+    })),
+    ...extra,
+  });
+
+  it("counts a shift's own custom times in its hours, breakdown and filters", () => {
+    const source = buildSource({
+      publishedRows: [
+        workedRow([{ shiftId: 60, startTime: "07:00", endTime: "15:00" }], {
+          published_custom_start_time: "07:00",
+          published_custom_end_time: "11:00",
+        }),
+      ],
+    });
+    for (const filters of [{}, { jobIds: [70] }]) {
+      const row = buildOperationsReportPayload(source, day, filters).reports.staffHours[0];
+      expect(row).toMatchObject({
+        scheduledHours: 4,
+        shiftBreakdown: "Day (1, 4h)",
+        jobBreakdown: "Caregiver (1, 4h)",
+      });
+    }
+  });
+
+  it("counts an org-wide shift where it was worked under an area filter", () => {
+    const source = buildSource({
+      shiftCategories: [{ id: 61, name: "Float", focus_area_id: null }],
+      publishedRows: [workedRow([{ shiftId: 61, startTime: "07:00", endTime: "15:00" }])],
+    });
+    const row = buildOperationsReportPayload(source, day, { focusAreaIds: [10] }).reports
+      .staffHours[0];
+    expect(row).toMatchObject({ scheduledHours: 8, shiftBreakdown: "Float (1, 8h)" });
+  });
+
+  it("counts each shift of a double, not the day", () => {
+    const source = buildSource({
+      shiftCategories: [
+        { id: 60, name: "Day", focus_area_id: 10 },
+        { id: 62, name: "Evening", focus_area_id: 10 },
+      ],
+      publishedRows: [
+        workedRow([
+          { shiftId: 60, startTime: "07:00", endTime: "15:00" },
+          { shiftId: 62, startTime: "15:00", endTime: "23:00" },
+        ]),
+      ],
+    });
+    const payload = buildOperationsReportPayload(source, day);
+    expect(payload.reports.staffHours[0]).toMatchObject({ shiftCount: 2, workedDays: 1 });
+    expect(payload.reports.shiftPeriodSummary.totalShifts).toBe(2);
+  });
+
+  it("lists an approved call-off once, not again as the absence it wrote", () => {
+    const source = buildSource({
+      publishedRows: [
+        {
+          ...buildSource().publishedRows[0],
+          published_absence_type_id: 50,
+          resolvedSegments: [],
+        },
+        buildSource().publishedRows[1],
+      ],
+    });
+    const rows = buildOperationsReportPayload(source, {
+      startDate: "2026-05-03",
+      endDate: "2026-05-04",
+    }).reports.absencesCalloffs;
+    expect(rows.map((row) => `${row.kind} ${row.date}`).sort()).toEqual([
+      "absence 2026-05-04",
+      "calloff 2026-05-03",
+    ]);
+  });
+
+  it("counts overtime alerts only for people the Staff hours table shows", () => {
+    const dates = ["2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07"];
+    const source = buildSource({
+      jobs: [
+        { id: 70, name: "Caregiver" },
+        { id: 71, name: "Supervisor" },
+      ],
+      shiftRequests: [],
+      publishedRows: dates.map((date) =>
+        workedRow([{ shiftId: 60, jobId: 71, startTime: "07:00", endTime: "17:00" }], { date }),
+      ),
+    });
+    const week = { startDate: "2026-05-03", endDate: "2026-05-09" };
+    expect(buildOperationsReportPayload(source, week).reports.shiftPeriodSummary).toMatchObject({
+      overtimeAlertCount: 1,
+    });
+    expect(
+      buildOperationsReportPayload(source, week, { jobIds: [70] }).reports.shiftPeriodSummary,
+    ).toMatchObject({ overtimeAlertCount: 0 });
+  });
+
+  it("rounds summed hour totals", () => {
+    const payload = buildOperationsReportPayload(buildSource(), day);
+    const metrics = buildOperationsReportMetrics(
+      {
+        ...payload,
+        reports: {
+          ...payload.reports,
+          staffActivity: {
+            ...payload.reports.staffActivity,
+            summaries: [7.33, 8.67].map((scheduledHours) => ({
+              ...payload.reports.staffActivity.summaries[0],
+              scheduledHours,
+            })),
+          },
+        },
+      },
+      "staff-activity",
+    );
+    expect(metrics.find((metric) => metric.label === "Scheduled hours")?.value).toBe("16");
+  });
+
+  it("reads a double shift's custom times per shift, and names both days overnight", () => {
+    const source = buildSource({
+      shiftCategories: [
+        { id: 60, name: "Day", focus_area_id: 10, start_time: "07:00", end_time: "15:00" },
+        { id: 62, name: "Night", focus_area_id: 10, start_time: "23:00", end_time: "07:00" },
+      ],
+      shiftRequests: [
+        {
+          ...buildSource().shiftRequests[0],
+          created_at: "2026-05-02T10:00:00.000Z",
+          requester_state: {
+            kind: "worked",
+            segments: [
+              { shiftId: 60, jobId: 70, position: 0 },
+              { shiftId: 62, jobId: 70, position: 1 },
+            ],
+            absenceTypeId: 50,
+            customStartTime: "09:00|",
+            customEndTime: "13:00|",
+            seriesId: null,
+            fromRecurring: false,
+          },
+        },
+      ],
+    });
+    const payload = buildOperationsReportPayload(source, day);
+    expect(payload.reports.shiftRequests[0].requesterTime).toBe(
+      "9:00 AM - 1:00 PM; Sun 11:00 PM - Mon 7:00 AM",
+    );
+    const calloff = payload.reports.absencesCalloffs.find((row) => row.kind === "calloff");
+    expect(calloff?.droppedShiftTime).toBe("9:00 AM - 1:00 PM; Sun 11:00 PM - Mon 7:00 AM");
+    // Submitted 3:00 AM Saturday, Pacific; the Day shift began 9:00 AM Sunday.
+    expect(calloff?.noticeHours).toBe(30);
+  });
+});
+
+describe("contact details for a viewer who can't see them", () => {
+  it("leaves the email and phone columns out and keeps an invitation pending", () => {
+    const range = { startDate: "2026-05-03", endDate: "2026-05-09" };
+    const payload = withoutContactDetails(buildOperationsReportPayload(buildSource(), range));
+
+    const directory = buildOperationsReportTable(payload, "employee-directory");
+    expect(directory.headers).not.toContain("Email");
+    expect(directory.headers).not.toContain("Phone");
+    expect(JSON.stringify(directory.rows)).not.toContain("@example.com");
+    expect(JSON.stringify(directory.rows)).not.toContain("555-0101");
+
+    const access = buildOperationsReportTable(payload, "account-access");
+    expect(access.headers).not.toContain("Email");
+    expect(JSON.stringify(access.rows)).not.toContain("@example.com");
+    expect(access.rows.flat()).toContain("Pending invitation");
+    expect(buildOperationsReportCsv(payload, "account-access")).not.toContain("@example.com");
+  });
+});
+
+describe("loadOperationsReport", () => {
+  const range = { startDate: "2026-05-03", endDate: "2026-05-09" };
+  function recordingClient(rowsByTable: Record<string, Array<Record<string, unknown>>> = {}) {
+    const tables: string[] = [];
+    const client = {
+      from(table: string) {
+        tables.push(table);
+        const chain: Record<string, unknown> = {};
+        for (const method of [
+          "select",
+          "eq",
+          "is",
+          "not",
+          "order",
+          "in",
+          "or",
+          "gte",
+          "lte",
+          "lt",
+          "limit",
+        ]) {
+          chain[method] = vi.fn(() => chain);
+        }
+        chain.range = vi.fn(async (from: number, to: number) => ({
+          data: (rowsByTable[table] ?? []).slice(from, to + 1),
+          error: null,
+        }));
+        return chain;
+      },
+    } as unknown as SupabaseClient;
+    return { client, tables };
+  }
+  const organization = {
+    id: ORG_ID,
+    name: "Acme Health",
+    timezone: "America/Los_Angeles",
+    pay_period_start_date: null,
+  };
+  const employee = {
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    employee_number: 1001,
+    first_name: "Avery",
+    last_name: "Ng",
+    email: "avery@example.com",
+    phone: "555-0101",
+    status: "active",
+    seniority: 1,
+    focus_area_ids: [],
+    role_ids: [],
+    department_ids: [],
+    user_id: null,
+  };
+
+  it("reads no schedule, requests or notes for a people-only report", async () => {
+    const { client, tables } = recordingClient({
+      organizations: [organization],
+      employees: [employee],
+    });
+    const payload = await loadOperationsReport(client, {
+      orgId: ORG_ID,
+      range,
+      hiddenUserIds: [],
+      report: "employee-directory",
+      includeContactDetails: true,
+    });
+
+    expect(tables).not.toContain("schedule_cells");
+    expect(tables).not.toContain("shift_requests");
+    expect(tables).not.toContain("schedule_notes");
+    expect(payload.reports.employeeDirectory).toEqual([
+      expect.objectContaining({ employeeName: "Avery Ng", email: "avery@example.com" }),
+    ]);
+  });
+
+  it("reads the schedule for a report built from it, and strips contact details when asked", async () => {
+    const { client, tables } = recordingClient({
+      organizations: [organization],
+      employees: [employee],
+    });
+    await loadOperationsReport(client, {
+      orgId: ORG_ID,
+      range,
+      hiddenUserIds: [],
+      report: "staff-hours",
+      includeContactDetails: true,
+    });
+    expect(tables).toEqual(
+      expect.arrayContaining(["schedule_cells", "shift_requests", "schedule_notes"]),
+    );
+    // The schedule read takes the report's own shifts and jobs.
+    expect(tables.filter((table) => table === "shift_categories")).toHaveLength(1);
+    expect(tables.filter((table) => table === "jobs")).toHaveLength(1);
+
+    const hidden = await loadOperationsReport(
+      recordingClient({
+        organizations: [organization],
+        employees: [employee],
+      }).client,
+      {
+        orgId: ORG_ID,
+        range,
+        hiddenUserIds: [],
+        report: "employee-directory",
+        includeContactDetails: false,
+      },
+    );
+    expect(hidden.contactDetailsHidden).toBe(true);
+    expect(hidden.reports.employeeDirectory[0]).toMatchObject({ email: "", phone: "" });
+  });
+
+  it("lists only the people-only reports as needing no schedule", () => {
+    expect(
+      (
+        [
+          "employee-directory",
+          "roster-status",
+          "certification-role-matrix",
+          "account-access",
+          "staff-hours",
+          "schedule-matrix",
+          "shift-requests",
+          "shift-notes",
+        ] as OperationsReportType[]
+      ).filter((report) => !reportNeedsSchedule(report)),
+    ).toEqual([
+      "employee-directory",
+      "roster-status",
+      "certification-role-matrix",
+      "account-access",
+    ]);
+  });
+});
+
+describe("report metrics", () => {
+  const base = buildOperationsReportPayload(buildSource(), {
+    startDate: "2026-05-03",
+    endDate: "2026-05-09",
+  });
+  const metricValues = (payload: typeof base, report: OperationsReportType) =>
+    Object.fromEntries(
+      buildOperationsReportMetrics(payload, report).map((metric) => [metric.label, metric.value]),
+    );
+
+  it("counts request outcomes and averages time to a decision", () => {
+    const request = base.reports.shiftRequests[0];
+    const rows = (
+      [
+        ["approved", 2],
+        ["rejected", 4.5],
+        ["cancelled", null],
+        ["expired", null],
+        ["open", null],
+        ["pending_approval", null],
+      ] as const
+    ).map(([status, resolutionHours]) => ({ ...request, status, resolutionHours }));
+    const values = metricValues(
+      { ...base, reports: { ...base.reports, shiftRequests: rows } },
+      "shift-requests",
+    );
+    expect(values).toMatchObject({
+      Requests: "6",
+      Approved: "1",
+      Rejected: "1",
+      "Canceled or expired": "2",
+      "Still open": "2",
+      "Average time to resolution": "3.3 hours",
+    });
+  });
+
+  it("counts short-notice call-offs, one after the shift began included, and averages notice", () => {
+    const calloff = base.reports.absencesCalloffs.find((row) => row.kind === "calloff")!;
+    const rows = [30, 6, -2, null].map((noticeHours) => ({ ...calloff, noticeHours }));
+    const values = metricValues(
+      { ...base, reports: { ...base.reports, absencesCalloffs: rows } },
+      "absences-calloffs",
+    );
+    expect(values).toMatchObject({
+      "Call-offs": "4",
+      "Called off under 24h before": "2",
+      "Average notice": "11.3 hours before",
+    });
+  });
+
+  it("counts pending invitations on Account access", () => {
+    expect(metricValues(base, "account-access")).toMatchObject({ "Pending invitations": "1" });
   });
 });

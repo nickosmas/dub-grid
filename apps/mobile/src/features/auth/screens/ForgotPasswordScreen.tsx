@@ -2,12 +2,20 @@ import { useRef, useState } from "react";
 import { EMAIL_OTP_LENGTH } from "@dubgrid/domain";
 import { router, useLocalSearchParams } from "expo-router";
 import type { TextInput } from "react-native";
-import { AppText } from "../../../shared/components/AppText";
 import { Button } from "../../../shared/components/Button";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { hasSideColumn } from "../../../shared/components/screen-layout";
 import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
 import { requestPasswordRecovery } from "../../../shared/lib/api";
-import { AuthActions, AuthFields, AuthHeader, AuthShell, AuthStage } from "../components/AuthShell";
-import { AuthField, AuthFieldError } from "../components/AuthField";
+import {
+  AuthError,
+  AuthActions,
+  AuthFields,
+  AuthHeader,
+  AuthShell,
+  AuthStage,
+} from "../components/AuthShell";
+import { AuthField } from "../components/AuthField";
 import { getRecoveryErrorMessage, shouldSurfaceResetRequestError } from "../lib/recovery-errors";
 import { settleMobileAuthAction } from "../lib/request-deadline";
 
@@ -20,7 +28,9 @@ export default function ForgotPasswordScreen() {
   const [submitting, setSubmitting] = useState(false);
   const emailInputRef = useRef<TextInput>(null);
   const { inputAccessoryViewID, keyboardDoneAccessory } = useKeyboardDoneAccessory({
-    always: true,
+    // Beside an iPhone Duo's side column the bar is pushed in over the field,
+    // where the return key already submits.
+    always: !hasSideColumn(useSafeAreaInsets()),
   });
 
   async function requestReset() {
@@ -65,11 +75,9 @@ export default function ForgotPasswordScreen() {
       <AuthStage>
         <AuthHeader
           subtitle={
-            <AppText tone="muted">
-              Enter your email and we'll send you a {EMAIL_OTP_LENGTH}-digit code to reset it.
-            </AppText>
+            <>Enter your email and we'll send you a {EMAIL_OTP_LENGTH}-digit code to reset it.</>
           }
-          title={<AppText variant="heroMetric">Forgot your password?</AppText>}
+          title="Forgot your password?"
         />
 
         <AuthFields>
@@ -91,7 +99,7 @@ export default function ForgotPasswordScreen() {
             returnKeyType="go"
             value={email}
           />
-          {error ? <AuthFieldError message={error} /> : null}
+          {error ? <AuthError message={error} /> : null}
         </AuthFields>
 
         <AuthActions

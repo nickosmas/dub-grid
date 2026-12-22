@@ -2615,7 +2615,20 @@ export default function ShiftEditPanel({
                           textAlign: "left",
                         }}
                       >
-                        <span style={{ fontWeight: 600 }}>
+                        <span
+                          style={{
+                            alignItems: "center",
+                            display: "flex",
+                            fontWeight: 600,
+                            gap: 10,
+                            minWidth: 0,
+                          }}
+                        >
+                          <PersonAvatar
+                            person={employee}
+                            name={`${employee.firstName} ${employee.lastName}`}
+                            size={32}
+                          />
                           {employee.firstName} {employee.lastName}
                         </span>
                         <span
@@ -2786,28 +2799,24 @@ export default function ShiftEditPanel({
           >
             Your shift
           </div>
-          <MaybeHint content={selectedRequesterLabel} side="bottom">
-            <div
+          <div
+            style={{
+              fontWeight: 700,
+              color: "var(--dg-color-text-primary)",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {selectedRequesterLabel || "Current shift"}
+            <span
               style={{
-                fontWeight: 700,
-                color: "var(--dg-color-text-primary)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
+                fontWeight: 500,
+                color: "var(--dg-color-text-secondary)",
+                marginLeft: 8,
               }}
             >
-              {selectedRequesterLabel || "Current shift"}
-              <span
-                style={{
-                  fontWeight: 500,
-                  color: "var(--dg-color-text-secondary)",
-                  marginLeft: 8,
-                }}
-              >
-                {requestShiftDate}
-              </span>
-            </div>
-          </MaybeHint>
+              {requestShiftDate}
+            </span>
+          </div>
           {requesterSwapTimeLabel || requesterSwapFocusAreaLabel ? (
             <div
               style={{
@@ -2847,28 +2856,24 @@ export default function ShiftEditPanel({
               >
                 You give
               </div>
-              <MaybeHint content={selectedRequesterLabel} side="bottom">
-                <div
+              <div
+                style={{
+                  fontWeight: 700,
+                  color: "var(--dg-color-text-primary)",
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {selectedRequesterLabel || "Current shift"}
+                <span
                   style={{
-                    fontWeight: 700,
-                    color: "var(--dg-color-text-primary)",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    fontWeight: 500,
+                    color: "var(--dg-color-text-secondary)",
+                    marginLeft: 8,
                   }}
                 >
-                  {selectedRequesterLabel || "Current shift"}
-                  <span
-                    style={{
-                      fontWeight: 500,
-                      color: "var(--dg-color-text-secondary)",
-                      marginLeft: 8,
-                    }}
-                  >
-                    on {requestShiftDate}
-                  </span>
-                </div>
-              </MaybeHint>
+                  on {requestShiftDate}
+                </span>
+              </div>
               {requesterSwapTimeLabel || requesterSwapFocusAreaLabel ? (
                 <div
                   style={{
@@ -2897,28 +2902,24 @@ export default function ShiftEditPanel({
               >
                 You get
               </div>
-              <MaybeHint content={selectedSwapTarget.shiftLabel} side="bottom">
-                <div
+              <div
+                style={{
+                  fontWeight: 700,
+                  color: "var(--dg-color-text-primary)",
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {selectedSwapTarget.shiftLabel || "Selected shift"}
+                <span
                   style={{
-                    fontWeight: 700,
-                    color: "var(--dg-color-text-primary)",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    fontWeight: 500,
+                    color: "var(--dg-color-text-secondary)",
+                    marginLeft: 8,
                   }}
                 >
-                  {selectedSwapTarget.shiftLabel || "Selected shift"}
-                  <span
-                    style={{
-                      fontWeight: 500,
-                      color: "var(--dg-color-text-secondary)",
-                      marginLeft: 8,
-                    }}
-                  >
-                    on {activeSwapViewDate}
-                  </span>
-                </div>
-              </MaybeHint>
+                  on {activeSwapViewDate}
+                </span>
+              </div>
               <div
                 style={{
                   fontSize: "var(--dg-fs-caption)",
@@ -3221,9 +3222,8 @@ export default function ShiftEditPanel({
                         }
                         style={{
                           display: "flex",
-                          flexDirection: "column",
-                          alignItems: "stretch",
-                          gap: 4,
+                          alignItems: "center",
+                          gap: 10,
                           width: "100%",
                           padding: "12px 14px",
                           border: "none",
@@ -3239,28 +3239,37 @@ export default function ShiftEditPanel({
                           textAlign: "left",
                         }}
                       >
-                        <span style={{ fontWeight: 600 }}>
-                          {employee.firstName} {employee.lastName}
-                        </span>
+                        <PersonAvatar
+                          person={employee}
+                          name={`${employee.firstName} ${employee.lastName}`}
+                          size={36}
+                        />
                         <span
-                          style={{
-                            color: "var(--dg-color-text-secondary)",
-                            fontSize: "var(--dg-fs-caption)",
-                            fontWeight: 600,
-                          }}
+                          style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}
                         >
-                          {optionLabel}
-                        </span>
-                        {timeLabel || focusAreaLabel ? (
+                          <span style={{ fontWeight: 600 }}>
+                            {employee.firstName} {employee.lastName}
+                          </span>
                           <span
                             style={{
-                              color: "var(--dg-color-text-muted)",
+                              color: "var(--dg-color-text-secondary)",
                               fontSize: "var(--dg-fs-caption)",
+                              fontWeight: 600,
                             }}
                           >
-                            {[focusAreaLabel, timeLabel].filter(Boolean).join(" · ")}
+                            {optionLabel}
                           </span>
-                        ) : null}
+                          {timeLabel || focusAreaLabel ? (
+                            <span
+                              style={{
+                                color: "var(--dg-color-text-muted)",
+                                fontSize: "var(--dg-fs-caption)",
+                              }}
+                            >
+                              {[focusAreaLabel, timeLabel].filter(Boolean).join(" · ")}
+                            </span>
+                          ) : null}
+                        </span>
                       </Button>
                     );
                   });
@@ -3779,17 +3788,8 @@ export default function ShiftEditPanel({
                 color: atResolved.text,
                 lineHeight: isNameMode ? 1.3 : 1.2,
                 maxWidth: "90%",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
+                overflowWrap: "anywhere",
                 textAlign: "center",
-                ...(isNameMode
-                  ? {
-                      display: "-webkit-box",
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: "vertical" as const,
-                      wordBreak: "break-word" as const,
-                    }
-                  : { whiteSpace: "nowrap" }),
               }}
             >
               {absenceLabel}
@@ -3856,17 +3856,8 @@ export default function ShiftEditPanel({
                   color: s.text,
                   lineHeight: isNameMode ? 1.3 : 1.2,
                   maxWidth: "90%",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
+                  overflowWrap: "anywhere",
                   textAlign: "center",
-                  ...(isNameMode
-                    ? {
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical" as const,
-                        wordBreak: "break-word" as const,
-                      }
-                    : { whiteSpace: "nowrap" }),
                 }}
               >
                 {preview.displayParts.primaryLabel}
@@ -3881,9 +3872,8 @@ export default function ShiftEditPanel({
                     opacity: 0.7,
                     lineHeight: 1.3,
                     maxWidth: "90%",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    overflowWrap: "anywhere",
+                    textAlign: "center",
                   }}
                 >
                   {preview.displayParts.secondaryLabel}
@@ -3891,22 +3881,19 @@ export default function ShiftEditPanel({
               </MaybeHint>
             ) : null}
             {focusAreaLabel ? (
-              <TruncationHint content={focusAreaLabel}>
-                <span
-                  style={{
-                    fontSize: "var(--dg-fs-footnote)",
-                    color: s.text,
-                    opacity: 0.78,
-                    lineHeight: 1.3,
-                    maxWidth: "90%",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {focusAreaLabel}
-                </span>
-              </TruncationHint>
+              <span
+                style={{
+                  fontSize: "var(--dg-fs-footnote)",
+                  color: s.text,
+                  opacity: 0.78,
+                  lineHeight: 1.3,
+                  maxWidth: "90%",
+                  overflowWrap: "anywhere",
+                  textAlign: "center",
+                }}
+              >
+                {focusAreaLabel}
+              </span>
             ) : null}
             {renderNoteDots(noteTypes)}
           </div>
@@ -3988,16 +3975,8 @@ export default function ShiftEditPanel({
                         fontSize: isNameMode ? "var(--dg-fs-body-sm)" : "var(--dg-fs-heading)",
                         color: s.text,
                         lineHeight: isNameMode ? 1.3 : 1.2,
-                        display: isNameMode ? "-webkit-box" : "block",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        ...(isNameMode
-                          ? {
-                              WebkitLineClamp: 2,
-                              WebkitBoxOrient: "vertical" as const,
-                              wordBreak: "break-word" as const,
-                            }
-                          : { whiteSpace: "nowrap" }),
+                        display: "block",
+                        overflowWrap: "anywhere",
                       }}
                     >
                       {preview.displayParts.primaryLabel}
@@ -4012,9 +3991,7 @@ export default function ShiftEditPanel({
                           opacity: 0.65,
                           lineHeight: 1.3,
                           marginTop: 4,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
+                          overflowWrap: "anywhere",
                         }}
                       >
                         {preview.displayParts.secondaryLabel}
@@ -4022,22 +3999,18 @@ export default function ShiftEditPanel({
                     </MaybeHint>
                   ) : null}
                   {focusAreaLabel ? (
-                    <TruncationHint content={focusAreaLabel}>
-                      <div
-                        style={{
-                          fontSize: "var(--dg-fs-badge)",
-                          color: s.text,
-                          opacity: 0.78,
-                          lineHeight: 1.3,
-                          marginTop: 2,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {focusAreaLabel}
-                      </div>
-                    </TruncationHint>
+                    <div
+                      style={{
+                        fontSize: "var(--dg-fs-badge)",
+                        color: s.text,
+                        opacity: 0.78,
+                        lineHeight: 1.3,
+                        marginTop: 2,
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {focusAreaLabel}
+                    </div>
                   ) : null}
                 </div>
                 {renderNoteDots(pillNoteTypes)}
@@ -4239,22 +4212,18 @@ export default function ShiftEditPanel({
                   flexShrink: 0,
                 }}
               />
-              <TruncationHint content={name}>
-                <span
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                    fontSize: "var(--dg-fs-caption)",
-                    fontWeight: 600,
-                    color: "var(--dg-color-text-primary)",
-                  }}
-                >
-                  {name}
-                </span>
-              </TruncationHint>
+              <span
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  overflowWrap: "anywhere",
+                  fontSize: "var(--dg-fs-caption)",
+                  fontWeight: 600,
+                  color: "var(--dg-color-text-primary)",
+                }}
+              >
+                {name}
+              </span>
               <Switch
                 checked={activeIds.includes(id)}
                 onChange={(next) => onNoteToggle?.(id, next, focusAreaId, shift)}
@@ -4489,9 +4458,7 @@ export default function ShiftEditPanel({
                 fontSize: "var(--dg-fs-heading)",
                 color: colors.text,
                 maxWidth: "calc(100% - 48px)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
+                overflowWrap: "anywhere",
               }}
             >
               {absenceLabel}

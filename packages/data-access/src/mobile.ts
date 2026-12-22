@@ -25,6 +25,7 @@ import type {
 } from "@dubgrid/db-types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { withoutHiddenStaff } from "./internal-people";
+import { applyRequestSearch, type RequestSearchFilter } from "./request-search";
 
 const FOCUS_AREA_COLS = "id, org_id, department_id, name, color, sort_order, archived_at";
 const SHIFT_CATEGORY_COLS =
@@ -992,13 +993,17 @@ export async function fetchMobilePublishHistoryRows(
      * set. A caller that counts a whole publish's changes leaves it out.
      */
     changesInRange?: { employeeId?: string };
+    /** Which dates went out and when, with no changes: what coverage reads. */
+    datesOnly?: boolean;
   },
 ): Promise<MobilePublishHistoryRow[]> {
+  // Typed as a plain string: the ternary is past what supabase-js can parse.
+  const columns: string = input?.datesOnly
+    ? "published_by, start_date, end_date, published_at, change_count"
+    : "published_by, start_date, end_date, published_at, change_count, schedule_publish_changes(emp_id, date, kind, from_state, to_state)";
   let query = serviceClient
     .from("publish_history")
-    .select(
-      "published_by, start_date, end_date, published_at, change_count, schedule_publish_changes(emp_id, date, kind, from_state, to_state)",
-    )
+    .select(columns)
     .eq("org_id", orgId)
     .order("published_at", { ascending: false });
 
@@ -1008,7 +1013,7 @@ export async function fetchMobilePublishHistoryRows(
   if (input?.endDate) {
     query = query.lte("start_date", input.endDate);
   }
-  if (input?.changesInRange) {
+  if (input?.changesInRange && !input.datesOnly) {
     if (input.startDate) query = query.gte("schedule_publish_changes.date", input.startDate);
     if (input.endDate) query = query.lte("schedule_publish_changes.date", input.endDate);
     if (input.changesInRange.employeeId) {
@@ -1020,7 +1025,7 @@ export async function fetchMobilePublishHistoryRows(
 
   if (error) throw error;
 
-  const rows = (data ?? []) as (Omit<MobilePublishHistoryRow, "changes"> & {
+  const rows = (data ?? []) as unknown as (Omit<MobilePublishHistoryRow, "changes"> & {
     schedule_publish_changes: {
       emp_id: string;
       date: string;
@@ -1288,21 +1293,32 @@ export async function fetchMobileOpenShiftContextRows(
         .select("coverage_rule_config, default_shift_enabled")
         .eq("id", orgId)
         .maybeSingle(),
-      serviceClient.from("coverage_requirements").select(COVERAGE_REQ_COLS).eq("org_id", orgId),
-      withoutHiddenStaff(
+      // One row per area, job, shift and weekday, and one per active person:
+      // either can pass the response cap, which cuts a list short silently.
+      fetchAllMobileRows<DbCoverageRequirement>((from, to) =>
         serviceClient
-          .from("employees")
-          .select(EMPLOYEE_COLS)
+          .from("coverage_requirements")
+          .select(COVERAGE_REQ_COLS)
           .eq("org_id", orgId)
-          .is("archived_at", null)
-          .eq("status", "active"),
-        hiddenUserIds,
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+      fetchAllMobileRows<DbEmployee>((from, to) =>
+        withoutHiddenStaff(
+          serviceClient
+            .from("employees")
+            .select(EMPLOYEE_COLS)
+            .eq("org_id", orgId)
+            .is("archived_at", null)
+            .eq("status", "active"),
+          hiddenUserIds,
+        )
+          .order("id", { ascending: true })
+          .range(from, to),
       ),
     ]);
 
   if (organizationResult.error) throw organizationResult.error;
-  if (coverageResult.error) throw coverageResult.error;
-  if (employeeResult.error) throw employeeResult.error;
 
   return {
     ...assignmentSeedRows,
@@ -1311,8 +1327,8 @@ export async function fetchMobileOpenShiftContextRows(
         DbOrganization,
         "coverage_rule_config" | "default_shift_enabled"
       > | null) ?? null,
-    coverageRequirementRows: (coverageResult.data ?? []) as DbCoverageRequirement[],
-    employeeRows: (employeeResult.data ?? []) as DbEmployee[],
+    coverageRequirementRows: coverageResult,
+    employeeRows: employeeResult,
   };
 }
 
@@ -1386,25 +1402,59 @@ const MOBILE_SHIFT_REQUEST_HISTORY_STATUSES = [
 /**
  * A request still waiting past its expiry (its shift has started, migration
  * 157) is over: the database refuses any answer. It reads as expired before
- * the hourly sweeper marks it so.
+ * the hourly sweeper marks it so, and was over when it expired.
  */
-export function withLapsedRequestsExpired<Row extends { status: string; expires_at: string }>(
-  rows: Row[],
-  now: number = Date.now(),
-): Row[] {
+export function withLapsedRequestsExpired<
+  Row extends { status: string; expires_at: string; resolved_at?: string | null },
+>(rows: Row[], now: number = Date.now()): Row[] {
   return rows.map((row) =>
     (row.status === "open" || row.status === "pending_approval") &&
     Date.parse(row.expires_at) <= now
-      ? { ...row, status: "expired" }
+      ? { ...row, status: "expired", resolved_at: row.resolved_at ?? row.expires_at }
       : row,
   );
 }
 
+/** The page marker for a row the sweeper hasn't dated yet, which leads the list. */
+const LAPSED_CURSOR_AT = "9999-12-31T23:59:59.000Z";
+
+/**
+ * The rows after a cursor, latest answer first. The cursor keeps its original
+ * `createdAt` name because installed apps send it back as they got it.
+ */
+function historyRowsAfter({ createdAt: at, id }: MobileShiftRequestHistoryCursor): string {
+  assertSafeTimestampFilterValue(at, "cursor.createdAt");
+  assertSafeFilterValue(id, "cursor.id");
+  return at === LAPSED_CURSOR_AT
+    ? `resolved_at.not.is.null,and(resolved_at.is.null,id.lt.${id})`
+    : `resolved_at.lt.${at},and(resolved_at.eq.${at},id.lt.${id})`;
+}
+
+export type MobileShiftRequestHistoryOutcome = "approved" | "not_approved";
+
+type MobileShiftRequestHistoryScope = {
+  orgId: string;
+  employeeId?: string;
+  search?: RequestSearchFilter | null;
+  outcome?: MobileShiftRequestHistoryOutcome;
+};
+
+/** Past requests the reader may see, a lapsed one still waiting included. */
+/** Past requests the reader may see, a lapsed one still waiting included. */
+function historyOrFilters({ employeeId }: MobileShiftRequestHistoryScope): string[] {
+  const filters = [
+    `status.in.(${MOBILE_SHIFT_REQUEST_HISTORY_STATUSES.join(",")}),and(status.in.(open,pending_approval),expires_at.lte.${new Date().toISOString()})`,
+  ];
+  if (employeeId) {
+    assertSafeFilterValue(employeeId, "employeeId");
+    filters.push(`requester_emp_id.eq.${employeeId},target_emp_id.eq.${employeeId}`);
+  }
+  return filters;
+}
+
 export async function fetchMobileShiftRequestHistoryRows(
   serviceClient: SupabaseClient,
-  input: {
-    orgId: string;
-    employeeId?: string;
+  input: MobileShiftRequestHistoryScope & {
     limit: number;
     cursor?: MobileShiftRequestHistoryCursor | null;
   },
@@ -1413,52 +1463,55 @@ export async function fetchMobileShiftRequestHistoryRows(
   nextCursor: MobileShiftRequestHistoryCursor | null;
 }> {
   const limit = Math.max(1, Math.min(input.limit, 100));
+  const select = `*,
+       requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name, avatar_color),
+       target:employees!shift_requests_target_emp_id_fkey(first_name, last_name, avatar_color)`;
   let query = serviceClient
     .from("shift_requests")
-    .select(
-      `*,
-       requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name, avatar_color),
-       target:employees!shift_requests_target_emp_id_fkey(first_name, last_name, avatar_color)`,
-    )
-    .eq("org_id", input.orgId)
-    .or(
-      `status.in.(${MOBILE_SHIFT_REQUEST_HISTORY_STATUSES.join(",")}),and(status.in.(open,pending_approval),expires_at.lte.${new Date().toISOString()})`,
-    )
-    .order("created_at", { ascending: false })
+    // The rows are typed by hand below, so the builder needn't parse this.
+    .select(`${select}${input.search?.select ?? ""}` as "*")
+    .eq("org_id", input.orgId);
+  for (const filter of historyOrFilters(input)) query = query.or(filter);
+  if (input.outcome === "approved") query = query.eq("status", "approved");
+  if (input.outcome === "not_approved") query = query.neq("status", "approved");
+  query = applyRequestSearch(query, input.search ?? null)
+    .order("resolved_at", { ascending: false, nullsFirst: true })
     .order("id", { ascending: false })
     .limit(limit + 1);
 
-  if (input.employeeId) {
-    assertSafeFilterValue(input.employeeId, "employeeId");
-    query = query.or(
-      `requester_emp_id.eq.${input.employeeId},target_emp_id.eq.${input.employeeId}`,
-    );
-  }
-
-  if (input.cursor) {
-    assertSafeTimestampFilterValue(input.cursor.createdAt, "cursor.createdAt");
-    assertSafeFilterValue(input.cursor.id, "cursor.id");
-    query = query.or(
-      `created_at.lt.${input.cursor.createdAt},and(created_at.eq.${input.cursor.createdAt},id.lt.${input.cursor.id})`,
-    );
-  }
+  if (input.cursor) query = query.or(historyRowsAfter(input.cursor));
 
   const { data, error } = await query;
   if (error) throw error;
 
-  const fetchedRows = withLapsedRequestsExpired((data ?? []) as MobileShiftRequestQueryRow[]);
-  const rows = fetchedRows.slice(0, limit);
-  const last = fetchedRows.length > limit ? rows.at(-1) : null;
+  const fetchedRows = (data ?? []) as MobileShiftRequestQueryRow[];
+  const pageRows = fetchedRows.slice(0, limit);
+  const last = fetchedRows.length > limit ? pageRows.at(-1) : null;
 
   return {
-    rows,
-    nextCursor: last
-      ? {
-          createdAt: last.created_at,
-          id: last.id,
-        }
-      : null,
+    rows: withLapsedRequestsExpired(pageRows),
+    nextCursor: last ? { createdAt: last.resolved_at ?? LAPSED_CURSOR_AT, id: last.id } : null,
   };
+}
+
+/** How many past requests match, in all and approved, whatever outcome is picked. */
+export async function countMobileShiftRequestHistory(
+  serviceClient: SupabaseClient,
+  input: Omit<MobileShiftRequestHistoryScope, "outcome">,
+): Promise<{ all: number; approved: number }> {
+  const count = async (approvedOnly: boolean) => {
+    let query = serviceClient
+      .from("shift_requests")
+      .select(`id${input.search?.select ?? ""}` as "id", { count: "exact", head: true })
+      .eq("org_id", input.orgId);
+    for (const filter of historyOrFilters(input)) query = query.or(filter);
+    if (approvedOnly) query = query.eq("status", "approved");
+    const { count: total, error } = await applyRequestSearch(query, input.search ?? null);
+    if (error) throw error;
+    return total ?? 0;
+  };
+  const [all, approved] = await Promise.all([count(false), count(true)]);
+  return { all, approved };
 }
 
 const MOBILE_PEOPLE_PAGE_SIZE = 500;

@@ -30,7 +30,15 @@ import {
   type HomeWaitingMark,
   type HomeWeekItem,
 } from "./home/homeWeekRows";
-import { describeHomePeriod, formatHomeCardCaption, toHomeWaitingMark } from "./home/homeCardModel";
+import {
+  describeHomePeriod,
+  formatHomeCardCaption,
+  homePeriodStepLabel,
+  toHomeWaitingMark,
+} from "./home/homeCardModel";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { hint } from "@/components/ui/hint.types";
 import { buildRequestMarks } from "@/lib/request-marks";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMyCorrectedDates, fetchScheduleActorNames } from "@/features/schedule/client";
@@ -850,24 +858,28 @@ export default function UserDashboard(props: DashboardContentProps) {
         data-testid="user-dashboard-team-period"
         style={{ alignItems: "center", display: "flex", gap: 8, paddingTop: 8 }}
       >
-        <button
-          type="button"
-          aria-label="Go to previous period"
-          className="dg-btn dg-btn-secondary"
-          onClick={() => onPrevPeriod?.()}
-          style={{ height: 34, padding: 0, width: 34 }}
-        >
-          <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
-        </button>
-        <button
-          type="button"
-          aria-label="Go to next period"
-          className="dg-btn dg-btn-secondary"
-          onClick={() => onNextPeriod?.()}
-          style={{ height: 34, padding: 0, width: 34 }}
-        >
-          <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
-        </button>
+        <Hint content={hint(homePeriodStepLabel(viewMode, "previous"))}>
+          <button
+            type="button"
+            aria-label="Go to previous period"
+            className="dg-btn dg-btn-secondary"
+            onClick={() => onPrevPeriod?.()}
+            style={{ height: 34, padding: 0, width: 34 }}
+          >
+            <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
+          </button>
+        </Hint>
+        <Hint content={hint(homePeriodStepLabel(viewMode, "next"))}>
+          <button
+            type="button"
+            aria-label="Go to next period"
+            className="dg-btn dg-btn-secondary"
+            onClick={() => onNextPeriod?.()}
+            style={{ height: 34, padding: 0, width: 34 }}
+          >
+            <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
+          </button>
+        </Hint>
         {todayKey >= periodStartKey && todayKey <= periodEndKey ? null : (
           <button
             type="button"
@@ -974,7 +986,12 @@ export default function UserDashboard(props: DashboardContentProps) {
               padding: 14,
             }}
           >
-            <div style={{ minWidth: 0 }}>
+            <PersonAvatar
+              person={employeeById.get(request.requesterEmpId) ?? { id: request.requesterEmpId }}
+              name={request.requesterName}
+              size={36}
+            />
+            <div style={{ flex: "1 1 160px", minWidth: 0 }}>
               <div style={{ color: "var(--dg-color-text-primary)", fontSize: 14, fontWeight: 600 }}>
                 {request.type === "swap"
                   ? `${request.requesterName} asks to swap`
@@ -1057,6 +1074,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       key: request.id,
       dateKey: getRelevantRequestDateKey(request, currentEmpId),
       requesterName: request.requesterName,
+      requester: employeeById.get(request.requesterEmpId) ?? { id: request.requesterEmpId },
       type: request.type,
       shiftLabel: formatRequestShiftLabel(request, shiftById),
       time: formatRequestTimeRange(request),
@@ -1084,6 +1102,7 @@ export default function UserDashboard(props: DashboardContentProps) {
         return (
           <AsyncActionButton
             disabled={item.kind === "coverage" && !volunteerInput}
+            disabledReason="This open shift has no job set, so it can't be claimed yet"
             label="Claim"
             onClick={() =>
               item.kind === "pickup"
@@ -2464,11 +2483,14 @@ function ScheduleNotesLine({
 
 function AsyncActionButton({
   disabled = false,
+  disabledReason,
   label,
   onClick,
   variant,
 }: {
   disabled?: boolean;
+  /** Why it can't be used, shown on hover while `disabled`. */
+  disabledReason?: string;
   label: string;
   onClick: () => Promise<unknown>;
   variant: "primary" | "secondary";
@@ -2477,25 +2499,27 @@ function AsyncActionButton({
   const isDisabled = disabled || isRunning;
 
   return (
-    <Button
-      className={variant === "primary" ? "dg-btn dg-btn-primary" : "dg-btn dg-btn-secondary"}
-      disabled={isDisabled}
-      onClick={() => {
-        if (isDisabled) {
-          return;
-        }
-        setIsRunning(true);
-        void onClick().finally(() => setIsRunning(false));
-      }}
-      style={{
-        height: 30,
-        padding: "0 10px",
-        whiteSpace: "nowrap",
-      }}
-      type="button"
-    >
-      {isRunning ? "Working" : label}
-    </Button>
+    <MaybeHint content={disabled ? disabledReason : null}>
+      <Button
+        className={variant === "primary" ? "dg-btn dg-btn-primary" : "dg-btn dg-btn-secondary"}
+        disabled={isDisabled}
+        onClick={() => {
+          if (isDisabled) {
+            return;
+          }
+          setIsRunning(true);
+          void onClick().finally(() => setIsRunning(false));
+        }}
+        style={{
+          height: 30,
+          padding: "0 10px",
+          whiteSpace: "nowrap",
+        }}
+        type="button"
+      >
+        {isRunning ? "Working" : label}
+      </Button>
+    </MaybeHint>
   );
 }
 

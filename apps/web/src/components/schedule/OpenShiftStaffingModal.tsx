@@ -9,8 +9,8 @@ import { EmptyState } from "@/components/EmptyState";
 import CustomSelect from "@/components/CustomSelect";
 import { SectionNotice } from "@/components/ui/SectionNotice";
 import { Button } from "@/components/Button";
-import { TruncationHint } from "@/components/ui/truncation-hint";
 import { fmt12h } from "@/components/shiftEditTime";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { getEmployeeDisplayName } from "@/lib/utils";
 import type {
   OpenShiftStaffingCandidate,
@@ -237,15 +237,12 @@ export function OpenShiftStaffingModal({
                 onClick={() => selectCandidate(candidate)}
               >
                 <span className="dg-open-shift-staffing-radio" aria-hidden="true" />
+                <PersonAvatar person={employee} name={getEmployeeDisplayName(employee)} size={36} />
                 <span className="dg-open-shift-staffing-person-copy">
-                  <TruncationHint
-                    content={`${getEmployeeDisplayName(employee)}${isCurrentEmployee ? " (You)" : ""}`}
-                  >
-                    <strong>
-                      {getEmployeeDisplayName(employee)}
-                      {isCurrentEmployee ? " (You)" : ""}
-                    </strong>
-                  </TruncationHint>
+                  <strong>
+                    {getEmployeeDisplayName(employee)}
+                    {isCurrentEmployee ? " (You)" : ""}
+                  </strong>
                   <span>
                     {existingWorkLabel(candidate, assignmentLabelById, absenceTypeLabelById)}
                   </span>

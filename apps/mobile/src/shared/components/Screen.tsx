@@ -20,6 +20,7 @@ import {
 } from "react";
 import {
   FlatList,
+  Keyboard,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -31,7 +32,6 @@ import {
   type ViewStyle,
 } from "react-native";
 import { Text } from "./Text";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   KeyboardAwareScrollView,
   type KeyboardAwareScrollViewRef,
@@ -105,6 +105,11 @@ import { KEYBOARD_DISMISS_MODE } from "./keyboard-dismiss";
 import { ScreenVisibleBottomContext } from "./ScreenVisibleBottom";
 import { FOLD_FADE_MS } from "../layout/fold-timing";
 import { hapticWhereControlIsSilent } from "../lib/haptics";
+
+/** How long a native header takes to lay out its large title after mount. */
+/** Less than any open large title, more than one frame of any scroll. */
+const REST_JUMP_MIN = 40;
+const HEADER_SETTLE_MS = 300;
 
 export type ScreenScrollHandle = ScrollView;
 export type { ScreenBottomPaddingMode } from "./screen-layout";
@@ -266,6 +271,7 @@ export function Screen<T = never>({
     bottomPaddingMode,
     insets.bottom,
     nativeTabBarVisible,
+    hasSideColumn(windowInsets),
   );
   const internalScrollViewRef = useRef<KeyboardAwareScrollViewRef>(null);
   const internalListRef = useRef<FlatList<T>>(null);
@@ -281,10 +287,22 @@ export function Screen<T = never>({
   // does in any iOS app. Filling the whole scroll view left the header and tab
   // bar insets UIKit adds on top as room to scroll, and the page stayed where
   // it was let go. The header's tallest height is the one that counts: the
-  // safe area shrinks as a large title folds away.
+  // safe area shrinks as a large title folds away. Where iOS gives the safe
+  // area only the folded bar's height while the large title is open, the
+  // content's own top in the window says how tall the header really is (see
+  // `measureContentTop`): sized to the folded bar, a short page scrolled by
+  // the title's height and stayed tucked under the bar once let go.
   const [visibleHeight, setVisibleHeight] = useState<number | null>(null);
   const [nativeBottomInset, setNativeBottomInset] = useState(0);
+  const [footerHeight, setFooterHeight] = useState(0);
   const tallestHeaderRef = useRef(0);
+  const safeFrameRef = useRef<{ height: number; bottom: number } | null>(null);
+  const updateVisibleHeight = useCallback(() => {
+    const safeFrame = safeFrameRef.current;
+    if (safeFrame === null) return;
+    const next = Math.max(safeFrame.height - tallestHeaderRef.current - safeFrame.bottom, 0);
+    setVisibleHeight((current) => (current === next ? current : next));
+  }, []);
   const insetListener = usesIosNativeInsets ? (
     <SafeAreaListener
       pointerEvents="none"
@@ -294,8 +312,8 @@ export function Screen<T = never>({
           current === viewInsets.bottom ? current : viewInsets.bottom,
         );
         tallestHeaderRef.current = Math.max(tallestHeaderRef.current, viewInsets.top);
-        const next = Math.max(frame.height - tallestHeaderRef.current - viewInsets.bottom, 0);
-        setVisibleHeight((current) => (current === next ? current : next));
+        safeFrameRef.current = { height: frame.height, bottom: viewInsets.bottom };
+        updateVisibleHeight();
       }}
     />
   ) : null;
@@ -303,16 +321,14 @@ export function Screen<T = never>({
   const useNativeContentInsets = !stickyHeader && !inDetailPane && !ownsTopInset;
   // A page background needs the root to paint it behind the scroll view;
   // such a page (Home) has no native large title to keep collapsing.
-  const shouldExposeNativeScrollRoot =
-    !stickyHeader && !renderOverlay && !footer && pageBackground == null;
   // iOS's native large-title collapse only tracks a scroll view that is a
   // shallow child of the screen, not one nested inside an extra wrapping
-  // `View`. A footer alone doesn't need that wrapper — `styles.root`'s only
-  // job is stacking children in a flex column, which the screen's own native
-  // container already does — so it renders as a sibling of the scroll view
-  // instead, keeping the scroll view shallow and the title collapsing.
-  const shouldRenderFooterAsSibling =
-    !stickyHeader && !renderOverlay && Boolean(footer) && pageBackground == null;
+  // `View`, so a page with a large title never gets that wrapper: a footer
+  // stacks after the scroll view, as the screen's own native container lays
+  // out its children in a flex column, and an overlay floats over both. Only
+  // a sticky header or a page background needs the root, and neither page
+  // has a large title.
+  const shouldExposeNativeScrollRoot = !stickyHeader && pageBackground == null;
   // A sticky header only exists on a route that hides the native header (the
   // dashboard and the schedule), so nothing above it clears the status bar on
   // its behalf: the shell pads itself by the safe-area inset.
@@ -379,7 +395,12 @@ export function Screen<T = never>({
     ...(ownsTopInset ? { paddingTop: topRowPadding } : null),
     paddingBottom: contentBottomPadding,
     ...(usesIosNativeInsets && visibleHeight !== null
-      ? { minHeight: visibleHeight }
+      ? {
+          // A footer takes its own height, clearance included, off the foot.
+          minHeight: footer
+            ? Math.max(visibleHeight + nativeBottomInset - footerHeight, 0)
+            : visibleHeight,
+        }
       : { flexGrow: 1 }),
   };
   // Mounted for the life of the screen once it can refresh, never only while
@@ -422,8 +443,93 @@ export function Screen<T = never>({
     scrollFrame.frame === null
       ? null
       : scrollFrame.frame.y + scrollFrame.frame.height - bottomCover;
+  const contentRef = useRef<View>(null);
+  // Read, not a reason to measure again: the spinner is still folding away
+  // when it turns false.
+  const refreshingRef = useRef(refreshing);
+  refreshingRef.current = refreshing;
+  const scrollFrameY = scrollFrame.frame?.y ?? null;
+  // At rest the content starts under the whole header, large title open.
+  // Measured whenever the content lays out, once the header settles, when the
+  // frame moves (a fold), and as a drag begins, since the header may lay out
+  // after the content does; never during a pull to refresh, whose spinner
+  // holds the content lower. A page scrolled down measures less, which the
+  // tallest height ignores. Measuring too much only leaves a short page a
+  // little shorter; too little is what left it tucked under the bar.
+  const measureContentTop = useCallback(() => {
+    if (!usesIosNativeInsets || scrollFrameY === null || refreshingRef.current) return;
+    contentRef.current?.measureInWindow((_x, y) => {
+      const header = y - scrollFrameY;
+      if (header <= tallestHeaderRef.current) return;
+      tallestHeaderRef.current = header;
+      updateVisibleHeight();
+    });
+  }, [usesIosNativeInsets, scrollFrameY, updateVisibleHeight]);
+  useEffect(() => {
+    measureContentTop();
+    const settled = setTimeout(measureContentTop, HEADER_SETTLE_MS);
+    return () => clearTimeout(settled);
+  }, [measureContentTop]);
+  // Where the page sits at rest: its first offset, then wherever the reader
+  // leaves it. iOS also reports the end of its own animated moves, which
+  // aren't a resting place.
+  const restOffsetRef = useRef<number | null>(null);
+  const lastOffsetRef = useRef<number | null>(null);
+  const userScrollingRef = useRef(false);
+  const handleScrollBeginDrag: ScreenScrollViewProps["onScrollBeginDrag"] = (event) => {
+    userScrollingRef.current = true;
+    measureContentTop();
+    onScrollBeginDrag?.(event);
+  };
+  const handleScrollEndDrag: ScreenScrollViewProps["onScrollEndDrag"] = (event) => {
+    restOffsetRef.current = event.nativeEvent.contentOffset?.y ?? null;
+    // A drag let go without a fling sends no momentum events.
+    const velocity = event.nativeEvent.velocity?.y ?? 0;
+    if (velocity === 0) userScrollingRef.current = false;
+  };
+  const handleMomentumScrollEnd: ScreenScrollViewProps["onMomentumScrollEnd"] = (event) => {
+    if (!userScrollingRef.current) return;
+    userScrollingRef.current = false;
+    restOffsetRef.current = event.nativeEvent.contentOffset?.y ?? null;
+  };
+  // A new frame (the iPhone Duo folding) moves the top, so rest is found again.
+  const handleFrameLayout = (event: LayoutChangeEvent) => {
+    restOffsetRef.current = null;
+    lastOffsetRef.current = null;
+    scrollFrame.onLayout(event);
+  };
+  // Content changing in place under an open large title (a new day's
+  // requests on coming back to the app) can move a resting page with no
+  // finger on it: past its top, leaving a gap until touched, or all the way
+  // to 0, under the header. Neither is a place the reader chose, so the page
+  // goes back to where it rested.
+  const handleScrollAtRest: ScreenScrollViewProps["onScroll"] = (event) => {
+    const y = event.nativeEvent.contentOffset?.y;
+    if (usesIosNativeInsets && y !== undefined) {
+      const last = lastOffsetRef.current;
+      lastOffsetRef.current = y;
+      restOffsetRef.current ??= y;
+      const rest = restOffsetRef.current;
+      const atTop = rest < -REST_JUMP_MIN && last !== null && Math.abs(last - rest) <= 1;
+      const pushedPastTop = y < rest - 1;
+      const thrownUnderHeader = y >= -1;
+      if (
+        atTop &&
+        (pushedPastTop || thrownUnderHeader) &&
+        !userScrollingRef.current &&
+        !refreshingRef.current &&
+        !Keyboard.isVisible()
+      ) {
+        lastOffsetRef.current = rest;
+        // Rest is above 0, inside the header's inset, which only
+        // `scrollToOverflowEnabled` lets React Native's scrollTo reach.
+        requestAnimationFrame(() => scrollHandle.scrollTo({ y: rest, animated: false }));
+      }
+    }
+    handleScroll?.(event);
+  };
   const content = (
-    <View style={contentStyle}>
+    <View ref={contentRef} collapsable={false} onLayout={measureContentTop} style={contentStyle}>
       <ScreenVisibleBottomContext.Provider value={visibleBottom}>
         {children}
       </ScreenVisibleBottomContext.Provider>
@@ -454,7 +560,7 @@ export function Screen<T = never>({
       ItemSeparatorComponent={list.itemSeparator == null ? null : () => <>{list.itemSeparator}</>}
       onEndReached={list.onEndReached}
       onEndReachedThreshold={list.onEndReachedThreshold ?? 0.5}
-      onLayout={scrollFrame.onLayout}
+      onLayout={handleFrameLayout}
       automaticallyAdjustContentInsets={useNativeContentInsets}
       automaticallyAdjustsScrollIndicatorInsets={useNativeContentInsets}
       contentContainerStyle={contentContainerStyle}
@@ -465,9 +571,12 @@ export function Screen<T = never>({
       directionalLockEnabled={Platform.OS === "ios"}
       keyboardDismissMode={KEYBOARD_DISMISS_MODE}
       keyboardShouldPersistTaps="handled"
-      onScroll={handleScroll}
+      onScroll={handleScrollAtRest}
+      onScrollEndDrag={handleScrollEndDrag}
+      onMomentumScrollEnd={handleMomentumScrollEnd}
+      scrollToOverflowEnabled={usesIosNativeInsets}
       onContentSizeChange={handleContentSizeChange}
-      onScrollBeginDrag={onScrollBeginDrag}
+      onScrollBeginDrag={handleScrollBeginDrag}
       refreshControl={refreshControl}
       scrollEventThrottle={washTick ? 16 : scrollEventThrottle}
       showsVerticalScrollIndicator={false}
@@ -481,7 +590,7 @@ export function Screen<T = never>({
       // Breathing room between the focused field and the keyboard, so a field
       // scrolled into view isn't flush against its top edge.
       bottomOffset={KEYBOARD_BOTTOM_OFFSET}
-      onLayout={scrollFrame.onLayout}
+      onLayout={handleFrameLayout}
       automaticallyAdjustContentInsets={useNativeContentInsets}
       automaticallyAdjustsScrollIndicatorInsets={useNativeContentInsets}
       // paddingBottom: a footer takes over clearing whatever floats at the
@@ -502,9 +611,12 @@ export function Screen<T = never>({
       directionalLockEnabled={Platform.OS === "ios"}
       keyboardDismissMode={KEYBOARD_DISMISS_MODE}
       keyboardShouldPersistTaps="handled"
-      onScroll={handleScroll}
+      onScroll={handleScrollAtRest}
+      onScrollEndDrag={handleScrollEndDrag}
+      onMomentumScrollEnd={handleMomentumScrollEnd}
+      scrollToOverflowEnabled={usesIosNativeInsets}
       onContentSizeChange={handleContentSizeChange}
-      onScrollBeginDrag={onScrollBeginDrag}
+      onScrollBeginDrag={handleScrollBeginDrag}
       // Mounted for the life of the screen once it can refresh, never only
       // while `scrollEnabled`. On iOS the control is the scroll view's first
       // child, so adding or removing it moves the content container to a
@@ -525,7 +637,9 @@ export function Screen<T = never>({
   );
   const overlayLayer = (
     <View pointerEvents="box-none" style={styles.overlayLayer}>
-      {overlay}
+      <ScreenVisibleBottomContext.Provider value={visibleBottom}>
+        {overlay}
+      </ScreenVisibleBottomContext.Provider>
     </View>
   );
   // The full clearance moves here from content once a footer is present —
@@ -533,8 +647,11 @@ export function Screen<T = never>({
   // no absolute positioning needed, so it's pinned to the bottom for free.
   const footerBar = footer ? (
     <View
+      onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
       style={[styles.footer, guttedSidePadding, { paddingBottom: resolvedFooterBottomPadding }]}
     >
+      {/* Stops short of the iPhone Duo's side column, as the page does. */}
+      <View style={[styles.footerRule, { right: insets.right }]} />
       {footer}
     </View>
   ) : null;
@@ -544,16 +661,8 @@ export function Screen<T = never>({
       <>
         {scrollView}
         {insetListener}
-      </>
-    );
-  }
-
-  if (shouldRenderFooterAsSibling) {
-    return (
-      <>
-        {scrollView}
-        {insetListener}
         {footerBar}
+        {overlay == null ? null : overlayLayer}
       </>
     );
   }
@@ -671,11 +780,16 @@ const createStyles = (
       flexGrow: 1,
     },
     footer: {
-      borderTopWidth: 1,
-      borderTopColor: mobileColors.borderSubtle,
       backgroundColor: mobileColors.background,
       paddingHorizontal: getScreenGutter(),
       paddingTop: mobileSpace.md,
+    },
+    footerRule: {
+      backgroundColor: mobileColors.borderSubtle,
+      height: 1,
+      left: 0,
+      position: "absolute",
+      top: 0,
     },
     // Carries only the shadow and stacking; see the JSX for why this can't
     // share a view with `stickyHeaderShell`'s `overflow: "hidden"` on iOS.

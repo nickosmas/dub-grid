@@ -1,4 +1,3 @@
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { announceShiftRequestSent } from "../../notifications/lib/request-sent-signal";
 import {
   describePendingRequestBanner,
@@ -6,12 +5,11 @@ import {
   isRequestShift,
   type RequestShift,
 } from "../lib/pending-request-days";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Pressable } from "../../../shared/components/Pressable";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   MAX_MOBILE_SCHEDULE_RANGE_DAYS,
@@ -32,7 +30,6 @@ import {
   getSegmentScheduleNotes,
   HeroProgressBar,
   HeroStatusBadge,
-  HeroTimeAndProgress,
 } from "../components/MyScheduleSections";
 import {
   getHeroTiming,
@@ -61,6 +58,7 @@ import {
 } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
+import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { FullPageSheet } from "../../../shared/components/FullPageSheet";
@@ -80,6 +78,7 @@ import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
 import { AbsenceMark } from "../components/AbsenceMark";
 import { CallOffBar } from "../components/CallOffBar";
 import { SplitShiftSegmentList } from "../components/SplitShift";
+import { ShiftFactRow, ShiftTimeFact } from "../components/ShiftFactRows";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import {
   createShiftRequest,
@@ -121,6 +120,7 @@ import {
   buildScheduleSections,
   buildScheduleShiftGroups,
   doScheduleEntrySegmentsShareShiftAndFocusArea,
+  formatScheduleDateLabel,
   getScheduleDateTileParts,
   withScheduleWeekday,
   getCompactScheduleDateParts,
@@ -180,6 +180,7 @@ import {
   type RequestMode,
   type ShiftmateSegmentGroup,
 } from "../lib/shiftDetailHelpers";
+import { AppIcon } from "../../../shared/components/AppIcon";
 // The chip vocabulary is shared with the schedule home card rather than
 // re-derived here. The two had drifted: the local copies dropped the
 // supervisor/nurse/mentor tone heuristics, so the same job rendered coloured on
@@ -204,6 +205,7 @@ import {
   ACTION_SEGMENT_PANEL_PADDING,
   ACTION_SEGMENT_PANEL_RADIUS,
   createStyles,
+  TEAMMATE_FACE_SIZE,
 } from "./shiftDetailScreenStyles";
 
 type CoverageRequestType = "pickup" | "calloff" | null;
@@ -782,8 +784,10 @@ export default function ShiftDetailScreen({
   const entryTimeRange = shiftEntry
     ? getScheduleEntryTimeRange(shiftEntry, { namesDays: true })
     : null;
-  // Beside a tile that names the month, the time names the weekday.
+  // Beside a tile that names the month, the time names the weekday; the page's
+  // own header already does.
   const heroTimeRange =
+    embedded &&
     shiftEntry &&
     entryTimeRange &&
     getScheduleDateTileParts(shiftEntry.date, todayDateKey).namesMonth
@@ -879,6 +883,18 @@ export default function ShiftDetailScreen({
   const shouldRenderTitlePills = Boolean(
     !hasSplitShift && (detailTitleChip || primarySegment?.isMentored),
   );
+  const titlePills =
+    !hasSplitShift && (shouldRenderTitlePills || restOfDayPill) ? (
+      <View style={styles.detailHeroPillRow}>
+        {shouldRenderTitlePills ? (
+          <DetailHeaderJobPill
+            chip={detailTitleChip}
+            isMentored={primarySegment?.isMentored === true}
+          />
+        ) : null}
+        {restOfDayPill ? <AbsenceMark label={restOfDayPill.label} /> : null}
+      </View>
+    ) : null;
 
   const shouldShowShiftmates = Boolean(
     canViewTeamSchedule &&
@@ -1257,6 +1273,11 @@ export default function ShiftDetailScreen({
                 detail="Anyone who can work it can claim it."
                 disabled={createRequestMutation.isPending}
                 label="Everyone"
+                leading={
+                  <View style={styles.everyoneFace}>
+                    <AppIcon color={mobileColors.textSecondary} filled name="people" size={18} />
+                  </View>
+                }
                 onPress={() => setSelectedTargetedPickupEmployeeId(null)}
                 selected={selectedTargetedPickupEmployeeId == null}
               />
@@ -1268,6 +1289,14 @@ export default function ShiftDetailScreen({
                   disabled={createRequestMutation.isPending}
                   key={`${entry.employeeId}-${entry.date}`}
                   label={entry.employeeName}
+                  leading={
+                    <PersonAvatar
+                      avatarColor={entry.employeeAvatarColor}
+                      id={entry.employeeId}
+                      name={entry.employeeName}
+                      size={TEAMMATE_FACE_SIZE}
+                    />
+                  }
                   onPress={() => setSelectedTargetedPickupEmployeeId(entry.employeeId)}
                   selected={selectedTargetedPickupEmployeeId === entry.employeeId}
                 />
@@ -1351,7 +1380,7 @@ export default function ShiftDetailScreen({
                         <Button
                           accessibilityLabel="Go to previous week"
                           disabled={previousEligibleSwapWeekStart == null}
-                          icon="chevron-back"
+                          icon="back"
                           iconOnly
                           shape="squircle"
                           tone="secondary"
@@ -1363,7 +1392,7 @@ export default function ShiftDetailScreen({
                         <Button
                           accessibilityLabel="Go to next week"
                           disabled={nextEligibleSwapWeekStart == null}
-                          icon="chevron-forward"
+                          icon="forward"
                           iconOnly
                           shape="squircle"
                           tone="secondary"
@@ -1468,7 +1497,7 @@ export default function ShiftDetailScreen({
       />
     );
   }
-  return (
+  const page = (
     <Screen
       bottomPaddingMode="stack"
       refreshing={manualRefresh.isRefreshing}
@@ -1487,6 +1516,7 @@ export default function ShiftDetailScreen({
           // the smaller page being the safer guess.
           <ShiftDetailSkeleton
             showActions={Boolean(linkedEmployeeId) && employeeId === linkedEmployeeId}
+            showDateTile={embedded}
             showShiftmates={canViewTeamSchedule}
           />
         ) : null
@@ -1526,15 +1556,18 @@ export default function ShiftDetailScreen({
                     {detailStatus && !hasSplitShift && showsHeroStatus(detailStatus) ? (
                       <HeroStatusBadge status={detailStatus} />
                     ) : null}
-                    {shouldShowDetailTitle ? (
-                      // Wraps rather than truncating, its badge after it, as on Home.
+                    {shouldShowDetailTitle || titlePills ? (
+                      // The job beside the name, dropping under it when both don't fit.
                       <View style={styles.detailHeroTitleRow}>
-                        <Text
-                          maxFontSizeMultiplier={MAX_FONT_SCALE}
-                          style={[styles.detailHeroTitle, styles.detailHeroTitleInline]}
-                        >
-                          {detailCardTitle}
-                        </Text>
+                        {shouldShowDetailTitle ? (
+                          <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[styles.detailHeroTitle, styles.detailHeroTitleInline]}
+                          >
+                            {detailCardTitle}
+                          </Text>
+                        ) : null}
+                        {titlePills}
                       </View>
                     ) : null}
                     {hasSplitShift && daySummary ? (
@@ -1542,150 +1575,133 @@ export default function ShiftDetailScreen({
                         {daySummary}
                       </Text>
                     ) : null}
-                    {!hasSplitShift && (shouldRenderTitlePills || restOfDayPill) ? (
-                      <View style={styles.detailHeroPillRow}>
-                        {detailTitleChip || primarySegment?.isMentored ? (
-                          <DetailHeaderJobPill
-                            chip={detailTitleChip}
-                            isMentored={primarySegment?.isMentored === true}
-                          />
-                        ) : null}
-                        {restOfDayPill ? <AbsenceMark label={restOfDayPill.label} /> : null}
-                      </View>
-                    ) : null}
                     {isViewingOtherEmployee && shiftEntry.employeeName ? (
                       <Text style={styles.detailEmployeeName}>{shiftEntry.employeeName}</Text>
                     ) : null}
                   </View>
                 </View>
               </View>
-              <ScheduleDateTile date={shiftEntry.date} todayDate={todayDateKey} />
+              {/* The page's header names the day; a split's pane has no header. */}
+              {embedded ? (
+                <ScheduleDateTile date={shiftEntry.date} todayDate={todayDateKey} />
+              ) : null}
             </View>
 
-            <View style={styles.detailInfoStack}>
-              {hasSplitShift ? <View style={styles.detailHeaderRule} /> : null}
-              {hasSplitShift ? (
-                <ShiftEntrySegmentList
-                  entry={shiftEntry}
-                  timeZone={timeZone ?? undefined}
-                  getSegmentStatus={(_segment, index) => {
-                    const status = segmentStatuses[index];
-                    return status && showsHeroStatus(status) ? status : null;
-                  }}
-                  now={{ date: todayDateKey, time: getCurrentDateTimeParts(timeZone).timeKey }}
-                  renderSegmentActions={
-                    isOwnShift
-                      ? (segment) => {
-                          const request = requestOnShift(segment);
-                          if (request) {
-                            return (
-                              <PendingRequestBanner
-                                banner={describePendingRequestBanner(request, linkedEmployeeId)}
-                                onPress={() => openShiftRequest(request.id)}
-                              />
-                            );
-                          }
-                          if (!canCreateRequestsForShift) {
-                            return null;
-                          }
-                          const option = actionSegmentOptions.find((candidate) =>
-                            doScheduleSegmentsMatch(candidate.segment, segment),
-                          );
-                          if (
-                            !option ||
-                            hasScheduleEntrySegmentStarted(
-                              shiftEntry,
-                              timeZone,
-                              option.segmentIndex,
-                            )
-                          ) {
-                            return null;
-                          }
+            {hasSplitShift ? <View style={styles.detailHeaderRule} /> : null}
+            {hasSplitShift ? (
+              <ShiftEntrySegmentList
+                areaLabel={focusAreaFieldLabel}
+                entry={shiftEntry}
+                timeZone={timeZone ?? undefined}
+                getSegmentStatus={(_segment, index) => {
+                  const status = segmentStatuses[index];
+                  return status && showsHeroStatus(status) ? status : null;
+                }}
+                now={{ date: todayDateKey, time: getCurrentDateTimeParts(timeZone).timeKey }}
+                renderSegmentActions={
+                  isOwnShift
+                    ? (segment) => {
+                        const request = requestOnShift(segment);
+                        if (request) {
                           return (
-                            <View style={styles.detailActionsRow}>
+                            <PendingRequestBanner
+                              banner={describePendingRequestBanner(request, linkedEmployeeId)}
+                              onPress={() => openShiftRequest(request.id)}
+                            />
+                          );
+                        }
+                        if (!canCreateRequestsForShift) {
+                          return null;
+                        }
+                        const option = actionSegmentOptions.find((candidate) =>
+                          doScheduleSegmentsMatch(candidate.segment, segment),
+                        );
+                        if (
+                          !option ||
+                          hasScheduleEntrySegmentStarted(shiftEntry, timeZone, option.segmentIndex)
+                        ) {
+                          return null;
+                        }
+                        return (
+                          <View style={styles.detailActionsRow}>
+                            <View style={styles.detailActionButtonWrap}>
+                              <Button
+                                accessibilityLabel={`Drop ${segment.shiftName ?? "shift"}`}
+                                disabled={createRequestMutation.isPending}
+                                fullWidth
+                                icon="dropShift"
+                                label="Drop shift"
+                                onPress={() => openRequestForSegment("coverage", segment)}
+                                shape="pill"
+                                size="md"
+                                tone="neutral"
+                              />
+                            </View>
+                            {canCreateSwapForShift ? (
                               <View style={styles.detailActionButtonWrap}>
                                 <Button
-                                  accessibilityLabel={`Drop ${segment.shiftName ?? "shift"}`}
+                                  accessibilityLabel={`Swap ${segment.shiftName ?? "shift"}`}
                                   disabled={createRequestMutation.isPending}
                                   fullWidth
-                                  label="Drop shift"
-                                  onPress={() => openRequestForSegment("coverage", segment)}
+                                  icon="swap"
+                                  label="Swap"
+                                  onPress={() => openRequestForSegment("swap", segment)}
                                   shape="pill"
-                                  size="sm"
+                                  size="md"
                                   tone="neutral"
                                 />
                               </View>
-                              {canCreateSwapForShift ? (
-                                <View style={styles.detailActionButtonWrap}>
-                                  <Button
-                                    accessibilityLabel={`Swap ${segment.shiftName ?? "shift"}`}
-                                    disabled={createRequestMutation.isPending}
-                                    fullWidth
-                                    label="Swap"
-                                    onPress={() => openRequestForSegment("swap", segment)}
-                                    shape="pill"
-                                    size="sm"
-                                    tone="primary"
-                                  />
-                                </View>
-                              ) : null}
-                            </View>
-                          );
-                        }
-                      : undefined
-                  }
-                  suppressCountAccessibilityLabel
-                  variant="detail"
-                />
-              ) : null}
-              {!hasMultipleSegments && (focusAreaName || heroTimeRange || detailCallOff) ? (
-                // Where and when sit together, spaced as on Home's shift card.
-                <View style={styles.detailWhereWhen}>
-                  {focusAreaName ? (
-                    <DetailInfoRow
-                      iconName="location-outline"
-                      label={focusAreaFieldLabel}
-                      tone="green"
-                      value={focusAreaName}
-                    />
-                  ) : null}
-                  {heroTimeRange ? (
-                    // Home's shift card's own row: the time with its countdown,
-                    // and the progress bar while it runs.
-                    <View accessibilityLabel={`Shift time ${heroTimeRange}`}>
-                      <HeroTimeAndProgress
-                        hours={detailCallOff ? null : detailHours}
-                        surface
-                        timeRange={heroTimeRange}
-                        timing={detailTiming}
-                      />
-                    </View>
-                  ) : null}
-                  {detailCallOff ? (
-                    <CallOffBar live={detailTiming?.progress != null} stretches={detailCallOff} />
-                  ) : null}
-                </View>
-              ) : null}
-              {restOfDayChip && !detailCallOff ? (
-                <DetailInfoRow
-                  iconName="calendar-clear-outline"
-                  label={restOfDayAbsenceTimeLabel(shiftEntry) ? "Absence" : "Part of the day"}
-                  tone="green"
-                  value={
-                    restOfDayAbsenceTimeLabel(shiftEntry)
-                      ? `${restOfDayChip.label}, ${restOfDayAbsenceTimeLabel(shiftEntry)}, not worked`
-                      : restOfDayChip.label
-                  }
-                />
-              ) : null}
-              {/* Two shifts carry their notes each under its own shift. */}
-              {hasSplitShift ? null : <ScheduleNotesDetailRow entry={shiftEntry} />}
-              <RequestResultDetailRows
-                entry={shiftEntry}
-                showResults={!hasSplitShift}
-                timeZone={timeZone ?? undefined}
+                            ) : null}
+                          </View>
+                        );
+                      }
+                    : undefined
+                }
+                suppressCountAccessibilityLabel
+                variant="detail"
               />
-            </View>
+            ) : null}
+            {!hasMultipleSegments && (focusAreaName || heroTimeRange || detailCallOff) ? (
+              <>
+                {focusAreaName ? (
+                  <ShiftFactRow icon="area" label={focusAreaFieldLabel}>
+                    {focusAreaName}
+                  </ShiftFactRow>
+                ) : null}
+                {heroTimeRange ? (
+                  <ShiftTimeFact
+                    hours={detailCallOff ? null : detailHours}
+                    progressBar={
+                      detailTiming?.progress != null ? (
+                        <HeroProgressBar progress={detailTiming.progress} surface />
+                      ) : null
+                    }
+                    timeRange={heroTimeRange}
+                    timing={detailTiming}
+                  />
+                ) : null}
+                {detailCallOff ? (
+                  <CallOffBar live={detailTiming?.progress != null} stretches={detailCallOff} />
+                ) : null}
+              </>
+            ) : null}
+            {restOfDayChip && !detailCallOff ? (
+              <ShiftFactRow
+                icon="absence"
+                label={restOfDayAbsenceTimeLabel(shiftEntry) ? "Absence" : "Part of the day"}
+              >
+                {restOfDayAbsenceTimeLabel(shiftEntry)
+                  ? `${restOfDayChip.label}, ${restOfDayAbsenceTimeLabel(shiftEntry)}, not worked`
+                  : restOfDayChip.label}
+              </ShiftFactRow>
+            ) : null}
+            {/* Two shifts carry their notes each under its own shift. */}
+            {hasSplitShift ? null : <ScheduleNotesDetailRow entry={shiftEntry} />}
+            <RequestResultDetailRows
+              entry={shiftEntry}
+              showResults={!hasSplitShift}
+              timeZone={timeZone ?? undefined}
+            />
 
             {canCreateRequestsForShift && !hasSplitShift ? (
               <View style={styles.detailActionsRow}>
@@ -1694,7 +1710,7 @@ export default function ShiftDetailScreen({
                     accessibilityLabel="Drop shift"
                     disabled={createRequestMutation.isPending}
                     fullWidth
-                    icon="exit-outline"
+                    icon="dropShift"
                     label="Drop shift"
                     onPress={() => resetRequestMode("coverage")}
                     shape="pill"
@@ -1708,12 +1724,12 @@ export default function ShiftDetailScreen({
                       accessibilityLabel="Swap"
                       disabled={createRequestMutation.isPending}
                       fullWidth
-                      icon="swap-horizontal-outline"
+                      icon="swap"
                       label="Swap"
                       onPress={() => resetRequestMode("swap")}
                       shape="pill"
                       size="md"
-                      tone="primary"
+                      tone="neutral"
                     />
                   </View>
                 ) : null}
@@ -1763,7 +1779,9 @@ export default function ShiftDetailScreen({
 
           {shouldRenderShiftmatesSection ? (
             <View style={styles.sectionBlock}>
-              <Text style={styles.sectionTitle}>Working with</Text>
+              <Text style={styles.sectionTitle}>
+                {isOwnShift ? "Working with you" : "Working with"}
+              </Text>
               {hasSplitShift ? (
                 <ShiftmateSegmentGroups
                   groups={shiftmateSegmentGroups}
@@ -1837,6 +1855,15 @@ export default function ShiftDetailScreen({
       {requestMode == null ? requestConfirmations("modal") : null}
     </Screen>
   );
+  if (embedded) return page;
+  return (
+    <>
+      {shiftDate ? (
+        <Stack.Screen options={{ title: formatScheduleDateLabel(shiftDate, todayDateKey) }} />
+      ) : null}
+      {page}
+    </>
+  );
 }
 
 function getPickupTargetDetailLabel(
@@ -1885,42 +1912,6 @@ function DetailHeaderJobPill({
   );
 }
 
-type DetailIconTone = "blue" | "green";
-
-// Home's shift card draws its row icons at 20.
-const DETAIL_ROW_ICON_SIZE = 20;
-
-/**
- * A detail-card row's icon, drawn as Home's shift card draws its rows: a plain
- * glyph in the secondary ink, no tile, at a fixed size.
- */
-function DetailIconTile({
-  iconName,
-  materialIconName,
-}: {
-  iconName?: keyof typeof Ionicons.glyphMap;
-  /** A glyph Ionicons lacks, such as the schedule notes' sticky note. */
-  materialIconName?: keyof typeof MaterialCommunityIcons.glyphMap;
-  tone?: DetailIconTone;
-}) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-
-  return (
-    <View style={styles.detailIconTile}>
-      {materialIconName ? (
-        <MaterialCommunityIcons
-          color={mobileColors.textSecondary}
-          name={materialIconName}
-          size={DETAIL_ROW_ICON_SIZE}
-        />
-      ) : (
-        <Ionicons color={mobileColors.textSecondary} name={iconName} size={DETAIL_ROW_ICON_SIZE} />
-      )}
-    </View>
-  );
-}
-
 /**
  * The shift's schedule notes, spelled out. A double shift lists each half's
  * notes under that half's shift.
@@ -1934,63 +1925,20 @@ function ScheduleNotesDetailRow({ entry }: { entry: MobileScheduleEntry }) {
   if (groups.length === 0) return null;
 
   return (
-    <View style={styles.detailInfoRow} testID="shift-detail-schedule-notes">
-      <DetailIconTile materialIconName="note-outline" tone="blue" />
-      <View style={styles.detailInfoCopy}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailInfoLabel}>
-          Schedule notes
-        </Text>
-        <View style={styles.detailNoteGroups}>
-          {groups.map((group) => (
-            <View key={group.key} style={styles.detailNoteGroup}>
-              {group.title ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailNoteGroupTitle}>
-                  {group.title}
-                </Text>
-              ) : null}
-              <ScheduleNoteLabels notes={group.notes} showIcon={false} textVariant="body" />
-            </View>
-          ))}
-        </View>
+    <ShiftFactRow icon="notes" label="Schedule notes" testID="shift-detail-schedule-notes">
+      <View style={styles.detailNoteGroups}>
+        {groups.map((group) => (
+          <View key={group.key} style={styles.detailNoteGroup}>
+            {group.title ? (
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailNoteGroupTitle}>
+                {group.title}
+              </Text>
+            ) : null}
+            <ScheduleNoteLabels notes={group.notes} showIcon={false} textVariant="body" />
+          </View>
+        ))}
       </View>
-    </View>
-  );
-}
-
-/**
- * How a shift came to its person through an approved request, under that
- * shift, and each shift the day lost through one, crossed out with how.
- */
-function DetailInfoRow({
-  iconName,
-  label,
-  tone,
-  value,
-  prominent = false,
-}: {
-  iconName: keyof typeof Ionicons.glyphMap;
-  label: string;
-  tone: DetailIconTone;
-  value: string;
-  prominent?: boolean;
-}) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-
-  return (
-    // As on Home's shift card, the glyph says what the row is; the label is
-    // still read aloud.
-    <View accessibilityLabel={`${label} ${value}`} style={styles.detailInfoRow}>
-      <DetailIconTile iconName={iconName} tone={tone} />
-      <View style={styles.detailInfoCopy}>
-        <Text
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={[styles.detailInfoValue, prominent && styles.detailTimeValue]}
-        >
-          {value}
-        </Text>
-      </View>
-    </View>
+    </ShiftFactRow>
   );
 }
 
@@ -2142,7 +2090,7 @@ function SelectorChip({
         </Text>
         {showCheck ? (
           <View style={styles.selectorSegmentCheckmark}>
-            <Ionicons color={mobileColors.surface} name="checkmark" size={15} />
+            <AppIcon color={mobileColors.surface} name="check" size={15} />
           </View>
         ) : null}
       </View>
@@ -2192,7 +2140,7 @@ function CoverageOptionCard({
             tone === "danger" && styles.coverageOptionCheckmarkDanger,
           ]}
         >
-          <Ionicons color={mobileColors.textInverse} name="checkmark" size={14} />
+          <AppIcon color={mobileColors.textInverse} name="check" size={14} />
         </View>
       ) : null}
       <Text
@@ -2290,7 +2238,7 @@ function SwapDateChip({
         </Text>
       </View>
       <View style={styles.swapDateCount}>
-        <Ionicons color={countColor} name="person-outline" size={11} />
+        <AppIcon color={countColor} name="person" size={11} />
         <Text
           fit="fixed"
           style={[styles.swapDateCountText, active && styles.swapDateCountTextActive]}
@@ -2338,38 +2286,38 @@ function SwapOptionCard({
   const focusArea = detailLabel ? null : segment?.displayFocusAreaName?.trim() || null;
 
   return (
-    <PressableRow
-      accessibilityLabel={[entry.employeeName, shiftLine, focusArea].filter(Boolean).join(", ")}
-      disabled={disabled}
-      onPress={onPress}
-      selected={active}
-      style={[
-        styles.swapOptionRow,
-        !first && styles.swapOptionRowDivider,
-        active && styles.swapOptionRowActive,
-      ]}
-    >
-      <View style={styles.swapOptionCopy}>
-        <Text numberOfLines={1} style={styles.swapOptionName}>
-          {entry.employeeName}
-        </Text>
-        {shiftLine ? <Text style={styles.swapOptionShift}>{shiftLine}</Text> : null}
-        {focusArea ? (
-          <Text numberOfLines={1} style={styles.swapOptionArea}>
-            {focusArea}
-          </Text>
-        ) : null}
-      </View>
-      {active ? (
-        <Ionicons color={mobileColors.brand} name="checkmark" size={20} />
-      ) : (
-        <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
-      )}
-    </PressableRow>
+    <View>
+      {first ? null : <View style={styles.swapOptionDivider} />}
+      <PressableRow
+        accessibilityLabel={[entry.employeeName, shiftLine, focusArea].filter(Boolean).join(", ")}
+        disabled={disabled}
+        onPress={onPress}
+        selected={active}
+        style={[styles.swapOptionRow, active && styles.swapOptionRowActive]}
+      >
+        <PersonAvatar
+          avatarColor={entry.employeeAvatarColor}
+          id={entry.employeeId}
+          name={entry.employeeName}
+          size={TEAMMATE_FACE_SIZE}
+        />
+        <View style={styles.swapOptionCopy}>
+          <Text style={styles.swapOptionName}>{entry.employeeName}</Text>
+          {shiftLine ? <Text style={styles.swapOptionShift}>{shiftLine}</Text> : null}
+          {focusArea ? <Text style={styles.swapOptionArea}>{focusArea}</Text> : null}
+        </View>
+        {active ? (
+          <AppIcon color={mobileColors.brand} name="check" size={20} />
+        ) : (
+          <AppIcon color={mobileColors.textSubtle} name="forward" size={18} />
+        )}
+      </PressableRow>
+    </View>
   );
 }
 
 function ShiftEntrySegmentList({
+  areaLabel = "",
   entry,
   getSegmentStatus,
   now,
@@ -2378,6 +2326,8 @@ function ShiftEntrySegmentList({
   timeZone,
   variant,
 }: {
+  /** For the detail: what the org calls a focus area, over each shift's own. */
+  areaLabel?: string;
   entry: MobileScheduleEntry;
   /** A shift's own On duty or Upcoming above its name; its bar runs while on duty. */
   getSegmentStatus?: (segment: MobileScheduleEntrySegment, index: number) => ShownHeroStatus | null;
@@ -2394,10 +2344,22 @@ function ShiftEntrySegmentList({
   const isDark = useIsDarkMode();
   const segments = sortSplitShiftSegments(getScheduleEntrySegments(entry));
   const results = variant === "detail" ? requestResultLinesForEntry(entry, timeZone) : [];
+  const getSegmentTiming = (segment: MobileScheduleEntrySegment, index: number) => {
+    const status = getSegmentStatus?.(segment, index) ?? null;
+    return now && status
+      ? getHeroTiming(
+          entry,
+          getSegmentStartTime(segment),
+          getSegmentEndTime(segment),
+          status,
+          now.date,
+          now.time,
+        )
+      : null;
+  };
 
   return (
     <SplitShiftSegmentList
-      dashedDividers={variant === "detail"}
       date={entry.date}
       getSegmentTimingLabel={(segment) =>
         formatShiftHours(getSegmentStartTime(segment), getSegmentEndTime(segment))
@@ -2412,40 +2374,58 @@ function ShiftEntrySegmentList({
         const status = getSegmentStatus?.(segment, index) ?? null;
         return status ? <HeroStatusBadge status={status} /> : null;
       }}
-      getSegmentCountdown={(segment, index) => {
-        const status = getSegmentStatus?.(segment, index) ?? null;
-        return now && status
-          ? getHeroTiming(
-              entry,
-              getSegmentStartTime(segment),
-              getSegmentEndTime(segment),
-              status,
-              now.date,
-              now.time,
-            )
-          : null;
-      }}
+      renderSegmentFacts={
+        variant === "detail"
+          ? (segment, index) => {
+              const area =
+                segment.shiftId === null ? null : segment.displayFocusAreaName?.trim() || null;
+              const time = getScheduleEntrySegmentTimeRange(segment, entry.date);
+              const timing = getSegmentTiming(segment, index);
+              return area || time ? (
+                <>
+                  {area ? (
+                    <ShiftFactRow icon="area" label={areaLabel}>
+                      {area}
+                    </ShiftFactRow>
+                  ) : null}
+                  {time ? (
+                    <ShiftTimeFact
+                      hours={formatShiftHours(
+                        getSegmentStartTime(segment),
+                        getSegmentEndTime(segment),
+                      )}
+                      progressBar={
+                        timing?.progress != null ? (
+                          <HeroProgressBar progress={timing.progress} surface />
+                        ) : null
+                      }
+                      timeRange={time}
+                      timing={timing}
+                    />
+                  ) : null}
+                </>
+              ) : null;
+            }
+          : undefined
+      }
       renderSegmentFooter={(segment, index) => {
         const stretches = getSegmentCallOff(entry, segment);
         const notes = variant === "detail" ? getSegmentScheduleNotes(entry, segment) : [];
         const actions = renderSegmentActions?.(segment) ?? null;
-        const progress =
-          now && getSegmentStatus?.(segment, index) === "active"
-            ? (getHeroTiming(
-                entry,
-                getSegmentStartTime(segment),
-                getSegmentEndTime(segment),
-                "active",
-                now.date,
-                now.time,
-              )?.progress ?? null)
-            : null;
         const result = results.find((line) => line.key === segment.shiftKey)?.lines ?? null;
-        return progress != null || stretches || notes.length > 0 || result || actions ? (
+        return stretches || notes.length > 0 || result || actions ? (
           <>
-            {progress != null ? <HeroProgressBar progress={progress} surface /> : null}
-            {stretches ? <CallOffBar live={progress != null} stretches={stretches} /> : null}
-            {notes.length > 0 ? <ScheduleNoteLabels notes={notes} textVariant="body" /> : null}
+            {stretches ? (
+              <CallOffBar
+                live={getSegmentTiming(segment, index)?.progress != null}
+                stretches={stretches}
+              />
+            ) : null}
+            {notes.length > 0 ? (
+              <ShiftFactRow icon="notes" label="Schedule notes">
+                <ScheduleNoteLabels notes={notes} showIcon={false} textVariant="body" />
+              </ShiftFactRow>
+            ) : null}
             {result ? <RequestResultBanner result={result} /> : null}
             {actions}
           </>

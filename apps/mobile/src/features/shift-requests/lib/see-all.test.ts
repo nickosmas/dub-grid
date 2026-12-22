@@ -2,6 +2,7 @@ import type { MobileOpenShift, MobileShiftRequest } from "@dubgrid/contracts";
 import { describe, expect, it } from "vitest";
 import { buildSeeAllView, countActiveFilters, toSeeAllRow } from "./see-all";
 
+const TODAY = "2026-12-09";
 const AREAS = new Map([
   [1, "West Wing"],
   [2, "East Wing"],
@@ -69,18 +70,20 @@ describe("buildSeeAllView", () => {
     request("ccc", { requesterShiftDate: "2026-12-10", requesterName: "Aisha Khan" }),
   ].map((r) => toSeeAllRow({ kind: "request", request: r }));
 
-  it("pages the matches and counts each day across all of them", () => {
-    const view = buildSeeAllView(rows, {}, 2, AREAS);
+  it("pages the matches and counts each section across all of them", () => {
+    const view = buildSeeAllView(rows, {}, 2, AREAS, TODAY);
     expect(view.matches).toHaveLength(3);
     expect(view.shown).toBe(2);
-    expect(view.days.map((day) => [day.date, day.items.length, day.count])).toEqual([
-      ["2026-12-09", 1, 1],
-      ["2026-12-10", 1, 2],
-    ]);
+    expect(view.periods.map((period) => [period.title, period.items.length, period.count])).toEqual(
+      [
+        ["Today", 1, 1],
+        ["Tomorrow", 1, 2],
+      ],
+    );
   });
 
   it("counts each filter's choices against the other filters", () => {
-    const view = buildSeeAllView(rows, { focusAreaIds: [2] }, 25, AREAS);
+    const view = buildSeeAllView(rows, { focusAreaIds: [2] }, 25, AREAS, TODAY);
     expect(view.matches.map((row) => row.id)).toEqual(["bb"]);
     // Type and staff counts follow the focus area filter.
     expect(view.types).toEqual([{ key: "swap", label: "Swaps", count: 1 }]);
@@ -96,20 +99,36 @@ describe("buildSeeAllView", () => {
   });
 
   it("keeps a ticked choice even when nothing matches it", () => {
-    const view = buildSeeAllView(rows, { types: ["pickup"] }, 25, AREAS);
+    const view = buildSeeAllView(rows, { types: ["pickup"] }, 25, AREAS, TODAY);
     expect(view.matches).toEqual([]);
     expect(view.types).toContainEqual({ key: "pickup", label: "Pickups", count: 0 });
   });
 
-  it("finds a person by either side's name", () => {
-    const view = buildSeeAllView(rows, { search: "ben" }, 25, AREAS);
-    expect(view.matches.map((row) => row.id)).toEqual(["bb"]);
+  it("carries every name a request shows, for the search", () => {
+    const row = toSeeAllRow(
+      {
+        kind: "request",
+        request: request("s", {
+          type: "swap",
+          absenceTypeId: 4,
+          requesterPresentation: {
+            focusAreaName: "West Wing",
+            segments: [{ shiftName: "Day Shift", jobName: "Charge Nurse" }],
+          } as MobileShiftRequest["requesterPresentation"],
+          targetPresentation: {
+            segments: [{ shiftName: "Night Shift" }],
+          } as MobileShiftRequest["targetPresentation"],
+        }),
+      },
+      () => "Sick",
+    );
+    expect(row.names).toEqual(["West Wing", "Day Shift", "Charge Nurse", "Night Shift", "Sick"]);
   });
 });
 
 describe("countActiveFilters", () => {
-  it("counts filters with a choice, not the search", () => {
-    expect(countActiveFilters({ types: ["swap"], people: [], search: "x" })).toBe(1);
+  it("counts filters with a choice", () => {
+    expect(countActiveFilters({ types: ["swap"], people: [] })).toBe(1);
     expect(countActiveFilters({ types: ["swap"], focusAreaIds: [1], people: ["e"] })).toBe(3);
   });
 });
