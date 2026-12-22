@@ -128,7 +128,7 @@ export default function CoverageByAreaCard({
             alignItems: "center",
             display: "grid",
             gap: 4,
-            gridTemplateColumns: `minmax(120px, 150px) ${columns} 84px`,
+            gridTemplateColumns: `fit-content(min(260px, 40vw)) ${columns} 84px`,
             minWidth: 820,
           }}
         >
@@ -141,6 +141,7 @@ export default function CoverageByAreaCard({
                 position: "sticky",
                 zIndex: 1,
                 alignSelf: "stretch",
+                minWidth: 120,
               }}
             >
               <span className="sr-only">Area</span>
