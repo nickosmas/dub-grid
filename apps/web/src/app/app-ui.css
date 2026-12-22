@@ -304,6 +304,15 @@
 .dg-field-raised {
   --dg-color-field: var(--dg-color-surface);
 }
+/* A note or reason: several lines, still the field's look. */
+.dg-input-multiline {
+  display: block;
+  height: auto;
+  min-height: 72px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  resize: vertical;
+}
 .dg-input::placeholder {
   color: var(--dg-color-text-faint);
 }

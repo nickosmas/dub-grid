@@ -1652,12 +1652,15 @@ export default function RequestsScreen({
           messages={requestActionConfirmation?.feedback.warning ?? []}
           tone="warning"
         />
+        {/* A multiline field shows its placeholder in place of its label, so
+          the placeholder says who reads the note and that it's optional, in
+          the web's own words. */}
         <ProfileTextInput
-          label={`Note to ${resolveNoteRecipients} (optional)`}
+          label={`Note to ${resolveNoteRecipients}? (Optional)`}
           maxLength={500}
           multiline
           onChangeText={setResolveNote}
-          placeholder="Anything they should know"
+          placeholder={`Note to ${resolveNoteRecipients}? (Optional)`}
           value={resolveNote}
         />
       </BottomSheetModal>
