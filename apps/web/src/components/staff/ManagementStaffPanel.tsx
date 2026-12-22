@@ -33,7 +33,6 @@ import { StaffPanelFooter } from "./StaffPanelFooter";
 import { getAvatarTypography, getAvatarTone } from "@dubgrid/design-tokens";
 import { hasSavedScheduleAssignment } from "./capability-state";
 import { formatDateTimeLabel } from "@/lib/client-facing";
-import { TruncationHint } from "@/components/ui/truncation-hint";
 
 const ROLE_LABELS: Record<string, string> = {
   super_admin: "Super Admin",
@@ -519,9 +518,7 @@ export function ManagementStaffPanel({
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <TruncationHint content={displayName}>
-                  <span className="dg-overlay-title staff-detail-header__name">{displayName}</span>
-                </TruncationHint>
+                <span className="dg-overlay-title staff-detail-header__name">{displayName}</span>
                 <AccessInsignia orgRole={person.orgRole} size="lg" />
                 <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
                   {isOnSchedule && (
@@ -569,20 +566,16 @@ export function ManagementStaffPanel({
                   )}
                 </div>
               </div>
-              <TruncationHint content={person.email}>
-                <div
-                  style={{
-                    fontSize: "var(--dg-fs-body-sm)",
-                    color: "var(--dg-color-text-muted)",
-                    marginTop: 4,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {person.email}
-                </div>
-              </TruncationHint>
+              <div
+                style={{
+                  fontSize: "var(--dg-fs-body-sm)",
+                  color: "var(--dg-color-text-muted)",
+                  marginTop: 4,
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {person.email}
+              </div>
               {profileHref && (
                 <Link
                   href={profileHref}

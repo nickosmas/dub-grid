@@ -882,7 +882,7 @@ export default function GridmasterPortal() {
                     fontWeight: 600,
                     color: "var(--dg-color-text-primary)",
                     lineHeight: 1.2,
-                    maxWidth: 120,
+                    maxWidth: 320,
                   }}
                 />
                 <div

@@ -710,9 +710,7 @@ export function MeHeroCard({
           {focusAreaName ? (
             <View style={styles.meHeroAreaRow}>
               <Ionicons color={rowIconColor} name="location-outline" size={HERO_ROW_ICON_SIZE} />
-              <Text fit="compact" style={[styles.meHeroAreaLabel, sf?.secondary]}>
-                {focusAreaName}
-              </Text>
+              <Text style={[styles.meHeroAreaLabel, sf?.secondary]}>{focusAreaName}</Text>
             </View>
           ) : null}
           <HeroTimeAndProgress

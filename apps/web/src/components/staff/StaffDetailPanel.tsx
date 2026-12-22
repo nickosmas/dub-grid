@@ -38,7 +38,6 @@ import type { PersonAccountState } from "@/lib/person-account-state";
 import { StatusMarkIcon } from "@/components/staff-detail/StatusMarkIcon";
 import { getAvatarTypography, getAvatarTone, resolveAvatarSeed } from "@dubgrid/design-tokens";
 import { useIsInSandbox } from "@/hooks";
-import { TruncationHint } from "@/components/ui/truncation-hint";
 
 interface StaffDetailPanelProps {
   employee: Employee;
@@ -322,29 +321,23 @@ export function StaffDetailPanel({
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <TruncationHint content={getEmployeeDisplayName(employee)}>
-                  <span className="dg-overlay-title staff-detail-header__name">
-                    {getEmployeeDisplayName(employee)}
-                  </span>
-                </TruncationHint>
+                <span className="dg-overlay-title staff-detail-header__name">
+                  {getEmployeeDisplayName(employee)}
+                </span>
                 <StatusMarkIcon person={employee} size={14} />
                 <AccessInsignia orgRole={orgRole} size="lg" />
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
                 {employee.email && (
-                  <TruncationHint content={employee.email}>
-                    <span
-                      style={{
-                        fontSize: "var(--dg-fs-body-sm)",
-                        color: "var(--dg-color-text-muted)",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {employee.email}
-                    </span>
-                  </TruncationHint>
+                  <span
+                    style={{
+                      fontSize: "var(--dg-fs-body-sm)",
+                      color: "var(--dg-color-text-muted)",
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {employee.email}
+                  </span>
                 )}
                 {employee.phone && (
                   <span
