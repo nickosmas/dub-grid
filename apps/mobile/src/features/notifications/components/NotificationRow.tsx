@@ -50,7 +50,7 @@ export function NotificationRow({
       <View style={styles.leading}>{fresh ? <View style={styles.dot} /> : null}</View>
       <View style={styles.copy}>
         <View style={styles.titleLine}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={styles.title}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
             {notification.title}
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.time}>

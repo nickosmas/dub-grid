@@ -182,14 +182,8 @@ function OrganizationRow({
       onPress={onChoose}
     >
       <View style={styles.rowCopy}>
-        <Text numberOfLines={1} style={styles.name}>
-          {name}
-        </Text>
-        {org.name ? (
-          <Text numberOfLines={1} style={styles.domain}>
-            {org.slug}
-          </Text>
-        ) : null}
+        <Text style={styles.name}>{name}</Text>
+        {org.name ? <Text style={styles.domain}>{org.slug}</Text> : null}
       </View>
       <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={20} />
       {!isLast && IS_NATIVE_LIST ? <View style={styles.insetDivider} /> : null}

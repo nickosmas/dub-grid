@@ -139,7 +139,7 @@ export function RequestSearchField({
                       className="-mx-2 flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 text-left text-[var(--dg-color-text-primary)] hover:bg-[var(--dg-color-surface-hover)]"
                     >
                       <PersonAvatar person={known ?? { id: employeeId }} name={name} size={26} />
-                      <span className="min-w-0 flex-1 truncate text-[length:var(--dg-fs-label)] font-medium">
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-[length:var(--dg-fs-label)] font-medium">
                         {name}
                       </span>
                       <span className="dg-tabular-nums text-[length:var(--dg-fs-footnote)] text-[var(--dg-color-text-muted)]">

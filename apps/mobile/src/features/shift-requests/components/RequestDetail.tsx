@@ -181,7 +181,6 @@ export function ShiftRoster({
               >
                 <View style={styles.rosterNameLine}>
                   <AppText
-                    numberOfLines={1}
                     style={styles.rosterName}
                     tone={person.role ? undefined : "secondary"}
                     variant={person.role ? "rowTitle" : "body"}

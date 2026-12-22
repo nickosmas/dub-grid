@@ -376,9 +376,7 @@ export default function ShiftPicker({
     fontWeight: 700,
     fontSize: "var(--dg-fs-label)",
     lineHeight: 1.2,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
+    overflowWrap: "anywhere",
   };
 
   const tileSecondaryStyle: React.CSSProperties = {
@@ -386,9 +384,7 @@ export default function ShiftPicker({
     fontSize: "var(--dg-fs-footnote)",
     fontWeight: 600,
     lineHeight: 1.2,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
+    overflowWrap: "anywhere",
   };
 
   const tileGrid: React.CSSProperties = {
@@ -425,9 +421,7 @@ export default function ShiftPicker({
             style={{
               fontSize: "var(--dg-fs-footnote)",
               color: "var(--dg-color-text-subtle)",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              overflowWrap: "anywhere",
             }}
           >
             {detail}

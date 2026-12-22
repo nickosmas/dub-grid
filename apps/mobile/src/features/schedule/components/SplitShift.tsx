@@ -139,11 +139,10 @@ export function SplitShiftSegmentList({
                   <View style={styles.segmentHeroShiftGroup}>
                     {header}
                     <View style={styles.segmentHeroTitleRow}>
-                      {/* Two lines rather than shrink-to-fit: with a raised text
+                      {/* Wraps rather than shrinks to fit: with a raised text
                           size the shrink undid the reader's setting and left a
                           shift name tiny beside its badge. */}
                       <Text
-                        numberOfLines={2}
                         style={[
                           styles.segmentHeroPrimaryText,
                           styles.segmentHeroTitleText,
@@ -156,7 +155,6 @@ export function SplitShiftSegmentList({
                     {chip ? <View style={styles.segmentHeroChipRow}>{chip}</View> : null}
                     {!chip && heroCaption ? (
                       <Text
-                        numberOfLines={2}
                         style={[
                           styles.segmentHeroCaptionText,
                           inverse && styles.segmentHeroCaptionTextInverse,
@@ -172,7 +170,6 @@ export function SplitShiftSegmentList({
                         <View style={styles.segmentHeroFocusRow}>
                           <Ionicons color={metaIconColor} name="location-outline" size={16} />
                           <Text
-                            numberOfLines={1}
                             style={[
                               styles.segmentHeroCaptionText,
                               inverse && styles.segmentHeroCaptionTextInverse,
@@ -227,7 +224,6 @@ export function SplitShiftSegmentList({
                     {header}
                     <View style={styles.segmentTitleRow}>
                       <Text
-                        numberOfLines={2}
                         style={[
                           styles.segmentTitle,
                           styles.segmentTitleMain,
@@ -456,6 +452,7 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     segmentHeroCaptionText: {
       ...mobileTextWeighted("body", "medium"),
+      flexShrink: 1,
       color: mobileColors.textMuted,
     },
     segmentHeroCaptionTextInverse: {

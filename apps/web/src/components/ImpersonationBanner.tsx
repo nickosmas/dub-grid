@@ -13,7 +13,7 @@ import { endGridmasterImpersonation } from "@/features/gridmaster/client";
 import { formatOrganizationRoleLabel } from "@/lib/client-facing";
 import { markAuthTransition } from "@/lib/auth-transition";
 import { Button } from "@/components/Button";
-import { Hint, MaybeHint } from "@/components/ui/hint";
+import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { Banner } from "@/components/ui/Banner";
@@ -117,11 +117,9 @@ export default function ImpersonationBanner() {
         Viewing <strong>{imp.targetOrgName || "organization"}</strong> as{" "}
         {formatOrganizationRoleLabel(imp.targetOrgRole).toLowerCase()} ({imp.targetEmail})
         {imp.justification && (
-          <MaybeHint content={imp.justification} side="bottom">
-            <span className="ml-1 inline-block max-w-[300px] truncate align-bottom text-[length:var(--dg-fs-footnote)]">
-              · {imp.justification}
-            </span>
-          </MaybeHint>
+          <span className="ml-1 [overflow-wrap:anywhere] text-[length:var(--dg-fs-footnote)]">
+            · {imp.justification}
+          </span>
         )}
       </span>
     </Banner>

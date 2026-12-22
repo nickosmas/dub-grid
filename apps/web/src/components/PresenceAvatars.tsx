@@ -219,9 +219,7 @@ export default function PresenceAvatars({
                       >
                         <span
                           style={{
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
+                            overflowWrap: "anywhere",
                           }}
                         >
                           {displayPresenceName(user)}
@@ -233,9 +231,7 @@ export default function PresenceAvatars({
                           style={{
                             fontSize: "var(--dg-fs-badge)",
                             color: "var(--dg-color-text-faint)",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
+                            overflowWrap: "anywhere",
                           }}
                         >
                           {details.join(" · ")}

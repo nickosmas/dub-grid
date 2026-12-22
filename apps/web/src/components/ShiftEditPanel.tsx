@@ -2784,28 +2784,24 @@ export default function ShiftEditPanel({
           >
             Your shift
           </div>
-          <MaybeHint content={selectedRequesterLabel} side="bottom">
-            <div
+          <div
+            style={{
+              fontWeight: 700,
+              color: "var(--dg-color-text-primary)",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {selectedRequesterLabel || "Current shift"}
+            <span
               style={{
-                fontWeight: 700,
-                color: "var(--dg-color-text-primary)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
+                fontWeight: 500,
+                color: "var(--dg-color-text-secondary)",
+                marginLeft: 8,
               }}
             >
-              {selectedRequesterLabel || "Current shift"}
-              <span
-                style={{
-                  fontWeight: 500,
-                  color: "var(--dg-color-text-secondary)",
-                  marginLeft: 8,
-                }}
-              >
-                {requestShiftDate}
-              </span>
-            </div>
-          </MaybeHint>
+              {requestShiftDate}
+            </span>
+          </div>
           {requesterSwapTimeLabel || requesterSwapFocusAreaLabel ? (
             <div
               style={{
@@ -2845,28 +2841,24 @@ export default function ShiftEditPanel({
               >
                 You give
               </div>
-              <MaybeHint content={selectedRequesterLabel} side="bottom">
-                <div
+              <div
+                style={{
+                  fontWeight: 700,
+                  color: "var(--dg-color-text-primary)",
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {selectedRequesterLabel || "Current shift"}
+                <span
                   style={{
-                    fontWeight: 700,
-                    color: "var(--dg-color-text-primary)",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    fontWeight: 500,
+                    color: "var(--dg-color-text-secondary)",
+                    marginLeft: 8,
                   }}
                 >
-                  {selectedRequesterLabel || "Current shift"}
-                  <span
-                    style={{
-                      fontWeight: 500,
-                      color: "var(--dg-color-text-secondary)",
-                      marginLeft: 8,
-                    }}
-                  >
-                    on {requestShiftDate}
-                  </span>
-                </div>
-              </MaybeHint>
+                  on {requestShiftDate}
+                </span>
+              </div>
               {requesterSwapTimeLabel || requesterSwapFocusAreaLabel ? (
                 <div
                   style={{
@@ -2895,28 +2887,24 @@ export default function ShiftEditPanel({
               >
                 You get
               </div>
-              <MaybeHint content={selectedSwapTarget.shiftLabel} side="bottom">
-                <div
+              <div
+                style={{
+                  fontWeight: 700,
+                  color: "var(--dg-color-text-primary)",
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {selectedSwapTarget.shiftLabel || "Selected shift"}
+                <span
                   style={{
-                    fontWeight: 700,
-                    color: "var(--dg-color-text-primary)",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    fontWeight: 500,
+                    color: "var(--dg-color-text-secondary)",
+                    marginLeft: 8,
                   }}
                 >
-                  {selectedSwapTarget.shiftLabel || "Selected shift"}
-                  <span
-                    style={{
-                      fontWeight: 500,
-                      color: "var(--dg-color-text-secondary)",
-                      marginLeft: 8,
-                    }}
-                  >
-                    on {activeSwapViewDate}
-                  </span>
-                </div>
-              </MaybeHint>
+                  on {activeSwapViewDate}
+                </span>
+              </div>
               <div
                 style={{
                   fontSize: "var(--dg-fs-caption)",
@@ -3739,17 +3727,8 @@ export default function ShiftEditPanel({
                 color: atResolved.text,
                 lineHeight: isNameMode ? 1.3 : 1.2,
                 maxWidth: "90%",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
+                overflowWrap: "anywhere",
                 textAlign: "center",
-                ...(isNameMode
-                  ? {
-                      display: "-webkit-box",
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: "vertical" as const,
-                      wordBreak: "break-word" as const,
-                    }
-                  : { whiteSpace: "nowrap" }),
               }}
             >
               {absenceLabel}
@@ -3816,17 +3795,8 @@ export default function ShiftEditPanel({
                   color: s.text,
                   lineHeight: isNameMode ? 1.3 : 1.2,
                   maxWidth: "90%",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
+                  overflowWrap: "anywhere",
                   textAlign: "center",
-                  ...(isNameMode
-                    ? {
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical" as const,
-                        wordBreak: "break-word" as const,
-                      }
-                    : { whiteSpace: "nowrap" }),
                 }}
               >
                 {preview.displayParts.primaryLabel}
@@ -3841,9 +3811,8 @@ export default function ShiftEditPanel({
                     opacity: 0.7,
                     lineHeight: 1.3,
                     maxWidth: "90%",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    overflowWrap: "anywhere",
+                    textAlign: "center",
                   }}
                 >
                   {preview.displayParts.secondaryLabel}
@@ -3858,9 +3827,8 @@ export default function ShiftEditPanel({
                   opacity: 0.78,
                   lineHeight: 1.3,
                   maxWidth: "90%",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
+                  overflowWrap: "anywhere",
+                  textAlign: "center",
                 }}
               >
                 {focusAreaLabel}
@@ -3946,16 +3914,8 @@ export default function ShiftEditPanel({
                         fontSize: isNameMode ? "var(--dg-fs-body-sm)" : "var(--dg-fs-heading)",
                         color: s.text,
                         lineHeight: isNameMode ? 1.3 : 1.2,
-                        display: isNameMode ? "-webkit-box" : "block",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        ...(isNameMode
-                          ? {
-                              WebkitLineClamp: 2,
-                              WebkitBoxOrient: "vertical" as const,
-                              wordBreak: "break-word" as const,
-                            }
-                          : { whiteSpace: "nowrap" }),
+                        display: "block",
+                        overflowWrap: "anywhere",
                       }}
                     >
                       {preview.displayParts.primaryLabel}
@@ -3970,9 +3930,7 @@ export default function ShiftEditPanel({
                           opacity: 0.65,
                           lineHeight: 1.3,
                           marginTop: 4,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
+                          overflowWrap: "anywhere",
                         }}
                       >
                         {preview.displayParts.secondaryLabel}
@@ -3987,9 +3945,7 @@ export default function ShiftEditPanel({
                         opacity: 0.78,
                         lineHeight: 1.3,
                         marginTop: 2,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
+                        overflowWrap: "anywhere",
                       }}
                     >
                       {focusAreaLabel}
@@ -4199,9 +4155,7 @@ export default function ShiftEditPanel({
                 style={{
                   flex: 1,
                   minWidth: 0,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
+                  overflowWrap: "anywhere",
                   fontSize: "var(--dg-fs-caption)",
                   fontWeight: 600,
                   color: "var(--dg-color-text-primary)",
@@ -4443,9 +4397,7 @@ export default function ShiftEditPanel({
                 fontSize: "var(--dg-fs-heading)",
                 color: colors.text,
                 maxWidth: "calc(100% - 48px)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
+                overflowWrap: "anywhere",
               }}
             >
               {absenceLabel}

@@ -212,17 +212,13 @@ function PeopleList({
               {/* The pill drops under the name when both don't fit, so a long
                   job never cuts the name short. */}
               <View style={styles.personCopy}>
-                <Text numberOfLines={2} style={styles.personName}>
-                  {entry.employeeName}
-                </Text>
+                <Text style={styles.personName}>{entry.employeeName}</Text>
                 <View style={styles.personJob}>
                   {/* A General shift has no pill: its own name says what they work. */}
                   {chip ? (
                     <JobPill chip={chip} compact />
                   ) : item ? (
-                    <Text numberOfLines={1} style={styles.personShift}>
-                      {getScheduleItemShiftName(item)}
-                    </Text>
+                    <Text style={styles.personShift}>{getScheduleItemShiftName(item)}</Text>
                   ) : null}
                 </View>
               </View>
@@ -337,6 +333,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     personJob: {
       justifyContent: "center",
       flexShrink: 0,
+      maxWidth: "100%",
     },
     personShift: {
       ...mobileText.body,

@@ -39,11 +39,7 @@ export function SectionHeading({
   if (!onOpen) {
     return (
       <Animated.View ref={wash.ref} onLayout={wash.onLayout} style={styles.row}>
-        <Text
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          numberOfLines={1}
-          style={[titleStyle, styles.titleFill, ink]}
-        >
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[titleStyle, styles.titleFill, ink]}>
           {title}
         </Text>
         {accessory}
@@ -65,11 +61,7 @@ export function SectionHeading({
           pressed && !IS_ANDROID && styles.linkPressed,
         ]}
       >
-        <Text
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          numberOfLines={1}
-          style={[titleStyle, styles.titleShrink, ink]}
-        >
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[titleStyle, styles.titleShrink, ink]}>
           {title}
         </Text>
         {IS_ANDROID ? (

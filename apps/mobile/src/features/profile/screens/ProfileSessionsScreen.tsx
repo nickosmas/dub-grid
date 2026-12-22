@@ -373,9 +373,7 @@ function SessionRow({
       )}
       <View style={styles.sessionCopy}>
         <View style={styles.sessionTitleRow}>
-          <Text numberOfLines={1} style={styles.sessionTitle}>
-            {label}
-          </Text>
+          <Text style={styles.sessionTitle}>{label}</Text>
           {session.isCurrent ? (
             <View style={styles.sessionCurrentBadge}>
               <Text fit="compact" style={styles.sessionCurrentBadgeText}>
@@ -385,9 +383,7 @@ function SessionRow({
           ) : null}
         </View>
         <Text style={styles.sessionBody}>{formatSessionClient(session)}</Text>
-        <Text numberOfLines={1} style={styles.sessionBody}>
-          {formatSessionLocation(session)}
-        </Text>
+        <Text style={styles.sessionBody}>{formatSessionLocation(session)}</Text>
         <Text style={styles.sessionBody}>{formatSessionLastActive(session.lastActiveAt)}</Text>
       </View>
       <Ionicons
