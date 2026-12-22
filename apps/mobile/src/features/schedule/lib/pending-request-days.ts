@@ -148,7 +148,7 @@ export function describePendingRequestBanner(
           ? `Offered to ${request.targetName}`
           : "Offered for pickup";
   const glyph: RequestGlyph =
-    request.type === "swap" ? "arrows" : request.type === "calloff" ? "minus" : "arrow_out";
+    request.type === "swap" ? "arrows" : request.type === "calloff" ? "arrow_down" : "arrow_out";
 
   let line: string;
   if (tone === "teammate") {

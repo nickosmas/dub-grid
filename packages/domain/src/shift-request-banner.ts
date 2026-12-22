@@ -12,7 +12,7 @@ export type ShiftRequestBannerTone =
   "gained" | "changed" | "handed_on" | "lost" | "none" | "teammate" | "manager";
 
 /** The request's own symbol, as `REQUEST_GLYPH_PATHS` draws it. */
-export type ShiftRequestBannerGlyph = "arrow_in" | "arrows" | "arrow_out" | "minus";
+export type ShiftRequestBannerGlyph = "arrow_in" | "arrows" | "arrow_out" | "arrow_down";
 
 export interface ShiftRequestBanner {
   tone: ShiftRequestBannerTone;
@@ -57,7 +57,7 @@ function isCoverRequest(request: ShiftRequestBannerInput): boolean {
 
 function glyphOf(request: ShiftRequestBannerInput): ShiftRequestBannerGlyph {
   if (request.type === "swap") return "arrows";
-  if (request.type === "calloff") return "minus";
+  if (request.type === "calloff") return "arrow_down";
   return "arrow_in";
 }
 
@@ -204,7 +204,7 @@ function describeApproved(
   if (request.type === "calloff") {
     return {
       tone: "lost",
-      glyph: "minus",
+      glyph: "arrow_down",
       title: isRequester
         ? "Your shift was called off"
         : `${possessive(firstName(request.requesterName))} shift was called off`,
@@ -290,14 +290,14 @@ export interface ShiftRequestMark {
 /**
  * Seen from the asker, whose face it sits on: an open shift comes in, a
  * teammate's cover or an offer to anyone goes out, a swap trades, a call-off
- * subtracts. Colored only when it was approved, gray when nothing changed.
+ * drops it. Colored only when it was approved, gray when nothing changed.
  */
 export function describeShiftRequestMark(
   request: Pick<ShiftRequestBannerInput, "type" | "status" | "targetEmpId" | "parentRequestId">,
 ): ShiftRequestMark {
   const approved = request.status === "approved";
   if (request.type === "swap") return { glyph: "arrows", tone: approved ? "changed" : "none" };
-  if (request.type === "calloff") return { glyph: "minus", tone: approved ? "lost" : "none" };
+  if (request.type === "calloff") return { glyph: "arrow_down", tone: approved ? "lost" : "none" };
   if (request.parentRequestId != null || isOpenShiftVolunteer(request))
     return { glyph: "arrow_in", tone: approved ? "gained" : "none" };
   return { glyph: "arrow_out", tone: approved ? "handed_on" : "none" };

@@ -577,9 +577,9 @@ describe("ShiftRequestBoard", () => {
     await user.click(row);
 
     expect(row).toHaveAttribute("aria-expanded", "true");
-    // A call-off that changed nothing wears its minus in gray.
+    // A call-off that changed nothing wears its arrow down in gray.
     expect(
-      row.querySelector('[data-request-face="minus"] [data-request-mark="none"]'),
+      row.querySelector('[data-request-face="arrow_down"] [data-request-mark="none"]'),
     ).not.toBeNull();
     // The row says what came of it, so no banner repeats it; the open request
     // is a card of its own, clear of the band above.

@@ -118,7 +118,7 @@ describe("describeShiftRequestBanner while a manager must decide", () => {
   it("tells the person who asked where they stand", () => {
     expect(describeShiftRequestBanner(calloff, staff(BARBARA))).toEqual({
       tone: "manager",
-      glyph: "minus",
+      glyph: "arrow_down",
       title: "Waiting for a manager",
       line: "You're on this shift until a manager approves.",
     });
@@ -208,7 +208,7 @@ describe("describeShiftRequestBanner when nothing changed", () => {
       ),
     ).toEqual({
       tone: "none",
-      glyph: "minus",
+      glyph: "arrow_down",
       title: "Nothing changed",
       line: "Rejected by Dana Ortiz. Laura kept the shift.",
     });
@@ -256,7 +256,7 @@ describe("describeShiftRequestMark", () => {
       describeShiftRequestMark({ ...base, type: "swap", status: "approved", targetEmpId: "e2" }),
     ).toEqual({ glyph: "arrows", tone: "changed" });
     expect(describeShiftRequestMark({ ...base, type: "calloff", status: "approved" })).toEqual({
-      glyph: "minus",
+      glyph: "arrow_down",
       tone: "lost",
     });
     expect(describeShiftRequestMark({ ...base, type: "pickup", status: "approved" })).toEqual({
@@ -284,7 +284,7 @@ describe("describeShiftRequestMark", () => {
       describeShiftRequestMark({ ...base, type: "swap", status: "cancelled", targetEmpId: "e2" }),
     ).toEqual({ glyph: "arrows", tone: "none" });
     expect(describeShiftRequestMark({ ...base, type: "calloff", status: "rejected" })).toEqual({
-      glyph: "minus",
+      glyph: "arrow_down",
       tone: "none",
     });
   });
