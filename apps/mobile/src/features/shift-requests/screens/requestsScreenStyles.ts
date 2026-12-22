@@ -35,6 +35,9 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     paneSearch: {
       paddingBottom: mobileSpace.md,
     },
+    outcomeSwitch: {
+      paddingBottom: mobileSpace.sm,
+    },
     // One inset grouped card per request: the details, the shift and the
     // actions are rows of the same card, never a box inside it.
     requestCard: {
