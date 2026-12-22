@@ -15,7 +15,6 @@ import {
   formatWeekRange,
 } from "./teamModel";
 import { MaybeHint } from "@/components/ui/hint";
-import { TruncationHint } from "@/components/ui/truncation-hint";
 import { DaySquareLink, NeedsALook } from "./HoursDayCard";
 import { type DayDetail, findHoursIssues } from "./teamDayModel";
 import { CardFoot, FootLink, TeamCard } from "./TeamParts";
@@ -281,21 +280,17 @@ function HoursTable({
             padding: "9px 0",
           }}
         >
-          <TruncationHint content={nameOf(row.empId)}>
-            <span
-              role="rowheader"
-              style={{
-                color: "var(--dg-color-text-primary)",
-                fontSize: 14,
-                fontWeight: 600,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {nameOf(row.empId)}
-            </span>
-          </TruncationHint>
+          <span
+            role="rowheader"
+            style={{
+              color: "var(--dg-color-text-primary)",
+              fontSize: 14,
+              fontWeight: 600,
+              overflowWrap: "anywhere",
+            }}
+          >
+            {nameOf(row.empId)}
+          </span>
           {row.weeks.map((week) => (
             <span role="cell" key={week.weekStart}>
               <WeekFigure week={week} name={nameOf(row.empId)} details={detailsOf(row.empId)} />
