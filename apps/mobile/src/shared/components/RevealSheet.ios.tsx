@@ -51,6 +51,9 @@ export function RevealSheet({
   const [openBodyHeight, setOpenBodyHeight] = useState(0);
   const [sheetWidth, setSheetWidth] = useState(width);
   const progress = useSharedValue(0);
+  // What shows under the header at rest (the foot's gap, the home indicator),
+  // which is not pulled up. It presents at rest, so the least room seen is that.
+  const restRoom = useRef<number | null>(null);
   // The system reports a dismissal the caller made by hiding it as well.
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
@@ -83,14 +86,18 @@ export function RevealSheet({
   const [presented, setPresented] = useState(false);
   const measured = shown.header > 0 && (!footer || shown.footer > 0);
   useEffect(() => {
+    if (!visible) restRoom.current = null;
     if (!visible) setPresented(false);
     else if (measured) setPresented(true);
   }, [visible, measured]);
 
   const followSheet = (sheetHeight: number) => {
     const room = sheetHeight - IOS_GRABBER_SPACE - shown.header;
+    if (room < 0 || shown.header === 0) return;
+    restRoom.current = Math.min(restRoom.current ?? room, room);
     if (room > openBodyHeight) setOpenBodyHeight(Math.floor(room));
-    const next = bodyHeight > 0 ? Math.min(Math.max(room / bodyHeight, 0), 1) : 0;
+    const pulled = room - restRoom.current;
+    const next = bodyHeight > 0 ? Math.min(Math.max(pulled / bodyHeight, 0), 1) : 0;
     progress.value =
       Math.abs(next - progress.value) > SETTLE_STEP
         ? withTiming(next, { duration: SETTLE_MS })

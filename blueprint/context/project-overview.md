@@ -652,10 +652,10 @@ one it names.
   (owner, 2026-12-21, direction 2 with direction 5's filter on the "Past
   requests: 5 looks" boards).
 - A row opens the request as a card at the foot: who asked, the shifts, how
-  many others work that day, and its answers. Pulled up, or that line tapped,
-  it grows upwards into everyone working that day as one vertical list by
-  shift, the request's own first (a swap across two days lists only its two
-  shifts); the answers never leave the foot, and it opens and folds smoothly
+  many others work them, and its answers. Pulled up, or that line tapped, it
+  grows upwards into everyone else on the request's own shifts, one vertical
+  list by shift, never the rest of the day, which isn't what changes (owner,
+  2026-12-21); the answers never leave the foot, and it opens and folds smoothly
   (`RevealSheet`). The faces beside that line fade little by little the
   whole time they fold away to the left, and the line follows at the same
   pace, so its words never touch them (owner, 2026-12-21). Alerts and Home still open the request's page, and the open
@@ -1084,7 +1084,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `172`.
+  checksum-locked through `174`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

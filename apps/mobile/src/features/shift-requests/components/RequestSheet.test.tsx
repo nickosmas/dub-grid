@@ -75,13 +75,13 @@ describe("RequestSheet", () => {
     useWorkingShifts.mockReset();
   });
 
-  it("opens into who else works that day, with its answer still there", () => {
+  it("opens into who else works the shift, with its answer still there", () => {
     useWorkingShifts.mockReturnValue(working(person("a", "Ana Ruiz"), person("b", "Ben Ortiz")));
     show();
 
-    fireEvent.click(screen.getByRole("button", { name: "2 others working, show the list" }));
+    fireEvent.click(screen.getByRole("button", { name: "2 others on this shift, show the list" }));
     expect(
-      screen.getByRole("button", { name: "2 others working, hide the list" }),
+      screen.getByRole("button", { name: "2 others on this shift, hide the list" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Ana Ruiz")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
@@ -91,7 +91,7 @@ describe("RequestSheet", () => {
   it("says when nobody else works, with nothing to open", () => {
     useWorkingShifts.mockReturnValue(working());
     show();
-    expect(screen.getByText("Nobody else working")).toBeInTheDocument();
+    expect(screen.getByText("Nobody else on this shift")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /show the list/ })).toBeNull();
   });
 
@@ -114,7 +114,7 @@ describe("RequestSheet", () => {
   it("leaves the row out for someone who can't see the schedule", () => {
     useWorkingShifts.mockReturnValue({ days: null, hidden: true });
     show();
-    expect(screen.queryByText(/working/)).toBeNull();
+    expect(screen.queryByText(/on this shift/)).toBeNull();
   });
 });
 
