@@ -665,6 +665,15 @@ one it names.
   pace, so its words never touch them (owner, 2026-12-21). Alerts and Home still open the request's page, and the open
   iPhone Duo keeps its right pane. Design: "Requests, many and few" boards,
   phone option B (https://claude.ai/artifact/UuQp1vaXSfLRK31vTCXxig).
+- Every step a request takes is recorded with who took it and when: asked,
+  a teammate's yes or no, a manager's approval or no, canceled, expired
+  (`shift_request_events`, migration 175, written by the request's own
+  trigger so every path counts). On the phone a past request opens as a short
+  receipt at the foot, not the waiting card: one sentence with its outcome
+  pill, its shifts, each step with its date and time, and the decider's
+  note; no buttons, no one else working, and it never pulls up (owner,
+  2026-12-21, direction A of the "Past request, opened" boards). A manager's
+  name shows only where the organization lets staff see the publisher.
 
 ### Mobile (item 56)
 
@@ -1110,7 +1119,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `174`.
+  checksum-locked through `175`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

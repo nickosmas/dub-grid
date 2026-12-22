@@ -162,10 +162,7 @@ export function RequestHistoryLedger({
                   {isOpen ? (
                     <div
                       id={detailsId}
-                      style={{
-                        padding: compact ? "4px 8px 16px" : "4px 38px 18px 86px",
-                        maxWidth: compact ? undefined : 680,
-                      }}
+                      style={{ padding: compact ? "4px 8px 16px" : "4px 16px 18px" }}
                     >
                       {renderDetails(request)}
                     </div>

@@ -1903,6 +1903,40 @@ describe("RequestsScreen", () => {
       expect(routerPush).toHaveBeenCalledWith("/(tabs)/requests/needs-you");
     });
 
+    it("floats Past requests at the foot of many requests too", () => {
+      showWaiting();
+      useInfiniteQuery.mockReturnValue({
+        data: {
+          pages: [
+            {
+              requests: [buildHistoryRequest("history-1", "Saved History", "2025-12-01")],
+              nextCursor: null,
+            },
+          ],
+        },
+        error: null,
+        fetchNextPage: vi.fn(),
+        hasNextPage: false,
+        isFetchingNextPage: false,
+        isLoading: false,
+        refetch: vi.fn(),
+      });
+      render(<RequestsScreen />);
+
+      const pastRequests = screen.getByRole("button", { name: "Past requests" });
+      // Over the page, not a row among the tiles and the soonest.
+      let overview = screen.getByText("Soonest, waiting on you").parentElement;
+      while (
+        overview &&
+        !overview.contains(screen.getByRole("button", { name: "Needs you, 30" }))
+      ) {
+        overview = overview.parentElement;
+      }
+      expect(overview?.contains(pastRequests)).toBe(false);
+      fireEvent.click(screen.getByRole("button", { name: "Past requests" }));
+      expect(routerPush).toHaveBeenCalledWith("/(tabs)/requests/history");
+    });
+
     it("lists a section by day, 25 at a time, with Load more", () => {
       showWaiting();
       render(<RequestsScreen view="needs-you" />);
@@ -2122,7 +2156,7 @@ describe("RequestsScreen", () => {
       search("zedd");
       expect(screen.queryByText("Latest Person")).toBeNull();
       fireEvent.click(screen.getByText("Zedd Older"));
-      expect(screen.getByText("asked to call off this shift")).toBeInTheDocument();
+      expect(screen.getByText("Zedd Older asked to call off this shift")).toBeInTheDocument();
       unmount();
 
       // Its page reads the same search, however old the request is.

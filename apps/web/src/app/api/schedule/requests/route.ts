@@ -31,7 +31,10 @@ import {
 import { requireAuthenticatedUser } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { fetchSegmentResolutionMaps } from "@/app/api/shared/schedule";
-import { fetchRequestDeciderNames } from "@/features/schedule/server/request-results";
+import {
+  fetchRequestDeciderNames,
+  fetchShiftRequestEvents,
+} from "@/features/schedule/server/request-results";
 import {
   dispatchNotificationEventAfterResponse,
   type NotificationEvent,
@@ -672,10 +675,18 @@ export async function POST(req: NextRequest) {
           };
         }
 
+        const events = await fetchShiftRequestEvents(
+          auth.serviceClient,
+          auth.orgId,
+          shown.map((row) => row.id as string),
+        );
+        const managers = [...events.values()].flatMap((steps) =>
+          steps.flatMap((step) => (step.by === "manager" ? [step.actorUserId] : [])),
+        );
         const deciders = await fetchRequestDeciderNames(
           auth.serviceClient,
           auth.orgId,
-          shown.map((row) => row.admin_user_id as string | null),
+          [...shown.map((row) => row.admin_user_id as string | null), ...managers],
           auth.scheduleVisibility.showPublisher,
           auth.actor.id,
         );
@@ -683,6 +694,13 @@ export async function POST(req: NextRequest) {
           requests: shown.map((row) => ({
             ...toShiftRequest(row, mapping),
             adminName: deciders.get(row.admin_user_id as string) ?? null,
+            history: (events.get(row.id as string) ?? []).map(({ kind, at, by, actorUserId }) => ({
+              kind,
+              at,
+              by,
+              // Only a manager's name can be hidden; the people on it are named already.
+              name: by === "manager" && actorUserId ? (deciders.get(actorUserId) ?? null) : null,
+            })),
           })),
           nextCursor,
           counts,

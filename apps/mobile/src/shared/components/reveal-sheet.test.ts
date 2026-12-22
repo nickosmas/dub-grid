@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { revealSheetDetents } from "./reveal-sheet";
+import { revealProgress, revealSheetDetents } from "./reveal-sheet";
 import { IOS_GRABBER_SPACE } from "./sheet-open-size";
 
 const detents = (sizes: { header: number; body: number; footer: number }) =>
@@ -11,6 +11,7 @@ describe("revealSheetDetents", () => {
     expect(detents({ header: 200, body: 150, footer: 80 })).toEqual({
       snapPoints: [rest, rest + 150],
       bodyHeight: 150,
+      rise: 150,
     });
   });
 
@@ -27,5 +28,26 @@ describe("revealSheetDetents", () => {
 
   it("goes straight to full when the header leaves no lower rest", () => {
     expect(detents({ header: 900, body: 150, footer: 80 }).snapPoints).toEqual(["full"]);
+  });
+});
+
+describe("revealProgress", () => {
+  it("turns all the way once it has risen as far as the detents allow", () => {
+    const { rise } = detents({ header: 200, body: 3000, footer: 80 });
+    // The room at full height counts the home indicator's strip; the rise doesn't.
+    expect(rise).toBe(850 - 60 - 10 - 34 - rest);
+    expect(revealProgress({ pulled: rise, rise })).toBe(1);
+    expect(revealProgress({ pulled: rise - 4, rise })).toBe(1);
+    expect(revealProgress({ pulled: rise + 20, rise })).toBe(1);
+  });
+
+  it("is at rest at nothing, and halfway at half", () => {
+    expect(revealProgress({ pulled: 0, rise: 300 })).toBe(0);
+    expect(revealProgress({ pulled: -3, rise: 300 })).toBe(0);
+    expect(revealProgress({ pulled: 147, rise: 300 })).toBeCloseTo(0.5, 2);
+  });
+
+  it("has no turn with nothing to pull up to", () => {
+    expect(revealProgress({ pulled: 40, rise: 0 })).toBe(0);
   });
 });

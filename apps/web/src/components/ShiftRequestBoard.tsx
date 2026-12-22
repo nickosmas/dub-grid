@@ -37,6 +37,7 @@ import {
   type ShiftRequestOutcome,
 } from "@/features/schedule/client/api";
 import { RequestHistoryLedger } from "@/components/shift-requests/RequestHistoryLedger";
+import { RequestSteps } from "@/components/shift-requests/RequestSteps";
 import {
   RequestBanner,
   RequestNoteBox,
@@ -79,6 +80,8 @@ import {
   REQUEST_SECTION_TITLES,
   soonestShiftDate,
   splitRequestSections,
+  describeShiftRequestHistory,
+  shiftRequestEventsFromRequest,
   type RequestSectionKey,
 } from "@dubgrid/domain";
 import {
@@ -158,6 +161,15 @@ const KIND_LABEL: Record<ShiftRequestType, string> = {
 const ROW_ACTION_KEYS = new Set(["claim", "accept", "decline", "reject", "approve", "cancel"]);
 
 /** "Dec 7 at 8:10 AM" in the reader's time zone; another year adds it. */
+const REQUEST_DETAILS_WIDTH = 480;
+
+const FINISHED_STATUSES: ReadonlySet<string> = new Set([
+  "approved",
+  "rejected",
+  "cancelled",
+  "expired",
+]);
+
 function formatAskedAt(value: string): string {
   const at = new Date(value);
   const date = at.toLocaleDateString("en-US", {
@@ -777,10 +789,20 @@ export default function ShiftRequestBoard({
     const managerNote = managerNoteOf(req.adminNote);
 
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      // One centered column, so the banner, the shifts and the steps share a width.
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 12,
+          width: "100%",
+          maxWidth: REQUEST_DETAILS_WIDTH,
+          margin: "0 auto",
+        }}
+      >
         <RequestBanner banner={banner} />
         {requesterParty ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, maxWidth: 420 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {renderShiftBlock(requesterParty, absence, req.status === "approved")}
             {targetParty ? (
               <>
@@ -797,9 +819,20 @@ export default function ShiftRequestBoard({
           />
         ) : null}
         {renderActions(req, isOwnRequest, isTarget, "details")}
-        <span style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}>
-          Asked {formatAskedAt(req.createdAt)}
-        </span>
+        {FINISHED_STATUSES.has(req.status) ? (
+          <RequestSteps
+            steps={describeShiftRequestHistory(
+              req,
+              req.history?.length ? req.history : shiftRequestEventsFromRequest(req),
+              currentEmpId,
+              timeZone,
+            )}
+          />
+        ) : (
+          <span style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}>
+            Asked {formatAskedAt(req.createdAt)}
+          </span>
+        )}
       </div>
     );
   }

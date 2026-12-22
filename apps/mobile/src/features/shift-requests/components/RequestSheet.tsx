@@ -5,13 +5,20 @@ import type {
   ResolvedSchedulePresentation,
   ScheduleCellState,
 } from "@dubgrid/contracts";
-import { describeShiftRequest, describeShiftRequestBanner, managerNoteOf } from "@dubgrid/domain";
+import {
+  describeShiftRequest,
+  describeShiftRequestBanner,
+  describeShiftRequestHistory,
+  managerNoteOf,
+  shiftRequestEventsFromRequest,
+} from "@dubgrid/domain";
 import { formatScheduleDayLabel } from "@dubgrid/schedule-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
 import { AvatarStack } from "../../../shared/components/AvatarStack";
+import { Chip } from "../../../shared/components/Chip";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { RevealSheet } from "../../../shared/components/RevealSheet";
@@ -36,11 +43,13 @@ import {
 } from "../lib/request-shift-label";
 import { RequestCardActions, type RequestCardAction } from "./RequestCardActions";
 import { requestDays } from "./RequestDetail";
+import { describeRequestRowState } from "./RequestRow";
 import { RequestStatusBanner } from "./RequestStatusBanner";
 import { getRequestInitials, lowerFirst } from "./RequestTicket";
 
 const ASKER_FACE_SIZE = 48;
 const STACK_FACE_SIZE = 30;
+const RECEIPT_FACE_SIZE = 44;
 const PERSON_FACE_SIZE = 36;
 /** Holds three faces and a count, so the label beside them doesn't move. */
 const STACK_WIDTH = 108;
@@ -119,7 +128,12 @@ function OpenRequestSheet({
     wasVisible.current = visible;
   }, [visible, itemId]);
 
-  const days = useMemo(() => daysOf(item), [item]);
+  // A finished request is a record: who works its shifts isn't what it changed.
+  const past =
+    item.kind === "request" &&
+    item.request.status !== "open" &&
+    item.request.status !== "pending_approval";
+  const days = useMemo(() => (past ? [] : daysOf(item)), [item, past]);
   const partyIds = useMemo(
     () =>
       new Set(
@@ -132,6 +146,28 @@ function OpenRequestSheet({
   const working = useWorkingShifts(days, partyIds);
   const people = useMemo(() => peopleOf(working.days ?? []), [working.days]);
   const day = (date: string) => formatScheduleDayLabel(date, now, timeZone);
+
+  if (past && item.kind === "request") {
+    return (
+      <RevealSheet
+        accessibilityLabel="Close request"
+        body={null}
+        header={
+          <PastRequestSummary
+            absenceName={absenceName}
+            day={day}
+            linkedEmployeeId={linkedEmployeeId}
+            request={item.request}
+            timeZone={timeZone}
+          />
+        }
+        open={false}
+        visible={visible}
+        onDismiss={onDismiss}
+        onOpenChange={() => undefined}
+      />
+    );
+  }
 
   return (
     <RevealSheet
@@ -209,27 +245,7 @@ function RequestSummary({
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const copy = describeShiftRequest(request, linkedEmployeeId);
-  const isSwap = request.type === "swap" && request.targetName != null;
-  const shifts = [
-    ...shiftLines({
-      absenceName,
-      date: request.requesterShiftDate,
-      day,
-      owner: isSwap ? copy.requesterShiftLabel : null,
-      presentation: request.requesterPresentation,
-      state: request.requesterState,
-    }),
-    ...(isSwap && request.targetShiftDate
-      ? shiftLines({
-          absenceName: null,
-          date: request.targetShiftDate,
-          day,
-          owner: copy.targetShiftLabel,
-          presentation: request.targetPresentation ?? null,
-          state: request.targetState ?? null,
-        })
-      : []),
-  ];
+  const shifts = requestShiftLines(request, copy, absenceName, day);
   const note = managerNoteOf(request.adminNote);
   return (
     <>
@@ -266,6 +282,118 @@ function RequestSummary({
         </View>
       ) : null}
     </>
+  );
+}
+
+/** A request's shifts, both people's on a swap. */
+function requestShiftLines(
+  request: MobileShiftRequest,
+  copy: ReturnType<typeof describeShiftRequest>,
+  absenceName: string | null,
+  day: (date: string) => string,
+): ShiftLine[] {
+  const isSwap = request.type === "swap" && request.targetName != null;
+  return [
+    ...shiftLines({
+      absenceName,
+      date: request.requesterShiftDate,
+      day,
+      owner: isSwap ? copy.requesterShiftLabel : null,
+      presentation: request.requesterPresentation,
+      state: request.requesterState,
+    }),
+    ...(isSwap && request.targetShiftDate
+      ? shiftLines({
+          absenceName: null,
+          date: request.targetShiftDate,
+          day,
+          owner: copy.targetShiftLabel,
+          presentation: request.targetPresentation ?? null,
+          state: request.targetState ?? null,
+        })
+      : []),
+  ];
+}
+
+/**
+ * A finished request as a short receipt (owner, 2026-12-21, direction A): who
+ * asked what and how it ended, its shifts, each step with when, and the
+ * decider's note. Nothing to answer and nothing to pull up.
+ */
+function PastRequestSummary({
+  request,
+  linkedEmployeeId,
+  absenceName,
+  day,
+  timeZone,
+}: {
+  request: MobileShiftRequest;
+  linkedEmployeeId: string | null;
+  absenceName: string | null;
+  day: (date: string) => string;
+  timeZone: string | null | undefined;
+}) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const copy = describeShiftRequest(request, linkedEmployeeId);
+  const outcome = describeRequestRowState(request, {
+    needsYou: false,
+    employeeId: linkedEmployeeId,
+  });
+  const steps = describeShiftRequestHistory(
+    request,
+    request.history?.length ? request.history : shiftRequestEventsFromRequest(request),
+    linkedEmployeeId,
+    timeZone,
+  );
+  const note = managerNoteOf(request.adminNote);
+  return (
+    <View style={styles.header}>
+      <View style={styles.receiptHead}>
+        <Face
+          avatarColor={request.requesterAvatarColor}
+          id={request.requesterEmpId}
+          name={request.requesterName}
+          size={RECEIPT_FACE_SIZE}
+        />
+        <Text accessibilityRole="header" style={styles.receiptTitle}>
+          {`${copy.title} ${lowerFirst(copy.subtitle)}`}
+        </Text>
+        <Chip label={outcome.label} tone={outcome.tone === "success" ? "success" : "neutral"} />
+      </View>
+      <ShiftLines lines={requestShiftLines(request, copy, absenceName, day)} />
+      <View style={styles.steps}>
+        {steps.map((step, index) => (
+          <View key={`${index}-${step.title}`} accessible style={styles.step}>
+            <View style={styles.stepMark}>
+              <View
+                style={[
+                  styles.stepDot,
+                  {
+                    backgroundColor: step.changedShifts
+                      ? mobileColors.successText
+                      : mobileColors.textSubtle,
+                  },
+                ]}
+              />
+              {index < steps.length - 1 ? <View style={styles.stepLine} /> : null}
+            </View>
+            <View style={styles.stepText}>
+              <Text style={styles.stepTitle}>{step.title}</Text>
+              <Text style={styles.shiftDetail}>{step.when}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+      {note ? (
+        <View style={styles.receiptNote}>
+          <Text style={styles.noteHeading}>
+            {request.adminName ? `Note from ${request.adminName}` : "Manager note"}
+          </Text>
+          <Text style={styles.noteText}>{note}</Text>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -607,6 +735,58 @@ const createStyles = (mobileColors: MobileColors) =>
     note: {
       gap: mobileSpace.xs,
       paddingBottom: mobileSpace.md,
+    },
+    receiptHead: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: mobileSpace.md,
+    },
+    receiptTitle: {
+      ...mobileTextWeighted("rowTitle", "semibold"),
+      flex: 1,
+      minWidth: 0,
+      paddingTop: mobileSpace.xs,
+      color: mobileColors.textPrimary,
+    },
+    steps: {
+      paddingTop: mobileSpace.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: mobileColors.border,
+    },
+    step: {
+      flexDirection: "row",
+      gap: mobileSpace.md,
+    },
+    stepMark: {
+      width: 10,
+      alignItems: "center",
+    },
+    stepDot: {
+      width: 10,
+      height: 10,
+      marginTop: mobileSpace.sm,
+      borderRadius: 5,
+    },
+    stepLine: {
+      flex: 1,
+      width: 2,
+      marginTop: mobileSpace.xs,
+      backgroundColor: mobileColors.border,
+    },
+    stepText: {
+      flex: 1,
+      minWidth: 0,
+      paddingBottom: mobileSpace.md,
+    },
+    stepTitle: {
+      ...mobileTextWeighted("rowTitle", "regular"),
+      color: mobileColors.textPrimary,
+    },
+    receiptNote: {
+      gap: mobileSpace.xs,
+      padding: mobileSpace.md,
+      borderRadius: 12,
+      backgroundColor: mobileColors.surfaceMuted,
     },
     noteHeading: {
       ...mobileTextWeighted("meta", "semibold"),

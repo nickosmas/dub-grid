@@ -556,6 +556,7 @@ describe("ShiftRequestBoard", () => {
           requesterEmpId: "emp-2",
           requesterName: "Me Myself",
           adminNote: "We're short that day",
+          createdAt: "2026-04-14T16:00:00.000Z",
           resolvedAt: "2026-04-15T09:00:00.000Z",
         }),
       ],
@@ -583,7 +584,14 @@ describe("ShiftRequestBoard", () => {
     expect(shiftCard?.style.border).toContain("var(--dg-color-border)");
     expect(screen.getByText("Manager note")).toBeInTheDocument();
     expect(screen.getByText("We're short that day")).toBeInTheDocument();
-    expect(screen.getByText(/^Asked [A-Z][a-z]{2} \d+(, \d{4})? at /)).toBeInTheDocument();
+    const steps = within(screen.getByRole("list", { name: "What happened" })).getAllByRole(
+      "listitem",
+    );
+    expect(steps.map((step) => step.textContent)).toEqual([
+      expect.stringMatching(/^You asked/),
+      expect.stringMatching(/^Declined/),
+    ]);
+    expect(screen.queryByText(/^Asked [A-Z][a-z]{2} \d+(, \d{4})? at /)).not.toBeInTheDocument();
     // Only a reviewer can look up other people; the server scopes staff.
     expect(screen.queryByRole("button", { name: "Staff" })).not.toBeInTheDocument();
     expect(fetchShiftRequestHistory).toHaveBeenLastCalledWith(

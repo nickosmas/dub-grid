@@ -48,6 +48,9 @@ export async function enrichAuditRows<TId = number>(
       employeeTargetIds.add(resourceId);
     } else if (resourceType === "shift" || resourceType === "schedule_note") {
       employeeTargetIds.add(cellEmployeeId(resourceId));
+    } else if (resourceType === "shift_request") {
+      const requester = stringOrNull(details.requester_emp_id);
+      if (requester) employeeTargetIds.add(requester);
     } else if (resourceType === "user" || resourceType === "organization_membership") {
       profileTargetIds.add(resourceId);
     } else if (resourceType === "invitation") {
@@ -212,6 +215,10 @@ function resolveTargetIdentity(input: {
   } else if (input.resourceType === "shift" || input.resourceType === "schedule_note") {
     // A schedule cell or note is keyed by person and date; name the person.
     entity = input.employeeLabels.get(cellEmployeeId(input.resourceId));
+  } else if (input.resourceType === "shift_request") {
+    // A request is named by the one who asked.
+    const requester = stringOrNull(input.details.requester_emp_id);
+    entity = requester ? input.employeeLabels.get(requester) : undefined;
   } else if (input.resourceType === "user" || input.resourceType === "organization_membership") {
     entity = input.profileLabels.get(input.resourceId);
   } else if (input.resourceType === "invitation") {

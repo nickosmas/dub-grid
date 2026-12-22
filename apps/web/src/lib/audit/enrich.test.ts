@@ -38,4 +38,29 @@ describe("enrichAuditRows", () => {
 
     expect(entry?.targetLabel).toBe("Laura Marshall");
   });
+
+  it("names a shift request by the one who asked, so they read it as theirs", async () => {
+    const [entry] = await enrichAuditRows(
+      fakeClient({
+        employees: [
+          { id: "emp-2", first_name: "Maria", last_name: "Garcia", email: null, user_id: "user-2" },
+        ],
+      }),
+      [
+        {
+          id: 2,
+          org_id: null,
+          actor_id: "user-3",
+          action: "shift_request.resolved",
+          resource_type: "shift_request",
+          resource_id: "req-1",
+          details: { requester_emp_id: "emp-2", type: "swap", approved: true },
+          created_at: "2026-12-14T12:00:00.000Z",
+        },
+      ],
+    );
+
+    expect(entry?.targetLabel).toBe("Maria Garcia");
+    expect(entry?.targetUserId).toBe("user-2");
+  });
 });
