@@ -51,6 +51,9 @@ export function RevealSheet({
   const [openBodyHeight, setOpenBodyHeight] = useState(0);
   const [sheetWidth, setSheetWidth] = useState(width);
   const progress = useSharedValue(0);
+  // What shows under the header at rest (the foot's gap, the home indicator),
+  // which is not pulled up. It presents at rest, so the least room seen is that.
+  const restRoom = useRef<number | null>(null);
   // The system reports a dismissal the caller made by hiding it as well.
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
@@ -83,14 +86,18 @@ export function RevealSheet({
   const [presented, setPresented] = useState(false);
   const measured = shown.header > 0 && (!footer || shown.footer > 0);
   useEffect(() => {
+    if (!visible) restRoom.current = null;
     if (!visible) setPresented(false);
     else if (measured) setPresented(true);
   }, [visible, measured]);
 
   const followSheet = (sheetHeight: number) => {
     const room = sheetHeight - IOS_GRABBER_SPACE - shown.header;
+    if (room < 0 || shown.header === 0) return;
+    restRoom.current = Math.min(restRoom.current ?? room, room);
     if (room > openBodyHeight) setOpenBodyHeight(Math.floor(room));
-    const next = bodyHeight > 0 ? Math.min(Math.max(room / bodyHeight, 0), 1) : 0;
+    const pulled = room - restRoom.current;
+    const next = bodyHeight > 0 ? Math.min(Math.max(pulled / bodyHeight, 0), 1) : 0;
     progress.value =
       Math.abs(next - progress.value) > SETTLE_STEP
         ? withTiming(next, { duration: SETTLE_MS })
@@ -105,6 +112,8 @@ export function RevealSheet({
       {header}
     </View>
   );
+  // With no actions, the foot is still a part of its own: laid out with the
+  // header, the body showed its first row through the space under it at rest.
   const footerPart = footer ? (
     <View
       style={[styles.footer, { borderTopColor: mobileColors.borderSubtle }]}
@@ -112,7 +121,9 @@ export function RevealSheet({
     >
       {footer}
     </View>
-  ) : null;
+  ) : (
+    <View style={styles.footerSpace} />
+  );
 
   return (
     <RevealProgressContext.Provider value={progress}>
@@ -179,16 +190,14 @@ export function RevealSheet({
                     )}
                   </View>
                 </RNHostView>
-                {footerPart ? (
-                  // The fill runs on to the sheet's edge, so the body never shows
-                  // under the home indicator.
-                  <Group modifiers={[background(mobileColors.surface)]}>
-                    <RNHostView matchContents={{ vertical: true }}>
-                      {/* Without a width from the first layout, its buttons size to their labels. */}
-                      <View style={{ width: sheetWidth }}>{footerPart}</View>
-                    </RNHostView>
-                  </Group>
-                ) : null}
+                {/* The fill runs on to the sheet's edge, so the body never shows
+                    under the home indicator. */}
+                <Group modifiers={[background(mobileColors.surface)]}>
+                  <RNHostView matchContents={{ vertical: true }}>
+                    {/* Without a width from the first layout, its buttons size to their labels. */}
+                    <View style={{ width: sheetWidth }}>{footerPart}</View>
+                  </RNHostView>
+                </Group>
               </VStack>
             </Group>
           </BottomSheet>
@@ -210,6 +219,8 @@ const styles = StyleSheet.create({
   header: { flexShrink: 0, paddingHorizontal: mobileSpace.xl },
   fill: { flex: 1 },
   body: { flexGrow: 0, flexShrink: 0 },
+  // The room revealSheetDetents leaves under a header with no footer.
+  footerSpace: { height: mobileSpace.lg },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: mobileSpace.xl,

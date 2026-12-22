@@ -875,6 +875,8 @@ export const mobileShiftRequestHistoryQuerySchema = z
     cursorId: z.guid().optional(),
     /** Anything about a request: a person, a day, a kind, a shift. */
     search: z.string().trim().max(100).optional(),
+    /** Only approved requests, or only those that weren't. */
+    outcome: z.enum(["approved", "not_approved"]).optional(),
   })
   .refine((query) => Boolean(query.cursorCreatedAt) === Boolean(query.cursorId), {
     message: "Both cursor fields are required",
@@ -884,6 +886,11 @@ export const mobileShiftRequestHistoryQuerySchema = z
 export const mobileShiftRequestHistoryResponseSchema = z.object({
   requests: z.array(mobileShiftRequestSchema),
   nextCursor: mobileShiftRequestHistoryCursorSchema.nullable(),
+  /** On a first page: how many match the search, in all and approved, whatever the outcome. */
+  counts: z
+    .object({ all: z.number().int().nonnegative(), approved: z.number().int().nonnegative() })
+    .nullable()
+    .optional(),
 });
 
 // ── Admin/super_admin dashboard (mobile home view) ──────────────────────────

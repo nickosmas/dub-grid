@@ -634,7 +634,11 @@ one it names.
   (`hasManyRequests` in `@dubgrid/domain`).
 - On the phone, many requests are a tile for each section with its count, the
   three soonest waiting on you with faces, then Past requests; a tile opens
-  its section. A long list is plain rows on the page, never in a card and never
+  its section. Each tile's mark says what it holds, in the platform's own
+  symbols on a colored disc: a tray with an arrow in for Needs you, an empty
+  seat for Open shifts, a paper plane for Your requests, two people for Team
+  requests; never a check or a plus, which read as done and add (owner,
+  2026-12-21, direction A on the "Requests tiles: icons" page). A long list is plain rows on the page, never in a card and never
   with a button on every row: opening a row is where it is answered.
 - Long lists group into big sections, not a heading a day (owner, 2026-12-21).
   Waiting looks ahead by the soonest shift (Today, Tomorrow, Later this week,
@@ -645,11 +649,17 @@ one it names.
   with no band; the web keeps a gray band with small quiet text. On the phone each row's date sits at the right
   of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
   its date column, since its answers are at the right.
+- Past requests on the phone lead each row with the asker's face and show
+  how it ended as a pill where other rows show a date (Approved in green,
+  Declined, Cancelled and Expired in gray). The native All | Approved | Not
+  approved switch sits under the search only when it would split the list
+  (owner, 2026-12-21, direction 2 with direction 5's filter on the "Past
+  requests: 5 looks" boards).
 - A row opens the request as a card at the foot: who asked, the shifts, how
-  many others work that day, and its answers. Pulled up, or that line tapped,
-  it grows upwards into everyone working that day as one vertical list by
-  shift, the request's own first (a swap across two days lists only its two
-  shifts); the answers never leave the foot, and it opens and folds smoothly
+  many others work them, and its answers. Pulled up, or that line tapped, it
+  grows upwards into everyone else on the request's own shifts, one vertical
+  list by shift, never the rest of the day, which isn't what changes (owner,
+  2026-12-21); the answers never leave the foot, and it opens and folds smoothly
   (`RevealSheet`). The faces beside that line fade little by little the
   whole time they fold away to the left, and the line follows at the same
   pace, so its words never touch them (owner, 2026-12-21). Alerts and Home still open the request's page, and the open
@@ -1100,7 +1110,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `172`.
+  checksum-locked through `174`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

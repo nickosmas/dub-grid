@@ -41,6 +41,7 @@ import {
   fetchMobileScheduleComparisonRows as fetchMobileScheduleComparisonRowsData,
   buildRequestSearchFilter,
   fetchRequestSearchNames,
+  countMobileShiftRequestHistory,
   fetchMobileShiftRequestHistoryRows as fetchMobileShiftRequestHistoryRowsData,
   fetchMobileShiftRequestRows as fetchMobileShiftRequestRowsData,
   fetchMobileUnreadNotificationCount as fetchMobileUnreadNotificationCountData,
@@ -2340,9 +2341,17 @@ export async function fetchMobileShiftRequestHistory(
     });
     if (search === false) return { requests: [], nextCursor: null };
   }
-  const [mappingContext, page] = await Promise.all([
+  const [mappingContext, page, counts] = await Promise.all([
     loadMobileShiftRequestMappingContext(serviceClient, input.orgId),
     fetchMobileShiftRequestHistoryRowsData(serviceClient, { ...rowInput, search }),
+    // The outcome switch's counts, read once with the first page.
+    rowInput.cursor
+      ? null
+      : countMobileShiftRequestHistory(serviceClient, {
+          orgId: rowInput.orgId,
+          employeeId: rowInput.employeeId,
+          search,
+        }),
   ]);
   // The cursor still comes from the full page, so a hidden row never skips the next one.
   const rows = await withMaskedRequestAbsences(
@@ -2355,6 +2364,7 @@ export async function fetchMobileShiftRequestHistory(
   return {
     requests: mapMobileShiftRequestRows(rows, mappingContext),
     nextCursor: page.nextCursor,
+    counts,
   };
 }
 

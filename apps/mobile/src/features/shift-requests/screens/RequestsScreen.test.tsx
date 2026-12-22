@@ -1262,7 +1262,7 @@ describe("RequestsScreen", () => {
         /The other person hasn't responded to this swap yet\. Cancelling withdraws it/,
       ),
     ).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Note to Jane and Laura (optional)"), {
+    fireEvent.change(screen.getByLabelText("Note to Jane and Laura? (Optional)"), {
       target: { value: " Covered another way " },
     });
     fireEvent.click(screen.getAllByRole("button", { name: "Cancel request" })[0]!);
@@ -1347,7 +1347,7 @@ describe("RequestsScreen", () => {
     // The decision opens a sheet rather than a confirmation: it holds a field.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText("Approve request?")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Note to Mina (optional)"), {
+    fireEvent.change(screen.getByLabelText("Note to Mina? (Optional)"), {
       target: { value: "  Thanks for covering  " },
     });
     // The card's own Approve is still on the page behind the sheet.
@@ -1392,7 +1392,7 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     fireEvent.click(screen.getByText("Approve"));
-    fireEvent.change(screen.getByLabelText("Note to Mina (optional)"), {
+    fireEvent.change(screen.getByLabelText("Note to Mina? (Optional)"), {
       target: { value: "Thanks for covering" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -1402,7 +1402,7 @@ describe("RequestsScreen", () => {
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(screen.queryByText("Discard your changes?")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Note to Mina (optional)")).toHaveValue("Thanks for covering");
+    expect(screen.getByLabelText("Note to Mina? (Optional)")).toHaveValue("Thanks for covering");
     expect(mutate).not.toHaveBeenCalled();
   });
 
@@ -1434,7 +1434,7 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     fireEvent.click(screen.getByText("Approve"));
-    fireEvent.change(screen.getByLabelText("Note to Mina (optional)"), {
+    fireEvent.change(screen.getByLabelText("Note to Mina? (Optional)"), {
       target: { value: "   " },
     });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -1644,11 +1644,53 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     expect(screen.getByText("Older Request")).toBeInTheDocument();
-    // Under the month it was answered in, its date at the title's end.
+    // Under the month it was answered in, its outcome as a pill at the title's end.
     expect(screen.getByText("December 2025")).toBeInTheDocument();
-    expect(screen.getByText(/^Mon, Dec 1\b/)).toBeInTheDocument();
+    expect(screen.getByText("Approved")).toBeInTheDocument();
+    expect(screen.queryByText(/^Mon, Dec 1\b/)).toBeNull();
     // Past requests floats only over the page it opens from.
     expect(screen.queryByRole("button", { name: "Past requests" })).toBeNull();
+    // With every request approved, there is nothing to split.
+    expect(screen.queryByText("Not approved")).toBeNull();
+  });
+
+  it("splits past requests by outcome, asking the server for the one picked", () => {
+    useLocalSearchParams.mockReturnValue({ tab: "history" });
+    useQuery.mockReturnValue({
+      data: { requests: [], openShifts: [] },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+    useInfiniteQuery.mockReturnValue({
+      data: {
+        pages: [
+          {
+            requests: [buildHistoryRequest("history-old", "Older Request", "2025-12-01")],
+            nextCursor: null,
+            counts: { all: 3, approved: 1 },
+          },
+        ],
+      },
+      error: null,
+      fetchNextPage: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<RequestsScreen />);
+
+    fireEvent.click(screen.getByText("Not approved"));
+
+    expect(useInfiniteQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        enabled: true,
+        queryKey: expect.arrayContaining(["outcome:not_approved"]),
+      }),
+    );
   });
 
   it("shows a history-specific empty state", () => {
@@ -2065,9 +2107,9 @@ describe("RequestsScreen", () => {
       expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Approve" }));
       // UIKit shows one sheet at a time.
-      expect(screen.queryByLabelText("Note to Person (optional)")).toBeNull();
+      expect(screen.queryByLabelText("Note to Person? (Optional)")).toBeNull();
       act(() => void vi.advanceTimersByTime(600));
-      expect(screen.getByLabelText("Note to Person (optional)")).toBeInTheDocument();
+      expect(screen.getByLabelText("Note to Person? (Optional)")).toBeInTheDocument();
     });
 
     it("searches Past requests, and opens a match with the search that found it", () => {
