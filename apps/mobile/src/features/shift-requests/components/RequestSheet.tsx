@@ -129,11 +129,7 @@ function OpenRequestSheet({
     wasVisible.current = visible;
   }, [visible, itemId]);
 
-  // A finished request is a record: who works its shifts isn't what it changed.
-  const past =
-    item.kind === "request" &&
-    item.request.status !== "open" &&
-    item.request.status !== "pending_approval";
+  const past = item.kind === "request" && isPastRequest(item.request);
   const days = useMemo(() => (past ? [] : daysOf(item)), [item, past]);
   const partyIds = useMemo(
     () =>
@@ -154,7 +150,7 @@ function OpenRequestSheet({
         accessibilityLabel="Close request"
         body={null}
         header={
-          <PastRequestSummary
+          <PastRequestReceipt
             absenceName={absenceName}
             day={day}
             linkedEmployeeId={linkedEmployeeId}
@@ -316,12 +312,18 @@ function requestShiftLines(
   ];
 }
 
+/** A finished request is a record: who works its shifts isn't what it changed. */
+export function isPastRequest(request: MobileShiftRequest): boolean {
+  return request.status !== "open" && request.status !== "pending_approval";
+}
+
 /**
  * A finished request as a short receipt (owner, 2026-12-21, direction A): who
  * asked what and how it ended, its shifts, each step with when, and the
- * decider's note. Nothing to answer and nothing to pull up.
+ * decider's note. Nothing to answer and nothing to pull up. The sheet holds it
+ * on the phone; the open iPhone Duo's pane and the request's page hold it too.
  */
-function PastRequestSummary({
+export function PastRequestReceipt({
   request,
   linkedEmployeeId,
   absenceName,
