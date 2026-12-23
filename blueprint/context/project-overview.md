@@ -740,16 +740,17 @@ one it names.
   view, never beside the pill, and the picture ends above the pill over its
   own ground (owner, 2026-12-13). On the sky, My schedule | Team raises its
   chosen segment as every segmented control does, light and dark (owner,
-  2026-12-15). Its track is Liquid Glass on iOS 26, like the round
-  buttons, under a solid thumb; in the dark theme the thumb takes the hue of
-  the sky or holiday behind it, as bright on every one (`skyThumb`,
-  `sky-thumb.test.ts`), never one blue for all; light keeps its white thumb
-  (owner, 2026-12-22). While it slides or is held there the thumb turns to
-  clear glass, a little proud of the track and under the labels, then settles
-  back to solid; light keeps most of the white so the label reads (owner,
-  2026-12-22). The thumb can be dragged: it stays under the finger, settles on
-  the nearer side or the way it was flicked, and the page changes only on
-  letting go (owner, 2026-12-22). The pill shows only on the
+  2026-12-15). On an iPhone with Liquid Glass it is the phone's own segmented control,
+  whose thumb turns to a clear lens as it slides, bending the labels under it
+  (owner, 2026-12-23, replacing 2026-12-22's drawn glass, which couldn't bend
+  them). Its track is iOS's own see-through gray with a hairline, faint white
+  on a deep sky and faint dark on a pale one. At rest the thumb is solid:
+  white in light, and in the dark theme the hue of the sky or holiday behind
+  it, as bright on every one (`skyThumb`, `sky-thumb.test.ts`), never one blue
+  for all (owner, 2026-12-22). Everywhere else the app draws the switch. On
+  both the thumb can be dragged: it stays under the finger, settles on the
+  nearer side or the way it was flicked, and the page changes only on letting
+  go (owner, 2026-12-22). The pill shows only on the
   week holding today, since on a past or later week it would read as that
   week's; there the foot keeps its place, empty. It is see-through like the
   round buttons (their frost and edge, Liquid Glass on iOS 26), its words in
