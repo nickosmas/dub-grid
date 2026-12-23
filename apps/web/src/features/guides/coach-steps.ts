@@ -1,3 +1,5 @@
+import type { StepPictureId } from "./GuidePictures";
+
 export interface CoachStep {
   id: string;
   /** The `data-tour` name of what the step points at. */
@@ -7,6 +9,8 @@ export interface CoachStep {
   side: "top" | "bottom" | "left" | "right";
   title: string;
   body: string;
+  /** What the step is about, drawn at the top of its card. Left out on a phone. */
+  picture?: StepPictureId;
 }
 
 export interface TargetRect {
@@ -19,7 +23,7 @@ export interface TargetRect {
 const VIEWPORT_MARGIN = 8;
 const SCROLL_GAP = 12;
 /** Room a card needs above or below what it points at. */
-const CARD_ROOM = 240;
+const CARD_ROOM = 370;
 
 const gridOf = (element: HTMLElement) => element.closest<HTMLElement>('[role="grid"]');
 

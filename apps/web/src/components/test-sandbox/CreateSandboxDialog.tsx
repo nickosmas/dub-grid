@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { FlaskConical } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { BrandLoadingScreen } from "@/components/BrandLoadingScreen";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { Banner } from "@/components/ui/Banner";
+import { SandboxPicture } from "@/features/guides/GuidePictures";
 import { setUserViewActive } from "@/hooks";
 import { SANDBOX_OPEN_ELSEWHERE_CODE } from "@/lib/sandbox-cookie";
 
@@ -119,7 +119,7 @@ export default function CreateSandboxDialog({ onClose }: CreateSandboxDialogProp
 
   return (
     <ConfirmDialog
-      icon={FlaskConical}
+      picture={<SandboxPicture />}
       title="Try it in the test sandbox"
       message={
         <div>

@@ -44,6 +44,14 @@ describe("scheduleTourSteps", () => {
     expect(step("layout", { view: "month" }).target).toBe("schedule-month");
   });
 
+  it("draws a picture only of what the page can show", () => {
+    expect(step("period").picture).toBe("period");
+    expect(step("period", { view: "month" }).picture).toBeUndefined();
+    expect(step("layout", { view: "day" }).picture).toBeUndefined();
+    expect(step("layout", { hasEntries: false }).picture).toBeUndefined();
+    expect(step("requests", { requestsWaiting: 0 }).picture).toBeUndefined();
+  });
+
   it("says when no request is waiting", () => {
     expect(step("requests").body).toContain("The number is how many are waiting.");
     expect(step("requests", { requestsWaiting: 0 }).body).toContain("None are waiting right now.");

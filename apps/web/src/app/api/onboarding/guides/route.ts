@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { requireOrgPermissions } from "@/app/api/shared/permissions";
-import { GUIDE_IDS } from "@/features/guides/guides";
+import { SEEN_IDS } from "@/features/guides/guides";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { orgDb } from "@/lib/db/org-db";
 import logger from "@/lib/logger";
 
-const postSchema = z.object({ orgId: z.guid(), guide: z.enum(GUIDE_IDS) });
+const postSchema = z.object({ orgId: z.guid(), guide: z.enum(SEEN_IDS) });
 
 /** Records that the caller finished a guide. */
 export async function POST(req: NextRequest) {

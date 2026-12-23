@@ -3,6 +3,10 @@ import type { PermissionContext } from "@dubgrid/authz";
 export const GUIDE_IDS = ["schedule-tour"] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];
 
+/** What is remembered as seen: every guide, and the hint on a first draft. */
+export const SEEN_IDS = [...GUIDE_IDS, "first-draft"] as const;
+export type SeenId = (typeof SEEN_IDS)[number];
+
 export interface Guide {
   id: GuideId;
   title: string;

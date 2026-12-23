@@ -6270,7 +6270,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-coach {
   box-sizing: border-box;
-  width: 320px;
+  width: 360px;
   max-width: calc(100vw - 24px);
   padding: 16px;
   color: var(--dg-color-text-primary);
@@ -6334,4 +6334,37 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   grid-auto-columns: 1fr;
   gap: 8px;
   margin-top: 16px;
+}
+.dg-guide-frame {
+  position: relative;
+  overflow: hidden;
+  background: var(--dg-color-bg);
+  user-select: none;
+}
+.dg-guide-frame--stage {
+  height: 280px;
+  margin-bottom: 20px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-lg);
+}
+.dg-guide-frame--step {
+  height: 148px;
+  margin: -16px -16px 14px;
+  border-bottom: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-xl) var(--dg-radius-xl) 0 0;
+}
+.dg-guide-frame--sandbox {
+  height: 190px;
+  background: color-mix(in srgb, var(--dg-color-text-primary) 6%, var(--dg-color-surface));
+}
+.dg-modal-picture {
+  flex: none;
+  margin: -28px calc(-1 * var(--dg-modal-px)) 20px;
+  overflow: hidden;
+  border-radius: calc(var(--dg-radius-xl) - 1px) calc(var(--dg-radius-xl) - 1px) 0 0;
+}
+@media (max-width: 767px) {
+  .dg-guide-frame--stage {
+    height: 154px;
+  }
 }

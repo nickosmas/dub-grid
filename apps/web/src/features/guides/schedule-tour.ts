@@ -38,6 +38,7 @@ function layoutStep({ view, hasEntries }: ScheduleTourFacts): CoachStep {
     target: "schedule-row",
     maxTargets: 5,
     side: "bottom",
+    ...(hasEntries ? { picture: "rows" } : {}),
     title: "Each row is a person, each column a day",
     body: hasEntries
       ? "Solid blocks are shifts. Striped blocks are absences. A blank day has nothing scheduled."
@@ -55,6 +56,7 @@ export function scheduleTourSteps(facts: ScheduleTourFacts): CoachStep[] {
       side: "bottom",
       title: period.title,
       body: `The arrows move to earlier or later ${period.arrows}.`,
+      ...(facts.view === "week" || facts.view === "twoWeeks" ? { picture: "period" } : {}),
     },
     layoutStep(facts),
     {
@@ -63,12 +65,14 @@ export function scheduleTourSteps(facts: ScheduleTourFacts): CoachStep[] {
       maxTargets: 1,
       side: "bottom",
       title: "This row shows where you need people",
+      picture: "open-shifts",
       body: "Each card is a shift that’s still short, on the day it’s needed.",
     },
     {
       id: "requests",
       target: "schedule-requests",
       side: "bottom",
+      ...(facts.requestsWaiting > 0 ? { picture: "requests" } : {}),
       title: "Requests from staff wait here",
       body:
         facts.requestsWaiting > 0

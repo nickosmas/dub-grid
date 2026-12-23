@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/Button";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { MOBILE, useMediaQuery } from "@/hooks";
+import { StepPicture } from "./GuidePictures";
 import {
   bringIntoView,
   findTargets,
@@ -76,6 +77,7 @@ export function CoachMarks({ steps, endLabel, onDone, onEnd }: CoachMarksProps) 
 
   const card = (
     <>
+      {step.picture && !isPhone ? <StepPicture picture={step.picture} /> : null}
       <div className="dg-coach__top">
         <span className="dg-coach__count">
           {index + 1} of {stepCount}

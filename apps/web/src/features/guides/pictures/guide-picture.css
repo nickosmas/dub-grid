@@ -1,0 +1,144 @@
+/* Where each picture stands in its frame, and what moves. The screens
+   themselves are in pictures.css, which is generated. */
+.dg-picture {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.dg-picture__p {
+  position: absolute;
+  box-sizing: border-box;
+  white-space: pre;
+}
+.dg-picture__p svg {
+  display: block;
+}
+.dg-picture__dark,
+.dark .dg-picture__light {
+  display: none;
+}
+.dark .dg-picture__dark {
+  display: block;
+}
+
+.dg-step-period {
+  transform: scale(0.95) translate(1px, 22px);
+}
+.dg-step-rows {
+  transform: scale(0.62) translate(0, -314px);
+}
+.dg-step-open-shifts {
+  transform: scale(1.1) translate(-253px, -192px);
+}
+.dg-step-requests {
+  transform: scale(0.77) translate(-14px, -35px);
+}
+
+/* From the toolbar down to the grid, the ring from the week to the open
+   shifts to a row. */
+.dg-stage-tour {
+  transform: scale(0.86) translateY(-186px);
+  animation: dg-stage-tour 7s 0.3s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.dg-stage-tour__ring {
+  position: absolute;
+  top: 428px;
+  left: 18px;
+  width: 666px;
+  height: 52px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px var(--dg-color-border-focus);
+  animation: dg-stage-tour-ring 7s 0.3s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+@keyframes dg-stage-tour {
+  0%,
+  24% {
+    transform: scale(0.86);
+  }
+  38%,
+  100% {
+    transform: scale(0.86) translateY(-186px);
+  }
+}
+@keyframes dg-stage-tour-ring {
+  0% {
+    top: 11px;
+    left: 13px;
+    width: 164px;
+    height: 44px;
+    opacity: 0;
+  }
+  6%,
+  24% {
+    top: 11px;
+    left: 13px;
+    width: 164px;
+    height: 44px;
+    opacity: 1;
+  }
+  38%,
+  58% {
+    top: 247px;
+    left: 18px;
+    width: 666px;
+    height: 76px;
+  }
+  70%,
+  100% {
+    top: 428px;
+    left: 18px;
+    width: 666px;
+    height: 52px;
+  }
+}
+
+.dg-flask {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 220px);
+  width: 440px;
+  height: 190px;
+}
+.dg-flask__glass {
+  position: absolute;
+  inset: 0;
+}
+.dg-flask__ground,
+.dg-flask__outline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dg-flask__ground {
+  stroke: var(--dg-color-border);
+  stroke-width: 2;
+}
+.dg-flask__fill {
+  fill: var(--dg-color-surface);
+}
+.dg-flask__outline {
+  stroke: var(--dg-color-text-primary);
+  stroke-width: 3.5;
+}
+.dg-flask__shift {
+  position: absolute;
+  width: 99px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 8px;
+  transform: scale(0.52);
+  transform-origin: 0 0;
+}
+
+@media (max-width: 767px) {
+  .dg-guide-frame--stage .dg-picture {
+    zoom: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-guide-frame *,
+  .dg-guide-frame *::before {
+    animation: none !important;
+  }
+}

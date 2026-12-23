@@ -369,6 +369,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import Modal from "@/components/Modal";
 import CustomSelect from "@/components/CustomSelect";
 import DayTimeline from "./_components/DayTimeline";
+import { FirstDraftHint } from "@/features/guides/FirstDraftHint";
 import { ScheduleTour } from "@/features/guides/ScheduleTour";
 import AddOpenShiftsDialog, { type AddOpenShiftOption } from "./_components/AddOpenShiftsDialog";
 import type { DayTimelineOpenShiftTarget } from "./_lib/day-timeline";
@@ -10381,6 +10382,13 @@ function SchedulerContent({
                 }
               />
             )}
+            {!isBulkDeleteMode &&
+              canEditShifts &&
+              canPublishSchedule &&
+              !periodPassed &&
+              publishBreakdown.totalChanges > 0 &&
+              org != null &&
+              org.workspaceKind !== "sandbox" && <FirstDraftHint orgId={org.id} />}
             {!isBulkDeleteMode &&
               canEditShifts &&
               outOfWindowDraftGroups.length > 0 &&

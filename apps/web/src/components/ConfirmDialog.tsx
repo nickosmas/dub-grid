@@ -32,6 +32,8 @@ interface ConfirmDialogProps {
   title: string;
   /** The tile beside the title; the variant's own icon when absent. */
   icon?: LucideIcon;
+  /** Fills the top of the dialog, in place of the icon. */
+  picture?: React.ReactNode;
   returnFocus?: React.RefObject<HTMLElement | null>;
   /** A short message under the title, and any fields the confirm needs. */
   message?: string | React.ReactNode;
@@ -82,6 +84,7 @@ interface ConfirmDialogProps {
 export default function ConfirmDialog({
   title,
   icon,
+  picture,
   returnFocus,
   message,
   summary,
@@ -189,7 +192,11 @@ export default function ConfirmDialog({
     <>
       <Modal
         title={title}
-        alert={{ icon: icon ?? VARIANT_ICONS[variant], tone: VARIANT_TONES[variant] }}
+        picture={picture}
+        alert={{
+          icon: picture ? undefined : (icon ?? VARIANT_ICONS[variant]),
+          tone: VARIANT_TONES[variant],
+        }}
         returnFocus={returnFocus}
         initialFocus={cancelRef}
         onClose={onCancel}
