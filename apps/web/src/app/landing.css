@@ -252,14 +252,27 @@
   display: none;
 }
 .landing-compare {
-  --split: 46%;
+  /* How far along the wipe is, 0 to 1. Its handle parks just outside either
+     edge, so nothing covers the whole spreadsheet or the whole schedule. */
+  --wiped: 0.58;
+  --park: 30px;
+  --split: calc((100% + 2 * var(--park)) * var(--wiped) - var(--park));
 
   position: relative;
-  overflow: hidden;
   margin: 0 auto;
   border-radius: 14px;
   background: var(--dg-color-on-brand-surface);
   box-shadow: 0 0 0 1px rgba(11, 45, 117, 0.35);
+}
+.landing-compare-before,
+.landing-compare-after {
+  overflow: hidden;
+  border-radius: inherit;
+}
+.landing-compare-before {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
 }
 .landing-compare-after {
   position: absolute;
@@ -269,8 +282,8 @@
 }
 .landing-compare-range {
   position: absolute;
-  inset: 0 -22px;
-  width: calc(100% + 44px);
+  inset: 0 calc(-8px - var(--park));
+  width: calc(100% + 16px + 2 * var(--park));
   height: 100%;
   margin: 0;
   opacity: 0;
@@ -309,17 +322,13 @@
   outline-offset: 3px;
 }
 
-/* ── The spreadsheet: in dark mode as Excel shows it, the same marks deepened ── */
+/* ── The spreadsheet: printed and marked up. In dark mode the same marks, deepened ── */
 .landing-compare {
   --sheet-ink: #111111;
-  --sheet-paper: var(--dg-color-on-brand-surface);
+  --sheet-paper: #fdfcf7;
   --sheet-line: #1c1c1c;
   --sheet-week: #000000;
-  --sheet-title: #1d6f42;
-  --sheet-tab-ink: #1d6f42;
-  --sheet-chrome: #e9ebee;
   --sheet-chrome-ink: #50555f;
-  --sheet-chrome-line: #c4c8ce;
   --sheet-dates: #bfbfbf;
   --sheet-red: #d00000;
   --sheet-blue-ink: #1f3fd0;
@@ -334,19 +343,22 @@
   --sheet-pink: #f4cccc;
   --sheet-count: #f6b26b;
   --sheet-short: #ff0000;
-  --sheet-tab-line: #a8adb5;
-  --sheet-tab-text: #333333;
+  --sheet-pen-red: #c8102e;
+  --sheet-pen-blue: #1538b0;
+  --sheet-pencil: #4b4e55;
+  --sheet-note: #ffe873;
+  --sheet-note-ink: #2b2a22;
+  --sheet-white-out: #fffefa;
+  --sheet-smudge: #6b6e76;
+  --sheet-coffee: #8a5a2b;
+  --sheet-tape: rgba(238, 226, 184, 0.75);
 }
 .dark .landing-compare {
   --sheet-ink: #f0f0f0;
-  --sheet-paper: #1b1b1b;
+  --sheet-paper: #211f1c;
   --sheet-line: #626262;
   --sheet-week: #e6e6e6;
-  --sheet-title: #17573a;
-  --sheet-tab-ink: #7fd3a2;
-  --sheet-chrome: #2b2b2b;
   --sheet-chrome-ink: #b8b8b8;
-  --sheet-chrome-line: #454545;
   --sheet-dates: #4a4a4a;
   --sheet-red: #ffb3ac;
   --sheet-blue-ink: #a9beff;
@@ -361,8 +373,15 @@
   --sheet-pink: #6a3038;
   --sheet-count: #80480c;
   --sheet-short: #c81e1e;
-  --sheet-tab-line: #5c5c5c;
-  --sheet-tab-text: #c9c9c9;
+  --sheet-pen-red: #ffb0a9;
+  --sheet-pen-blue: #b3ccff;
+  --sheet-pencil: #d2d2d2;
+  --sheet-note: #6e611a;
+  --sheet-note-ink: #fffbe0;
+  --sheet-white-out: #55534f;
+  --sheet-smudge: #b5b5b5;
+  --sheet-coffee: #c08a52;
+  --sheet-tape: rgba(120, 112, 86, 0.7);
 }
 .landing-sheet {
   position: absolute;
@@ -372,29 +391,22 @@
     calc(170px * var(--landing-scale)) calc(87px * var(--landing-scale))
     repeat(13, calc(95.2px * var(--landing-scale))) 1fr;
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 14px;
+  font-size: min(14px, calc(17.6px * var(--landing-scale)));
   line-height: 1.05;
   color: var(--sheet-ink);
   background: var(--sheet-paper);
 }
 .landing-sheet-title {
+  grid-row: span 2;
   grid-column: 1 / -1;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 0 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 1.3em 0.6em;
+  border-bottom: 1px solid var(--sheet-line);
+  font-size: 0.857em;
   white-space: nowrap;
-  color: var(--dg-color-on-brand-text);
-  background: var(--sheet-title);
-}
-.landing-sheet-title span {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  font-weight: 700;
-  color: #1d6f42;
-  background: var(--dg-color-on-brand-surface);
+  color: var(--sheet-chrome-ink);
 }
 .landing-sheet-cell {
   box-sizing: border-box;
@@ -408,11 +420,136 @@
   border-width: 0 1px 1px 0;
   text-align: center;
 }
-.landing-sheet-letter {
-  border-color: var(--sheet-chrome-line);
-  font-size: 12px;
-  color: var(--sheet-chrome-ink);
-  background: var(--sheet-chrome);
+/* ── What people wrote over it ── */
+.landing-sheet-inked {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+}
+.landing-sheet-crossing {
+  z-index: 2;
+}
+.landing-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.landing-pen {
+  font-family: "Nanum Pen Script", cursive;
+  font-weight: 400;
+  text-anchor: middle;
+}
+.landing-pen-red {
+  color: var(--sheet-pen-red);
+  fill: var(--sheet-pen-red);
+}
+.landing-pen-blue {
+  color: var(--sheet-pen-blue);
+  fill: var(--sheet-pen-blue);
+}
+.landing-pen-pencil {
+  color: var(--sheet-pencil);
+  fill: var(--sheet-pencil);
+}
+.landing-pen-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.landing-ink-typed {
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 400;
+  text-anchor: middle;
+  fill: var(--sheet-ink);
+}
+.landing-pen-ink {
+  color: var(--sheet-ink);
+}
+.landing-sheet-short .landing-pen-ink {
+  color: inherit;
+}
+.landing-ink-ghost {
+  opacity: 0.4;
+}
+.landing-white-out {
+  fill: var(--sheet-white-out);
+}
+.landing-rubbed,
+.landing-brushed {
+  fill: none;
+  stroke: var(--sheet-smudge);
+  stroke-linecap: round;
+}
+.landing-rubbed {
+  stroke-width: 2.6;
+  opacity: 0.22;
+}
+.landing-brushed {
+  opacity: 0.3;
+}
+.landing-page-wear {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+.landing-fold {
+  fill: none;
+  stroke: #000000;
+  stroke-width: 7;
+  opacity: 0.07;
+}
+.dark .landing-fold {
+  opacity: 0.2;
+}
+.landing-tape {
+  fill: var(--sheet-tape);
+}
+.landing-coffee {
+  fill: none;
+  stroke: var(--sheet-coffee);
+}
+.landing-sheet-note {
+  position: absolute;
+  z-index: 3;
+  padding: 0.4em 0.55em 0.32em;
+  font-family: "Nanum Pen Script", cursive;
+  font-size: 1.571em;
+  font-weight: 400;
+  line-height: 0.91;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--sheet-note-ink);
+  background: var(--sheet-note);
+  box-shadow: 2px 5px 8px rgba(0, 0, 0, 0.2);
+  transform: rotate(-3deg);
+}
+.landing-sheet-gap .landing-sheet-note {
+  top: -0.2em;
+  left: 0.9em;
+}
+.landing-sheet-range .landing-sheet-note {
+  top: 0.45em;
+  right: 2.7em;
+  font-size: 0.88em;
+  transform: rotate(2.5deg);
+}
+.landing-sheet-stacked {
+  flex-direction: column;
+  justify-content: flex-start;
+  padding-top: 2px;
+  font-size: 0.857em;
+  line-height: 1;
+}
+.landing-sheet-start {
+  justify-content: flex-start;
+  padding-left: 0.5em;
 }
 .landing-sheet-rev,
 .landing-sheet-range,
@@ -426,18 +563,30 @@
   align-items: flex-start;
   justify-content: center;
   padding: 0 8px;
-  font-size: 19px;
+  font-size: 1.357em;
   line-height: 1.25;
   color: var(--sheet-red);
   background: var(--sheet-changed);
 }
+.landing-sheet-rev s {
+  text-decoration: line-through 2px var(--sheet-pen-blue);
+}
+.landing-sheet-rev .landing-pen {
+  margin-left: 6px;
+  font-size: 1.35em;
+  line-height: 0.8;
+}
 .landing-sheet-range {
+  position: relative;
+  z-index: 3;
+  overflow: visible;
   grid-column: span 14;
   padding: 0 14px;
-  font-size: 25px;
+  font-size: 1.786em;
   white-space: nowrap;
 }
 .landing-sheet-gap {
+  z-index: 3;
   grid-column: span 2;
 }
 .landing-sheet-day {
@@ -446,7 +595,7 @@
   line-height: 1.1;
 }
 .landing-sheet-day em {
-  font-size: 12px;
+  font-size: 0.857em;
 }
 .landing-sheet-day-holiday {
   color: var(--sheet-holiday-ink);
@@ -458,7 +607,7 @@
 }
 .landing-sheet-name {
   justify-content: flex-start;
-  font-size: 13px;
+  font-size: 0.929em;
   font-weight: 700;
   text-align: left;
 }
@@ -467,7 +616,7 @@
 }
 .landing-sheet-cert,
 .landing-sheet-tight {
-  font-size: 12px;
+  font-size: 0.857em;
 }
 .landing-sheet-blue {
   background: var(--sheet-blue);
@@ -499,7 +648,7 @@
 }
 .landing-sheet-count,
 .landing-sheet-count-label {
-  font-size: 13px;
+  font-size: 0.929em;
   font-weight: 700;
 }
 .landing-sheet-count-label {
@@ -513,31 +662,15 @@
 .landing-sheet-week {
   border-left: 4px solid var(--sheet-week);
 }
-.landing-sheet-tabs {
+.landing-sheet-footer {
   position: absolute;
-  right: 0;
   bottom: 0;
   left: 0;
-  box-sizing: border-box;
-  display: flex;
-  gap: 2px;
-  overflow: hidden;
-  height: 28px;
-  border-top: 1px solid var(--sheet-tab-line);
+  padding: 0 1.3em;
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 12px;
-  line-height: 15px;
-  white-space: nowrap;
-  color: var(--sheet-tab-text);
-  background: var(--sheet-chrome);
-}
-.landing-sheet-tabs span {
-  padding: 6px 14px;
-}
-.landing-sheet-tabs .landing-sheet-tab-open {
-  font-weight: 700;
-  color: var(--sheet-tab-ink);
-  background: var(--sheet-paper);
+  font-size: min(12px, calc(15px * var(--landing-scale)));
+  line-height: 2.5;
+  color: var(--sheet-chrome-ink);
 }
 
 /* ── What stops happening ── */
@@ -803,6 +936,16 @@ html:not(.dark) .landing-dark {
   }
   .landing-panel.landing-phones {
     padding-inline: 0;
+  }
+  .landing-sheet-aside {
+    display: none;
+  }
+  .landing-sheet-rev {
+    font-size: 1.071em;
+    white-space: nowrap;
+  }
+  .landing-compare {
+    --wiped: 0.75;
   }
   .landing-sheet {
     grid-template-columns:

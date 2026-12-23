@@ -501,7 +501,7 @@ function sizingCss({ sizes, rows }) {
   lines.push(
     compare("--landing-hero-fit", "hero", Math.floor(sizes.hero[1])),
     `.landing-sheet{grid-template-rows:${sheetRows(rows.wide, [0.16, 0.075, 0.36, 0.23, 0.175])}}`,
-    `@media(max-width:760px){${compare("--landing-narrow-fit", "hero-m", 730)}.landing-sheet{grid-template-rows:${sheetRows(rows.narrow, [0.2, 0.1, 0.32, 0.22, 0.16])}}}`,
+    `@media(max-width:760px){${compare("--landing-narrow-fit", "hero-m", 752)}.landing-sheet{grid-template-rows:${sheetRows(rows.narrow, [0.2, 0.1, 0.32, 0.22, 0.16])}}}`,
     ".landing-picture :where(span,button,svg){flex:none;box-sizing:border-box}",
     ".landing-key{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;text-align:inherit;color:inherit;cursor:pointer}",
   );

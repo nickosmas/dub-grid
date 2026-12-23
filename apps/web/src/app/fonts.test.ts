@@ -16,7 +16,7 @@ describe("pinned self-hosted fonts", () => {
     expect(css).not.toMatch(/https?:\/\//);
     const references = [...css.matchAll(/url\(["']?\/fonts\/([^\s)"']+)/g)].map((m) => m[1]);
     expect([...new Set(references)].sort()).toEqual(Object.keys(manifest).sort());
-    expect(Object.keys(manifest)).toHaveLength(13);
+    expect(Object.keys(manifest)).toHaveLength(14);
     for (const [file, hash] of Object.entries(manifest)) {
       const bytes = readFileSync(resolve(webRoot, "public/fonts", file));
       expect(bytes.subarray(0, 4).toString()).toBe("wOF2");
@@ -25,9 +25,9 @@ describe("pinned self-hosted fonts", () => {
   });
 
   it("preserves all subsets, variable weights, and metric-adjusted fallbacks", () => {
-    expect(css.match(/@font-face/g)).toHaveLength(18);
-    expect(css.match(/unicode-range:/g)).toHaveLength(15);
-    expect(css.match(/font-display:\s*swap/g)).toHaveLength(15);
+    expect(css.match(/@font-face/g)).toHaveLength(19);
+    expect(css.match(/unicode-range:/g)).toHaveLength(16);
+    expect(css.match(/font-display:\s*swap/g)).toHaveLength(16);
     expect(css).toMatch(/font-weight:\s*100 900/);
     for (const adjustment of ["104.53%", "107.12%", "134.59%"]) expect(css).toContain(adjustment);
     expect(css).toContain('--font-inter: "Inter", "Inter Fallback"');
@@ -40,7 +40,7 @@ describe("pinned self-hosted fonts", () => {
     expect(preloads).toHaveLength(2);
     expect(preloads.every((file) => file.includes("-s.p."))).toBe(true);
     expect(layout).toContain('crossOrigin="anonymous"');
-    for (const family of ["dmsans", "inter", "dmmono"])
+    for (const family of ["dmsans", "inter", "dmmono", "nanumpenscript"])
       expect(readFileSync(resolve(webRoot, `public/fonts/${family}-OFL.txt`), "utf8")).toContain(
         "SIL OPEN FONT LICENSE Version 1.1",
       );
