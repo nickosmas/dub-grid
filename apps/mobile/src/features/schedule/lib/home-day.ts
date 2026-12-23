@@ -98,7 +98,13 @@ export function offersTeamView({
   return workingThatWeek(entries, null).length > 0 || workingThatWeek(teamEntries, null).length > 0;
 }
 
-/** Any shift of the viewer's own that week, a removed one aside. */
+/**
+ * Any shift of the viewer's own that week, a removed one aside. A whole-day
+ * absence is not one: a week of only absences is a calm week (owner,
+ * 2026-12-12), open on the iPhone Duo too.
+ */
 export function hasOwnWeekShift(entries: readonly MobileScheduleEntry[]): boolean {
-  return entries.some((entry) => !isDeletedScheduleHistory(entry));
+  return entries.some(
+    (entry) => !isDeletedScheduleHistory(entry) && getScheduleEntryAbsenceTypeId(entry) == null,
+  );
 }

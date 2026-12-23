@@ -9,6 +9,16 @@ vi.mock("../lib/useMyNextShift", () => ({ useMyNextShift: () => undefined }));
 vi.mock("../../../shared/components/Screen", () => ({
   Screen: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
+vi.mock("./FreeDayPage", () => ({
+  FreeDayPage: ({ date, embedded }: { date: string; embedded?: boolean }) => (
+    <div data-testid="free-day">{`${date} ${embedded ? "in the pane" : "pushed"}`}</div>
+  ),
+}));
+vi.mock("./AbsenceDayPage", () => ({
+  AbsenceDayPage: ({ entry, embedded }: { entry: MobileScheduleEntry; embedded?: boolean }) => (
+    <div data-testid="absence-day">{`${entry.date} ${embedded ? "in the pane" : "pushed"}`}</div>
+  ),
+}));
 
 let HomeDayPane: (typeof import("./HomeDayPane"))["HomeDayPane"];
 
@@ -16,22 +26,25 @@ beforeAll(async () => {
   ({ HomeDayPane } = await import("./HomeDayPane"));
 });
 
-const colleague = (date: string) =>
+const vacation = (date: string) =>
   ({
-    employeeId: "emp-2",
-    employeeName: "Sarah Jenkins",
+    employeeId: "emp-1",
+    employeeName: "Nic Kosmas",
     date,
+    absenceTypeId: 4,
+    absenceTypeName: "Vacation",
     segments: [],
   }) as unknown as MobileScheduleEntry;
 
-function show(date: string, teamEntries: MobileScheduleEntry[]) {
+function show(date: string, entries: MobileScheduleEntry[]) {
   render(
     <HomeDayPane
       currentTime="09:00"
       date={date}
-      entries={[]}
+      entries={entries}
       requests={[]}
-      teamEntries={teamEntries}
+      teamEntries={[]}
+      timeZone="America/Los_Angeles"
       todayDate="2026-12-16"
       viewerId="emp-1"
       onOpenEntry={vi.fn()}
@@ -39,29 +52,15 @@ function show(date: string, teamEntries: MobileScheduleEntry[]) {
   );
 }
 
-describe("a day with nothing of yours beside Home's week", () => {
-  it("says so, with who works it, and never that nothing needs you", () => {
-    show("2026-12-16", [colleague("2026-12-16")]);
-
-    expect(screen.getByText("Nothing scheduled today")).toBeInTheDocument();
-    expect(screen.getByLabelText("Who's working today, 1 person")).toBeInTheDocument();
-    expect(screen.queryByText(/needs you/)).not.toBeInTheDocument();
-  });
-
-  it("promises nothing of a day ahead", () => {
-    show("2026-12-18", [colleague("2026-12-16")]);
-    expect(screen.getByText("Nothing scheduled Friday yet")).toBeInTheDocument();
-    expect(screen.queryByText(/once they're published/)).not.toBeInTheDocument();
-  });
-
-  it("says shifts are still to come in a week nobody has published", () => {
+describe("a day with no shift of yours beside Home's week", () => {
+  it("is the calm page for a free day, in the pane (owner, 2026-12-22)", () => {
     show("2026-12-18", []);
-    expect(screen.getByText("Your shifts show here once they're published.")).toBeInTheDocument();
+    expect(screen.getByTestId("free-day")).toHaveTextContent("2026-12-18 in the pane");
+    expect(screen.queryByText(/Nothing scheduled/)).not.toBeInTheDocument();
   });
 
-  it("looks back at a day that has passed", () => {
-    show("2026-12-14", [colleague("2026-12-14")]);
-    expect(screen.getByText("Nothing scheduled Monday")).toBeInTheDocument();
-    expect(screen.getByLabelText("Who worked Monday, 1 person")).toBeInTheDocument();
+  it("is the calm page for an absence, in the pane", () => {
+    show("2026-12-18", [vacation("2026-12-18")]);
+    expect(screen.getByTestId("absence-day")).toHaveTextContent("2026-12-18 in the pane");
   });
 });

@@ -15,9 +15,10 @@ import { workingStackPeople } from "./WhoIsWorkingRow";
 import { AppIcon } from "../../../shared/components/AppIcon";
 
 /**
- * A day of yours with nothing scheduled, on a phone. Who worked or is working
- * is the see-through pill at its foot, just above the tab bar, as Home's next
- * shift is (owner, 2026-12-15).
+ * A day of yours with nothing scheduled, on a phone, or `embedded` in the open
+ * iPhone Duo's day pane (owner, 2026-12-22). Who worked or is working is the
+ * see-through pill at its foot, just above the tab bar, as Home's next shift
+ * is (owner, 2026-12-15).
  */
 export function FreeDayPage({
   date,
@@ -26,6 +27,7 @@ export function FreeDayPage({
   teamEntries,
   viewerId,
   timeZone,
+  embedded = false,
 }: {
   date: string;
   todayDate: string;
@@ -34,6 +36,7 @@ export function FreeDayPage({
   teamEntries: MobileScheduleEntry[];
   viewerId: string | null;
   timeZone: string | null | undefined;
+  embedded?: boolean;
 }) {
   const away = useMyAway({ enabled: true });
   const people = workingThatDay(teamEntries, date, viewerId ?? undefined);
@@ -47,6 +50,7 @@ export function FreeDayPage({
   });
   return (
     <CalmDayPage
+      embedded={embedded}
       inTabs
       date={date}
       day={day}

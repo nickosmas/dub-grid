@@ -781,8 +781,10 @@ one it names.
   is in place, 4 seconds at most, and past that the top is a neutral skeleton,
   never the blue or a holiday's colors that may turn out wrong (owner,
   2026-12-20). The open iPhone Duo
-  keeps its split on a week with any shift of yours; a week with none is this
-  same calm page across both halves (owner, 2026-12-21, item 59).
+  keeps its split on a week with any shift of yours; a week with none, only
+  absences included, is this same calm page across both halves (owner,
+  2026-12-21, item 59), and a day with none picked in its day pane is the
+  day's calm page in the pane (owner, 2026-12-22).
   Any day off in your week, past or ahead, opens on the same calm page: an
   absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
   scheduled yet, never promised free ("Nothing scheduled on Saturday
@@ -837,7 +839,9 @@ one it names.
   down to the ground things stand on, with their shadows. Only plain near
   ground passes behind the foot, and it runs on to the foot of the screen as
   the picture drew it, stretched from where what goes on ends, never one row
-  drawn out flat (owner, 2026-12-19). Where the open space is too short, nothing goes behind the
+  drawn out flat (owner, 2026-12-19). Every picture covers its whole frame,
+  every phone, pose and pane, with no gap and no page color under the foot
+  (owner, 2026-12-22, `cover.test.ts`). Where the open space is too short, nothing goes behind the
   words or the switch (owner, 2026-12-18): outdoors the sun or moon comes
   down until the picture fits, and a room's drawing keeps its top under the
   switch while its floor passes behind the pill. The picture holds still as
@@ -930,9 +934,12 @@ one it names.
   included; Month stays plain. On a short calm page a holiday's touch comes
   down with the sun, so nothing flies through the words.
 - Home's day pane: a worked day shows its shift cards, then Working with you.
-  A day with nothing of yours says "Nothing scheduled {day}" ("yet" for one
-  ahead) over a "Who's working {day}" row of stacked faces opening the
-  Schedule tab on that date. A week with none of your shifts is one calm
+  A day with no shift of yours, free or an absence, is that day's calm page
+  in the pane, the same as the phone's pushed day page: its date, sentence
+  and quiet line, the picture under the whole pane down to the foot of the
+  screen and under the side column, and Who's working as the see-through
+  pill at its foot (owner, 2026-12-22, replacing the "Nothing scheduled
+  {day}" empty state). A week with none of your shifts is one calm
   page across both halves, partly folded too, as on a phone (owner,
   2026-12-21, replacing the empty state): the sentence in the greeting's
   place, the week's dates and the next shift's pill in the left half, and the
@@ -941,8 +948,8 @@ one it names.
   Team keeps the sentence and the picture, veiled under its cards, and
   nothing at the top moves between the two. The pill goes to the week holding
   the next shift, beside its day. Month stays Month. No roster on Home. On a phone, a free day in Your
-  week opens the same day as a pushed page, Who's working its foot's pill, and
-  an empty week shows Who's working under its empty state (owner, 2026-12-08).
+  week opens the same day as a pushed page, Who's working its foot's pill
+  (owner, 2026-12-08).
   Design: "Working that day" canvas.
 
 ### Platform and security

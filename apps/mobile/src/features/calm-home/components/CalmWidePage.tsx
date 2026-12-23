@@ -51,10 +51,11 @@ export function CalmWideWords({
   const footGap = useFootGap();
   const nearHalf = useNearHalf();
   const { height } = useWindowDimensions();
+  const moved = marks.moved.use();
   useEffect(() => {
     marks.foot.set(height - footGap - CALM_PILL_HEIGHT);
     measureSettled(open, marks.open.set);
-  }, [footGap, height, marks]);
+  }, [footGap, height, marks, moved]);
   return (
     <View
       onLayout={({ nativeEvent }) => marks.words.set(nativeEvent.layout.height)}

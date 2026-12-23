@@ -167,6 +167,8 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
     windowHeight,
     scrollable,
     expandable,
+    grabber: !gate,
+    footerBleed: gate ? bottomInset : 0,
     wide,
     androidResizable: androidResizableRef.current,
   });
@@ -251,6 +253,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
             <BottomSheetView
               style={[
                 styles.sheet,
+                gate && { paddingBottom: 0 },
                 duoClosed
                   ? { width: windowWidth - 2 * DUO_CLOSED_SHEET_INSET }
                   : !wide && !resizable && { width: windowWidth },
@@ -294,6 +297,10 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
                     styles.footer,
                     styles.measured,
                     { borderTopColor: mobileColors.borderSubtle },
+                    // iOS adds the home indicator's inset under a gate's
+                    // detent; its footer runs into that inset so the buttons
+                    // sit as far from the sheet's foot as from its sides.
+                    gate && { paddingBottom: mobileSpace.xl, marginBottom: -bottomInset },
                   ]}
                 >
                   {barFooter}
