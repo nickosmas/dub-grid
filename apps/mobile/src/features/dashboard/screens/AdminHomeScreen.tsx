@@ -63,6 +63,7 @@ import { SideColumnAlertsBar } from "../../schedule/components/SideColumnAlertsB
 import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { formatSplitDayTitle, getWeekHeading } from "../../schedule/lib/week-range-label";
 import { HomeSplitPane, useHomeSplit } from "../../schedule/components/HomeSplit";
+import { useHomeDayCalm } from "../../schedule/components/useHomeDayCalm";
 import { hasOwnWeekShift, offersTeamView, workingThatWeek } from "../../schedule/lib/home-day";
 import {
   formatScheduledHours,
@@ -297,6 +298,25 @@ export function AdminHomeScreen() {
       ? (calmOpen.reveal?.calm ?? null)
       : null;
   const calmLook = calm ?? openCalm;
+  // Open on the iPhone Duo, a day picked with no shift of yours wears its calm
+  // page across the whole screen; the pane beside the week keeps its foot.
+  const homeDayCalm = useHomeDayCalm({
+    enabled:
+      inSplit &&
+      view === "mine" &&
+      mine.isOn &&
+      !mineWeekEmpty &&
+      !monthView &&
+      !isSwitchingWeek &&
+      contentState.kind === "ready",
+    date: homeSplit.day,
+    entries: mine.entries,
+    teamEntries: mine.teamEntries,
+    todayDate,
+    timeZone,
+    requests: mine.requests,
+  });
+  const skyLook = calmLook ?? homeDayCalm;
   // A week nobody has published, or nobody works, offers no My schedule |
   // Team, so Team gives way to yours.
   const hasViewSwitch = hasOwnView && teamOffered && !calmLook?.isUnpublished;
@@ -315,9 +335,9 @@ export function AdminHomeScreen() {
     `${view}:${range.startDate}:${calmOpen.reveal ? "open" : "calm"}`,
   );
   const calmSky = useCalmSky({
-    scene: calmLook?.scene ?? "other",
-    holiday: Boolean(calmLook?.accent),
-    seasonDate: calmLook?.seasonDate,
+    scene: skyLook?.scene ?? "other",
+    holiday: Boolean(skyLook?.accent),
+    seasonDate: skyLook?.seasonDate,
     now,
     timeZone,
     todayDate,
@@ -455,6 +475,14 @@ export function AdminHomeScreen() {
       sky={calmSky}
       todayDate={todayDate}
     />
+  ) : homeDayCalm ? (
+    <CalmWideWords
+      calm={homeDayCalm}
+      firstName={firstName}
+      picturesFrom={GREETING_HEIGHT}
+      sky={calmSky}
+      todayDate={homeSplit.day}
+    />
   ) : (
     <HomeGlassGreeting
       firstName={firstName}
@@ -463,7 +491,7 @@ export function AdminHomeScreen() {
       todayDate={todayDate}
     />
   );
-  const duoFigure = <DuoHomeWeek {...weekFigure} holiday={holiday} />;
+  const duoFigure = <DuoHomeWeek {...weekFigure} holiday={homeDayCalm ? null : holiday} />;
 
   const glassWash = <HomeGlassWash height={windowHeight} look={homeGreeting.look} />;
 
@@ -709,7 +737,7 @@ export function AdminHomeScreen() {
     <Screen
       bottomPaddingMode="tabbed"
       scrollViewRef={scrollViewRef}
-      onScroll={calmLook ? onCalmPageMoved : undefined}
+      onScroll={skyLook ? onCalmPageMoved : undefined}
       pageBackground={
         inSplit ? undefined : calmLook ? (
           <CalmHomeGround
@@ -818,11 +846,13 @@ export function AdminHomeScreen() {
           background={
             monthView ? undefined : calm ? (
               <CalmHomeGround accent={calm.accent} isVeiled={isCalmTeam} sky={calmSky} wide />
+            ) : homeDayCalm ? (
+              <CalmHomeGround sky={calmSky} wide />
             ) : (
               glassWash
             )
           }
-          calmSky={calm ? calmSky : null}
+          calmSky={calm || homeDayCalm ? calmSky : null}
           look={homeGreeting.look}
           holiday={homeGreeting}
           greeting={duoGlass ? duoGreeting : undefined}
@@ -869,6 +899,7 @@ export function AdminHomeScreen() {
               list={page}
               detail={
                 <HomeSplitPane
+                  calmTone={homeDayCalm ? calmSky.pill : null}
                   timeZone={timeZone}
                   currentTime={getCurrentTimeValue(now, timeZone)}
                   entries={mine.entries}

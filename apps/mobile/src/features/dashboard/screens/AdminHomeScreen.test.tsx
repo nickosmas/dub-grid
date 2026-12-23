@@ -66,6 +66,12 @@ vi.mock("../../calm-home/hooks/useCalmHome", () => ({
   useCalmHome: () => ({ calm: calmHome, deciding: calmDeciding }),
 }));
 
+// The day picked beside the week on the open iPhone Duo, when it holds no shift of yours.
+let homeDayCalm: CalmHome | null = null;
+vi.mock("../../schedule/components/useHomeDayCalm", () => ({
+  useHomeDayCalm: ({ enabled }: { enabled: boolean }) => (enabled ? homeDayCalm : null),
+}));
+
 vi.mock("../hooks/useMyHomeSections", () => ({
   useMyHomeSections,
 }));
@@ -369,11 +375,30 @@ describe("AdminHomeScreen", () => {
       showView("My schedule");
     });
 
-    it("keeps the week beside its day on a day off in a week with shifts", () => {
+    it("keeps the week beside its day, with the day's own top, on a day you work", () => {
+      homeDayCalm = null;
       render(<AdminHomeScreen />);
       showView("My schedule");
       expect(screen.queryByTestId("calm-picture")).not.toBeInTheDocument();
       expect(screen.getByText("my-home-sections")).toBeInTheDocument();
+    });
+
+    it("wears a picked day off across the whole screen, the week still beside it (owner, 2026-12-22)", () => {
+      homeDayCalm = {
+        ...EMPTY_WEEK,
+        headline: "No shift on Monday so far",
+        headlines: ["No shift on Monday so far"],
+        line: "Unscheduled",
+        isWeekEmpty: false,
+        isWeek: false,
+        seasonDate: "2026-05-11",
+      };
+      render(<AdminHomeScreen />);
+      showView("My schedule");
+      expect(screen.getByText("No shift on Monday so far")).toBeInTheDocument();
+      expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+      expect(screen.getByText("my-home-sections")).toBeInTheDocument();
+      homeDayCalm = null;
     });
   });
 
