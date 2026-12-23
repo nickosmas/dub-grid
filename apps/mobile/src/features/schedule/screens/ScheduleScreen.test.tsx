@@ -2381,15 +2381,6 @@ describe("ScheduleScreen", () => {
     });
   });
 
-  it("marks today on the week strip by its weekday, not a chosen day's", () => {
-    render(<TeamScheduleScreen />);
-
-    // 2026-04-16 is a Thursday.
-    expect(screen.getByTestId("schedule-today-weekday")).toHaveTextContent("THU");
-    fireEvent.click(screen.getByRole("button", { name: /^Select .*Apr 14/ }));
-    expect(screen.getByTestId("schedule-today-weekday")).toHaveTextContent("THU");
-  });
-
   it("navigates the team week strip with horizontal swipes", async () => {
     const { Animated } = await import("react-native");
     const springSpy = vi.spyOn(Animated, "spring").mockImplementation(

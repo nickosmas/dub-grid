@@ -391,7 +391,7 @@ function WeekRow({
           </span>
           {markedToday ? (
             <span style={{ display: "flex", justifyContent: "center", marginTop: 1 }}>
-              <span className="dg-today-mark" style={{ fontSize: 16 }}>
+              <span className="dg-today-mark dg-today-mark--on-brand" style={{ fontSize: 16 }}>
                 {row.day}
               </span>
             </span>
@@ -795,7 +795,7 @@ function HomeBand(props: HomeSideCardProps) {
                       {tile.isToday && row.dateKeys.length === 1 ? (
                         <>
                           <span style={{ color: INK_MUTED, fontWeight: 600 }}>{row.weekday} </span>
-                          <span className="dg-today-mark">{row.day}</span>
+                          <span className="dg-today-mark dg-today-mark--on-brand">{row.day}</span>
                         </>
                       ) : (
                         tile.head

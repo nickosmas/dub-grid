@@ -842,9 +842,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       color: mobileColors.textSubtle,
       textAlign: "center",
     },
-    monthCalendarWeekdayToday: {
-      color: mobileColors.todayText,
-    },
     monthCalendarWeeks: {
       position: "absolute",
       top: 0,
@@ -892,9 +889,8 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       backgroundColor: "transparent",
     },
     // The chosen day a blue circle, as on the web (owner, 2026-12-19,
-    // replacing 2026-11-21's dark circle). A week marks today by its red
-    // weekday; a month, whose weekdays head whole columns, by its date in red,
-    // filled once it is also chosen (owner, 2026-12-22).
+    // replacing 2026-11-21's dark circle); today's date in red, filled once
+    // it is also chosen.
     dateHighlightSelected: {
       backgroundColor: mobileColors.buttonPrimaryBg,
       borderColor: mobileColors.buttonPrimaryBg,
@@ -918,10 +914,11 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     dateHighlightTextToday: {
       ...mobileTextWeighted("rowTitle", "semibold"),
-      color: mobileColors.textPrimary,
-    },
-    dateHighlightTextRed: {
       color: mobileColors.todayText,
+    },
+    dateHighlightTextTodaySelected: {
+      ...mobileTextWeighted("rowTitle", "semibold"),
+      color: mobileColors.textInverse,
     },
     alertBadge: {
       position: "absolute",

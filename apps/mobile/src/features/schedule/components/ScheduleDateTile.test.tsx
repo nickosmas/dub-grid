@@ -28,27 +28,30 @@ const colorOf = (text: string) => screen.getByText(text).getAttribute("data-colo
 const todayCell = { date: TODAY, dayLabel: "22", isToday: true, isSelected: false };
 
 describe("today in red", () => {
-  it("reddens the date box's weekday and leaves the date black", () => {
+  it("reddens the date box's day and leaves its weekday gray", () => {
     render(<ScheduleDateTile date={TODAY} todayDate={TODAY} />);
-    expect(colorOf("TUE")).toBe(mobileColors.todayText);
-    expect(colorOf("22")).toBe(mobileColors.textPrimary);
+    expect(colorOf("TUE")).toBe(mobileColors.textSubtle);
+    expect(colorOf("22")).toBe(mobileColors.todayText);
   });
 
   it("leaves another day's box, which names its month, unmarked", () => {
     render(<ScheduleDateTile date="2027-01-15" todayDate={TODAY} />);
     expect(colorOf("JAN")).toBe(mobileColors.textSubtle);
+    expect(colorOf("15")).toBe(mobileColors.textPrimary);
   });
 
-  it("reddens the weekday on Home's week", () => {
+  it("reddens the day on Home's week", () => {
     render(<WeekDayLabel date={TODAY} isToday />);
-    expect(colorOf("TUE")).toBe(mobileColors.todayText);
-    expect(colorOf("22")).toBe(mobileColors.textPrimary);
+    expect(colorOf("TUE")).not.toBe(mobileColors.todayText);
+    expect(colorOf("22")).toBe(mobileColors.todayText);
   });
 
-  it("keeps a month's date red, and a single week's black", () => {
+  it("reddens the Schedule's date, white on the red circle once chosen", () => {
     const { rerender } = render(<MonthDayCell day={todayCell} dateLabel="" onPress={() => {}} />);
     expect(colorOf("22")).toBe(mobileColors.todayText);
-    rerender(<MonthDayCell day={todayCell} dateLabel="" marksToday={false} onPress={() => {}} />);
-    expect(colorOf("22")).toBe(mobileColors.textPrimary);
+    rerender(
+      <MonthDayCell day={{ ...todayCell, isSelected: true }} dateLabel="" onPress={() => {}} />,
+    );
+    expect(colorOf("22")).toBe(mobileColors.textInverse);
   });
 });

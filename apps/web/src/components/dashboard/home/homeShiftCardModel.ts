@@ -96,8 +96,6 @@ export type HomeCardKind = "shifts" | "absence" | "dayOff" | "away" | "beforeFir
 
 export interface HomeShiftCard<Change = unknown, Note = unknown> {
   dateKey: string;
-  /** The tile's weekday over its day, as on the phone's shift detail. */
-  dateTile: { weekday: string; day: string };
   /** None for a shift with no set hours on its own day (owner, 2026-12-19). */
   badge: HomeCardBadge | null;
   kind: HomeCardKind;
@@ -183,7 +181,6 @@ export interface HomeShiftCardInput<Change = unknown, Note = unknown> {
 }
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const DAY_TILE = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH_SHORT = [
   "Jan",
   "Feb",
@@ -392,11 +389,6 @@ function absenceRunLine(mine: readonly HomeCardItem[], dateKey: string, typeId: 
   return `All day · ${MONTH_SHORT[first.getUTCMonth()]} ${first.getUTCDate()} - ${lastLabel}`;
 }
 
-function tile(dateKey: string): { weekday: string; day: string } {
-  const date = utc(dateKey);
-  return { weekday: DAY_TILE[date.getUTCDay()], day: String(date.getUTCDate()) };
-}
-
 function shiftBadge(
   states: Array<"on" | "ahead" | "done" | null>,
   dateKey: string,
@@ -468,7 +460,7 @@ function buildBaseCard<Change, Note>(
   );
   const whole = day.find((item) => item.isAbsence && !beside.includes(item));
   const next = nextShiftLine(mine, dateKey);
-  const base = { dateKey, dateTile: tile(dateKey), next, daySpan: null };
+  const base = { dateKey, next, daySpan: null };
 
   if (shiftItems.length > 0) {
     const live = shiftItems.filter(isWorked);

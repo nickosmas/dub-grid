@@ -139,7 +139,8 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     dateTile: {
       ...SCHEDULE_DATE_TILE_FRAME,
-      backgroundColor: mobileColors.surfaceSecondary,
+      borderColor: mobileColors.border,
+      backgroundColor: mobileColors.surface,
     },
     action: {
       flex: 1,

@@ -5,7 +5,6 @@ import { Fragment, useState } from "react";
 import type { MobileScheduleEntry, ScheduleChangesResponse } from "@dubgrid/contracts";
 import {
   describeScheduleChangesLine,
-  getCompactScheduleDateParts,
   getIsoDateInTimeZone,
   getScheduleEntryTimeRange,
   getScheduleMonthHeadings,
@@ -14,14 +13,14 @@ import {
   scheduleChangeKind,
 } from "@dubgrid/schedule-core";
 import Modal from "@/components/Modal";
+import { DateTile } from "@/components/ui/date-tile";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import { fetchScheduleChanges, markScheduleChangesSeen } from "@/features/schedule/client/api";
 import { queryKeys } from "@/lib/query-keys";
 
 /** One changed day: its Before and After, or only what happened when the organization hides what it was. */
-function ChangedDay({ entry }: { entry: MobileScheduleEntry }) {
+function ChangedDay({ entry, todayKey }: { entry: MobileScheduleEntry; todayKey: string }) {
   const kind = scheduleChangeKind(entry.change);
-  const { weekdayLabel, dayLabel } = getCompactScheduleDateParts(entry.date);
   const time = getScheduleEntryTimeRange(entry);
   const shiftChange = entry.change?.shiftChange ?? null;
   const word =
@@ -36,25 +35,7 @@ function ChangedDay({ entry }: { entry: MobileScheduleEntry }) {
       data-testid="schedule-change-day"
       style={{ alignItems: "flex-start", display: "flex", gap: 14 }}
     >
-      <span
-        style={{
-          alignItems: "center",
-          border: "1px solid var(--dg-color-border)",
-          borderRadius: 9,
-          display: "flex",
-          flexDirection: "column",
-          flexShrink: 0,
-          padding: "4px 0",
-          width: 40,
-        }}
-      >
-        <span style={{ color: "var(--dg-color-text-secondary)", fontSize: 12, fontWeight: 600 }}>
-          {weekdayLabel}
-        </span>
-        <span className="dg-tabular-nums" style={{ fontSize: 17, fontWeight: 700 }}>
-          {dayLabel}
-        </span>
-      </span>
+      <DateTile date={entry.date} todayKey={todayKey} monthShown />
       {shiftChange && shiftChange.kind !== "none" ? (
         <ShiftChangeCard change={shiftChange} className="min-w-0 flex-1" />
       ) : (
@@ -126,9 +107,10 @@ export default function ScheduleChangesNotice({
   const entries = query.data?.entries ?? [];
   const line = describeScheduleChangesLine(entries, timeZone);
   // Weekday tiles name each day; once the list leaves this week, month headings name the month.
+  const todayKey = getIsoDateInTimeZone(new Date(), timeZone);
   const headings = getScheduleMonthHeadings(
     (shown ?? []).map((entry) => entry.date),
-    getIsoDateInTimeZone(new Date(), timeZone),
+    todayKey,
   );
 
   const open = () => {
@@ -220,7 +202,7 @@ export default function ScheduleChangesNotice({
                     {headings[index]}
                   </li>
                 ) : null}
-                <ChangedDay entry={entry} />
+                <ChangedDay entry={entry} todayKey={todayKey} />
               </Fragment>
             ))}
           </ul>

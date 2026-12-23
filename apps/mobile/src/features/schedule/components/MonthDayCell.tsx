@@ -28,8 +28,6 @@ type MonthDayCellProps = {
   accessible?: boolean;
   /** Split, each week's height, so the month fills the list pane as in Calendar. */
   minHeight?: number;
-  /** False in a single week, where the red weekday above marks today instead. */
-  marksToday?: boolean;
 };
 
 // Shared by the week strip's single row and the full month grid so the
@@ -41,13 +39,10 @@ export const MonthDayCell = memo(function MonthDayCell({
   onPress,
   accessible = true,
   minHeight,
-  marksToday = true,
 }: MonthDayCellProps) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-
-  const isRedToday = day.isToday && marksToday;
 
   return (
     <Pressable
@@ -65,8 +60,8 @@ export const MonthDayCell = memo(function MonthDayCell({
       <View
         style={[
           styles.dateHighlightCircle,
-          day.isSelected && !isRedToday && styles.dateHighlightSelected,
-          day.isSelected && isRedToday && styles.dateHighlightTodaySelected,
+          day.isSelected && !day.isToday && styles.dateHighlightSelected,
+          day.isSelected && day.isToday && styles.dateHighlightTodaySelected,
           day.isCurrentMonth === false && styles.dateHighlightOutsideMonth,
         ]}
       >
@@ -74,9 +69,9 @@ export const MonthDayCell = memo(function MonthDayCell({
           fit="fixed"
           style={[
             styles.dateHighlightText,
-            day.isToday && styles.dateHighlightTextToday,
-            isRedToday && styles.dateHighlightTextRed,
-            day.isSelected && styles.dateHighlightTextSelected,
+            day.isSelected && !day.isToday && styles.dateHighlightTextSelected,
+            day.isToday && !day.isSelected && styles.dateHighlightTextToday,
+            day.isSelected && day.isToday && styles.dateHighlightTextTodaySelected,
           ]}
         >
           {day.dayLabel}
@@ -108,7 +103,6 @@ function isSameCell(previous: MonthDayCellProps, next: MonthDayCellProps): boole
     previous.isScheduled === next.isScheduled &&
     previous.onPress === next.onPress &&
     previous.accessible === next.accessible &&
-    previous.minHeight === next.minHeight &&
-    previous.marksToday === next.marksToday
+    previous.minHeight === next.minHeight
   );
 }
