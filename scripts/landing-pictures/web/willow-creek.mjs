@@ -57,7 +57,7 @@ const SHIFT_CODES = {
   // The office is work without a shift.
   Ofc: [null, 41],
 };
-const ABSENCE_CODES = { X: 133, V: 134, H: 140 };
+const ABSENCE_CODES = { X: 133, V: 134, S: 135, H: 140 };
 
 let shiftKeys = 0;
 const nextShiftKey = () => `00000000-0000-4000-8000-${String(++shiftKeys).padStart(12, "0")}`;
