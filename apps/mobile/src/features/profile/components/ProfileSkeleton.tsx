@@ -233,7 +233,7 @@ export function ProfileSkeleton({
           {skeletonRows(quickActions, (index) => (
             <View key={`profile-action-${index}`} style={styles.quickAction}>
               <SkeletonPill height={QUICK_ACTION_SIZE} width={QUICK_ACTION_SIZE} />
-              <SkeletonLine variant="caption" width="60%" />
+              <SkeletonLine variant="caption" width={48} />
             </View>
           ))}
         </ProfileQuickActions>

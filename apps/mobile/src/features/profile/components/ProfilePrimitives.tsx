@@ -56,6 +56,7 @@ const PROFILE_ROW_PADDING = 16;
 
 /** A quick action's circle, which the skeleton draws too. */
 export const QUICK_ACTION_SIZE = 58;
+const QUICK_ACTION_HIT_SLOP = { bottom: 32, left: 8, right: 8, top: 4 };
 
 export function getProfileInitials(name: string, fallback = "DG") {
   const initials = name
@@ -764,6 +765,10 @@ const personLayoutStyles = StyleSheet.create({
     justifyContent: "center",
     width: QUICK_ACTION_SIZE,
   },
+  // Never on the glass: a clip cuts the rim it draws to slivers.
+  quickActionPlain: {
+    overflow: "hidden",
+  },
   quickActionLabel: {
     ...mobileTextWeighted("caption", "medium"),
   },
@@ -841,48 +846,63 @@ export function ProfileQuickAction({
   );
 
   return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      android_ripple={
-        HAS_LIQUID_GLASS
-          ? undefined
-          : { color: mobileColors.rippleNeutral, foreground: true, borderless: false }
-      }
-      disabled={disabled}
-      onPress={onPress}
-      style={personLayoutStyles.quickAction}
-    >
-      {HAS_LIQUID_GLASS ? (
-        // On the plain page the card's shadow is what parts light glass from white.
-        <View style={[personLayoutStyles.quickActionCircle, mobileElevation("card", isDark)]}>
+    <View style={personLayoutStyles.quickAction}>
+      {/* The circle alone is the button, so Android's ripple stays inside it;
+          the slop takes in the name below. */}
+      <Pressable
+        accessibilityLabel={label}
+        accessibilityRole="button"
+        accessibilityState={{ disabled }}
+        android_ripple={
+          HAS_LIQUID_GLASS ? undefined : { color: mobileColors.rippleNeutral, borderless: false }
+        }
+        disabled={disabled}
+        hitSlop={QUICK_ACTION_HIT_SLOP}
+        onPress={onPress}
+        style={[
+          personLayoutStyles.quickActionCircle,
+          // On the plain page the card's shadow is what parts light glass from white.
+          HAS_LIQUID_GLASS
+            ? mobileElevation("card", isDark)
+            : [
+                personLayoutStyles.quickActionPlain,
+                { backgroundColor: mobileColors.controlNeutralBg },
+              ],
+        ]}
+      >
+        {HAS_LIQUID_GLASS ? (
           <GlassView
+            // A new scheme is a new glass: the view doesn't redraw for a changed one.
+            key={isDark ? "dark" : "light"}
+            colorScheme={isDark ? "dark" : "light"}
             glassEffectStyle="regular"
             isInteractive={!disabled}
             style={personLayoutStyles.quickActionCircle}
           >
             {glyph}
           </GlassView>
-        </View>
-      ) : (
-        <View
+        ) : (
+          glyph
+        )}
+      </Pressable>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        pointerEvents="none"
+      >
+        <Text
+          fit="compact"
+          numberOfLines={1}
           style={[
-            personLayoutStyles.quickActionCircle,
-            { backgroundColor: mobileColors.controlNeutralBg },
+            personLayoutStyles.quickActionLabel,
+            { color: mobileColors.textSecondary },
+            dimmed,
           ]}
         >
-          {glyph}
-        </View>
-      )}
-      <Text
-        fit="compact"
-        numberOfLines={1}
-        style={[personLayoutStyles.quickActionLabel, { color: mobileColors.textSecondary }, dimmed]}
-      >
-        {label}
-      </Text>
-    </Pressable>
+          {label}
+        </Text>
+      </View>
+    </View>
   );
 }
 
