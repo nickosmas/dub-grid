@@ -26,6 +26,7 @@ import {
   WEEK_STRIP_ROW_HEIGHT,
   createStyles,
 } from "../screens/scheduleScreenStyles";
+import { TODAY_ICON, todayLiesFromMonth } from "../lib/week-range-label";
 import { MonthDayCell } from "./MonthDayCell";
 import { MonthTitle } from "./MonthTitle";
 import { IconControlButton } from "./WeekNavigatorHeader";
@@ -124,7 +125,7 @@ export function MonthCalendarPane({
           {selectedDate !== todayDate ? (
             <IconControlButton
               accessibilityLabel="Today"
-              iconName="backToToday"
+              iconName={TODAY_ICON[todayLiesFromMonth(month, selectedDate, todayDate)]}
               onPress={() => onSelectDate(null)}
             />
           ) : null}

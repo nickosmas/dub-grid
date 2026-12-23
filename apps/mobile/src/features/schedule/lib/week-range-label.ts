@@ -1,5 +1,7 @@
 import type { MobileScheduleRange } from "@dubgrid/contracts";
 import { formatScheduleSpan, getScheduleRangeForDate } from "@dubgrid/schedule-core";
+import type { AppIconName } from "../../../shared/components/app-icons";
+import { getScheduleMonthStartDate } from "./schedule";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -29,6 +31,23 @@ export function getWeekHeading(range: MobileScheduleRange, todayDate: string): W
   const offset = Math.round((Date.parse(range.startDate) - Date.parse(thisWeekStart)) / WEEK_MS);
   return { title: relativeWeekTitle(offset), dates, isThisWeek: offset === 0 };
 }
+
+/** Which way today lies from the day, week or month on screen, named by its first date. */
+export function todayLies(shownDate: string, todayDate: string): "ahead" | "behind" {
+  return shownDate < todayDate ? "ahead" : "behind";
+}
+
+/** The same for a month with a day chosen in it: this month goes by the chosen day. */
+export function todayLiesFromMonth(monthStart: string, selectedDate: string, todayDate: string) {
+  const isThisMonth = monthStart === getScheduleMonthStartDate(todayDate);
+  return todayLies(isThisMonth ? selectedDate : monthStart, todayDate);
+}
+
+/** The Today button's arrow, which turns the way today lies. */
+export const TODAY_ICON: Record<ReturnType<typeof todayLies>, AppIconName> = {
+  ahead: "aheadToToday",
+  behind: "backToToday",
+};
 
 /** The day beside Home's week: "Today", or "Wednesday 25"; the week above names the month. */
 export function formatSplitDayTitle(date: string, todayDate: string): string {
