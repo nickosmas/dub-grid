@@ -4,7 +4,7 @@ import { requireAuthenticatedUserWithTokenClaims } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
-import { getTestSandboxAccess } from "@/lib/sandbox-access";
+import { findUsableSandbox, getTestSandboxAccess } from "@/lib/sandbox-access";
 import { getServiceClient } from "@/lib/supabase-service";
 import {
   SANDBOX_COOKIE_NAME,
@@ -155,8 +155,17 @@ export async function POST(req: NextRequest) {
     // its own, so stale state cannot silently migrate between sessions.
     // A sandbox this session cloned from another organization (before an
     // organization switch) is not reusable: its source is not the one just
-    // checked, and reusing it answered 200 and then refused every request.
-    const reusable = !isReset && existing && existing.sourceOrgId === sourceOrgId ? existing : null;
+    // checked, and reusing it answered 200 and then refused every request. Nor
+    // is one that ended because the owner's access changed since.
+    const isReusable =
+      !isReset &&
+      existing?.sourceOrgId === sourceOrgId &&
+      (await findUsableSandbox(serviceClient, {
+        sandboxOrgId: existing.id,
+        userId: auth.user.id,
+        sessionId: auth.sessionId,
+      })) !== null;
+    const reusable = isReusable ? existing : null;
     if (!reusable) {
       await deleteSandboxForUser({ serviceClient, actor: auth.user });
     }

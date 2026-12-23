@@ -18,7 +18,7 @@ import { SessionList } from "@/components/profile/SessionList";
 import { getEditorDismissLabel } from "@/components/ui/editor-action-labels";
 import { extractErrorMessage } from "@/lib/error-handling";
 import { settleWithRequestTimeout } from "@/lib/fetch-with-timeout";
-import { useLogout } from "@/hooks";
+import { useIsInSandbox, useLogout } from "@/hooks";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { getStepUpMethod } from "@/features/account/client/step-up";
 import { queryKeys } from "@/lib/query-keys";
@@ -41,6 +41,7 @@ interface SecurityPanelProps {
 export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps) {
   const { signOut } = useLogout();
   const stepUp = useStepUpAction();
+  const isInSandbox = useIsInSandbox();
   const queryClient = useQueryClient();
   const mfaEnabled = profile?.mfa_enabled ?? false;
 
@@ -232,13 +233,18 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
                   </p>
                 </div>
                 {!showPasswordForm && (
-                  <Button
-                    type="button"
-                    onClick={openForm}
-                    className="dg-btn dg-btn-secondary dg-btn-sm self-start"
+                  <MaybeHint
+                    content={isInSandbox ? "Exit the sandbox to change your password" : null}
                   >
-                    Change password
-                  </Button>
+                    <Button
+                      type="button"
+                      onClick={openForm}
+                      disabled={isInSandbox}
+                      className="dg-btn dg-btn-secondary dg-btn-sm self-start"
+                    >
+                      Change password
+                    </Button>
+                  </MaybeHint>
                 )}
               </div>
 
@@ -348,21 +354,25 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
                   Two-factor authentication
                 </div>
               </div>
-              <MFASetup
-                mfaEnabled={mfaEnabled}
-                onStatusChange={(enabled) => {
-                  setProfile((current) => ({
-                    first_name: current?.first_name ?? null,
-                    last_name: current?.last_name ?? null,
-                    mfa_enabled: enabled,
-                  }));
-                  if (user) {
-                    void queryClient.invalidateQueries({
-                      queryKey: queryKeys.account.all(user.id),
-                    });
-                  }
-                }}
-              />
+              {isInSandbox ? (
+                <p className="dg-card-description">Exit the sandbox to change this.</p>
+              ) : (
+                <MFASetup
+                  mfaEnabled={mfaEnabled}
+                  onStatusChange={(enabled) => {
+                    setProfile((current) => ({
+                      first_name: current?.first_name ?? null,
+                      last_name: current?.last_name ?? null,
+                      mfa_enabled: enabled,
+                    }));
+                    if (user) {
+                      void queryClient.invalidateQueries({
+                        queryKey: queryKeys.account.all(user.id),
+                      });
+                    }
+                  }}
+                />
+              )}
             </div>
           </div>
         </div>
