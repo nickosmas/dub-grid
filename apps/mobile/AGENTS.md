@@ -496,11 +496,12 @@ Sheets have a grabber, 40pt top corners, and extend to the bottom edge.
   is a centered full-width row first, with help/navigation links centered
   underneath. This keeps `Continue` and `Sign In` visually dominant and stops
   a long help label from being compressed beside them.
-- **A person page keeps Call and Email under the hero, Edit in the bar, and
-  everything else at the foot.** `ProfileQuickActions` holds exactly the
-  contact pair as `ProfileQuickAction` pills (the `plain` button with its
-  glyph and its name; a missing number or address dims the pill rather than
-  dropping it, so the pair keeps its shape). Edit is about the page rather
+- **A person page keeps Call, Message and Email under the hero, Edit in the
+  bar, and everything else at the foot.** `ProfileQuickActions` holds exactly
+  those three as `ProfileQuickAction` round buttons, each named under its
+  circle: Liquid Glass on iOS 26, a neutral circle elsewhere, plain symbols
+  on both. A missing number or address dims its buttons rather than dropping
+  them, so the row keeps its shape. Edit is about the page rather
   than the person, so it is a text-only `createHeaderTextAction` in the
   navigation bar, cleared while an inline editor's footer owns Save and
   Cancel. It rides in `headerRight`, which iOS 26 wraps in the same Liquid

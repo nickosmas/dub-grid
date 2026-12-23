@@ -17,7 +17,12 @@ import {
   mobileSpace,
 } from "../../../shared/theme/tokens";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
-import { groupedCardEdge, ProfileQuickActions, type ProfileHeroAlign } from "./ProfilePrimitives";
+import {
+  groupedCardEdge,
+  ProfileQuickActions,
+  QUICK_ACTION_SIZE,
+  type ProfileHeroAlign,
+} from "./ProfilePrimitives";
 
 /** `avatar` in ProfilePrimitives. */
 const AVATAR_SIZE = 64;
@@ -169,9 +174,6 @@ export type ProfileSectionSkeleton = {
   description?: boolean;
 };
 
-/** The real pair's widths: a compact pill with its glyph, "Call" then "Email". */
-const QUICK_ACTION_WIDTHS = [88, 100];
-
 /**
  * The placeholder every profile-shaped screen uses: the user's own profile,
  * a teammate's detail page, and the three profile settings screens.
@@ -208,7 +210,7 @@ export function ProfileSkeleton({
   /** On where the centered hero carries a subtitle under the name. */
   heroSubtitle?: boolean;
   showHero?: boolean;
-  /** Pills in the contact pair under the hero; 0 leaves the row out. */
+  /** Round buttons under the hero; 0 leaves the row out. */
   quickActions?: number;
   rowVariant?: ProfileRowVariant;
 }) {
@@ -225,15 +227,14 @@ export function ProfileSkeleton({
       {showHero ? (
         <ProfileHeroSkeleton align={heroAlign} metaItems={metaItems} subtitle={heroSubtitle} />
       ) : null}
-      {/* The real row, so the pills sit where the actions will. */}
+      {/* The real row, so the circles sit where the actions will. */}
       {quickActions > 0 ? (
         <ProfileQuickActions>
-          {skeletonRows(Math.min(quickActions, QUICK_ACTION_WIDTHS.length), (index) => (
-            <SkeletonPill
-              height={36}
-              key={`profile-action-${index}`}
-              width={QUICK_ACTION_WIDTHS[index]}
-            />
+          {skeletonRows(quickActions, (index) => (
+            <View key={`profile-action-${index}`} style={styles.quickAction}>
+              <SkeletonPill height={QUICK_ACTION_SIZE} width={QUICK_ACTION_SIZE} />
+              <SkeletonLine variant="caption" width={48} />
+            </View>
           ))}
         </ProfileQuickActions>
       ) : null}
@@ -276,6 +277,11 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     hero: {
       gap: mobileSpace.md,
       paddingTop: 4,
+    },
+    quickAction: {
+      alignItems: "center",
+      gap: mobileSpace.sm,
+      width: 80,
     },
     heroCentered: {
       alignItems: "center",
