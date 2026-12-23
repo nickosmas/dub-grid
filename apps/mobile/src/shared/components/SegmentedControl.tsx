@@ -7,9 +7,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { LayoutChangeEvent, StyleSheet, useWindowDimensions } from "react-native";
+import { LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { NativeGlassSwitch } from "../../../modules/glass-switch";
 import { Text } from "./Text";
 import { NumericBadge } from "./NumericBadge";
 import { Pressable } from "./Pressable";
@@ -97,30 +98,7 @@ const LENS = {
   outMs: 180,
 } as const;
 
-/**
- * A pill track with a single sliding thumb, styled after a native
- * iOS/Android segmented control tinted with the app's accent color: a raised
- * theme-blue thumb travels behind the selected label, with its own shadow so
- * it reads as floating above the neutral track rather than as a flat fill.
- *
- * Replaces the two hand-rolled segmented controls (the dashboard period toggle
- * and the requests tab strip), which both drew a *per-segment* background. A
- * shared thumb that travels is the difference between "three buttons, one of
- * which is filled" and a control that reads as one thing.
- */
-export function SegmentedControl<Value extends string>({
-  options,
-  value,
-  onChange,
-  size = "md",
-  disabled = false,
-  track = "neutral",
-  sky,
-  veiled = false,
-  stretch = false,
-  fixedLabels = false,
-  accessibilityLabel,
-}: {
+type SegmentedControlProps<Value extends string> = {
   options: ReadonlyArray<SegmentedOption<Value>>;
   value: Value;
   onChange: (value: Value) => void;
@@ -155,7 +133,126 @@ export function SegmentedControl<Value extends string>({
   /** Labels at their designed size whatever the system text size, for a header's switch. */
   fixedLabels?: boolean;
   accessibilityLabel?: string;
+};
+
+/**
+ * On Home an iPhone with Liquid Glass gets UIKit's own control, whose sliding
+ * thumb bends the labels under it (owner, 2026-12-23); no public glass effect
+ * does. Everywhere else the control is drawn here.
+ */
+export function SegmentedControl<Value extends string>(props: SegmentedControlProps<Value>) {
+  const { options, stretch, track = "neutral" } = props;
+  const isHomeSwitch = stretch && (track === "tint" || track === "pale" || track === "plain");
+  if (NativeGlassSwitch && HAS_LIQUID_GLASS && isHomeSwitch && !options.some((o) => o.count)) {
+    return <GlassSegmentedControl {...props} track={track} NativeSwitch={NativeGlassSwitch} />;
+  }
+  return <DrawnSegmentedControl {...props} />;
+}
+
+const glassSwitchStyles = StyleSheet.create({
+  rim: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: mobileRadii.pill,
+    borderWidth: TRACK_RIM,
+  },
+});
+
+/** The colors of the drawn control, on UIKit's own track and thumb. */
+function GlassSegmentedControl<Value extends string>({
+  options,
+  value,
+  onChange,
+  size = "md",
+  disabled = false,
+  track,
+  sky,
+  accessibilityLabel,
+  NativeSwitch,
+}: SegmentedControlProps<Value> & {
+  track: "tint" | "pale" | "plain";
+  NativeSwitch: NonNullable<typeof NativeGlassSwitch>;
 }) {
+  const mobileColors = useMobileColors();
+  const isDark = useThemeMode().resolvedTheme === "dark";
+  const wash = useWashInk("blue");
+  const onBlue = track === "tint" && wash.tone !== "light";
+  const theme = isDark ? "dark" : "light";
+  const { fontFamily, fontSize } = mobileText[SIZE[size].labelVariant];
+
+  const tintThumb = useMemo(
+    () =>
+      isDark ? skyThumb(sky ?? mobileHomeGlass.dark.gradient[0]) : mobileHomeGlass.light.thumb,
+    [isDark, sky],
+  );
+  const plainThumb = isDark ? mobileColors.controlNeutralBorder : mobileColors.surface;
+  const thumbColor =
+    track === "tint" ? tintThumb : track === "pale" ? mobileHomeGlass.pale.thumb : plainThumb;
+
+  const rimColor =
+    track === "pale"
+      ? mobileHomeGlass.pale.trackEdge
+      : onBlue
+        ? mobileHomeGlass[theme].trackRim
+        : mobileColors.controlNeutralBorder;
+
+  return (
+    <View
+      ref={wash.ref}
+      onLayout={wash.onLayout}
+      style={{ alignSelf: "stretch", height: SIZE[size].height }}
+    >
+      {/* Under the control, so the sliding lens bends the line too (owner, 2026-12-23). */}
+      <View pointerEvents="none" style={[glassSwitchStyles.rim, { borderColor: rimColor }]} />
+      <NativeSwitch
+        chosenColor={
+          track === "tint" ? mobileHomeGlass[theme].thumbLabel : mobileColors.textPrimary
+        }
+        colorScheme={onBlue ? "dark" : track === "pale" ? "light" : theme}
+        fontFamily={fontFamily}
+        fontSize={fontSize}
+        idleColor={onBlue ? mobileHomeGlass.text : mobileColors.textSecondary}
+        isEnabled={!disabled}
+        label={accessibilityLabel}
+        labels={options.map((option) => option.label)}
+        selectedIndex={options.findIndex((option) => option.value === value)}
+        style={StyleSheet.absoluteFill}
+        thumbColor={thumbColor}
+        onSelect={({ nativeEvent }) => {
+          const next = options[nativeEvent.index];
+          if (!next || next.value === value) return;
+          hapticSelection();
+          // UIKit has already moved the thumb; the page follows when it's ready.
+          startTransition(() => onChange(next.value));
+        }}
+      />
+    </View>
+  );
+}
+
+/**
+ * A pill track with a single sliding thumb, styled after a native
+ * iOS/Android segmented control tinted with the app's accent color: a raised
+ * theme-blue thumb travels behind the selected label, with its own shadow so
+ * it reads as floating above the neutral track rather than as a flat fill.
+ *
+ * Replaces the two hand-rolled segmented controls (the dashboard period toggle
+ * and the requests tab strip), which both drew a *per-segment* background. A
+ * shared thumb that travels is the difference between "three buttons, one of
+ * which is filled" and a control that reads as one thing.
+ */
+function DrawnSegmentedControl<Value extends string>({
+  options,
+  value,
+  onChange,
+  size = "md",
+  disabled = false,
+  track = "neutral",
+  sky,
+  veiled = false,
+  stretch = false,
+  fixedLabels = false,
+  accessibilityLabel,
+}: SegmentedControlProps<Value>) {
   const mobileColors = useMobileColors();
   const { resolvedTheme } = useThemeMode();
   const isDark = resolvedTheme === "dark";
