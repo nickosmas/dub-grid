@@ -81,7 +81,7 @@ const HERO_ROWS = JSON.parse(
 const hero = {
   path: "/schedule",
   waitFor: "Thomas Crawford",
-  widths: { wide: [1606, 904], narrow: [390, 1500] },
+  widths: { wide: [1606, 944], narrow: [390, 1500] },
   data: () => ({
     staff: Object.keys(HERO_ROWS),
     shifts: () => schedule(THIS_PERIOD, HERO_ROWS),
