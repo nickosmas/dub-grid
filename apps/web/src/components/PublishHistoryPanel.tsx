@@ -12,7 +12,8 @@ import { fetchPublishHistory } from "@/features/schedule/client";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { useSlideoverClose } from "@/hooks/useSlideoverClose";
 import { ButtonLoading } from "@/components/ButtonSpinner";
-import { fmt12h, formatRelativeTime } from "@/lib/utils";
+import { fmt12h } from "@/lib/utils";
+import { formatPublishHistoryStamp } from "@/lib/publish-day-states";
 import { formatActivityTimestamp } from "@/lib/activity-log-utils";
 import { useOrganizationData } from "@/hooks/useOrganizationData";
 import { Hint } from "@/components/ui/hint";
@@ -821,7 +822,7 @@ export default function PublishHistoryPanel({
                             color: "var(--dg-color-text-muted)",
                           }}
                         >
-                          {formatRelativeTime(entry.publishedAt)}
+                          {formatPublishHistoryStamp(entry.publishedAt, orgTimeZone)}
                         </span>
                       </Hint>
                     </div>

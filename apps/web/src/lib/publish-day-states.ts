@@ -231,6 +231,20 @@ export function formatPublishStamp(publishedAt: string, timeZone?: string | null
   return stampFormat.format(new Date(publishedAt)).replace(/\s/g, " ");
 }
 
+/** The banner's stamp, naming the year of a publish from another one. */
+export function formatPublishHistoryStamp(
+  publishedAt: string,
+  timeZone: string | null,
+  now: Date = new Date(),
+): string {
+  const zone = timeZone ?? "UTC";
+  const yearOf = (date: Date) =>
+    new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: zone }).format(date);
+  const stamp = formatPublishStamp(publishedAt, zone);
+  const year = yearOf(new Date(publishedAt));
+  return year === yearOf(now) ? stamp : stamp.replace(", ", `, ${year}, `);
+}
+
 /** "Republished Dec 14, 9:10 AM · John Lee", leaving out what isn't known. */
 export function withStamp(
   verb: string,
