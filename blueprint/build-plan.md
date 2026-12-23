@@ -1508,3 +1508,8 @@
       shift and the week a tap away; the words and picture come from reading
       the absence's name, so it works for any organization with nothing to
       set up (owner, 2026-12-10). No migration.
+- [x] 67. **A landing page that shows before and after** - the public page
+      opens on a facility's spreadsheet wiped away to the same two weeks in
+      DubGrid, then answers one problem a section with the app's own screens,
+      in light and dark, some of them working (owner, 2026-12-22). No
+      migration.
