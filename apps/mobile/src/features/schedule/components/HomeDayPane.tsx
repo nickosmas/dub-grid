@@ -14,6 +14,7 @@ import { getAvatarTone } from "@dubgrid/design-tokens";
 import { Screen } from "../../../shared/components/Screen";
 import { Text } from "../../../shared/components/Text";
 import { homeDayItems } from "../lib/home-day";
+import type { CalmPillTone } from "../../calm-home/lib/scene";
 import { AbsenceDayPage } from "./AbsenceDayPage";
 import { FreeDayPage } from "./FreeDayPage";
 import { WashInk } from "../../../shared/layout/WashInk";
@@ -46,8 +47,9 @@ import { AvatarFill } from "../../../shared/components/AvatarFill";
 /**
  * The day beside Home's week on an open iPhone Duo. A day you work shows each
  * shift as Home's own shift card, which carries its date and who works with
- * you. A day with no shift of yours, free or an absence, is the calm page the
- * phone pushes for it, in the pane (owner, 2026-12-22). Requests and open
+ * you. A day with no shift of yours, free or an absence, is its calm page,
+ * which Home wears across the whole screen: the pane keeps only its foot
+ * (owner, 2026-12-22, `useHomeDayCalm`). Requests and open
  * shifts stay on the Requests tab, one tap away (owner, 2026-12-21).
  */
 export function HomeDayPane({
@@ -61,6 +63,7 @@ export function HomeDayPane({
   requests,
   viewerId,
   timeZone,
+  calmTone = null,
 }: {
   date: string;
   todayDate: string;
@@ -77,6 +80,8 @@ export function HomeDayPane({
   requests: readonly MobileShiftRequest[];
   viewerId: string | null;
   timeZone: string | null | undefined;
+  /** A day with no shift of yours: Home wears its picture and words, and the pane keeps its foot in this tone. */
+  calmTone?: CalmPillTone | null;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -85,10 +90,13 @@ export function HomeDayPane({
 
   const items = useMemo(() => homeDayItems(entries, date), [entries, date]);
   const first = items[0]?.entry;
+  // Home wears a day with none of your shifts across the screen; until it
+  // does, the pane draws nothing of its own.
   if (!first) {
+    if (!calmTone) return null;
     return (
       <FreeDayPage
-        embedded
+        footOnly={calmTone}
         date={date}
         teamEntries={teamEntries}
         timeZone={timeZone}
@@ -99,7 +107,10 @@ export function HomeDayPane({
     );
   }
   if (getScheduleEntryAbsenceTypeId(first) != null) {
-    return <AbsenceDayPage embedded entry={first} requests={requests} timeZone={timeZone} />;
+    if (!calmTone) return null;
+    return (
+      <AbsenceDayPage entry={first} footOnly={calmTone} requests={requests} timeZone={timeZone} />
+    );
   }
   return (
     <Screen bottomPaddingMode="tabbed">

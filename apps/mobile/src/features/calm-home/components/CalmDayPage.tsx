@@ -36,10 +36,11 @@ type CalmDayPageProps = {
   /** The see-through pill under the foot, just above the tab bar, such as who's working. */
   pill?: (tone: CalmPillTone) => ReactNode;
   /**
-   * The day pane beside Home's week on the open iPhone Duo: no bar or scroll
-   * of its own, and the picture fills the pane to the screen's edges.
+   * The day pane beside Home's week on the open iPhone Duo, where Home itself
+   * wears the day's picture and words across the screen (owner, 2026-12-22):
+   * the pane keeps only the foot, the pill in this tone.
    */
-  embedded?: boolean;
+  footOnly?: CalmPillTone;
 };
 
 /**
@@ -58,7 +59,11 @@ export function CalmDayPage(props: CalmDayPageProps) {
 }
 
 function CalmDayPageBody(props: CalmDayPageProps) {
-  return props.embedded ? <CalmDayPane {...props} /> : <CalmDayScreen {...props} />;
+  return props.footOnly ? (
+    <CalmDayFoot foot={props.foot} pill={props.pill} tone={props.footOnly} />
+  ) : (
+    <CalmDayScreen {...props} />
+  );
 }
 
 /** What the day says and how it looks, the same pushed or in a pane. */
@@ -130,39 +135,29 @@ function CalmDayWords({
   );
 }
 
-/**
- * In the open iPhone Duo's day pane: the same words, picture and pill as the
- * pushed page, the picture under the whole pane, down to the foot of the
- * screen and under the side column.
- */
-function CalmDayPane(props: CalmDayPageProps) {
-  const { date, foot, pill } = props;
+/** The foot alone, in the day pane: what there is to do about the day, over Home's picture. */
+function CalmDayFoot({
+  foot,
+  pill,
+  tone,
+}: Pick<CalmDayPageProps, "foot" | "pill"> & { tone: CalmPillTone }) {
   const insets = useSafeAreaInsets();
-  const { sky, headline, line } = useCalmDayLook(props);
-  const { wordsRef, footRef, markWords, markFoot } = useCalmDayMarks();
   const gutter = getScreenGutter();
   return (
-    <View style={styles.pane} testID="calm-day">
-      <CalmBackdrop centered sky={sky} />
-      <View
-        style={[
-          styles.panePage,
-          {
-            paddingLeft: gutter + insets.left,
-            paddingRight: gutter + insets.right,
-            paddingBottom: Math.max(insets.bottom, mobileSpace.lg),
-          },
-        ]}
-      >
-        <View ref={wordsRef} onLayout={markWords}>
-          <CalmDayWords date={date} headline={headline} line={line} sky={sky} />
-        </View>
-        <View style={styles.foot}>
-          <View ref={footRef} style={styles.footItems} onLayout={markFoot}>
-            {foot}
-            {pill?.(sky.pill)}
-          </View>
-        </View>
+    <View
+      style={[
+        styles.paneFoot,
+        {
+          paddingLeft: gutter + insets.left,
+          paddingRight: gutter + insets.right,
+          paddingBottom: Math.max(insets.bottom, mobileSpace.lg),
+        },
+      ]}
+      testID="calm-day"
+    >
+      <View style={styles.footItems}>
+        {foot}
+        {pill?.(tone)}
       </View>
     </View>
   );
@@ -228,12 +223,9 @@ function useFirstName(): string | null {
 }
 
 const styles = StyleSheet.create({
-  pane: {
+  paneFoot: {
     flex: 1,
-  },
-  panePage: {
-    flex: 1,
-    paddingTop: mobileSpace.lg,
+    justifyContent: "flex-end",
   },
   page: {
     // Clear of the navigation bar, which floats over the picture.

@@ -790,8 +790,8 @@ one it names.
   2026-12-20). The open iPhone Duo
   keeps its split on a week with any shift of yours; a week with none, only
   absences included, is this same calm page across both halves (owner,
-  2026-12-21, item 59), and a day with none picked in its day pane is the
-  day's calm page in the pane (owner, 2026-12-22).
+  2026-12-21, item 59), and a day with none picked beside the week turns
+  the whole screen to that day's calm page (owner, 2026-12-22).
   Any day off in your week, past or ahead, opens on the same calm page: an
   absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
   scheduled yet, never promised free ("Nothing scheduled on Saturday
@@ -941,12 +941,14 @@ one it names.
 - Week | Month stands left of My schedule | Team, and Team hides it but keeps
   its place, so the switch never moves or changes width (owner, 2026-12-22).
 - Home's day pane: a worked day shows its shift cards, then Working with you.
-  A day with no shift of yours, free or an absence, is that day's calm page
-  in the pane, the same as the phone's pushed day page: its date, sentence
-  and quiet line, the picture under the whole pane down to the foot of the
-  screen and under the side column, and Who's working as the see-through
-  pill at its foot (owner, 2026-12-22, replacing the "Nothing scheduled
-  {day}" empty state). A week with none of your shifts is one calm
+  A day with no shift of yours picked, free or an absence, turns the whole
+  screen to that day's calm page, never a page boxed into the pane (owner,
+  2026-12-22, replacing the same day's calm page in the pane and the
+  "Nothing scheduled {day}" empty state): its date, sentence and quiet line
+  at the top left in the greeting's place, the week's hours and days under
+  them over the picture, which stands in the right half and runs to every
+  edge of the screen, and Who's working as the see-through pill at the foot
+  of the right half. Picking a day you work brings back the day's own top. A week with none of your shifts is one calm
   page across both halves, partly folded too, as on a phone (owner,
   2026-12-21, replacing the empty state): the sentence in the greeting's
   place, the week's dates and the next shift's pill in the left half, and the

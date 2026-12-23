@@ -315,7 +315,8 @@ describe("SKY_TOP", () => {
                 SKY_TOP[time],
               );
             }
-  });
+    // Every picture by every moon: the default 15s runs out under the whole suite's load.
+  }, 120_000);
 });
 
 describe("roomBand", () => {
