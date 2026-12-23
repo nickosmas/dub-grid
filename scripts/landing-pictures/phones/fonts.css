@@ -1,0 +1,20 @@
+@font-face {
+  font-family: Inter_300Light;
+  src: url("../../../apps/mobile/node_modules/@expo-google-fonts/inter/300Light/Inter_300Light.ttf");
+}
+@font-face {
+  font-family: Inter_400Regular;
+  src: url("../../../apps/mobile/node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf");
+}
+@font-face {
+  font-family: Inter_500Medium;
+  src: url("../../../apps/mobile/node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf");
+}
+@font-face {
+  font-family: Inter_600SemiBold;
+  src: url("../../../apps/mobile/node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf");
+}
+@font-face {
+  font-family: Inter_700Bold;
+  src: url("../../../apps/mobile/node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf");
+}
