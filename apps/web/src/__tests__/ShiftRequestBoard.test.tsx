@@ -439,6 +439,10 @@ describe("ShiftRequestBoard", () => {
     const team = section("Team requests");
     expect(team.getByText("Alice Smith ↔ Bob Jones")).toBeInTheDocument();
     expect(team.getByText("Waiting for Bob to respond")).toBeInTheDocument();
+    // Alice's face wears the swap's arrows, gray while it waits.
+    expect(
+      document.querySelector('[data-request-face="arrows"] [data-request-mark="none"]'),
+    ).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
   });
 
