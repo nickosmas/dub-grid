@@ -52,6 +52,8 @@ const documentedNeutralOutputExceptions = new Set([
   "app/global-error.css",
   "app/opengraph-image.tsx",
   "app/twitter-image.tsx",
+  // Generated: the app's own components as they computed, card shadow included.
+  "components/landing/captures/captures.css",
   "components/PrintScheduleView.tsx",
   "components/print-document.ts",
   // The print window carries no theme variables, so its neutrals are literals.

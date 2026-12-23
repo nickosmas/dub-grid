@@ -92,7 +92,7 @@ export default function RootPage() {
         <div className="landing-hero-gradient" aria-hidden="true" />
 
         <nav aria-label="Main" className="landing-nav landing-inner">
-          <DubGridLockup fontSize={26} color="#ffffff" markTone="onBrand" />
+          <DubGridLockup fontSize={26} color="var(--dg-color-on-brand-text)" markTone="onBrand" />
           <div className="landing-nav-links">
             {NAV_SECTIONS.map((section) => (
               <a key={section.id} href={`#${section.id}`} className="landing-nav-link">

@@ -18,7 +18,7 @@
   min-height: 100dvh;
   overflow: hidden;
   color: var(--landing-ink);
-  background: #ffffff;
+  background: var(--dg-color-on-brand-surface);
 }
 .dark .landing-page {
   --landing-ink: #f1f1f3;
@@ -42,7 +42,13 @@
   left: 0;
   height: 1180px;
   pointer-events: none;
-  background: linear-gradient(180deg, #0b2d75 0%, #4a83ef 42%, #dbeafe 70%, #ffffff 100%);
+  background: linear-gradient(
+    180deg,
+    #0b2d75 0%,
+    #4a83ef 42%,
+    #dbeafe 70%,
+    var(--dg-color-on-brand-surface) 100%
+  );
 }
 .dark .landing-hero-gradient {
   background: linear-gradient(180deg, #1d3aa0 0%, #0b2d75 38%, #071535 68%, #050609 100%);
@@ -58,7 +64,7 @@
   outline-offset: 3px;
 }
 .landing-page :is(.landing-nav, .landing-hero, .landing-band-brand) :focus-visible {
-  outline-color: #ffffff;
+  outline-color: var(--dg-color-on-brand-surface);
 }
 
 /* ── Layout ── */
@@ -92,7 +98,7 @@
   background: var(--landing-soft);
 }
 .landing-band-brand {
-  color: #ffffff;
+  color: var(--dg-color-on-brand-text);
   background: var(--landing-brand);
 }
 .landing-band.landing-band-brand {
@@ -149,7 +155,7 @@
   text-wrap: balance;
 }
 .landing-hero .landing-lead {
-  color: #ffffff;
+  color: var(--dg-color-on-brand-text);
 }
 .landing-band-brand .landing-lead {
   color: #dbe7fe;
@@ -176,7 +182,7 @@
   gap: 16px;
   padding-top: 16px;
   padding-bottom: 16px;
-  color: #ffffff;
+  color: var(--dg-color-on-brand-text);
 }
 .landing-nav-links,
 .landing-nav-actions {
@@ -192,7 +198,7 @@
   border-radius: 8px;
   font-size: 15px;
   font-weight: 500;
-  color: #ffffff;
+  color: var(--dg-color-on-brand-text);
 }
 .landing-nav-link:hover {
   background: rgba(255, 255, 255, 0.16);
@@ -200,7 +206,7 @@
 .landing-btn-white.dg-btn {
   flex: none;
   color: #1a49c4;
-  background: #ffffff;
+  background: var(--dg-color-on-brand-surface);
 }
 .landing-btn-white.dg-btn:hover {
   background: #dfe9ff;
@@ -210,7 +216,7 @@
   margin-top: 4px;
   padding: 0 32px;
   font-size: 16px;
-  color: #ffffff;
+  color: var(--dg-color-on-brand-text);
   background: #071233;
 }
 .landing-btn-navy.dg-btn:hover {
@@ -224,13 +230,13 @@
   padding-top: 56px;
   padding-bottom: 56px;
   text-align: center;
-  color: #ffffff;
+  color: var(--dg-color-on-brand-text);
 }
 .landing-selected {
   position: relative;
   display: inline-block;
   padding: 0 0.08em 0.17em;
-  box-shadow: inset 0 0 0 3px #ffffff;
+  box-shadow: inset 0 0 0 3px var(--dg-color-on-brand-surface);
 }
 .landing-selected-handle {
   position: absolute;
@@ -240,7 +246,7 @@
   width: 15px;
   height: 15px;
   border: 2px solid #1c479c;
-  background: #ffffff;
+  background: var(--dg-color-on-brand-surface);
 }
 .landing-phone-break {
   display: none;
@@ -252,7 +258,7 @@
   overflow: hidden;
   margin: 0 auto;
   border-radius: 14px;
-  background: #ffffff;
+  background: var(--dg-color-on-brand-surface);
   box-shadow: 0 0 0 1px rgba(11, 45, 117, 0.35);
 }
 .landing-compare-after {
@@ -278,7 +284,7 @@
   left: var(--split);
   width: 4px;
   margin-left: -2px;
-  color: #ffffff;
+  color: var(--dg-color-on-brand-text);
   background: #2563eb;
   pointer-events: none;
 }
@@ -315,7 +321,7 @@
   font-size: 14px;
   line-height: 1.05;
   color: #111111;
-  background: #ffffff;
+  background: var(--dg-color-on-brand-surface);
 }
 .landing-sheet-title {
   grid-column: 1 / -1;
@@ -324,7 +330,7 @@
   gap: 14px;
   padding: 0 16px;
   white-space: nowrap;
-  color: #ffffff;
+  color: var(--dg-color-on-brand-text);
   background: #1d6f42;
 }
 .landing-sheet-title span {
@@ -334,7 +340,7 @@
   height: 22px;
   font-weight: 700;
   color: #1d6f42;
-  background: #ffffff;
+  background: var(--dg-color-on-brand-surface);
 }
 .landing-sheet-cell {
   box-sizing: border-box;
@@ -447,7 +453,7 @@
   background: #f6b26b;
 }
 .landing-sheet-short {
-  color: #ffffff;
+  color: var(--dg-color-on-brand-text);
   background: #ff0000;
 }
 .landing-sheet-week {
@@ -477,7 +483,7 @@
 .landing-sheet-tabs .landing-sheet-tab-open {
   font-weight: 700;
   color: #1d6f42;
-  background: #ffffff;
+  background: var(--dg-color-on-brand-surface);
 }
 
 /* ── What stops happening ── */
@@ -549,7 +555,7 @@
 .landing-phone-screen {
   overflow: hidden auto;
   height: 760px;
-  background: #ffffff;
+  background: var(--dg-color-on-brand-surface);
   scrollbar-width: none;
 }
 .dark .landing-phone-screen {
