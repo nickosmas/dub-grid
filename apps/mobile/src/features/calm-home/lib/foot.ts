@@ -1,4 +1,4 @@
-import { createContext, useContext, useSyncExternalStore } from "react";
+import { createContext, useContext, useState, useSyncExternalStore } from "react";
 import type { PictureTime } from "../art/scenery";
 import { bottomRow, drawingBounds } from "../art/shape-contrast";
 import { DARK_DIM, SCENE_HEIGHT, SCENE_WIDTH, mixHex, type CalmDark } from "./scene";
@@ -36,13 +36,44 @@ function windowMark() {
  * going on in it), where the page opens up under the words and the switch,
  * where Team's cards begin, and where the pill last was, which the opened week
  * grows out of and folds back into. `words` is how tall the open iPhone Duo's
- * sentence is, which moves the page under it.
+ * sentence is, which moves the page under it. `moved` counts the times the
+ * page came to rest somewhere new.
  */
 export function createCalmMarks() {
-  return { foot: windowMark(), open: windowMark(), pill: windowMark(), words: windowMark() };
+  return {
+    foot: windowMark(),
+    open: windowMark(),
+    pill: windowMark(),
+    words: windowMark(),
+    moved: windowMark(),
+  };
 }
 
 export type CalmMarks = ReturnType<typeof createCalmMarks>;
+
+const PAGE_REST_MS = 120;
+
+/**
+ * For Home's `Screen` `onScroll`. The page can come to rest somewhere new
+ * without laying out again: scrolled down a long week, a calm week replaces it
+ * and the page springs back, which left the marks where the page had been and
+ * the picture many times too big. Each move counts in `moved` once the page
+ * has held still, and the calm page reads its marks again.
+ */
+export function useCalmPageMoved(): () => void {
+  const marks = useContext(CalmMarksContext);
+  const [onMove] = useState(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    return () => {
+      if (timer != null) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        marks.moved.set((marks.moved.get() ?? 0) + 1);
+      }, PAGE_REST_MS);
+    };
+  });
+  return onMove;
+}
 
 /**
  * Home's marks. A day page pushed over Home keeps its own (`CalmMarksContext`),

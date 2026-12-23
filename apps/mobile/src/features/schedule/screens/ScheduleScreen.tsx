@@ -56,6 +56,7 @@ import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
 import { isRevealedWeek, useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmPlaced } from "../../calm-home/hooks/useCalmPlaced";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
+import { useCalmPageMoved } from "../../calm-home/lib/foot";
 import { HomeGlassWash } from "../../dashboard/components/HomeGlassWash";
 import { HomeTopSkeleton } from "../../dashboard/components/HomeTopSkeleton";
 import { useHomeGreeting } from "../../dashboard/hooks/useHomeGreeting";
@@ -547,6 +548,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const calendarExpandProgress = useSharedValue(0);
   const calendarDragStartProgress = useSharedValue(0);
   const scrollViewRef = useRef<ScreenScrollHandle | null>(null);
+  const onCalmPageMoved = useCalmPageMoved();
   const swipeStartXRef = useRef<number | null>(null);
   const swipeStartTimestampRef = useRef<number | null>(null);
   const selectedDateRef = useRef<string | null>(null);
@@ -2048,6 +2050,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       // state real space to centre in without leaving scroll mode.
       scrollEnabled={contentState.kind !== "loading"}
       scrollViewRef={scrollViewRef}
+      onScroll={calmLook ? onCalmPageMoved : undefined}
       // Open on the iPhone Duo, Home's header spans both panes, above them.
       stickyHeader={homeSplit.split || homeGlass ? undefined : stickyHeader}
     >

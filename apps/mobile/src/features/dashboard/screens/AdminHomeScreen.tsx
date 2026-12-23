@@ -46,6 +46,7 @@ import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
 import { isRevealedWeek, useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmPlaced } from "../../calm-home/hooks/useCalmPlaced";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
+import { useCalmPageMoved } from "../../calm-home/lib/foot";
 import { useMyHomeSections } from "../hooks/useMyHomeSections";
 import { usePrefetchAdjacentHomeWeeks } from "../hooks/usePrefetchAdjacentHomeWeeks";
 import { WeekNavigatorHeader } from "../../schedule/components/WeekNavigatorHeader";
@@ -177,6 +178,7 @@ export function AdminHomeScreen() {
   const sideColumn = useHasSideColumn();
   const foldEntering = useFoldEntering(splitLayout !== null);
   const scrollViewRef = useRef<ScreenScrollHandle | null>(null);
+  const onCalmPageMoved = useCalmPageMoved();
   const chooseView = (next: HomeView) => {
     lastHomeView = next;
     setChosenView(next);
@@ -707,6 +709,7 @@ export function AdminHomeScreen() {
     <Screen
       bottomPaddingMode="tabbed"
       scrollViewRef={scrollViewRef}
+      onScroll={calmLook ? onCalmPageMoved : undefined}
       pageBackground={
         inSplit ? undefined : calmLook ? (
           <CalmHomeGround
