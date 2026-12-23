@@ -4,6 +4,7 @@ import { API_ERRORS } from "@dubgrid/client-errors";
 import { requireOrgPermissions } from "@/app/api/shared/permissions";
 import { GUIDE_IDS } from "@/features/guides/guides";
 import { validateCsrfOrigin } from "@/lib/csrf";
+import { orgDb } from "@/lib/db/org-db";
 import logger from "@/lib/logger";
 
 const postSchema = z.object({ orgId: z.guid(), guide: z.enum(GUIDE_IDS) });
@@ -22,10 +23,21 @@ export async function POST(req: NextRequest) {
     const orgAuth = await requireOrgPermissions(req, parsed.data.orgId, () => true);
     if ("response" in orgAuth) return orgAuth.response;
 
-    const { error } = await orgAuth.userClient.rpc("complete_tooltip_tour", {
-      p_org_id: orgAuth.orgId,
-      p_page_key: parsed.data.guide,
-    });
+    const memberships = orgDb(orgAuth.serviceClient, orgAuth.orgId);
+    const { data: membership, error: readError } = await memberships
+      .query("organization_memberships", (rows) => rows.select("tooltip_tours_completed"))
+      .eq("user_id", orgAuth.actor.id)
+      .maybeSingle();
+    if (readError) throw readError;
+
+    const finished = (membership?.tooltip_tours_completed ?? {}) as Record<string, string>;
+    const { error } = await memberships
+      .query("organization_memberships", (rows) =>
+        rows.update({
+          tooltip_tours_completed: { ...finished, [parsed.data.guide]: new Date().toISOString() },
+        }),
+      )
+      .eq("user_id", orgAuth.actor.id);
     if (error) throw error;
     return NextResponse.json({ success: true });
   } catch (error) {

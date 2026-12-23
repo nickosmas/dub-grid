@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requireOrgPermissions = vi.fn();
-const rpc = vi.fn();
+const maybeSingle = vi.fn();
+const update = vi.fn();
+const filters: string[][] = [];
 vi.mock("@/app/api/shared/permissions", () => ({
   requireOrgPermissions: (...args: unknown[]) => requireOrgPermissions(...args),
 }));
@@ -23,21 +25,47 @@ const post = (body: unknown) =>
 describe("POST /api/onboarding/guides", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    rpc.mockResolvedValue({ error: null });
-    requireOrgPermissions.mockResolvedValue({ orgId: EFFECTIVE_ORG_ID, userClient: { rpc } });
+    filters.length = 0;
+    maybeSingle.mockResolvedValue({
+      data: { tooltip_tours_completed: { earlier: "2026-12-01T00:00:00.000Z" } },
+      error: null,
+    });
+    const rows = {
+      eq: (column: string, value: string) => {
+        filters.push([column, value]);
+        return rows;
+      },
+      maybeSingle,
+      error: null,
+    };
+    update.mockReturnValue(rows);
+    requireOrgPermissions.mockResolvedValue({
+      actor: { id: "user-1" },
+      orgId: EFFECTIVE_ORG_ID,
+      serviceClient: { from: () => ({ select: () => rows, update }) },
+    });
   });
 
-  it("records the guide for the effective organization", async () => {
+  it("records the guide beside earlier ones, on the caller's own membership", async () => {
     expect((await post({ orgId: ORG_ID, guide: "schedule-tour" })).status).toBe(200);
-    expect(rpc).toHaveBeenCalledWith("complete_tooltip_tour", {
-      p_org_id: EFFECTIVE_ORG_ID,
-      p_page_key: "schedule-tour",
+    expect(update).toHaveBeenCalledWith({
+      tooltip_tours_completed: {
+        earlier: "2026-12-01T00:00:00.000Z",
+        "schedule-tour": expect.any(String),
+      },
     });
+    // Both the read and the write are the caller's own membership.
+    expect(filters).toEqual([
+      ["org_id", EFFECTIVE_ORG_ID],
+      ["user_id", "user-1"],
+      ["org_id", EFFECTIVE_ORG_ID],
+      ["user_id", "user-1"],
+    ]);
   });
 
   it("refuses a guide that doesn't exist", async () => {
     expect((await post({ orgId: ORG_ID, guide: "anything" })).status).toBe(400);
-    expect(rpc).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("returns the permission check's refusal", async () => {
@@ -45,6 +73,6 @@ describe("POST /api/onboarding/guides", () => {
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
     expect((await post({ orgId: ORG_ID, guide: "schedule-tour" })).status).toBe(403);
-    expect(rpc).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
   });
 });

@@ -42,11 +42,13 @@ export function findTargets(step: CoachStep): HTMLElement[] {
 
   const rows = drawn.filter((element) => gridOf(element) === gridOf(lead));
   let best = rows.slice(0, count);
-  let bestFilled = best.filter(isFilled).length;
-  for (let start = 1; start + count <= rows.length; start++) {
-    const window = rows.slice(start, start + count);
-    const filled = window.filter(isFilled).length;
-    if (filled > bestFilled) [best, bestFilled] = [window, filled];
+  let bestFilled = 0;
+  // Starting on a filled row, since a phone may have room for only the first.
+  for (const [start, row] of rows.entries()) {
+    if (!isFilled(row)) continue;
+    const neighbors = rows.slice(start, start + count);
+    const filled = neighbors.filter(isFilled).length;
+    if (filled > bestFilled) [best, bestFilled] = [neighbors, filled];
   }
   return best;
 }

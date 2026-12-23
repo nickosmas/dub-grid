@@ -116,8 +116,6 @@ describe("CoachMarks", () => {
       </>,
     );
     expect(findTargets(step("layout")).map((element) => element.dataset.testid)).toEqual([
-      "row-4",
-      "row-5",
       "row-6",
       "row-7",
       "row-8",
