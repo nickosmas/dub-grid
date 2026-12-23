@@ -103,7 +103,7 @@ describe("HomeMonthGrid", () => {
     expect(document.querySelectorAll("[data-note-mark]")).toHaveLength(2);
   });
 
-  it("circles today's number alone, with the month beside it on the 1st", () => {
+  it("reddens today's number alone, with the month beside it on the 1st", () => {
     const weeks: HomeMonthWeek[] = [
       {
         key: "w1",
@@ -136,9 +136,8 @@ describe("HomeMonthGrid", () => {
         onPickDay={() => {}}
       />,
     );
-    const circle = screen.getByText("1");
-    expect(circle.style.width).toBe(circle.style.height);
-    expect(circle.style.borderRadius).toBe("50%");
-    expect(circle.previousElementSibling?.textContent).toBe("Jan ");
+    const number = screen.getByText("1");
+    expect(number).toHaveClass("dg-today-number");
+    expect(number.previousElementSibling?.textContent).toBe("Jan ");
   });
 });

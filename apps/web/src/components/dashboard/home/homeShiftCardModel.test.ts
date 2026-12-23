@@ -61,7 +61,6 @@ describe("buildHomeShiftCard: shifts", () => {
   it("shows a shift on duty with its countdown, progress and facts", () => {
     const result = card([item({})]);
     expect(result.kind).toBe("shifts");
-    expect(result.dateTile).toEqual({ weekday: "TUE", day: "1" });
     expect(result.badge).toEqual({ label: "On duty", tone: "green" });
     const [shift] = result.shifts;
     expect(shift.time).toBe("7:00 AM - 3:00 PM");

@@ -35,6 +35,13 @@ const KNOWN_BENIGN_CONSOLE_PATTERNS: readonly RegExp[] = [
   // same walk on Chromium and Firefox still reports a real network failure, and
   // a server failure is still caught by a spec's response listener.
   /^TypeError: Load failed$/,
+  // Firefox's form of the same: a web font still downloading when a navigation
+  // cancels it fails with NS_BINDING_ABORTED (status 2152398850, 0x804B0002).
+  // Any other font failure keeps its own status and is still reported.
+  /downloadable font: download failed .*status=2152398850\b/,
+  // Playwright's Firefox driver (Juggler) logging a request a navigation
+  // cancelled inside its own worker, not the page's.
+  /NS_BINDING_ABORTED.*chrome:\/\/juggler\//,
   // The browser's own notice that a ResizeObserver callback changed layout and
   // its next round waits a frame. The grid's sticky chrome measures itself
   // this way; WebKit raises it as a page error when the page re-lays out.
