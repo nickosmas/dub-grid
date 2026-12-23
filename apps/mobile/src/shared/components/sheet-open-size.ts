@@ -26,6 +26,11 @@ export type SheetOpenSizeInput = {
    */
   grabber?: boolean;
   /**
+   * How far the bar footer runs into the inset iOS adds under the sheet. The
+   * footer pads its own foot, so the sheet adds no gap under it.
+   */
+  footerBleed?: number;
+  /**
    * A regular-width screen, where iOS presents a sheet as a centred form
    * sheet (iPhone Duo open). Sized to its content, `@expo/ui` passes React
    * Native only the sheet's height, so the content can't learn the width; a
@@ -57,10 +62,16 @@ export function sheetOpenSize(input: SheetOpenSizeInput): SheetOpenSize {
   // inset past the sheet's foot. Before iOS 26 a detent stops at the home
   // indicator and the system adds the inset below it; iOS 26's floating sheet
   // adds nothing, so its detent holds the whole sheet.
-  const footerHeight = hasBarFooter ? sizes.footer : -(floating ? 1 : 2) * bottomInset;
+  const footerHeight = hasBarFooter
+    ? sizes.footer - (input.footerBleed ?? 0)
+    : -(floating ? 1 : 2) * bottomInset;
   const naturalHeight =
     sizes.content > 0
-      ? (input.grabber === false ? 0 : IOS_GRABBER_SPACE) + sizes.header + sizes.content + footerHeight + mobileSpace.sm
+      ? (input.grabber === false ? 0 : IOS_GRABBER_SPACE) +
+        sizes.header +
+        sizes.content +
+        footerHeight +
+        (input.footerBleed ? 0 : mobileSpace.sm)
       : 0;
   // The tallest a sheet gets: the system's full-height sheet, which stops
   // short of the status bar.

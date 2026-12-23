@@ -85,6 +85,20 @@ describe("sheetOpenSize", () => {
     expect(sheetOpenSize(gate).snapPoints).toEqual([448]);
   });
 
+  it("drops the footer's bleed and the gap under it from a gate's detent", () => {
+    const gate = {
+      ...base,
+      scrollable: false,
+      wide: true,
+      grabber: false,
+      footerBleed: 34,
+      hasBarFooter: true,
+      sizes: { header: 60, content: 300, footer: 80 },
+    };
+    // header 60 + content 300 + footer 80, less the 34 it runs into the inset
+    expect(sheetOpenSize(gate).snapPoints).toEqual([406]);
+  });
+
   it("leaves Android's sizing alone on a wide screen", () => {
     const android = { ...base, isIos: false, floating: false, scrollable: false, wide: true };
     expect(sheetOpenSize(android)).toMatchObject({ resizable: false, snapPoints: undefined });
