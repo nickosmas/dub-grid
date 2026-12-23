@@ -1,9 +1,4 @@
-import {
-  MAX_DAYS_IN_A_WEEK,
-  type CoverageBuildPreview,
-  type CoverageFairChoice,
-} from "@dubgrid/schedule-core";
-import { pluralize } from "./coverage-check-text";
+import { MAX_DAYS_IN_A_WEEK, type CoverageBuildPreview } from "@dubgrid/schedule-core";
 
 /** A build's lists name the viewer "You", which takes "work". */
 export function verbFor(name: string, singular: string, plural: string): string {
@@ -18,90 +13,59 @@ export function joinWords(parts: ReadonlyArray<string>): string {
   return `${parts.slice(0, -1).join(separator)} and ${last}`;
 }
 
-type GivenReason = CoverageFairChoice["reason"] | "restored" | "movedBack" | "qualified";
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 
-const REASON_ORDER: ReadonlyArray<GivenReason> = [
-  "restored",
-  "movedBack",
-  "weekDays",
-  "daysOff",
-  "preference",
-  "weekends",
-  "nights",
-  "hours",
-  "tie",
-  "moved",
-  "only",
-  "qualified",
-];
-
-/** Why, as words that follow "got 2 shifts". */
-function reasonPhrase(reason: GivenReason, count: number, isYou: boolean): string {
-  const it = count === 1 ? "it" : "them";
-  switch (reason) {
-    case "restored":
-      return `put back after the draft removed ${it}`;
-    case "movedBack":
-      return "changed back to what was published";
-    case "weekDays":
-      return `to get closer to ${MAX_DAYS_IN_A_WEEK} days that week`;
-    case "daysOff":
-      return "to avoid leaving someone else a single day off";
-    case "preference":
-      return `as the better match for ${isYou ? "your" : "their"} preferences`;
-    case "weekends":
-      return "for having fewer weekend shifts than the next choice";
-    case "nights":
-      return "for having fewer night shifts than the next choice";
-    case "hours":
-      return "for having fewer hours than the next choice";
-    case "tie":
-      return "as one of several equally good choices";
-    case "moved":
-      return `because nobody else could fill ${it}`;
-    case "only":
-      return "as the only qualified person available";
-    case "qualified":
-      return "for being qualified and available";
-  }
+/** "one shift", "12 shifts": words up to nine, then figures. */
+function counted(count: number, singular: string, plural = `${singular}s`): string {
+  return `${NUMBER_WORDS[count] ?? count} ${count === 1 ? singular : plural}`;
 }
 
 interface Given {
-  recurringShifts: number;
+  shifts: number;
   absences: number;
   daysOff: number;
   blanks: number;
-  reasons: Map<GivenReason, number>;
+  /** Shifts nobody else could have taken. */
+  onlyOption: number;
+  restored: number;
+  changedBack: number;
 }
 
-/** "got 2 shifts (1 for having fewer hours than the next choice, 1 as the only ...) and 1 day off." */
+function capitalize(text: string): string {
+  return `${text[0].toUpperCase()}${text.slice(1)}`;
+}
+
+/**
+ * "assigned two shifts. Only qualified person available for one." Routine
+ * reasons, such as fewer hours, are left out: a scheduler has nothing to do about them.
+ */
 function describeGiven(name: string, given: Given): string {
-  const isYou = name === "You";
-  const fromRecurring = `from ${isYou ? "your" : "their"} recurring schedule`;
-  const reasons = [
-    ...(given.recurringShifts > 0 ? [{ count: given.recurringShifts, why: fromRecurring }] : []),
-    ...REASON_ORDER.flatMap((reason) => {
-      const count = given.reasons.get(reason);
-      return count ? [{ count, why: reasonPhrase(reason, count, isYou) }] : [];
-    }),
-  ];
-  const shifts = reasons.reduce((sum, { count }) => sum + count, 0);
-  const why =
-    reasons.length === 1
-      ? ` ${reasons[0].why}`
-      : ` (${reasons.map((reason) => `${reason.count} ${reason.why}`).join(", ")})`;
   const items = [
-    shifts > 0 ? `${pluralize(shifts, "shift")}${why}` : null,
-    given.absences > 0 ? `${pluralize(given.absences, "absence")} ${fromRecurring}` : null,
-    given.daysOff > 0 ? pluralize(given.daysOff, "day off", "days off") : null,
+    given.shifts > 0 ? counted(given.shifts, "shift") : null,
+    given.absences > 0 ? counted(given.absences, "absence") : null,
+    given.daysOff > 0 ? counted(given.daysOff, "day off", "days off") : null,
   ].filter((item): item is string => item != null);
-  const got = `got ${items.length > 0 ? items.join(", and ") : "no shifts"}.`;
-  if (given.blanks === 0) return got;
-  const blank = pluralize(given.blanks, "day is", "days are");
-  return `${got} ${blank} blank because ${isYou ? "you" : "they"} couldn't be given ${MAX_DAYS_IN_A_WEEK} days that week.`;
+  const { onlyOption, restored, changedBack, blanks } = given;
+  const forSome = onlyOption < given.shifts ? ` for ${NUMBER_WORDS[onlyOption] ?? onlyOption}` : "";
+  return [
+    // "You assigned" would say the viewer did the assigning.
+    `${name === "You" ? "were assigned" : "assigned"} ${joinWords(items) || counted(0, "shift")}.`,
+    onlyOption > 0 ? `Only qualified person available${forSome}.` : null,
+    restored > 0
+      ? `${capitalize(counted(restored, "shift"))} put back after the draft removed ${restored === 1 ? "it" : "them"}.`
+      : null,
+    changedBack > 0
+      ? `${capitalize(counted(changedBack, "shift"))} changed back to what was published.`
+      : null,
+    blanks > 0
+      ? `${capitalize(counted(blanks, "day"))} left blank: couldn't reach ${NUMBER_WORDS[MAX_DAYS_IN_A_WEEK]} days that week.`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
-/** Each person a build changed: what they got and why, in a sentence, by name. */
+/** Each person a build changed: what they were assigned and anything to know about it, by name. */
 export function buildReportPeople(
   preview: CoverageBuildPreview,
   words: { personName: (employeeId: string) => string },
@@ -109,18 +73,20 @@ export function buildReportPeople(
   const people = new Map<string, Given>();
   const givenTo = (employeeId: string): Given => {
     const given = people.get(employeeId) ?? {
-      recurringShifts: 0,
+      shifts: 0,
       absences: 0,
       daysOff: 0,
       blanks: 0,
-      reasons: new Map<GivenReason, number>(),
+      onlyOption: 0,
+      restored: 0,
+      changedBack: 0,
     };
     people.set(employeeId, given);
     return given;
   };
   for (const recurring of preview.recurringPeople) {
     const given = givenTo(recurring.employeeId);
-    given.recurringShifts += recurring.shifts;
+    given.shifts += recurring.shifts;
     given.absences += recurring.absences;
   }
   for (const dayOff of preview.daysOff) givenTo(dayOff.employeeId).daysOff += 1;
@@ -129,14 +95,12 @@ export function buildReportPeople(
   const reasonOf = new Map(preview.choices.map((choice) => [choice.suggestionId, choice.reason]));
   for (const fix of preview.fixes) {
     if (!fix.employeeId) continue;
-    const { reasons } = givenTo(fix.employeeId);
-    const reason: GivenReason =
-      fix.kind === "restore"
-        ? "restored"
-        : fix.kind === "moveBack"
-          ? "movedBack"
-          : (reasonOf.get(fix.id) ?? "qualified");
-    reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+    const given = givenTo(fix.employeeId);
+    const reason = reasonOf.get(fix.id);
+    given.shifts += 1;
+    if (fix.kind === "restore") given.restored += 1;
+    else if (fix.kind === "moveBack") given.changedBack += 1;
+    else if (reason === "only" || reason === "moved") given.onlyOption += 1;
   }
   return [...people.entries()]
     .map(([employeeId, given]) => {

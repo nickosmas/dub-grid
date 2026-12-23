@@ -15,40 +15,31 @@ function report(reasons: CoverageFairChoice["reason"][], name = "Ana Crawford"):
 }
 
 describe("buildReportPeople", () => {
-  it("gives one reason in one sentence", () => {
+  it("says what was assigned, then why", () => {
     expect(report(["only"])).toBe(
-      "Ana Crawford got 1 shift as the only qualified person available.",
+      "Ana Crawford assigned one shift. Only qualified person available.",
     );
     expect(report(["only", "only"])).toBe(
-      "Ana Crawford got 2 shifts as the only qualified person available.",
+      "Ana Crawford assigned two shifts. Only qualified person available.",
     );
   });
 
-  it("counts the shifts behind each reason when there are several", () => {
+  it("counts the shifts nobody else could take", () => {
     expect(report(["hours", "only", "only"])).toBe(
-      "Ana Crawford got 3 shifts (1 for having fewer hours than the next choice, 2 as the only qualified person available).",
+      "Ana Crawford assigned three shifts. Only qualified person available for two.",
     );
   });
 
   it("speaks to the viewer as you", () => {
-    expect(report(["preference"], "You")).toBe(
-      "You got 1 shift as the better match for your preferences.",
-    );
+    expect(report(["preference"], "You")).toBe("You were assigned one shift.");
   });
 
-  it.each([
-    "only",
-    "daysOff",
-    "preference",
-    "weekends",
-    "nights",
-    "hours",
-    "tie",
-    "weekDays",
-    "moved",
-  ] as const)("gives %s in one sentence", (reason) => {
-    expect(report([reason])).toMatch(/^Ana Crawford got 1 shift (as|for|to|because) [^.]+\.$/);
-  });
+  it.each(["daysOff", "preference", "weekends", "nights", "hours", "tie", "weekDays"] as const)(
+    "leaves out the routine reason %s",
+    (reason) => {
+      expect(report([reason])).toBe("Ana Crawford assigned one shift.");
+    },
+  );
 });
 
 describe("joinWords", () => {

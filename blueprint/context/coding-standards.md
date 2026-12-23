@@ -301,15 +301,14 @@ Over-commenting is a common AI tell, so resist it.
 
 ## Writing
 
-- The app always speaks in complete sentences that are concise and fully
-  clear, on web and mobile (owner, 2026-12-23). Never leave the reader to
-  fill in what a fragment means: "Only one free" is "Janet Morrison
-  got 1 shift as the only qualified person available." One short sentence
-  beats three. Say who, what and why, and only
-  what is exactly true. Buttons, headings, field and column labels, status
-  chips and counts in a table stay short labels, but must be clear on their
-  own; anything that explains, gives a reason or reports a result is a
-  sentence.
+- The app is always concise and fully clear, on web and mobile (owner,
+  2026-12-23). Say what happened, then why, as short statements: "Janet
+  Morrison assigned one shift. Only qualified person available." Not a
+  fragment the reader has to interpret ("Only one free"), and not a long
+  sentence. Tell people only what they
+  need to do the job, leaving out how the system decided, and only what is
+  exactly true. Labels (buttons, headings,
+  fields, chips) must be clear on their own.
 - No em dashes (U+2014) in generated content: docs, comments, commit
   messages, READMEs, specs. They read as AI-generated.
 - Use a hyphen for `term - description` separators; rephrase prose with

@@ -1135,13 +1135,13 @@ describe("CoveragePanel", () => {
           }),
         });
 
-      it("says what each person was given and why", () => {
+      it("says what each person was assigned and what to know about it", () => {
         built();
         expect(section().getByText("Auto-build made 5 changes for 2 people.")).toBeInTheDocument();
         const list = within(section().getByRole("list", { name: "What each person was given" }));
         expect(list.getAllByRole("listitem").map(spokenText)).toEqual([
-          "Ana Crawford got 2 shifts (1 for having fewer hours than the next choice, 1 as the only qualified person available).",
-          "Ben Shepherd got 3 shifts (2 from their recurring schedule, 1 put back after the draft removed it).",
+          "Ana Crawford assigned two shifts. Only qualified person available for one.",
+          "Ben Shepherd assigned three shifts. One shift put back after the draft removed it.",
         ]);
         expect(section().queryByRole("button", { name: "Apply" })).not.toBeInTheDocument();
       });
@@ -1160,26 +1160,6 @@ describe("CoveragePanel", () => {
         ).toEqual(["Ben Shepherd on Mon, Oct 26 and Tue, Oct 27."]);
       });
 
-      it("says when a shift kept someone's days off together", () => {
-        built({
-          choices: [
-            {
-              suggestionId: "a",
-              employeeId: "ana",
-              dateKey: "2026-10-27",
-              reason: "daysOff",
-              count: 0,
-              others: 2,
-            },
-          ],
-        });
-        expect(
-          within(section().getByRole("list", { name: "What each person was given" })).getByText(
-            /to avoid leaving someone else a single day off/,
-          ),
-        ).toBeInTheDocument();
-      });
-
       it("counts days off in the headline and for each person", () => {
         built({
           daysOff: [
@@ -1194,9 +1174,9 @@ describe("CoveragePanel", () => {
           section().getByRole("list", { name: "What each person was given" }),
         ).getAllByRole("listitem");
         expect(rows.map(spokenText)).toContain(
-          "Ana Crawford got 2 shifts (1 for having fewer hours than the next choice, 1 as the only qualified person available), and 2 days off.",
+          "Ana Crawford assigned two shifts and two days off. Only qualified person available for one.",
         );
-        expect(rows.map(spokenText)).toContain("cat got 1 day off.");
+        expect(rows.map(spokenText)).toContain("cat assigned one day off.");
       });
 
       it("names the days left blank for someone short of 5 days a week", () => {
@@ -1209,7 +1189,7 @@ describe("CoveragePanel", () => {
           section().getByRole("list", { name: "What each person was given" }),
         ).getAllByRole("listitem");
         expect(rows.map(spokenText)).toContain(
-          "cat got 1 day off. 1 day is blank because they couldn't be given 5 days that week.",
+          "cat assigned one day off. One day left blank: couldn't reach five days that week.",
         );
       });
 
