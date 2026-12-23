@@ -1016,7 +1016,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     [activeData, activeEntries, isRangeSwitching, range, readsCalm],
   );
   const calmDecision = useCalmHome({
-    enabled: readsCalm && !isRangeSwitching && selectedDate === todayDate,
+    // Today's week, whichever of its days is picked: the pill's week stepped
+    // back from lands on its own weekday, not today.
+    enabled:
+      readsCalm && !isRangeSwitching && range.startDate <= todayDate && todayDate <= range.endDate,
     todayDate,
     currentTime: currentTimeValue,
     shownWeek: calmShownWeek,
@@ -2205,6 +2208,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                 list={listScreen}
                 detail={
                   <HomeSplitPane
+                    timeZone={timeZone}
                     currentTime={currentTimeValue}
                     entries={activeEntries}
                     home={homeSplit}

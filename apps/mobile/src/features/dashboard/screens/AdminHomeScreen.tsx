@@ -252,7 +252,10 @@ export function AdminHomeScreen() {
     ],
   );
   const calmDecision = useCalmHome({
-    enabled: readsCalm && !isSwitchingWeek && selectedDate === todayDate,
+    // Today's week, whichever of its days is picked: the pill's week stepped
+    // back from lands on its own weekday, not today.
+    enabled:
+      readsCalm && !isSwitchingWeek && range.startDate <= todayDate && todayDate <= range.endDate,
     todayDate,
     currentTime,
     shownWeek: calmShownWeek,
@@ -863,6 +866,7 @@ export function AdminHomeScreen() {
               list={page}
               detail={
                 <HomeSplitPane
+                  timeZone={timeZone}
                   currentTime={getCurrentTimeValue(now, timeZone)}
                   entries={mine.entries}
                   home={homeSplit}

@@ -160,6 +160,63 @@ export function groundStart(
   return { y: frame.sceneTop + drop + band[1] * frame.scale, row: band[1] };
 }
 
+type Box = { top: number; left: number; width: number; height: number };
+
+/**
+ * Where each layer of a lifted picture lies in its frame: the wall or sky it
+ * leaves above it as it moves down, the picture itself, cut where its ground
+ * starts, and that ground stretched from there to the foot of the frame. One
+ * point of overlap at each meeting, so no seam shows. `pictureCovers` holds
+ * every picture to reaching the foot (`cover.test.ts`).
+ */
+export function pictureLayers(
+  size: { width: number; height: number },
+  frame: PictureFrame,
+  drop: number,
+  ground: { y: number; row: number },
+  wide: boolean,
+): { wall: Box | null; scene: Box & { clip: number }; ground: Box | null } {
+  const top = frame.sceneTop + drop;
+  // Open on the iPhone Duo the picture is drawn three widths wide, its land running on past both sides.
+  const left = wide ? frame.left - frame.width : frame.left;
+  const width = wide ? frame.width * 3 : frame.width;
+  return {
+    wall: top > 0 ? { top: 0, left: 0, width: size.width, height: top + 1 } : null,
+    scene: { top, left, width, height: frame.sceneHeight, clip: ground.y + 1 },
+    ground:
+      ground.y < size.height
+        ? { top: ground.y, left, width, height: size.height - ground.y }
+        : null,
+  };
+}
+
+/**
+ * Whether the layers leave no part of the frame uncovered: from its top to
+ * its foot, each row lies under a layer as wide as the frame.
+ */
+export function pictureCovers(
+  size: { width: number; height: number },
+  layers: ReturnType<typeof pictureLayers>,
+): boolean {
+  const spans: [number, number][] = [];
+  // Within half a point: what rounds to the same pixel.
+  const across = (box: Box) => box.left <= 0.5 && box.left + box.width >= size.width - 0.5;
+  if (layers.wall) spans.push([0, layers.wall.height]);
+  const { scene } = layers;
+  if (across(scene))
+    spans.push([Math.max(scene.top, 0), Math.min(scene.clip, scene.top + scene.height)]);
+  if (layers.ground && across(layers.ground)) {
+    spans.push([layers.ground.top, layers.ground.top + layers.ground.height]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  let reached = 0;
+  for (const [from, to] of spans) {
+    if (from > reached + 0.5) return false;
+    reached = Math.max(reached, to);
+  }
+  return reached >= size.height - 0.5;
+}
+
 /**
  * What the pill sits on: the picture's last row, stretched under the foot,
  * dimmed as the dark theme dims the whole picture.
