@@ -178,7 +178,7 @@ export default function RootPage() {
             </SectionIntro>
             <LandingDemo
               label="Requests on a staff member’s phone and a manager’s phone"
-              className="landing-panel landing-phones"
+              className="landing-panel landing-phones landing-phones-whole"
             >
               <Phone>
                 <LandingPicture name="phone" html={pictures.staff} />

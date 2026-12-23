@@ -104,7 +104,7 @@
   background: var(--landing-panel);
 }
 .landing-panel.landing-phones {
-  padding: 64px 12px 0;
+  padding: 64px 12px;
 }
 .landing-panel-padded {
   display: flex;
@@ -537,6 +537,7 @@
   gap: 40px 72px;
 }
 .landing-phone {
+  flex: none;
   zoom: 0.88;
   overflow: hidden;
   width: 440px;
@@ -553,6 +554,18 @@
 }
 .dark .landing-phone-screen {
   background: #000000;
+}
+.landing-phones-whole .landing-phone {
+  zoom: 0.82;
+  border-bottom: 14px solid var(--landing-phone-frame);
+  border-radius: 72px;
+}
+.landing-phones-whole .landing-phone-screen {
+  overflow: hidden;
+  height: 956px;
+}
+.landing-phones-whole .landing-phone-screen * {
+  scrollbar-width: none;
 }
 .landing-size-phone {
   zoom: 1;
@@ -724,8 +737,12 @@ html:not(.dark) .landing-dark {
   .landing-narrow {
     display: block;
   }
-  .landing-phone {
+  .landing-phone,
+  .landing-phones-whole .landing-phone {
     zoom: 0.72;
+  }
+  .landing-panel.landing-phones {
+    padding-inline: 0;
   }
   .landing-sheet {
     grid-template-columns:
@@ -735,6 +752,18 @@ html:not(.dark) .landing-dark {
   .landing-cta {
     padding-top: 96px;
     padding-bottom: 88px;
+  }
+}
+@media (max-width: 380px) {
+  .landing-phone,
+  .landing-phones-whole .landing-phone {
+    zoom: 0.66;
+  }
+}
+@media (max-width: 350px) {
+  .landing-phone,
+  .landing-phones-whole .landing-phone {
+    zoom: 0.58;
   }
 }
 @media (prefers-reduced-motion: reduce) {
