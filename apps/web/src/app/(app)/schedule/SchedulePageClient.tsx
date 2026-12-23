@@ -369,6 +369,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import Modal from "@/components/Modal";
 import CustomSelect from "@/components/CustomSelect";
 import DayTimeline from "./_components/DayTimeline";
+import { ScheduleTour } from "@/features/guides/ScheduleTour";
 import AddOpenShiftsDialog, { type AddOpenShiftOption } from "./_components/AddOpenShiftsDialog";
 import type { DayTimelineOpenShiftTarget } from "./_lib/day-timeline";
 import { useMediaQuery, MOBILE, AUTO_ONE_WEEK } from "@/hooks";
@@ -11985,6 +11986,22 @@ function SchedulerContent({
             />
           )}
           <ScrollOverflowCue documentViewport />
+          {org && !isLoading && (
+            <ScheduleTour
+              orgId={org.id}
+              view={
+                dayViewActive
+                  ? "day"
+                  : spanWeeks === "month"
+                    ? "month"
+                    : spanWeeks === 2
+                      ? "twoWeeks"
+                      : "week"
+              }
+              hasEntries={hasVisibleScheduleEntries}
+              requestsWaiting={shiftRequests.badgeCount}
+            />
+          )}
         </>
       )}
     </div>

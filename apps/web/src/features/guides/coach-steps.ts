@@ -1,0 +1,111 @@
+export interface CoachStep {
+  id: string;
+  /** The `data-tour` name of what the step points at. */
+  target: string;
+  /** Points at the first few elements with that name together. */
+  maxTargets?: number;
+  side: "top" | "bottom" | "left" | "right";
+  title: string;
+  body: string;
+}
+
+export interface TargetRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const VIEWPORT_MARGIN = 8;
+const SCROLL_GAP = 12;
+/** Room a card needs above or below what it points at. */
+const CARD_ROOM = 240;
+
+const gridOf = (element: HTMLElement) => element.closest<HTMLElement>('[role="grid"]');
+
+/**
+ * The elements a step points at that are drawn on the page. For several, the
+ * neighbors in one table with the most to show, so words about shifts never
+ * sit beside blank rows.
+ */
+export function findTargets(step: CoachStep): HTMLElement[] {
+  const drawn = [...document.querySelectorAll<HTMLElement>(`[data-tour="${step.target}"]`)].filter(
+    (element) => {
+      const { width, height } = element.getBoundingClientRect();
+      return width > 0 && height > 0;
+    },
+  );
+  const count = step.maxTargets ?? 1;
+  const isFilled = (element: HTMLElement) => element.hasAttribute("data-tour-filled");
+  const lead = drawn.find(isFilled) ?? drawn[0];
+  if (!lead || count === 1) return drawn.slice(0, 1);
+
+  const rows = drawn.filter((element) => gridOf(element) === gridOf(lead));
+  let best = rows.slice(0, count);
+  let bestFilled = best.filter(isFilled).length;
+  for (let start = 1; start + count <= rows.length; start++) {
+    const window = rows.slice(start, start + count);
+    const filled = window.filter(isFilled).length;
+    if (filled > bestFilled) [best, bestFilled] = [window, filled];
+  }
+  return best;
+}
+
+/** Where a table's rows start to show, under the headings that stay pinned over them. */
+function pinnedBottom(element: HTMLElement): number {
+  const headings = gridOf(element)?.querySelector<HTMLElement>(".dg-grid-sticky-group");
+  if (!headings || headings.contains(element)) return 0;
+  const top = Number.parseFloat(getComputedStyle(headings).top) || 0;
+  return top + headings.getBoundingClientRect().height;
+}
+
+function union(targets: HTMLElement[]) {
+  const boxes = targets.map((element) => element.getBoundingClientRect());
+  return {
+    left: Math.min(...boxes.map((box) => box.left)),
+    right: Math.max(...boxes.map((box) => box.right)),
+    top: Math.min(...boxes.map((box) => box.top)),
+    bottom: Math.max(...boxes.map((box) => box.bottom)),
+  };
+}
+
+/** The part of a step's targets that shows, above `floor` and clear of pinned headings. */
+export function measureTargets(
+  targets: HTMLElement[],
+  floor = window.innerHeight,
+): TargetRect | null {
+  const [first] = targets;
+  if (!first) return null;
+  const box = union(targets);
+  const frame = gridOf(first)?.getBoundingClientRect();
+  const left = Math.max(box.left, frame?.left ?? 0, VIEWPORT_MARGIN);
+  const right = Math.min(box.right, frame?.right ?? Infinity, window.innerWidth - VIEWPORT_MARGIN);
+  const top = Math.max(box.top, pinnedBottom(first), VIEWPORT_MARGIN);
+  const bottom = Math.min(box.bottom, floor - VIEWPORT_MARGIN);
+  if (right <= left || bottom <= top) return null;
+  return { left, top, width: right - left, height: bottom - top };
+}
+
+/** Scrolls the page only when the targets, or room for the card, aren't in view. */
+export function bringIntoView(targets: HTMLElement[], floor = window.innerHeight) {
+  const [first] = targets;
+  if (!first || isPinned(first)) return;
+  const box = union(targets);
+  const ceiling = Math.max(pinnedBottom(first), VIEWPORT_MARGIN);
+  const hasCardRoom =
+    floor < window.innerHeight || box.top >= CARD_ROOM || floor - box.bottom >= CARD_ROOM;
+  if (box.top >= ceiling && box.bottom <= floor && hasCardRoom) return;
+  window.scrollBy({
+    top: box.top - ceiling - SCROLL_GAP,
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
+}
+
+/** Scrolling to something in a bar that stays on screen would move the page for nothing. */
+function isPinned(element: HTMLElement): boolean {
+  for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+    const { position } = getComputedStyle(node);
+    if (position === "sticky" || position === "fixed") return true;
+  }
+  return false;
+}

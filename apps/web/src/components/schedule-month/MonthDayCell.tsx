@@ -160,6 +160,7 @@ function MonthDayCell({
       type="button"
       className="dg-month-day"
       data-date-key={day.dateKey}
+      data-tour="schedule-month"
       data-today={day.isToday || undefined}
       data-past={day.isPast || undefined}
       data-search-hit={(hasSearch && day.hasHighlighted) || undefined}

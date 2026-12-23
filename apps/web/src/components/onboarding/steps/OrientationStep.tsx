@@ -9,6 +9,9 @@ import {
   SettingsIcon,
   ShieldIcon,
 } from "@/components/icons/NavIcons";
+import { guidesFor } from "@/features/guides/guides";
+import { openGuideList } from "@/features/guides/guide-store";
+import { usePermissions } from "@/hooks";
 import OnboardingCard, { type OnboardingCardItem } from "./OnboardingCard";
 import { useFinishOnboarding, useOnboardingOrgName } from "./useFinishOnboarding";
 
@@ -68,6 +71,7 @@ export default function OrientationStep({
 }) {
   const orgName = useOnboardingOrgName();
   const { finish, finishing } = useFinishOnboarding(onComplete, "/dashboard");
+  const canLearn = guidesFor(usePermissions()).length > 0;
   const pages = superAdmin ? SUPER_ADMIN_PAGES : ADMIN_PAGES;
   const role = superAdmin
     ? "You’re a super admin here, with full access."
@@ -86,15 +90,25 @@ export default function OrientationStep({
         ))}
       </div>
 
-      <div className="dg-onb-nav dg-onb-nav--end">
+      <div className={canLearn ? "dg-onb-nav dg-onb-nav--pair" : "dg-onb-nav dg-onb-nav--end"}>
         <Button
-          onClick={finish}
+          onClick={() => finish()}
           disabled={finishing}
           type="button"
-          className="dg-btn dg-btn-primary"
+          className={canLearn ? "dg-btn dg-btn-secondary" : "dg-btn dg-btn-primary"}
         >
           <ButtonLoading loading={finishing}>Go to Dashboard</ButtonLoading>
         </Button>
+        {canLearn && (
+          <Button
+            onClick={() => finish(openGuideList)}
+            disabled={finishing}
+            type="button"
+            className="dg-btn dg-btn-primary"
+          >
+            Learn DubGrid
+          </Button>
+        )}
       </div>
     </div>
   );

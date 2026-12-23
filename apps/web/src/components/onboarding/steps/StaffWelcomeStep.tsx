@@ -48,7 +48,7 @@ export default function StaffWelcomeStep({ onComplete }: { onComplete: () => Pro
       </div>
 
       <Button
-        onClick={finish}
+        onClick={() => finish()}
         disabled={finishing}
         type="button"
         className="dg-btn dg-btn-primary dg-btn-lg dg-onb-hero-action"

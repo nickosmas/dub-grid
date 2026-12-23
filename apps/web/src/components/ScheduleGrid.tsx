@@ -2108,6 +2108,7 @@ const SectionBlock = memo(function SectionBlock({
               weekDates.some((date) => canAddOpenShiftOn(formatDateKey(date)))) && (
               <div
                 role="row"
+                data-tour={hasOpenShifts ? "schedule-open-shifts" : undefined}
                 style={{
                   ...rowGrid,
                   backgroundColor: openShiftRowBg,
@@ -2540,6 +2541,8 @@ const SectionBlock = memo(function SectionBlock({
                   <div
                     role="row"
                     className="dg-row-enter"
+                    data-tour="schedule-row"
+                    data-tour-filled={rowShiftLabels.some(Boolean) || undefined}
                     data-search-highlight={
                       hasHighlightedSearch && isHighlighted ? "true" : undefined
                     }

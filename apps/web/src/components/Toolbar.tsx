@@ -375,6 +375,7 @@ function ShiftRequestsButton({
         onClick={onClick}
         className="dg-btn dg-btn-secondary"
         data-shift-requests-button=""
+        data-tour="schedule-requests"
         aria-label={compact ? `Shift requests, ${count} waiting` : undefined}
         style={{
           borderRadius: "var(--dg-btn-radius)",
@@ -800,6 +801,7 @@ export default function Toolbar({
       >
         {/* Row 1: Time navigation — where in time */}
         <div
+          data-tour="schedule-period"
           style={{
             display: "grid",
             gridTemplateColumns: "var(--dg-toolbar-h) minmax(0, 1fr) var(--dg-toolbar-h)",
@@ -1010,7 +1012,10 @@ export default function Toolbar({
         }}
       >
         {/* Chevrons + date label */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+        <div
+          data-tour="schedule-period"
+          style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}
+        >
           <Hint content={hint(prevLabel)} side="bottom">
             <Button
               onClick={onPrev}

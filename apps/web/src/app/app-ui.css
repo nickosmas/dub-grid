@@ -5835,6 +5835,14 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 .dg-onb-nav--end {
   justify-content: flex-end;
 }
+.dg-onb-nav--pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-left: auto;
+  width: 100%;
+  max-width: 320px;
+}
 .dg-onb-hero {
   width: 100%;
   max-width: 560px;
@@ -6188,4 +6196,142 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-date-tile__day:not(.dg-today-number) {
   color: var(--dg-color-text-primary);
+}
+
+/* ── Learn DubGrid and coach marks ──────────────────────── */
+.dg-guide-list {
+  display: grid;
+  gap: 20px;
+}
+.dg-guide-list__heading {
+  margin: 0 0 4px;
+  font-size: var(--dg-fs-label);
+  font-weight: 500;
+  color: var(--dg-color-text-muted);
+}
+.dg-guide-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: calc(100% + 24px);
+  margin: 0 -12px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--dg-radius-md);
+  background: transparent;
+  color: var(--dg-color-text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.dg-guide-list__row:hover {
+  background: color-mix(in srgb, var(--dg-color-text-primary) 8%, transparent);
+}
+.dg-guide-list__row:focus-visible {
+  outline: 2px solid var(--dg-color-border-focus);
+  outline-offset: -2px;
+}
+.dg-guide-list__title,
+.dg-guide-list__description {
+  display: block;
+  line-height: 1.45;
+}
+.dg-guide-list__title {
+  font-size: var(--dg-fs-body);
+  font-weight: 600;
+  color: var(--dg-color-text-primary);
+}
+.dg-guide-list__description {
+  font-size: var(--dg-fs-body-sm);
+}
+/* Over the header, panels and dialogs; the card itself sits at 10020. */
+.dg-coach-layer {
+  --dg-coach-dim: rgba(0, 0, 0, 0.45);
+  position: fixed;
+  inset: 0;
+  z-index: 10015;
+  overflow: hidden;
+}
+.dg-coach-dim {
+  position: absolute;
+  inset: 0;
+  background: var(--dg-coach-dim);
+}
+.dark .dg-coach-layer {
+  --dg-coach-dim: rgba(0, 0, 0, 0.62);
+}
+/* One shadow draws the ring, the next dims everything outside it. */
+.dg-coach-ring {
+  position: absolute;
+  border-radius: var(--dg-radius-lg);
+  box-shadow:
+    0 0 0 2px var(--dg-color-border-focus),
+    0 0 0 200vmax var(--dg-coach-dim);
+}
+.dg-coach {
+  box-sizing: border-box;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  padding: 16px;
+  color: var(--dg-color-text-primary);
+}
+.dg-coach--sheet {
+  width: calc(100vw - 24px);
+  border: 1px solid var(--dg-color-border);
+  background: var(--dg-color-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+.dg-coach-sheet-position {
+  position: fixed !important;
+  inset: auto 12px calc(12px + env(safe-area-inset-bottom)) !important;
+  transform: none !important;
+}
+.dg-coach__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 20px;
+  margin-bottom: 8px;
+}
+.dg-coach__count {
+  font-size: var(--dg-fs-label);
+  color: var(--dg-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.dg-coach__end {
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--dg-radius-sm);
+  background: transparent;
+  font-size: var(--dg-fs-label);
+  font-weight: 500;
+  color: var(--dg-color-text-muted);
+  cursor: pointer;
+}
+.dg-coach__end:hover {
+  color: var(--dg-color-text-primary);
+}
+.dg-coach__end:focus-visible {
+  outline: 2px solid var(--dg-color-border-focus);
+}
+.dg-coach__title {
+  margin: 0;
+  font-size: var(--dg-fs-title);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.dg-coach__body {
+  margin: 4px 0 0;
+  font-size: var(--dg-fs-body-sm);
+  line-height: 1.5;
+  color: var(--dg-color-text-muted);
+  text-wrap: pretty;
+}
+.dg-coach__actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+  margin-top: 16px;
 }

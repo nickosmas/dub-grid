@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:f1e202ac6299a22878f3945c973defe8b6ade8bf0f292ae2f32216f0a4fbfdd3",
+  "sourceDigest": "sha256:77b02ceb382ed8933b8dc52e85dab0d0b3ae5168530541a47a53dd5bd53c6a37",
   "webRoutes": [
     {
       "id": "web:/",
@@ -3213,6 +3213,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/onboarding/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/onboarding/guides",
+      "method": "POST",
+      "path": "/api/onboarding/guides",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/onboarding/guides/route.ts"
       }
     },
     {
