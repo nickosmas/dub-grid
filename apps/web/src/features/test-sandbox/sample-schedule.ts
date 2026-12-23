@@ -13,12 +13,19 @@ import {
 } from "@dubgrid/schedule-core";
 import { isEmployeeQualifiedForAssignmentDefinition } from "@/lib/assignable-shifts";
 import { createsWorkWithJob, isDefaultShiftSystemJob } from "@/lib/system-jobs";
-import type { AssignmentDefinition, Employee, JobDefinition, ShiftCategory } from "@/types";
+import type {
+  AbsenceType,
+  AssignmentDefinition,
+  Employee,
+  JobDefinition,
+  ShiftCategory,
+} from "@/types";
 
 /**
  * The schedule a test sandbox opens with: this week staffed, next week
- * published with about one shift a day short, and a pickup waiting for a
- * manager. Made from the organization's own staff, shifts and requirements,
+ * published with about one shift a day short, someone on vacation, and a pickup
+ * waiting for a manager. A day without work is a day off, except where someone
+ * is free to fill a short shift, so Auto-build fills those and little else. Made from the organization's own staff, shifts and requirements,
  * never from its real schedule, and the same for the same inputs.
  */
 
@@ -29,8 +36,10 @@ const DAY_MINUTES = 24 * 60;
 /** Shifts the owner has each week at least, so they always have one to offer or swap. */
 const OWNER_DAYS_A_WEEK = 3;
 /** The share of an area's staff a sample requirement asks for each day, leaving people free. */
-const SAMPLE_STAFFED_SHARE = 0.45;
-const SAMPLE_MAX_STAFF_PER_SHIFT = 3;
+const SAMPLE_STAFFED_SHARE = 0.6;
+const SAMPLE_MAX_STAFF_PER_SHIFT = 5;
+/** Monday to Wednesday of next week. */
+const VACATION_DAYS = [1, 2, 3];
 
 export interface SampleRequirement {
   focusAreaId: number;
@@ -49,12 +58,19 @@ export interface SampleShift {
   jobId: number;
 }
 
+export interface SampleAbsence {
+  employeeId: string;
+  dateKey: string;
+  absenceTypeId: number;
+}
+
 export interface SampleSchedule {
   startDate: string;
   endDate: string;
   /** Written only when the organization has no requirement of its own to be short of. */
   addedRequirements: SampleRequirement[];
   shifts: SampleShift[];
+  absences: SampleAbsence[];
   /** A teammate's shift another teammate asked to take, waiting for a manager. */
   pickup: { shift: SampleShift; claimerId: string } | null;
 }
@@ -81,6 +97,9 @@ export interface SampleScheduleInput {
   shiftCategories: ShiftCategory[];
   jobs: JobDefinition[];
   requirements: SampleRequirement[];
+  absenceTypes: AbsenceType[];
+  /** The absence that means a regular day off, when the organization has one. */
+  dayOffAbsenceTypeId: number | null;
   defaultShiftEnabled: boolean;
 }
 
@@ -114,6 +133,7 @@ function shiftRange(assignment: AssignmentDefinition): { start: number; end: num
 class Roster {
   readonly placed: Placed[] = [];
   private readonly byPerson = new Map<string, Map<string, Placed>>();
+  private readonly away = new Set<string>();
   private readonly assignmentById: Map<number, AssignmentDefinition>;
   private readonly categoryById: Map<number, ShiftCategory>;
 
@@ -145,8 +165,16 @@ class Roster {
     );
   }
 
+  setAway(employeeId: string, dateKey: string) {
+    this.away.add(`${employeeId}:${dateKey}`);
+  }
+
+  isAway(employeeId: string, dateKey: string): boolean {
+    return this.away.has(`${employeeId}:${dateKey}`);
+  }
+
   canTake(employeeId: string, dateKey: string, assignment: AssignmentDefinition): boolean {
-    if (this.on(employeeId, dateKey)) return false;
+    if (this.on(employeeId, dateKey) || this.isAway(employeeId, dateKey)) return false;
     const worked = this.worked(employeeId);
     if (daysInARowWith(worked, dateKey) > MAX_DAYS_IN_A_ROW) return false;
     if (daysInWeekWith(worked, dateKey) > MAX_DAYS_IN_A_WEEK) return false;
@@ -290,6 +318,10 @@ export function buildSampleSchedule(input: SampleScheduleInput): SampleSchedule 
         person.focusAreaIds.includes(need.focusAreaId) && qualified(person, need.assignment),
     );
 
+  const vacation = pickVacation(input, people, owner);
+  const vacationDates = vacation ? VACATION_DAYS.map((day) => nextWeek[day]!) : [];
+  for (const dateKey of vacationDates) roster.setAway(vacation!.person.id, dateKey);
+
   const daysOffFrom = new Map(people.map((person, index) => [person.id, (index * 2) % WEEK_DAYS]));
   const isUsualDayOff = (person: SamplePerson, dateKey: string) => {
     const since = parseIsoDate(dateKey).getUTCDay() - daysOffFrom.get(person.id)! + WEEK_DAYS;
@@ -329,22 +361,70 @@ export function buildSampleSchedule(input: SampleScheduleInput): SampleSchedule 
 
   // Taking someone off a shift leaves a gap they could fill again, so
   // Auto-build always has something it can do.
+  const freeDays = new Set<string>();
+  if (pickup) freeDays.add(`${pickup.claimerId}:${pickup.shift.dateKey}`);
   nextWeek.forEach((dateKey, day) => {
     if (openSlots.has(dateKey)) return;
     const removable = roster.placed.filter(
       (shift) =>
         shift.dateKey === dateKey && shift.employeeId !== owner?.id && shift !== pickup?.shift,
     );
-    if (removable.length > 0) roster.remove(removable[(day * 3) % removable.length]!);
+    const removed = removable[(day * 3) % removable.length];
+    if (!removed) return;
+    roster.remove(removed);
+    freeDays.add(`${removed.employeeId}:${dateKey}`);
+    // The owner can ask for a short shift they're free to work.
+    if (owner && roster.canTake(owner.id, dateKey, removed.assignment)) {
+      if (qualified(owner, removed.assignment)) freeDays.add(`${owner.id}:${dateKey}`);
+    }
   });
+
+  const absences: SampleAbsence[] = vacationDates.map((dateKey) => ({
+    employeeId: vacation!.person.id,
+    dateKey,
+    absenceTypeId: vacation!.absenceTypeId,
+  }));
+  if (input.dayOffAbsenceTypeId !== null) {
+    for (const { id: employeeId } of people) {
+      for (const dateKey of dates) {
+        const isFree = freeDays.has(`${employeeId}:${dateKey}`);
+        if (isFree || roster.on(employeeId, dateKey) || roster.isAway(employeeId, dateKey)) {
+          continue;
+        }
+        absences.push({ employeeId, dateKey, absenceTypeId: input.dayOffAbsenceTypeId });
+      }
+    }
+  }
 
   return {
     startDate,
     endDate,
     addedRequirements,
     shifts: roster.placed.map(toSampleShift),
+    absences,
     pickup: pickup && { shift: toSampleShift(pickup.shift), claimerId: pickup.claimerId },
   };
+}
+
+/** A teammate from the best-staffed area, whose days off leave the fewest gaps. */
+function pickVacation(
+  { absenceTypes, dayOffAbsenceTypeId }: SampleScheduleInput,
+  people: SamplePerson[],
+  owner: SamplePerson | null,
+): { person: SamplePerson; absenceTypeId: number } | null {
+  const types = absenceTypes.filter((type) => !type.archivedAt && type.id !== dayOffAbsenceTypeId);
+  const type = types.find(({ name }) => /vacation|annual leave|paid time off/i.test(name));
+  const areaStaff = (person: SamplePerson) =>
+    Math.max(
+      0,
+      ...person.focusAreaIds.map(
+        (areaId) => people.filter((other) => other.focusAreaIds.includes(areaId)).length,
+      ),
+    );
+  const [person] = people
+    .filter((candidate) => candidate !== owner && candidate.focusAreaIds.length > 0)
+    .sort((left, right) => areaStaff(right) - areaStaff(left));
+  return type && person ? { person, absenceTypeId: type.id } : null;
 }
 
 function toSampleShift({ assignment: _assignment, ...shift }: Placed): SampleShift {

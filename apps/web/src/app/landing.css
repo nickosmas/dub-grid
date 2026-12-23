@@ -101,9 +101,6 @@
   color: var(--dg-color-on-brand-text);
   background: var(--landing-brand);
 }
-.landing-band.landing-band-brand {
-  padding-bottom: 0;
-}
 .landing-panel {
   overflow: hidden;
   border-radius: 24px;
@@ -731,34 +728,24 @@
 }
 .landing-phone {
   flex: none;
-  zoom: 0.88;
+  zoom: 0.82;
   overflow: hidden;
   width: 440px;
   border: 14px solid var(--landing-phone-frame);
-  border-bottom: 0;
-  border-radius: 72px 72px 0 0;
+  border-radius: 72px;
   box-sizing: content-box;
 }
 .landing-phone-screen {
-  overflow: hidden auto;
-  height: 760px;
+  overflow: hidden;
+  height: 956px;
   background: var(--dg-color-on-brand-surface);
-  scrollbar-width: none;
 }
 .dark .landing-phone-screen {
   background: #000000;
 }
-.landing-phones-whole .landing-phone {
-  zoom: 0.82;
-  border-bottom: 14px solid var(--landing-phone-frame);
-  border-radius: 72px;
-}
-.landing-phones-whole .landing-phone-screen {
-  overflow: hidden;
-  height: 956px;
-}
-.landing-phones-whole .landing-phone-screen * {
-  scrollbar-width: none;
+/* A face fills its frame edge to edge, and a scaled phone would shave it flat. */
+.landing-phone svg:has(> circle) {
+  overflow: visible;
 }
 .landing-size-phone {
   zoom: 1;
@@ -785,22 +772,42 @@
   overflow: hidden;
   border-radius: 38px 38px 0 0;
 }
-.landing-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 [data-if] {
   display: contents;
 }
-[data-fade] {
-  display: block;
-  animation: landing-fade 0.3s ease;
+
+/* ── Demos that play themselves ── */
+.landing-demo {
+  position: relative;
 }
-@keyframes landing-fade {
+.landing-demo-control {
+  display: flex;
+  margin: 16px auto 0;
+  color: var(--landing-muted);
+}
+.landing-demo-control[data-waiting] {
+  visibility: hidden;
+}
+.landing-tap {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border: 2px solid var(--dg-color-on-brand-surface);
+  border-radius: 50%;
+  background: rgba(22, 24, 29, 0.42);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: landing-tap-in 260ms ease-out;
+  transition: transform 160ms ease-out;
+}
+.landing-tap[data-down] {
+  transform: scale(0.72);
+}
+@keyframes landing-tap-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: scale(1.5);
   }
 }
 .dark .landing-light,
@@ -930,8 +937,7 @@ html:not(.dark) .landing-dark {
   .landing-narrow {
     display: block;
   }
-  .landing-phone,
-  .landing-phones-whole .landing-phone {
+  .landing-phone {
     zoom: 0.72;
   }
   .landing-panel.landing-phones {
@@ -958,14 +964,12 @@ html:not(.dark) .landing-dark {
   }
 }
 @media (max-width: 380px) {
-  .landing-phone,
-  .landing-phones-whole .landing-phone {
+  .landing-phone {
     zoom: 0.66;
   }
 }
 @media (max-width: 350px) {
-  .landing-phone,
-  .landing-phones-whole .landing-phone {
+  .landing-phone {
     zoom: 0.58;
   }
 }

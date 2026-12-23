@@ -128,7 +128,7 @@ describe("getMobileRequestActionFeedback", () => {
       }
     });
 
-    it("names a work limit the approval crosses, after the changed days (60c)", () => {
+    it("names who the approval leaves past a work limit, apart from the changed days (60c)", () => {
       const feedback = getMobileRequestActionFeedback({
         requestId: "r1",
         body: approve,
@@ -140,14 +140,14 @@ describe("getMobileRequestActionFeedback", () => {
               employeeId: "emp-2",
               name: "Jane Morgan",
               breaks: [{ limit: "row", days: 6, start: "2026-11-24", end: "2026-11-29" }],
+              days: [],
             },
           ],
         },
       });
 
-      expect(feedback.warning).toEqual([
-        "Approving gives Jane Morgan 6 days in a row, Tue, Nov 24 to Sun, Nov 29.",
-      ]);
+      expect(feedback.warning).toEqual([]);
+      expect(feedback.workLimits?.map((person) => person.name)).toEqual(["Jane Morgan"]);
     });
 
     it("says you when the approval puts the viewer over a work limit", () => {
@@ -163,14 +163,13 @@ describe("getMobileRequestActionFeedback", () => {
               employeeId: "emp-2",
               name: "Jane Morgan",
               breaks: [{ limit: "row", days: 6, start: "2026-11-24", end: "2026-11-29" }],
+              days: [],
             },
           ],
         },
       });
 
-      expect(feedback.warning).toEqual([
-        "Approving gives you 6 days in a row, Tue, Nov 24 to Sun, Nov 29.",
-      ]);
+      expect(feedback.workLimits?.map((person) => person.name)).toEqual(["You"]);
     });
 
     it("never warns on a rejection", () => {

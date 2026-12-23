@@ -1,11 +1,17 @@
-import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
+import type { CoverageRuleConfig } from "@dubgrid/domain";
+import { getIsoDateInTimeZone, resolveDayOffAbsenceType } from "@dubgrid/schedule-core";
 import type { DbCoverageRequirement, DbEmployee } from "@dubgrid/db-types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rowToCoverageRequirement, rowToEmployee } from "@/lib/db/mappers";
 import { orgDb } from "@/lib/db/org-db";
 import { COVERAGE_REQ_COLS, EMPLOYEE_COLS } from "@/lib/db/shared";
-import { fetchAssignmentContext } from "@/lib/server/schedule-context";
-import { buildSampleSchedule, type SampleSchedule, type SampleShift } from "./sample-schedule";
+import { fetchAbsenceTypes, fetchAssignmentContext } from "@/lib/server/schedule-context";
+import {
+  buildSampleSchedule,
+  type SampleAbsence,
+  type SampleSchedule,
+  type SampleShift,
+} from "./sample-schedule";
 
 const INSERT_CHUNK = 500;
 
@@ -16,6 +22,7 @@ interface SampleScheduleTarget {
   publishedBy: string;
   timeZone: string;
   defaultShiftEnabled: boolean;
+  coverageRuleConfig: CoverageRuleConfig;
 }
 
 /** Fills a sandbox just cloned with its sample schedule, published, and one waiting request. */
@@ -24,8 +31,9 @@ export async function addSampleSchedule(
   target: SampleScheduleTarget,
 ): Promise<void> {
   const db = orgDb(svc, target.sandboxOrgId);
-  const [context, employees, requirements] = await Promise.all([
+  const [context, absenceTypes, employees, requirements] = await Promise.all([
     fetchAssignmentContext(svc, target.sandboxOrgId),
+    fetchAbsenceTypes(svc, target.sandboxOrgId),
     db
       .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
       .order("last_name")
@@ -50,6 +58,9 @@ export async function addSampleSchedule(
         jobId: requirement.jobId ?? 0,
         preferredShiftId: requirement.preferredShiftId ?? null,
       })),
+    absenceTypes,
+    dayOffAbsenceTypeId:
+      resolveDayOffAbsenceType(target.coverageRuleConfig, absenceTypes)?.absenceType.id ?? null,
     defaultShiftEnabled: target.defaultShiftEnabled,
   });
 
@@ -80,45 +91,58 @@ async function publishSample(
   sample: SampleSchedule,
 ): Promise<void> {
   const orgId = target.sandboxOrgId;
-  const written = sample.shifts.map((shift) => ({
-    shift,
-    cellId: crypto.randomUUID(),
-    snapshotId: crypto.randomUUID(),
-    shiftKey: crypto.randomUUID(),
+  const newRow = () => ({ cellId: crypto.randomUUID(), snapshotId: crypto.randomUUID() });
+  const shifts = sample.shifts.map((shift) => {
+    const shiftKey = crypto.randomUUID();
+    return {
+      ...newRow(),
+      ...shift,
+      absenceTypeId: null,
+      shiftKey,
+      state: workedState(shift, shiftKey),
+    };
+  });
+  const absences = sample.absences.map((absence) => ({
+    ...newRow(),
+    ...absence,
+    focusAreaId: null,
+    state: absenceState(absence),
   }));
+  const written = [...shifts, ...absences];
 
   await insertAll(
     svc,
     "schedule_cells",
-    written.map(({ shift, cellId }) => ({
-      id: cellId,
+    written.map((cell) => ({
+      id: cell.cellId,
       org_id: orgId,
-      emp_id: shift.employeeId,
-      date: shift.dateKey,
-      focus_area_id: shift.focusAreaId,
+      emp_id: cell.employeeId,
+      date: cell.dateKey,
+      focus_area_id: cell.focusAreaId,
     })),
   );
   await insertAll(
     svc,
     "schedule_cell_snapshots",
-    written.map(({ cellId, snapshotId }) => ({
-      id: snapshotId,
-      cell_id: cellId,
+    written.map((cell) => ({
+      id: cell.snapshotId,
+      cell_id: cell.cellId,
       org_id: orgId,
       snapshot_kind: "published",
-      state_kind: "worked",
+      state_kind: cell.state.kind,
+      absence_type_id: cell.absenceTypeId,
     })),
   );
   await insertAll(
     svc,
     "schedule_cell_segments",
-    written.map(({ shift, snapshotId, shiftKey }) => ({
-      snapshot_id: snapshotId,
+    shifts.map((shift) => ({
+      snapshot_id: shift.snapshotId,
       org_id: orgId,
       position: 0,
       shift_id: shift.shiftId,
       job_id: shift.jobId,
-      shift_key: shiftKey,
+      shift_key: shift.shiftKey,
     })),
   );
 
@@ -136,13 +160,13 @@ async function publishSample(
   await insertAll(
     svc,
     "schedule_publish_changes",
-    written.map(({ shift, shiftKey }) => ({
+    written.map((cell) => ({
       publish_history_id: historyId,
       org_id: orgId,
-      emp_id: shift.employeeId,
-      date: shift.dateKey,
+      emp_id: cell.employeeId,
+      date: cell.dateKey,
       kind: "new",
-      to_state: workedState(shift, shiftKey),
+      to_state: cell.state,
     })),
   );
 }
@@ -167,28 +191,30 @@ async function addPickup(
   ]);
 }
 
+const EMPTY_STATE = {
+  focusAreaId: null,
+  absenceTypeId: null as number | null,
+  customStartTime: null,
+  customEndTime: null,
+  absenceStartTime: null,
+  absenceEndTime: null,
+  seriesId: null,
+  fromRecurring: false,
+};
+
 /** The state JSON `build_schedule_cell_state_json` writes for one worked shift. */
 function workedState(shift: SampleShift, shiftKey?: string) {
+  const segment = { shiftId: shift.shiftId, jobId: shift.jobId, position: 0, isMentored: false };
   return {
+    ...EMPTY_STATE,
     kind: "worked",
-    segments: [
-      {
-        shiftId: shift.shiftId,
-        jobId: shift.jobId,
-        position: 0,
-        isMentored: false,
-        ...(shiftKey ? { shiftKey } : {}),
-      },
-    ],
-    focusAreaId: null,
-    absenceTypeId: null,
-    customStartTime: null,
-    customEndTime: null,
-    absenceStartTime: null,
-    absenceEndTime: null,
-    seriesId: null,
-    fromRecurring: false,
+    segments: [{ ...segment, ...(shiftKey ? { shiftKey } : {}) }],
   };
+}
+
+/** The same, for a whole-day absence. */
+function absenceState({ absenceTypeId }: SampleAbsence) {
+  return { ...EMPTY_STATE, kind: "absence", segments: [], absenceTypeId };
 }
 
 async function insertAll(

@@ -3,7 +3,9 @@ import { z } from "zod";
 import { createRequestSupabaseClient, requireAuthenticatedUserWithClaims } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import logger from "@/lib/logger";
+import { getServiceClient } from "@/lib/supabase-service";
 import type { NotificationFacets } from "@/types";
+import { sandboxOrgIdOf } from "@/features/notifications/server/sandbox-inbox";
 import { mapNotificationRow } from "@/features/notifications/server/map-row";
 import { API_ERRORS } from "@dubgrid/client-errors";
 
@@ -56,7 +58,10 @@ export async function POST(req: NextRequest) {
     const limit = params.id ? 1 : (params.limit ?? 25);
     const ascending = params.sort === "asc";
 
-    const supabase = createRequestSupabaseClient(req);
+    // The database reads the session's own organization, never the sandbox it
+    // is in, so there the filters below are what keep this to the caller's.
+    const sandboxOrgId = sandboxOrgIdOf(claims);
+    const supabase = sandboxOrgId ? getServiceClient() : createRequestSupabaseClient(req);
 
     // Scope to the caller's current session org. Platform notifications
     // (org_id IS NULL — gridmaster-targeted) remain visible regardless of
@@ -71,7 +76,9 @@ export async function POST(req: NextRequest) {
       .eq("user_id", user.id)
       .eq("channel", "in_app");
 
-    if (claimOrgId) {
+    if (sandboxOrgId) {
+      query = query.eq("org_id", sandboxOrgId);
+    } else if (claimOrgId) {
       query = query.or(`org_id.eq.${claimOrgId},org_id.is.null`);
     } else {
       query = query.is("org_id", null);
@@ -118,7 +125,7 @@ export async function POST(req: NextRequest) {
 
     const [rowsResult, facetsResult] = await Promise.all([
       query,
-      params.facets
+      params.facets && !sandboxOrgId
         ? supabase.rpc("get_notification_facets")
         : Promise.resolve({ data: null, error: null }),
     ]);

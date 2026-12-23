@@ -1,6 +1,7 @@
 import type { ScheduleCellState } from "@dubgrid/contracts";
 import type { ShiftRequestType } from "@dubgrid/domain";
-import { addDaysToIsoDate, parseIsoDate, parseLocalDateKey } from "./dates";
+import { addDaysToIsoDate, parseIsoDate } from "./dates";
+import { workLimitWeeks, type WorkLimitPerson } from "./work-limit-text";
 import { workLimitBreaks, type WorkLimitBreak } from "./work-limits";
 
 /** A person's work on a day: how many shifts and their hours. */
@@ -15,15 +16,10 @@ export interface RequestDayChange extends DayWork {
   dateKey: string;
 }
 
-/** Everyone a shift request's approval leaves over a work limit (60c). */
-export interface RequestWorkLimitPerson {
-  employeeId: string;
-  breaks: WorkLimitBreak[];
-}
-
-/** The same, with the person's name, as the server sends it to a warning. */
-export interface NamedRequestWorkLimitPerson extends RequestWorkLimitPerson {
+/** Someone a request's approval leaves over a work limit (60c), as the server sends them to its warning. */
+export interface NamedRequestWorkLimitPerson extends WorkLimitPerson {
   name: string;
+  avatarColor?: number | null;
 }
 
 /**
@@ -39,7 +35,7 @@ export function requestWorkLimitBreaks({
   changes: ReadonlyArray<RequestDayChange>;
   /** The published work on a day; an empty day is no shifts and no hours. */
   published: (employeeId: string, dateKey: string) => DayWork;
-}): RequestWorkLimitPerson[] {
+}): WorkLimitPerson[] {
   const changed = new Map<string, DayWork>();
   for (const change of changes) {
     const key = `${change.employeeId}|${change.dateKey}`;
@@ -82,12 +78,19 @@ export function requestWorkLimitBreaks({
   const order = { row: 0, week: 1, hours: 2 };
   return [...people]
     .filter(([, found]) => found.size > 0)
-    .map(([employeeId, found]) => ({
-      employeeId,
-      breaks: [...found.values()].sort(
+    .map(([employeeId, found]) => {
+      const breaks = [...found.values()].sort(
         (a, b) => a.start.localeCompare(b.start) || order[a.limit] - order[b.limit],
-      ),
-    }));
+      );
+      const days = workLimitWeeks(breaks).flatMap((sunday) =>
+        Array.from({ length: 7 }, (_, offset) => {
+          const dateKey = addDaysToIsoDate(sunday, offset);
+          const day = after(employeeId, dateKey);
+          return { dateKey, hours: day.shifts > 0 ? Math.round(day.hours * 100) / 100 : null };
+        }),
+      );
+      return { employeeId, breaks, days };
+    });
 }
 
 /** The request fields that say who gains and gives up which shift. */
@@ -143,102 +146,4 @@ export function requestDayChanges(
     ...dayChange(request.targetEmpId, askerDate, request.requesterState, hoursOf, 1),
     ...dayChange(request.targetEmpId, partnerDate, request.targetState, hoursOf, -1),
   ];
-}
-
-const SHORT_DATE = new Intl.DateTimeFormat("en-US", {
-  weekday: "short",
-  month: "short",
-  day: "numeric",
-});
-
-function shortDate(dateKey: string): string {
-  return SHORT_DATE.format(parseLocalDateKey(dateKey));
-}
-
-/** "6 days in a row, Wed, Nov 25 to Mon, Nov 30", "42.5 hours in the week of Sun, Nov 29". */
-export function describeWorkLimit(limit: WorkLimitBreak): string {
-  if (limit.limit === "row") {
-    return `${limit.days} days in a row, ${shortDate(limit.start)} to ${shortDate(limit.end)}`;
-  }
-  const amount = limit.limit === "week" ? `${limit.days} days` : hoursText(limit.hours);
-  return `${amount} in the week of ${shortDate(limit.start)}`;
-}
-
-/** A run of days in a row, or one week's days and hours together. */
-export interface WorkLimitLine {
-  /** "6 days in a row", "6 days and 42.5 hours". */
-  amount: string;
-  /** The run's dates, or the week's Sunday. */
-  dates: string;
-  week: boolean;
-}
-
-function hoursText(hours: number): string {
-  return `${Number(hours.toFixed(2))} hours`;
-}
-
-/** One line per run of days and per week, so a person's week reads once. */
-export function groupWorkLimits(breaks: ReadonlyArray<WorkLimitBreak>): WorkLimitLine[] {
-  const lines: { amounts: string[]; dates: string; week: boolean }[] = [];
-  const weeks = new Map<string, string[]>();
-  for (const limit of breaks) {
-    if (limit.limit === "row") {
-      lines.push({
-        amounts: [`${limit.days} days in a row`],
-        dates: `${shortDate(limit.start)} to ${shortDate(limit.end)}`,
-        week: false,
-      });
-      continue;
-    }
-    const amount = limit.limit === "week" ? `${limit.days} days` : hoursText(limit.hours);
-    const week = weeks.get(limit.start);
-    if (week) {
-      week.push(amount);
-      continue;
-    }
-    const amounts = [amount];
-    weeks.set(limit.start, amounts);
-    lines.push({ amounts, dates: shortDate(limit.start), week: true });
-  }
-  return lines.map(({ amounts, dates, week }) => ({ amount: amounts.join(" and "), dates, week }));
-}
-
-/** "6 days in a row, Wed, Nov 25 to Mon, Nov 30", "6 days and 42.5 hours in the week of Sun, Nov 29". */
-export function workLimitLineText(line: WorkLimitLine): string {
-  return line.week
-    ? `${line.amount} in the week of ${line.dates}`
-    : `${line.amount}, ${line.dates}`;
-}
-
-/**
- * "a work limit" or "these work limits". No count: a week's days and hours
- * share a line, so a count of limits would disagree with the lines under it.
- */
-export function workLimitsPhrase(breaks: ReadonlyArray<WorkLimitBreak>): string {
-  return breaks.length === 1 ? "a work limit" : "these work limits";
-}
-
-/**
- * "Approving gives Laura Marshall 6 days in a row, Wed, Nov 25 to Mon, Nov 30."
- * Someone over more than one line gets a heading, then a line each, so their
- * name is said once.
- */
-export function describeApprovalWorkLimits(
-  people: ReadonlyArray<RequestWorkLimitPerson>,
-  nameOf: (employeeId: string) => string,
-  /** The approver's own employee, who reads "you". */
-  selfId: string | null = null,
-): string[] {
-  return people.flatMap(({ employeeId, breaks }) => {
-    const lines = groupWorkLimits(breaks);
-    if (lines.length === 0) return [];
-    const name = employeeId === selfId ? "you" : nameOf(employeeId);
-    if (lines.length === 1) {
-      return [`Approving gives ${name} ${workLimitLineText(lines[0])}.`];
-    }
-    return [
-      `Approving puts ${name} over ${workLimitsPhrase(breaks)}:`,
-      ...lines.map(workLimitLineText),
-    ];
-  });
 }

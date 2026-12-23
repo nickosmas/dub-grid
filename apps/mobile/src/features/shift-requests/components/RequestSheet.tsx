@@ -252,7 +252,13 @@ function RequestSummary({
           id={request.requesterEmpId}
           name={request.requesterName}
           size={ASKER_FACE_SIZE}
-        />
+        >
+          <RequestMarkBadge
+            faceSize={ASKER_FACE_SIZE}
+            ground={mobileColors.surface}
+            mark={describeShiftRequestMark(request)}
+          />
+        </PersonAvatar>
         <View style={styles.whoText}>
           <Text accessibilityRole="header" style={styles.name}>
             {copy.title}

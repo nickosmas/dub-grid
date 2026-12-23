@@ -378,14 +378,16 @@ describe("ShiftRequestBoard", () => {
           employeeId: "emp-2",
           name: "Bob Jones",
           breaks: [{ limit: "row", days: 6, start: "2026-04-11", end: "2026-04-16" }],
+          days: [{ dateKey: "2026-04-11", hours: 8 }],
         },
       ]);
       const { user, onResolve } = await openApprove();
 
       expect(fetchShiftRequestWorkLimits).toHaveBeenCalledWith("approve-2", "org-1");
-      expect(screen.getByRole("note")).toHaveTextContent(
-        "Approving gives Bob Jones 6 days in a row, Sat, Apr 11 to Thu, Apr 16.",
-      );
+      const box = within(screen.getByRole("region", { name: "Work limits" }));
+      expect(box.getByText("One person to check")).toBeInTheDocument();
+      await user.click(box.getByRole("button", { name: /Bob Jones works six days in a row\./ }));
+      expect(box.getByText("Saturday, April 11: 8 hours")).toBeInTheDocument();
       await confirmDialogAction(user, "Approve");
       expect(onResolve).toHaveBeenCalledWith("approve-2", true, undefined);
     });
@@ -439,6 +441,10 @@ describe("ShiftRequestBoard", () => {
     const team = section("Team requests");
     expect(team.getByText("Alice Smith ↔ Bob Jones")).toBeInTheDocument();
     expect(team.getByText("Waiting for Bob to respond")).toBeInTheDocument();
+    // Alice's face wears the swap's arrows, gray while it waits.
+    expect(
+      document.querySelector('[data-request-face="arrows"] [data-request-mark="none"]'),
+    ).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
   });
 

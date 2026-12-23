@@ -4,7 +4,6 @@ import {
   preferenceLines,
   preferenceWarnings,
   shiftGroupTag,
-  workLimitWarning,
   type PreferenceLookups,
 } from "./shift-preference-notes";
 
@@ -108,68 +107,5 @@ describe("preferenceWarnings", () => {
     ).toEqual([
       { lead: "Outside Aisha's preference.", label: "Job preference", value: "Only CNA" },
     ]);
-  });
-});
-
-describe("workLimitWarning", () => {
-  it("names the run with its dates, across a month end", () => {
-    expect(
-      workLimitWarning([{ limit: "row", days: 6, start: "2026-11-25", end: "2026-11-30" }], "Ana"),
-    ).toEqual({
-      lead: "Ana will be over a work limit:",
-      lines: [{ amount: "6 days in a row", when: "Wed, Nov 25 to Mon, Nov 30" }],
-    });
-  });
-
-  it("puts a week's days and hours on one line, under one heading", () => {
-    const week = { start: "2026-11-29", end: "2026-12-05" };
-    expect(
-      workLimitWarning(
-        [
-          { limit: "row", days: 6, start: "2026-11-28", end: "2026-12-03" },
-          { limit: "week", days: 6, ...week },
-          { limit: "hours", hours: 42.5, ...week },
-        ],
-        "Ana",
-      ),
-    ).toEqual({
-      lead: "Ana will be over these work limits:",
-      lines: [
-        { amount: "6 days in a row", when: "Sat, Nov 28 to Thu, Dec 3" },
-        { amount: "6 days and 42.5 hours", when: "Week of Sun, Nov 29" },
-      ],
-    });
-  });
-
-  it("keeps different weeks apart", () => {
-    expect(
-      workLimitWarning(
-        [
-          { limit: "hours", hours: 44, start: "2026-11-22", end: "2026-11-28" },
-          { limit: "hours", hours: 41, start: "2026-11-29", end: "2026-12-05" },
-        ],
-        "Ana",
-      )?.lines,
-    ).toEqual([
-      { amount: "44 hours", when: "Week of Sun, Nov 22" },
-      { amount: "41 hours", when: "Week of Sun, Nov 29" },
-    ]);
-  });
-
-  it("says You to the person themselves", () => {
-    expect(
-      workLimitWarning(
-        [{ limit: "hours", hours: 41, start: "2026-11-29", end: "2026-12-05" }],
-        "Nico",
-        true,
-      ),
-    ).toEqual({
-      lead: "You will be over a work limit:",
-      lines: [{ amount: "41 hours", when: "Week of Sun, Nov 29" }],
-    });
-  });
-
-  it("names nothing when no limit is crossed", () => {
-    expect(workLimitWarning([], "Ana")).toBeNull();
   });
 });

@@ -6,7 +6,9 @@ const validateCsrfOrigin = vi.fn();
 const fetchNotificationPreferences = vi.fn();
 const saveNotificationPreferences = vi.fn();
 
+const forbidIfSandboxCookie = vi.fn();
 vi.mock("@/lib/api-auth", () => ({
+  forbidIfSandboxCookie: (req: NextRequest) => forbidIfSandboxCookie(req),
   requireAuthenticatedUser: (req: NextRequest) => requireAuthenticatedUser(req),
 }));
 vi.mock("@/lib/csrf", () => ({
@@ -64,6 +66,13 @@ describe("PUT /api/account/notification-preferences", () => {
     const res = await PUT(putRequest({ prefs: VALID_PREFS }));
     expect(res.status).toBe(200);
     expect(saveNotificationPreferences).toHaveBeenCalledWith("user-id", VALID_PREFS);
+  });
+
+  it("refuses inside a test sandbox, where they'd be the real account's", async () => {
+    forbidIfSandboxCookie.mockReturnValueOnce(NextResponse.json({}, { status: 403 }));
+    const res = await PUT(putRequest({ prefs: VALID_PREFS }));
+    expect(res.status).toBe(403);
+    expect(saveNotificationPreferences).not.toHaveBeenCalled();
   });
 
   it("strips unknown category keys before persisting", async () => {

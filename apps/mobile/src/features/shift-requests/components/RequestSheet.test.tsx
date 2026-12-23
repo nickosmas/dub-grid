@@ -78,6 +78,8 @@ describe("RequestSheet", () => {
     useWorkingShifts.mockReturnValue(working(person("a", "Ana Ruiz"), person("b", "Ben Ortiz")));
     show();
 
+    // The waiting call-off's asker wears its arrow down, gray until it's decided.
+    expect(screen.getByTestId("request-mark-arrow_down-none")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "2 others on this shift, show the list" }));
     expect(
       screen.getByRole("button", { name: "2 others on this shift, hide the list" }),

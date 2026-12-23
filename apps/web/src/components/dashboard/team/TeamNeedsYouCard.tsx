@@ -1,15 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { describeShiftRequestNoteRecipients } from "@dubgrid/domain";
+import { describeShiftRequestMark, describeShiftRequestNoteRecipients } from "@dubgrid/domain";
 import { PencilLine } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import {
   ApprovalDraftWarning,
+  hasApprovalWarning,
   loadApprovalDraftWarning,
+  NO_APPROVAL_WARNING,
+  type ApprovalWarningContent,
 } from "@/components/shift-requests/approval-draft-warning";
 import { Button } from "@/components/Button";
-import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
+import { RequestFace } from "@/components/shift-requests/RequestFace";
+import type { AvatarPerson } from "@/components/ui/person-avatar";
 import type { ShiftRequest } from "@/types";
 import { FootLink, IconTile, RowList, TeamCard, TileRow } from "./TeamParts";
 import { describeRequestMeta, describeRequestTitle, describeUnpublished } from "./teamModel";
@@ -18,7 +22,7 @@ const SHOWN = 5;
 
 interface PendingAnswer {
   approve: boolean;
-  warning: string[];
+  warning: ApprovalWarningContent;
 }
 
 function RequestRow({
@@ -47,7 +51,9 @@ function RequestRow({
   const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(request)}? (Optional)`;
 
   async function ask(approve: boolean) {
-    const warning = approve ? await loadApprovalDraftWarning(orgId, request, currentEmpId) : [];
+    const warning = approve
+      ? await loadApprovalDraftWarning(orgId, request, currentEmpId)
+      : NO_APPROVAL_WARNING;
     setNote("");
     setPending({ approve, warning });
   }
@@ -70,7 +76,11 @@ function RequestRow({
           title={`${pending.approve ? "Approve" : "Decline"} ${title}?`}
           message={
             <>
-              {pending.warning.length > 0 ? <ApprovalDraftWarning lines={pending.warning} /> : meta}
+              {hasApprovalWarning(pending.warning) ? (
+                <ApprovalDraftWarning warning={pending.warning} />
+              ) : (
+                meta
+              )}
               <textarea
                 aria-label={notePlaceholder}
                 className="dg-input dg-input-multiline"
@@ -83,7 +93,7 @@ function RequestRow({
           }
           hasUnsavedChanges={note.trim() !== ""}
           confirmLabel={pending.approve ? "Approve" : "Decline"}
-          variant={pending.warning.length > 0 ? "warning" : "info"}
+          variant={hasApprovalWarning(pending.warning) ? "warning" : "info"}
           isLoading={running}
           onCancel={() => {
             if (!running) setPending(null);
@@ -92,7 +102,13 @@ function RequestRow({
         />
       ) : null}
       <TileRow
-        lead={<PersonAvatar person={person} name={request.requesterName} size={36} />}
+        lead={
+          <RequestFace
+            person={{ ...person, name: request.requesterName }}
+            mark={describeShiftRequestMark(request)}
+            size={36}
+          />
+        }
         title={title}
         meta={meta}
         href={onResolve ? undefined : `/schedule?requests=approval`}

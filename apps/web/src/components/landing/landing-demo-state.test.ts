@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { DEMO_STEPS, findNextPress } from "./demo-autoplay";
 import { applyDemoAction, matchesDemoCondition } from "./landing-demo-state";
 
 const captures = path.resolve(__dirname, "captures");
@@ -11,18 +12,19 @@ const pictures: Record<string, string> = {
 
 describe("landing demo state", () => {
   it("applies every part of an action and keeps the rest", () => {
-    expect(applyDemoAction({ sw: "y", m2: "n" }, "cl=y&m2=")).toEqual({ sw: "y", cl: "y", m2: "" });
+    expect(applyDemoAction({ trade: "done", card: "claim" }, "claim=&card=none")).toEqual({
+      trade: "done",
+      claim: "",
+      card: "none",
+    });
   });
 
   it("needs every part of a condition, an absent key counting as empty", () => {
-    expect(matchesDemoCondition({}, "sw=")).toBe(true);
-    expect(matchesDemoCondition({ cl: "y" }, "cl=y&m2=")).toBe(true);
-    expect(matchesDemoCondition({ cl: "y", m2: "y" }, "cl=y&m2=")).toBe(false);
-  });
-
-  it("needs any key of an either-or condition", () => {
-    expect(matchesDemoCondition({}, "sw|cl")).toBe(false);
-    expect(matchesDemoCondition({ cl: "y" }, "sw|cl")).toBe(true);
+    expect(matchesDemoCondition({}, "trade=")).toBe(true);
+    expect(matchesDemoCondition({ claim: "waiting" }, "claim=waiting&card=")).toBe(true);
+    expect(matchesDemoCondition({ claim: "waiting", card: "none" }, "claim=waiting&card=")).toBe(
+      false,
+    );
   });
 });
 
@@ -33,6 +35,87 @@ describe("landing captures", () => {
         const shown = matchesDemoCondition({}, condition.replaceAll("&amp;", "&"));
         expect(!rest.includes("hidden"), `${name}: ${condition}`).toBe(shown);
       }
+    }
+  });
+
+  const conditionsOf = (html: string) =>
+    [...html.matchAll(/data-if="([^"]+)"/g)].map(([, found]) => found.replaceAll("&amp;", "&"));
+  const shownIn = (name: string, state: Record<string, string>) =>
+    conditionsOf(pictures[name]).filter((found) => matchesDemoCondition(state, found));
+
+  it("show one page and at most one card on the Requests phones, whatever was pressed", () => {
+    for (const trade of ["", "waiting", "done"]) {
+      for (const claim of ["", "waiting", "done"]) {
+        for (const swap of ["", "done"]) {
+          for (const card of ["", "none", "trade", "claim"]) {
+            const state = { trade, claim, swap, card };
+            expect(shownIn("staff", state)).toHaveLength(2);
+            expect(shownIn("mgr", state)).toHaveLength(card === "none" ? 2 : 3);
+          }
+        }
+      }
+    }
+  });
+
+  it.each([
+    ["staff", "staff"],
+    ["mgr", "manager"],
+  ])("open every past request on the %s phone as its receipt", (name, phone) => {
+    const presses = [...pictures[name].matchAll(/data-do="([^"]+)"/g)].map(([, press]) => press);
+    const receipts = presses.filter((press) => /Receipt=\d$/.test(press));
+    expect(receipts.length).toBeGreaterThan(2);
+    for (const receipt of receipts) {
+      expect(shownIn(name, applyDemoAction({}, receipt))).toContain(receipt);
+    }
+    const onPast = shownIn(name, { [`${phone}Past`]: "y" });
+    expect(onPast).toContain(`${phone}Past=y`);
+    expect(onPast).not.toContain(`${phone}Past=`);
+  });
+
+  const isShown = (button: HTMLElement) => button.closest("[hidden]") === null;
+  /** Plays the Requests demo, able to press only what `canPress` allows. */
+  const playRequests = (canPress: (button: HTMLElement) => boolean, steps: readonly string[]) => {
+    const root = document.createElement("div");
+    root.innerHTML = `<div id="staff">${pictures.staff}</div><div id="mgr">${pictures.mgr}</div>`;
+    const played: string[] = [];
+    let state = {};
+    const play = (canPressNow: typeof canPress, stepsLeft: readonly string[]) => {
+      let left = stepsLeft;
+      for (;;) {
+        const next = findNextPress(root, left, (button) => isShown(button) && canPressNow(button));
+        if (!next) return left;
+        played.push(next.step);
+        left = left.filter((step) => step !== next.step);
+        state = applyDemoAction(state, next.step);
+        for (const piece of root.querySelectorAll<HTMLElement>("[data-if]")) {
+          piece.hidden = !matchesDemoCondition(state, piece.dataset.if ?? "");
+        }
+      }
+    };
+    return { played, left: play(canPress, steps), play };
+  };
+
+  it("play the Requests demo to its end, in order, with both phones on screen", () => {
+    const { played, left } = playRequests(() => true, DEMO_STEPS.requests);
+    expect(left).toEqual([]);
+    expect(played).toEqual([...DEMO_STEPS.requests]);
+  });
+
+  it("play one stacked phone, then the other once it scrolls in", () => {
+    const on = (phone: string) => (button: HTMLElement) => button.closest(`#${phone}`) !== null;
+    const { played, left, play } = playRequests(on("staff"), DEMO_STEPS.requests);
+    expect(played).toEqual(["claim=waiting", "trade=waiting"]);
+    expect(play(on("mgr"), left)).toEqual([]);
+  });
+
+  it("have every button the Builder and permission demos press", () => {
+    const stages = ["build", "build-ready", "build-draft"];
+    DEMO_STEPS.builder.forEach((step, index) => {
+      expect(pictures[stages[index]]).toContain(`data-do="${step}"`);
+      expect(pictures[stages[index].replace("build", "build-m")]).toContain(`data-do="${step}"`);
+    });
+    for (const name of ["perm", "perm-m"]) {
+      expect(pictures[name]).toContain(`data-do="${DEMO_STEPS.permission[0]}"`);
     }
   });
 

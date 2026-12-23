@@ -14,7 +14,6 @@ import {
   availabilityWithPlanned,
   buildCoverageSuggestionInput,
   daysInARowWith,
-  daysPastUsualLimit,
   draftDayFromShifts,
   hasOpenRequest,
   pendingPickupsFromRequests,
@@ -30,6 +29,7 @@ import {
   workLimitBreaksAfterPublish,
   workLimitBreaksInDraft,
   workLimitWith,
+  workLimitsInPlan,
 } from "./coverage-suggestions";
 import { scheduleCellSnapshotToInput } from "@/lib/schedule-cells";
 import type { CoverageDayOverride, CoverageSuggestion } from "@dubgrid/schedule-core";
@@ -616,7 +616,7 @@ describe("days in a row", () => {
 
     it("counts the published period before the window", () => {
       const shifts = { ...fiveDays, "ana_2026-10-25": draftOnly, "ben_2026-10-26": worked([DAY]) };
-      expect(workLimitBreaksAfterPublish({ ...input, shifts }, nextTwoWeeks)).toEqual([
+      expect(workLimitBreaksAfterPublish({ ...input, shifts }, nextTwoWeeks)).toMatchObject([
         {
           employeeId: "ana",
           breaks: [{ limit: "row", days: 6, start: "2026-10-20", end: "2026-10-25" }],
@@ -638,7 +638,7 @@ describe("days in a row", () => {
       const thatWeek = days("2026-10-18", 7);
       expect(workLimitBreaksAfterPublish(input, thatWeek)).toEqual([]);
       const shifts = { ...fiveDays, "ana_2026-10-19": draftOnly };
-      expect(workLimitBreaksAfterPublish({ ...input, shifts }, thatWeek)).toEqual([
+      expect(workLimitBreaksAfterPublish({ ...input, shifts }, thatWeek)).toMatchObject([
         {
           employeeId: "ana",
           breaks: [
@@ -699,26 +699,24 @@ describe("days in a row", () => {
     ).toEqual({ kind: "workRun", days: 7 });
   });
 
-  it("names the planned days that go past five in a row", () => {
-    expect(
-      daysPastUsualLimit(fiveDays, [planDay("2026-10-25", [DAY]), planDay("2026-10-27", [DAY])]),
-    ).toEqual({ runs: [{ employeeId: "ana", dateKey: "2026-10-25" }], weeks: [] });
-    expect(daysPastUsualLimit(fiveDays, [planDay("2026-10-25", [])])).toEqual({
-      runs: [],
-      weeks: [],
-    });
+  it("names who a plan's own shifts take past a work limit, with that week's hours", () => {
+    const [ana] = workLimitsInPlan(input, [planDay("2026-10-19", [DAY])]);
+    expect(ana.breaks.map((limit) => limit.limit)).toEqual(["week", "hours", "row"]);
+    expect(ana.days).toEqual([
+      { dateKey: "2026-10-18", hours: null },
+      ...["19", "20", "21", "22", "23", "24"].map((day) => ({
+        dateKey: `2026-10-${day}`,
+        hours: 8,
+      })),
+    ]);
   });
 
-  it("names the weeks a plan gives someone a sixth day", () => {
-    const weekdays = Object.fromEntries(
-      ["2026-10-25", "2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29"].map((dateKey) => [
-        `ana_${dateKey}`,
-        worked([DAY]),
-      ]),
+  it("leaves out a plan that keeps everyone within the limits or takes work away", () => {
+    expect(workLimitsInPlan(input, [planDay("2026-10-27", [DAY])])).toEqual([]);
+    const sixDays = { ...fiveDays, "ana_2026-10-19": worked([DAY]) };
+    expect(workLimitsInPlan({ ...input, shifts: sixDays }, [planDay("2026-10-25", [])])).toEqual(
+      [],
     );
-    expect(daysPastUsualLimit(weekdays, [planDay("2026-10-31", [DAY])]).weeks).toEqual([
-      { employeeId: "ana", weekStart: "2026-10-25" },
-    ]);
   });
 
   describe("days in a week", () => {

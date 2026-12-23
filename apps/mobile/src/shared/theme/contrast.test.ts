@@ -392,6 +392,7 @@ describe("colors stay visible where they sit", () => {
       for (const [fill, text] of [
         ["successSoft", "successText"],
         ["warningSoft", "warningText"],
+        ["warningSoft", "textMuted"],
         ["dangerSoft", "dangerText"],
         ["brandSoft", "controlSecondaryFg"],
       ] as const) {

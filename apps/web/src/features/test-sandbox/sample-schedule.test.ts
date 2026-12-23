@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resolveRequirementByJobShift, addDaysToIsoDate } from "@dubgrid/schedule-core";
 import { buildScheduleAssignmentOptions } from "@/lib/assignable-shifts";
-import type { FocusArea, JobDefinition, ShiftCategory } from "@/types";
+import type { AbsenceType, FocusArea, JobDefinition, ShiftCategory } from "@/types";
 import { buildSampleSchedule, type SampleScheduleInput } from "./sample-schedule";
 
 const ORG = "org";
@@ -52,6 +52,13 @@ const jobs = [
   job(6, { requiredCertificationIds: [9] }),
 ];
 
+const DAY_OFF = 70;
+const VACATION = 71;
+const absenceTypes = [
+  { id: DAY_OFF, orgId: ORG, name: "Off", label: "X" },
+  { id: VACATION, orgId: ORG, name: "Vacation", label: "V" },
+] as AbsenceType[];
+
 type Person = SampleScheduleInput["people"][number];
 const person = (index: number, extra: Partial<Person> = {}): Person => ({
   id: `emp-${index}`,
@@ -85,6 +92,8 @@ function inputWith(extra: Partial<SampleScheduleInput> = {}): SampleScheduleInpu
     shiftCategories,
     jobs: usedJobs,
     requirements: [],
+    absenceTypes,
+    dayOffAbsenceTypeId: DAY_OFF,
     defaultShiftEnabled: true,
     ...extra,
   };
@@ -188,6 +197,52 @@ describe("buildSampleSchedule", () => {
           placed.employeeId === pickup!.claimerId && placed.dateKey === pickup!.shift.dateKey,
       ),
     ).toBe(false);
+  });
+
+  it("puts one teammate on vacation for three days next week", () => {
+    const { absences, shifts } = buildSampleSchedule(inputWith());
+    const vacation = absences.filter((absence) => absence.absenceTypeId === VACATION);
+    expect(vacation.map((absence) => absence.dateKey)).toEqual([
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+    ]);
+    const [{ employeeId }] = vacation as [(typeof vacation)[number]];
+    expect(employeeId).not.toBe("emp-0");
+    expect(new Set(vacation.map((absence) => absence.employeeId)).size).toBe(1);
+    expect(
+      shifts.some(
+        (placed) =>
+          placed.employeeId === employeeId &&
+          vacation.some((absence) => absence.dateKey === placed.dateKey),
+      ),
+    ).toBe(false);
+  });
+
+  it("leaves days empty only where someone could fill a short shift or take the pickup", () => {
+    const input = inputWith();
+    const { absences, shifts, pickup } = buildSampleSchedule(input);
+    const taken = new Set(
+      [...shifts, ...absences].map(({ employeeId, dateKey }) => `${employeeId}:${dateKey}`),
+    );
+    expect(taken.size).toBe(shifts.length + absences.length);
+    const empty = input.people.flatMap(({ id }) =>
+      Array.from({ length: 14 }, (_, day) => addDaysToIsoDate("2026-12-20", day))
+        .filter((dateKey) => !taken.has(`${id}:${dateKey}`))
+        .map((dateKey) => ({ id, dateKey })),
+    );
+    expect(empty.every(({ dateKey }) => dateKey >= "2026-12-27")).toBe(true);
+    expect(empty).toContainEqual({ id: pickup!.claimerId, dateKey: pickup!.shift.dateKey });
+    const teammates = empty.filter(({ id }) => id !== "emp-0");
+    // One person free for each day that's short, and the one asking for the pickup.
+    expect(teammates).toHaveLength(8);
+  });
+
+  it("leaves days without work empty when the organization has no day off absence", () => {
+    const { absences } = buildSampleSchedule(
+      inputWith({ dayOffAbsenceTypeId: null, absenceTypes: [] }),
+    );
+    expect(absences).toEqual([]);
   });
 
   it("schedules only people who work the whole period", () => {

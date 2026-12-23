@@ -10,6 +10,7 @@ const deleteSandboxForUser = vi.fn();
 const deleteSessionSandboxes = vi.fn();
 const findActiveSandboxForUser = vi.fn();
 const findSandboxFromOtherSession = vi.fn();
+const findUsableSandbox = vi.fn();
 
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
@@ -21,6 +22,10 @@ vi.mock("@/lib/api-auth", () => ({
 vi.mock("@/lib/rate-limit", () => ({
   apiLimiter: {},
   checkRateLimit: (...args: unknown[]) => checkRateLimit(...args),
+}));
+vi.mock("@/lib/sandbox-access", async (load) => ({
+  ...(await load<typeof import("@/lib/sandbox-access")>()),
+  findUsableSandbox: (...args: unknown[]) => findUsableSandbox(...args),
 }));
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => getServiceClient(),
@@ -141,6 +146,7 @@ beforeEach(() => {
   checkRateLimit.mockResolvedValue({ limited: false, reset: 0, misconfigured: false });
   findActiveSandboxForUser.mockResolvedValue(null);
   findSandboxFromOtherSession.mockResolvedValue(null);
+  findUsableSandbox.mockResolvedValue({ id: "existing-sandbox", orgRole: "admin" });
   createSandboxForUser.mockResolvedValue({ id: "sandbox-1", slug: "sandbox-abc" });
   deleteSandboxForUser.mockResolvedValue(undefined);
   deleteSessionSandboxes.mockResolvedValue(undefined);
@@ -407,6 +413,25 @@ describe("POST /api/test-sandbox", () => {
     expect(res.status).toBe(200);
     expect(createSandboxForUser).not.toHaveBeenCalled();
     expect(body.sandbox).toEqual({ id: "existing-sandbox", slug: "existing-slug", reused: true });
+  });
+
+  it("starts over when the open sandbox ended because the owner's access changed", async () => {
+    getServiceClient.mockReturnValue(buildServiceClient({ role: "admin" }));
+    findActiveSandboxForUser.mockResolvedValue({
+      id: "ended-sandbox",
+      slug: "ended-slug",
+      sourceOrgId: SOURCE_ORG,
+    });
+    findUsableSandbox.mockResolvedValue(null);
+
+    const { POST } = await import("./route");
+    const res = await POST(makeRequest("enter"));
+
+    expect(res.status).toBe(200);
+    expect(deleteSandboxForUser).toHaveBeenCalled();
+    await expect(res.json()).resolves.toMatchObject({
+      sandbox: { id: "sandbox-1", reused: false },
+    });
   });
 
   it("reset wipes any existing sandbox and clones a fresh one, ignoring reuse", async () => {

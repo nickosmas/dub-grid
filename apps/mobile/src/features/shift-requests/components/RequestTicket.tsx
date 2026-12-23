@@ -23,6 +23,8 @@ import {
 } from "../../schedule/lib/schedule";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
 import { AppIcon } from "../../../shared/components/AppIcon";
+import type { ShiftRequestMark } from "@dubgrid/domain";
+import { RequestMarkBadge } from "./RequestMarkBadge";
 
 const AVATAR_SIZE = 24;
 
@@ -134,6 +136,7 @@ export function RequestWho({
   name,
   sentence,
   tag,
+  mark,
   onPress,
 }: {
   avatarSeed: string;
@@ -145,6 +148,8 @@ export function RequestWho({
   sentence: string;
   /** Where the request stands, once it is no longer open. */
   tag?: RequestTagProps | null;
+  /** What the request asks for, or did, on the asker's face. */
+  mark?: ShiftRequestMark | null;
   onPress?: () => void;
 }) {
   const mobileColors = useMobileColors();
@@ -168,6 +173,9 @@ export function RequestWho({
           <Text fit="fixed" style={[styles.avatarText, { color: tone.textColor }]}>
             {getNameInitials(name)}
           </Text>
+          {mark ? (
+            <RequestMarkBadge faceSize={AVATAR_SIZE} ground={mobileColors.surface} mark={mark} />
+          ) : null}
         </View>
       )}
       <View style={styles.whoBody}>
