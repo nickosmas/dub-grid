@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { DEMO_STEPS, findNextPress } from "./demo-autoplay";
 import { applyDemoAction, matchesDemoCondition } from "./landing-demo-state";
 
 const captures = path.resolve(__dirname, "captures");
@@ -69,6 +70,53 @@ describe("landing captures", () => {
     const onPast = shownIn(name, { [`${phone}Past`]: "y" });
     expect(onPast).toContain(`${phone}Past=y`);
     expect(onPast).not.toContain(`${phone}Past=`);
+  });
+
+  const isShown = (button: HTMLElement) => button.closest("[hidden]") === null;
+  /** Plays the Requests demo, able to press only what `canPress` allows. */
+  const playRequests = (canPress: (button: HTMLElement) => boolean, steps: readonly string[]) => {
+    const root = document.createElement("div");
+    root.innerHTML = `<div id="staff">${pictures.staff}</div><div id="mgr">${pictures.mgr}</div>`;
+    const played: string[] = [];
+    let state = {};
+    const play = (canPressNow: typeof canPress, stepsLeft: readonly string[]) => {
+      let left = stepsLeft;
+      for (;;) {
+        const next = findNextPress(root, left, (button) => isShown(button) && canPressNow(button));
+        if (!next) return left;
+        played.push(next.step);
+        left = left.filter((step) => step !== next.step);
+        state = applyDemoAction(state, next.step);
+        for (const piece of root.querySelectorAll<HTMLElement>("[data-if]")) {
+          piece.hidden = !matchesDemoCondition(state, piece.dataset.if ?? "");
+        }
+      }
+    };
+    return { played, left: play(canPress, steps), play };
+  };
+
+  it("play the Requests demo to its end, in order, with both phones on screen", () => {
+    const { played, left } = playRequests(() => true, DEMO_STEPS.requests);
+    expect(left).toEqual([]);
+    expect(played).toEqual([...DEMO_STEPS.requests]);
+  });
+
+  it("play one stacked phone, then the other once it scrolls in", () => {
+    const on = (phone: string) => (button: HTMLElement) => button.closest(`#${phone}`) !== null;
+    const { played, left, play } = playRequests(on("staff"), DEMO_STEPS.requests);
+    expect(played).toEqual(["claim=waiting", "trade=waiting"]);
+    expect(play(on("mgr"), left)).toEqual([]);
+  });
+
+  it("have every button the Builder and permission demos press", () => {
+    const stages = ["build", "build-ready", "build-draft"];
+    DEMO_STEPS.builder.forEach((step, index) => {
+      expect(pictures[stages[index]]).toContain(`data-do="${step}"`);
+      expect(pictures[stages[index].replace("build", "build-m")]).toContain(`data-do="${step}"`);
+    });
+    for (const name of ["perm", "perm-m"]) {
+      expect(pictures[name]).toContain(`data-do="${DEMO_STEPS.permission[0]}"`);
+    }
   });
 
   it("show only invented people and no real organization", () => {

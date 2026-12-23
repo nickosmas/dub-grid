@@ -177,6 +177,7 @@ export default function RootPage() {
               updates itself.
             </SectionIntro>
             <LandingDemo
+              demo="requests"
               label="Requests on a staff member’s phone and a manager’s phone"
               className="landing-panel landing-phones"
             >
@@ -239,6 +240,7 @@ export default function RootPage() {
             </SectionIntro>
             <div className="landing-panel landing-panel-padded">
               <LandingDemo
+                demo="permission"
                 label="Edit permissions in DubGrid"
                 className="landing-window landing-window-popup"
               >

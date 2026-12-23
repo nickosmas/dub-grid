@@ -48,6 +48,9 @@ async function expectWholePage(page: Page) {
 }
 
 async function expectWorkingDemos(page: Page) {
+  // With reduced motion nothing plays by itself, so every press here is ours.
+  await expect(page.getByRole("button", { name: "Play demo" })).toHaveCount(2);
+
   const slider = page.getByRole("slider", { name: /Drag to compare/ });
   await slider.focus();
   await page.keyboard.press("Home");
@@ -106,6 +109,7 @@ async function expectWorkingDemos(page: Page) {
 
 test("landing page renders the public DubGrid surface", async ({ page }) => {
   test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(apexURL);
   await expect(page).toHaveTitle(/DubGrid/);
   await expectWholePage(page);
@@ -117,10 +121,31 @@ test.describe("landing page at mobile width", () => {
 
   test("fits the phone and its demos work", async ({ page }) => {
     test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(apexURL);
     await expectWholePage(page);
     await expectWorkingDemos(page);
   });
+});
+
+test("landing page demos play as they scroll in and stop for the visitor", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto(apexURL);
+  // The banner would cover the buttons the demos press.
+  await page.getByRole("button", { name: "Essential only" }).click();
+
+  const builder = page.getByRole("group", { name: "The Schedule Builder in DubGrid" });
+  await expect(builder.getByRole("button", { name: "Build schedule" })).toBeVisible();
+  await builder.getByRole("button", { name: "Build schedule" }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: "Replay demo" })).toBeVisible();
+
+  const phones = page.getByRole("group", { name: /^Requests on a staff/ });
+  await phones.evaluate((root) => root.scrollIntoView({ block: "center" }));
+  await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0);
+  // Once the visitor presses something, the demo leaves the phones alone.
+  await phones.getByRole("button", { name: "Past requests" }).first().click();
+  await expect(phones.getByRole("button", { name: "Back to Requests" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Replay demo" })).toHaveCount(2);
 });
 
 test("landing page and its pictures follow dark mode", async ({ page }) => {
