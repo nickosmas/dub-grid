@@ -39,6 +39,7 @@ export const APP_ICONS = {
     codepoint: 0xe152,
   },
   backToToday: { ios: "arrow.uturn.backward", extent: 1.18, android: "undo", codepoint: 0xe166 },
+  aheadToToday: { ios: "arrow.uturn.forward", extent: 1.18, android: "redo", codepoint: 0xe15a },
   reset: { ios: "arrow.clockwise", extent: 1.24, android: "refresh", codepoint: 0xe5d5 },
   share: {
     ios: "square.and.arrow.up",

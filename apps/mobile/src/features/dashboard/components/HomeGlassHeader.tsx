@@ -23,7 +23,7 @@ import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { homeWash } from "../../../shared/theme/home-wash";
 import { mobileHomeGlass, mobileSpace } from "../../../shared/theme/tokens";
 import { moonAge } from "../../calm-home/art/moon";
-import { getWeekHeading } from "../../schedule/lib/week-range-label";
+import { getWeekHeading, TODAY_ICON, todayLies } from "../../schedule/lib/week-range-label";
 import { homeHolidayArt } from "../art/holiday-art";
 import {
   formatHomeCoverageCaption,
@@ -197,7 +197,11 @@ export function HomeGlassWeek({
               onPress={steps.onToday}
               onTint={tone !== "light"}
             >
-              <AppIcon color={ink.glyph(tone)} name="backToToday" size={18} />
+              <AppIcon
+                color={ink.glyph(tone)}
+                name={TODAY_ICON[todayLies(range.startDate, todayDate)]}
+                size={18}
+              />
             </ChromeIconButton>
           )}
           <ChromeIconButton

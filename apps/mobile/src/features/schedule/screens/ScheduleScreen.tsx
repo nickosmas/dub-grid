@@ -200,6 +200,9 @@ import {
   formatSplitDayTitle,
   formatWeekdayDayTitle,
   getWeekHeading,
+  TODAY_ICON,
+  todayLies,
+  todayLiesFromMonth,
 } from "../lib/week-range-label";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { showsPastDayChanges } from "../lib/past-day-changes";
@@ -690,6 +693,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const visibleCalendarMonth =
     (isCalendarOpen && calendarMonthAnchor) || getScheduleMonthStartDate(selectedDate);
   const isSelectedToday = selectedDate === todayDate;
+  const todayLiesFromTeamMonth = todayLiesFromMonth(visibleCalendarMonth, selectedDate, todayDate);
   const previousWeekDate = addDaysToIsoDate(selectedDate, -7);
   const nextWeekDate = addDaysToIsoDate(selectedDate, 7);
   const previousWeekDays = useMemo(
@@ -1580,14 +1584,21 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                 headerGlyphButton("previous", "Previous month", "back", () => stepSplitMonth(-1)),
                 ...(isSelectedToday
                   ? []
-                  : [headerGlyphButton("today", "Today", "backToToday", handleGoToToday)]),
+                  : [
+                      headerGlyphButton(
+                        "today",
+                        "Today",
+                        TODAY_ICON[todayLiesFromTeamMonth],
+                        handleGoToToday,
+                      ),
+                    ]),
                 headerGlyphButton("next", "Next month", "forward", () => stepSplitMonth(1)),
               ]}
             />
           ) : !isSelectedToday && !sideColumn ? (
             <IconControlButton
               accessibilityLabel="Today"
-              iconName="backToToday"
+              iconName={TODAY_ICON[todayLiesFromTeamMonth]}
               onPress={handleGoToToday}
             />
           ) : null}
@@ -2110,6 +2121,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
             onPrevious: isSplit ? () => stepSplitMonth(-1) : null,
             onNext: isSplit ? () => stepSplitMonth(1) : null,
             onToday: isSelectedToday ? null : handleGoToToday,
+            todayLies: todayLiesFromTeamMonth,
           }
         : homeMonthView
           ? {
@@ -2122,6 +2134,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                 homeMonth.visibleMonth === getScheduleMonthStartDate(todayDate)
                   ? null
                   : () => homeMonth.stepToMonth(getScheduleMonthStartDate(todayDate)),
+              todayLies: todayLies(homeMonth.visibleMonth, todayDate),
             }
           : {
               previousLabel: "Previous week",
@@ -2129,6 +2142,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               onPrevious: handlePreviousWeek,
               onNext: handleNextWeek,
               onToday: getWeekHeading(range, todayDate).isThisWeek ? null : handleGoToToday,
+              todayLies: todayLies(range.startDate, todayDate),
             };
   const sideColumnBar = (
     <SideColumnAlertsBar
