@@ -79,6 +79,15 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     detailPage: {
       gap: mobileSpace.lg,
     },
+    // A finished request's receipt, on the Duo's pane or its own page.
+    receiptCard: {
+      backgroundColor: mobileColors.surface,
+      borderRadius: mobileRadii.card,
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: mobileColors.borderSubtle,
+      padding: mobileSpace.lg,
+      ...mobileElevation("card", isDark),
+    },
     emptyPane: {
       flex: 1,
     },
