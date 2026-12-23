@@ -739,7 +739,10 @@ one it names.
   buttons, under a solid thumb; in the dark theme the thumb takes the hue of
   the sky or holiday behind it, as bright on every one (`skyThumb`,
   `sky-thumb.test.ts`), never one blue for all; light keeps its white thumb
-  (owner, 2026-12-22). The pill shows only on the
+  (owner, 2026-12-22). While it slides or is held there the thumb turns to
+  clear glass, a little proud of the track and under the labels, then settles
+  back to solid; light keeps most of the white so the label reads (owner,
+  2026-12-22). The pill shows only on the
   week holding today, since on a past or later week it would read as that
   week's; there the foot keeps its place, empty. It is see-through like the
   round buttons (their frost and edge, Liquid Glass on iOS 26), its words in
@@ -876,6 +879,10 @@ one it names.
   on the page, never in a card, and its rows open nothing. Being offline is
   told by the toast alone, with no badge or line on pages. Design: "Shift page,
   restructured" canvas (https://claude.ai/artifact/RFwRh9mSrwV6puJS5w9rgW).
+- A person's page in the app leads with Call, Message and Email as three round
+  buttons with plain symbols, each named under its circle, Liquid Glass on
+  iOS 26; Message opens the phone's own texting app (owner, 2026-12-22, option
+  G). Design: "Person page: Call, Message, Email buttons" canvas.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 
