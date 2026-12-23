@@ -88,6 +88,15 @@ function prepare(node) {
   childrenOf(node).forEach(prepare);
 }
 
+/** A phone shows one screen: what runs past it is cut off, never scrolled to. */
+function holdStill(node) {
+  if (["overflow-x", "overflow-y"].some((axis) => /auto|scroll/.test(node.style?.[axis] ?? ""))) {
+    node.style["overflow-x"] = "clip";
+    node.style["overflow-y"] = "clip";
+  }
+  childrenOf(node).forEach(holdStill);
+}
+
 /** React names masks and gradients differently on every run, so number them instead. */
 function numberIds(tree) {
   const numbers = new Map();
@@ -393,8 +402,13 @@ function buildPictures(read) {
     pictures[name] = markup.picture(cropped(light), cropped(dark));
     sizes[name] = [light.width, light.height];
   };
+  const loadPhone = (name) => {
+    const captures = load(name);
+    for (const { tree } of captures) holdStill(tree);
+    return captures;
+  };
   const card = (name) => {
-    const [light, dark] = load(name);
+    const [light, dark] = loadPhone(name);
     return markup.picture(light.tree, dark.tree);
   };
 
@@ -431,7 +445,7 @@ function buildPictures(read) {
       return when(parts.join("&"), card(name), isShown);
     });
   const requestsPhone = (name, held) => {
-    const [light, dark] = load(name);
+    const [light, dark] = loadPhone(name);
     for (const { tree } of [light, dark]) replaceCards(tree, held);
     return markup.picture(light.tree, dark.tree);
   };
