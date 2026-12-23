@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import ShiftPicker from "@/components/ShiftPicker";
 import {
@@ -459,6 +460,106 @@ describe("assignable shift resolution", () => {
 
     expect(screen.getByRole("button", { name: "Day Shift" })).toBeInTheDocument();
     expect(screen.queryByText("Default shift job")).not.toBeInTheDocument();
+  });
+
+  describe("picker hints", () => {
+    const threeShifts: ShiftCategory[] = [
+      shiftCategories[0]!,
+      {
+        ...shiftCategories[0]!,
+        id: 11,
+        name: "Evening Shift",
+        abbr: "E",
+        startTime: "15:00",
+        endTime: "23:00",
+        sortOrder: 1,
+      },
+      {
+        ...shiftCategories[0]!,
+        id: 12,
+        name: "Night Shift",
+        abbr: "N",
+        startTime: "23:00",
+        endTime: "07:00",
+        sortOrder: 2,
+      },
+    ];
+    const shiftJob: JobDefinition = {
+      ...jobs[0]!,
+      id: 104,
+      name: "Default shift job",
+      abbr: "SHIFT",
+      showOnGrid: false,
+      departmentIds: [3],
+      focusAreaIds: [1],
+      applicableShiftIds: [10, 11, 12],
+      eligibleRoleIds: [],
+      systemKey: DEFAULT_SHIFT_JOB_SYSTEM_KEY,
+    };
+    const pickerAssignments = buildScheduleAssignmentOptions({
+      orgId: "org-1",
+      focusAreas,
+      shiftCategories: threeShifts,
+      jobs: [shiftJob],
+    });
+    const tooltip = () => document.querySelector('[data-slot="tooltip-content"]');
+
+    it("says why a clashing shift can't be added", async () => {
+      const user = userEvent.setup();
+      render(
+        <ShiftPicker
+          assignments={pickerAssignments}
+          shiftCategories={threeShifts}
+          jobs={[shiftJob]}
+          orgRoles={orgRoles}
+          focusAreas={focusAreas}
+          onSelect={vi.fn()}
+          empFocusAreaIds={[1]}
+          date="2026-12-22"
+          workingShift={{ name: "Day Shift", shiftId: 10, start: "07:00", end: "15:00" }}
+          blockClashes
+        />,
+      );
+      const tile = screen.getByRole("button", { name: /^Day Shift, / });
+      expect(tile).toHaveAttribute("aria-disabled", "true");
+      await user.hover(tile);
+      await waitFor(() => expect(tooltip()).toHaveTextContent(/^Can't be added: /), {
+        timeout: 2000,
+      });
+    });
+
+    it("says a day holds two shifts when a third is tried", async () => {
+      const user = userEvent.setup();
+      const onSelect = vi.fn();
+      const [day, evening] = pickerAssignments;
+      render(
+        <ShiftPicker
+          assignments={pickerAssignments}
+          shiftCategories={threeShifts}
+          jobs={[shiftJob]}
+          orgRoles={orgRoles}
+          focusAreas={focusAreas}
+          onSelect={onSelect}
+          empFocusAreaIds={[1]}
+          multiSelect
+          currentSegments={[
+            { shiftId: day!.shiftId!, jobId: day!.jobId!, position: 0, isMentored: false },
+            { shiftId: evening!.shiftId!, jobId: evening!.jobId!, position: 1, isMentored: false },
+          ]}
+        />,
+      );
+      const night = screen.getByRole("button", { name: "Night Shift" });
+      await user.hover(night);
+      await waitFor(
+        () =>
+          expect(tooltip()).toHaveTextContent(
+            "Night Shift. A day holds up to two shifts, so unpick one first.",
+          ),
+        { timeout: 2000 },
+      );
+      await user.click(night);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
   });
 
   it("does not offer shift-only assignments before the default shift job has a placement", () => {

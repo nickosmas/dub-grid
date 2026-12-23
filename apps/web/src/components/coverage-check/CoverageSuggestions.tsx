@@ -7,6 +7,7 @@ import type {
   CoverageSuggestionText,
 } from "@dubgrid/schedule-core";
 import { Button } from "@/components/Button";
+import { BusyHint } from "./BusyHint";
 import { EmptyState } from "@/components/EmptyState";
 import { formatCoverageNumber, formatLongDate } from "./coverage-check-text";
 
@@ -76,15 +77,17 @@ export function CoverageSuggestionRow({ view, busy, onApply }: SuggestionRowProp
         {text.outcome && <span className="dg-cc-sg-outcome">{text.outcome}</span>}
       </div>
       {action && (
-        <Button
-          type="button"
-          className="dg-btn dg-btn-primary dg-btn-sm dg-cc-sg-action"
-          onClick={() => onApply(suggestion)}
-          disabled={busy}
-          aria-label={`${action}: ${text.title}`}
-        >
-          {action}
-        </Button>
+        <BusyHint busy={busy}>
+          <Button
+            type="button"
+            className="dg-btn dg-btn-primary dg-btn-sm dg-cc-sg-action"
+            onClick={() => onApply(suggestion)}
+            disabled={busy}
+            aria-label={`${action}: ${text.title}`}
+          >
+            {action}
+          </Button>
+        </BusyHint>
       )}
     </li>
   );
@@ -110,15 +113,17 @@ export function CoverageAppliedList({ applied, busy, onUndo }: CoverageAppliedLi
             {entry.final ? (
               <span className="dg-cc-applied-final">Published</span>
             ) : (
-              <Button
-                type="button"
-                className="dg-btn dg-btn-secondary dg-btn-sm"
-                onClick={() => onUndo(entry.id)}
-                disabled={busy}
-                aria-label={`Undo: ${entry.text}`}
-              >
-                Undo
-              </Button>
+              <BusyHint busy={busy}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-secondary dg-btn-sm"
+                  onClick={() => onUndo(entry.id)}
+                  disabled={busy}
+                  aria-label={`Undo: ${entry.text}`}
+                >
+                  Undo
+                </Button>
+              </BusyHint>
             )}
           </li>
         ))}
@@ -173,14 +178,16 @@ export function CoverageDayDetail({
               {items.length === 1 ? "1 suggestion" : `${items.length} suggestions`}
             </div>
             {onApplyAll && hasDraftFix(items) && (
-              <Button
-                type="button"
-                className="dg-btn dg-btn-secondary dg-btn-sm"
-                onClick={onApplyAll}
-                disabled={busy}
-              >
-                Apply all for this day
-              </Button>
+              <BusyHint busy={busy}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-secondary dg-btn-sm"
+                  onClick={onApplyAll}
+                  disabled={busy}
+                >
+                  Apply all for this day
+                </Button>
+              </BusyHint>
             )}
           </div>
           {onApplyAll && hasDraftFix(items) && (
