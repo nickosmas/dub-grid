@@ -88,13 +88,14 @@ async function expectWorkingDemos(page: Page) {
   await phones.getByRole("button", { name: "Back to Requests" }).click();
   await expect(phones.getByRole("button", { name: "Past requests" })).toHaveCount(2);
 
-  // A phone shows one screen of the app and never scrolls.
-  const scrolling = await page.locator(".landing-phone, .landing-phone *").evaluateAll((parts) =>
-    parts
-      .filter((part) => /auto|scroll/.test(getComputedStyle(part).overflowY))
-      .filter((part) => part.scrollHeight > part.clientHeight + 1)
-      .map((part) => part.className),
-  );
+  // A phone shows one screen of the app and never scrolls, however long a list gets.
+  const scrolling = await page
+    .locator(".landing-phone, .landing-phone *")
+    .evaluateAll((parts) =>
+      parts
+        .filter((part) => /auto|scroll/.test(getComputedStyle(part).overflowY))
+        .map((part) => part.className),
+    );
   expect(scrolling).toEqual([]);
 
   const permission = page.getByRole("switch", { name: "Publish schedule" });
