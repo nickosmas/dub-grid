@@ -370,8 +370,7 @@ export function forbidIfSandboxCookie(req: NextRequest): NextResponse | null {
   if (!cookie) return null;
   return NextResponse.json(
     {
-      error:
-        "This isn't available in the test sandbox. Exit the sandbox to do it for your organization.",
+      error: "This isn't available in the test sandbox. Exit the sandbox to do it.",
     },
     { status: 403 },
   );

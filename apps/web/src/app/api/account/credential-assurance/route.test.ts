@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const requireSensitiveActionAuth = vi.fn();
 const validateCsrfOrigin = vi.fn();
 
+const forbidIfSandboxCookie = vi.fn();
 vi.mock("@/lib/api-auth", () => ({
+  forbidIfSandboxCookie: (req: NextRequest) => forbidIfSandboxCookie(req),
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 vi.mock("@/lib/csrf", () => ({
@@ -34,6 +36,13 @@ describe("POST /api/account/credential-assurance", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ success: true });
     expect(requireSensitiveActionAuth).toHaveBeenCalledWith(req);
+  });
+
+  it("refuses inside a test sandbox, where the change would be to the real account", async () => {
+    forbidIfSandboxCookie.mockReturnValueOnce(NextResponse.json({}, { status: 403 }));
+    const response = await POST(request());
+    expect(response.status).toBe(403);
+    expect(requireSensitiveActionAuth).not.toHaveBeenCalled();
   });
 
   it("forwards the structured step-up denial without running a mutation", async () => {

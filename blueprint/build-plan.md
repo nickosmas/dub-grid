@@ -1518,7 +1518,7 @@
       where publishing and mistakes affect nothing. Everyone can use both,
       regular users included (owner, 2026-12-23). Design: "Web product tour"
       canvas (https://claude.ai/artifact/RZtCBn4LekTWY9Yxox61ho).
-  - [ ] 68a. **Test sandbox for everyone** - any active member can enter, with
+  - [x] 68a. **Test sandbox for everyone** - any active member can enter, with
         the access they really have and their own place on the schedule; a
         teammate's private details are left out for anyone who can't see them;
         nothing done there reaches a phone, an inbox, a calendar or an

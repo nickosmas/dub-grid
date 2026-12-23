@@ -3,7 +3,7 @@ import {
   fetchNotificationPreferences,
   saveNotificationPreferences,
 } from "@/features/account/server";
-import { requireAuthenticatedUser } from "@/lib/api-auth";
+import { forbidIfSandboxCookie, requireAuthenticatedUser } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import logger from "@/lib/logger";
 import { webNotificationPreferencesUpdateBodySchema } from "@dubgrid/contracts";
@@ -31,6 +31,10 @@ export async function GET(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const csrfError = validateCsrfOrigin(req);
   if (csrfError) return csrfError;
+
+  // They belong to the account, so the real organization would follow them too.
+  const sandboxBlock = forbidIfSandboxCookie(req);
+  if (sandboxBlock) return sandboxBlock;
 
   try {
     const auth = await requireAuthenticatedUser(req);
