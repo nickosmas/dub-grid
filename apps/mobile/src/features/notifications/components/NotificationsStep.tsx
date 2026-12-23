@@ -2,12 +2,10 @@ import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { AppText } from "../../../shared/components/AppText";
 import { Button } from "../../../shared/components/Button";
 import {
   AppColors,
   DayPageBackdrop,
-  DayPageCard,
   DayPageForm,
   DayPageSide,
   useDayPageFold,
@@ -77,7 +75,6 @@ export function NotificationsStep() {
       fadesIn={!arrivedDecided}
       onDone={finish}
       orgId={bootstrap.currentOrg.id}
-      orgName={bootstrap.currentOrg.name}
       timeZone={bootstrap.currentOrg.timezone ?? null}
       userId={userId}
     />
@@ -87,7 +84,6 @@ export function NotificationsStep() {
 function NotificationsStepScreen({
   userId,
   orgId,
-  orgName,
   timeZone,
   approvesRequests,
   fadesIn,
@@ -95,7 +91,6 @@ function NotificationsStepScreen({
 }: {
   userId: string;
   orgId: string;
-  orgName: string;
   timeZone: string | null;
   approvesRequests: boolean;
   fadesIn: boolean;
@@ -153,15 +148,15 @@ function NotificationsStepScreen({
         Turn on notifications
       </Text>
       <Text style={[styles.body, isSplit && styles.leading]}>
-        {`${orgName} posts your schedule in DubGrid. Hear the moment your shifts change or a request is answered.`}
+        Hear the moment your shifts change or a request is answered.
       </Text>
     </>
   );
 
-  // The lock screen and the answer: on a card beside the color when opened out.
+  // The lock screen and the answer, on the page's own ground beside the color when opened out.
   const pane = (
     <>
-      <View style={[styles.content, isSplit && styles.onCard]}>
+      <View style={[styles.content, isSplit && styles.onPane]}>
         {isSplit ? null : (
           <View
             style={styles.copy}
@@ -177,20 +172,17 @@ function NotificationsStepScreen({
           <AppColors>
             <NotificationsLockScreen
               approvesRequests={approvesRequests}
-              maxHeight={slotHeight}
+              heldWide={isSplit}
               today={today}
             />
           </AppColors>
         </View>
       </View>
       <View
-        style={[styles.footer, isSplit && styles.footerOnCard]}
+        style={[styles.footer, isSplit && styles.footerOnPane]}
         onLayout={({ nativeEvent: { layout } }) => setFooterTop(layout.y)}
       >
         <DayPageForm look={day.look}>
-          <AppText align="center" style={styles.note} tone="muted" variant="meta">
-            Choose which kinds any time in Profile.
-          </AppText>
           <View style={styles.actions}>
             <Button label="Turn on notifications" loading={busy} onPress={() => handleTurnOn()} />
             <Button disabled={busy} label="Not now" onPress={() => handleLater()} tone="link" />
@@ -230,14 +222,12 @@ function NotificationsStepScreen({
         style={[styles.safeArea, isSplit && { marginLeft: fold }]}
       >
         {isSplit ? (
-          // Opened out, the lock screen and the answer sit on a card beside the
-          // color, level with the words on the other half.
-          <DayPageCard
-            look={day.look}
-            style={[styles.paneCard, { marginTop: Math.max(0, side.copyTop - insets.top) }]}
-          >
+          // Opened out, the lock screen and the answer stand on the page beside
+          // the color, level with the words on the other half, with no card
+          // (owner, 2026-12-22).
+          <View style={[styles.pane, { marginTop: Math.max(0, side.copyTop - insets.top) }]}>
             {pane}
-          </DayPageCard>
+          </View>
         ) : (
           pane
         )}
@@ -292,22 +282,19 @@ const createStyles = (mobileColors: MobileColors) =>
       paddingTop: mobileSpace.lg,
       paddingBottom: mobileSpace.lg,
     },
-    onCard: {
+    onPane: {
       paddingTop: 0,
       paddingHorizontal: 0,
     },
-    footerOnCard: {
+    footerOnPane: {
       paddingHorizontal: 0,
       paddingBottom: 0,
     },
-    paneCard: {
+    pane: {
       flex: 1,
       marginLeft: DAY_PAGE_FORM_GUTTER,
       marginRight: mobileSpace["2xl"],
       marginBottom: mobileSpace["3xl"],
-    },
-    note: {
-      marginBottom: mobileSpace.md,
     },
     actions: {
       gap: mobileSpace.xs,

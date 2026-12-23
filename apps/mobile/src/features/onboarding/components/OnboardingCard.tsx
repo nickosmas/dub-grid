@@ -30,6 +30,7 @@ export function OnboardingCard({
   index,
   scrollX,
   wide = false,
+  showsCopy = true,
   onCopyLayout,
 }: {
   visual: ReactNode;
@@ -38,8 +39,10 @@ export function OnboardingCard({
   width: number;
   index: number;
   scrollX: SharedValue<number>;
-  /** Across both halves of an open iPhone Duo: the preview takes the page's width. */
+  /** On the right half of an open iPhone Duo: the preview takes the page's width. */
   wide?: boolean;
+  /** Opened out, the words stand on the left half instead (`DayPageSide`). */
+  showsCopy?: boolean;
   /** The copy's foot, from the top of the slide. */
   onCopyLayout: (bottom: number) => void;
 }) {
@@ -90,19 +93,21 @@ export function OnboardingCard({
   }, [motionEnabled, width, index]);
 
   return (
-    <View style={[styles.page, { width }]}>
+    <View style={[styles.page, wide && styles.pageWide, { width }]}>
       <View style={[styles.content, wide && styles.contentWide]}>
-        <Animated.View
-          style={[styles.copy, wide && styles.copyWide, copyStyle]}
-          onLayout={({ nativeEvent: { layout } }) =>
-            onCopyLayout(PAGE_PADDING_TOP + layout.y + layout.height)
-          }
-        >
-          <Text accessibilityRole="header" style={styles.title}>
-            {title}
-          </Text>
-          <Text style={styles.body}>{body}</Text>
-        </Animated.View>
+        {showsCopy ? (
+          <Animated.View
+            style={[styles.copy, copyStyle]}
+            onLayout={({ nativeEvent: { layout } }) =>
+              onCopyLayout(PAGE_PADDING_TOP + layout.y + layout.height)
+            }
+          >
+            <Text accessibilityRole="header" style={styles.title}>
+              {title}
+            </Text>
+            <Text style={styles.body}>{body}</Text>
+          </Animated.View>
+        ) : null}
         <Animated.View style={[styles.visualFrame, wide && styles.visualFrameWide, visualStyle]}>
           {visual}
         </Animated.View>
@@ -125,6 +130,10 @@ const styles = StyleSheet.create({
     // that drift into what it is meant to be: parallax inside a window.
     overflow: "hidden",
   },
+  // The right half pads itself, so the open Duo takes all of its width.
+  pageWide: {
+    paddingHorizontal: 0,
+  },
   content: {
     flex: 1,
     alignItems: "center",
@@ -146,7 +155,7 @@ const styles = StyleSheet.create({
     marginTop: mobileSpace.xs,
   },
   // The open Duo is drawn whole, where a phone fades out under the dots, so
-  // it stops a step above them.
+  // it stops a step above them, and centers in the half's height.
   visualFrameWide: {
     marginBottom: mobileSpace.lg,
   },
@@ -154,10 +163,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: mobileSpace.md,
     width: "100%",
-  },
-  // Two lines across the middle of an open iPhone Duo.
-  copyWide: {
-    maxWidth: 480,
   },
   title: {
     ...mobileText.display,

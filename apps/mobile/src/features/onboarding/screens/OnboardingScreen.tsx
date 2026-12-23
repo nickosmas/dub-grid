@@ -17,26 +17,26 @@ import {
   DayPageBackdrop,
   DayPageForm,
   DayPageHead,
+  DayPageSide,
+  dayPagePanePadding,
   useDayPageFold,
+  useDayPageSideRects,
   usePhoneDay,
 } from "../../../shared/components/DayPage";
+import { Text } from "../../../shared/components/Text";
 import { getSideColumnTopOffset } from "../../../shared/components/screen-layout";
 import { hapticSelection } from "../../../shared/lib/haptics";
 import { markHasSeenOnboarding } from "../../auth/hooks/useHasSeenOnboarding";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { dayPageColorAt, dayPageMark, dayPageWash } from "../../../shared/theme/day-page";
-import type { MobileColors } from "../../../shared/theme/tokens";
+import { mobileHomeGlass, mobileText, type MobileColors } from "../../../shared/theme/tokens";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
 import { OnboardingCard } from "../components/OnboardingCard";
 import { OnboardingPagination } from "../components/OnboardingPagination";
 import { CoverShiftsPreview } from "../components/previews/CoverShiftsPreview";
 import { HomePhonePreview } from "../components/previews/HomePhonePreview";
 import { TeamPreview } from "../components/previews/TeamPreview";
-import {
-  PreviewGroundContext,
-  PreviewOnColorContext,
-  PreviewWidthContext,
-} from "../components/previews/preview-ground";
+import { PreviewGroundContext } from "../components/previews/preview-ground";
 
 const LOCKUP_SIZE = 30;
 // Until they are measured: the logo's row, and a slide's title and two lines.
@@ -46,9 +46,6 @@ const PREVIEW_GAP = 20;
 const PREVIEW_INSET = 40;
 // Past the foot of any screen from where the dots and the button start.
 const FOOTER_REACH = 400;
-// The width the second and third slides' screens are laid out at across an
-// open iPhone Duo: a phone's, centered, as the Duo's own mock-up is.
-const OPEN_PREVIEW_WIDTH = 400;
 
 // Three slides, then sign-in. Notifications are asked for after the first
 // sign-in instead (`NotificationsStep`), where the app can name the
@@ -57,7 +54,7 @@ const SLIDES: Array<{ visual: ReactNode; title: string; body: string }> = [
   {
     visual: <HomePhonePreview />,
     title: "Welcome to DubGrid",
-    body: "Your schedule, shift requests and team updates in one place. Here's a quick look before you sign in.",
+    body: "Your schedule, shift requests and team updates in one place.",
   },
   {
     visual: <CoverShiftsPreview />,
@@ -71,8 +68,7 @@ const SLIDES: Array<{ visual: ReactNode; title: string; body: string }> = [
   },
 ];
 
-// Opened out, the page keeps clear of the side column on both sides alike, so
-// it centers on the fold.
+// Opened out, the right half pads itself clear of the side column.
 const OPEN_EDGES = ["top", "bottom"] as const;
 
 const AnimatedScrollView = Animated.ScrollView;
@@ -87,12 +83,13 @@ export default function OnboardingScreen() {
   const [slidesTop, setSlidesTop] = useState(HEADER_ROW_HEIGHT);
   const [copyBottom, setCopyBottom] = useState(COPY_BOTTOM);
   const [footerTop, setFooterTop] = useState<number | null>(null);
-  // Opened out on an iPhone Duo, the page centers across both halves: the
-  // words over the middle, the first slide's Duo with its fold on the real one,
-  // and the button under it (owner, 2026-12-21).
+  // Opened out on an iPhone Duo, the page splits as sign-in does (owner,
+  // 2026-12-22): the words on the day's color on the left half, and the slide's
+  // open Duo, the dots and the button straight on the page on the right.
   const fold = useDayPageFold();
   const isOpen = fold !== null;
-  const sidePadding = isOpen ? Math.max(insets.left, insets.right) : 0;
+  const side = useDayPageSideRects(fold, day.drawing);
+  const sidePadding = 0;
   const trackCopy = useCallback(
     (bottom: number) => setCopyBottom((current) => Math.max(current, Math.round(bottom))),
     [],
@@ -190,16 +187,21 @@ export default function OnboardingScreen() {
   );
 
   const brandTop = getSideColumnTopOffset(insets, brandCentre ?? undefined);
+  const lockup = (
+    <DubGridLockup color="#FFFFFF" fontSize={LOCKUP_SIZE} tones={dayPageMark(day.look)} />
+  );
   const header = (
-    <View style={[styles.headerRow, { marginTop: brandTop }]}>
-      <View
-        onLayout={({ nativeEvent: { layout } }) =>
-          setBrandCentre(getLockupOpticalCenter(layout.y + layout.height / 2, LOCKUP_SIZE))
-        }
-        style={styles.brand}
-      >
-        <DubGridLockup color="#FFFFFF" fontSize={LOCKUP_SIZE} tones={dayPageMark(day.look)} />
-      </View>
+    <View style={[styles.headerRow, { marginTop: brandTop }, isOpen && styles.headerRowOpen]}>
+      {isOpen ? null : (
+        <View
+          onLayout={({ nativeEvent: { layout } }) =>
+            setBrandCentre(getLockupOpticalCenter(layout.y + layout.height / 2, LOCKUP_SIZE))
+          }
+          style={styles.brand}
+        >
+          {lockup}
+        </View>
+      )}
       {/* Hidden rather than removed on the last slide, where the footer's
               own actions are the way on: unmounting it let the header row
               shrink and nudged the logo. */}
@@ -209,9 +211,16 @@ export default function OnboardingScreen() {
         pointerEvents={isLast ? "none" : "auto"}
         style={[styles.skipButton, isLast && styles.skipButtonHidden]}
       >
-        <DayPageHead>
-          <Button label="Skip" onPress={handleFinish} tone="link" />
-        </DayPageHead>
+        {isOpen ? (
+          // Opened out, Skip stands on the page's own ground beside the color.
+          <DayPageForm look={day.look}>
+            <Button label="Skip" onPress={handleFinish} tone="link" />
+          </DayPageForm>
+        ) : (
+          <DayPageHead>
+            <Button label="Skip" onPress={handleFinish} tone="link" />
+          </DayPageHead>
+        )}
       </View>
     </View>
   );
@@ -222,16 +231,33 @@ export default function OnboardingScreen() {
           its parent's *padding* edge, so inside the SafeAreaView the colors
           would start below the notch. */}
       <DayPageBackdrop
-        centred={isOpen}
         day={day}
+        focus={isOpen ? side.focus : null}
         fold={fold}
         formFoot={previewsTop}
         formTop={previewsTop}
-        text={words}
+        text={isOpen ? side.text : words}
       />
+      {fold !== null ? (
+        <DayPageSide
+          brand={<View style={styles.brand}>{lockup}</View>}
+          drawing={day.drawing}
+          fold={fold}
+          rects={side}
+          top={brandTop}
+        >
+          <Text accessibilityRole="header" style={styles.sideTitle}>
+            {SLIDES[activeIndex]?.title}
+          </Text>
+          <Text style={styles.sideBody}>{SLIDES[activeIndex]?.body}</Text>
+        </DayPageSide>
+      ) : null}
       <SafeAreaView
         edges={isOpen ? OPEN_EDGES : undefined}
-        style={[styles.safeArea, isOpen && { paddingHorizontal: sidePadding }]}
+        style={[
+          styles.safeArea,
+          fold !== null && [{ marginLeft: fold }, dayPagePanePadding(insets)],
+        ]}
       >
         {header}
         {/* The previews are the app as it is, in its own colors. */}
@@ -258,23 +284,20 @@ export default function OnboardingScreen() {
               testID="onboarding-pager"
             >
               <PreviewGroundContext.Provider value={ground}>
-                <PreviewWidthContext.Provider value={isOpen ? OPEN_PREVIEW_WIDTH : null}>
-                  <PreviewOnColorContext.Provider value={isOpen}>
-                    {SLIDES.map((slide, index) => (
-                      <OnboardingCard
-                        key={slide.title}
-                        visual={slide.visual}
-                        title={slide.title}
-                        body={slide.body}
-                        width={pageWidth}
-                        index={index}
-                        scrollX={scrollX}
-                        wide={isOpen}
-                        onCopyLayout={trackCopy}
-                      />
-                    ))}
-                  </PreviewOnColorContext.Provider>
-                </PreviewWidthContext.Provider>
+                {SLIDES.map((slide, index) => (
+                  <OnboardingCard
+                    key={slide.title}
+                    visual={slide.visual}
+                    title={slide.title}
+                    body={slide.body}
+                    width={pageWidth}
+                    index={index}
+                    scrollX={scrollX}
+                    wide={isOpen}
+                    showsCopy={!isOpen}
+                    onCopyLayout={trackCopy}
+                  />
+                ))}
               </PreviewGroundContext.Provider>
             </AnimatedScrollView>
           </View>
@@ -284,12 +307,7 @@ export default function OnboardingScreen() {
           onLayout={({ nativeEvent: { layout } }) => setFooterTop(layout.y)}
         >
           <DayPageForm look={day.look}>
-            {isOpen ? (
-              // Opened out, the dots still stand on the pool's color.
-              <DayPageHead>{dots}</DayPageHead>
-            ) : (
-              dots
-            )}
+            {dots}
             <Button
               label={isLast ? "Sign in" : "Continue"}
               onPress={isLast ? handleFinish : handleAdvance}
@@ -322,6 +340,18 @@ const createStyles = (mobileColors: MobileColors) =>
     brand: {
       flexDirection: "row",
       alignItems: "center",
+    },
+    headerRowOpen: {
+      justifyContent: "flex-end",
+      paddingHorizontal: 0,
+    },
+    sideTitle: {
+      ...mobileText.display,
+      color: mobileHomeGlass.text,
+    },
+    sideBody: {
+      ...mobileText.body,
+      color: "rgba(255, 255, 255, 0.98)",
     },
     skipButton: {
       minWidth: 64,

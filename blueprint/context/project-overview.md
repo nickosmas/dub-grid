@@ -362,7 +362,11 @@ one it names.
   The logo, the title and its line are white on the color; the title and its
   line sit beside the day's drawing, the same one while the app is open,
   which gives way at large text sizes, and the first run's slides keep their own
-  previews instead. Light: solid white fields, a button and links in the
+  previews instead. A slide's preview is the app's real screen as it is today
+  (Home, a manager's Requests, the shift page) in a phone or iPhone Duo
+  standing on the page, never in a card, and Turn on notifications shows its
+  lock screen the same way ("mockups should not be in white cards like login
+  page forms, notification mockups", owner, 2026-12-22). Light: solid white fields, a button and links in the
   day's color. Dark: see-through fields, a white button and white links.
   What drifts on a holiday goes all the way down, barely there behind the
   form and in the day's deeper colors where the light page is pale. The
@@ -914,22 +918,20 @@ one it names.
   on iPhone Duo" canvas.
 - Content clears the side column and top rows line up with its camera; iOS
   ignores the portrait lock on the Duo, so the open poses always apply.
-- Sign-in, recovery and Turn on notifications split at the fold too
-  (owner, 2026-12-21): the words and the day's drawing on the left
-  half, on a pool of the day's color that gathers behind them and melts out
-  toward the far corner with no ring or band ("Pool" on the "iPhone Duo
-  washes and mockup" canvas); the form, preview or lock screen and its
-  button on a card of their own on the right half, the app's white page in
-  light and see-through in dark, clear of the keyboard. Every word reads to
-  AA on the pool and on the card, every day, both themes
-  (`day-page.test.ts`). The first run opened out is one page centered on
-  the fold instead, with no card: the pool gathers over the top middle, the
-  words stand centered under the logo and Skip, the first slide shows Home
-  on a large open iPhone Duo whose fold lies on the real one, so it folds
-  along, the other slides' screens sit centered, and the dots and Continue
-  are centered at the foot. No mock-up draws a crease. Closed, the first
-  slide shows a closed Duo; otherwise a phone (owner, 2026-12-21, the
-  "Pool in the first run" boards). Closed or held tall the pages are a
+- Sign-in, the domain, recovery, two-factor, Turn on notifications and the
+  first run split at the fold when opened out, with no card anywhere (owner,
+  2026-12-22, "build it" on the "First run and sign-in redesign" canvas,
+  replacing 2026-12-21's card on the right half and the first run centered on
+  the fold): the logo, the words and the day's drawing on the left half, on a
+  pool of the day's color that gathers behind them and melts out toward the
+  far corner with no ring or band; the form, preview or lock screen, the dots
+  and the button straight on the page on the right half, clear of the
+  keyboard. Every word reads to AA on the pool and where the form stands,
+  every day, both themes (`day-page.test.ts`). Opened out, each slide's
+  preview is an iPhone Duo held wide showing the app's own split for it, and
+  so is the lock screen; the words on the left follow the slide. No mock-up
+  draws a crease. Closed, the first slide shows a closed Duo; otherwise a
+  phone. Closed or held tall the pages are a
   phone's. Beside the side column no
   Done bar sits over a letter keyboard, whose return key already moves on
   and submits. Home wears the holiday's drawing beside the week, with its
