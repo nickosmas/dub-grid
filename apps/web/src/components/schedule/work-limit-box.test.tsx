@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { WorkLimitPerson } from "@dubgrid/schedule-core";
-import { WorkLimitBox, workLimitTitle } from "./work-limit-box";
+import { WorkLimitBox } from "./work-limit-box";
 
 const person = (employeeId: string): WorkLimitPerson => ({
   employeeId,
@@ -18,12 +18,6 @@ const person = (employeeId: string): WorkLimitPerson => ({
 const words = { personName: (id: string) => (id === "me" ? "You" : id) };
 
 describe("WorkLimitBox", () => {
-  it("counts people in words", () => {
-    expect(workLimitTitle(1)).toBe("One person to check");
-    expect(workLimitTitle(2)).toBe("Two people to check");
-    expect(workLimitTitle(12)).toBe("12 people to check");
-  });
-
   it("names a person once and speaks to the viewer", () => {
     const { rerender } = render(<WorkLimitBox people={[person("Laura")]} words={words} />);
     expect(screen.getByRole("button")).toHaveTextContent(

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ScheduleCellState } from "@dubgrid/contracts";
 import {
-  describeApprovalWorkLimits,
   requestDayChanges,
   requestWorkLimitBreaks,
   type DayWork,
@@ -78,11 +77,28 @@ describe("requestDayChanges", () => {
 describe("requestWorkLimitBreaks", () => {
   it("names a sixth day in a row the pickup gives, across the week's end", () => {
     const changes = requestDayChanges(pickup(), hoursOf);
-    expect(requestWorkLimitBreaks({ changes, published: publishedOn({ ana: anaWeek }) })).toEqual([
+    expect(
+      requestWorkLimitBreaks({ changes, published: publishedOn({ ana: anaWeek }) }),
+    ).toMatchObject([
       {
         employeeId: "ana",
         breaks: [{ limit: "row", days: 6, start: "2026-11-24", end: "2026-11-29" }],
       },
+    ]);
+  });
+
+  it("gives each day of the weeks involved, with the approval's shift in it", () => {
+    const [ana] = requestWorkLimitBreaks({
+      changes: requestDayChanges(pickup(), hoursOf),
+      published: publishedOn({ ana: anaWeek }),
+    });
+    expect(ana.days.map((day) => day.dateKey.slice(5))).toEqual([
+      ...["11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28"],
+      ...["11-29", "11-30", "12-01", "12-02", "12-03", "12-04", "12-05"],
+    ]);
+    expect(ana.days.map((day) => day.hours)).toEqual([
+      ...[null, null, 8, 8, 8, 8, 8],
+      ...[8, null, null, null, null, null, null],
     ]);
   });
 
@@ -110,7 +126,7 @@ describe("requestWorkLimitBreaks", () => {
         changes: requestDayChanges(swap, hoursOf),
         published: publishedOn({ ana: anaWeek, ben: ["2026-11-28"] }),
       }),
-    ).toEqual([
+    ).toMatchObject([
       {
         employeeId: "ana",
         breaks: [{ limit: "hours", hours: 48, start: "2026-11-22", end: "2026-11-28" }],
@@ -125,42 +141,5 @@ describe("requestWorkLimitBreaks", () => {
       published: publishedOn({ ana: ["2026-11-23", ...anaWeek.slice(0, 2), ...anaWeek.slice(3)] }),
     });
     expect(result[0].breaks.map((limit) => limit.limit)).toEqual(["week", "hours"]);
-  });
-});
-
-describe("wording", () => {
-  it("gives a line per limit, naming the person each time", () => {
-    expect(
-      describeApprovalWorkLimits(
-        [
-          {
-            employeeId: "nico",
-            breaks: [
-              { limit: "row", days: 6, start: "2026-11-28", end: "2026-12-03" },
-              { limit: "hours", hours: 57, start: "2026-11-29", end: "2026-12-05" },
-            ],
-          },
-        ],
-        () => "Nico Kosmas",
-      ),
-    ).toEqual([
-      "Nico Kosmas works six days in a row. Sat, Nov 28 to Thu, Dec 3.",
-      "Nico Kosmas goes into overtime. 57 hours the week of Sun, Nov 29.",
-    ]);
-  });
-
-  it("says You to the approver about their own limits", () => {
-    expect(
-      describeApprovalWorkLimits(
-        [
-          {
-            employeeId: "nico",
-            breaks: [{ limit: "hours", hours: 48, start: "2026-12-06", end: "2026-12-12" }],
-          },
-        ],
-        () => "Nico Kosmas",
-        "nico",
-      ),
-    ).toEqual(["You go into overtime. 48 hours the week of Sun, Dec 6."]);
   });
 });

@@ -482,7 +482,10 @@ import {
 } from "@/lib/request-marks";
 import { describeRequestMark } from "./_lib/request-mark-text";
 import type { PanelRequestCard } from "@/components/shift-panel/ShiftPanelView";
-import { loadApprovalDraftWarning } from "@/components/shift-requests/approval-draft-warning";
+import {
+  loadApprovalDraftWarning,
+  NO_APPROVAL_WARNING,
+} from "@/components/shift-requests/approval-draft-warning";
 import { readScheduleWindow, writeScheduleWindow } from "./_lib/schedule-cache";
 import { useScheduleImport } from "./_hooks/useScheduleImport";
 import {
@@ -11494,7 +11497,7 @@ function SchedulerContent({
                 const request = shiftRequests.requests.find((item) => item.id === requestId);
                 return request
                   ? loadApprovalDraftWarning(orgId ?? org?.id ?? null, request, currentEmpId)
-                  : [];
+                  : NO_APPROVAL_WARNING;
               }}
               isStale={editSessionDraft?.isStale ?? false}
               auditInfo={canEditShifts ? auditInfo : undefined}

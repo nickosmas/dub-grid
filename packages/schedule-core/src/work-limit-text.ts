@@ -85,6 +85,19 @@ export function workLimitWeeks(breaks: ReadonlyArray<WorkLimitBreak>): string[] 
   return [...sundays].sort();
 }
 
+/** "One person to check", "12 people to check". */
+export function workLimitTitle(count: number): string {
+  return `${capitalize(numberWord(count))} ${count === 1 ? "person" : "people"} to check`;
+}
+
+/** A day's hours in its box and read aloud. A job with no set hours is still a day worked. */
+export function workLimitDayText(hours: number | null): { shown: string; spoken: string } {
+  if (hours == null) return { shown: "Off", spoken: "off" };
+  if (hours <= 0) return { shown: "On", spoken: "working" };
+  const figure = Number(hours.toFixed(2));
+  return { shown: `${figure} h`, spoken: `${figure} hours` };
+}
+
 /** Someone a change leaves past a work limit, with the weeks it touches day by day. */
 export interface WorkLimitPerson {
   employeeId: string;

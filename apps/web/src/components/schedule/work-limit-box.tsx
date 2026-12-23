@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import {
-  numberWord,
   parseLocalDateKey,
+  workLimitDayText,
   workLimitSentences,
+  workLimitTitle,
   type WorkLimitPerson,
 } from "@dubgrid/schedule-core";
-import { formatCoverageNumber } from "@/components/coverage-check/coverage-check-text";
 import { BannerIcon } from "@/components/ui/Banner";
 import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
 
@@ -18,12 +18,6 @@ export interface WorkLimitWords {
   /** The viewer is "You". */
   personName: (employeeId: string) => string;
   personAvatar?: (employeeId: string) => AvatarPerson;
-}
-
-/** "One person to check", "12 people to check". */
-export function workLimitTitle(count: number): string {
-  const word = numberWord(count);
-  return `${word[0].toUpperCase()}${word.slice(1)} ${count === 1 ? "person" : "people"} to check`;
 }
 
 const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
@@ -42,10 +36,7 @@ function DayHours({ name, days }: { name: string; days: WorkLimitPerson["days"] 
     >
       {days.map(({ dateKey, hours }) => {
         const date = parseLocalDateKey(dateKey);
-        // A job with no set hours is still a day worked.
-        const shown = hours == null ? "Off" : hours > 0 ? `${formatCoverageNumber(hours)} h` : "On";
-        const spoken =
-          hours == null ? "off" : hours > 0 ? `${formatCoverageNumber(hours)} hours` : "working";
+        const { shown, spoken } = workLimitDayText(hours);
         return (
           <li key={dateKey} className="flex min-w-0 flex-col items-center gap-1">
             <span className="sr-only">{`${FULL_DATE.format(date)}: ${spoken}`}</span>

@@ -79,7 +79,12 @@ import { AbsenceDayBar } from "./AbsenceDayBar";
 import { SpanTabs } from "@/components/ui/span-tabs";
 import { buildAssignableShiftDisplayMap, buildShiftDisplayParts } from "@/lib/assignable-shifts";
 import ConfirmDialog from "./ConfirmDialog";
-import { ApprovalDraftWarning } from "@/components/shift-requests/approval-draft-warning";
+import {
+  ApprovalDraftWarning,
+  hasApprovalWarning,
+  NO_APPROVAL_WARNING,
+  type ApprovalWarningContent,
+} from "@/components/shift-requests/approval-draft-warning";
 import RepeatForm, { type RepeatFormHandle } from "./RepeatForm";
 import { ButtonLoading } from "./ButtonSpinner";
 import { useMediaQuery, MOBILE } from "@/hooks";
@@ -260,7 +265,7 @@ interface ShiftEditPanelProps {
   /** Approves or rejects a request awaiting approval; absent for someone who can't approve. */
   onResolveRequest?: (requestId: string, approved: boolean, note?: string) => Promise<boolean>;
   /** The draft warning read before an approval is confirmed, as on the Requests board. */
-  loadRequestApprovalWarning?: (requestId: string) => Promise<string[]>;
+  loadRequestApprovalWarning?: (requestId: string) => Promise<ApprovalWarningContent>;
   /** Commits the current local draft to the server. */
   onConfirmDraft?: (seriesScope?: SeriesScope) => void | Promise<boolean>;
   /**
@@ -727,7 +732,7 @@ export default function ShiftEditPanel({
   const [requestDecision, setRequestDecision] = useState<{
     requestId: string;
     approved: boolean;
-    warning: string[];
+    warning: ApprovalWarningContent;
   } | null>(null);
   const [isResolvingRequest, setIsResolvingRequest] = useState(false);
   const repeatFormRef = useRef<RepeatFormHandle | null>(null);
@@ -5156,7 +5161,7 @@ export default function ShiftEditPanel({
                           setRequestDecision({
                             requestId: card.requestId,
                             approved: false,
-                            warning: [],
+                            warning: NO_APPROVAL_WARNING,
                           })
                         }
                       >
@@ -5168,7 +5173,8 @@ export default function ShiftEditPanel({
                         disabled={requestDecision != null}
                         onClick={async () => {
                           const warning =
-                            (await loadRequestApprovalWarning?.(card.requestId)) ?? [];
+                            (await loadRequestApprovalWarning?.(card.requestId)) ??
+                            NO_APPROVAL_WARNING;
                           setRequestDecision({
                             requestId: card.requestId,
                             approved: true,
@@ -5962,7 +5968,9 @@ export default function ShiftEditPanel({
               title={`${verb} this request?`}
               confirmLabel={verb}
               variant={
-                !requestDecision.approved || requestDecision.warning.length ? "warning" : "info"
+                !requestDecision.approved || hasApprovalWarning(requestDecision.warning)
+                  ? "warning"
+                  : "info"
               }
               isLoading={isResolvingRequest}
               message={
@@ -5983,7 +5991,7 @@ export default function ShiftEditPanel({
                     </div>
                   ) : null}
                   {requestDecision.approved ? (
-                    <ApprovalDraftWarning lines={requestDecision.warning} />
+                    <ApprovalDraftWarning warning={requestDecision.warning} />
                   ) : null}
                 </>
               }

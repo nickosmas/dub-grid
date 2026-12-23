@@ -572,7 +572,8 @@ one it names.
   with a shift. Warnings are on screen only: no alert, push or email
   (2026-11-27). Each is one plain sentence with its hours or dates under it
   ("Kevin Donovan goes into overtime." then "44 hours the week of Sun, Dec
-  27."). Auto-build and Publish gather them in one amber box, a row per person
+  27."). Auto-build, Publish and approving a request, on web and phone, gather
+  them in one amber box, a row per person
   with their face, that opens to their hours for each day (owner, 2026-12-23,
   direction A on the "Auto-build warnings" canvas). "Allow a sixth day in a row" stays an Auto-build option.
 
