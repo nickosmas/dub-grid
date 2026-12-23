@@ -50,6 +50,7 @@ const resolveFromMobile = {
       return path.join(MOBILE, "src/shared/components/SheetBarAction.native.tsx");
     }
     if (/\/RevealSheet$/.test(id)) return here("reveal-sheet.jsx");
+    if (/\/SegmentedSwitch$/.test(id)) return here("segmented-switch.jsx");
     if (/useBootstrap$|useAccessToken$/.test(id)) return here("native-stand-ins.jsx");
     // This folder has no node_modules of its own, so it borrows the app's.
     if (importer?.startsWith(HERE) && /^[@a-z]/.test(id)) {

@@ -37,22 +37,38 @@ describe("landing captures", () => {
     }
   });
 
+  const conditionsOf = (html: string) =>
+    [...html.matchAll(/data-if="([^"]+)"/g)].map(([, found]) => found.replaceAll("&amp;", "&"));
+  const shownIn = (name: string, state: Record<string, string>) =>
+    conditionsOf(pictures[name]).filter((found) => matchesDemoCondition(state, found));
+
   it("show one page and at most one card on the Requests phones, whatever was pressed", () => {
-    const conditions = (html: string) =>
-      [...html.matchAll(/data-if="([^"]+)"/g)].map(([, found]) => found.replaceAll("&amp;", "&"));
     for (const trade of ["", "waiting", "done"]) {
       for (const claim of ["", "waiting", "done"]) {
         for (const swap of ["", "done"]) {
           for (const card of ["", "none", "trade", "claim"]) {
             const state = { trade, claim, swap, card };
-            const shown = (name: string) =>
-              conditions(pictures[name]).filter((found) => matchesDemoCondition(state, found));
-            expect(shown("staff")).toHaveLength(1);
-            expect(shown("mgr")).toHaveLength(card === "none" ? 1 : 2);
+            expect(shownIn("staff", state)).toHaveLength(2);
+            expect(shownIn("mgr", state)).toHaveLength(card === "none" ? 2 : 3);
           }
         }
       }
     }
+  });
+
+  it.each([
+    ["staff", "staff"],
+    ["mgr", "manager"],
+  ])("open every past request on the %s phone as its receipt", (name, phone) => {
+    const presses = [...pictures[name].matchAll(/data-do="([^"]+)"/g)].map(([, press]) => press);
+    const receipts = presses.filter((press) => /Receipt=\d$/.test(press));
+    expect(receipts.length).toBeGreaterThan(2);
+    for (const receipt of receipts) {
+      expect(shownIn(name, applyDemoAction({}, receipt))).toContain(receipt);
+    }
+    const onPast = shownIn(name, { [`${phone}Past`]: "y" });
+    expect(onPast).toContain(`${phone}Past=y`);
+    expect(onPast).not.toContain(`${phone}Past=`);
   });
 
   it("show only invented people and no real organization", () => {

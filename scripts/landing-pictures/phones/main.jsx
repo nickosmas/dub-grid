@@ -166,9 +166,73 @@ const teamSwaps = [
   ...inSkilledNursing(id, "swap", "open", asker, date, SHIFTS.day),
   ...tradedFor(target, targetDate, SHIFTS.evening, "Skilled Nursing"),
 }));
-const past = {
-  ...inSkilledNursing(27, "pickup", "approved", PEOPLE.ava, "2027-01-08", SHIFTS.day),
-  resolvedAt: "2027-01-05T18:00:00Z",
+const step = (kind, at, by, name = null) => ({ kind, at, by, name });
+/** A finished request: when it was asked, when a teammate said yes, and when it ended. */
+const finished = (request, asked, answered, accepted) => ({
+  ...request,
+  history: [
+    step("asked", asked, "requester"),
+    ...(accepted ? [step("accepted", accepted, "target")] : []),
+    request.status === "approved"
+      ? step("approved", answered, "manager", "Margaret Sullivan")
+      : step("expired", answered, null),
+  ],
+  createdAt: asked,
+  updatedAt: answered,
+  resolvedAt: answered,
+  ...(request.status === "approved"
+    ? { adminUserId: uuid(10), adminName: "Margaret Sullivan" }
+    : { expiresAt: answered }),
+});
+const AVA_PICKUP = finished(
+  inSkilledNursing(27, "pickup", "approved", PEOPLE.ava, "2027-01-08", SHIFTS.day),
+  "2027-01-05T16:12:00Z",
+  "2027-01-05T18:05:00Z",
+);
+const AVA_SWAP = finished(
+  {
+    ...inSkilledNursing(28, "swap", "approved", PEOPLE.ava, "2026-12-19", SHIFTS.day),
+    ...tradedFor(PEOPLE.chloe, "2026-12-20", SHIFTS.evening, "Skilled Nursing"),
+  },
+  "2026-12-14T17:20:00Z",
+  "2026-12-15T16:45:00Z",
+  "2026-12-14T21:05:00Z",
+);
+const AVA_OFFER = finished(
+  {
+    ...inSkilledNursing(29, "pickup", "expired", PEOPLE.ava, "2026-12-12", SHIFTS.evening),
+    targetEmpId: PEOPLE.kevin.id,
+    targetName: PEOPLE.kevin.name,
+    targetAvatarColor: PEOPLE.kevin.color,
+  },
+  "2026-12-09T19:30:00Z",
+  "2026-12-11T01:00:00Z",
+  "2026-12-10T17:10:00Z",
+);
+const TEAM_SWAP = finished(
+  {
+    ...inSkilledNursing(30, "swap", "approved", PEOPLE.grace, "2027-01-09", SHIFTS.day),
+    ...tradedFor(PEOPLE.marcus, "2027-01-10", SHIFTS.evening, "Skilled Nursing"),
+  },
+  "2027-01-04T20:10:00Z",
+  "2027-01-06T17:30:00Z",
+  "2027-01-05T15:40:00Z",
+);
+const TEAM_OFFER = finished(
+  {
+    ...inSkilledNursing(31, "pickup", "approved", PEOPLE.peter, "2026-12-23", SHIFTS.evening),
+    targetEmpId: PEOPLE.janet.id,
+    targetName: PEOPLE.janet.name,
+    targetAvatarColor: PEOPLE.janet.color,
+  },
+  "2026-12-17T18:40:00Z",
+  "2026-12-18T17:15:00Z",
+  "2026-12-17T22:25:00Z",
+);
+/** Past requests as each phone lists them; a row's place names its receipt. */
+const PAST = {
+  staff: [AVA_PICKUP, AVA_SWAP, AVA_OFFER],
+  manager: [TEAM_SWAP, AVA_PICKUP, TEAM_OFFER, AVA_SWAP, AVA_OFFER],
 };
 const openShift = (date, shift) => ({
   id: `open-${date}`,
@@ -205,11 +269,13 @@ const MANAGER = bootstrap({ id: uuid(10) }, true);
 
 /** The app signed in as someone, its answers from the server already in. */
 function SignedIn({ as, requests = [], openShifts = [], children }) {
+  const past = as === MANAGER ? PAST.manager : PAST.staff;
+  const approved = past.filter((request) => request.status === "approved").length;
   const range = { startDate: TODAY, endDate: "2027-01-25" };
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(mobileQueryKeys.shiftRequests(TOKEN, range), { requests, openShifts });
   client.setQueryData(mobileQueryKeys.shiftRequestHistory(TOKEN, 25), {
-    pages: [{ requests: [past], nextCursor: null, counts: { all: 1, approved: 1 } }],
+    pages: [{ requests: past, nextCursor: null, counts: { all: past.length, approved } }],
     pageParams: [null],
   });
   client.setQueryData(mobileQueryKeys.mySchedule(TOKEN, range), { entries: [] });
@@ -339,52 +405,109 @@ const SEARCH_TOP = TITLE_TOP + 54;
 const PLAIN_TOP = TITLE_TOP + 49;
 const SEARCHED_TOP = SEARCH_TOP + 54;
 
+function PageTitle({ top, children }) {
+  return (
+    <div style={{ position: "absolute", top, right: GUTTER, left: GUTTER }}>
+      <Text
+        style={{
+          fontFamily: "Inter_700Bold",
+          fontSize: 34,
+          lineHeight: 41,
+          color: colors.textPrimary,
+        }}
+      >
+        {children}
+      </Text>
+    </div>
+  );
+}
+
+function SearchField({ top }) {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top,
+        left: GUTTER,
+        display: "flex",
+        alignItems: "center",
+        gap: 9,
+        boxSizing: "border-box",
+        width: SCREEN.width - 2 * GUTTER,
+        height: 44,
+        paddingLeft: 14,
+        borderRadius: 22,
+        background: SEARCH.fill,
+      }}
+    >
+      <SymbolView name="magnifyingglass" size={17} tintColor={SEARCH.icon} />
+      <Text style={{ fontFamily: "Inter_400Regular", fontSize: 17, color: SEARCH.text }}>
+        {REQUEST_SEARCH_PLACEHOLDER}
+      </Text>
+    </div>
+  );
+}
+
 /** Requests with an empty place, filled by the page as each state is pressed. */
 function RequestsFrame({ id, hasSearch = false, children }) {
   return (
     <View dataSet={{ captureKeepsHeight: "" }} nativeID={id} style={SCREEN}>
       <div style={{ height: 8 }} />
       <StatusBar color={colors.textPrimary} invertIcons={!isDark} />
-      <div style={{ position: "absolute", top: TITLE_TOP, right: GUTTER, left: GUTTER }}>
-        <Text
-          style={{
-            fontFamily: "Inter_700Bold",
-            fontSize: 34,
-            lineHeight: 41,
-            color: colors.textPrimary,
-          }}
-        >
-          Requests
-        </Text>
-      </div>
-      {hasSearch ? (
-        <div
-          style={{
-            position: "absolute",
-            top: SEARCH_TOP,
-            left: GUTTER,
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-            boxSizing: "border-box",
-            width: SCREEN.width - 2 * GUTTER,
-            height: 44,
-            paddingLeft: 14,
-            borderRadius: 22,
-            background: SEARCH.fill,
-          }}
-        >
-          <SymbolView name="magnifyingglass" size={17} tintColor={SEARCH.icon} />
-          <Text style={{ fontFamily: "Inter_400Regular", fontSize: 17, color: SEARCH.text }}>
-            {REQUEST_SEARCH_PLACEHOLDER}
-          </Text>
-        </div>
-      ) : null}
+      <PageTitle top={TITLE_TOP}>Requests</PageTitle>
+      {hasSearch ? <SearchField top={SEARCH_TOP} /> : null}
       <div style={{ position: "absolute", top: hasSearch ? SEARCHED_TOP : PLAIN_TOP, left: 0 }}>
         <View nativeID={`${id}-page`} style={{ width: 9, height: 9 }} />
       </div>
       <TabBar selected="requests" />
       {children}
+    </View>
+  );
+}
+
+const PAST_TITLE_TOP = 119;
+const PAST_SEARCH_TOP = 168;
+const PAST_TOP = PAST_SEARCH_TOP + 54;
+
+/** Past requests under the bar iOS gives it, with a place for a receipt. */
+function PastRequestsPage({ id, as }) {
+  return (
+    <View dataSet={{ captureKeepsHeight: "" }} nativeID={id} style={SCREEN}>
+      <div style={{ height: 8 }} />
+      <StatusBar color={colors.textPrimary} invertIcons={!isDark} />
+      <View
+        accessibilityLabel="Back to Requests"
+        role="button"
+        style={{
+          position: "absolute",
+          top: 62,
+          left: GUTTER,
+          alignItems: "center",
+          justifyContent: "center",
+          width: 44,
+          height: 44,
+          borderWidth: 0.5,
+          borderColor: TAB_BAR.edge,
+          borderRadius: 22,
+          backgroundColor: TAB_BAR.background,
+          boxShadow: "0 6px 20px rgba(0,0,0,0.08)",
+        }}
+      >
+        <SymbolView name="chevron.backward" size={20} tintColor={TAB_BAR.ink} />
+      </View>
+      <PageTitle top={PAST_TITLE_TOP}>Past requests</PageTitle>
+      <SearchField top={PAST_SEARCH_TOP} />
+      <div style={{ position: "absolute", top: PAST_TOP, left: 0 }}>
+        <SignedIn as={as}>
+          <View style={{ width: SCREEN.width, height: SCREEN.height - PAST_TOP }}>
+            <RequestsScreen view="history" />
+          </View>
+        </SignedIn>
+      </div>
+      <TabBar selected="requests" />
+      <div style={{ position: "absolute", top: 0, left: 0 }}>
+        <View nativeID={`${id}-receipt`} style={{ width: 9, height: 9 }} />
+      </div>
     </View>
   );
 }
@@ -441,29 +564,30 @@ const ManagerPages = () =>
   );
 
 /** The card a request opens as, over the dimmed page. */
-function RequestCardSheet({ id, of }) {
+function RequestCardSheet({ id, of, as = MANAGER, closes = "closeCard" }) {
+  const linkedEmployeeId = as === MANAGER ? null : as.linkedEmployee.id;
   return (
-    <SignedIn as={MANAGER}>
+    <SignedIn as={as}>
       <View nativeID={id} style={{ width: SCREEN.width, height: SCREEN.height }}>
         <div
-          data-capture-action="closeCard"
+          data-capture-action={closes}
           style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)" }}
         />
         <div style={{ position: "absolute", right: 8, bottom: 8, left: 8 }}>
           <RequestSheet
             absenceName={null}
             actions={buildRequestActions(of, {
-              canApprove: true,
-              linkedEmployeeId: null,
+              canApprove: as === MANAGER,
+              linkedEmployeeId,
               onAction: noop,
               pendingAction: null,
             })}
             item={{ kind: "request", request: of }}
-            linkedEmployeeId={null}
+            linkedEmployeeId={linkedEmployeeId}
             now={NOW}
             onDismiss={noop}
             timeZone={TIME_ZONE}
-            viewerCanApprove
+            viewerCanApprove={as === MANAGER}
           />
         </div>
       </View>
@@ -632,6 +756,18 @@ createRoot(document.getElementById("root")).render(
     <RequestCardSheet id="card-swap" of={managerSwap} />
     <RequestCardSheet id="card-claim" of={claim} />
     <RequestCardSheet id="card-trade" of={trade("pending_approval")} />
+    {Object.entries({ staff: AVA, manager: MANAGER }).flatMap(([phone, as]) => [
+      <PastRequestsPage as={as} id={`${phone}-past`} key={phone} />,
+      ...PAST[phone].map((request, index) => (
+        <RequestCardSheet
+          as={as}
+          closes={`closeReceipt-${phone}`}
+          id={`${phone}-receipt-${index + 1}`}
+          key={`${phone}-${request.id}`}
+          of={request}
+        />
+      )),
+    ])}
     <Home />
     <WhatChanged />
   </ThemeScope>,

@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { MANAGER_PAGES, STAFF_PAGES } from "./phones/capture.mjs";
+import { MANAGER_PAGES, RECEIPTS, STAFF_PAGES } from "./phones/capture.mjs";
 import { BUILDER_STAGES, INHERITED } from "./shared.mjs";
 
 /** What pressing each button in a picture sets, as landing-demo-state.ts reads it. */
@@ -20,6 +20,18 @@ const PRESSES = {
   openTrade: "card=trade",
   openClaim: "card=claim",
   closeCard: "card=none",
+  // Each phone keeps its own place in Past requests.
+  ...Object.fromEntries(
+    Object.entries(RECEIPTS).flatMap(([phone, count]) => [
+      [`openPast-${phone}`, `${phone}Past=y`],
+      [`closePast-${phone}`, `${phone}Past=`],
+      [`closeReceipt-${phone}`, `${phone}Receipt=`],
+      ...Array.from({ length: count }, (_, index) => [
+        `openReceipt-${phone}-${index + 1}`,
+        `${phone}Receipt=${index + 1}`,
+      ]),
+    ]),
+  ),
   build: "b=ready",
   apply: "b=draft",
   publish: "b=pub",
@@ -32,6 +44,12 @@ const LABELS = {
   openTrade: "Open Chloe Park's request",
   openClaim: "Open Ava Nguyen's request",
   closeCard: "Close request",
+  ...Object.fromEntries(
+    Object.keys(RECEIPTS).flatMap((phone) => [
+      [`closePast-${phone}`, "Back to Requests"],
+      [`closeReceipt-${phone}`, "Close request"],
+    ]),
+  ),
 };
 
 const SIDES = ["top", "right", "bottom", "left"];
@@ -417,17 +435,31 @@ function buildPictures(read) {
     for (const { tree } of [light, dark]) replaceCards(tree, held);
     return markup.picture(light.tree, dark.tree);
   };
-  pictures.staff = requestsPhone("staff", {
-    "staff-page": pagesOf(STAFF_PAGES, ["trade", "claim"]),
-  });
-  pictures.mgr = requestsPhone("manager", {
-    "manager-page": pagesOf(MANAGER_PAGES, ["swap", "trade", "claim"]),
-    "manager-card": [
-      ...when("card=", card("card-swap"), true),
-      ...when("card=trade", card("card-trade"), false),
-      ...when("card=claim", card("card-claim"), false),
-    ],
-  });
+  /** A phone on Requests, and the same phone on Past requests. */
+  const withPast = (phone, requests) => {
+    const receipts = Array.from({ length: RECEIPTS[phone] }, (_, index) => index + 1);
+    const past = requestsPhone(`${phone}-past`, {
+      [`${phone}-past-receipt`]: receipts.flatMap((index) =>
+        when(`${phone}Receipt=${index}`, card(`${phone}-receipt-${index}`), false),
+      ),
+    });
+    return [...when(`${phone}Past=`, requests, true), ...when(`${phone}Past=y`, past, false)];
+  };
+  pictures.staff = withPast(
+    "staff",
+    requestsPhone("staff", { "staff-page": pagesOf(STAFF_PAGES, ["trade", "claim"]) }),
+  );
+  pictures.mgr = withPast(
+    "manager",
+    requestsPhone("manager", {
+      "manager-page": pagesOf(MANAGER_PAGES, ["swap", "trade", "claim"]),
+      "manager-card": [
+        ...when("card=", card("card-swap"), true),
+        ...when("card=trade", card("card-trade"), false),
+        ...when("card=claim", card("card-claim"), false),
+      ],
+    }),
+  );
 
   const css = markup.classes.css();
   return {

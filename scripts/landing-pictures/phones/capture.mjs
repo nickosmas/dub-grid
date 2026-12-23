@@ -13,6 +13,12 @@ export const MANAGER_PAGES = ["asked", "done"].flatMap((swap) =>
   STATES.map((state) => `manager-${swap}-${state}`),
 );
 const CARDS = ["card-swap", "card-trade", "card-claim"];
+/** How many past requests each phone lists; each opens its receipt. */
+export const RECEIPTS = { staff: 3, manager: 5 };
+const PAST = Object.entries(RECEIPTS).flatMap(([phone, count]) => [
+  `${phone}-past`,
+  ...Array.from({ length: count }, (_, index) => `${phone}-receipt-${index + 1}`),
+]);
 
 /** The buttons that work on the page, by where they are and how their words start. */
 const ACTIONS = [
@@ -22,6 +28,10 @@ const ACTIONS = [
   ["manager-asked-", { "Barbara Trent": "openSwap" }],
   [/^manager-\w+-waiting-/, { "Chloe Park": "openTrade" }],
   [/^manager-\w+-\w+-waiting$/, { "Ava Nguyen": "openClaim" }],
+  [/^staff-\w+-(open|waiting|done)$/, { "Past requests": "openPast-staff" }],
+  [/^manager-\w+-\w+-\w+$/, { "Past requests": "openPast-manager" }],
+  ["staff-past", { "Back to Requests": "closePast-staff" }],
+  ["manager-past", { "Back to Requests": "closePast-manager" }],
   ["card-swap", { Approve: "swapAnswer", Reject: "swapAnswer" }],
   ["card-trade", { Approve: "tradeAnswer", Reject: "tradeAnswer" }],
   ["card-claim", { Approve: "claimApprove", Reject: "claimReject" }],
@@ -45,6 +55,14 @@ function markActions([id, labels]) {
   }
 }
 
+/** Past requests' rows open their receipts in the order they are listed. */
+function markReceipts([phone, count]) {
+  const id = `${phone}-past`;
+  const rows = [...document.querySelectorAll(`#${id} [role=button]`)].slice(1);
+  if (rows.length !== count) throw new Error(`${id} lists ${rows.length} requests, not ${count}`);
+  rows.forEach((row, index) => (row.dataset.captureAction = `openReceipt-${phone}-${index + 1}`));
+}
+
 /** Captures the mobile app's components in both themes. */
 export async function capturePhones(browser, workDirectory) {
   const server = await servePhones(workDirectory);
@@ -52,7 +70,7 @@ export async function capturePhones(browser, workDirectory) {
     // One theme at a time: the first run also bundles the app's packages.
     for (const theme of ["light", "dark"]) {
       const context = await browser.newContext({
-        viewport: { width: 440, height: 7000 },
+        viewport: { width: 440, height: 9000 },
         timezoneId: "America/Los_Angeles",
       });
       const page = await context.newPage();
@@ -69,8 +87,11 @@ export async function capturePhones(browser, workDirectory) {
         });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(1_000);
-      const names = ["staff", "manager", ...STAFF_PAGES, ...MANAGER_PAGES, ...CARDS];
+      const names = ["staff", "manager", ...STAFF_PAGES, ...MANAGER_PAGES, ...CARDS, ...PAST];
       for (const name of names) await page.evaluate(markActions, [name, actionsOn(name)]);
+      for (const [phone, count] of Object.entries(RECEIPTS)) {
+        await page.evaluate(markReceipts, [phone, count]);
+      }
       // The bar grows in when Home opens; the picture shows it settled.
       await page.evaluate(() => {
         const bar = document.querySelector("[data-testid=shift-progress-bar]").firstChild;

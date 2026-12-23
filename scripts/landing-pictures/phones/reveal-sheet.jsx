@@ -25,17 +25,21 @@ export function RevealSheet({ visible, header, footer }) {
         />
       </View>
       <View style={{ paddingHorizontal: mobileSpace.xl }}>{header}</View>
-      <View
-        style={{
-          borderTopColor: colors.borderSubtle,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          paddingHorizontal: mobileSpace.xl,
-          paddingTop: mobileSpace.md,
-          paddingBottom: HOME_INDICATOR,
-        }}
-      >
-        {footer}
-      </View>
+      {footer ? (
+        <View
+          style={{
+            borderTopColor: colors.borderSubtle,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            paddingHorizontal: mobileSpace.xl,
+            paddingTop: mobileSpace.md,
+            paddingBottom: HOME_INDICATOR,
+          }}
+        >
+          {footer}
+        </View>
+      ) : (
+        <View style={{ height: HOME_INDICATOR + mobileSpace.xl }} />
+      )}
     </View>
   );
 }

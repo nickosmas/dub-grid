@@ -77,6 +77,14 @@ async function expectWorkingDemos(page: Page) {
   await phones.getByRole("button", { name: "Approve" }).click();
   await expect(phones.getByText("Nothing needs you")).toBeVisible();
 
+  // Past requests opens on each phone, and a past request as its receipt.
+  await phones.getByRole("button", { name: "Past requests" }).last().click();
+  await phones.getByRole("button", { name: /Grace Holloway/ }).click();
+  await expect(phones.getByText("Marcus Owens accepted")).toBeVisible();
+  await phones.getByRole("button", { name: "Close request" }).click({ position: { x: 20, y: 20 } });
+  await phones.getByRole("button", { name: "Back to Requests" }).click();
+  await expect(phones.getByRole("button", { name: "Past requests" })).toHaveCount(2);
+
   // A phone shows one screen of the app and never scrolls.
   const scrolling = await page.locator(".landing-phone, .landing-phone *").evaluateAll((parts) =>
     parts
