@@ -402,7 +402,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:112777e185444719bc3cc8c8b94a525d96a4f422a84fc77cdce38ce3c7dcf1f6"
+      "evidenceFingerprint": "sha256:e8cf07d7aac46d267ee1d996be777d4a4ef5cfbb9cc2a82cffc0d8ba402206f9"
     },
     {
       "id": "draft-publish",
@@ -638,7 +638,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:90e63b59ab72edc9daaef2e6714b60b0426582c396ee7bdef898277d46460b08"
+      "evidenceFingerprint": "sha256:156f68df708e98346be9bc3c61ef59ce274dc3554142346f82c631ea09f31300"
     },
     {
       "id": "dashboard",
@@ -710,7 +710,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6ec1d0071efde68fde5de987bb3b542362c9d2fcb8914377cc737f594a46d01f"
+      "evidenceFingerprint": "sha256:88b1128f228f1387243e968622f3ce70044f899525c2a9c0126da4392cea5384"
     },
     {
       "id": "roster",
@@ -865,7 +865,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:741aa64ccd092cedb20464abb088258736210f95010fdd90f3d651e3f0d2be1f"
+      "evidenceFingerprint": "sha256:ada748428ce0f3a53eb13df819205321147d846f40b0b575f0534b2f6ec8627d"
     },
     {
       "id": "invitations",
@@ -1037,7 +1037,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d565041cbec3a54d0337552991c97fe2504e214e56124643b9ccb053647aa8f9"
+      "evidenceFingerprint": "sha256:f478eaa5447d4ed6c3ff48b5abe6fc806a2a9e79e6b82a3a8965ccd3331cda00"
     },
     {
       "id": "terminology",
@@ -1087,7 +1087,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:78529bd8168e319cc69aff84c2196ae2682ad9df02363002158799e932ac4421"
+      "evidenceFingerprint": "sha256:2b2f3076787c0b4f2e95b706782bcc4a9b79276ad1e7192ba637717dbc90018b"
     },
     {
       "id": "roles",
@@ -1343,7 +1343,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d8384978499b40e77e79f7d938483ad7ec5a5858e435498e57bde9e7a4ecf55a"
+      "evidenceFingerprint": "sha256:97f9fcc4018d0a4bf62fa221bbb2f1e14f7168e16aa6612d75131cacb0430dc6"
     },
     {
       "id": "alerts",
@@ -2146,7 +2146,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:63506dccd781abe55d12c606ec0810e07ae588447dbc42ee93271c95d4b8e4b5"
+      "evidenceFingerprint": "sha256:161641dc2e020f2f326cb91195dc4a418b5cd762b2f84e0130aef529d4b51c32"
     },
     {
       "id": "integrations-exports",

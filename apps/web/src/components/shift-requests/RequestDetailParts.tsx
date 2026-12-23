@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DateTile } from "@/components/ui/date-tile";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import { REQUEST_GLYPH_BARE_VIEWBOX, REQUEST_GLYPH_PATHS } from "@dubgrid/design-tokens";
@@ -144,14 +145,14 @@ export function RequestShiftBlock({
   focusArea,
   absence,
 }: RequestShiftBlockProps) {
-  const tile = getScheduleDateTileParts(date, todayIso);
-  const shownTime = time && tile.namesMonth ? withScheduleWeekday(time, date) : time;
+  const { namesMonth } = getScheduleDateTileParts(date, todayIso);
+  const shownTime = time && namesMonth ? withScheduleWeekday(time, date) : time;
   return (
     <div
       data-request-shift-card=""
       style={{
         display: "grid",
-        gridTemplateColumns: "48px minmax(0, 1fr)",
+        gridTemplateColumns: "52px minmax(0, 1fr)",
         columnGap: 12,
         alignItems: "start",
         padding: "10px 12px",
@@ -160,45 +161,7 @@ export function RequestShiftBlock({
         background: "var(--dg-color-surface)",
       }}
     >
-      <span
-        role="img"
-        aria-label={tile.accessibilityLabel}
-        style={{
-          width: 48,
-          height: 48,
-          borderRadius: "var(--dg-radius-md)",
-          background: "var(--dg-color-surface-alt)",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          lineHeight: 1.1,
-        }}
-      >
-        <span
-          style={{
-            fontSize: "var(--dg-fs-footnote)",
-            fontWeight: 600,
-            color: "var(--dg-color-text-secondary)",
-          }}
-        >
-          {tile.topLabel}
-        </span>
-        <span
-          className="dg-tabular-nums"
-          style={{ fontSize: 18, fontWeight: 700, color: "var(--dg-color-text-primary)" }}
-        >
-          {tile.dayLabel}
-        </span>
-        {tile.yearLabel ? (
-          <span
-            className="dg-tabular-nums"
-            style={{ fontSize: "var(--dg-fs-micro)", color: "var(--dg-color-text-muted)" }}
-          >
-            {tile.yearLabel}
-          </span>
-        ) : null}
-      </span>
+      <DateTile date={date} todayKey={todayIso} />
       <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
         <span style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}>
           {label}

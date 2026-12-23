@@ -1004,20 +1004,8 @@
   font-weight: 600;
   color: var(--dg-color-text-secondary);
 }
-/* Today's number is the red circle every date uses (.dg-today-mark). */
 .dg-cc-day--today b {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 1.75em;
-  height: 1.75em;
-  margin: 0 auto;
-  flex-shrink: 0;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--dg-color-today);
-  color: var(--dg-color-on-today);
+  color: var(--dg-color-today);
   font-weight: 700;
 }
 .dg-cc-day--past {
@@ -5406,8 +5394,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   color: var(--dg-color-text-muted);
 }
 .dg-month-day[data-today] .dg-month-day__num {
-  background: var(--dg-color-today);
-  color: var(--dg-color-on-today);
+  color: var(--dg-color-today);
 }
 .dg-month-day__marks {
   margin-left: auto;
@@ -6133,15 +6120,19 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   }
 }
 
-/* Today wherever a date marks it: the bright system red the phone uses, with
-   a white number (owner, 2026-12-19). White on it is 3.6:1, held for bold
-   numerals only. */
+/* Today is always red, in the phone's bright system red (owner, 2026-12-22):
+   its number, or a red circle where it is also the chosen day and on the
+   Schedule's week. On white it is 3.6:1, held for bold numerals only. */
 :root {
   --dg-color-today: #ff3b30;
   --dg-color-on-today: #ffffff;
 }
 .dark {
   --dg-color-today: #ff453a;
+}
+.dg-today-number {
+  color: var(--dg-color-today);
+  font-weight: 700;
 }
 /* Today's day number: a red circle (a pill past two digits) sized by the
    number's own font, so every surface keeps its type. */
@@ -6159,4 +6150,42 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   color: var(--dg-color-on-today);
   font-weight: 700;
   line-height: 1;
+}
+/* Red can't be read on Home's blue card, so the number sits on white there. */
+.dg-today-mark--on-brand {
+  background: #ffffff;
+  color: #d70015;
+}
+.dg-date-tile {
+  align-self: flex-start;
+  align-items: center;
+  background: var(--dg-color-surface);
+  border: 1px solid var(--dg-color-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-raised);
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-width: 52px;
+  padding: 5px 8px;
+}
+.dark .dg-date-tile {
+  background: var(--dg-color-bg-secondary);
+  border-color: #4a4a52;
+  box-shadow: none;
+}
+.dg-date-tile__top {
+  color: var(--dg-color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+}
+.dg-date-tile__day {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 26px;
+}
+.dg-date-tile__day:not(.dg-today-number) {
+  color: var(--dg-color-text-primary);
 }

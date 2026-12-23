@@ -495,9 +495,9 @@ describe("ShiftDetailScreen", () => {
 
     render(<ShiftDetailScreen />);
 
-    // The header names the day, so the card needs no date tile.
-    expect(screen.getByRole("heading", { name: "Thu, Apr 16" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("Thu, Apr 16")).not.toBeInTheDocument();
+    // The card's date tile names the day, so the header doesn't repeat it.
+    expect(screen.getByLabelText("Thu, Apr 16")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Thu, Apr 16" })).not.toBeInTheDocument();
     expect(screen.getByText("Time · 8h")).toBeInTheDocument();
     expect(screen.queryByText("Thursday, April 16, 2026")).not.toBeInTheDocument();
     expect(screen.getByText("Mentor")).toBeInTheDocument();

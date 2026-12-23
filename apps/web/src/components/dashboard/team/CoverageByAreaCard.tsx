@@ -172,7 +172,7 @@ export default function CoverageByAreaCard({
                         fontWeight: 500,
                       }}
                     >
-                      {today ? <span className="dg-today-mark">{day}</span> : day}
+                      {today ? <span className="dg-today-number">{day}</span> : day}
                     </span>
                   </span>
                   {splitAfter.has(key) ? <span aria-hidden /> : null}

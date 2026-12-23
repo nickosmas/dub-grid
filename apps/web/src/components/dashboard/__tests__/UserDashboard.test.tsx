@@ -448,9 +448,9 @@ describe("UserDashboard", () => {
     expect(within(card).getAllByRole("listitem")).toHaveLength(7);
     const todayRow = within(card).getByTestId("home-week-row-today");
     expect(todayRow).toHaveAttribute("aria-current", "date");
-    // Today's number is the red circle every date uses (owner, 2026-12-19).
+    // On the blue card today's red number sits on a white circle (owner, 2026-12-22).
     expect(within(todayRow).getByText(String(Number(todayKey.slice(8))))).toHaveClass(
-      "dg-today-mark",
+      "dg-today-mark--on-brand",
     );
     expect(screen.queryByText("Quick Actions")).not.toBeInTheDocument();
 

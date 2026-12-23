@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import { Text } from "../../../shared/components/Text";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
+  mobileElevation,
   mobileOnAccent,
   mobileRadius,
   mobileSpace,
@@ -25,10 +26,10 @@ export const SCHEDULE_DATE_TILE_RADIUS = mobileRadius.md;
 export const SCHEDULE_DATE_TILE_FRAME = {
   alignSelf: "flex-start",
   flexShrink: 0,
-  minWidth: 40,
+  minWidth: 52,
+  borderWidth: 1,
   borderRadius: SCHEDULE_DATE_TILE_RADIUS,
   borderCurve: "continuous",
-  borderWidth: 1,
   alignItems: "center",
   justifyContent: "center",
   paddingHorizontal: mobileSpace.sm,
@@ -36,9 +37,10 @@ export const SCHEDULE_DATE_TILE_FRAME = {
 } as const satisfies ViewStyle;
 
 /**
- * The one date tile in the app (owner, 2026-12-19): a calendar leaf, the card's
- * own fill with a hairline edge, the weekday or month in gray over the day in
- * black. Today is marked only by its day number in red. Outside this week
+ * The one date tile in the app (owner, 2026-12-22), the web's `DateTile` too:
+ * a white box with a fine edge and a soft shadow (dark gray in dark), the
+ * weekday or month small over the day. Today is marked only by its day number
+ * in red. Outside this week
  * it reads month over day, with the year under it more than 6 months away
  * (owner, 2026-12-08). Home's shift card, Shift detail, request tickets and
  * What changed all draw it, so a date reads the same everywhere. Fixed text:
@@ -57,11 +59,15 @@ export function ScheduleDateTile({
   todayTestID?: string;
   /** The surface already names the month, so the tile keeps the weekday. */
   monthShown?: boolean;
-  /** "onAccent": on Home's blue shift card, where red can't mark today. */
-  tone?: "card" | "onAccent";
+  /**
+   * "onPanel": on a gray panel, where a dark box takes the card's own fill.
+   * "onAccent": on Home's blue shift card, where red can't mark today.
+   */
+  tone?: "card" | "onPanel" | "onAccent";
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const parts = getScheduleDateTileParts(date, todayDate, { monthShown });
   const onAccent = tone === "onAccent";
   const isToday = !onAccent && date === todayDate;
@@ -69,7 +75,11 @@ export function ScheduleDateTile({
   return (
     <View
       accessibilityLabel={parts.accessibilityLabel}
-      style={[styles.tile, onAccent && styles.tileOnAccent]}
+      style={[
+        styles.tile,
+        tone === "onPanel" && styles.tileOnPanel,
+        onAccent && styles.tileOnAccent,
+      ]}
       testID={isToday ? todayTestID : undefined}
     >
       <Text fit="fixed" style={[styles.top, onAccent && styles.topOnAccent]}>
@@ -90,14 +100,20 @@ export function ScheduleDateTile({
   );
 }
 
-const createStyles = (mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     tile: {
       ...SCHEDULE_DATE_TILE_FRAME,
+      ...mobileElevation("raised", isDark),
       borderColor: mobileColors.border,
+      backgroundColor: isDark ? mobileColors.surfaceSecondary : mobileColors.surface,
+    },
+    tileOnPanel: {
       backgroundColor: mobileColors.surface,
     },
     tileOnAccent: {
+      ...mobileElevation("flat", isDark),
+      boxShadow: [],
       borderColor: mobileOnAccent.hairline,
       backgroundColor: mobileOnAccent.fill,
     },
@@ -109,7 +125,7 @@ const createStyles = (mobileColors: MobileColors) =>
       color: mobileOnAccent.tertiary,
     },
     day: {
-      ...mobileText.sectionTitle,
+      ...mobileText.screenTitle,
       color: mobileColors.textPrimary,
     },
     dayOnAccent: {

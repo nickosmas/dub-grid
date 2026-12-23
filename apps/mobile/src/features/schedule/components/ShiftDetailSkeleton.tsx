@@ -33,7 +33,6 @@ export function ShiftDetailSkeleton({
   infoRows = 2,
   shiftmates,
   showActions = true,
-  showDateTile = false,
   showShiftmates = true,
 }: {
   infoRows?: number;
@@ -41,8 +40,6 @@ export function ShiftDetailSkeleton({
   shiftmates?: number;
   /** Drop and Swap exist on the viewer's own shift only. */
   showActions?: boolean;
-  /** Only a split's pane has it; the page's header names the day. */
-  showDateTile?: boolean;
   /** "Working with" needs the team schedule permission. */
   showShiftmates?: boolean;
 }) {
@@ -86,12 +83,10 @@ export function ShiftDetailSkeleton({
               ))}
             </View>
           </View>
-          {showDateTile ? (
-            <View style={styles.dateTile}>
-              <SkeletonLine variant="label" width={28} />
-              <SkeletonLine variant="heroMetric" width={24} />
-            </View>
-          ) : null}
+          <View style={styles.dateTile}>
+            <SkeletonLine variant="micro" width={28} />
+            <SkeletonLine variant="screenTitle" width={26} />
+          </View>
         </View>
         {showActions ? (
           <View style={detailStyles.detailActionsRow}>

@@ -869,9 +869,16 @@ one it names.
   for today", "Shift done, the rest of the day is yours"), its quiet line
   says when the shift ended, and a holiday's "Enjoy ...!" wins. The pill
   names the next actual shift, never an absence.
-- The shift page on the phone (owner, 2026-12-22): its title is the shift's
-  date, so the card has no date tile (the open iPhone Duo's pane, which has no
-  title, keeps it). The job is a colored pill to the right of the shift's name,
+- Today is always red and a blue circle is the day you chose, in the app and on
+  the web (owner, 2026-12-22): today's number is red, a red circle once it is
+  also the chosen day, never blue. The web Schedule's week keeps its red circle
+  over the blue tint, and on the web Home's blue card the red number sits on a
+  white circle. One date box in both (`ScheduleDateTile`, `DateTile`), on shift
+  cards, the shift page, requests and What changed: white with a fine edge and
+  a soft shadow, dark gray in dark. Design: "One rule for both" on the "Shift
+  page, restructured" canvas.
+- The shift page on the phone (owner, 2026-12-22): its title is "Shift" and the
+  card's corner holds the date box. The job is a colored pill to the right of the shift's name,
   dropping under it only when it doesn't fit, on Home's shift card too. Area,
   time and schedule notes sit under small labels, the shift's length beside
   Time. Drop shift and Swap are both neutral. "Working with you" is a plain list
