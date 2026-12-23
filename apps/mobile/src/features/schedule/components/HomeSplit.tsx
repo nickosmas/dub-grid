@@ -12,6 +12,7 @@ import type { SplitLayout } from "../../../shared/layout/split-layout";
 import ShiftDetailScreen from "../screens/ShiftDetailScreen";
 import { HomeDayPane } from "./HomeDayPane";
 import { takeHomePick } from "../lib/home-pick";
+import type { CalmPillTone } from "../../calm-home/lib/scene";
 
 type OpenShift = { employeeId: string; date: string };
 
@@ -124,6 +125,7 @@ export function HomeSplitPane({
   requests,
   viewerId,
   timeZone,
+  calmTone = null,
 }: {
   home: ReturnType<typeof useHomeSplit>;
   range: MobileScheduleRange;
@@ -138,6 +140,8 @@ export function HomeSplitPane({
   requests: readonly MobileShiftRequest[];
   viewerId: string | null;
   timeZone: string | null | undefined;
+  /** The picked day is calm, and Home wears it: the pane's pill takes this tone. */
+  calmTone?: CalmPillTone | null;
 }) {
   const shift = home.shift;
   return (
@@ -160,6 +164,7 @@ export function HomeSplitPane({
           requests={requests}
           viewerId={viewerId}
           timeZone={timeZone}
+          calmTone={calmTone}
           onOpenEntry={home.openShift}
         />
       </View>

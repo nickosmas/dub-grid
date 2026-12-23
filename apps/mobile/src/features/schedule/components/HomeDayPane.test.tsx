@@ -10,13 +10,13 @@ vi.mock("../../../shared/components/Screen", () => ({
   Screen: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 vi.mock("./FreeDayPage", () => ({
-  FreeDayPage: ({ date, embedded }: { date: string; embedded?: boolean }) => (
-    <div data-testid="free-day">{`${date} ${embedded ? "in the pane" : "pushed"}`}</div>
+  FreeDayPage: ({ date, footOnly }: { date: string; footOnly?: unknown }) => (
+    <div data-testid="free-day">{`${date} ${footOnly ? "foot only" : "whole page"}`}</div>
   ),
 }));
 vi.mock("./AbsenceDayPage", () => ({
-  AbsenceDayPage: ({ entry, embedded }: { entry: MobileScheduleEntry; embedded?: boolean }) => (
-    <div data-testid="absence-day">{`${entry.date} ${embedded ? "in the pane" : "pushed"}`}</div>
+  AbsenceDayPage: ({ entry, footOnly }: { entry: MobileScheduleEntry; footOnly?: unknown }) => (
+    <div data-testid="absence-day">{`${entry.date} ${footOnly ? "foot only" : "whole page"}`}</div>
   ),
 }));
 
@@ -36,9 +36,12 @@ const vacation = (date: string) =>
     segments: [],
   }) as unknown as MobileScheduleEntry;
 
-function show(date: string, entries: MobileScheduleEntry[]) {
+const tone = { primary: "#fff", secondary: "#eee" } as never;
+
+function show(date: string, entries: MobileScheduleEntry[], calmTone: unknown = tone) {
   render(
     <HomeDayPane
+      calmTone={calmTone as never}
       currentTime="09:00"
       date={date}
       entries={entries}
@@ -53,14 +56,20 @@ function show(date: string, entries: MobileScheduleEntry[]) {
 }
 
 describe("a day with no shift of yours beside Home's week", () => {
-  it("is the calm page for a free day, in the pane (owner, 2026-12-22)", () => {
+  it("keeps only the free day's foot, since Home wears its picture and words (owner, 2026-12-22)", () => {
     show("2026-12-18", []);
-    expect(screen.getByTestId("free-day")).toHaveTextContent("2026-12-18 in the pane");
+    expect(screen.getByTestId("free-day")).toHaveTextContent("2026-12-18 foot only");
     expect(screen.queryByText(/Nothing scheduled/)).not.toBeInTheDocument();
   });
 
-  it("is the calm page for an absence, in the pane", () => {
+  it("keeps only the absence's foot", () => {
     show("2026-12-18", [vacation("2026-12-18")]);
-    expect(screen.getByTestId("absence-day")).toHaveTextContent("2026-12-18 in the pane");
+    expect(screen.getByTestId("absence-day")).toHaveTextContent("2026-12-18 foot only");
+  });
+
+  it("draws nothing of its own until Home wears the day", () => {
+    show("2026-12-18", [], null);
+    expect(screen.queryByTestId("free-day")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nothing scheduled/)).not.toBeInTheDocument();
   });
 });
