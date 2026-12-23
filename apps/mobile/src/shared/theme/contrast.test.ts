@@ -141,6 +141,14 @@ describe("light mode control contrast", () => {
 });
 
 describe("dark mode control contrast", () => {
+  it("raises the native switch's thumb off iOS's own track", () => {
+    // Read off the iPhone Duo's Month in dark: iOS's gray over the card.
+    const iosTrack = "#2A2A2E";
+    const thumb = mobileHomeGlass.dark.plainThumb;
+    expect(contrastRatio(thumb, iosTrack)).toBeGreaterThanOrEqual(1.2);
+    expect(contrastRatio(darkMobileColors.textPrimary, thumb)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
   it("keeps soft control fills perceivable against the card surface", () => {
     for (const fill of [darkMobileColors.controlNeutralBg, darkMobileColors.controlSecondaryBg]) {
       expect(contrastRatio(fill, darkMobileColors.surface)).toBeGreaterThanOrEqual(
