@@ -167,7 +167,7 @@ function GlassSegmentedControl<Value extends string>({
       isDark ? skyThumb(sky ?? mobileHomeGlass.dark.gradient[0]) : mobileHomeGlass.light.thumb,
     [isDark, sky],
   );
-  const plainThumb = isDark ? mobileColors.controlNeutralBorder : mobileColors.surface;
+  const plainThumb = isDark ? mobileHomeGlass.dark.plainThumb : mobileColors.surface;
   const thumbColor =
     track === "tint" ? tintThumb : track === "pale" ? mobileHomeGlass.pale.thumb : plainThumb;
 

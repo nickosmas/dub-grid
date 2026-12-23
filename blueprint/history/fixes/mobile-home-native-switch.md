@@ -14,11 +14,11 @@ The owner asked why the switch's glass thumb didn't bend what lay under it as iO
 - The glass and lens the app drew itself are gone; nothing shows them any more.
 - The hairline the drawn track had sits under the control, so the lens bends it too.
 - While the thumb is glass its label keeps the light ink of the track's own labels, and takes the thumb's ink once it is solid again. In light, dark blue on a deep green sky was lost.
-- The track is iOS's own gray. The dark theme's thumb nearly disappeared on a glass track.
+- The track is iOS's own gray. The dark theme's thumb nearly disappeared on a glass track. In Month, on the plain dark page, the thumb is a lighter gray than the drawn control's, which was lost on iOS's track (1.13:1).
 
 ## Checks
 
 - UIKit's control over Home's blue, a dark red and a pale sky: the lens bends the labels with the app's own thumb color, and a drag reports one change, on letting go.
 - `SegmentedControl.glass.test.tsx`: the option chosen is reported once, a thumb that settles back says nothing, and controls away from Home stay drawn.
-- On the open iPhone Duo, on Home's holiday top: a drag to Team changes the page on letting go, and the switch keeps its place and width.
+- On the open iPhone Duo, on Home's holiday top: a drag to Team changes the page on letting go, and the switch keeps its place and width. In dark, checked closed, partly folded, held tall and in Month.
 - On the owner's iPhone.

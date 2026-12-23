@@ -356,6 +356,11 @@ export const mobileHomeGlass = {
     // Its thumb is `skyThumb`'s: solid, in the hue of the sky behind it.
     thumbLabel: "#FFFFFF",
     /**
+     * The iPhone's own switch on a plain dark page, as in Month: its track is
+     * lighter than the drawn one, which left the border gray at 1.13:1.
+     */
+    plainThumb: "#48484F",
+    /**
      * In the dark theme, a veil on the switch's track over a calm page's
      * picture, and at a wash's bright top on the open iPhone Duo: the frosted
      * fill comes out as light as the thumb, which then stops reading as chosen
