@@ -97,7 +97,7 @@ export async function loadRequestsWorkLimits(
       }),
     ),
     orgDb(serviceClient, orgId)
-      .query("employees", (rows) => rows.select("id, first_name, last_name"))
+      .query("employees", (rows) => rows.select("id, first_name, last_name, avatar_color"))
       .in("id", people),
   ]);
   if (employeesError) throw employeesError;
@@ -110,10 +110,13 @@ export async function loadRequestsWorkLimits(
       hours: hoursOf(row.state),
     });
   }
-  const names = new Map(
+  const staff = new Map(
     (employees ?? []).map((person) => [
       person.id as string,
-      `${person.first_name ?? ""} ${person.last_name ?? ""}`.trim(),
+      {
+        name: `${person.first_name ?? ""} ${person.last_name ?? ""}`.trim(),
+        avatarColor: person.avatar_color as number | null,
+      },
     ]),
   );
   const published = (employeeId: string, dateKey: string) =>
@@ -124,7 +127,8 @@ export async function loadRequestsWorkLimits(
       requestId,
       requestWorkLimitBreaks({ changes, published }).map((person) => ({
         ...person,
-        name: names.get(person.employeeId) || "Someone",
+        name: staff.get(person.employeeId)?.name || "Someone",
+        avatarColor: staff.get(person.employeeId)?.avatarColor ?? null,
       })),
     );
   }

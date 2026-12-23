@@ -297,7 +297,9 @@ function renderPanel(
     publishChange?: (PublishChange & { publishedAt: string; publishedBy: string | null }) | null;
     requestCards?: PanelRequestCard[];
     onResolveRequest?: (requestId: string, approved: boolean, note?: string) => Promise<boolean>;
-    loadRequestApprovalWarning?: (requestId: string) => Promise<string[]>;
+    loadRequestApprovalWarning?: (
+      requestId: string,
+    ) => Promise<{ drafts: string[]; workLimits: [] }>;
     resolvePublisherName?: (userId: string) => string | null;
     publishedLine?: string | null;
     correction?: { onSave: (reason: string) => void } | null;
@@ -2425,9 +2427,10 @@ describe("ShiftEditPanel", () => {
     it("approves from the panel through the board's draft warning and confirmation", async () => {
       const user = userEvent.setup();
       const onResolveRequest = vi.fn().mockResolvedValue(true);
-      const loadRequestApprovalWarning = vi
-        .fn()
-        .mockResolvedValue(["Approving replaces Carol Henderson's unpublished change on Thu."]);
+      const loadRequestApprovalWarning = vi.fn().mockResolvedValue({
+        drafts: ["Approving replaces Carol Henderson's unpublished change on Thu."],
+        workLimits: [],
+      });
       renderDay({ requestCards: [swapCard], onResolveRequest, loadRequestApprovalWarning });
 
       await user.type(screen.getByLabelText(swapCard.notePlaceholder), "Thanks");

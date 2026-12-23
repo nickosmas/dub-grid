@@ -1,6 +1,6 @@
 // What a browser can't draw, standing in for each native module the app's
 // components import. server.mjs maps the module names here.
-import { createContext, createElement } from "react";
+import { createContext, createElement, useContext } from "react";
 import { View } from "react-native";
 
 import symbols from "./symbols.json";
@@ -93,9 +93,10 @@ export const Stack = Object.assign(() => null, {
 export const Tabs = Stack;
 export const NativeTabs = Stack;
 
-// The app's session: these phones are drawn signed out.
-export const useAccessToken = () => null;
-export const useBootstrap = () => ({ data: { absenceTypes: [{ id: 1, name: "Sick" }] } });
+// Who the app is signed in as; each phone provides its own.
+export const Session = createContext({ accessToken: null, bootstrap: undefined });
+export const useAccessToken = () => useContext(Session).accessToken;
+export const useBootstrap = () => ({ data: useContext(Session).bootstrap });
 export const createClient = () => ({
   auth: {
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe: noop } } }),
@@ -113,7 +114,9 @@ export const BottomSheetScrollView = ({ children, contentContainerStyle }) => (
 export const Menu = passThrough;
 export const MenuView = passThrough;
 export const Button = passThrough;
-export const BlurView = passThrough;
+export const BlurView = ({ children, style }) => (
+  <View style={[style, { backdropFilter: "blur(20px)" }]}>{children}</View>
+);
 export const Image = nothing;
 export const StatusBar = nothing;
 export const Screen = passThrough;

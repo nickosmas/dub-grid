@@ -11,6 +11,7 @@ import {
   describeAwaitingRecipient,
   describeShiftRequest,
   describeShiftRequestBanner,
+  describeShiftRequestMark,
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
   isAwaitingRecipient,
@@ -70,6 +71,7 @@ import {
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { SectionNotice } from "../../people/components/SectionNotice";
+import { WorkLimitBox } from "../components/WorkLimitBox";
 import { ProfileTextInput } from "../../profile/components/ProfilePrimitives";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { Screen } from "../../../shared/components/Screen";
@@ -1658,6 +1660,7 @@ export default function RequestsScreen({
           messages={requestActionConfirmation?.feedback.warning ?? []}
           tone="warning"
         />
+        <WorkLimitBox people={requestActionConfirmation?.feedback.workLimits ?? []} />
         {/* A multiline field shows its placeholder in place of its label, so
           the placeholder says who reads the note and that it's optional, in
           the web's own words. */}
@@ -2279,6 +2282,7 @@ export function RequestCard({
           <RequestWho
             avatarColor={request.requesterAvatarColor}
             avatarSeed={request.requesterEmpId}
+            mark={describeShiftRequestMark(request)}
             name={copy.title}
             onPress={onOpen}
             sentence={lowerFirst(copy.subtitle)}
