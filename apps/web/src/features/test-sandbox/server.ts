@@ -1,5 +1,7 @@
 import { fetchInternalUserIds } from "@dubgrid/data-access";
 import { buildPermissionContext } from "@dubgrid/authz";
+import type { CoverageRuleConfig } from "@dubgrid/domain";
+import { normalizeCoverageRuleConfig } from "@dubgrid/schedule-core";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { orgDb } from "@/lib/db/org-db";
 import type { SandboxAccess } from "@/lib/sandbox-access";
@@ -151,7 +153,7 @@ async function cloneOrgIntoSandbox(
   sourceOrgId: string,
   sandboxOrgId: string,
   owner: { userId: string; access: SandboxAccess },
-): Promise<void> {
+): Promise<{ absenceMap: Map<number, number> }> {
   // Phase 1 — truly independent tables (only FK is org_id)
   const [departmentMap, absenceMap] = await Promise.all([
     cloneOrgTable(svc, "departments", sourceOrgId, sandboxOrgId),
@@ -245,6 +247,25 @@ async function cloneOrgIntoSandbox(
         }),
     },
   );
+  return { absenceMap };
+}
+
+/** The saved day off absence names a source row, so the sandbox needs its own copy's. */
+async function copyDayOffChoice(
+  svc: SupabaseClient,
+  sandboxOrgId: string,
+  sourceConfig: CoverageRuleConfig,
+  absenceMap: Map<number, number>,
+): Promise<CoverageRuleConfig> {
+  const sourceId = sourceConfig.dayOffAbsenceTypeId;
+  if (sourceId == null) return sourceConfig;
+  const config = { ...sourceConfig, dayOffAbsenceTypeId: absenceMap.get(sourceId) };
+  const { error } = await svc
+    .from("organizations")
+    .update({ coverage_rule_config: config })
+    .eq("id", sandboxOrgId);
+  if (error) throw error;
+  return config;
 }
 
 /** The owner when they publish schedules; otherwise whoever last published theirs. */
@@ -494,16 +515,23 @@ export async function createSandboxForUser(input: {
 
   try {
     // Clone the source org's structural config and people, the actor among them.
-    await cloneOrgIntoSandbox(serviceClient, sourceOrgId, createdOrgId, {
+    const { absenceMap } = await cloneOrgIntoSandbox(serviceClient, sourceOrgId, createdOrgId, {
       userId: actor.id,
       access,
     });
+    const coverageRuleConfig = await copyDayOffChoice(
+      serviceClient,
+      createdOrgId,
+      normalizeCoverageRuleConfig(sourceOrg?.coverage_rule_config),
+      absenceMap,
+    );
     await addSampleSchedule(serviceClient, {
       sandboxOrgId: createdOrgId,
       ownerUserId: actor.id,
       publishedBy: await findSamplePublisher(serviceClient, sourceOrgId, actor.id, access),
       timeZone: sourceOrg?.timezone ?? "UTC",
       defaultShiftEnabled: sourceOrg?.default_shift_enabled ?? true,
+      coverageRuleConfig,
     });
   } catch (err) {
     // Best-effort cleanup — if any step after the org insert fails, drop
