@@ -140,7 +140,7 @@ import {
 import { RequestCardActions, type RequestCardAction } from "../components/RequestCardActions";
 import { OpenShiftListRow, RequestListRow } from "../components/RequestListRow";
 import { RequestSearchEmpty, RequestSearchStart } from "../components/RequestSearchPage";
-import { RequestSheet } from "../components/RequestSheet";
+import { isPastRequest, PastRequestReceipt, RequestSheet } from "../components/RequestSheet";
 import { RequestTiles } from "../components/RequestTiles";
 import { RequestStatusBanner, requestToneFill } from "../components/RequestStatusBanner";
 import { RequestTicket, RequestWho, lowerFirst } from "../components/RequestTicket";
@@ -1687,7 +1687,16 @@ export default function RequestsScreen({
       onRefresh={manualRefresh.refresh}
     >
       <Stack.Screen options={pageStackOptions} />
-      {pageRequest ? (
+      {pageRequest && isPastRequest(pageRequest) ? (
+        <PastRequestDetail
+          absenceName={absenceNameOf(pageRequest)}
+          linkedEmployeeId={linkedEmployeeId}
+          now={now}
+          request={pageRequest}
+          timeZone={timeZone}
+          titleInHeader
+        />
+      ) : pageRequest ? (
         <RequestDetail
           heading={describeRequestHeading(pageRequest, linkedEmployeeId)}
           titleInHeader
@@ -1928,7 +1937,15 @@ export default function RequestsScreen({
             footer={pageFooter(shownItem)}
             key={paneItemId(shownItem)}
           >
-            {shownItem.kind === "request" ? (
+            {shownItem.kind === "request" && isPastRequest(shownItem.request) ? (
+              <PastRequestDetail
+                absenceName={absenceNameOf(shownItem.request)}
+                linkedEmployeeId={linkedEmployeeId}
+                now={now}
+                request={shownItem.request}
+                timeZone={timeZone}
+              />
+            ) : shownItem.kind === "request" ? (
               <RequestDetail
                 heading={describeRequestHeading(shownItem.request, linkedEmployeeId)}
                 card={
@@ -1986,6 +2003,52 @@ type PaneItem =
 
 function paneItemId(item: PaneItem): string {
   return item.kind === "request" ? item.request.id : item.openShift.id;
+}
+
+/**
+ * A finished request beside the list or on its own page: the same receipt the
+ * phone's sheet shows, never the waiting request's banner or who else works
+ * its shifts (owner, 2026-12-21).
+ */
+function PastRequestDetail({
+  request,
+  absenceName,
+  linkedEmployeeId,
+  now,
+  timeZone,
+  titleInHeader = false,
+}: {
+  request: MobileShiftRequest;
+  absenceName: string | null;
+  linkedEmployeeId: string | null;
+  now: Date;
+  timeZone: string | null | undefined;
+  /** On its own page the header's large title names it, so the pane's title goes. */
+  titleInHeader?: boolean;
+}) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const day = useCallback(
+    (date: string) => formatScheduleDayLabel(date, now, timeZone),
+    [now, timeZone],
+  );
+  return (
+    <View style={styles.detailPage}>
+      {titleInHeader ? null : (
+        <PaneTitle title={describeRequestHeading(request, linkedEmployeeId).title} />
+      )}
+      <View style={styles.receiptCard} testID="past-request-receipt">
+        <PastRequestReceipt
+          absenceName={absenceName}
+          day={day}
+          linkedEmployeeId={linkedEmployeeId}
+          request={request}
+          timeZone={timeZone}
+        />
+      </View>
+    </View>
+  );
 }
 
 /** An open shift beside the Available list: its card with Claim, and who works that shift. */

@@ -721,6 +721,39 @@ describe("RequestsScreen", () => {
     expect(screen.getByText("This shift isn't open anymore")).toBeInTheDocument();
   });
 
+  it("opens a finished request's page as its receipt, not the waiting page", () => {
+    useQuery.mockReturnValue({
+      data: { openShifts: [], requests: [], entries: [] },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+    useInfiniteQuery.mockReturnValue({
+      data: {
+        pages: [
+          {
+            requests: [buildHistoryRequest("req-done", "Dana Price", "2026-04-10")],
+            nextCursor: null,
+          },
+        ],
+      },
+      error: null,
+      fetchNextPage: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      isLoading: false,
+      refetch: vi.fn().mockResolvedValue(undefined),
+    });
+    useLocalSearchParams.mockReturnValue({ id: "req-done" });
+
+    render(<RequestsScreen page />);
+
+    expect(screen.getByTestId("past-request-receipt")).toBeInTheDocument();
+    expect(screen.getByTestId("request-mark-arrow_down-lost")).toBeInTheDocument();
+    expect(screen.queryByText(/^Working /)).toBeNull();
+  });
+
   it("shows why a manager-visible open shift cannot be volunteered for", () => {
     const mutate = vi.fn();
     useQuery.mockReturnValue({
