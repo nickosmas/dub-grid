@@ -14,6 +14,11 @@ const SPLIT_BAR_OPTIONS = {
   scrollEdgeEffects: { top: "hidden" },
 } as const;
 
+const TODAY_SYMBOLS = {
+  horizontal: { ahead: "arrow.uturn.forward", behind: "arrow.uturn.backward" },
+  vertical: { ahead: "arrow.uturn.down", behind: "arrow.uturn.up" },
+} as const;
+
 /** The page's steps, which stand in the side column under the bell. */
 export type SideColumnStepper = {
   previousLabel: string;
@@ -22,6 +27,8 @@ export type SideColumnStepper = {
   onNext: (() => void) | null;
   /** Null while the page already shows today. */
   onToday: (() => void) | null;
+  /** Which way the Today arrow turns. */
+  todayLies: "ahead" | "behind";
   /** Up and down, for a page that scrolls through months. */
   vertical?: boolean;
 };
@@ -100,7 +107,9 @@ export function SideColumnAlertsBar({
               onPress={stepper.onToday}
               separateBackground
             >
-              <Stack.Toolbar.Icon sf="arrow.uturn.backward" />
+              <Stack.Toolbar.Icon
+                sf={TODAY_SYMBOLS[stepper.vertical ? "vertical" : "horizontal"][stepper.todayLies]}
+              />
             </Stack.Toolbar.Button>
           ) : null}
         </Stack.Toolbar>
