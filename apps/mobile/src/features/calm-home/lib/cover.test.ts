@@ -103,6 +103,9 @@ describe("a calm picture covers its whole frame", () => {
     expect(pictureCovers(size, layers)).toBe(true);
     expect(pictureCovers(size, { ...layers, ground: null })).toBe(false);
     expect(pictureCovers(size, { ...layers, ground: { ...layers.ground!, left: 20 } })).toBe(false);
+    // A phone's own width, a hair short of a whole point, is drawn a point narrow.
+    const exact = { ...layers.ground!, left: 0, width: 401.99999999999994 };
+    expect(pictureCovers(size, { ...layers, ground: exact })).toBe(false);
   });
 });
 

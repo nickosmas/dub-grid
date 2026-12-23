@@ -163,15 +163,26 @@ export function wideFrame(
 
 /**
  * The picture from `row` down to its last row alone, to stretch under it to
- * the foot of the screen; from its last row, just that row drawn out.
+ * the foot of the screen; from its last row, just that row drawn out. `bleed`
+ * widens it by that many of the picture's units on each side, to match a
+ * layer drawn past the frame's edges.
  */
-export function groundFrom(markup: string, row = SCENE_HEIGHT - 1): string {
+export function groundFrom(markup: string, row = SCENE_HEIGHT - 1, bleed = 0): string {
   const from = Math.min(Math.max(row, 0), SCENE_HEIGHT - 1);
-  return markup.replace(
-    /viewBox="(-?\d+) 0 (\d+) \d+"/,
-    (_whole, left, width) => `viewBox="${left} ${from} ${width} ${SCENE_HEIGHT - from}"`,
-  );
+  return markup.replace(/viewBox="(-?\d+) 0 (\d+) \d+"/, (_whole, left: string, width: string) => {
+    const x = bleed === 0 ? left : String(Number(left) - bleed);
+    const w = bleed === 0 ? width : String(Number(width) + bleed * 2);
+    return `viewBox="${x} ${from} ${w} ${SCENE_HEIGHT - from}"`;
+  });
 }
+
+/**
+ * How far the ground is drawn past each side of the frame, in points. A
+ * picture scaled to a phone's width lands a hair short of a whole point
+ * (401.99999 on a 402-point screen), and the SVG renderer draws that a point
+ * narrow, leaving the page showing down the edge under the foot.
+ */
+export const GROUND_BLEED = 1;
 
 /**
  * Where the picture gives way to its ground, on screen (`y`) and as the
@@ -216,7 +227,12 @@ export function pictureLayers(
     scene: { top, left, width, height: frame.sceneHeight, clip: ground.y + 1 },
     ground:
       ground.y < size.height
-        ? { top: ground.y, left, width, height: size.height - ground.y }
+        ? {
+            top: ground.y,
+            left: left - GROUND_BLEED,
+            width: width + GROUND_BLEED * 2,
+            height: size.height - ground.y,
+          }
         : null,
   };
 }
@@ -232,11 +248,15 @@ export function pictureCovers(
   const spans: [number, number][] = [];
   // Within half a point: what rounds to the same pixel.
   const across = (box: Box) => box.left <= 0.5 && box.left + box.width >= size.width - 0.5;
+  // The ground runs to the foot, where a point short shows the page: it must
+  // pass each side by its whole bleed, however the renderer rounds.
+  const pastEdges = (box: Box) =>
+    box.left <= -GROUND_BLEED + 1e-6 && box.left + box.width >= size.width + GROUND_BLEED - 1e-6;
   if (layers.wall) spans.push([0, layers.wall.height]);
   const { scene } = layers;
   if (across(scene))
     spans.push([Math.max(scene.top, 0), Math.min(scene.clip, scene.top + scene.height)]);
-  if (layers.ground && across(layers.ground)) {
+  if (layers.ground && pastEdges(layers.ground)) {
     spans.push([layers.ground.top, layers.ground.top + layers.ground.height]);
   }
   spans.sort((a, b) => a[0] - b[0]);

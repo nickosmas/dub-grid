@@ -11,6 +11,7 @@ import { mobileColors, mobileMotion, mobileSpace } from "../../../shared/theme/t
 import {
   FOOT_CLEARANCE,
   SKY_TOP,
+  GROUND_BLEED,
   groundFrom,
   groundStart,
   liftedFrame,
@@ -246,7 +247,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
                 style={[styles.ground, { top: layers.ground.top, left: layers.ground.left }]}
                 testID="calm-ground"
                 width={layers.ground.width}
-                xml={groundFrom(fitted.markup, ground.row)}
+                xml={groundFrom(fitted.markup, ground.row, GROUND_BLEED / lifted.scale)}
               />
             ) : null}
           </>
