@@ -147,35 +147,20 @@ describe("TeamPreview", () => {
 });
 
 describe("CoverShiftsPreview", () => {
-  it("shows the Available list with an open shift to claim", () => {
+  it("shows the Requests page a manager has, in a phone", () => {
     render(<CoverShiftsPreview />);
 
+    expect(screen.getByTestId("preview-requests-phone")).toBeInTheDocument();
+    expect(screen.getByText("Requests")).toBeInTheDocument();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.getByText("Skilled Nursing · 1 needed")).toBeInTheDocument();
-    // The stage is decorative and hidden from assistive tech, so the role
-    // query has to look past `aria-hidden`.
-    expect(screen.getByRole("button", { name: "Claim", hidden: true })).toBeInTheDocument();
   });
 
-  it("adds a teammate's swap to answer, and nothing more", () => {
+  it("asks the manager to approve a swap both sides agreed to", () => {
     render(<CoverShiftsPreview />);
 
-    expect(screen.getByLabelText("Chloe Park asked you to swap shifts")).toBeInTheDocument();
-    expect(screen.getByText("Chloe Park's shift")).toBeInTheDocument();
-    expect(screen.getByText("Your shift")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Accept", hidden: true })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Decline", hidden: true })).toBeInTheDocument();
-
-    expect(screen.queryByText("Pending approval")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Cancel request", hidden: true }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("leaves the page title and tab strip behind", () => {
-    render(<CoverShiftsPreview />);
-
-    expect(screen.queryByText("Requests")).not.toBeInTheDocument();
-    expect(screen.queryByText("Available")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reject", hidden: true })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accept", hidden: true })).not.toBeInTheDocument();
   });
 });

@@ -1,12 +1,5 @@
 import { useMemo, useState, type PropsWithChildren, type ReactNode } from "react";
-import {
-  StyleSheet,
-  View,
-  useWindowDimensions,
-  type LayoutRectangle,
-  type StyleProp,
-  type ViewStyle,
-} from "react-native";
+import { StyleSheet, View, useWindowDimensions, type LayoutRectangle } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
@@ -27,16 +20,12 @@ import {
   DAY_PAGE_FORM_GUTTER,
   dayPageFormColors,
   dayPageHeadColors,
-  DAY_PAGE_CARD,
-  dayPageCardColors,
   dayPagePool,
-  dayPagePoolCentre,
-  dayPagePoolPale,
   dayPageWash,
   drawnIn,
   type DayPagePool,
 } from "../theme/day-page";
-import { mobileElevation, mobileRadii, mobileSpace } from "../theme/tokens";
+import { mobileSpace } from "../theme/tokens";
 
 export type PhoneDay = {
   look: HolidayLook | null;
@@ -121,7 +110,6 @@ export function DayPageBackdrop({
   text = NO_TEXT,
   focus = null,
   fold = null,
-  centred = false,
   scrollY,
 }: {
   day: PhoneDay;
@@ -134,8 +122,6 @@ export function DayPageBackdrop({
   focus?: AmbientRect | null;
   /** Opened out on an iPhone Duo, where the form's half starts (`useDayPageFold`). */
   fold?: number | null;
-  /** Opened out with the words centered across both halves, as in the first run. */
-  centred?: boolean;
   scrollY?: SharedValue<number>;
 }) {
   const isDark = useIsDarkMode();
@@ -146,18 +132,8 @@ export function DayPageBackdrop({
   const { look, art, night } = day;
   const wash = fold === null ? dayPageWash(look, isDark, formTop, height) : null;
   const pool = useMemo(
-    () =>
-      fold === null
-        ? null
-        : dayPagePool(
-            look,
-            isDark,
-            fold,
-            width,
-            height,
-            centred ? dayPagePoolCentre(width, height) : undefined,
-          ),
-    [centred, fold, height, isDark, look, width],
+    () => (fold === null ? null : dayPagePool(look, isDark, fold, width, height)),
+    [fold, height, isDark, look, width],
   );
 
   const top = Math.round(formTop / STEP) * STEP;
@@ -169,17 +145,11 @@ export function DayPageBackdrop({
             // The light ground turns pale just under the first field.
             from: fold ?? (isDark ? top : top + 60),
             across: fold !== null,
-            pale:
-              pool && centred
-                ? (x, y) =>
-                    Math.hypot((x - pool.cx) / pool.rx, (y - pool.cy) / pool.ry) >
-                    dayPagePoolPale(isDark)
-                : undefined,
             formFoot: foot,
             colors: isDark ? null : DAY_PAGE_FALL[look],
           })
         : null,
-    [art, centred, focus, fold, foot, height, isDark, look, night, pool, text, top, width],
+    [art, focus, fold, foot, height, isDark, look, night, text, top, width],
   );
   const moving = useAnimatedStyle(() => ({
     transform: [{ translateY: scrollY ? -scrollY.value : 0 }],
@@ -188,8 +158,8 @@ export function DayPageBackdrop({
   return (
     <>
       {/* Opened out, the status bar stands in a column at the side, on the pale
-          half unless the Duo is turned the other way up or the color is centered. */}
-      <StatusBar style={pool && !centred && !isDark && insets.right > 0 ? "dark" : "light"} />
+          half unless the Duo is turned the other way up. */}
+      <StatusBar style={pool && !isDark && insets.right > 0 ? "dark" : "light"} />
       <Animated.View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -239,27 +209,6 @@ function Pool({ pool, width, height }: { pool: DayPagePool; width: number; heigh
       </Defs>
       <Rect fill="url(#day-page-pool)" height={height} width={width} x={0} y={0} />
     </Svg>
-  );
-}
-
-/**
- * The form's half of a page opened out, on a card of its own: the app's white
- * page in light, a glass over the color in dark. Its form takes the app's own
- * colors with the day's button and links.
- */
-export function DayPageCard({
-  look,
-  style,
-  children,
-}: PropsWithChildren<{ look: HolidayLook | null; style?: StyleProp<ViewStyle> }>) {
-  const isDark = useIsDarkMode();
-  const colors = useMemo(() => dayPageCardColors(look, isDark), [look, isDark]);
-  return (
-    <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight, style]}>
-      <ThemeScope colors={colors} theme={isDark ? "dark" : "light"}>
-        {children}
-      </ThemeScope>
-    </View>
   );
 }
 
@@ -372,18 +321,6 @@ export function dayPagePanePadding(insets: { right: number }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: mobileRadii.card,
-    borderCurve: "continuous",
-    padding: mobileSpace.lg,
-  },
-  cardLight: {
-    ...mobileElevation("card", false),
-    backgroundColor: DAY_PAGE_CARD.light,
-  },
-  cardDark: {
-    backgroundColor: DAY_PAGE_CARD.dark,
-  },
   side: {
     position: "absolute",
     top: 0,

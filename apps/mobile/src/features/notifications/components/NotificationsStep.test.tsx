@@ -79,8 +79,12 @@ describe("NotificationsStep", () => {
     expect(screen.getAllByRole("header").map((header) => header.textContent)).toEqual([
       "Turn on notifications",
     ]);
-    expect(screen.getByText(/^Calm Haven posts your schedule in DubGrid\./)).toBeInTheDocument();
-    expect(screen.getByText("Choose which kinds any time in Profile.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Hear the moment your shifts change or a request is answered."),
+    ).toBeInTheDocument();
+    // Nothing the page already says: not who posts the schedule, nor where the settings are.
+    expect(screen.queryByText(/posts your schedule/)).toBeNull();
+    expect(screen.queryByText(/Profile/)).toBeNull();
     expect(screen.getByRole("button", { name: "Turn on notifications" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Not now" })).toBeInTheDocument();
   });

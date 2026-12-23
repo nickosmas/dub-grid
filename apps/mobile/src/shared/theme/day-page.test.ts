@@ -3,18 +3,16 @@ import { describe, expect, it } from "vitest";
 import { AMBIENT_FOOT } from "../../features/dashboard/art/hero-ambient";
 import {
   DAY_PAGE_BELOW_FORM,
-  DAY_PAGE_CARD,
   DAY_PAGE_FALL,
   DAY_PAGE_FOLD_GUTTER,
   DAY_PAGE_FORM_GUTTER,
-  dayPageCardColors,
   dayPageColorAt,
   dayPageFormColors,
+  dayPageGround,
   dayPageHeadColors,
   dayPageMark,
   dayPagePool,
   dayPagePoolAt,
-  dayPagePoolCentre,
   dayPageWash,
   drawnIn,
 } from "./day-page";
@@ -160,46 +158,7 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     }
   });
 
-  it("reads the first run's words, status bar and button on the pool over the middle", () => {
-    const [fold, width, height] = [475.5, 951, 669];
-    const pool = dayPagePool(look, isDark, fold, width, height, dayPagePoolCentre(width, height));
-    const at = (x: number, y: number) => parse(dayPagePoolAt(pool, x, y)).rgb;
-    // The logo and Skip at either end of the top row, clear of the side
-    // column, and the title and its two lines centered under them.
-    const head = dayPageHeadColors(isDark);
-    for (const x of steps(88, width - 88)) {
-      for (const y of steps(0, 190)) {
-        for (const ink of [head.textPrimary, head.textMuted, head.brand]) {
-          expect(ratio(over(ink, at(x, y)), at(x, y)), `${ink} ${x},${y}`).toBeGreaterThanOrEqual(
-            4.5,
-          );
-        }
-      }
-    }
-    // The status bar, white in the side column on either side.
-    for (const x of [24, width - 24]) {
-      expect(ratio([1, 1, 1], at(x, 40)), `${x}`).toBeGreaterThanOrEqual(4.5);
-    }
-    // The page dots, in the words' white just above the button.
-    for (const x of steps(fold - 20, fold + 20)) {
-      for (const y of steps(height - 128, height - 118)) {
-        expect(
-          ratio(parse(head.textPrimary).rgb, at(x, y)),
-          `dots ${x},${y}`,
-        ).toBeGreaterThanOrEqual(3);
-      }
-    }
-    // Continue, centered at the foot, stands out from the color under it.
-    const form = dayPageFormColors(look, isDark);
-    const button = parse(form.buttonPrimaryBg).rgb;
-    for (const x of steps(fold - 196, fold + 196)) {
-      for (const y of steps(height - 76, height - 24)) {
-        expect(ratio(button, at(x, y)), `${x},${y}`).toBeGreaterThanOrEqual(1.3);
-      }
-    }
-  });
-
-  it("reads its words on an iPhone Duo's pool and its form on the card beside it", () => {
+  it("reads its words on an iPhone Duo's pool and its form straight on the page beside it", () => {
     const [fold, width, height] = [475.5, 951, 669];
     const pool = dayPagePool(look, isDark, fold, width, height);
     expect([...pool.locations].sort((a, b) => a - b)).toEqual(pool.locations);
@@ -223,14 +182,19 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     // dark on the light page's far side.
     expect(ratio([1, 1, 1], at(24, 40))).toBeGreaterThanOrEqual(4.5);
     expect(ratio(isDark ? [1, 1, 1] : [0, 0, 0], at(width - 24, 40))).toBeGreaterThanOrEqual(4.5);
-    const form = dayPageCardColors(look, isDark);
-    const card = DAY_PAGE_CARD[isDark ? "dark" : "light"];
+    // No card (owner, 2026-12-22): fields, words, links and the button stand
+    // on the pool itself, which melts out to the page's ground toward the far
+    // corner.
+    const form = dayPageFormColors(look, isDark);
     const button = parse(form.buttonPrimaryBg).rgb;
     expect(ratio(over(form.textInverse, button), button)).toBeGreaterThanOrEqual(4.5);
     for (const x of steps(fold + DAY_PAGE_FORM_GUTTER, width)) {
       for (const y of steps(0, height)) {
-        const ground = over(card, at(x, y));
+        const ground = at(x, y);
         const where = `${x},${y}`;
+        if (x >= (fold + width) / 2) {
+          expect(ratio(ground, parse(dayPageGround(look, isDark)).rgb), where).toBeLessThan(1.05);
+        }
         expect(
           ratio(over(form.inputBackgroundOnHalo, ground), ground),
           where,

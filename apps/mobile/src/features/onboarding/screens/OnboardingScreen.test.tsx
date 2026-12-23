@@ -181,15 +181,17 @@ describe("OnboardingScreen", () => {
 
   // One page across both halves, as on a phone, never the words on one half
   // and the slides on a card on the other (owner, 2026-12-21).
-  it("is one centered page on an iPhone Duo opened out, its slides walked the same way", async () => {
+  it("splits at the fold on an iPhone Duo opened out: the slide's words on the left, its screen on the right", async () => {
     device.split = { listWidth: 400, tall: false };
     await renderScreen();
 
+    // The words stand once, on the left half; the pager holds only the screens.
     expect(screen.getAllByRole("header").map((heading) => heading.textContent)).toEqual([
       "Welcome to DubGrid",
-      "Cover shifts on the go",
-      "Know who you work with",
     ]);
+    expect(
+      screen.getByText("Your schedule, shift requests and team updates in one place."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(screenScrollToMock).toHaveBeenLastCalledWith({ x: windowWidth, animated: true });
