@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -34,8 +34,10 @@ import type { AmbientRect } from "../../dashboard/art/hero-ambient";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { getIsoDateInTimeZone } from "../../schedule/lib/schedule";
 import { useTurnOnNotifications } from "../hooks/useTurnOnNotifications";
-import { shouldOfferNotificationsStep } from "../lib/notifications-ask";
-import { getPromptPermissionState } from "../lib/push-permission";
+import {
+  settleNotificationsStep,
+  useNotificationsStepDecision,
+} from "../lib/notifications-step-decision";
 import { NotificationsLockScreen } from "./NotificationsLockScreen";
 
 // Until it is measured: the title and three lines under it.
@@ -44,48 +46,35 @@ const COPY_BOTTOM = 150;
 // The pane past the fold touches every edge but the left one.
 const SPLIT_EDGES = ["top", "right", "bottom"] as const;
 
-type Phase = "checking" | "shown" | "done";
-
 /**
  * Turn on notifications, asked once per person per device right after their
- * first sign-in, over the signed-in app. It shows only while the OS can still
- * show its prompt; otherwise nothing appears at all. It names the
- * organization and shows what will arrive, then hands the decision to the OS
- * prompt; whichever way that goes, Home is next.
+ * first sign-in, before Home. It shows only while the OS can still show its
+ * prompt; otherwise nothing appears at all. It names the organization and
+ * shows what will arrive, then hands the decision to the OS prompt; whichever
+ * way that goes, Home is next.
+ *
+ * It is decided before the app opens (`notifications-step-decision`), so it
+ * arrives as the page, over a Home that was never on screen.
  */
 export function NotificationsStep() {
   const { accessToken } = useSessionState();
   const bootstrap = useBootstrap(accessToken).data;
   const userId = getUserIdFromAccessToken(accessToken);
-  const [checked, setChecked] = useState<{ userId: string; phase: Phase } | null>(null);
-  const phase: Phase = checked && checked.userId === userId ? checked.phase : "checking";
-  const hasBootstrap = Boolean(bootstrap);
-
-  useEffect(() => {
-    if (!userId || !hasBootstrap) return;
-    let cancelled = false;
-    void Promise.all([getPromptPermissionState(), loadNotificationsAsk()])
-      .then(([permission, records]) =>
-        shouldOfferNotificationsStep(permission, records[userId]) ? "shown" : "done",
-      )
-      .catch((): Phase => "done")
-      .then((next) => {
-        if (!cancelled) setChecked({ userId, phase: next });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [hasBootstrap, userId]);
+  const decision = useNotificationsStepDecision(userId);
+  // Decided only after the app opened (a path that skipped the sign-in and
+  // the splash), it fades in rather than cut over a Home already drawn.
+  const [arrivedDecided] = useState(() => decision !== undefined);
 
   const finish = useCallback(() => {
-    if (userId) setChecked({ userId, phase: "done" });
+    if (userId) settleNotificationsStep(userId);
   }, [userId]);
 
-  if (phase !== "shown" || !userId || !bootstrap) return null;
+  if (decision !== true || !userId || !bootstrap) return null;
 
   return (
     <NotificationsStepScreen
       approvesRequests={bootstrap.permissions.canApproveShiftRequests}
+      fadesIn={!arrivedDecided}
       onDone={finish}
       orgId={bootstrap.currentOrg.id}
       orgName={bootstrap.currentOrg.name}
@@ -101,6 +90,7 @@ function NotificationsStepScreen({
   orgName,
   timeZone,
   approvesRequests,
+  fadesIn,
   onDone,
 }: {
   userId: string;
@@ -108,6 +98,7 @@ function NotificationsStepScreen({
   orgName: string;
   timeZone: string | null;
   approvesRequests: boolean;
+  fadesIn: boolean;
   onDone: () => void;
 }) {
   const mobileColors = useMobileColors();
@@ -212,7 +203,7 @@ function NotificationsStepScreen({
   return (
     <Animated.View
       accessibilityViewIsModal
-      entering={motionEnabled ? fadeIn(mobileMotion.duration.base) : undefined}
+      entering={motionEnabled && fadesIn ? fadeIn(mobileMotion.duration.base) : undefined}
       exiting={motionEnabled ? fadeOut(mobileMotion.duration.base) : undefined}
       style={[StyleSheet.absoluteFill, styles.root]}
     >

@@ -24,6 +24,7 @@ import { queryClient } from "../lib/query-client";
 import { clearQueryCache } from "../lib/query-persistence";
 import { getSupabaseClient } from "../lib/supabase";
 import { forgetInvitedFirstName } from "../../features/onboarding/lib/invited-first-name";
+import { forgetNotificationsStepDecisions } from "../../features/notifications/lib/notifications-step-decision";
 
 type AuthSessionContextValue = {
   session: Session | null;
@@ -102,6 +103,11 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
   // session exists the app knows them, so the device stops keeping it.
   useEffect(() => {
     if (hasSession) void forgetInvitedFirstName().catch(() => undefined);
+  }, [hasSession]);
+
+  // Signed out, the next sign-in reads the device afresh for its own step.
+  useEffect(() => {
+    if (!hasSession) forgetNotificationsStepDecisions();
   }, [hasSession]);
 
   useEffect(() => {

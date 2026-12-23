@@ -16,6 +16,7 @@ const useBootstrap = vi.fn();
 const useHasSeenOnboarding = vi.fn();
 const hideAsync = vi.fn();
 const prefetchHomeQueries = vi.fn();
+const useNotificationsStepDecision = vi.fn((_userId: string | null): boolean | undefined => false);
 
 vi.mock("expo-splash-screen", () => ({
   preventAutoHideAsync: () => Promise.resolve(),
@@ -42,6 +43,10 @@ vi.mock("../../features/auth/lib/prefetch-home", () => ({
 
 vi.mock("../../features/auth/hooks/useHasSeenOnboarding", () => ({
   useHasSeenOnboarding,
+}));
+
+vi.mock("../../features/notifications/lib/notifications-step-decision", () => ({
+  useNotificationsStepDecision: (userId: string | null) => useNotificationsStepDecision(userId),
 }));
 
 vi.mock("./AppSplashScreen", async () => {
@@ -85,6 +90,7 @@ describe("StartupSplashGate", () => {
     useHasSeenOnboarding.mockReset();
     hideAsync.mockReset();
     prefetchHomeQueries.mockReset();
+    useNotificationsStepDecision.mockReset().mockReturnValue(false);
     resetStartupHold();
 
     useSessionState.mockReturnValue({ accessToken: "token", isLoading: false });
@@ -171,6 +177,33 @@ describe("StartupSplashGate", () => {
       render(at(true));
       await pass(4_000);
       expect(splash()).not.toBeInTheDocument();
+    });
+
+    describe("before Turn on notifications", () => {
+      beforeEach(() => {
+        const payload = btoa(JSON.stringify({ sub: "user-1" }));
+        useSessionState.mockReturnValue({
+          accessToken: `header.${payload}.signature`,
+          isLoading: false,
+        });
+      });
+
+      it("stays until it knows whether the step comes before Home", () => {
+        useNotificationsStepDecision.mockReturnValue(undefined);
+        const view = render(at(false));
+        expect(splash()).toBeInTheDocument();
+        expect(useNotificationsStepDecision).toHaveBeenCalledWith("user-1");
+
+        useNotificationsStepDecision.mockReturnValue(false);
+        view.rerender(at(false));
+        expect(splash()).not.toBeInTheDocument();
+      });
+
+      it("lifts onto the step without waiting on a Home nobody sees", () => {
+        useNotificationsStepDecision.mockReturnValue(true);
+        render(at(true));
+        expect(splash()).not.toBeInTheDocument();
+      });
     });
 
     it("lifts on a launch that opens somewhere other than Home", async () => {
