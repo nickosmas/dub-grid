@@ -93,7 +93,7 @@ function ShiftCardSkeleton({ minHeight }: { minHeight: number | string }) {
         </div>
         <Skeleton
           className="dg-skeleton"
-          style={{ flexShrink: 0, width: 48, height: 54, borderRadius: 10 }}
+          style={{ flexShrink: 0, width: 52, height: 52, borderRadius: 12 }}
         />
       </div>
       <div

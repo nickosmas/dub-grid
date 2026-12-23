@@ -92,7 +92,11 @@ describe("the merge driver in a real merge", () => {
   });
 
   function git(...args: string[]) {
-    return execFileSync("git", args, { cwd: repo, encoding: "utf8" });
+    // A push hook exports GIT_DIR, which would point these commands at the real repository.
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
+    ) as NodeJS.ProcessEnv;
+    return execFileSync("git", args, { cwd: repo, encoding: "utf8", env });
   }
 
   function commitManifest(text: string, message: string) {

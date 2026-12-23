@@ -310,8 +310,9 @@ describe("loginMobileUser trial start", () => {
   });
 
   it("asks nothing once the trial has started or the organization pays", async () => {
+    const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     for (const trial of [
-      { subscriptionStatus: "trialing", trialEndsAt: "2026-12-20T00:00:00.000Z" },
+      { subscriptionStatus: "trialing", trialEndsAt: nextWeek },
       { subscriptionStatus: "active", trialEndsAt: null },
     ]) {
       const { client, rpc } = superAdminSessionClient();

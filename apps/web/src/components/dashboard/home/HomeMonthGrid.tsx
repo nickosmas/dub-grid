@@ -197,7 +197,7 @@ export default function HomeMonthGrid({
                     }}
                   >
                     {cell.days.map((day) => {
-                      // Today is a circle around its number alone; on the 1st
+                      // Today is its number alone in red; on the 1st
                       // the month sits beside it.
                       const number = day.label.split(" ").at(-1) ?? day.label;
                       const month =
@@ -217,29 +217,14 @@ export default function HomeMonthGrid({
                             fontSize: 12,
                             fontWeight: day.label.length > 2 ? 600 : 500,
                             height: 22,
-                            padding: day.isToday ? 0 : "0 4px",
+                            padding: "0 4px",
                           }}
                         >
                           {day.isToday && month ? (
-                            <span style={{ paddingLeft: 4, whiteSpace: "pre" }}>{month}</span>
+                            <span style={{ whiteSpace: "pre" }}>{month}</span>
                           ) : null}
                           {day.isToday ? (
-                            <span
-                              style={{
-                                alignItems: "center",
-                                background: "var(--dg-color-today)",
-                                borderRadius: "50%",
-                                color: "var(--dg-color-on-today)",
-                                display: "inline-flex",
-                                flexShrink: 0,
-                                fontWeight: 700,
-                                height: 22,
-                                justifyContent: "center",
-                                width: 22,
-                              }}
-                            >
-                              {number}
-                            </span>
+                            <span className="dg-today-number">{number}</span>
                           ) : (
                             day.label
                           )}
