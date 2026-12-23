@@ -780,7 +780,7 @@ describe("CoveragePanel", () => {
           .map((item) => item.textContent),
       ).toEqual([
         "Auto-build starts from recurring schedules and works around absences and waiting requests.",
-        "Nothing changes until you apply the result.",
+        "Nothing changes until you apply it.",
       ]);
       fireEvent.click(section().getByRole("button", { name: "Build schedule" }));
       expect(build.onPreview).toHaveBeenCalledWith(["1:5:1"]);
@@ -863,9 +863,7 @@ describe("CoveragePanel", () => {
       expect(excludeOptions).toHaveBeenCalledWith(["1:5:1"]);
       const picker = section().getByRole("button", { name: "Exclude staff" });
       expect(picker).toHaveTextContent("Ben Shepherd");
-      expect(
-        section().getByText("Auto-build adds only recurring schedules for the people you exclude."),
-      ).toBeInTheDocument();
+      expect(section().getByText("They get only their recurring schedules.")).toBeInTheDocument();
       fireEvent.click(picker);
       fireEvent.click(screen.getByRole("option", { name: /Ana Crawford/ }));
       expect(onExcludedChange).toHaveBeenCalledWith(["ben", "ana"]);
@@ -880,9 +878,7 @@ describe("CoveragePanel", () => {
         }),
       });
       expect(
-        section().getByText(
-          "This build excluded Ana Crawford and Ben Shepherd, so it adds only their recurring schedules.",
-        ),
+        section().getByText("This build excluded Ana Crawford and Ben Shepherd."),
       ).toBeInTheDocument();
     });
 
@@ -904,7 +900,7 @@ describe("CoveragePanel", () => {
         section().getByText("This includes 2 new shifts and 1 restored shift."),
       ).toBeInTheDocument();
       expect(
-        section().getByText("Everyone who is already scheduled keeps their shifts."),
+        section().getByText("Everyone already scheduled keeps their shifts."),
       ).toBeInTheDocument();
       expect(section().getByLabelText("2 now, 0 after")).toHaveTextContent("2 → 0");
       expect(section().getByLabelText("4 now, 1 after")).toHaveTextContent("4 → 1");
@@ -948,8 +944,8 @@ describe("CoveragePanel", () => {
       fireEvent.click(section().getByRole("button", { name: "2 people couldn't be scheduled" }));
       const list = within(section().getByRole("list", { name: "Not scheduled" }));
       expect(list.getAllByRole("listitem").map(spokenText)).toEqual([
-        "Ana Crawford wasn't scheduled. Mon, Oct 26: They are absent that day (Sick).",
-        "Ben Shepherd wasn't scheduled. Mon, Oct 26: They are absent that day (Sick). Tue, Oct 27: They have a request waiting that day.",
+        "Ana Crawford Mon, Oct 26: They are absent that day (Sick).",
+        "Ben Shepherd Mon, Oct 26: They are absent that day (Sick). Tue, Oct 27: They have a request waiting that day.",
       ]);
     });
 
@@ -1008,9 +1004,7 @@ describe("CoveragePanel", () => {
 
       it("sweeps the bar while loading, with Stop in place of Generate", () => {
         const build = withBuild({ status: "previewing", progress: null });
-        expect(status()).toHaveTextContent(
-          /^Auto-build is loading recurring schedules and recent weeks\.$/,
-        );
+        expect(status()).toHaveTextContent(/^Loading recurring schedules and recent weeks\.$/);
         expect(bar()).not.toHaveAttribute("aria-valuenow");
         expect(section().queryByRole("button", { name: /Build schedule/ })).toBeNull();
         expect(section().queryByRole("switch")).toBeNull();
@@ -1020,9 +1014,7 @@ describe("CoveragePanel", () => {
 
       it("counts the spots filled while placing", () => {
         withBuild({ status: "previewing", progress: { placed: 3, filled: 3, needed: 12 } });
-        expect(status()).toHaveTextContent(
-          "Auto-build is filling short shifts, with 3 shifts placed so far.25%",
-        );
+        expect(status()).toHaveTextContent("Filling short shifts. 3 shifts placed so far.25%");
         expect(bar()).toHaveAttribute("aria-valuenow", "25");
       });
 
@@ -1040,7 +1032,7 @@ describe("CoveragePanel", () => {
         expect(planningPercent({ ...topping, topUp: { given: 20, total: 20 } })).toBe(100);
         withBuild({ status: "previewing", progress: topping });
         expect(status()).toHaveTextContent(
-          "Auto-build is giving people up to 5 days of work a week, with 9 shifts placed so far.70%",
+          "Bringing people up to 5 days a week. 9 shifts placed so far.70%",
         );
       });
 
@@ -1077,14 +1069,12 @@ describe("CoveragePanel", () => {
           saved: null,
           total: 0,
         });
-        expect(status()).toHaveTextContent(
-          "Auto-build is checking for changes made since it planned this.50%",
-        );
+        expect(status()).toHaveTextContent("Checking for changes made since this was planned.50%");
         expect(section().queryByRole("button", { name: "Apply" })).not.toBeInTheDocument();
         cleanup();
 
         withBuild({ status: "applying", preview: applying, checking: null, saved: 12, total: 48 });
-        expect(status()).toHaveTextContent("Auto-build has saved 12 of 48 changes.25%");
+        expect(status()).toHaveTextContent("Saved 12 of 48 changes.25%");
         expect(bar()).toHaveAttribute("aria-valuenow", "25");
         expect(section().getByText("Auto-build plans 1 change for 1 person.")).toBeInTheDocument();
       });
@@ -1150,8 +1140,8 @@ describe("CoveragePanel", () => {
         expect(section().getByText("Auto-build made 5 changes for 2 people.")).toBeInTheDocument();
         const list = within(section().getByRole("list", { name: "What each person was given" }));
         expect(list.getAllByRole("listitem").map(spokenText)).toEqual([
-          "Ana Crawford was given 2 shifts. They got 1 of the shifts because they had fewer hours than the next best choice. They were the only qualified person available for the other shift.",
-          "Ben Shepherd was given 3 shifts. 2 of the shifts come from their recurring schedule. The other shift was put back because the draft had removed it.",
+          "Ana Crawford got 2 shifts (1 for having fewer hours than the next choice, 1 as the only qualified person available).",
+          "Ben Shepherd got 3 shifts (2 from their recurring schedule, 1 put back after the draft removed it).",
         ]);
         expect(section().queryByRole("button", { name: "Apply" })).not.toBeInTheDocument();
       });
@@ -1164,10 +1154,10 @@ describe("CoveragePanel", () => {
           ],
         });
         const name =
-          "Some recurring shifts were left out because they would make too many days of work in a row or in a week.";
+          "These recurring shifts were left out to avoid too many workdays in a row or in a week.";
         expect(
           within(section().getByRole("list", { name })).getAllByRole("listitem").map(spokenText),
-        ).toEqual(["Ben Shepherd had recurring shifts left out on Mon, Oct 26 and Tue, Oct 27."]);
+        ).toEqual(["Ben Shepherd on Mon, Oct 26 and Tue, Oct 27."]);
       });
 
       it("says when a shift kept someone's days off together", () => {
@@ -1185,7 +1175,7 @@ describe("CoveragePanel", () => {
         });
         expect(
           within(section().getByRole("list", { name: "What each person was given" })).getByText(
-            /the next best choice would have been left with a single day off/,
+            /to avoid leaving someone else a single day off/,
           ),
         ).toBeInTheDocument();
       });
@@ -1204,9 +1194,9 @@ describe("CoveragePanel", () => {
           section().getByRole("list", { name: "What each person was given" }),
         ).getAllByRole("listitem");
         expect(rows.map(spokenText)).toContain(
-          "Ana Crawford was given 2 shifts and 2 days off. They got 1 of the shifts because they had fewer hours than the next best choice. They were the only qualified person available for the other shift.",
+          "Ana Crawford got 2 shifts (1 for having fewer hours than the next choice, 1 as the only qualified person available), and 2 days off.",
         );
-        expect(rows.map(spokenText)).toContain("cat was given 1 day off.");
+        expect(rows.map(spokenText)).toContain("cat got 1 day off.");
       });
 
       it("names the days left blank for someone short of 5 days a week", () => {
@@ -1219,17 +1209,13 @@ describe("CoveragePanel", () => {
           section().getByRole("list", { name: "What each person was given" }),
         ).getAllByRole("listitem");
         expect(rows.map(spokenText)).toContain(
-          "cat was given 1 day off. 1 day was left blank because Auto-build couldn't bring them up to 5 days of work that week.",
+          "cat got 1 day off. 1 day is blank because they couldn't be given 5 days that week.",
         );
       });
 
       it("links each shift still short to its cell", () => {
         built({ shortCells: [{ rowKey: "1:5:1", dateKey: "2026-10-27", staffShort: 1 }] });
-        expect(
-          section().getByText(
-            "1 shift still needs more people. Select one to see why nobody could fill it.",
-          ),
-        ).toBeInTheDocument();
+        expect(section().getByText("1 shift still needs more people.")).toBeInTheDocument();
         fireEvent.click(
           section().getByRole("button", {
             name: "North Wing · Day MA on Tue, Oct 27 needs 1 more person.",
@@ -1335,9 +1321,7 @@ describe("CoveragePanel", () => {
 
     it("says when there is nothing to build", () => {
       withBuild({ status: "ready", preview: preview() });
-      expect(
-        section().getByText(/nothing to fill because nobody qualified is available/),
-      ).toBeInTheDocument();
+      expect(section().getByText(/Nobody qualified is available/)).toBeInTheDocument();
     });
 
     it("says when the schedule could not be built", () => {

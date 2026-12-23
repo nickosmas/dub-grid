@@ -312,7 +312,7 @@ describe("describeCoverageRuledOut", () => {
     ],
     [
       { kind: "unverified", dateKey: SUN },
-      "The schedule for Sun, Oct 25 isn't loaded, so we couldn't check whether Ana Crawford is available.",
+      "We couldn't check Ana Crawford because Sun, Oct 25 isn't loaded.",
     ],
     [
       { kind: "absence", absenceTypeId: 8 },
@@ -386,7 +386,7 @@ describe("describeCoverageRuledOutReason", () => {
       reason: { kind: "onlyShifts" },
     };
     const lookups = { ...LOOKUPS, viewerEmpId: "ana" };
-    const sentence = "You work only the shifts you chose, and this isn't one of them.";
+    const sentence = "You work only certain shifts, and this isn't one.";
     expect(describeCoverageRuledOutReason(entry, lookups)).toBe(sentence);
     expect(describeCoverageRuledOut(entry, lookups)).toBe(sentence);
   });
@@ -403,10 +403,10 @@ describe("describeCoverageRuledOutReason", () => {
       "Ana Crawford would work 6 days in a row with this shift.",
     );
     expect(describeCoverageRuledOut({ ...entry, reason: { kind: "onlyShifts" } }, LOOKUPS)).toBe(
-      "Ana Crawford works only the shifts they chose, and this isn't one of them.",
+      "Ana Crawford works only certain shifts, and this isn't one.",
     );
     expect(describeCoverageRuledOut({ ...entry, reason: { kind: "onlyJobs" } }, LOOKUPS)).toBe(
-      "Ana Crawford works only the jobs they chose, and this isn't one of them.",
+      "Ana Crawford works only certain jobs, and this isn't one.",
     );
     expect(describeCoverageRuledOut({ ...entry, reason: { kind: "excluded" } }, LOOKUPS)).toBe(
       "Ana Crawford was excluded from this build.",

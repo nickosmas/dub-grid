@@ -183,8 +183,7 @@ export function describeCoverageSuggestion(
 interface ReasonSubject {
   name: string;
   possessive: string;
-  /** "they" or "you", for a second mention. */
-  pronoun: string;
+  object: string;
   plural: boolean;
 }
 
@@ -218,7 +217,7 @@ function reasonClause(
         : `${works} on ${date}, which starts before this shift ends`;
     }
     case "unverified":
-      return `the schedule for ${lookups.formatDate(reason.dateKey)} isn't loaded, so we couldn't check whether ${verb("is", "are")} available`;
+      return `we couldn't check ${who.object} because ${lookups.formatDate(reason.dateKey)} isn't loaded`;
     case "request":
       return `${verb("has", "have")} a request waiting that day`;
     case "workRun":
@@ -228,9 +227,9 @@ function reasonClause(
     case "doubleShift":
       return `${verb("already works", "already work")} that day`;
     case "onlyShifts":
-      return `${verb("works", "work")} only the shifts ${who.pronoun} chose, and this isn't one of them`;
+      return `${verb("works", "work")} only certain shifts, and this isn't one`;
     case "onlyJobs":
-      return `${verb("works", "work")} only the jobs ${who.pronoun} chose, and this isn't one of them`;
+      return `${verb("works", "work")} only certain jobs, and this isn't one`;
     case "excluded":
       return `${verb("was", "were")} excluded from this build`;
     case "away":
@@ -247,10 +246,10 @@ function reasonClause(
 const THEY: ReasonSubject = {
   name: "they",
   possessive: "their",
-  pronoun: "they",
+  object: "them",
   plural: true,
 };
-const YOU: ReasonSubject = { name: "you", possessive: "your", pronoun: "you", plural: true };
+const YOU: ReasonSubject = { name: "you", possessive: "your", object: "you", plural: true };
 
 function isViewerEntry(entry: CoverageRuledOut, lookups: CoverageSuggestionTextLookups): boolean {
   return entry.employeeId === lookups.viewerEmpId;
@@ -285,7 +284,7 @@ export function describeCoverageRuledOut(
       lookups,
       isViewer
         ? YOU
-        : { name: person.name, possessive: person.possessive, pronoun: "they", plural: false },
+        : { name: person.name, possessive: person.possessive, object: person.name, plural: false },
     ),
   );
 }

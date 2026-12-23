@@ -301,10 +301,11 @@ Over-commenting is a common AI tell, so resist it.
 
 ## Writing
 
-- The app always speaks in clear, complete sentences that say the whole
-  message, on web and mobile (owner, 2026-12-23). Never leave the reader to
-  fill in what a fragment means: "Only one free" is "They were the only
-  qualified person available for this shift." Say who, what and why, and only
+- The app always speaks in complete sentences that are concise and fully
+  clear, on web and mobile (owner, 2026-12-23). Never leave the reader to
+  fill in what a fragment means: "Only one free" is "Janet Morrison
+  got 1 shift as the only qualified person available." One short sentence
+  beats three. Say who, what and why, and only
   what is exactly true. Buttons, headings, field and column labels, status
   chips and counts in a table stay short labels, but must be clear on their
   own; anything that explains, gives a reason or reports a result is a

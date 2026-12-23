@@ -15,17 +15,24 @@ function report(reasons: CoverageFairChoice["reason"][], name = "Ana Crawford"):
 }
 
 describe("buildReportPeople", () => {
-  it("says someone was the only person available", () => {
+  it("gives one reason in one sentence", () => {
     expect(report(["only"])).toBe(
-      "Ana Crawford was given 1 shift. They were the only qualified person available for this shift.",
+      "Ana Crawford got 1 shift as the only qualified person available.",
     );
-    expect(report(["only", "only"])).toContain("available for both shifts.");
-    expect(report(["only", "only", "only"])).toContain("available for all 3 shifts.");
+    expect(report(["only", "only"])).toBe(
+      "Ana Crawford got 2 shifts as the only qualified person available.",
+    );
+  });
+
+  it("counts the shifts behind each reason when there are several", () => {
+    expect(report(["hours", "only", "only"])).toBe(
+      "Ana Crawford got 3 shifts (1 for having fewer hours than the next choice, 2 as the only qualified person available).",
+    );
   });
 
   it("speaks to the viewer as you", () => {
-    expect(report(["hours"], "You")).toBe(
-      "You were given 1 shift. You got this shift because you had fewer hours than the next best choice.",
+    expect(report(["preference"], "You")).toBe(
+      "You got 1 shift as the better match for your preferences.",
     );
   });
 
@@ -39,8 +46,8 @@ describe("buildReportPeople", () => {
     "tie",
     "weekDays",
     "moved",
-  ] as const)("gives %s as a full sentence", (reason) => {
-    expect(report([reason])).toMatch(/^Ana Crawford was given 1 shift\. They (got|were) .+\.$/);
+  ] as const)("gives %s in one sentence", (reason) => {
+    expect(report([reason])).toMatch(/^Ana Crawford got 1 shift (as|for|to|because) [^.]+\.$/);
   });
 });
 

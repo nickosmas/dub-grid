@@ -152,13 +152,8 @@ function RecurringSkipped({
 }) {
   if (entries.length === 0) return null;
   const caption =
-    "Some recurring shifts were left out because they would make too many days of work in a row or in a week.";
-  const rows = dateLines(
-    entries,
-    words,
-    (_name, dates) =>
-      `had ${dates.length === 1 ? "a recurring shift" : "recurring shifts"} left out on ${joinWords(dates)}.`,
-  );
+    "These recurring shifts were left out to avoid too many workdays in a row or in a week.";
+  const rows = dateLines(entries, words, (_name, dates) => `on ${joinWords(dates)}.`);
   return (
     <div className="flex flex-col gap-1.5">
       <div className="dg-cc-caption">{caption}</div>
@@ -342,7 +337,7 @@ function BuildReport({
           <div className="flex flex-col gap-1.5">
             <div className="dg-cc-caption dg-tabular-nums">
               {pluralize(preview.shortCells.length, "shift still needs", "shifts still need")} more
-              people. Select one to see why nobody could fill it.
+              people.
             </div>
             <ul className="dg-cc-changes" aria-label="Still short">
               {short.shown.map((cell) => (
@@ -394,7 +389,7 @@ function SkippedList({ people, words }: { people: SkippedPerson[]; words: Skippe
               key: person.employeeId,
               employeeId: person.employeeId,
               name: person.name,
-              detail: `${verbFor(person.name, "wasn't", "weren't")} scheduled. ${person.lines.join(" ")}`,
+              detail: person.lines.join(" "),
             }))}
             words={words}
           />
@@ -441,8 +436,7 @@ function LeftOut({ preview, words }: { preview: CoverageBuildPreview; words?: Sk
   const names = preview.excluded.map((employeeId) => words.personName(employeeId)).sort();
   return (
     <p className="dg-cc-detail-line dg-cc-detail-line--muted">
-      This build excluded {joinWords(names.map((name) => (name === "You" ? "you" : name)))}, so it
-      adds only their recurring schedules.
+      This build excluded {joinWords(names.map((name) => (name === "You" ? "you" : name)))}.
     </p>
   );
 }
@@ -458,12 +452,12 @@ export const PERIOD_PASSED_NOTE =
   "Auto-build only fills days from today on. To fix a past day, select it on the schedule and choose Correct this day.";
 
 /** Under a build's result: a build only fills. */
-export const KEEPS_SCHEDULED = "Everyone who is already scheduled keeps their shifts.";
+export const KEEPS_SCHEDULED = "Everyone already scheduled keeps their shifts.";
 
 /** What a build does, one point each, shown under the title. */
 export const BUILD_POINTS = [
   "Auto-build starts from recurring schedules and works around absences and waiting requests.",
-  "Nothing changes until you apply the result.",
+  "Nothing changes until you apply it.",
 ];
 
 /** Everything a build writes: recurring fills and fixes. */
@@ -547,7 +541,7 @@ function PreviewSummary({
       )}
       {preview.shortAfter > 0 && (!skippedWords || preview.skipped.length === 0) && (
         <p className="dg-cc-detail-line dg-cc-detail-line--muted">
-          Nobody qualified is available for the shifts that are still short.
+          Nobody qualified is available for the shifts still short.
         </p>
       )}
       {skippedWords && (
@@ -577,11 +571,11 @@ export function planningPercent(progress: CoverageBuildProgress | null): number 
 
 /** What planning is doing: loading, filling short shifts, then topping weeks up. */
 export function planningLabel(progress: CoverageBuildProgress | null): string {
-  if (!progress) return "Auto-build is loading recurring schedules and recent weeks.";
+  if (!progress) return "Loading recurring schedules and recent weeks.";
   const placed = `${pluralize(progress.placed, "shift")} placed so far.`;
   return progress.phase === "topUp"
-    ? `Auto-build is giving people up to ${MAX_DAYS_IN_A_WEEK} days of work a week, with ${placed}`
-    : `Auto-build is filling short shifts, with ${placed}`;
+    ? `Bringing people up to ${MAX_DAYS_IN_A_WEEK} days a week. ${placed}`
+    : `Filling short shifts. ${placed}`;
 }
 
 /**
@@ -657,12 +651,12 @@ export function ScheduleBuildSection({
           <PreviewSummary preview={state.preview} />
           {state.saved == null ? (
             <BuildProgress
-              label="Auto-build is checking for changes made since it planned this."
+              label="Checking for changes made since this was planned."
               percent={state.checking == null ? null : planningPercent(state.checking)}
             />
           ) : (
             <BuildProgress
-              label={`Auto-build has saved ${state.saved} of ${pluralize(state.total, "change")}.`}
+              label={`Saved ${state.saved} of ${pluralize(state.total, "change")}.`}
               percent={state.total > 0 ? (state.saved / state.total) * 100 : 100}
             />
           )}
@@ -694,20 +688,19 @@ export function ScheduleBuildSection({
               </BusyHint>
             </div>
             <p className="dg-cc-detail-line dg-cc-detail-line--muted">
-              Applying this changes the draft only, so staff won&apos;t see it until you publish.
-              Undo puts back every day that hasn&apos;t been changed since.
+              Applying changes only the draft, and you can undo it.
             </p>
           </>
         ) : (
           <>
             <p className="dg-cc-detail-line dg-tabular-nums">
               {state.preview.shortBefore > 0
-                ? `Auto-build has nothing to fill because nobody qualified is available for the ${pluralize(
+                ? `Nobody qualified is available for the ${pluralize(
                     state.preview.shortBefore,
                     "short shift",
                     "short shifts",
                   )}.`
-                : "Auto-build has nothing to fill because every shift here is staffed."}
+                : "Every shift here is staffed."}
             </p>
             {skippedWords && (
               <SkippedList
@@ -803,7 +796,7 @@ export function ScheduleBuildSection({
               />
               {excluded.length > 0 && (
                 <p className="dg-cc-detail-line dg-cc-detail-line--muted">
-                  Auto-build adds only recurring schedules for the people you exclude.
+                  They get only their recurring schedules.
                 </p>
               )}
             </div>
