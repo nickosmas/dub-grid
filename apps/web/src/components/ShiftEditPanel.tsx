@@ -54,7 +54,6 @@ import ShiftPicker from "./ShiftPicker";
 import {
   PreferenceWarnings,
   preferenceWarnings,
-  workLimitWarning,
   type ShiftEditorPreferences,
 } from "@/components/schedule/shift-preference-notes";
 import {
@@ -153,6 +152,7 @@ import {
   formatShiftClockChange,
   getShiftClockChange,
   shiftChangeItemMinutes,
+  workLimitSentences,
   type WorkLimitBreak,
 } from "@dubgrid/schedule-core";
 import { noteShiftOf } from "@/app/(app)/schedule/_lib/editor-session";
@@ -3586,18 +3586,17 @@ export default function ShiftEditPanel({
             { shiftCategories, focusAreas, jobs },
           ),
         );
-    const workLimits = isAbsence
-      ? null
-      : workLimitWarning(
-          workLimitBreaks,
-          preferences?.firstName || modal.empName,
-          isSelf || preferences?.isSelf,
-        );
+    const isOwn = isSelf || preferences?.isSelf === true;
+    const workLimits = isAbsence ? [] : workLimitSentences(workLimitBreaks, isOwn);
     return (
       <>
         {renderCurrentShiftPill()}
         {overlap ? renderOverlapWarning() : null}
-        <PreferenceWarnings warnings={warnings} workLimits={workLimits} />
+        <PreferenceWarnings
+          warnings={warnings}
+          workLimits={workLimits}
+          name={isOwn ? "You" : preferences?.firstName || modal.empName}
+        />
       </>
     );
   }

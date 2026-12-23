@@ -6,12 +6,8 @@ import {
   MAX_DAYS_IN_A_ROW_STRETCHED,
   MAX_DAYS_IN_A_WEEK,
   MAX_DAYS_IN_A_WEEK_STRETCHED,
-  WEEKLY_OVERTIME_HOURS,
-  formatLocalDateKey,
-  parseLocalDateKey,
   type CoverageBuildPreview,
   type CoverageBuildProgress,
-  type CoverageOverThreshold,
   type CoverageRuledOut,
   type CoverageSkippedRecurring,
 } from "@dubgrid/schedule-core";
@@ -20,7 +16,8 @@ import { BusyHint } from "./BusyHint";
 import { CircleCheck, History, Loader } from "lucide-react";
 import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
 import StaffMultiSelect, { type StaffOption } from "@/components/StaffMultiSelect";
-import { buildReportPeople, joinWords, verbFor } from "./build-report-text";
+import { WorkLimitBox } from "@/components/schedule/work-limit-box";
+import { buildReportPeople, joinWords } from "./build-report-text";
 import { formatCoverageNumber, pluralize } from "./coverage-check-text";
 
 export type ScheduleBuildState =
@@ -91,35 +88,6 @@ export function groupSkipped(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** "Ana Diaz", "works 44 hours in the week of Sun, Oct 25.": once per person and week. */
-export function overThresholdLines(
-  entries: ReadonlyArray<CoverageOverThreshold>,
-  words: SkippedWords,
-): NameRow[] {
-  const byWeek = new Map<string, { employeeId: string; weekStart: string; hours: number }>();
-  for (const entry of entries) {
-    const date = parseLocalDateKey(entry.dateKey);
-    date.setDate(date.getDate() - date.getDay());
-    const weekStart = formatLocalDateKey(date);
-    const key = `${entry.employeeId}|${weekStart}`;
-    const hours = Math.max(entry.hours, byWeek.get(key)?.hours ?? 0);
-    byWeek.set(key, { employeeId: entry.employeeId, weekStart, hours });
-  }
-  return [...byWeek.entries()]
-    .map(([key, week]) => ({
-      key,
-      employeeId: week.employeeId,
-      name: words.personName(week.employeeId),
-      weekStart: week.weekStart,
-      hours: week.hours,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name) || a.weekStart.localeCompare(b.weekStart))
-    .map(({ weekStart, hours, ...row }) => ({
-      ...row,
-      detail: `${verbFor(row.name, "works", "work")} ${pluralize(hours, "hour")} in the week of ${words.formatDate(weekStart)}.`,
-    }));
-}
-
 /** One sentence per person about all their dates, by name. */
 function dateLines(
   entries: ReadonlyArray<{ employeeId: string; dateKey: string }>,
@@ -158,110 +126,6 @@ function RecurringSkipped({
     <div className="flex flex-col gap-1.5">
       <div className="dg-cc-caption">{caption}</div>
       <NameList label={caption} rows={rows} words={words} />
-    </div>
-  );
-}
-
-/** "Ana Diaz", "works from Sun, Oct 25 to Fri, Oct 30.": each person's runs of days, by name. */
-export function runLines(
-  entries: ReadonlyArray<{ employeeId: string; dateKey: string }>,
-  words: Pick<SkippedWords, "personName" | "formatDate">,
-): NameRow[] {
-  const byPerson = new Map<string, string[]>();
-  for (const entry of entries) {
-    byPerson.set(entry.employeeId, [...(byPerson.get(entry.employeeId) ?? []), entry.dateKey]);
-  }
-  const nextDay = (dateKey: string) => {
-    const date = parseLocalDateKey(dateKey);
-    date.setDate(date.getDate() + 1);
-    return formatLocalDateKey(date);
-  };
-  return [...byPerson.entries()]
-    .map(([employeeId, dateKeys]) => {
-      const runs: string[][] = [];
-      for (const dateKey of [...new Set(dateKeys)].sort()) {
-        const last = runs.at(-1);
-        if (last && nextDay(last[last.length - 1]) === dateKey) last.push(dateKey);
-        else runs.push([dateKey]);
-      }
-      const name = words.personName(employeeId);
-      const spans = runs.map((run) =>
-        run.length === 1
-          ? `on ${words.formatDate(run[0])}`
-          : `from ${words.formatDate(run[0])} to ${words.formatDate(run[run.length - 1])}`,
-      );
-      return {
-        key: employeeId,
-        employeeId,
-        name,
-        detail: `${verbFor(name, "works", "work")} ${joinWords(spans)}.`,
-      };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/** Everyone the build gives a sixth day, by week and by run. */
-function SixthDays({ preview, words }: { preview: CoverageBuildPreview; words: SkippedWords }) {
-  const weekCaption = `These people work ${MAX_DAYS_IN_A_WEEK_STRETCHED} days in one week.`;
-  const runCaption = `These people work ${MAX_DAYS_IN_A_ROW_STRETCHED} days in a row.`;
-  const weeks = dateLines(
-    preview.sixthWeeks.map(({ employeeId, weekStart }) => ({ employeeId, dateKey: weekStart })),
-    words,
-    (name, dates) =>
-      `${verbFor(name, "works", "work")} ${MAX_DAYS_IN_A_WEEK_STRETCHED} days in ${joinWords(
-        dates.map((date) => `the week of ${date}`),
-      )}.`,
-  );
-  return (
-    <>
-      {weeks.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <div className="dg-cc-caption">{weekCaption}</div>
-          <NameList label={weekCaption} rows={weeks} words={words} />
-        </div>
-      )}
-      {preview.sixthDays.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <div className="dg-cc-caption">{runCaption}</div>
-          <NameList label={runCaption} rows={runLines(preview.sixthDays, words)} words={words} />
-        </div>
-      )}
-    </>
-  );
-}
-
-/** Everyone a build takes past 40 hours: a count, with each person's weeks on request. */
-function OverList({
-  entries,
-  words,
-}: {
-  entries: ReadonlyArray<CoverageOverThreshold>;
-  words: SkippedWords;
-}) {
-  const [open, setOpen] = useState(false);
-  const rows = overThresholdLines(entries, words);
-  const list = useShowAll(rows);
-  if (rows.length === 0) return null;
-  const people = new Set(entries.map((entry) => entry.employeeId)).size;
-  const label = `Over ${WEEKLY_OVERTIME_HOURS} hours a week`;
-  return (
-    <div className="flex flex-col gap-1.5">
-      <button
-        type="button"
-        className="dg-cc-show-all dg-tabular-nums"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        {open
-          ? `Hide who goes over ${WEEKLY_OVERTIME_HOURS} hours`
-          : `${pluralize(people, "person goes", "people go")} over ${WEEKLY_OVERTIME_HOURS} hours a week`}
-      </button>
-      {open && (
-        <>
-          <NameList label={label} rows={list.shown} words={words} />
-          {list.toggle}
-        </>
-      )}
     </div>
   );
 }
@@ -327,10 +191,9 @@ function BuildReport({
           Auto-build made {pluralize(buildChangeCount(preview), "change")} for{" "}
           {pluralize(preview.people, "person", "people")}.
         </p>
+        <WorkLimitBox people={preview.workLimits} words={words} />
         <NameList label="What each person was given" rows={people.shown} words={words} />
         {people.toggle}
-        <OverList entries={preview.overThreshold} words={words} />
-        <SixthDays preview={preview} words={words} />
         <RecurringSkipped entries={preview.recurringSkipped} words={words} />
         <LeftOut preview={preview} words={words} />
         {preview.shortCells.length > 0 && (
@@ -501,9 +364,12 @@ function BeforeAfter({ label, before, after }: { label: string; before: number; 
 function PreviewSummary({
   preview,
   skippedWords,
+  limitWords = skippedWords,
 }: {
   preview: CoverageBuildPreview;
   skippedWords?: SkippedWords;
+  /** Names who goes past a work limit, still shown while the build is applied. */
+  limitWords?: SkippedWords;
 }) {
   const breakdown = buildBreakdown(preview);
   return (
@@ -518,6 +384,7 @@ function PreviewSummary({
         )}
         <p className="dg-cc-detail-line dg-cc-detail-line--muted">{KEEPS_SCHEDULED}</p>
       </div>
+      {limitWords && <WorkLimitBox people={preview.workLimits} words={limitWords} />}
       <dl className="dg-cc-build-counts dg-tabular-nums">
         <BeforeAfter label="Short shifts" before={preview.shortBefore} after={preview.shortAfter} />
         <BeforeAfter
@@ -529,8 +396,6 @@ function PreviewSummary({
           <BeforeAfter label="Over" before={preview.overBefore} after={preview.overAfter} />
         )}
       </dl>
-      {skippedWords && <OverList entries={preview.overThreshold} words={skippedWords} />}
-      {skippedWords && <SixthDays preview={preview} words={skippedWords} />}
       {skippedWords && <RecurringSkipped entries={preview.recurringSkipped} words={skippedWords} />}
       <LeftOut preview={preview} words={skippedWords} />
       {skippedWords?.dayOffName === null && (
@@ -648,7 +513,7 @@ export function ScheduleBuildSection({
         />
       ) : state.status === "applying" ? (
         <>
-          <PreviewSummary preview={state.preview} />
+          <PreviewSummary preview={state.preview} limitWords={skippedWords} />
           {state.saved == null ? (
             <BuildProgress
               label="Checking for changes made since this was planned."

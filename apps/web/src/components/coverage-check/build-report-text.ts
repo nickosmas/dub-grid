@@ -1,9 +1,4 @@
-import { MAX_DAYS_IN_A_WEEK, type CoverageBuildPreview } from "@dubgrid/schedule-core";
-
-/** A build's lists name the viewer "You", which takes "work". */
-export function verbFor(name: string, singular: string, plural: string): string {
-  return name === "You" ? plural : singular;
-}
+import { MAX_DAYS_IN_A_WEEK, numberWord, type CoverageBuildPreview } from "@dubgrid/schedule-core";
 
 /** "A", "A and B", "A, B and C"; parts that hold commas are parted by semicolons. */
 export function joinWords(parts: ReadonlyArray<string>): string {
@@ -13,11 +8,9 @@ export function joinWords(parts: ReadonlyArray<string>): string {
   return `${parts.slice(0, -1).join(separator)} and ${last}`;
 }
 
-const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
-
 /** "one shift", "12 shifts": words up to nine, then figures. */
 function counted(count: number, singular: string, plural = `${singular}s`): string {
-  return `${NUMBER_WORDS[count] ?? count} ${count === 1 ? singular : plural}`;
+  return `${numberWord(count)} ${count === 1 ? singular : plural}`;
 }
 
 interface Given {
@@ -46,7 +39,7 @@ function describeGiven(name: string, given: Given): string {
     given.daysOff > 0 ? counted(given.daysOff, "day off", "days off") : null,
   ].filter((item): item is string => item != null);
   const { onlyOption, restored, changedBack, blanks } = given;
-  const forSome = onlyOption < given.shifts ? ` for ${NUMBER_WORDS[onlyOption] ?? onlyOption}` : "";
+  const forSome = onlyOption < given.shifts ? ` for ${numberWord(onlyOption)}` : "";
   return [
     // "You assigned" would say the viewer did the assigning.
     `${name === "You" ? "were assigned" : "assigned"} ${joinWords(items) || counted(0, "shift")}.`,
@@ -58,7 +51,7 @@ function describeGiven(name: string, given: Given): string {
       ? `${capitalize(counted(changedBack, "shift"))} changed back to what was published.`
       : null,
     blanks > 0
-      ? `${capitalize(counted(blanks, "day"))} left blank: couldn't reach ${NUMBER_WORDS[MAX_DAYS_IN_A_WEEK]} days that week.`
+      ? `${capitalize(counted(blanks, "day"))} left blank: couldn't reach ${numberWord(MAX_DAYS_IN_A_WEEK)} days that week.`
       : null,
   ]
     .filter(Boolean)

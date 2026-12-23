@@ -307,7 +307,8 @@ Over-commenting is a common AI tell, so resist it.
   fragment the reader has to interpret ("Only one free"), and not a long
   sentence. Tell people only what they
   need to do the job, leaving out how the system decided, and only what is
-  exactly true. Labels (buttons, headings,
+  exactly true. Always tell them warnings, such as someone going past 40
+  hours. Labels (buttons, headings,
   fields, chips) must be clear on their own.
 - No em dashes (U+2014) in generated content: docs, comments, commit
   messages, READMEs, specs. They read as AI-generated.

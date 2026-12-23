@@ -384,7 +384,7 @@ describe("ShiftRequestBoard", () => {
 
       expect(fetchShiftRequestWorkLimits).toHaveBeenCalledWith("approve-2", "org-1");
       expect(screen.getByRole("note")).toHaveTextContent(
-        "Approving gives Bob Jones 6 days in a row, Sat, Apr 11 to Thu, Apr 16.",
+        "Bob Jones works six days in a row. Sat, Apr 11 to Thu, Apr 16.",
       );
       await confirmDialogAction(user, "Approve");
       expect(onResolve).toHaveBeenCalledWith("approve-2", true, undefined);

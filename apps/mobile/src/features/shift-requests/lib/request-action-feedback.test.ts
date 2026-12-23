@@ -146,7 +146,7 @@ describe("getMobileRequestActionFeedback", () => {
       });
 
       expect(feedback.warning).toEqual([
-        "Approving gives Jane Morgan 6 days in a row, Tue, Nov 24 to Sun, Nov 29.",
+        "Jane Morgan works six days in a row. Tue, Nov 24 to Sun, Nov 29.",
       ]);
     });
 
@@ -168,9 +168,7 @@ describe("getMobileRequestActionFeedback", () => {
         },
       });
 
-      expect(feedback.warning).toEqual([
-        "Approving gives you 6 days in a row, Tue, Nov 24 to Sun, Nov 29.",
-      ]);
+      expect(feedback.warning).toEqual(["You work six days in a row. Tue, Nov 24 to Sun, Nov 29."]);
     });
 
     it("never warns on a rejection", () => {

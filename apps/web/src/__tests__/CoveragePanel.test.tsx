@@ -714,8 +714,7 @@ describe("CoveragePanel", () => {
       recurringSkipped: [],
       daysOff: [],
       blankDays: [],
-      sixthDays: [],
-      sixthWeeks: [],
+      workLimits: [],
       excluded: [],
       ...overrides,
     });
@@ -949,37 +948,51 @@ describe("CoveragePanel", () => {
       ]);
     });
 
-    it("names each person it takes over the threshold, once per week", () => {
+    const overtime = (employeeId: string) => ({
+      employeeId,
+      breaks: [{ limit: "hours" as const, hours: 44, start: "2026-10-25", end: "2026-10-31" }],
+      days: [
+        { dateKey: "2026-10-25", hours: null },
+        { dateKey: "2026-10-26", hours: 12 },
+      ],
+    });
+
+    it("warns above the result about everyone it takes past a work limit", () => {
       withBuild({
         status: "ready",
         preview: preview({
-          fixes: [{ id: "x" }, { id: "y" }, { id: "z" }] as CoverageSuggestion[],
+          fixes: [{ id: "x" }] as CoverageSuggestion[],
           people: 2,
-          overThreshold: [
-            { employeeId: "ben", dateKey: "2026-10-27", suggestionId: "x", hours: 44 },
-            { employeeId: "ben", dateKey: "2026-10-26", suggestionId: "y", hours: 44 },
-            { employeeId: "ben", dateKey: "2026-11-02", suggestionId: "z", hours: 42.5 },
-            { employeeId: "ana", dateKey: "2026-10-31", suggestionId: "w", hours: 48 },
-          ],
+          workLimits: [overtime("ben"), overtime("ana")],
         }),
       });
-      const toggle = section().getByRole("button", { name: "2 people go over 40 hours a week" });
-      expect(section().queryByRole("list", { name: "Over 40 hours a week" })).toBeNull();
-      fireEvent.click(toggle);
-      const list = within(section().getByRole("list", { name: "Over 40 hours a week" }));
-      expect(list.getAllByRole("listitem").map(spokenText)).toEqual([
-        "Ana Crawford works 48 hours in the week of Sun, Oct 25.",
-        "Ben Shepherd works 44 hours in the week of Sun, Oct 25.",
-        "Ben Shepherd works 42.5 hours in the week of Sun, Nov 1.",
+      const box = within(section().getByRole("region", { name: "Work limits" }));
+      expect(box.getByText("Two people to check")).toBeInTheDocument();
+      expect(box.getAllByRole("button").map(spokenText)).toEqual([
+        "Ana Crawford goes into overtime.44 hours the week of Sun, Oct 25.",
+        "Ben Shepherd goes into overtime.44 hours the week of Sun, Oct 25.",
       ]);
     });
 
-    it("shows no overtime list when nobody goes over", () => {
+    it("keeps the warning while the build is applied and in its report", () => {
+      const over = preview({
+        fixes: [{ id: "x" }] as CoverageSuggestion[],
+        people: 1,
+        workLimits: [overtime("ana")],
+      });
+      withBuild({ status: "applying", preview: over, checking: null, saved: 0, total: 1 });
+      expect(section().getByText("One person to check")).toBeInTheDocument();
+      cleanup();
+      withBuild({ status: "built", preview: over });
+      expect(section().getByText("One person to check")).toBeInTheDocument();
+    });
+
+    it("shows no warning when nobody goes over", () => {
       withBuild({
         status: "ready",
         preview: preview({ fixes: [{ id: "x" }] as CoverageSuggestion[], people: 1 }),
       });
-      expect(section().queryByText(/over 40 hours a week/)).not.toBeInTheDocument();
+      expect(section().queryByRole("region", { name: "Work limits" })).not.toBeInTheDocument();
     });
 
     it("shows five people, then all of them", () => {
@@ -1220,7 +1233,7 @@ describe("CoveragePanel", () => {
       it("leaves out empty lists and ends Auto-build with Done", () => {
         const build = built();
         expect(section().queryByText(/still needs? more people/)).not.toBeInTheDocument();
-        expect(section().queryByText(/over 40 hours a week/)).not.toBeInTheDocument();
+        expect(section().queryByRole("region", { name: "Work limits" })).not.toBeInTheDocument();
         fireEvent.click(section().getByRole("button", { name: "Done" }));
         expect(build.onDone).toHaveBeenCalled();
         expect(build.onCancel).not.toHaveBeenCalled();
@@ -1258,35 +1271,6 @@ describe("CoveragePanel", () => {
       expect(section().getByRole("note")).toHaveTextContent(
         "Some people may work 6 days in a week or 6 days in a row, but never 7.",
       );
-    });
-
-    it("names everyone a build gives a sixth day, by week and by run", () => {
-      withBuild({
-        status: "ready",
-        preview: preview({
-          fixes: [{ id: "x" }] as CoverageSuggestion[],
-          people: 1,
-          sixthDays: [
-            { employeeId: "ana", dateKey: "2026-10-27" },
-            { employeeId: "ana", dateKey: "2026-10-26" },
-            { employeeId: "ben", dateKey: "2026-10-28" },
-          ],
-          sixthWeeks: [{ employeeId: "ana", weekStart: "2026-10-25" }],
-        }),
-      });
-      expect(
-        within(section().getByRole("list", { name: "These people work 6 days in a row." }))
-          .getAllByRole("listitem")
-          .map(spokenText),
-      ).toEqual([
-        "Ana Crawford works from Mon, Oct 26 to Tue, Oct 27.",
-        "Ben Shepherd works on 2026-10-28.",
-      ]);
-      expect(
-        within(section().getByRole("list", { name: "These people work 6 days in one week." }))
-          .getAllByRole("listitem")
-          .map(spokenText),
-      ).toEqual(["Ana Crawford works 6 days in the week of Sun, Oct 25."]);
     });
 
     it("lists nobody when nobody was skipped", () => {

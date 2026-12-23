@@ -570,7 +570,11 @@ one it names.
   included), more than 5 days in a Sunday-to-Saturday week, or more than 40
   hours in that week. The counts are Auto-build's own; a worked day is a day
   with a shift. Warnings are on screen only: no alert, push or email
-  (2026-11-27). "Allow a sixth day in a row" stays an Auto-build option.
+  (2026-11-27). Each is one plain sentence with its hours or dates under it
+  ("Kevin Donovan goes into overtime." then "44 hours the week of Sun, Dec
+  27."). Auto-build and Publish gather them in one amber box, a row per person
+  with their face, that opens to their hours for each day (owner, 2026-12-23,
+  direction A on the "Auto-build warnings" canvas). "Allow a sixth day in a row" stays an Auto-build option.
 
 ### Staff status (item 51)
 

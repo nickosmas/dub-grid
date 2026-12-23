@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  groupWorkLimits,
-  workLimitsPhrase,
-  workLimitLineText,
-  type WorkLimitBreak,
-} from "@dubgrid/schedule-core";
+import type { WorkLimitPerson } from "@dubgrid/schedule-core";
 import DraftReviewSummary from "@/components/DraftReviewSummary";
-import { Banner } from "@/components/ui/Banner";
+import { WorkLimitBox, type WorkLimitWords } from "@/components/schedule/work-limit-box";
 import { UNATTRIBUTED_EDITOR_ID, type EditorDraftBreakdown } from "@/lib/publish-attribution";
 
 export interface PublishEditorRow extends EditorDraftBreakdown {
@@ -56,77 +51,6 @@ export function publishCoverageChangeText(change: PublishCoverageChange): string
       : `opens ${change.opened} ${change.opened === 1 ? "gap" : "gaps"}`;
   const closes = change.closed === 0 ? "closes none" : `closes ${change.closed}`;
   return `This publish ${opens} and ${closes}${where}.`;
-}
-
-/** Everyone a publish leaves over a work limit (60b). */
-export interface PublishWorkLimitPerson {
-  employeeId: string;
-  breaks: WorkLimitBreak[];
-}
-
-export function publishWorkLimitHeading(count: number): string {
-  return count === 1
-    ? "1 person will be over a work limit:"
-    : `${count} people will be over a work limit:`;
-}
-
-/** A person's lines under their name; one person needs no name, the heading has it. */
-export interface PublishWorkLimitGroup {
-  name: string | null;
-  lines: string[];
-}
-
-/**
- * "Laura Marshall will be over these work limits:" then a line each, or with
- * several people a count, then each name once with its lines. The viewer's
- * own limits say "You".
- */
-export function publishWorkLimitText(
-  people: ReadonlyArray<PublishWorkLimitPerson>,
-  nameOf: (employeeId: string) => string,
-  selfId: string | null = null,
-): { heading: string; groups: PublishWorkLimitGroup[] } {
-  const named = (employeeId: string) => (employeeId === selfId ? "You" : nameOf(employeeId));
-  const lines = (breaks: WorkLimitBreak[]) => groupWorkLimits(breaks).map(workLimitLineText);
-  if (people.length === 1) {
-    const [{ employeeId, breaks }] = people;
-    return {
-      heading: `${named(employeeId)} will be over ${workLimitsPhrase(breaks)}:`,
-      groups: [{ name: null, lines: lines(breaks) }],
-    };
-  }
-  return {
-    heading: publishWorkLimitHeading(people.length),
-    groups: people.map(({ employeeId, breaks }) => ({
-      name: named(employeeId),
-      lines: lines(breaks),
-    })),
-  };
-}
-
-export function PublishWorkLimits({
-  people,
-  nameOf,
-  selfId = null,
-}: {
-  people: ReadonlyArray<PublishWorkLimitPerson>;
-  nameOf: (employeeId: string) => string;
-  selfId?: string | null;
-}) {
-  if (people.length === 0) return null;
-  const { heading, groups } = publishWorkLimitText(people, nameOf, selfId);
-  return (
-    <Banner tone="warning" role="status" aria-label="Work limits" title={heading}>
-      {groups.map((group, index) => (
-        <span key={group.name ?? index} className="flex flex-col">
-          {group.name ? <span className="font-semibold">{group.name}</span> : null}
-          {group.lines.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </span>
-      ))}
-    </Banner>
-  );
 }
 
 /**
@@ -182,17 +106,14 @@ export function PublishChangeSummary({
   editorRows,
   points = [],
   workLimits = [],
-  nameOf = () => "Someone",
-  selfId = null,
+  workLimitWords = { personName: () => "Someone" },
 }: {
   editorRows: PublishEditorRow[];
   /** From `publishSummaryPoints`; only a lone point is written into the message. */
   points?: string[];
   /** Everyone the publish leaves over a work limit; listed, never blocking. */
-  workLimits?: ReadonlyArray<PublishWorkLimitPerson>;
-  nameOf?: (employeeId: string) => string;
-  /** The viewer's own employee, whose limits say "You". */
-  selfId?: string | null;
+  workLimits?: ReadonlyArray<WorkLimitPerson>;
+  workLimitWords?: WorkLimitWords;
 }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -209,7 +130,7 @@ export function PublishChangeSummary({
         </p>
       ) : null}
 
-      <PublishWorkLimits people={workLimits} nameOf={nameOf} selfId={selfId} />
+      <WorkLimitBox people={workLimits} words={workLimitWords} />
 
       {editorRows.length > 0 && (
         <div
