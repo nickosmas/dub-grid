@@ -1267,6 +1267,9 @@ describe("RequestsScreen", () => {
 
     const { unmount } = render(<RequestsScreen />);
 
+    // A waiting request's asker wears its symbol in gray: nothing has changed yet.
+    expect(screen.getByTestId("request-mark-arrow_down-none")).toBeInTheDocument();
+    expect(screen.getByTestId("request-mark-arrows-none")).toBeInTheDocument();
     // The call-off waits on the manager: Needs you, with Approve.
     expect(screen.getByText("Needs you")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);

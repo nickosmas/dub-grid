@@ -7,8 +7,8 @@ import { requestToneFill } from "./RequestStatusBanner";
 const RING = 2;
 
 /**
- * What a finished request did, on the corner of its asker's face: the
- * request's own symbol, colored only when it changed a shift. A ring of the
+ * What a request asks for, or did, on the corner of its asker's face: the
+ * request's own symbol, colored only once it changed a shift. A ring of the
  * ground it sits on parts it from the face.
  */
 export function RequestMarkBadge({

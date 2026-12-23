@@ -26,7 +26,7 @@ interface RequestFaceProps {
   ground?: string;
 }
 
-/** The asker's face with what the request did as a badge on its corner, as the app's past rows. */
+/** The asker's face with what the request asks for, or did, as a badge on its corner, as in the app. */
 export function RequestFace({
   person,
   mark,

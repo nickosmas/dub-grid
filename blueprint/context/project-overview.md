@@ -660,12 +660,15 @@ one it names.
   with no band; the web keeps a gray band with small quiet text. On the phone each row's date sits at the right
   of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
   its date column, since its answers are at the right.
-- A past request's row, on the web History and the phone, leads with the
-  asker's face badged with its symbol, seen from the asker: arrow in for a
-  shift taken, arrow out for one given away or offered, two arrows for a
-  swap, arrow down for a call-off; in its color when approved, gray when
-  nothing changed (`describeShiftRequestMark`; owner, 2026-12-22, A2 on the
-  "Request history details" canvas). The opened receipt's face wears it too.
+- Every request's asker's face is badged with its symbol, waiting or past
+  (owner, 2026-12-23, extending 2026-12-22's past rows only): seen from the
+  asker, arrow in for a shift taken, arrow out for one given away or offered,
+  two arrows for a swap, arrow down for a call-off; in its color when
+  approved, gray while it waits (nothing has happened to the shift yet) and
+  when nothing changed (`describeShiftRequestMark`; A2 on the "Request
+  history details" canvas). It shows on the web History and Requests lists,
+  the web Home's request rows, and on the phone's rows, small cards, the card
+  at the foot and the past request's receipt.
 - Past requests on the phone lead each row with the asker's face and show
   how it ended as a pill where other rows show a date (Approved in green,
   Declined, Cancelled and Expired in gray). The native All | Approved | Not
