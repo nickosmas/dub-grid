@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FlaskConical } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { BrandLoadingScreen } from "@/components/BrandLoadingScreen";
 import { formatClientErrorMessage } from "@/lib/client-facing";
@@ -9,7 +10,6 @@ import { setUserViewActive } from "@/hooks";
 import { SANDBOX_OPEN_ELSEWHERE_CODE } from "@/lib/sandbox-cookie";
 
 interface CreateSandboxDialogProps {
-  orgName?: string;
   onClose: () => void;
 }
 
@@ -27,7 +27,7 @@ function formatStartedAt(startedAt: unknown): string | null {
   );
 }
 
-export default function CreateSandboxDialog({ orgName, onClose }: CreateSandboxDialogProps) {
+export default function CreateSandboxDialog({ onClose }: CreateSandboxDialogProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Set when the server found a sandbox open in another session. Nothing has
@@ -53,7 +53,7 @@ export default function CreateSandboxDialog({ orgName, onClose }: CreateSandboxD
       }
       if (!response.ok) {
         setError(
-          formatClientErrorMessage(body?.error, "We couldn't enter sandbox mode right now."),
+          formatClientErrorMessage(body?.error, "We couldn't open the test sandbox. Try again."),
         );
         setIsLoading(false);
         return;
@@ -101,7 +101,7 @@ export default function CreateSandboxDialog({ orgName, onClose }: CreateSandboxD
               have one at a time.
             </p>
             <p style={{ margin: "0 0 12px 0" }}>
-              Starting one here closes that one and discards its changes. Your real organization
+              Starting one here closes that one and discards its changes. Your real schedule
               isn&rsquo;t affected either way.
             </p>
             {errorBanner}
@@ -117,24 +117,16 @@ export default function CreateSandboxDialog({ orgName, onClose }: CreateSandboxD
     );
   }
 
-  const sourceLabel = orgName ? ` ${orgName}` : " your organization";
-  const message = (
-    <div>
-      <p style={{ margin: "0 0 12px 0" }}>
-        You get a private copy of{sourceLabel} to try things in. Nothing you do there touches your
-        real schedule or people.
-      </p>
-      <p style={{ margin: "0 0 12px 0" }}>
-        Exit from the banner at the top of the screen whenever you like, and the copy is discarded.
-      </p>
-      {errorBanner}
-    </div>
-  );
-
   return (
     <ConfirmDialog
-      title="Enter sandbox mode"
-      message={message}
+      icon={FlaskConical}
+      title="Try it in the test sandbox"
+      message={
+        <div>
+          <p style={{ margin: 0 }}>Nothing you do there affects your real schedule.</p>
+          {errorBanner}
+        </div>
+      }
       confirmLabel="Enter sandbox"
       cancelLabel="Cancel"
       variant="info"

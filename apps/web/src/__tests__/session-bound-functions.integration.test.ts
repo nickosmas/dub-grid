@@ -493,18 +493,5 @@ describe.skipIf(!reachable)("callers act in their session's organization", () =>
 
       expect(await ownsIt()).toBe(false);
     });
-
-    it("closes for an Admin who can no longer manage staff (F-198)", async () => {
-      await db.query(`ALTER TABLE public.organization_memberships DISABLE TRIGGER USER`);
-      await db.query(
-        `UPDATE public.organization_memberships
-            SET org_role = 'admin', admin_permissions = '{"canEditShifts": true}'::JSONB
-          WHERE user_id = $1 AND org_id = $2`,
-        [userId, orgA],
-      );
-      await db.query(`ALTER TABLE public.organization_memberships ENABLE TRIGGER USER`);
-
-      expect(await ownsIt()).toBe(false);
-    });
   });
 });

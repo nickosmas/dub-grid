@@ -127,7 +127,9 @@ export default function DangerZone({ organization }: DangerZoneProps) {
             onClick={() => setConfirmOpen(true)}
             disabled={isInSandbox}
             title={
-              isInSandbox ? "Deleting the organization isn't available in sandbox mode." : undefined
+              isInSandbox
+                ? "Deleting the organization isn't available in the test sandbox."
+                : undefined
             }
           >
             Delete organization

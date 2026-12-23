@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40, which is
-in progress.
+Items appear in build-plan order. Every item has shipped except 40 and 68, which
+are in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -100,6 +100,7 @@ in progress.
 - **65** - A shift is one thing, and so is its change: every shift keeps a lasting key, and a change is recorded per shift instead of per day.
 - **66** - On the phone, Home on a day off is one calm page: a sentence read from the absence's name over a picture of the sky, with the next shift and the week a tap away.
 - **67** - The landing page opens on a facility's spreadsheet wiped away to the same two weeks in DubGrid; every screen on it is the app's own.
+- **68** (in progress) - Tours of the real schedule and hands-on lessons in the test sandbox, for everyone, regular users included.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -962,6 +963,22 @@ one it names.
   (owner, 2026-12-08).
   Design: "Working that day" canvas.
 
+### Tours, lessons and the test sandbox (item 68, owner, 2026-12-23)
+
+- If finishing it would change something or reach someone, it is a lesson, and
+  runs in the test sandbox. Otherwise it is a tour of the real schedule. Both
+  teach how the app works rather than hand out tasks, and never point at
+  something that isn't on screen.
+- Any active member can use the test sandbox, with the access they have in the
+  organization and their own place on its schedule. A change to that access
+  ends the sandbox.
+- What people are told is one promise: "Nothing you do there affects your real
+  schedule." Nothing explains how it works. The words are "Test sandbox",
+  "Enter sandbox", "Exit sandbox", "End lesson" and "End tour".
+- Keeping that promise means the sandbox sends no push or email, joins no
+  calendar, and never renames the person's account.
+- Design: "Web product tour" canvas.
+
 ### Platform and security
 
 - A Gridmaster's writes to an organization's schedule, requests, publish and
@@ -1175,7 +1192,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `175`.
+  checksum-locked through `176`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

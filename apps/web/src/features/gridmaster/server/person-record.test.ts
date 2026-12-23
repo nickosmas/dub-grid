@@ -302,12 +302,13 @@ function fixtures(): Record<string, Row[]> {
         id: ORG_A,
         name: "Calm Haven",
         slug: "calmhaven",
+        workspace_kind: "real",
         department_label: "Units",
         focus_area_label: "Wings",
         role_label: null,
         certification_label: null,
       },
-      { id: ORG_B, name: "Birch Court", slug: "birch" },
+      { id: ORG_B, name: "Birch Court", slug: "birch", workspace_kind: "real" },
     ],
     departments: [
       { id: 3, org_id: ORG_A, name: "Nursing" },
@@ -573,6 +574,13 @@ describe("buildPersonRecordForStaff", () => {
     expect(person?.organizations[0]).toMatchObject({ org: { id: ORG_B }, membership: null });
     expect(person?.organizations[0].employees[0]).toMatchObject({ firstName: "Grace" });
     expect(person?.organizations[0].invitations.map((entry) => entry.id)).toEqual(["inv-grace"]);
+  });
+
+  it("leaves out the person's own Test Sandbox", async () => {
+    const tables = fixtures();
+    tables.organizations[1].workspace_kind = "sandbox";
+    const person = await buildPersonRecordForUser(fakeClient(tables), USER);
+    expect(person?.organizations.map((organization) => organization.org.id)).toEqual([ORG_A]);
   });
 
   it("resolves a linked record to its account", async () => {

@@ -73,8 +73,7 @@ async function handleGET(req: NextRequest, timer: Timer) {
     // nagged about their own MFA status, not the target user's.
     //
     // Derived from auth.claims (already sandbox-rewritten by
-    // requireAuthenticatedUserWithClaims: org_id -> sandbox org, org_role ->
-    // "super_admin") rather than re-decoding the raw access token — the raw
+    // requireAuthenticatedUserWithClaims: org_id -> the sandbox) rather than re-decoding the raw access token — the raw
     // token never reflects sandbox mode, which previously caused this route
     // (and therefore usePermissions() everywhere it's consumed) to report the
     // real org while the user was banner-confirmed to be sandboxed.
@@ -143,7 +142,7 @@ async function handleGET(req: NextRequest, timer: Timer) {
     // membership row for the effective org rather than trusting the claim, or
     // the client renders the wrong tier, including the wrong onboarding flow,
     // then the right one the moment the token catches up. A sandbox owner's
-    // row in the sandbox org is a Super Admin one, so this holds there too.
+    // row in the sandbox matches their own role, so this holds there too.
     //
     // A missing row fails closed to "user": the JWT hook only issues an org
     // claim while the membership is valid, so no row here means it was archived

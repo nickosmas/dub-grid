@@ -1,3 +1,4 @@
+import { isTestSandbox } from "./test-sandbox-account";
 import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
@@ -439,17 +440,20 @@ export async function updateSelfProfileDetails(input: {
   employee: Employee | null;
 }> {
   const serviceClient = getServiceClient();
-  const { error: profileError } = await serviceClient
-    .from("profiles")
-    .update({
-      first_name: input.firstName,
-      last_name: input.lastName,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", input.userId);
+  // A Test Sandbox has its own staff record to rename; the account is real.
+  if (!(await isTestSandbox(serviceClient, input.orgId))) {
+    const { error: profileError } = await serviceClient
+      .from("profiles")
+      .update({
+        first_name: input.firstName,
+        last_name: input.lastName,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", input.userId);
 
-  if (profileError) {
-    throw profileError;
+    if (profileError) {
+      throw profileError;
+    }
   }
 
   let employee: Employee | null = null;

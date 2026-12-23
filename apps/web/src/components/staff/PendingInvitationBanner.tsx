@@ -76,7 +76,9 @@ export function PendingInvitationBanner({
                 onClick={() => setPendingAction("reinvite")}
                 className="dg-btn dg-btn-secondary dg-btn-xs"
                 title={
-                  isInSandbox ? "Sending invitations isn't available in sandbox mode." : undefined
+                  isInSandbox
+                    ? "Sending invitations isn't available in the test sandbox."
+                    : undefined
                 }
               >
                 Resend
@@ -87,7 +89,9 @@ export function PendingInvitationBanner({
               onClick={() => setPendingAction("revoke")}
               className="dg-btn dg-btn-danger dg-btn-xs"
               title={
-                isInSandbox ? "Revoking invitations isn't available in sandbox mode." : undefined
+                isInSandbox
+                  ? "Revoking invitations isn't available in the test sandbox."
+                  : undefined
               }
             >
               Revoke

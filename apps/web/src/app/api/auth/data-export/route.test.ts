@@ -39,14 +39,22 @@ describe("GET /api/auth/data-export", () => {
     expect(getServiceClient).not.toHaveBeenCalled();
   });
 
-  it("exports published schedule snapshots only, never drafts (F-209)", async () => {
+  it("exports published schedule snapshots only, never drafts or a test sandbox's rows (F-209)", async () => {
     requireSensitiveActionAuth.mockResolvedValue({
       user: { id: "user-1", email: "nurse@example.com" },
     });
     const cellFilters: unknown[][] = [];
     getServiceClient.mockReturnValue({
       from: (table: string) => {
-        const rows = table === "employees" ? [{ id: "employee-1" }] : [];
+        const rows =
+          table === "employees"
+            ? [
+                { id: "employee-1", org_id: "org-1" },
+                { id: "practice-1", org_id: "sandbox-1" },
+              ]
+            : table === "organizations"
+              ? [{ id: "sandbox-1" }]
+              : [];
         const query: Record<string, unknown> = {};
         for (const method of ["select", "eq", "gte", "in", "order", "limit", "insert"]) {
           query[method] = (...args: unknown[]) => {

@@ -167,6 +167,7 @@ beforeEach(() => {
   mockPathname = "/schedule";
   mockAuthUser = null;
   mockPermissions.role = "admin";
+  mockPermissions.actualLevel = 2;
   mockPermissions.isGridmaster = false;
   mockPermissions.isSuperAdmin = false;
   mockPermissions.isUserViewActive = false;
@@ -384,7 +385,24 @@ describe("Header permission-based tab visibility", () => {
   });
 });
 
-describe("Header sign out in sandbox mode", () => {
+describe("Header test sandbox entry", () => {
+  it("offers it to a regular user, with the one promise that matters", async () => {
+    mockAuthUser = { id: "u-1", email: "a@b.com" };
+    mockPermissions.role = "user";
+    mockPermissions.actualLevel = 0;
+    const user = userEvent.setup();
+    renderHeader(<Header />, { inSandbox: false });
+
+    await user.click(screen.getByRole("button", { name: /account menu/i }));
+    await user.click(screen.getByRole("button", { name: "Test sandbox" }));
+
+    expect(
+      screen.getByRole("alertdialog", { name: "Try it in the test sandbox" }),
+    ).toHaveTextContent("Nothing you do there affects your real schedule.");
+  });
+});
+
+describe("Header sign out in the test sandbox", () => {
   async function openSignOut() {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /account menu/i }));

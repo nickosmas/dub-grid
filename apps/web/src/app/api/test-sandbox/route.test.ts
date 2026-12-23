@@ -295,32 +295,24 @@ describe("POST /api/test-sandbox", () => {
     );
   });
 
-  it("refuses an Admin who can't manage staff, since a sandbox makes them Super Admin of a copy (F-198)", async () => {
-    getServiceClient.mockReturnValue(
-      buildServiceClient({ role: "admin", adminPermissions: { canEditShifts: true } }),
+  it("lets any member in, each with their own access and never more", async () => {
+    const { POST } = await import("./route");
+    const adminPermissions = { canEditShifts: true };
+
+    getServiceClient.mockReturnValue(buildServiceClient({ role: "admin", adminPermissions }));
+    expect((await POST(makeRequest("enter"))).status).toBe(200);
+    expect(createSandboxForUser).toHaveBeenLastCalledWith(
+      expect.objectContaining({ access: { orgRole: "admin", adminPermissions } }),
     );
 
-    const { POST } = await import("./route");
-    const response = await POST(makeRequest("enter"));
-
-    expect(response.status).toBe(403);
-    expect(createSandboxForUser).not.toHaveBeenCalled();
-  });
-
-  it("refuses a plain user-role member (sandbox is admin+ only)", async () => {
     getServiceClient.mockReturnValue(buildServiceClient({ role: "user" }));
-
-    const { POST } = await import("./route");
-    const res = await POST(makeRequest("enter"));
-
-    expect(res.status).toBe(403);
-    expect(createSandboxForUser).not.toHaveBeenCalled();
+    expect((await POST(makeRequest("enter"))).status).toBe(200);
+    expect(createSandboxForUser).toHaveBeenLastCalledWith(
+      expect.objectContaining({ access: expect.objectContaining({ orgRole: "user" }) }),
+    );
   });
 
-  it("refuses a user-role member on reset even if a sandbox cookie already widened their claims", async () => {
-    // Once inside a sandbox, requireAuthenticatedUserWithClaims rewrites
-    // claims.org_role to "super_admin" — the route must not trust that for
-    // the sandbox-mode gate, or a demoted user could keep resetting forever.
+  it("resets with the live role, not the one in the claims", async () => {
     requireAuthenticatedUserWithClaims.mockResolvedValue({
       user: { id: USER_ID },
       sessionId: AUTH_SESSION_ID,
@@ -336,8 +328,10 @@ describe("POST /api/test-sandbox", () => {
     const { POST } = await import("./route");
     const res = await POST(makeRequest("reset"));
 
-    expect(res.status).toBe(403);
-    expect(createSandboxForUser).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(createSandboxForUser).toHaveBeenCalledWith(
+      expect.objectContaining({ access: expect.objectContaining({ orgRole: "user" }) }),
+    );
   });
 
   it("allows a gridmaster to enter sandbox mode without an org_role membership check", async () => {
