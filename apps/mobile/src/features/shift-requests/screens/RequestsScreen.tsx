@@ -11,6 +11,7 @@ import {
   describeAwaitingRecipient,
   describeShiftRequest,
   describeShiftRequestBanner,
+  describeShiftRequestMark,
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
   isAwaitingRecipient,
@@ -2279,6 +2280,7 @@ export function RequestCard({
           <RequestWho
             avatarColor={request.requesterAvatarColor}
             avatarSeed={request.requesterEmpId}
+            mark={describeShiftRequestMark(request)}
             name={copy.title}
             onPress={onOpen}
             sentence={lowerFirst(copy.subtitle)}
