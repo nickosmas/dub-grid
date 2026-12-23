@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState } from "react";
+import { useContext, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "../../../../shared/components/Text";
@@ -15,15 +15,14 @@ import { PreviewGroundContext } from "./preview-ground";
 import { transparent, usePreviewHome } from "./preview-home";
 import { PREVIEW_TIME } from "./sample-data";
 import { AppIcon } from "../../../../shared/components/AppIcon";
+import { OpenDuoFrame, previewBezel } from "./PreviewFrames";
 
-// The iPhone Duo's screens, in points: open and held wide, and closed.
-const OPEN = { width: 951, height: 669, radius: 55 };
+// The iPhone Duo's outer screen, closed, in points.
 const CLOSED = { width: 466, height: 678, hinge: 8, radius: 59 };
 // The side column on the trailing edge, where the status bar, the bell, the
 // arrows and the tab bar stand.
 const COLUMN = 64;
 const BEZEL = 6;
-const BEZEL_COLOR = "#111827";
 // The closed frame's share of the slot's width, as the phone's is.
 const CLOSED_WIDTH_RATIO = 0.75;
 const MAX_CLOSED_WIDTH = 330;
@@ -42,101 +41,54 @@ export function DuoHomePreview({ open }: { open: boolean }) {
 }
 
 function OpenDuo() {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const [slot, setSlot] = useState<{ width: number; height: number } | null>(null);
-  const fit = slot ? fitOpen(slot) : null;
   return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      pointerEvents="none"
-      style={styles.slot}
-      testID="preview-duo-open"
-      onLayout={({ nativeEvent: { layout } }: LayoutChangeEvent) =>
-        setSlot((was) =>
-          was?.width === layout.width && was.height === layout.height
-            ? was
-            : { width: layout.width, height: layout.height },
-        )
+    <OpenDuoFrame
+      wash
+      detail={
+        <DuoPane detail>
+          <HeroCard />
+        </DuoPane>
       }
-    >
-      {fit ? (
-        <View
-          style={[
-            styles.frame,
-            {
-              width: fit.width,
-              height: fit.height,
-              borderRadius: OPEN.radius * fit.scale + BEZEL,
-            },
-          ]}
-        >
-          <View style={[styles.screen, { borderRadius: OPEN.radius * fit.scale }]}>
-            <View
-              style={[
-                styles.virtual,
-                { width: OPEN.width, height: OPEN.height, transform: [{ scale: fit.scale }] },
-              ]}
-            >
-              <HomeGlassWash height={OPEN.height} />
-              <OpenHome styles={styles} />
-              <SideColumn height={OPEN.height} styles={styles} />
-            </View>
-          </View>
-        </View>
-      ) : null}
-    </View>
+      list={<DuoHomeList />}
+      tab="home"
+      tools={["alerts", "back", "forward"]}
+    />
   );
 }
 
-/** The open Duo's frame at the most the slot holds, its fold on the slot's middle. */
-function fitOpen(slot: { width: number; height: number }) {
-  const byWidth = (slot.width - BEZEL * 2) / OPEN.width;
-  const byHeight = (slot.height - BEZEL * 2) / OPEN.height;
-  const scale = Math.max(0, Math.min(byWidth, byHeight));
-  return {
-    scale,
-    width: OPEN.width * scale + BEZEL * 2,
-    height: OPEN.height * scale + BEZEL * 2,
-  };
+/** One half of the open Duo, padded as the app pads its panes. */
+export function DuoPane({ children, detail = false }: { children: ReactNode; detail?: boolean }) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  return <View style={[styles.pane, detail && styles.detailPane]}>{children}</View>;
 }
 
-function OpenHome({ styles }: { styles: ReturnType<typeof createStyles> }) {
+/** Home's left half on the open Duo: the greeting, the week's hours and its days. */
+export function DuoHomeList() {
   const { sample, greeting } = usePreviewHome();
   return (
-    <>
-      <View style={[styles.pane, { left: 0, width: OPEN.width / 2 }]}>
-        <HomeGlassGreeting
-          oneLine
-          firstName={greeting.firstName}
-          greeting={greeting.greeting}
-          ownsStatusBar={false}
-          todayDate={sample.today}
-        />
-        <DuoHomeWeek
-          hours={sample.week.hours}
-          range={sample.week.range}
-          shiftCount={sample.week.entries.length}
-          todayDate={sample.today}
-        />
-        <UpcomingShiftsSection
-          items={sample.week.items}
-          onPressEntry={noop}
-          todayDate={sample.today}
-          weekDays={sample.week.weekDays}
-        />
-      </View>
-      <View
-        style={[
-          styles.pane,
-          styles.detailPane,
-          { left: OPEN.width / 2, width: OPEN.width / 2 - COLUMN },
-        ]}
-      >
-        <HeroCard />
-      </View>
-    </>
+    <DuoPane>
+      <HomeGlassGreeting
+        oneLine
+        firstName={greeting.firstName}
+        greeting={greeting.greeting}
+        ownsStatusBar={false}
+        todayDate={sample.today}
+      />
+      <DuoHomeWeek
+        hours={sample.week.hours}
+        range={sample.week.range}
+        shiftCount={sample.week.entries.length}
+        todayDate={sample.today}
+      />
+      <UpcomingShiftsSection
+        items={sample.week.items}
+        onPressEntry={noop}
+        todayDate={sample.today}
+        weekDays={sample.week.weekDays}
+      />
+    </DuoPane>
   );
 }
 
@@ -159,7 +111,8 @@ function HeroCard() {
 
 function ClosedDuo() {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const { sample, greeting } = usePreviewHome();
   const [slotWidth, setSlotWidth] = useState(0);
   const [frameHeight, setFrameHeight] = useState(0);
@@ -204,7 +157,9 @@ function ClosedDuo() {
               ]}
             >
               <HomeGlassWash height={CLOSED.height} />
-              <View style={[styles.pane, { left: 0, width: CLOSED.width - COLUMN }]}>
+              <View
+                style={[styles.closedPane, styles.pane, { left: 0, width: CLOSED.width - COLUMN }]}
+              >
                 <HomeGlassGreeting
                   firstName={greeting.firstName}
                   greeting={greeting.greeting}
@@ -279,7 +234,7 @@ function SideColumn({
   );
 }
 
-const createStyles = (mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     slot: {
       flex: 1,
@@ -290,7 +245,7 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     frame: {
       borderWidth: BEZEL,
-      borderColor: BEZEL_COLOR,
+      borderColor: previewBezel(isDark),
       borderCurve: "continuous",
       overflow: "hidden",
       backgroundColor: mobileColors.background,
@@ -312,15 +267,21 @@ const createStyles = (mobileColors: MobileColors) =>
       transformOrigin: "top left",
       backgroundColor: mobileColors.background,
     },
-    pane: {
+    // Closed, a pane is placed in the frame; open, `OpenDuoFrame` places it.
+    closedPane: {
       position: "absolute",
       top: 0,
+    },
+    pane: {
       paddingTop: mobileSpace.xl,
       paddingHorizontal: mobileSpace.xl,
       gap: mobileSpace.lg,
     },
+    // Fills its half, so a page's answers can stand at its foot.
     detailPane: {
+      flex: 1,
       paddingTop: mobileSpace["5xl"],
+      paddingBottom: mobileSpace.xl,
     },
     column: {
       position: "absolute",

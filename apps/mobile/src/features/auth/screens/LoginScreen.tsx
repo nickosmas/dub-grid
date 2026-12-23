@@ -706,7 +706,7 @@ export default function LoginScreen() {
       ) : stage === "credentials" ? (
         <View key="credentials" style={styles.stage}>
           <AuthHeader
-            subtitle={openedFromRememberedOrg ? orgSubtitle : "Enter your email and password."}
+            subtitle={openedFromRememberedOrg ? orgSubtitle : null}
             title={credentialsTitle}
           />
 
