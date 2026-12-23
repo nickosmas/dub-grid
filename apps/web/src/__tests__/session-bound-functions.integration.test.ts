@@ -390,6 +390,11 @@ describe.skipIf(!reachable)("callers act in their session's organization", () =>
          RETURNING id`,
         [userId, SESSION_ID, orgA],
       );
+      await db.query(
+        `INSERT INTO public.user_sessions (user_id, supabase_session_id, refresh_token_hash)
+         VALUES ($1, $2::uuid, $2::uuid::text)`,
+        [userId, SESSION_ID],
+      );
     });
 
     const ownsIt = async () => {
@@ -442,9 +447,7 @@ describe.skipIf(!reachable)("callers act in their session's organization", () =>
         );
 
         await signedInTo(orgA, { session_id: SESSION_ID });
-        expect(
-          await refusal(`SELECT public.auto_approve_shift_request($1)`, [request]),
-        ).not.toMatch(/different organization/i);
+        expect(await refusal(`SELECT public.auto_approve_shift_request($1)`, [request])).toBeNull();
         await db.query(`SELECT public.resolve_shift_request($1, FALSE)`, [request]);
         await db.query("RESET ROLE");
         expect(
