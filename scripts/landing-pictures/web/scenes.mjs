@@ -1,3 +1,5 @@
+import fs from "node:fs";
+
 import {
   cell,
   DAY_SHIFT,
@@ -69,17 +71,13 @@ const markCard = (page, text) =>
       card.dataset.captureRoot = "";
     });
 
-const HERO_ROWS = {
-  "Margaret Sullivan": "X|Ofc|Ofc|Ofc|Ofc|H|X|X|Ofc|Ofc|Ofc|Ofc|H|X",
-  "Thomas Crawford": "Ds|Ofc|Ofc+E|X|X|Ds|Ofc|D+VN|Ofc|X|X|Ds|Ds|Ofc",
-  "Carol Henderson": "X|X|V|V|V|V|V|E|E|Ds|Ds|Es|X|X",
-  "Diane Patterson": "E|E|Ds|sE|X|X|Es|D|D|X|X|sD|D|D+E",
-  "Laura Marshall": "Es|X|E|sE|E|Es|E|X|X|sE|E|Es|E|Es",
-  "Susan Fletcher": "D|X|X|VN|VN|D|Ds|Ds|X|X|VN|VN|D|D",
-  "Kevin Donovan": "X|E|D|E|E|X|X|E|D+E|E|E|X|X|E",
-  "Nathan Callahan": "D|D|E|X|X|D+E|D|D|E|E|X|X|E|D",
-  "Janet Morrison": "sE|D|D|D|X|X|E|X|sD|D|D|E|sE|X",
-};
+/** The landing page's spreadsheet is drawn from the same schedule. */
+const HERO_ROWS = JSON.parse(
+  fs.readFileSync(
+    new URL("../../../apps/web/src/components/landing/hero-schedule.json", import.meta.url),
+    "utf8",
+  ),
+);
 const hero = {
   path: "/schedule",
   waitFor: "Thomas Crawford",

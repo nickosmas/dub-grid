@@ -114,6 +114,7 @@ test("landing page and its pictures follow dark mode", async ({ page }) => {
     "background-image",
     "linear-gradient(rgb(29, 58, 160) 0%, rgb(11, 45, 117) 38%, rgb(7, 21, 53) 68%, rgb(5, 6, 9) 100%)",
   );
+  await expect(page.locator(".landing-sheet")).toHaveCSS("background-color", "rgb(27, 27, 27)");
   await expect(page.locator(".landing-phone-screen").first()).toHaveCSS(
     "background-color",
     "rgb(0, 0, 0)",
