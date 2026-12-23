@@ -837,7 +837,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       marginBottom: mobileSpace.xs,
     },
     monthCalendarWeekdayLabel: {
-      ...mobileTextWeighted("meta", "semibold"),
+      ...mobileTextWeighted("meta", "regular"),
       flex: 1,
       color: mobileColors.textSubtle,
       textAlign: "center",
