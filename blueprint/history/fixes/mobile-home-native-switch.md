@@ -13,7 +13,7 @@ The owner asked why the switch's glass thumb didn't bend what lay under it as iO
 - `SegmentedControl` uses it for Home's switch (the `tint`, `pale` and `plain` tracks, stretched) where the module and Liquid Glass are both present. Android, older iPhones and every other segmented control keep the drawn one, dragging included.
 - The glass and lens the app drew itself are gone; nothing shows them any more.
 - The hairline the drawn track had sits under the control, so the lens bends it too.
-- While the thumb is glass its label keeps the light ink of the track's own labels, and takes the thumb's ink once it is solid again. In light, dark blue on a deep green sky was lost.
+- While the thumb is glass its label keeps the light ink of the track's own labels, and takes the thumb's ink as the thumb turns solid, timed apart for a tap and a drag so the label never blinks out. In light, dark blue on a deep green sky was lost.
 - The track is iOS's own gray. The dark theme's thumb nearly disappeared on a glass track. In Month, on the plain dark page, the thumb is a lighter gray than the drawn control's, which was lost on iOS's track (1.13:1).
 
 ## Checks
