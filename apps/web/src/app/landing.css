@@ -309,7 +309,61 @@
   outline-offset: 3px;
 }
 
-/* ── The spreadsheet: always white, as spreadsheets are ── */
+/* ── The spreadsheet: in dark mode as Excel shows it, the same marks deepened ── */
+.landing-compare {
+  --sheet-ink: #111111;
+  --sheet-paper: var(--dg-color-on-brand-surface);
+  --sheet-line: #1c1c1c;
+  --sheet-week: #000000;
+  --sheet-title: #1d6f42;
+  --sheet-tab-ink: #1d6f42;
+  --sheet-chrome: #e9ebee;
+  --sheet-chrome-ink: #50555f;
+  --sheet-chrome-line: #c4c8ce;
+  --sheet-dates: #bfbfbf;
+  --sheet-red: #d00000;
+  --sheet-blue-ink: #1f3fd0;
+  --sheet-holiday-day: #93c47d;
+  --sheet-holiday-ink: #b80000;
+  --sheet-blue: #c9daf8;
+  --sheet-lavender: #d9d2e9;
+  --sheet-vacation: #f4b183;
+  --sheet-holiday: #ffe599;
+  --sheet-visit: #b6f2d0;
+  --sheet-changed: #ffff00;
+  --sheet-pink: #f4cccc;
+  --sheet-count: #f6b26b;
+  --sheet-short: #ff0000;
+  --sheet-tab-line: #a8adb5;
+  --sheet-tab-text: #333333;
+}
+.dark .landing-compare {
+  --sheet-ink: #f0f0f0;
+  --sheet-paper: #1b1b1b;
+  --sheet-line: #626262;
+  --sheet-week: #e6e6e6;
+  --sheet-title: #17573a;
+  --sheet-tab-ink: #7fd3a2;
+  --sheet-chrome: #2b2b2b;
+  --sheet-chrome-ink: #b8b8b8;
+  --sheet-chrome-line: #454545;
+  --sheet-dates: #4a4a4a;
+  --sheet-red: #ffb3ac;
+  --sheet-blue-ink: #a9beff;
+  --sheet-holiday-day: #33592a;
+  --sheet-holiday-ink: #ffc2bc;
+  --sheet-blue: #26395c;
+  --sheet-lavender: #3a3152;
+  --sheet-vacation: #7d4015;
+  --sheet-holiday: #5c4808;
+  --sheet-visit: #17583a;
+  --sheet-changed: #666000;
+  --sheet-pink: #6a3038;
+  --sheet-count: #80480c;
+  --sheet-short: #c81e1e;
+  --sheet-tab-line: #5c5c5c;
+  --sheet-tab-text: #c9c9c9;
+}
 .landing-sheet {
   position: absolute;
   inset: 0;
@@ -320,8 +374,8 @@
   font-family: Arial, Helvetica, sans-serif;
   font-size: 14px;
   line-height: 1.05;
-  color: #111111;
-  background: var(--dg-color-on-brand-surface);
+  color: var(--sheet-ink);
+  background: var(--sheet-paper);
 }
 .landing-sheet-title {
   grid-column: 1 / -1;
@@ -331,7 +385,7 @@
   padding: 0 16px;
   white-space: nowrap;
   color: var(--dg-color-on-brand-text);
-  background: #1d6f42;
+  background: var(--sheet-title);
 }
 .landing-sheet-title span {
   display: grid;
@@ -350,15 +404,15 @@
   overflow: hidden;
   min-width: 0;
   padding: 0 4px;
-  border: solid #1c1c1c;
+  border: solid var(--sheet-line);
   border-width: 0 1px 1px 0;
   text-align: center;
 }
 .landing-sheet-letter {
-  border-color: #c4c8ce;
+  border-color: var(--sheet-chrome-line);
   font-size: 12px;
-  color: #50555f;
-  background: #e9ebee;
+  color: var(--sheet-chrome-ink);
+  background: var(--sheet-chrome);
 }
 .landing-sheet-rev,
 .landing-sheet-range,
@@ -374,8 +428,8 @@
   padding: 0 8px;
   font-size: 19px;
   line-height: 1.25;
-  color: #d00000;
-  background: #ffff00;
+  color: var(--sheet-red);
+  background: var(--sheet-changed);
 }
 .landing-sheet-range {
   grid-column: span 14;
@@ -395,12 +449,12 @@
   font-size: 12px;
 }
 .landing-sheet-day-holiday {
-  color: #b80000;
-  background: #93c47d;
+  color: var(--sheet-holiday-ink);
+  background: var(--sheet-holiday-day);
 }
 .landing-sheet-date {
   font-weight: 700;
-  background: #bfbfbf;
+  background: var(--sheet-dates);
 }
 .landing-sheet-name {
   justify-content: flex-start;
@@ -416,32 +470,32 @@
   font-size: 12px;
 }
 .landing-sheet-blue {
-  background: #c9daf8;
+  background: var(--sheet-blue);
 }
 .landing-sheet-lavender {
-  background: #d9d2e9;
+  background: var(--sheet-lavender);
 }
 .landing-sheet-vacation {
-  background: #f4b183;
+  background: var(--sheet-vacation);
 }
 .landing-sheet-holiday {
-  background: #ffe599;
+  background: var(--sheet-holiday);
 }
 .landing-sheet-visit {
-  background: #b6f2d0;
+  background: var(--sheet-visit);
 }
 .landing-sheet-changed {
-  background: #ffff00;
+  background: var(--sheet-changed);
 }
 .landing-sheet-pink {
-  background: #f4cccc;
+  background: var(--sheet-pink);
 }
 .landing-sheet-red {
   font-weight: 700;
-  color: #d00000;
+  color: var(--sheet-red);
 }
 .landing-sheet-floated {
-  color: #1f3fd0;
+  color: var(--sheet-blue-ink);
 }
 .landing-sheet-count,
 .landing-sheet-count-label {
@@ -450,14 +504,14 @@
 }
 .landing-sheet-count-label {
   justify-content: flex-start;
-  background: #f6b26b;
+  background: var(--sheet-count);
 }
 .landing-sheet-short {
   color: var(--dg-color-on-brand-text);
-  background: #ff0000;
+  background: var(--sheet-short);
 }
 .landing-sheet-week {
-  border-left: 4px solid #000000;
+  border-left: 4px solid var(--sheet-week);
 }
 .landing-sheet-tabs {
   position: absolute;
@@ -469,21 +523,21 @@
   gap: 2px;
   overflow: hidden;
   height: 28px;
-  border-top: 1px solid #a8adb5;
+  border-top: 1px solid var(--sheet-tab-line);
   font-family: Arial, Helvetica, sans-serif;
   font-size: 12px;
   line-height: 15px;
   white-space: nowrap;
-  color: #333333;
-  background: #e9ebee;
+  color: var(--sheet-tab-text);
+  background: var(--sheet-chrome);
 }
 .landing-sheet-tabs span {
   padding: 6px 14px;
 }
 .landing-sheet-tabs .landing-sheet-tab-open {
   font-weight: 700;
-  color: #1d6f42;
-  background: var(--dg-color-on-brand-surface);
+  color: var(--sheet-tab-ink);
+  background: var(--sheet-paper);
 }
 
 /* ── What stops happening ── */
