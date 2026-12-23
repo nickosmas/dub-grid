@@ -12,7 +12,7 @@ dub-grid/
 ├── e2e/              # Playwright specs and helpers (route states, role variance, auth qualification)
 ├── eslint-rules/     # Custom ESLint rules with their own node:test suite (`npm run lint:rules`)
 ├── load-tests/       # k6 load test scripts
-├── scripts/          # CLI utilities (env sync, migration readiness, remote reset, mobile capture, supply-chain scan)
+├── scripts/          # CLI utilities (env sync, migration readiness, remote reset, mobile capture, landing page pictures, supply-chain scan)
 ├── blueprint/        # AI Blueprint workflow: plans, context, history, reference screenshots
 ├── .githooks/        # pre-commit, commit-msg, pre-push (enable with `npm run hooks:install`)
 ├── seed.ts           # Database seed runner

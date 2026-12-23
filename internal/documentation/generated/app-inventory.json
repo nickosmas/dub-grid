@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:cc0cdb336474edfce8718faa1da3296d2f74f4de00d701cfd9f66cc957abeda3",
+  "sourceDigest": "sha256:1a2975331f329510fbf6ad053508a67fa239aa3bb691c991d8f60ff788b70edf",
   "webRoutes": [
     {
       "id": "web:/",
@@ -7678,6 +7678,7 @@
       "scopes": [
         "mobile-client",
         "provider",
+        "script",
         "web-server"
       ],
       "declaration": "usage-only",
@@ -7741,6 +7742,9 @@
         },
         {
           "path": "eslint.config.mjs"
+        },
+        {
+          "path": "scripts/landing-pictures/phones/server.mjs"
         }
       ],
       "exampleFiles": []
@@ -7765,7 +7769,8 @@
       "id": "env:PORT",
       "name": "PORT",
       "scopes": [
-        "provider"
+        "provider",
+        "script"
       ],
       "declaration": "optional",
       "exposure": "provider-injected",
@@ -7791,6 +7796,9 @@
         },
         {
           "path": "playwright.config.ts"
+        },
+        {
+          "path": "scripts/landing-pictures/index.mjs"
         }
       ],
       "exampleFiles": []
@@ -9490,6 +9498,16 @@
       }
     },
     {
+      "id": "script:root:landing:pictures",
+      "package": "root",
+      "workspacePath": ".",
+      "name": "landing:pictures",
+      "command": "node scripts/landing-pictures/index.mjs",
+      "source": {
+        "path": "package.json"
+      }
+    },
+    {
       "id": "script:root:lint",
       "package": "root",
       "workspacePath": ".",
@@ -9954,6 +9972,13 @@
       "id": "command:root:hooks:install",
       "scriptId": "script:root:hooks:install",
       "invocation": "npm run hooks:install",
+      "audience": "developer",
+      "status": "supported"
+    },
+    {
+      "id": "command:root:landing:pictures",
+      "scriptId": "script:root:landing:pictures",
+      "invocation": "npm run landing:pictures",
       "audience": "developer",
       "status": "supported"
     },
