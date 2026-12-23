@@ -1,0 +1,10 @@
+{
+  "name": "dubgrid-glass-switch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "UIKit's own segmented control as a React Native view for DubGrid",
+  "main": "index.ts",
+  "license": "UNLICENSED",
+  "author": "DubGrid",
+  "homepage": "https://dubgrid.com"
+}

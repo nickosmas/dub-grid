@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildCoverageMatrix,
@@ -177,6 +178,19 @@ describe("CoveragePanel", () => {
       "Day Shift · Med Aide, North Wing, Monday, October 26: 1 of 3 staffed, short 2, already started, not counted",
     );
     expect(screen.getByText("needs 3")).toBeInTheDocument();
+  });
+
+  it("says what a cell counts on hover", async () => {
+    renderPanel();
+    const user = userEvent.setup();
+    await user.hover(cell(/Wednesday, October 28/));
+    await waitFor(
+      () =>
+        expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent(
+          "Day Shift · Med Aide, North Wing, Wednesday, October 28: 2 of 3 staffed, short 1",
+        ),
+      { timeout: 2000 },
+    );
   });
 
   it("compares the draft with the published schedule", () => {
@@ -1307,7 +1321,10 @@ describe("CoveragePanel", () => {
         },
         { busySuggestionId: "a" },
       );
-      expect(section().getByRole("button", { name: "Apply" })).toBeDisabled();
+      expect(section().getByRole("button", { name: "Apply" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
     });
 
     it("offers no build to someone who cannot edit shifts, or in Month view", () => {

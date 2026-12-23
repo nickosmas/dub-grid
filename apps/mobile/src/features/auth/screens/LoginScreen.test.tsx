@@ -67,6 +67,10 @@ vi.mock("../../../shared/lib/api", () => ({
 
 // The fake bootstraps here are partial; prefetch-home has its own tests.
 vi.mock("../lib/prefetch-home", () => ({ prefetchHomeQueries: vi.fn() }));
+const decideNotificationsStep = vi.fn(async (_userId: string) => false);
+vi.mock("../../notifications/lib/notifications-step-decision", () => ({
+  decideNotificationsStep: (userId: string) => decideNotificationsStep(userId),
+}));
 
 const rememberSignInPassword = vi.fn();
 vi.mock("../../../shared/lib/biometric-step-up", () => ({
@@ -529,8 +533,9 @@ describe("LoginScreen", () => {
     // Someone who just typed the organization is signing in to it, as on web.
     await waitFor(() => expect(screen.getByText("Sign in to DubGrid Health")).toBeInTheDocument());
     expect(screen.queryByText("Welcome back!")).not.toBeInTheDocument();
-    // The app stands on its own: no web address anywhere in sign-in.
-    expect(screen.getByText("Enter your email and password.")).toBeInTheDocument();
+    // The two fields say what to enter, so no line under the title does
+    // (owner, 2026-12-22), and the app stands on its own: no web address.
+    expect(screen.queryByText("Enter your email and password.")).not.toBeInTheDocument();
     expect(screen.queryByText(/dubgrid\.com/)).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText("Email")).toBeInTheDocument();
     expect(screen.getByText(/By continuing, you agree to DubGrid/)).toBeInTheDocument();
@@ -914,6 +919,25 @@ describe("LoginScreen", () => {
       await act(async () => bootstrap.resolve({ currentOrg: { id: "org-1" } }));
       await waitFor(() => expect(routerReplace).toHaveBeenCalledWith("/(tabs)/home"));
       expect(routerReplace).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens the app only once it knows whether Turn on notifications comes first", async () => {
+      const payload = btoa(JSON.stringify({ sub: "user-1" }));
+      const decision = deferred<boolean>();
+      decideNotificationsStep.mockReturnValueOnce(decision.promise);
+      const setSession = vi.fn().mockResolvedValue({ error: null });
+
+      await submitCredentials(setSession, {
+        session: { accessToken: `header.${payload}.signature`, refreshToken: "refresh-123" },
+        bootstrap: { currentOrg: { id: "org-1" }, effectiveRole: "user" },
+      });
+
+      await waitFor(() => expect(setSession).toHaveBeenCalled());
+      expect(decideNotificationsStep).toHaveBeenCalledWith("user-1");
+      expect(routerReplace).not.toHaveBeenCalled();
+
+      await act(async () => decision.resolve(true));
+      await waitFor(() => expect(routerReplace).toHaveBeenCalledWith("/(tabs)/home"));
     });
 
     it("keeps the pending form, not a redirect, when the session appears mid-handoff", async () => {

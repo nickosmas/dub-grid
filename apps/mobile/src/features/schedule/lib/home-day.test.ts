@@ -1,6 +1,12 @@
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { describe, expect, it } from "vitest";
-import { workingThatWeek, offersTeamView, showsWeekCard, workingThatDay } from "./home-day";
+import {
+  hasOwnWeekShift,
+  offersTeamView,
+  showsWeekCard,
+  workingThatDay,
+  workingThatWeek,
+} from "./home-day";
 
 const entry = (employeeId: string, date: string, extra: Partial<MobileScheduleEntry> = {}) =>
   ({ employeeId, date, ...extra }) as MobileScheduleEntry;
@@ -14,6 +20,23 @@ describe("workingThatDay", () => {
       entry("ben", "2026-11-04"),
     ];
     expect(workingThatDay(team, "2026-11-03", "me").map((e) => e.employeeId)).toEqual(["ana"]);
+  });
+});
+
+describe("hasOwnWeekShift", () => {
+  it("counts shifts, never a whole-day absence or a removed shift", () => {
+    expect(hasOwnWeekShift([])).toBe(false);
+    expect(
+      hasOwnWeekShift([
+        entry("me", "2026-12-21", { absenceTypeId: 4 } as Partial<MobileScheduleEntry>),
+      ]),
+    ).toBe(false);
+    expect(
+      hasOwnWeekShift([
+        entry("me", "2026-12-21", { change: { kind: "deleted" } } as Partial<MobileScheduleEntry>),
+      ]),
+    ).toBe(false);
+    expect(hasOwnWeekShift([entry("me", "2026-12-22")])).toBe(true);
   });
 });
 

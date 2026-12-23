@@ -87,7 +87,12 @@ export function RequestTicket({
       ]}
     >
       {date ? (
-        <ScheduleDateTile date={date} todayDate={todayDate} todayTestID="request-ticket-today" />
+        <ScheduleDateTile
+          date={date}
+          todayDate={todayDate}
+          todayTestID="request-ticket-today"
+          tone={panel && !onPage ? "onPanel" : "card"}
+        />
       ) : null}
       <View style={styles.body}>
         {label ? <Text style={styles.label}>{label}</Text> : null}

@@ -47,6 +47,7 @@ import { authEntryRecorder } from "../lib/auth-entry-measurement";
 import { prefetchHomeQueries } from "../lib/prefetch-home";
 import { settleMobileAuthAction } from "../lib/request-deadline";
 import { beginSignInHandoff, useSignInHandoffPending } from "../lib/sign-in-handoff";
+import { decideNotificationsStep } from "../../notifications/lib/notifications-step-decision";
 import { queryClient } from "../../../shared/lib/query-client";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import { rememberSignInPassword } from "../../../shared/lib/biometric-step-up";
@@ -331,6 +332,12 @@ export default function LoginScreen() {
             retry: false,
             networkMode: "always",
           });
+      // Turn on notifications comes before Home, so whether it shows is known
+      // before the app opens rather than discovered over Home.
+      const signedInUserId = getUserIdFromAccessToken(session.accessToken);
+      const notificationsStepDecided = signedInUserId
+        ? decideNotificationsStep(signedInUserId)
+        : Promise.resolve(false);
       // After the warm-up starts, so the device write does not delay it.
       await saveLastOrg(response.organization);
 
@@ -352,7 +359,7 @@ export default function LoginScreen() {
         return false;
       }
 
-      await bootstrapWarmed;
+      await Promise.all([bootstrapWarmed, notificationsStepDecided]);
       if (!sentBootstrap) {
         prefetchHomeQueries(session.accessToken, queryClient.getQueryData(bootstrapQueryKey));
       }
@@ -699,7 +706,7 @@ export default function LoginScreen() {
       ) : stage === "credentials" ? (
         <View key="credentials" style={styles.stage}>
           <AuthHeader
-            subtitle={openedFromRememberedOrg ? orgSubtitle : "Enter your email and password."}
+            subtitle={openedFromRememberedOrg ? orgSubtitle : null}
             title={credentialsTitle}
           />
 

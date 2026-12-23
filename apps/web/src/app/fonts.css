@@ -166,6 +166,15 @@
   line-gap-override: 0%;
   size-adjust: 134.59%;
 }
+/* The handwriting on the landing page's spreadsheet, and nothing else. */
+@font-face {
+  font-family: Nanum Pen Script;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/nanum-pen-script-latin.edfd125c.woff2) format("woff2");
+  unicode-range: U+20-7E, U+BD;
+}
 :root {
   --font-inter: "Inter", "Inter Fallback";
   --font-dm-sans: "DM Sans", "DM Sans Fallback";

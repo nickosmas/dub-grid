@@ -6,13 +6,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import { FitLines } from "../../../shared/components/FitLines";
 import { Screen } from "../../../shared/components/Screen";
-import { getScreenBottomPadding } from "../../../shared/components/screen-layout";
+import { getScreenBottomPadding, getScreenGutter } from "../../../shared/components/screen-layout";
 import { Text } from "../../../shared/components/Text";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { mobileHomeGlass, mobileSpace, mobileTextWeighted } from "../../../shared/theme/tokens";
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import { getCurrentTimeValue } from "../../schedule/lib/scheduleScreenHelpers";
-import { useCalmSky } from "../hooks/useCalmSky";
+import { useCalmSky, type CalmSky } from "../hooks/useCalmSky";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { dealSaid } from "../lib/absence-words";
@@ -35,6 +35,12 @@ type CalmDayPageProps = {
   foot?: ReactNode;
   /** The see-through pill under the foot, just above the tab bar, such as who's working. */
   pill?: (tone: CalmPillTone) => ReactNode;
+  /**
+   * The day pane beside Home's week on the open iPhone Duo, where Home itself
+   * wears the day's picture and words across the screen (owner, 2026-12-22):
+   * the pane keeps only the foot, the pill in this tone.
+   */
+  footOnly?: CalmPillTone;
 };
 
 /**
@@ -52,36 +58,16 @@ export function CalmDayPage(props: CalmDayPageProps) {
   );
 }
 
-function CalmDayPageBody({
-  date,
-  day,
-  timeZone,
-  refreshing,
-  onRefresh,
-  foot,
-  pill,
-  inTabs = false,
-}: CalmDayPageProps) {
-  const focused = useIsFocused();
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
-  const bottomPaddingMode = inTabs ? "tabbed" : "stack";
-  const tabbed = useCalmPageHeight();
-  const minHeight =
-    height - Math.max(insets.top, 8) - getScreenBottomPadding(bottomPaddingMode, insets.bottom);
-  // In a tab the foot reaches into the bottom padding, so the pill sits just
-  // above the tab bar, as Home's does.
-  const pull = inTabs ? tabbed.pull : 0;
-  const marks = useCalmMarks();
-  const wordsRef = useRef<View>(null);
-  const footRef = useRef<View>(null);
-  useEffect(
-    () => () => {
-      marks.foot.set(null);
-      marks.open.set(null);
-    },
-    [marks],
+function CalmDayPageBody(props: CalmDayPageProps) {
+  return props.footOnly ? (
+    <CalmDayFoot foot={props.foot} pill={props.pill} tone={props.footOnly} />
+  ) : (
+    <CalmDayScreen {...props} />
   );
+}
+
+/** What the day says and how it looks, the same pushed or in a pane. */
+function useCalmDayLook({ date, day, timeZone }: CalmDayPageProps) {
   const now = useRealtimeNow();
   const firstName = useFirstName();
   const sky = useCalmSky({
@@ -93,6 +79,104 @@ function CalmDayPageBody({
     currentTime: getCurrentTimeValue(now, timeZone),
   });
   const dealt = dealSaid(day, sky.deal);
+  return { sky, headline: addressHeadline(dealt.headline, firstName), line: dealt.line };
+}
+
+/** Where the page opens up under the words, for the picture to center in, and where its foot begins. */
+function useCalmDayMarks() {
+  const marks = useCalmMarks();
+  const wordsRef = useRef<View>(null);
+  const footRef = useRef<View>(null);
+  useEffect(
+    () => () => {
+      marks.foot.set(null);
+      marks.open.set(null);
+    },
+    [marks],
+  );
+  return {
+    wordsRef,
+    footRef,
+    markWords: () =>
+      wordsRef.current?.measureInWindow((_x, y, _width, wordsHeight) =>
+        marks.open.set(Number.isFinite(y + wordsHeight) ? y + wordsHeight : null),
+      ),
+    markFoot: () =>
+      footRef.current?.measureInWindow((_x, y) => marks.foot.set(Number.isFinite(y) ? y : null)),
+  };
+}
+
+function CalmDayWords({
+  date,
+  sky,
+  headline,
+  line,
+}: {
+  date: string;
+  sky: CalmSky;
+  headline: string;
+  line: string | null | undefined;
+}) {
+  return (
+    <>
+      <Text fit="fixed" style={[styles.eyebrow, { color: sky.ink.secondary }]}>
+        {formatHomeDateLine(date)}
+      </Text>
+      <FitLines
+        accessibilityRole="header"
+        allowFontScaling={false}
+        maxLines={2}
+        style={[styles.headline, { color: sky.ink.primary }]}
+      >
+        {headline}
+      </FitLines>
+      {line ? <Text style={[styles.line, { color: sky.ink.secondary }]}>{line}</Text> : null}
+    </>
+  );
+}
+
+/** The foot alone, in the day pane: what there is to do about the day, over Home's picture. */
+function CalmDayFoot({
+  foot,
+  pill,
+  tone,
+}: Pick<CalmDayPageProps, "foot" | "pill"> & { tone: CalmPillTone }) {
+  const insets = useSafeAreaInsets();
+  const gutter = getScreenGutter();
+  return (
+    <View
+      style={[
+        styles.paneFoot,
+        {
+          paddingLeft: gutter + insets.left,
+          paddingRight: gutter + insets.right,
+          paddingBottom: Math.max(insets.bottom, mobileSpace.lg),
+        },
+      ]}
+      testID="calm-day"
+    >
+      <View style={styles.footItems}>
+        {foot}
+        {pill?.(tone)}
+      </View>
+    </View>
+  );
+}
+
+function CalmDayScreen(props: CalmDayPageProps) {
+  const { date, refreshing, onRefresh, foot, pill, inTabs = false } = props;
+  const focused = useIsFocused();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const bottomPaddingMode = inTabs ? "tabbed" : "stack";
+  const tabbed = useCalmPageHeight();
+  const minHeight =
+    height - Math.max(insets.top, 8) - getScreenBottomPadding(bottomPaddingMode, insets.bottom);
+  // In a tab the foot reaches into the bottom padding, so the pill sits just
+  // above the tab bar, as Home's does.
+  const pull = inTabs ? tabbed.pull : 0;
+  const { sky, headline, line } = useCalmDayLook(props);
+  const { wordsRef, footRef, markWords, markFoot } = useCalmDayMarks();
   const pillNode = pill?.(sky.pill);
   return (
     <>
@@ -117,40 +201,12 @@ function CalmDayPageBody({
           testID="calm-day"
         >
           {/* Where the page opens up: the picture centers what goes on in it under here. */}
-          <View
-            ref={wordsRef}
-            onLayout={() =>
-              wordsRef.current?.measureInWindow((_x, y, _width, wordsHeight) =>
-                marks.open.set(Number.isFinite(y + wordsHeight) ? y + wordsHeight : null),
-              )
-            }
-          >
-            <Text fit="fixed" style={[styles.eyebrow, { color: sky.ink.secondary }]}>
-              {formatHomeDateLine(date)}
-            </Text>
-            <FitLines
-              accessibilityRole="header"
-              allowFontScaling={false}
-              maxLines={2}
-              style={[styles.headline, { color: sky.ink.primary }]}
-            >
-              {addressHeadline(dealt.headline, firstName)}
-            </FitLines>
-            {dealt.line ? (
-              <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
-            ) : null}
+          <View ref={wordsRef} onLayout={markWords}>
+            <CalmDayWords date={date} headline={headline} line={line} sky={sky} />
           </View>
           <View style={styles.foot}>
             {/* The picture ends above what sits at the foot, so nothing there covers it. */}
-            <View
-              ref={footRef}
-              style={styles.footItems}
-              onLayout={() =>
-                footRef.current?.measureInWindow((_x, y) =>
-                  marks.foot.set(Number.isFinite(y) ? y : null),
-                )
-              }
-            >
+            <View ref={footRef} style={styles.footItems} onLayout={markFoot}>
               {foot}
               {pillNode}
             </View>
@@ -167,6 +223,10 @@ function useFirstName(): string | null {
 }
 
 const styles = StyleSheet.create({
+  paneFoot: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
   page: {
     // Clear of the navigation bar, which floats over the picture.
     paddingTop: mobileSpace["5xl"] * 2 + mobileSpace["2xl"],

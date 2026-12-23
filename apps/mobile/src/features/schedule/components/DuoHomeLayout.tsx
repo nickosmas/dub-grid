@@ -108,8 +108,8 @@ export function addMonthsToIso(monthStart: string, months: number): string {
 
 /**
  * Home on an open iPhone Duo: one header across the whole width, the week or
- * month named on the left with its dates and hours under it, My schedule |
- * Team and Week | Month on the right, and the view under it. The arrows and
+ * month named on the left with its dates and hours under it, Week | Month and
+ * My schedule | Team on the right, and the view under it. The arrows and
  * Today stand in the side column. With `greeting` instead of a title, the
  * header is Home's blue top (owner, 2026-12-01): today and the greeting on
  * the left, the switches drawn for the blue, over the wash `background`.
@@ -153,8 +153,8 @@ export function DuoHomeLayout({
   /** Held tall: the switches narrow. */
   tall: boolean;
   /**
-   * My schedule: the switches span Week's day pane cards, and keep that place
-   * in Month so switching spans changes only their colors.
+   * The switches span Week's day pane cards, and keep that place in Month and
+   * Team, so switching never moves them.
    */
   dayPane?: boolean;
   /** My schedule | Team, for someone who has both; null keeps its place empty for a week without it. */
@@ -165,7 +165,7 @@ export function DuoHomeLayout({
   } | null;
   /** Week | Month, for My schedule. */
   span?: { value: HomeSpan; onChange: (next: HomeSpan) => void };
-  /** Keeps the menu's place without showing it: Team on a calm week, whose top never moves. */
+  /** Keeps the menu's place without showing it: Team, so its switch never moves. */
   isSpanHeld?: boolean;
   children: ReactNode;
 }) {
@@ -255,6 +255,28 @@ export function DuoHomeLayout({
             ]}
             onLayout={ambient.track.switch}
           >
+            {span && !isUndecided ? (
+              // Before the switch, which ends the row, so the switch never moves
+              // when Team hides this menu (owner, 2026-12-22).
+              // Drawn anew when it hides or shows, since its glass never draws
+              // once faded in from nothing; its place keeps the width meanwhile.
+              <View
+                key={isSpanHeld ? "held" : "shown"}
+                accessibilityElementsHidden={isSpanHeld}
+                importantForAccessibility={isSpanHeld ? "no-hide-descendants" : "auto"}
+                pointerEvents={isSpanHeld ? "none" : "auto"}
+                style={[{ minWidth: spanWidth }, isSpanHeld && styles.held]}
+                onLayout={({ nativeEvent }) => {
+                  const { width } = nativeEvent.layout;
+                  setSpanWidth((known) => Math.max(known, width));
+                }}
+              >
+                <HomeSpanMenu
+                  onTint={calmSky ? calmSky.ink.isLight : greeting != null}
+                  span={span}
+                />
+              </View>
+            ) : null}
             {view && !isUndecided ? (
               // Gives way to the room over the pane; its labels keep their size.
               <View
@@ -278,26 +300,6 @@ export function DuoHomeLayout({
               </View>
             ) : null}
             {view === null ? <View style={styles.viewSwitchFill} /> : null}
-            {span && !isUndecided ? (
-              // Drawn anew when it hides or shows, since its glass never draws
-              // once faded in from nothing; its place keeps the width meanwhile.
-              <View
-                key={isSpanHeld ? "held" : "shown"}
-                accessibilityElementsHidden={isSpanHeld}
-                importantForAccessibility={isSpanHeld ? "no-hide-descendants" : "auto"}
-                pointerEvents={isSpanHeld ? "none" : "auto"}
-                style={[{ minWidth: spanWidth }, isSpanHeld && styles.held]}
-                onLayout={({ nativeEvent }) => {
-                  const { width } = nativeEvent.layout;
-                  setSpanWidth((known) => Math.max(known, width));
-                }}
-              >
-                <HomeSpanMenu
-                  onTint={calmSky ? calmSky.ink.isLight : greeting != null}
-                  span={span}
-                />
-              </View>
-            ) : null}
           </View>
         </View>
         <SafeAreaInsetsContext.Provider value={bodyInsets}>

@@ -2,6 +2,8 @@
 
 import { memo, type CSSProperties } from "react";
 import type { CoverageMatrixCell, CoverageMatrixRow } from "@dubgrid/schedule-core";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import {
   cellAccessibleName,
   formatCellCount,
@@ -184,27 +186,29 @@ export const CoverageMatrixGrid = memo(function CoverageMatrixGrid({
                   });
                   if (preview) {
                     return (
-                      <div
-                        key={key}
-                        role="img"
-                        className={cellClassName(cell, view, false) + weekBreak(index)}
-                        aria-label={name}
-                      >
-                        {formatCellCount(cell.draft.actual, cell.draft.required)}
-                      </div>
+                      <Hint key={key} content={hint(name)}>
+                        <div
+                          role="img"
+                          className={cellClassName(cell, view, false) + weekBreak(index)}
+                          aria-label={name}
+                        >
+                          {formatCellCount(cell.draft.actual, cell.draft.required)}
+                        </div>
+                      </Hint>
                     );
                   }
                   return (
-                    <button
-                      key={key}
-                      type="button"
-                      className={cellClassName(cell, view, isSelected) + weekBreak(index)}
-                      aria-pressed={isSelected}
-                      aria-label={name}
-                      onClick={() => onSelect({ rowKey: row.rowKey, dateKey: cell.dateKey })}
-                    >
-                      {formatCellCount(cell.draft.actual, cell.draft.required)}
-                    </button>
+                    <Hint key={key} content={hint(name)}>
+                      <button
+                        type="button"
+                        className={cellClassName(cell, view, isSelected) + weekBreak(index)}
+                        aria-pressed={isSelected}
+                        aria-label={name}
+                        onClick={() => onSelect({ rowKey: row.rowKey, dateKey: cell.dateKey })}
+                      >
+                        {formatCellCount(cell.draft.actual, cell.draft.required)}
+                      </button>
+                    </Hint>
                   );
                 })}
               </div>

@@ -17,6 +17,11 @@ Upstream sources and included SIL Open Font License notices:
 - [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans): `dmsans-OFL.txt`
 - [Inter](https://github.com/google/fonts/tree/main/ofl/inter): `inter-OFL.txt`
 - [DM Mono](https://github.com/google/fonts/tree/main/ofl/dmmono): `dmmono-OFL.txt`
+- [Nanum Pen Script](https://github.com/google/fonts/tree/main/ofl/nanumpenscript): `nanumpenscript-OFL.txt`
+
+Nanum Pen Script was added on 2026-12-23 for the handwriting on the landing
+page's spreadsheet only. Its file is Google Fonts' own Latin subset (printable
+ASCII and ½), unmodified, and loads only where that handwriting shows.
 
 `manifest.json` records SHA-256 checksums of the pinned files. The font contract
 test verifies each byte checksum, CSS reference, preload selection, and family

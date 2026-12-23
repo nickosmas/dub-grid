@@ -1,12 +1,15 @@
+import { createContext, useContext } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 import { mobileSpace } from "../../../../shared/theme/tokens";
 import type { PreviewDeviceKind } from "../../lib/preview-device";
 
-const INK = "#FFFFFF";
+/** The status bar's ink: white over Home's wash, the page's own text color elsewhere. */
+export const StatusInkContext = createContext("#FFFFFF");
 
 /** An iPhone's signal: four rising bars. */
 function IphoneSignal() {
+  const INK = useContext(StatusInkContext);
   return (
     <Svg height={12} viewBox="0 0 18 12" width={18}>
       {[4, 6.5, 9, 11.5].map((height, index) => (
@@ -26,6 +29,7 @@ function IphoneSignal() {
 
 /** An iPhone's wifi: a dot under two arcs, fanning upward. */
 function IphoneWifi() {
+  const INK = useContext(StatusInkContext);
   return (
     <Svg height={12} viewBox="0 0 16 12" width={16}>
       <Path
@@ -49,6 +53,7 @@ function IphoneWifi() {
 
 /** An iPhone's battery: a faint outline, a full charge inside it and the cap. */
 function IphoneBattery() {
+  const INK = useContext(StatusInkContext);
   return (
     <Svg height={13} viewBox="0 0 27 13" width={27}>
       <Rect
@@ -70,6 +75,7 @@ function IphoneBattery() {
 
 /** Android's wifi: a filled wedge, wide at the top. */
 function AndroidWifi() {
+  const INK = useContext(StatusInkContext);
   return (
     <Svg height={13} viewBox="0 0 16 13" width={16}>
       <Path d="M8 12.6 L0.6 4.9 A10.6 10.6 0 0 1 15.4 4.9 Z" fill={INK} strokeLinejoin="round" />
@@ -79,6 +85,7 @@ function AndroidWifi() {
 
 /** Android's signal: a filled triangle rising to the right. */
 function AndroidSignal() {
+  const INK = useContext(StatusInkContext);
   return (
     <Svg height={13} viewBox="0 0 14 14" width={13}>
       <Path
@@ -94,6 +101,7 @@ function AndroidSignal() {
 
 /** Android's battery: an upright, solid pill with its cap on top. */
 function AndroidBattery() {
+  const INK = useContext(StatusInkContext);
   return (
     <Svg height={15} viewBox="0 0 9 16" width={8.5}>
       <Rect fill={INK} height={2} rx={0.6} width={3.4} x={2.8} y={0.4} />

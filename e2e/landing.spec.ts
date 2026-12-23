@@ -1,90 +1,106 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // Marketing pages render on the canonical apex. This explicit target keeps the
 // test independent of whichever origin authenticated-flow tests use.
 const port = process.env.PORT || 3000;
 const baseDomain = process.env.NEXT_PUBLIC_BASE_DOMAIN || "localhost";
 const apexURL = `http://${baseDomain}:${port}/`;
-// Every picture on the page is drawn in code, the hero's schedule included.
-const heroSchedule = "A two-week staff schedule in DubGrid";
-const illustrationSections = [
-  ["Stop building schedules by hand", /Build schedule fills next week/],
-  ["Never get caught short-staffed", /open evening shift is filled/],
-  ["No more swap texts and sticky notes", /Jordan accepts Sam's swap/],
-  ["Catch overtime before it happens", /nobody goes over 40/],
-  ["The right people make the right changes", /billing stays with Super Admins/],
-] as const;
+
+const SECTIONS = [
+  "What stops happening.",
+  "Start with a blank grid. Let Auto-build fill it.",
+  "Know who’s on, right now.",
+  "Swaps without the sticky notes.",
+  "Catch overtime while you can still fix it.",
+  "Nobody has to ask when they work next.",
+  "You decide who can change what.",
+  "No more “who moved my shift?”",
+  "And nobody emails the file around.",
+  "Moving off the spreadsheet.",
+];
+
+// Every screen shown is the app's own, drawn in markup.
+const PICTURES = [
+  "The same two weeks in DubGrid",
+  /^Tuesday in DubGrid/,
+  /^Hours these 2 weeks in DubGrid/,
+  /^Home in the DubGrid app/,
+  /^What changed in the DubGrid app/,
+  /^The activity log in DubGrid/,
+];
+
+async function expectWholePage(page: Page) {
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Ditch the spreadsheet." }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Request a demo" })).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Theme:/ })).toBeVisible();
+  for (const name of SECTIONS) {
+    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  }
+  for (const name of PICTURES) {
+    await expect(page.getByRole("img", { name })).toBeVisible();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+}
+
+async function expectWorkingDemos(page: Page) {
+  const slider = page.getByRole("slider", { name: /Drag to compare/ });
+  await slider.focus();
+  await page.keyboard.press("Home");
+  await expect(slider).toHaveValue("0");
+  // At either end the handle waits outside the frame, clear of what it uncovers.
+  await expect(page.locator(".landing-compare-handle")).toHaveCSS("left", "-30px");
+
+  const builder = page.getByRole("group", { name: "The Schedule Builder in DubGrid" });
+  await builder.scrollIntoViewIfNeeded();
+  await builder.getByRole("button", { name: "Build schedule" }).click();
+  await builder.getByRole("button", { name: "Apply" }).click();
+  await builder.getByRole("button", { name: "Publish" }).click();
+  await expect(builder.getByRole("status")).toHaveText("Schedule published.");
+
+  // Claiming an open shift on the staff member's phone reaches the manager's.
+  const phones = page.getByRole("group", { name: /^Requests on a staff/ });
+  const approve = phones.getByRole("button", { name: "Approve" });
+  const waiting = await approve.count();
+  await phones.getByRole("button", { name: "Claim" }).click();
+  await expect(approve).toHaveCount(waiting + 1);
+  await phones.getByRole("button", { name: "Accept" }).click();
+  await expect(phones.getByRole("button", { name: "Accept" })).toHaveCount(0);
+
+  const permission = page.getByRole("switch", { name: "Publish schedule" });
+  await expect(permission).toHaveAttribute("aria-checked", "false");
+  await permission.click();
+  await expect(permission).toHaveAttribute("aria-checked", "true");
+  await expect(permission).toBeFocused();
+
+  await page.getByText("What do staff need?").click();
+  await expect(page.getByText(/An invitation from you and an email address/)).toBeVisible();
+}
 
 test("landing page renders the public DubGrid surface", async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto(apexURL);
-
   await expect(page).toHaveTitle(/DubGrid/);
-  await expect(
-    page.getByRole("heading", { name: "Scheduling, done right. Ditch the spreadsheet." }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Request Demo" }).first()).toBeVisible();
-
-  await expect(page.getByRole("img", { name: heroSchedule })).toBeVisible();
-  await expect(page.getByRole("img", { name: "The app's Home in its Team view" })).toBeVisible();
-
-  await expect(page.locator(".landing-screenshot").first()).toHaveCSS("border-top-width", "8px");
-  await expect(page.locator(".landing-screenshot").first()).toHaveCSS(
-    "border-top-color",
-    "rgb(255, 255, 255)",
-  );
-
-  for (const [heading, illustration] of illustrationSections) {
-    const section = page.locator("section").filter({
-      has: page.getByRole("heading", { level: 2, name: heading }),
-    });
-    await section.scrollIntoViewIfNeeded();
-    await expect(section.getByRole("img", { name: illustration })).toBeVisible();
-  }
-
-  const security = page.locator("#security");
-  await security.scrollIntoViewIfNeeded();
-  // Wide enough for every card in one row, so there is nothing to page through.
-  await expect(security.getByRole("listitem")).toHaveCount(5);
-  for (const card of await security.getByRole("listitem").all()) {
-    await expect(card).toBeInViewport({ ratio: 1 });
-  }
-  await expect(security.getByRole("button", { name: "Next" })).toHaveCount(0);
-
-  await expect(page.locator(".landing-cta")).toHaveCSS("background-color", "rgb(11, 45, 117)");
-
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
+  await expectWholePage(page);
+  await expectWorkingDemos(page);
 });
 
 test.describe("landing page at mobile width", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("keeps the hero controls, screenshot and illustrations within the viewport", async ({
-    page,
-  }) => {
+  test("fits the phone and its demos work", async ({ page }) => {
+    test.setTimeout(120_000);
     await page.goto(apexURL);
-
-    await expect(
-      page.getByRole("heading", { name: "Scheduling, done right. Ditch the spreadsheet." }),
-    ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Request Demo" }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /Theme:/ })).toBeVisible();
-    await expect(page.getByRole("img", { name: heroSchedule })).toBeVisible();
-    for (const [heading] of illustrationSections) {
-      await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
-    }
-    await expect(
-      page.getByRole("heading", { name: "Your team's information stays protected" }),
-    ).toBeVisible();
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
+    await expectWholePage(page);
+    await expectWorkingDemos(page);
   });
 });
 
-test("landing header and hero stay readable in dark mode", async ({ page }) => {
+test("landing page and its pictures follow dark mode", async ({ page }) => {
   test.setTimeout(120_000);
   // The app intentionally defaults new visitors to light mode. Set the same
   // explicit preference a user creates with the theme control; emulating a
@@ -93,24 +109,15 @@ test("landing header and hero stay readable in dark mode", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto(apexURL);
 
-  await expect(page.locator(".landing-nav")).toBeVisible();
-  await expect(page.locator(".landing-hero h1")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Theme:/ })).toBeVisible();
-
-  await expect(page.getByRole("img", { name: heroSchedule })).toBeVisible();
-  await expect(page.locator('.hero-sched-chip[data-kind="day"]').first()).toHaveCSS(
-    "color",
-    "rgb(165, 243, 252)",
-  );
-
-  await expect(page.locator(".landing-screenshot").first()).toHaveCSS("border-top-width", "8px");
-  await expect(page.locator(".landing-screenshot").first()).toHaveCSS(
-    "border-top-color",
-    "rgb(59, 66, 82)",
-  );
-
+  await expectWholePage(page);
+  await expect(page.locator(".landing-page")).toHaveCSS("background-color", "rgb(5, 6, 9)");
   await expect(page.locator(".landing-hero-gradient")).toHaveCSS(
     "background-image",
     "linear-gradient(rgb(29, 58, 160) 0%, rgb(11, 45, 117) 38%, rgb(7, 21, 53) 68%, rgb(5, 6, 9) 100%)",
+  );
+  await expect(page.locator(".landing-sheet")).toHaveCSS("background-color", "rgb(33, 31, 28)");
+  await expect(page.locator(".landing-phone-screen").first()).toHaveCSS(
+    "background-color",
+    "rgb(0, 0, 0)",
   );
 });

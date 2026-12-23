@@ -2,7 +2,7 @@ import * as React from "react";
 import { View } from "react-native";
 
 type GestureEvent = Record<string, unknown>;
-type GestureHandler = (event: GestureEvent) => void;
+type GestureHandler = (event: GestureEvent, extra?: unknown) => void;
 
 type ChainableGesture = {
   __handlers: Partial<Record<string, GestureHandler>>;
@@ -13,7 +13,14 @@ type ChainableGesture = {
 // Methods that register a callback vitest can invoke directly to drive a
 // gesture without simulating real touch/pan input (react-native-gesture-handler
 // gestures aren't otherwise testable under jsdom).
-const GESTURE_HANDLER_METHODS = ["onStart", "onUpdate", "onChange", "onEnd", "onFinalize"];
+const GESTURE_HANDLER_METHODS = [
+  "onTouchesDown",
+  "onStart",
+  "onUpdate",
+  "onChange",
+  "onEnd",
+  "onFinalize",
+];
 
 // Pure config methods — no callback to capture, just chainable no-ops.
 const GESTURE_CONFIG_METHODS = [

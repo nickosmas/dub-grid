@@ -156,6 +156,13 @@ export const APP_ICONS = {
     codepoint: 0xef66,
   },
   call: { ios: "phone", iosFilled: "phone.fill", extent: 1.2, android: "call", codepoint: 0xe0b0 },
+  message: {
+    ios: "message",
+    iosFilled: "message.fill",
+    extent: 1.31,
+    android: "chat_bubble",
+    codepoint: 0xe0ca,
+  },
   mail: {
     ios: "envelope",
     iosFilled: "envelope.fill",

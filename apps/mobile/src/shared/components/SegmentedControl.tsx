@@ -7,13 +7,16 @@ import {
   useRef,
   useState,
 } from "react";
-import { LayoutChangeEvent, StyleSheet, useWindowDimensions } from "react-native";
-import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
+import { LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "react-native";
+import { isLiquidGlassAvailable } from "expo-glass-effect";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { NativeGlassSwitch } from "../../../modules/glass-switch";
 import { Text } from "./Text";
 import { NumericBadge } from "./NumericBadge";
 import { Pressable } from "./Pressable";
 import Animated, {
   interpolateColor,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -21,6 +24,8 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { hapticSelection } from "../lib/haptics";
+import { glideVelocity } from "../motion/glideVelocity";
+import { clampToStops, nearestStop, releaseStop, thumbWidthAt } from "../motion/segment-drag";
 import { useMotionPreference } from "../motion/useMotionPreference";
 import { useWashInk } from "../layout/WashInk";
 import { useMobileColors, useThemeMode } from "../providers/ThemeModeProvider";
@@ -74,30 +79,11 @@ const TRACK_PADDING = 2;
  */
 const THUMB_SPRING = { damping: 40, stiffness: 400, mass: 1 } as const;
 
-/**
- * A pill track with a single sliding thumb, styled after a native
- * iOS/Android segmented control tinted with the app's accent color: a raised
- * theme-blue thumb travels behind the selected label, with its own shadow so
- * it reads as floating above the neutral track rather than as a flat fill.
- *
- * Replaces the two hand-rolled segmented controls (the dashboard period toggle
- * and the requests tab strip), which both drew a *per-segment* background. A
- * shared thumb that travels is the difference between "three buttons, one of
- * which is filled" and a control that reads as one thing.
- */
-export function SegmentedControl<Value extends string>({
-  options,
-  value,
-  onChange,
-  size = "md",
-  disabled = false,
-  track = "neutral",
-  sky,
-  veiled = false,
-  stretch = false,
-  fixedLabels = false,
-  accessibilityLabel,
-}: {
+/** Sideways travel before a touch on the thumb drags it, and vertical travel that leaves it to the page. */
+const DRAG_START = 6;
+const DRAG_FAIL = 10;
+
+type SegmentedControlProps<Value extends string> = {
   options: ReadonlyArray<SegmentedOption<Value>>;
   value: Value;
   onChange: (value: Value) => void;
@@ -114,8 +100,6 @@ export function SegmentedControl<Value extends string>({
    * wants no brand color (Home's Month on an open iPhone Duo).
    * `"pale"` is for a pale picture in the light theme (the calm Home's sky):
    * a see-through darker track with a white thumb and dark labels.
-   * On iOS 26 `"tint"` and `"pale"` are Liquid Glass, like the round buttons
-   * beside them, under the same solid thumb (owner, 2026-12-22).
    */
   track?: "neutral" | "background" | "tint" | "plain" | "pale";
   /** On `"tint"`, the color behind the control: the dark theme's thumb takes its hue. Home's blue when left out. */
@@ -132,14 +116,132 @@ export function SegmentedControl<Value extends string>({
   /** Labels at their designed size whatever the system text size, for a header's switch. */
   fixedLabels?: boolean;
   accessibilityLabel?: string;
+};
+
+/**
+ * On Home an iPhone with Liquid Glass gets UIKit's own control, whose sliding
+ * thumb bends the labels under it (owner, 2026-12-23); no public glass effect
+ * does. Everywhere else the control is drawn here.
+ */
+export function SegmentedControl<Value extends string>(props: SegmentedControlProps<Value>) {
+  const { options, stretch, track = "neutral" } = props;
+  const isHomeSwitch = stretch && (track === "tint" || track === "pale" || track === "plain");
+  if (NativeGlassSwitch && HAS_LIQUID_GLASS && isHomeSwitch && !options.some((o) => o.count)) {
+    return <GlassSegmentedControl {...props} track={track} NativeSwitch={NativeGlassSwitch} />;
+  }
+  return <DrawnSegmentedControl {...props} />;
+}
+
+const glassSwitchStyles = StyleSheet.create({
+  rim: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: mobileRadii.pill,
+    borderWidth: TRACK_RIM,
+  },
+});
+
+/** The colors of the drawn control, on UIKit's own track and thumb. */
+function GlassSegmentedControl<Value extends string>({
+  options,
+  value,
+  onChange,
+  size = "md",
+  disabled = false,
+  track,
+  sky,
+  accessibilityLabel,
+  NativeSwitch,
+}: SegmentedControlProps<Value> & {
+  track: "tint" | "pale" | "plain";
+  NativeSwitch: NonNullable<typeof NativeGlassSwitch>;
 }) {
+  const mobileColors = useMobileColors();
+  const isDark = useThemeMode().resolvedTheme === "dark";
+  const wash = useWashInk("blue");
+  const onBlue = track === "tint" && wash.tone !== "light";
+  const theme = isDark ? "dark" : "light";
+  const { fontFamily, fontSize } = mobileText[SIZE[size].labelVariant];
+
+  const tintThumb = useMemo(
+    () =>
+      isDark ? skyThumb(sky ?? mobileHomeGlass.dark.gradient[0]) : mobileHomeGlass.light.thumb,
+    [isDark, sky],
+  );
+  const plainThumb = isDark ? mobileHomeGlass.dark.plainThumb : mobileColors.surface;
+  const thumbColor =
+    track === "tint" ? tintThumb : track === "pale" ? mobileHomeGlass.pale.thumb : plainThumb;
+
+  const rimColor =
+    track === "pale"
+      ? mobileHomeGlass.pale.trackEdge
+      : onBlue
+        ? mobileHomeGlass[theme].trackRim
+        : mobileColors.controlNeutralBorder;
+
+  return (
+    <View
+      ref={wash.ref}
+      onLayout={wash.onLayout}
+      style={{ alignSelf: "stretch", height: SIZE[size].height }}
+    >
+      {/* Under the control, so the sliding lens bends the line too (owner, 2026-12-23). */}
+      <View pointerEvents="none" style={[glassSwitchStyles.rim, { borderColor: rimColor }]} />
+      <NativeSwitch
+        chosenColor={
+          track === "tint" ? mobileHomeGlass[theme].thumbLabel : mobileColors.textPrimary
+        }
+        colorScheme={onBlue ? "dark" : track === "pale" ? "light" : theme}
+        fontFamily={fontFamily}
+        fontSize={fontSize}
+        idleColor={onBlue ? mobileHomeGlass.text : mobileColors.textSecondary}
+        isEnabled={!disabled}
+        label={accessibilityLabel}
+        labels={options.map((option) => option.label)}
+        selectedIndex={options.findIndex((option) => option.value === value)}
+        style={StyleSheet.absoluteFill}
+        thumbColor={thumbColor}
+        onSelect={({ nativeEvent }) => {
+          const next = options[nativeEvent.index];
+          if (!next || next.value === value) return;
+          hapticSelection();
+          // UIKit has already moved the thumb; the page follows when it's ready.
+          startTransition(() => onChange(next.value));
+        }}
+      />
+    </View>
+  );
+}
+
+/**
+ * A pill track with a single sliding thumb, styled after a native
+ * iOS/Android segmented control tinted with the app's accent color: a raised
+ * theme-blue thumb travels behind the selected label, with its own shadow so
+ * it reads as floating above the neutral track rather than as a flat fill.
+ *
+ * Replaces the two hand-rolled segmented controls (the dashboard period toggle
+ * and the requests tab strip), which both drew a *per-segment* background. A
+ * shared thumb that travels is the difference between "three buttons, one of
+ * which is filled" and a control that reads as one thing.
+ */
+function DrawnSegmentedControl<Value extends string>({
+  options,
+  value,
+  onChange,
+  size = "md",
+  disabled = false,
+  track = "neutral",
+  sky,
+  veiled = false,
+  stretch = false,
+  fixedLabels = false,
+  accessibilityLabel,
+}: SegmentedControlProps<Value>) {
   const mobileColors = useMobileColors();
   const { resolvedTheme } = useThemeMode();
   const isDark = resolvedTheme === "dark";
   const metrics = SIZE[size];
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const edgeless = track === "tint" || track === "pale";
-  const glassy = edgeless && HAS_LIQUID_GLASS;
   const darkThumb = useMemo(
     () =>
       track === "tint" && isDark
@@ -192,15 +294,8 @@ export function SegmentedControl<Value extends string>({
   const wash = useWashInk("blue");
   const onBlue = track === "tint" && wash.tone !== "light";
   // The faint outline follows the sky, not the theme: wherever the words are
-  // white on a deep ground (owner, 2026-12-18). Glass draws a rim of its own.
-  const nightRim = onBlue && !glassy;
-  const glassScheme = onBlue ? "dark" : "light";
-  const glassTint =
-    track === "pale"
-      ? mobileHomeGlass.pale.glassTint
-      : isDark && veiled
-        ? mobileHomeGlass.dark.veil
-        : undefined;
+  // white on a deep ground (owner, 2026-12-18).
+  const nightRim = onBlue;
 
   // Resolved on the JS thread, never inside the worklet below: Reanimated
   // serializes a captured non-worklet function as a remote-function *object*,
@@ -247,14 +342,110 @@ export function SegmentedControl<Value extends string>({
     transform: [{ translateX: thumbX.value }],
   }));
 
-  const choose = (next: Value) => {
-    if (next === shown) return;
-    hapticSelection();
+  const commit = (next: Value) => {
     startTransition(() => {
       setShown(next);
       onChange(next);
     });
   };
+  const choose = (next: Value) => {
+    if (next === shown) return;
+    hapticSelection();
+    commit(next);
+  };
+
+  // The thumb follows a finger that starts on it (owner, 2026-12-22). The
+  // choice is made only on letting go, so the page never redraws mid-drag.
+  // `dragFrom` is the thumb's place less the finger's, taken where the finger
+  // came down: the gesture's own translation starts once it is recognized.
+  const dragFrom = useSharedValue(0);
+  const dragOver = useSharedValue(0);
+  const shownIndex = options.findIndex((option) => option.value === shown);
+  const optionKey = options.map((option) => option.value).join("\u0000");
+  const stops = useMemo(
+    () =>
+      optionKey.split("\u0000").flatMap((optionValue) => {
+        const layout = layouts[optionValue];
+        return layout && thumbOrigin != null
+          ? [{ x: layout.x - thumbOrigin, width: layout.width }]
+          : [];
+      }),
+    [layouts, optionKey, thumbOrigin],
+  );
+  const canDrag =
+    !disabled &&
+    !measuring &&
+    shownIndex >= 0 &&
+    stops.length > 1 &&
+    stops.length === options.length;
+  const commitIndex = useRef<(index: number) => void>(() => undefined);
+  useEffect(() => {
+    commitIndex.current = (index) => {
+      if (index !== shownIndex) commit(options[index].value);
+    };
+  });
+  const letGo = useCallback((index: number) => commitIndex.current(index), []);
+  // Kept across renders: a gesture rebuilt mid-drag stops following the finger.
+  const drag = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(canDrag)
+        .maxPointers(1)
+        .activeOffsetX([-DRAG_START, DRAG_START])
+        .failOffsetY([-DRAG_FAIL, DRAG_FAIL])
+        .onTouchesDown((event, manager) => {
+          "worklet";
+          const { x } = event.allTouches[0];
+          const left = (thumbOrigin ?? 0) + thumbX.value;
+          if (x < left || x > left + thumbWidth.value) manager.fail();
+          else dragFrom.value = thumbX.value - x;
+        })
+        .onStart(() => {
+          "worklet";
+          dragOver.value = shownIndex;
+        })
+        .onUpdate((event) => {
+          "worklet";
+          const x = clampToStops(stops, dragFrom.value + event.x);
+          thumbX.value = x;
+          thumbWidth.value = thumbWidthAt(stops, x);
+          const over = nearestStop(stops, x);
+          if (over === dragOver.value) return;
+          dragOver.value = over;
+          runOnJS(hapticSelection)();
+        })
+        .onEnd((event, success) => {
+          "worklet";
+          // Not the thumb's place: a quick flick can end before any update.
+          const released = clampToStops(stops, dragFrom.value + event.x);
+          const index = success ? releaseStop(stops, released, event.velocityX) : shownIndex;
+          const stop = stops[index];
+          if (motionEnabled) {
+            const velocity = glideVelocity(event.velocityX, thumbX.value, stop.x, THUMB_SPRING);
+            thumbX.value = withSpring(stop.x, { ...THUMB_SPRING, velocity });
+            thumbWidth.value = withSpring(stop.width, THUMB_SPRING);
+          } else {
+            thumbX.value = withTiming(stop.x, { duration: reducedDuration });
+            thumbWidth.value = withTiming(stop.width, { duration: reducedDuration });
+          }
+          // A flick can choose a segment the thumb hadn't reached.
+          if (success && index !== dragOver.value) runOnJS(hapticSelection)();
+          runOnJS(letGo)(index);
+        }),
+    [
+      canDrag,
+      dragFrom,
+      dragOver,
+      letGo,
+      motionEnabled,
+      reducedDuration,
+      shownIndex,
+      stops,
+      thumbOrigin,
+      thumbWidth,
+      thumbX,
+    ],
+  );
 
   const idleColor = onBlue ? mobileHomeGlass.text : mobileColors.textSecondary;
   const selectedColor =
@@ -265,101 +456,90 @@ export function SegmentedControl<Value extends string>({
         : mobileColors.onBrandText;
 
   return (
-    <Animated.View
-      ref={wash.ref}
-      accessibilityLabel={accessibilityLabel}
-      accessibilityRole="tablist"
-      onLayout={wash.onLayout}
-      style={[
-        styles.track,
-        { minHeight: metrics.height },
-        track === "background" && styles.trackBackground,
-        track === "tint" && !glassy && styles.trackTint,
-        darkThumb != null && veiled && !glassy && styles.trackVeiled,
-        track === "pale" && !glassy && styles.trackPale,
-        glassy && styles.trackGlass,
-        edgeless && styles.trackEdgeless,
-        nightRim && styles.trackNightRim,
-        stretch && styles.trackStretch,
-        disabled && styles.trackDisabled,
-      ]}
-    >
-      {glassy ? (
-        <GlassView
-          // A new scheme or tint is a new glass: the view doesn't redraw for a changed one.
-          key={`${glassScheme} ${glassTint ?? ""}`}
-          colorScheme={glassScheme}
-          glassEffectStyle="regular"
-          pointerEvents="none"
-          style={styles.glass}
-          tintColor={glassTint}
-        />
-      ) : null}
-
-      {/* Hidden via opacity until the selected segment has been measured, so it
-          never flashes at zero width on first layout. */}
+    <GestureDetector gesture={drag}>
       <Animated.View
-        pointerEvents="none"
-        onLayout={(event) => {
-          const { x } = event.nativeEvent.layout;
-          setThumbOrigin((current) => (current === x ? current : x));
-        }}
+        ref={wash.ref}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityRole="tablist"
+        onLayout={wash.onLayout}
         style={[
-          styles.thumb,
-          track === "tint" && (darkThumb ?? styles.thumbTint),
-          track === "plain" && styles.thumbPlain,
-          track === "pale" && styles.thumbPale,
-          edgeless && styles.thumbEdgeless,
-          nightRim && styles.thumbNightRim,
-          thumbStyle,
+          styles.track,
+          { minHeight: metrics.height },
+          track === "background" && styles.trackBackground,
+          track === "tint" && styles.trackTint,
+          darkThumb != null && veiled && styles.trackVeiled,
+          track === "pale" && styles.trackPale,
+          edgeless && styles.trackEdgeless,
+          nightRim && styles.trackNightRim,
+          stretch && styles.trackStretch,
+          disabled && styles.trackDisabled,
         ]}
-      />
+      >
+        {/* Hidden via opacity until the selected segment has been measured, so it
+          never flashes at zero width on first layout. */}
+        <Animated.View
+          pointerEvents="none"
+          onLayout={(event) => {
+            const { x } = event.nativeEvent.layout;
+            setThumbOrigin((current) => (current === x ? current : x));
+          }}
+          style={[
+            styles.thumb,
+            track === "tint" && (darkThumb ?? styles.thumbTint),
+            track === "plain" && styles.thumbPlain,
+            track === "pale" && styles.thumbPale,
+            edgeless && styles.thumbEdgeless,
+            nightRim && styles.thumbNightRim,
+            thumbStyle,
+          ]}
+        />
 
-      {options.map((option) => {
-        const selected = option.value === shown;
-        const layout = layouts[option.value];
+        {options.map((option) => {
+          const selected = option.value === shown;
+          const layout = layouts[option.value];
 
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="button"
-            accessibilityLabel={option.label}
-            accessibilityState={{ selected, disabled }}
-            // The badge is a sibling the explicit label hides from assistive
-            // tech; the value slot reads the count right after the name.
-            accessibilityValue={option.count ? { text: String(option.count) } : undefined}
-            disabled={disabled}
-            hitSlop={4}
-            onPress={() => choose(option.value)}
-            onLayout={(event) => handleSegmentLayout(option.value, event)}
-            style={({ pressed }) => [
-              styles.segment,
-              stretch && !measuring && styles.segmentStretch,
-              stretch && !measuring && fit && { minWidth: fit.minWidth },
-              // Stretched, a label is centred in an equal share, so the side
-              // room only sets how narrow a share may go before the track grows.
-              { paddingHorizontal: stretch ? mobileSpace.sm : metrics.paddingHorizontal },
-              pressed && !selected && styles.segmentPressed,
-            ]}
-          >
-            <SegmentLabel
-              fixed={fixedLabels}
-              idleColor={idleColor}
-              label={option.label}
-              offset={layout && thumbOrigin != null ? layout.x - thumbOrigin : null}
-              selected={selected}
-              selectedColor={selectedColor}
-              thumbShown={thumbShown}
-              thumbWidth={thumbWidth}
-              thumbX={thumbX}
-              variant={metrics.labelVariant}
-              width={layout?.width ?? null}
-            />
-            <NumericBadge count={option.count ?? 0} tone={selected ? "onAccent" : "neutral"} />
-          </Pressable>
-        );
-      })}
-    </Animated.View>
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="button"
+              accessibilityLabel={option.label}
+              accessibilityState={{ selected, disabled }}
+              // The badge is a sibling the explicit label hides from assistive
+              // tech; the value slot reads the count right after the name.
+              accessibilityValue={option.count ? { text: String(option.count) } : undefined}
+              disabled={disabled}
+              hitSlop={4}
+              onPress={() => choose(option.value)}
+              onLayout={(event) => handleSegmentLayout(option.value, event)}
+              style={({ pressed }) => [
+                styles.segment,
+                stretch && !measuring && styles.segmentStretch,
+                stretch && !measuring && fit && { minWidth: fit.minWidth },
+                // Stretched, a label is centred in an equal share, so the side
+                // room only sets how narrow a share may go before the track grows.
+                { paddingHorizontal: stretch ? mobileSpace.sm : metrics.paddingHorizontal },
+                pressed && !selected && styles.segmentPressed,
+              ]}
+            >
+              <SegmentLabel
+                fixed={fixedLabels}
+                idleColor={idleColor}
+                label={option.label}
+                offset={layout && thumbOrigin != null ? layout.x - thumbOrigin : null}
+                selected={selected}
+                selectedColor={selectedColor}
+                thumbShown={thumbShown}
+                thumbWidth={thumbWidth}
+                thumbX={thumbX}
+                variant={metrics.labelVariant}
+                width={layout?.width ?? null}
+              />
+              <NumericBadge count={option.count ?? 0} tone={selected ? "onAccent" : "neutral"} />
+            </Pressable>
+          );
+        })}
+      </Animated.View>
+    </GestureDetector>
   );
 }
 
@@ -480,16 +660,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     thumbTint: {
       backgroundColor: mobileHomeGlass.light.thumb,
-    },
-    // The glass is the track. Never clipped: a clip cuts the rim and shadow it
-    // draws to slivers (owner, 2026-12-21).
-    trackGlass: {
-      backgroundColor: "transparent",
-      overflow: "visible",
-    },
-    glass: {
-      ...StyleSheet.absoluteFill,
-      borderRadius: mobileRadii.pill,
     },
     trackStretch: {
       alignSelf: "stretch",

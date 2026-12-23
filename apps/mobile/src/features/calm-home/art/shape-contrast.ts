@@ -555,6 +555,8 @@ function paintPicture(svg: string, options: EdgeOptions) {
   const size = width * height;
   const fromRow = Math.min(Math.max(options.fromRow ?? 0, 0), height - 1);
   const color = new Float32Array(size * 3);
+  // How much of each pixel the drawing covers: under the rest, the page shows.
+  const alpha = new Float32Array(size);
   const owner = new Int32Array(size).fill(-1);
   const shapes = drawnShapes(svg, scale);
   const carried = new Int32Array(shapes.length);
@@ -617,6 +619,7 @@ function paintPicture(svg: string, options: EdgeOptions) {
         for (let k = 0; k < 3; k += 1) {
           color[i * 3 + k] = color[i * 3 + k]! * (1 - a) + c[k]! * a;
         }
+        alpha[i] = alpha[i]! + (1 - alpha[i]!) * Math.min(a, 1);
         if (shape.glow || a < 0.25) continue;
         const under = owner[i]!;
         if (under >= 0 && under !== index) over[index]!.add(under);
@@ -645,7 +648,26 @@ function paintPicture(svg: string, options: EdgeOptions) {
     }
   }
 
-  return { width, height, size, color, owner, shapes, carried, rim, over };
+  return { width, height, size, color, alpha, owner, shapes, carried, rim, over };
+}
+
+/**
+ * The rows, in the drawing's units, from `from` to its foot where some of the
+ * width lets the page show through. The calm page stretches its picture from
+ * there to the foot of the screen, so any row listed is a gap under the pill.
+ */
+export function seeThroughRows(svg: string, from: number, scale = 0.25): number[] {
+  const { width, height, alpha } = paintPicture(svg, { scale, fromRow: Math.floor(from * scale) });
+  const rows: number[] = [];
+  for (let row = Math.floor(from * scale); row < height; row += 1) {
+    for (let col = 0; col < width; col += 1) {
+      if (alpha[row * width + col]! < 0.99) {
+        rows.push(Math.round(row / scale));
+        break;
+      }
+    }
+  }
+  return rows;
 }
 
 /**

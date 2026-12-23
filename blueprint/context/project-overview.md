@@ -99,6 +99,7 @@ in progress.
 - **64** - Day on the Schedule: a timeline of who works one day across every area, read only except that schedulers add open shifts.
 - **65** - A shift is one thing, and so is its change: every shift keeps a lasting key, and a change is recorded per shift instead of per day.
 - **66** - On the phone, Home on a day off is one calm page: a sentence read from the absence's name over a picture of the sky, with the next shift and the week a tap away.
+- **67** - The landing page opens on a facility's spreadsheet wiped away to the same two weeks in DubGrid; every screen on it is the app's own.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -361,7 +362,11 @@ one it names.
   The logo, the title and its line are white on the color; the title and its
   line sit beside the day's drawing, the same one while the app is open,
   which gives way at large text sizes, and the first run's slides keep their own
-  previews instead. Light: solid white fields, a button and links in the
+  previews instead. A slide's preview is the app's real screen as it is today
+  (Home, a manager's Requests, the shift page) in a phone or iPhone Duo
+  standing on the page, never in a card, and Turn on notifications shows its
+  lock screen the same way ("mockups should not be in white cards like login
+  page forms, notification mockups", owner, 2026-12-22). Light: solid white fields, a button and links in the
   day's color. Dark: see-through fields, a white button and white links.
   What drifts on a holiday goes all the way down, barely there behind the
   form and in the day's deeper colors where the light page is pale. The
@@ -735,11 +740,17 @@ one it names.
   view, never beside the pill, and the picture ends above the pill over its
   own ground (owner, 2026-12-13). On the sky, My schedule | Team raises its
   chosen segment as every segmented control does, light and dark (owner,
-  2026-12-15). Its track is Liquid Glass on iOS 26, like the round
-  buttons, under a solid thumb; in the dark theme the thumb takes the hue of
-  the sky or holiday behind it, as bright on every one (`skyThumb`,
-  `sky-thumb.test.ts`), never one blue for all; light keeps its white thumb
-  (owner, 2026-12-22). The pill shows only on the
+  2026-12-15). On an iPhone with Liquid Glass it is the phone's own segmented control,
+  whose thumb turns to a clear lens as it slides, bending the labels under it
+  (owner, 2026-12-23, replacing 2026-12-22's drawn glass, which couldn't bend
+  them). Its track is iOS's own see-through gray with a hairline, faint white
+  on a deep sky and faint dark on a pale one. At rest the thumb is solid:
+  white in light, and in the dark theme the hue of the sky or holiday behind
+  it, as bright on every one (`skyThumb`, `sky-thumb.test.ts`), never one blue
+  for all (owner, 2026-12-22). Everywhere else the app draws the switch. On
+  both the thumb can be dragged: it stays under the finger, settles on the
+  nearer side or the way it was flicked, and the page changes only on letting
+  go (owner, 2026-12-22). The pill shows only on the
   week holding today, since on a past or later week it would read as that
   week's; there the foot keeps its place, empty. It is see-through like the
   round buttons (their frost and edge, Liquid Glass on iOS 26), its words in
@@ -778,8 +789,10 @@ one it names.
   is in place, 4 seconds at most, and past that the top is a neutral skeleton,
   never the blue or a holiday's colors that may turn out wrong (owner,
   2026-12-20). The open iPhone Duo
-  keeps its split on a week with any shift of yours; a week with none is this
-  same calm page across both halves (owner, 2026-12-21, item 59).
+  keeps its split on a week with any shift of yours; a week with none, only
+  absences included, is this same calm page across both halves (owner,
+  2026-12-21, item 59), and a day with none picked beside the week turns
+  the whole screen to that day's calm page (owner, 2026-12-22).
   Any day off in your week, past or ahead, opens on the same calm page: an
   absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
   scheduled yet, never promised free ("Nothing scheduled on Saturday
@@ -834,7 +847,9 @@ one it names.
   down to the ground things stand on, with their shadows. Only plain near
   ground passes behind the foot, and it runs on to the foot of the screen as
   the picture drew it, stretched from where what goes on ends, never one row
-  drawn out flat (owner, 2026-12-19). Where the open space is too short, nothing goes behind the
+  drawn out flat (owner, 2026-12-19). Every picture covers its whole frame,
+  every phone, pose and pane, with no gap and no page color under the foot
+  (owner, 2026-12-22, `cover.test.ts`). Where the open space is too short, nothing goes behind the
   words or the switch (owner, 2026-12-18): outdoors the sun or moon comes
   down until the picture fits, and a room's drawing keeps its top under the
   switch while its floor passes behind the pill. The picture holds still as
@@ -860,15 +875,26 @@ one it names.
   for today", "Shift done, the rest of the day is yours"), its quiet line
   says when the shift ended, and a holiday's "Enjoy ...!" wins. The pill
   names the next actual shift, never an absence.
-- The shift page on the phone (owner, 2026-12-22): its title is the shift's
-  date, so the card has no date tile (the open iPhone Duo's pane, which has no
-  title, keeps it). The job is a colored pill to the right of the shift's name,
+- Today is always red and a blue circle is the day you chose, in the app and on
+  the web (owner, 2026-12-22): today's number is red, a red circle once it is
+  also the chosen day, never blue. The web Schedule's week keeps its red circle
+  over the blue tint, and on the web Home's blue card the red number sits on a
+  white circle. One date box in both (`ScheduleDateTile`, `DateTile`), on shift
+  cards, the shift page, requests and What changed: white with a fine edge and
+  a soft shadow, dark gray in dark. Design: "One rule for both" on the "Shift
+  page, restructured" canvas.
+- The shift page on the phone (owner, 2026-12-22): its title is "Shift" and the
+  card's corner holds the date box. The job is a colored pill to the right of the shift's name,
   dropping under it only when it doesn't fit, on Home's shift card too. Area,
   time and schedule notes sit under small labels, the shift's length beside
   Time. Drop shift and Swap are both neutral. "Working with you" is a plain list
   on the page, never in a card, and its rows open nothing. Being offline is
   told by the toast alone, with no badge or line on pages. Design: "Shift page,
   restructured" canvas (https://claude.ai/artifact/RFwRh9mSrwV6puJS5w9rgW).
+- A person's page in the app leads with Call, Message and Email as three round
+  buttons with plain symbols, each named under its circle, Liquid Glass on
+  iOS 26; Message opens the phone's own texting app (owner, 2026-12-22, option
+  G). Design: "Person page: Call, Message, Email buttons" canvas.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 
@@ -893,32 +919,37 @@ one it names.
   on iPhone Duo" canvas.
 - Content clears the side column and top rows line up with its camera; iOS
   ignores the portrait lock on the Duo, so the open poses always apply.
-- Sign-in, recovery and Turn on notifications split at the fold too
-  (owner, 2026-12-21): the words and the day's drawing on the left
-  half, on a pool of the day's color that gathers behind them and melts out
-  toward the far corner with no ring or band ("Pool" on the "iPhone Duo
-  washes and mockup" canvas); the form, preview or lock screen and its
-  button on a card of their own on the right half, the app's white page in
-  light and see-through in dark, clear of the keyboard. Every word reads to
-  AA on the pool and on the card, every day, both themes
-  (`day-page.test.ts`). The first run opened out is one page centered on
-  the fold instead, with no card: the pool gathers over the top middle, the
-  words stand centered under the logo and Skip, the first slide shows Home
-  on a large open iPhone Duo whose fold lies on the real one, so it folds
-  along, the other slides' screens sit centered, and the dots and Continue
-  are centered at the foot. No mock-up draws a crease. Closed, the first
-  slide shows a closed Duo; otherwise a phone (owner, 2026-12-21, the
-  "Pool in the first run" boards). Closed or held tall the pages are a
+- Sign-in, the domain, recovery, two-factor, Turn on notifications and the
+  first run split at the fold when opened out, with no card anywhere (owner,
+  2026-12-22, "build it" on the "First run and sign-in redesign" canvas,
+  replacing 2026-12-21's card on the right half and the first run centered on
+  the fold): the logo, the words and the day's drawing on the left half, on a
+  pool of the day's color that gathers behind them and melts out toward the
+  far corner with no ring or band; the form, preview or lock screen, the dots
+  and the button straight on the page on the right half, clear of the
+  keyboard. Every word reads to AA on the pool and where the form stands,
+  every day, both themes (`day-page.test.ts`). Opened out, each slide's
+  preview is an iPhone Duo held wide showing the app's own split for it, and
+  so is the lock screen; the words on the left follow the slide. No mock-up
+  draws a crease. Closed, the first slide shows a closed Duo; otherwise a
+  phone. Closed or held tall the pages are a
   phone's. Beside the side column no
   Done bar sits over a letter keyboard, whose return key already moves on
   and submits. Home wears the holiday's drawing beside the week, with its
   pieces drifting across the header, in every pose, Team and an empty week
   included; Month stays plain. On a short calm page a holiday's touch comes
   down with the sun, so nothing flies through the words.
+- Week | Month stands left of My schedule | Team, and Team hides it but keeps
+  its place, so the switch never moves or changes width (owner, 2026-12-22).
 - Home's day pane: a worked day shows its shift cards, then Working with you.
-  A day with nothing of yours says "Nothing scheduled {day}" ("yet" for one
-  ahead) over a "Who's working {day}" row of stacked faces opening the
-  Schedule tab on that date. A week with none of your shifts is one calm
+  A day with no shift of yours picked, free or an absence, turns the whole
+  screen to that day's calm page, never a page boxed into the pane (owner,
+  2026-12-22, replacing the same day's calm page in the pane and the
+  "Nothing scheduled {day}" empty state): its date, sentence and quiet line
+  at the top left in the greeting's place, the week's hours and days under
+  them over the picture, which stands in the right half and runs to every
+  edge of the screen, and Who's working as the see-through pill at the foot
+  of the right half. Picking a day you work brings back the day's own top. A week with none of your shifts is one calm
   page across both halves, partly folded too, as on a phone (owner,
   2026-12-21, replacing the empty state): the sentence in the greeting's
   place, the week's dates and the next shift's pill in the left half, and the
@@ -927,8 +958,8 @@ one it names.
   Team keeps the sentence and the picture, veiled under its cards, and
   nothing at the top moves between the two. The pill goes to the week holding
   the next shift, beside its day. Month stays Month. No roster on Home. On a phone, a free day in Your
-  week opens the same day as a pushed page, Who's working its foot's pill, and
-  an empty week shows Who's working under its empty state (owner, 2026-12-08).
+  week opens the same day as a pushed page, Who's working its foot's pill
+  (owner, 2026-12-08).
   Design: "Working that day" canvas.
 
 ### Platform and security

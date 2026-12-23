@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Pressable } from "../../../shared/components/Pressable";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   MAX_MOBILE_SCHEDULE_RANGE_DAYS,
@@ -120,7 +120,6 @@ import {
   buildScheduleSections,
   buildScheduleShiftGroups,
   doScheduleEntrySegmentsShareShiftAndFocusArea,
-  formatScheduleDateLabel,
   getScheduleDateTileParts,
   withScheduleWeekday,
   getCompactScheduleDateParts,
@@ -784,10 +783,8 @@ export default function ShiftDetailScreen({
   const entryTimeRange = shiftEntry
     ? getScheduleEntryTimeRange(shiftEntry, { namesDays: true })
     : null;
-  // Beside a tile that names the month, the time names the weekday; the page's
-  // own header already does.
+  // Beside a tile that names the month, the time names the weekday.
   const heroTimeRange =
-    embedded &&
     shiftEntry &&
     entryTimeRange &&
     getScheduleDateTileParts(shiftEntry.date, todayDateKey).namesMonth
@@ -1497,7 +1494,7 @@ export default function ShiftDetailScreen({
       />
     );
   }
-  const page = (
+  return (
     <Screen
       bottomPaddingMode="stack"
       refreshing={manualRefresh.isRefreshing}
@@ -1516,7 +1513,6 @@ export default function ShiftDetailScreen({
           // the smaller page being the safer guess.
           <ShiftDetailSkeleton
             showActions={Boolean(linkedEmployeeId) && employeeId === linkedEmployeeId}
-            showDateTile={embedded}
             showShiftmates={canViewTeamSchedule}
           />
         ) : null
@@ -1581,10 +1577,7 @@ export default function ShiftDetailScreen({
                   </View>
                 </View>
               </View>
-              {/* The page's header names the day; a split's pane has no header. */}
-              {embedded ? (
-                <ScheduleDateTile date={shiftEntry.date} todayDate={todayDateKey} />
-              ) : null}
+              <ScheduleDateTile date={shiftEntry.date} todayDate={todayDateKey} />
             </View>
 
             {hasSplitShift ? <View style={styles.detailHeaderRule} /> : null}
@@ -1854,15 +1847,6 @@ export default function ShiftDetailScreen({
           inside it as overlays (see `requestSheetOverlay`). */}
       {requestMode == null ? requestConfirmations("modal") : null}
     </Screen>
-  );
-  if (embedded) return page;
-  return (
-    <>
-      {shiftDate ? (
-        <Stack.Screen options={{ title: formatScheduleDateLabel(shiftDate, todayDateKey) }} />
-      ) : null}
-      {page}
-    </>
   );
 }
 

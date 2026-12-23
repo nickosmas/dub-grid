@@ -56,6 +56,7 @@ import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
 import { isRevealedWeek, useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmPlaced } from "../../calm-home/hooks/useCalmPlaced";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
+import { useCalmPageMoved } from "../../calm-home/lib/foot";
 import { HomeGlassWash } from "../../dashboard/components/HomeGlassWash";
 import { HomeTopSkeleton } from "../../dashboard/components/HomeTopSkeleton";
 import { useHomeGreeting } from "../../dashboard/hooks/useHomeGreeting";
@@ -85,6 +86,7 @@ import {
 import { ScheduleChangesLine } from "../components/ScheduleChanges";
 import { DayOverview } from "../components/DayOverview";
 import { HomeSplitPane, useHomeSplit } from "../components/HomeSplit";
+import { useHomeDayCalm } from "../components/useHomeDayCalm";
 import { hasOwnWeekShift, workingThatWeek } from "../lib/home-day";
 import { WhoIsWorkingRow } from "../components/WhoIsWorkingRow";
 import { showsWeekCard } from "../lib/home-day";
@@ -202,7 +204,7 @@ import {
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { showsPastDayChanges } from "../lib/past-day-changes";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
-const MONTH_WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
+const MONTH_WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_EXPAND_TIMING = {
   duration: mobileMotion.duration.base,
   easing: Easing.bezier(...mobileEasingCurve("standard")),
@@ -547,6 +549,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const calendarExpandProgress = useSharedValue(0);
   const calendarDragStartProgress = useSharedValue(0);
   const scrollViewRef = useRef<ScreenScrollHandle | null>(null);
+  const onCalmPageMoved = useCalmPageMoved();
   const swipeStartXRef = useRef<number | null>(null);
   const swipeStartTimestampRef = useRef<number | null>(null);
   const selectedDateRef = useRef<string | null>(null);
@@ -1016,7 +1019,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     [activeData, activeEntries, isRangeSwitching, range, readsCalm],
   );
   const calmDecision = useCalmHome({
-    enabled: readsCalm && !isRangeSwitching && selectedDate === todayDate,
+    // Today's week, whichever of its days is picked: the pill's week stepped
+    // back from lands on its own weekday, not today.
+    enabled:
+      readsCalm && !isRangeSwitching && range.startDate <= todayDate && todayDate <= range.endDate,
     todayDate,
     currentTime: currentTimeValue,
     shownWeek: calmShownWeek,
@@ -1050,15 +1056,33 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       ? (calmOpen.reveal?.calm ?? null)
       : null;
   const calmLook = calm ?? openCalm;
+  // Open on the iPhone Duo, a day picked with no shift of yours wears its calm
+  // page across the whole screen; the pane beside the week keeps its foot.
+  const homeDayCalm = useHomeDayCalm({
+    enabled:
+      readsCalm &&
+      homeSplit.split !== null &&
+      !homeWeekEmpty &&
+      !homeMonthView &&
+      !isRangeSwitching &&
+      contentState.kind === "ready",
+    date: homeSplit.day,
+    entries: activeEntries,
+    teamEntries: meTeamScheduleQuery.data?.entries ?? [],
+    todayDate,
+    timeZone,
+    requests: requestsQuery.data?.requests ?? [],
+  });
+  const skyLook = calmLook ?? homeDayCalm;
   const homeGreeting = useHomeGreeting({
     todayDate,
     hour: Number(currentTimeValue.slice(0, 2)),
     timeZone,
   });
   const calmSky = useCalmSky({
-    scene: calmLook?.scene ?? "other",
-    holiday: Boolean(calmLook?.accent),
-    seasonDate: calmLook?.seasonDate,
+    scene: skyLook?.scene ?? "other",
+    holiday: Boolean(skyLook?.accent),
+    seasonDate: skyLook?.seasonDate,
     now,
     timeZone,
     todayDate,
@@ -1937,7 +1961,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
             null
           }
           greeting={homeGreeting.greeting}
-          holiday={homeHoliday}
+          holiday={homeDayCalm ? null : homeHoliday}
           hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
           loading={isRangeSwitching}
           range={range}
@@ -2045,6 +2069,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       // state real space to centre in without leaving scroll mode.
       scrollEnabled={contentState.kind !== "loading"}
       scrollViewRef={scrollViewRef}
+      onScroll={skyLook ? onCalmPageMoved : undefined}
       // Open on the iPhone Duo, Home's header spans both panes, above them.
       stickyHeader={homeSplit.split || homeGlass ? undefined : stickyHeader}
     >
@@ -2062,8 +2087,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // On the phone's blue wash, text over it follows the wash as the page scrolls.
   const listScreen = homeGlass ? (
     <WashInkProvider
-      height={calmLook ? calmInkHeight(calmSky) : isTopUndecided ? 0 : viewportHeight}
-      look={calmLook || !homeGlass ? null : homeGreeting.look}
+      height={skyLook ? calmInkHeight(calmSky) : isTopUndecided ? 0 : viewportHeight}
+      look={skyLook || !homeGlass ? null : homeGreeting.look}
     >
       {listScreenBody}
     </WashInkProvider>
@@ -2141,13 +2166,15 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
             background={
               homeMonthView ? undefined : calm ? (
                 <CalmHomeGround accent={calm.accent} sky={calmSky} wide />
+              ) : homeDayCalm ? (
+                <CalmHomeGround sky={calmSky} wide />
               ) : (
                 <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
               )
             }
             look={homeGreeting.look}
-            holiday={calm ? null : homeGreeting}
-            calmSky={calm ? calmSky : null}
+            holiday={calm || homeDayCalm ? null : homeGreeting}
+            calmSky={calm || homeDayCalm ? calmSky : null}
             isUndecided={isTopUndecided}
             greeting={
               homeMonthView ? undefined : isTopUndecided ? (
@@ -2161,6 +2188,14 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                   picturesFrom={GREETING_HEIGHT}
                   sky={calmSky}
                   todayDate={todayDate}
+                />
+              ) : homeDayCalm ? (
+                <CalmWideWords
+                  calm={homeDayCalm}
+                  firstName={homeFirstName}
+                  picturesFrom={GREETING_HEIGHT}
+                  sky={calmSky}
+                  todayDate={homeSplit.day}
                 />
               ) : (
                 <HomeGlassGreeting
@@ -2205,6 +2240,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                 list={listScreen}
                 detail={
                   <HomeSplitPane
+                    calmTone={homeDayCalm ? calmSky.pill : null}
+                    timeZone={timeZone}
                     currentTime={currentTimeValue}
                     entries={activeEntries}
                     home={homeSplit}
