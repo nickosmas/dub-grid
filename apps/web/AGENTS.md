@@ -145,7 +145,8 @@ apps/web/
 - **Test Sandbox**: Cookie-based via `lib/sandbox-cookie.ts`. Not `switch_org`. Any live
   member may enter, checked against their real membership of the source org, and the sandbox gives them
   exactly the role and permissions they hold there; it ends as soon as the two differ. Nothing leaves it:
-  no push, email or calendar feed, and a name changed there never renames the account.
+  no push, email or calendar feed, and a name changed there never renames the account. It opens with a
+  sample schedule made for it (`features/test-sandbox/sample-schedule.ts`), never the real one.
 - **Schedule presence**: `useSchedulePresence` publishes identity once and paces an `editing_cell`
   broadcast; nothing blocks on it. Do not reintroduce cell leases: the optimistic version check
   is the data-safety boundary.

@@ -3,6 +3,7 @@ import { buildPermissionContext } from "@dubgrid/authz";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { orgDb } from "@/lib/db/org-db";
 import type { SandboxAccess } from "@/lib/sandbox-access";
+import { addSampleSchedule } from "./sample-schedule-store";
 
 const MAX_SLUG_ATTEMPTS = 5;
 
@@ -142,9 +143,8 @@ async function cloneOrgTable(
 
 /**
  * Clones org-scoped config + employees from a source org into a sandbox.
- * Mutating data (schedule_cells, snapshots, recurring shifts, requests,
- * notes) is intentionally NOT copied — the sandbox starts with a fresh
- * empty schedule so the user can experiment without seeing real shifts.
+ * Schedule data (cells, recurring shifts, requests, notes) is never copied:
+ * the sandbox gets a sample schedule of its own (`addSampleSchedule`).
  */
 async function cloneOrgIntoSandbox(
   svc: SupabaseClient,
@@ -245,6 +245,24 @@ async function cloneOrgIntoSandbox(
         }),
     },
   );
+}
+
+/** The owner when they publish schedules; otherwise whoever last published theirs. */
+async function findSamplePublisher(
+  svc: SupabaseClient,
+  sourceOrgId: string,
+  ownerUserId: string,
+  access: SandboxAccess,
+): Promise<string> {
+  const permissions = buildPermissionContext(access.orgRole, null, access.adminPermissions);
+  if (permissions.isSuperAdmin || permissions.canPublishSchedule) return ownerUserId;
+  const { data, error } = await orgDb(svc, sourceOrgId)
+    .query("publish_history", (rows) => rows.select("published_by"))
+    .order("published_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return (data?.published_by as string | undefined) ?? ownerUserId;
 }
 
 /** The same answer People gives: who sees a teammate's contact details in the organization itself. */
@@ -479,6 +497,13 @@ export async function createSandboxForUser(input: {
     await cloneOrgIntoSandbox(serviceClient, sourceOrgId, createdOrgId, {
       userId: actor.id,
       access,
+    });
+    await addSampleSchedule(serviceClient, {
+      sandboxOrgId: createdOrgId,
+      ownerUserId: actor.id,
+      publishedBy: await findSamplePublisher(serviceClient, sourceOrgId, actor.id, access),
+      timeZone: sourceOrg?.timezone ?? "UTC",
+      defaultShiftEnabled: sourceOrg?.default_shift_enabled ?? true,
     });
   } catch (err) {
     // Best-effort cleanup — if any step after the org insert fails, drop
