@@ -3,31 +3,53 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { MANAGER_PAGES, RECEIPTS, STAFF_PAGES } from "./phones/capture.mjs";
 import { BUILDER_STAGES, INHERITED } from "./shared.mjs";
 
 /** What pressing each button in a picture sets, as landing-demo-state.ts reads it. */
 const PRESSES = {
-  swapAccept: "sw=y",
-  swapDecline: "sw=n",
-  claim: "cl=y&m2=",
-  claimCancel: "cl=&m2=",
-  swapApprove: "m1=y",
-  swapReject: "m1=n",
-  claimApprove: "m2=y",
-  claimReject: "m2=n",
-  callOffApprove: "m3=y",
-  callOffReject: "m3=n",
+  tradeAccept: "trade=waiting",
+  tradeDecline: "trade=done",
+  tradeAnswer: "trade=done&card=none",
+  claim: "claim=waiting",
+  claimCancel: "claim=",
+  claimApprove: "claim=done&card=none",
+  claimReject: "claim=&card=none",
+  swapAnswer: "swap=done&card=none",
+  openSwap: "card=",
+  openTrade: "card=trade",
+  openClaim: "card=claim",
+  closeCard: "card=none",
+  // Each phone keeps its own place in Past requests.
+  ...Object.fromEntries(
+    Object.entries(RECEIPTS).flatMap(([phone, count]) => [
+      [`openPast-${phone}`, `${phone}Past=y`],
+      [`closePast-${phone}`, `${phone}Past=`],
+      [`closeReceipt-${phone}`, `${phone}Receipt=`],
+      ...Array.from({ length: count }, (_, index) => [
+        `openReceipt-${phone}-${index + 1}`,
+        `${phone}Receipt=${index + 1}`,
+      ]),
+    ]),
+  ),
   build: "b=ready",
   apply: "b=draft",
   publish: "b=pub",
   reset: "b=idle",
 };
 
-/** When each part of the staff phone shows, and whether it starts shown. */
-const STAFF_SECTIONS = {
-  "section-needs-you": ["sw=", true],
-  "section-yours": ["sw|cl", false],
-  "section-open-shifts": ["cl=", true],
+/** Names for the buttons whose own words don't say what they do. */
+const LABELS = {
+  openSwap: "Open Barbara Trent's request",
+  openTrade: "Open Chloe Park's request",
+  openClaim: "Open Ava Nguyen's request",
+  closeCard: "Close request",
+  ...Object.fromEntries(
+    Object.keys(RECEIPTS).flatMap((phone) => [
+      [`closePast-${phone}`, "Back to Requests"],
+      [`closeReceipt-${phone}`, "Close request"],
+    ]),
+  ),
 };
 
 const SIDES = ["top", "right", "bottom", "left"];
@@ -272,12 +294,13 @@ class Markup {
     }
     const press = PRESSES[node.action];
     if (!press) throw new Error(`No press is defined for ${node.action}`);
-    return `${markup} type="button" data-do="${press}"`;
+    const label = LABELS[node.action] ? ` aria-label="${LABELS[node.action]}"` : "";
+    return `${markup} type="button" data-do="${press}"${label}`;
   }
 }
 
-const when = (condition, markup, shown, fades) => [
-  `<span data-if="${escapeAttribute(condition)}"${shown ? "" : " hidden"}${fades ? ' data-fade=""' : ""}>`,
+const when = (condition, markup, shown) => [
+  `<span data-if="${escapeAttribute(condition)}"${shown ? "" : " hidden"}>`,
   ...markup,
   "</span>",
 ];
@@ -396,48 +419,47 @@ function buildPictures(read) {
   pictures.home = card("home");
   pictures.chg = card("changes");
 
-  const staff = load("staff");
-  const staffCards = {
-    "staff-swap": card("staff-swap"),
-    "staff-claim": card("staff-claim"),
-    "staff-yours": [
-      '<span class="landing-cards">',
-      ...when("sw=y", card("staff-swap-accepted"), false, true),
-      ...when("sw=n", card("staff-swap-declined"), false, true),
-      ...when("cl=y&m2=", card("staff-claim-waiting"), false, true),
-      ...when("cl=y&m2=y", card("staff-claim-approved"), false, true),
-      ...when("cl=y&m2=n", card("staff-claim-rejected"), false, true),
-      "</span>",
-    ],
-  };
-  for (const { tree } of staff) {
-    replaceCards(tree, staffCards);
-    const sections = findById(tree, "staff-sections");
-    sections.children = sections.children.map((node) => {
-      const [condition, shown] = STAFF_SECTIONS[node.id];
-      return { when: condition, shown, node };
+  // A picture's name ends in the state it shows; the demo's first state sets nothing.
+  const pagesOf = (names, keys) =>
+    names.flatMap((name) => {
+      const state = name.split("-").slice(-keys.length);
+      const parts = keys.map((key, index) => {
+        const isFirst = ["asked", "open"].includes(state[index]);
+        return `${key}=${isFirst ? "" : state[index]}`;
+      });
+      const isShown = parts.every((part) => part.endsWith("="));
+      return when(parts.join("&"), card(name), isShown);
     });
-  }
-  pictures.staff = markup.picture(staff[0].tree, staff[1].tree);
-
-  const manager = load("manager");
-  const managerCards = {
-    "manager-swap": [
-      ...when("cl=y&m2=", card("manager-claim"), false, true),
-      ...when("cl=y&m2=y", card("manager-claim-approved"), false, true),
-      ...when("cl=y&m2=n", card("manager-claim-rejected"), false, true),
-      ...when("m1=", card("manager-swap"), true),
-      ...when("m1=y", card("manager-swap-approved"), false, true),
-      ...when("m1=n", card("manager-swap-rejected"), false, true),
-    ],
-    "manager-call-off": [
-      ...when("m3=", card("manager-call-off"), true),
-      ...when("m3=y", card("manager-call-off-approved"), false, true),
-      ...when("m3=n", card("manager-call-off-rejected"), false, true),
-    ],
+  const requestsPhone = (name, held) => {
+    const [light, dark] = load(name);
+    for (const { tree } of [light, dark]) replaceCards(tree, held);
+    return markup.picture(light.tree, dark.tree);
   };
-  for (const { tree } of manager) replaceCards(tree, managerCards);
-  pictures.mgr = markup.picture(manager[0].tree, manager[1].tree);
+  /** A phone on Requests, and the same phone on Past requests. */
+  const withPast = (phone, requests) => {
+    const receipts = Array.from({ length: RECEIPTS[phone] }, (_, index) => index + 1);
+    const past = requestsPhone(`${phone}-past`, {
+      [`${phone}-past-receipt`]: receipts.flatMap((index) =>
+        when(`${phone}Receipt=${index}`, card(`${phone}-receipt-${index}`), false),
+      ),
+    });
+    return [...when(`${phone}Past=`, requests, true), ...when(`${phone}Past=y`, past, false)];
+  };
+  pictures.staff = withPast(
+    "staff",
+    requestsPhone("staff", { "staff-page": pagesOf(STAFF_PAGES, ["trade", "claim"]) }),
+  );
+  pictures.mgr = withPast(
+    "manager",
+    requestsPhone("manager", {
+      "manager-page": pagesOf(MANAGER_PAGES, ["swap", "trade", "claim"]),
+      "manager-card": [
+        ...when("card=", card("card-swap"), true),
+        ...when("card=trade", card("card-trade"), false),
+        ...when("card=claim", card("card-claim"), false),
+      ],
+    }),
+  );
 
   const css = markup.classes.css();
   return {
