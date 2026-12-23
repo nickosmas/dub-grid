@@ -743,6 +743,10 @@
 .dark .landing-phone-screen {
   background: #000000;
 }
+/* A face fills its frame edge to edge, and a scaled phone would shave it flat. */
+.landing-phone svg:has(> circle) {
+  overflow: visible;
+}
 .landing-size-phone {
   zoom: 1;
   width: 440px;
