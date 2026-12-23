@@ -51,7 +51,7 @@ function DayHours({ name, days }: { name: string; days: WorkLimitPerson["days"] 
             <span className="sr-only">{`${FULL_DATE.format(date)}: ${spoken}`}</span>
             <span
               aria-hidden
-              className="whitespace-nowrap text-[11px] leading-none text-[var(--dg-color-text-muted)]"
+              className="whitespace-nowrap text-[length:var(--dg-fs-caption)] leading-none text-[var(--dg-color-text-muted)]"
             >
               {WEEKDAY.format(date).slice(0, 2)} {date.getDate()}
             </span>
