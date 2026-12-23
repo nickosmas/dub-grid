@@ -37,7 +37,7 @@ import {
   toHomeWaitingMark,
 } from "./home/homeCardModel";
 import { Hint, MaybeHint } from "@/components/ui/hint";
-import { PersonAvatar } from "@/components/ui/person-avatar";
+import { RequestFace } from "@/components/shift-requests/RequestFace";
 import { hint } from "@/components/ui/hint.types";
 import { buildRequestMarks } from "@/lib/request-marks";
 import { useQuery } from "@tanstack/react-query";
@@ -53,6 +53,7 @@ import { formatCompactRangeLabel } from "@/lib/period-presets";
 import {
   capitalizeFirst,
   DEFAULT_ORGANIZATION_LABELS,
+  describeShiftRequestMark,
   formatHomeDateLine,
   pickHomeGreeting,
   singularLabelNoun,
@@ -986,9 +987,12 @@ export default function UserDashboard(props: DashboardContentProps) {
               padding: 14,
             }}
           >
-            <PersonAvatar
-              person={employeeById.get(request.requesterEmpId) ?? { id: request.requesterEmpId }}
-              name={request.requesterName}
+            <RequestFace
+              person={{
+                ...(employeeById.get(request.requesterEmpId) ?? { id: request.requesterEmpId }),
+                name: request.requesterName,
+              }}
+              mark={describeShiftRequestMark(request)}
               size={36}
             />
             <div style={{ flex: "1 1 160px", minWidth: 0 }}>
