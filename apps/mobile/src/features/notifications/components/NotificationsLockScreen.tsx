@@ -14,6 +14,12 @@ import {
   getScheduleRangeForDate,
 } from "../../schedule/lib/schedule";
 
+import {
+  DUO_OPEN,
+  DuoScreen,
+  PhoneFrame,
+} from "../../onboarding/components/previews/PreviewFrames";
+
 const APP_ICON = require("../../../../assets/images/icon.png");
 
 // The picture is drawn at one size whatever the text setting, as a picture
@@ -82,76 +88,102 @@ export function buildSampleNotifications(
 export function NotificationsLockScreen({
   today,
   approvesRequests,
-  maxHeight = null,
+  heldWide = false,
 }: {
   today: string;
   approvesRequests: boolean;
-  maxHeight?: number | null;
+  /** On an iPhone Duo opened out: the lock screen held wide, in an open Duo. */
+  heldWide?: boolean;
 }) {
-  const [height, setHeight] = useState<number | null>(null);
-  const scale = height && maxHeight ? Math.min(1, maxHeight / height) : 1;
   const notifications = useMemo(
     () => buildSampleNotifications(today, approvesRequests),
     [approvesRequests, today],
   );
   const now = new Date();
   const clock = `${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")}`;
-
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      pointerEvents="none"
-      style={[styles.screen, { transform: [{ scale }] }]}
-      onLayout={({ nativeEvent: { layout } }) => setHeight(layout.height)}
-    >
-      <LinearGradient
-        colors={WALLPAPER}
-        end={{ x: 0.6, y: 1 }}
-        start={{ x: 0.4, y: 0 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={styles.clock}>
-        <Text allowFontScaling={false} style={styles.date}>
-          {longDate(today, { weekday: "long", month: "long", day: "numeric" })}
-        </Text>
-        <Text allowFontScaling={false} style={styles.time}>
-          {clock}
+  const wallpaper = (
+    <LinearGradient
+      colors={WALLPAPER}
+      end={{ x: 0.6, y: 1 }}
+      start={{ x: 0.4, y: 0 }}
+      style={StyleSheet.absoluteFill}
+    />
+  );
+  const time = (
+    <View style={styles.clock}>
+      <Text allowFontScaling={false} style={styles.date}>
+        {longDate(today, { weekday: "long", month: "long", day: "numeric" })}
+      </Text>
+      <Text allowFontScaling={false} style={styles.time}>
+        {clock}
+      </Text>
+    </View>
+  );
+  const cards = notifications.map((notification) => (
+    <View key={notification.title} style={styles.card}>
+      <Image source={APP_ICON} style={styles.icon} />
+      <View style={styles.copy}>
+        <View style={styles.titleRow}>
+          <Text allowFontScaling={false} numberOfLines={1} style={styles.title}>
+            {notification.title}
+          </Text>
+          <Text allowFontScaling={false} style={styles.when}>
+            {notification.when}
+          </Text>
+        </View>
+        <Text allowFontScaling={false} numberOfLines={2} style={styles.body}>
+          {notification.body}
         </Text>
       </View>
-      {notifications.map((notification) => (
-        <View key={notification.title} style={styles.card}>
-          <Image source={APP_ICON} style={styles.icon} />
-          <View style={styles.copy}>
-            <View style={styles.titleRow}>
-              <Text allowFontScaling={false} numberOfLines={1} style={styles.title}>
-                {notification.title}
-              </Text>
-              <Text allowFontScaling={false} style={styles.when}>
-                {notification.when}
-              </Text>
-            </View>
-            <Text allowFontScaling={false} numberOfLines={2} style={styles.body}>
-              {notification.body}
-            </Text>
-          </View>
-        </View>
-      ))}
     </View>
+  ));
+
+  // A device standing on the page, never a card (owner, 2026-12-22).
+  if (heldWide) {
+    return (
+      <DuoScreen testID="notifications-lock-duo">
+        {wallpaper}
+        <View style={[styles.wideHalf, styles.wideClock]}>
+          <View style={styles.wideClockScale}>{time}</View>
+        </View>
+        <View style={[styles.wideHalf, styles.wideCards]}>{cards}</View>
+      </DuoScreen>
+    );
+  }
+  return (
+    <PhoneFrame backdrop={wallpaper} clock={false} testID="notifications-lock-phone">
+      <View style={styles.phone}>
+        {time}
+        {cards}
+      </View>
+    </PhoneFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    width: "100%",
-    maxWidth: 372,
-    alignSelf: "center",
-    borderRadius: 28,
-    borderCurve: "continuous",
-    overflow: "hidden",
-    paddingTop: mobileSpace["2xl"],
+  phone: {
+    paddingTop: mobileSpace["4xl"],
     paddingHorizontal: mobileSpace.md,
-    paddingBottom: mobileSpace.md,
+    gap: mobileSpace.sm,
+  },
+  wideHalf: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: DUO_OPEN.width / 2,
+    justifyContent: "center",
+  },
+  wideClock: {
+    left: 0,
+  },
+  // The open Duo's lock screen draws its clock across most of the left half.
+  wideClockScale: {
+    transform: [{ scale: 2 }],
+  },
+  wideCards: {
+    left: DUO_OPEN.width / 2,
+    paddingLeft: mobileSpace["2xl"],
+    paddingRight: mobileSpace["5xl"],
     gap: mobileSpace.sm,
   },
   clock: {

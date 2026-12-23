@@ -185,6 +185,21 @@ export function buildPreviewSwapRequest(today: string): MobileShiftRequest {
   });
 }
 
+const PREVIEW_PARTNER_ID = "00000000-0000-4000-8000-000000000004";
+
+/**
+ * The same swap a step on, as a manager sees it: Sam Ortiz has said yes, and
+ * it waits on the manager's Approve or Reject.
+ */
+export function buildPreviewApprovalSwap(today: string): MobileShiftRequest {
+  return {
+    ...buildPreviewSwapRequest(today),
+    status: "pending_approval",
+    targetEmpId: PREVIEW_PARTNER_ID,
+    targetName: "Sam Ortiz",
+  };
+}
+
 /** Days of the week after its first, in the order the sample fills them. */
 const HOME_WEEK_PATTERN = [1, 2, 4, 5, 3, 6, 0];
 const HOME_WEEK_SHIFTS = 4;

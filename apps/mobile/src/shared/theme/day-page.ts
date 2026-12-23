@@ -44,11 +44,12 @@ export const DAY_PAGE_FOLD_GUTTER = 72;
 export const DAY_PAGE_FORM_GUTTER = 32;
 
 /**
- * The page opened out on an iPhone Duo (owner, 2026-12-21, "Pool" on the
- * "iPhone Duo washes and mockup" canvas): the day's color gathers behind the
- * words and drawing on the left half and melts out towards the far corner,
- * with no line anywhere. Its stops are mixed in OKLab and blurred, so the
- * eye finds no step; the form sits on a card of its own (`dayPageCard`).
+ * The page opened out on an iPhone Duo (owner, 2026-12-22, replacing
+ * 2026-12-21's card): the day's color gathers behind the words and drawing on
+ * the left half and has melted into the page's own ground by the fold, so the
+ * form, preview or lock screen on the right half stands straight on the page
+ * with no card. Its stops are mixed in OKLab and blurred, so the eye finds no
+ * step and no line.
  */
 export type DayPagePool = {
   cx: number;
@@ -59,58 +60,67 @@ export type DayPagePool = {
   locations: number[];
 };
 
-/** Where the pool gathers, and how far across it reaches as a share of the width. */
-export type DayPagePoolPlace = { x: number; y: number; reach: number };
+/** How the pool is laid out: where it gathers, how far it reaches, and how soft its edge is. */
+export type DayPagePoolShape = {
+  /** Where it gathers, as shares of the fold and of the height. */
+  x: number;
+  y: number;
+  /** How far it reaches across, and up and down, as shares of the fold and the height. */
+  across: number;
+  down: number;
+  /** Where the color has turned to the ground, as a share of its reach. */
+  edge: number;
+  /** The share of that the color holds at its deepest. */
+  hold: number;
+  blur: number;
+};
+
+// Tuned against `day-page.test.ts`: white words up to the fold's gutter on
+// every day, and the form's own ground past it.
+export const DAY_PAGE_POOL: DayPagePoolShape = {
+  x: 0.3,
+  y: 0.4,
+  across: 0.9,
+  down: 2.2,
+  edge: 0.9,
+  hold: 0.6,
+  blur: 0.035,
+};
+
+/** The page's own ground on the right half, where the form stands. */
+export function dayPageGround(look: HolidayLook | null, isDark: boolean): string {
+  return isDark ? "#09090C" : homeWash(look, false).colors[3]!;
+}
 
 export function dayPagePool(
   look: HolidayLook | null,
   isDark: boolean,
   fold: number,
-  width: number,
+  _width: number,
   height: number,
-  centre: DayPagePoolPlace = { x: fold * 0.25, y: height * 0.37, reach: 1.05 },
+  shape: DayPagePoolShape = DAY_PAGE_POOL,
 ): DayPagePool {
   const wash = homeWash(look, isDark).colors;
   const [deep, middle] = look === "summer" && !isDark ? SUMMER_TOP : [wash[0]!, wash[1]!];
-  const stops: [number, string][] = isDark
-    ? [
-        [0, deep],
-        [0.32, deep],
-        [0.6, middle],
-        [0.85, wash[2]!],
-        [1, "#09090C"],
-      ]
-    : [
-        [0, deep],
-        [0.36, deep],
-        [0.52, middle],
-        [0.74, wash[2]!],
-        [1, wash[3]!],
-      ];
-  const smooth = blurred(stops, isDark ? 0.09 : 0.085);
+  const ground = dayPageGround(look, isDark);
+  const { edge: e, hold } = shape;
+  const stops: [number, string][] = [
+    [0, deep],
+    [e * hold, deep],
+    [e * (hold + (1 - hold) * 0.45), middle],
+    [e * (hold + (1 - hold) * 0.75), wash[2]!],
+    [e, ground],
+    [1, ground],
+  ];
+  const smooth = blurred(stops, shape.blur);
   return {
-    cx: centre.x,
-    cy: centre.y,
-    rx: width * centre.reach,
-    ry: height * 1.35,
+    cx: fold * shape.x,
+    cy: height * shape.y,
+    rx: fold * shape.across,
+    ry: height * shape.down,
     colors: smooth.map(([, color]) => color),
     locations: smooth.map(([at]) => at),
   };
-}
-
-/**
- * Where the pool gathers when the words stand centered across both halves, as
- * in the first run opened out: over the middle, near the top.
- */
-export function dayPagePoolCentre(width: number, height: number): DayPagePoolPlace {
-  // Reaching a little further, so the status bar stays white in the side
-  // column on either side.
-  return { x: width / 2, y: height * 0.18, reach: 1.12 };
-}
-
-/** How far out the pool has turned pale enough for the pieces' own colors. */
-export function dayPagePoolPale(isDark: boolean) {
-  return isDark ? 0.85 : 0.6;
 }
 
 /** The pool's color at a point. */
@@ -125,26 +135,10 @@ export function dayPagePoolAt(
   );
 }
 
-/**
- * The card the form's half sits on, opened out: the pool turns through tones
- * neither white nor dark words read on, so nothing is set on it there. Light,
- * the app's own white page; dark, a glass a shade lighter than the color.
- */
-export const DAY_PAGE_CARD = { light: "#FFFFFF", dark: "rgba(255, 255, 255, 0.07)" } as const;
-
-/** The form's colors on that card: the app's own, with the day's button and links. */
-export function dayPageCardColors(look: HolidayLook | null, isDark: boolean): MobileColors {
-  if (isDark) return dayPageFormColors(look, true);
-  return {
-    ...dayPageFormColors(look, false),
-    inputBackgroundOnHalo: mobileColors.inputBackground,
-  };
-}
-
 // Even samples of the stops, each the Gaussian-weighted mean of its
 // neighbors in OKLab: corners rounded off, so no ring shows where one
 // color starts to give way to the next.
-const SAMPLES = 40;
+const SAMPLES = 80;
 function blurred(stops: readonly [number, string][], reach: number): [number, string][] {
   const labs = stops.map(([at, color]) => [at, toLab(color)] as const);
   const at = (x: number): Lab => {

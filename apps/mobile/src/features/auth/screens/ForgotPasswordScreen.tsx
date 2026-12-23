@@ -74,9 +74,7 @@ export default function ForgotPasswordScreen() {
     <AuthShell footer={keyboardDoneAccessory}>
       <AuthStage>
         <AuthHeader
-          subtitle={
-            <>Enter your email and we'll send you a {EMAIL_OTP_LENGTH}-digit code to reset it.</>
-          }
+          subtitle={<>We'll send you a {EMAIL_OTP_LENGTH}-digit code to reset it.</>}
           title="Forgot your password?"
         />
 

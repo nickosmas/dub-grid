@@ -533,8 +533,9 @@ describe("LoginScreen", () => {
     // Someone who just typed the organization is signing in to it, as on web.
     await waitFor(() => expect(screen.getByText("Sign in to DubGrid Health")).toBeInTheDocument());
     expect(screen.queryByText("Welcome back!")).not.toBeInTheDocument();
-    // The app stands on its own: no web address anywhere in sign-in.
-    expect(screen.getByText("Enter your email and password.")).toBeInTheDocument();
+    // The two fields say what to enter, so no line under the title does
+    // (owner, 2026-12-22), and the app stands on its own: no web address.
+    expect(screen.queryByText("Enter your email and password.")).not.toBeInTheDocument();
     expect(screen.queryByText(/dubgrid\.com/)).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText("Email")).toBeInTheDocument();
     expect(screen.getByText(/By continuing, you agree to DubGrid/)).toBeInTheDocument();

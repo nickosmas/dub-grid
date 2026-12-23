@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -7,7 +7,6 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 import { mobileSpace } from "../../../../shared/theme/tokens";
-import { PreviewWidthContext } from "./preview-ground";
 
 // How far a card's shadow reaches past it. iOS blurs a shadow to about twice
 // its radius, so the hero card (28pt radius, 14pt down) still shows some
@@ -50,7 +49,7 @@ export function getPreviewStageScale(
  */
 export function OnboardingPreviewStage({ children }: { children: ReactNode }) {
   const window = useWindowDimensions();
-  const windowWidth = useContext(PreviewWidthContext) ?? window.width;
+  const windowWidth = window.width;
   const [availableHeight, setAvailableHeight] = useState<number | null>(null);
   const [contentHeight, setContentHeight] = useState<number | null>(null);
   const scale = getPreviewStageScale(availableHeight, contentHeight);
