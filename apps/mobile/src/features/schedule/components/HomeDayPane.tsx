@@ -11,12 +11,11 @@ import {
   type NextShiftStart,
 } from "@dubgrid/schedule-core";
 import { getAvatarTone } from "@dubgrid/design-tokens";
-import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
-import { emptySceneDayFromIso } from "../../../shared/components/empty-scene/day-scene";
 import { Screen } from "../../../shared/components/Screen";
 import { Text } from "../../../shared/components/Text";
-import { homeDayItems, workingThatDay } from "../lib/home-day";
-import { WhoIsWorkingRow } from "./WhoIsWorkingRow";
+import { homeDayItems } from "../lib/home-day";
+import { AbsenceDayPage } from "./AbsenceDayPage";
+import { FreeDayPage } from "./FreeDayPage";
 import { WashInk } from "../../../shared/layout/WashInk";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
@@ -47,9 +46,9 @@ import { AvatarFill } from "../../../shared/components/AvatarFill";
 /**
  * The day beside Home's week on an open iPhone Duo. A day you work shows each
  * shift as Home's own shift card, which carries its date and who works with
- * you. A day with nothing of yours says so, with a way to see who works it on
- * the Schedule tab. Requests and open shifts stay on the Requests tab, one tap
- * away (owner, 2026-12-21).
+ * you. A day with no shift of yours, free or an absence, is the calm page the
+ * phone pushes for it, in the pane (owner, 2026-12-22). Requests and open
+ * shifts stay on the Requests tab, one tap away (owner, 2026-12-21).
  */
 export function HomeDayPane({
   date,
@@ -61,6 +60,7 @@ export function HomeDayPane({
   showPastChanges = false,
   requests,
   viewerId,
+  timeZone,
 }: {
   date: string;
   todayDate: string;
@@ -76,6 +76,7 @@ export function HomeDayPane({
   /** For the line on a shift whose request still waits. */
   requests: readonly MobileShiftRequest[];
   viewerId: string | null;
+  timeZone: string | null | undefined;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -83,87 +84,64 @@ export function HomeDayPane({
   const nextShift = useMyNextShift();
 
   const items = useMemo(() => homeDayItems(entries, date), [entries, date]);
-  const offDayPeople = useMemo(
-    () => (items.length > 0 ? [] : workingThatDay(teamEntries, date, viewerId ?? undefined)),
-    [items.length, teamEntries, date, viewerId],
-  );
-  if (items.length > 0) {
+  const first = items[0]?.entry;
+  if (!first) {
     return (
-      <Screen bottomPaddingMode="tabbed">
-        <View style={styles.cards}>
-          {items.map((item) => {
-            const status = heroStatus(item, todayDate, currentTime, nextShift);
-            const shiftmates = getMeHeroShiftmates(item, teamEntries);
-            return (
-              <View key={item.key} style={styles.shift}>
-                <MeHeroCard
-                  currentDate={todayDate}
-                  currentTime={currentTime}
-                  featuredItem={item}
-                  shiftmates={NO_SHIFTMATES}
-                  showPastChanges={showPastChanges}
-                  pendingRequest={findPendingRequestOn(
-                    requests,
-                    item.entry.employeeId,
-                    item.date,
-                    item.segment,
-                  )}
-                  surface
-                  status={status}
-                  timing={getHeroTiming(
-                    item.entry,
-                    getSegmentStartTime(item.segment) ?? getScheduleEntryStartTime(item.entry),
-                    getSegmentEndTime(item.segment) ?? getScheduleEntryEndTime(item.entry),
-                    status,
-                    todayDate,
-                    currentTime,
-                  )}
-                  onPress={() => onOpenEntry(item.entry)}
-                />
-                {shiftmates.length > 0 ? (
-                  <PeopleList people={shiftmates} styles={styles} title="Working with you" />
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
-      </Screen>
+      <FreeDayPage
+        embedded
+        date={date}
+        teamEntries={teamEntries}
+        timeZone={timeZone}
+        todayDate={todayDate}
+        viewerId={viewerId}
+        weekEntries={entries}
+      />
     );
   }
-
-  const word = date === todayDate ? "today" : weekdayName(date);
-  const isAwaited = date >= todayDate && entries.length + teamEntries.length === 0;
-  const who =
-    offDayPeople.length > 0 ? (
-      <WhoIsWorkingRow
-        people={offDayPeople}
-        date={date}
-        title={date < todayDate ? `Who worked ${word}` : `Who's working ${word}`}
-      />
-    ) : null;
-
+  if (getScheduleEntryAbsenceTypeId(first) != null) {
+    return <AbsenceDayPage embedded entry={first} requests={requests} timeZone={timeZone} />;
+  }
   return (
     <Screen bottomPaddingMode="tabbed">
-      <EmptyStateCard
-        body={isAwaited ? "Your shifts show here once they're published." : undefined}
-        fillScreen
-        scene="day-off-none"
-        sceneDay={emptySceneDayFromIso(date)}
-        sceneTinted
-        title={`Nothing scheduled ${word}${date > todayDate ? " yet" : ""}`}
-      />
-      {who ? <View style={styles.foot}>{who}</View> : null}
+      <View style={styles.cards}>
+        {items.map((item) => {
+          const status = heroStatus(item, todayDate, currentTime, nextShift);
+          const shiftmates = getMeHeroShiftmates(item, teamEntries);
+          return (
+            <View key={item.key} style={styles.shift}>
+              <MeHeroCard
+                currentDate={todayDate}
+                currentTime={currentTime}
+                featuredItem={item}
+                shiftmates={NO_SHIFTMATES}
+                showPastChanges={showPastChanges}
+                pendingRequest={findPendingRequestOn(
+                  requests,
+                  item.entry.employeeId,
+                  item.date,
+                  item.segment,
+                )}
+                surface
+                status={status}
+                timing={getHeroTiming(
+                  item.entry,
+                  getSegmentStartTime(item.segment) ?? getScheduleEntryStartTime(item.entry),
+                  getSegmentEndTime(item.segment) ?? getScheduleEntryEndTime(item.entry),
+                  status,
+                  todayDate,
+                  currentTime,
+                )}
+                onPress={() => onOpenEntry(item.entry)}
+              />
+              {shiftmates.length > 0 ? (
+                <PeopleList people={shiftmates} styles={styles} title="Working with you" />
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
     </Screen>
   );
-}
-
-/** "Tuesday": the pane's day, within the week beside it. */
-function weekdayName(date: string): string {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
-    weekday: "long",
-    timeZone: "UTC",
-  });
 }
 
 const NO_SHIFTMATES: MobileScheduleEntry[] = [];
@@ -282,11 +260,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     sectionTitleOnBlue: {
       color: mobileHomeGlass.text,
-    },
-    // The way to the Schedule tab, at the foot of an empty day.
-    foot: {
-      paddingHorizontal: mobileSpace.md,
-      paddingBottom: mobileSpace.lg,
     },
     peopleCard: {
       backgroundColor: mobileColors.surface,

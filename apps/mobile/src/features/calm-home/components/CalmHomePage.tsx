@@ -146,6 +146,19 @@ export function CalmHomePage<Value extends string>({
     slack.current = next;
     markOpen();
   };
+  // The page can move with no layout of its own: scrolled back as it comes to
+  // rest, or laid out while the iPhone Duo's window is still turning. Marks
+  // read then drew the picture many times too big, so they are read again.
+  const remeasure = useRef(() => {});
+  remeasure.current = () => {
+    markOpen();
+    measureSettled(foot, marks.foot.set);
+  };
+  const moved = marks.moved.use();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  useEffect(() => {
+    remeasure.current();
+  }, [moved, windowWidth, windowHeight]);
 
   if (team != null) {
     return (

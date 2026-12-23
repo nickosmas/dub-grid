@@ -119,6 +119,12 @@ describe("groundFrom", () => {
       `<svg viewBox="0 ${OUTDOOR_FLOOR} ${SCENE_WIDTH} ${SCENE_HEIGHT - OUTDOOR_FLOOR}"><rect/></svg>`,
     );
   });
+
+  it("widens the ground by its bleed on each side, keeping it in line with the picture", () => {
+    expect(groundFrom(markup, OUTDOOR_FLOOR, 2)).toBe(
+      `<svg viewBox="-2 ${OUTDOOR_FLOOR} ${SCENE_WIDTH + 4} ${SCENE_HEIGHT - OUTDOOR_FLOOR}"><rect/></svg>`,
+    );
+  });
 });
 
 describe("groundStart", () => {
