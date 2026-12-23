@@ -5,6 +5,7 @@ import { isNewShiftChange, type ShiftChange } from "@dubgrid/schedule-core";
 import Modal from "@/components/Modal";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import { RequestResultBanner } from "@/components/request-result/RequestResultBanner";
+import { DateTile } from "@/components/ui/date-tile";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
@@ -136,48 +137,6 @@ function StatusLine({
       />
       <span style={{ color: TONE[tone].fg, fontWeight: 600 }}>{label}</span>
       {detail ? <span style={{ color: "var(--dg-color-text-muted)" }}>· {detail}</span> : null}
-    </div>
-  );
-}
-
-function DateTile({ weekday, day }: { weekday: string; day: string }) {
-  return (
-    <div
-      aria-hidden
-      style={{
-        alignItems: "center",
-        background: "var(--dg-color-bg-secondary)",
-        border: "1px solid var(--dg-color-border)",
-        borderRadius: 10,
-        display: "flex",
-        flexDirection: "column",
-        flexShrink: 0,
-        justifyContent: "center",
-        minWidth: 48,
-        padding: "6px 8px",
-      }}
-    >
-      <span
-        style={{
-          color: "var(--dg-color-text-muted)",
-          fontSize: 12,
-          fontWeight: 600,
-          lineHeight: "14px",
-        }}
-      >
-        {weekday}
-      </span>
-      <span
-        className="dg-tabular-nums"
-        style={{
-          color: "var(--dg-color-text-primary)",
-          fontSize: 20,
-          fontWeight: 600,
-          lineHeight: "24px",
-        }}
-      >
-        {day}
-      </span>
     </div>
   );
 }
@@ -686,7 +645,7 @@ export default function HomeShiftCard({
         {title}
         {line}
       </div>
-      {bare ? null : <DateTile weekday={card.dateTile.weekday} day={card.dateTile.day} />}
+      {bare ? null : <DateTile date={card.dateKey} todayKey={todayKey} monthShown />}
     </div>
   );
 

@@ -182,7 +182,7 @@ function WeekHeader({ weekStart, todayKey }: { weekStart: string; todayKey: stri
               <br />
               {/* Every date takes the circle's height, so each week's heading lines up. */}
               <span
-                className={dateKey === todayKey ? "dg-today-mark" : undefined}
+                className={dateKey === todayKey ? "dg-today-number" : undefined}
                 style={{ alignItems: "center", display: "inline-flex", height: "1.75em" }}
               >
                 {day}
