@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/Button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import CustomSelect from "@/components/CustomSelect";
 import Modal from "@/components/Modal";
 import { SpanTabs } from "@/components/ui/span-tabs";
@@ -160,16 +162,18 @@ export default function AddOpenShiftsDialog({
                 overflow: "hidden",
               }}
             >
-              <button
-                type="button"
-                aria-label="One fewer"
-                disabled={count <= 1}
-                onClick={() => setCount((value) => Math.max(1, value - 1))}
-                className="dg-btn dg-btn-ghost dg-btn-sm"
-                style={{ borderRadius: 0, width: 36 }}
-              >
-                &#8722;
-              </button>
+              <Hint content={hint(count <= 1 ? "Adds at least 1" : "One fewer")}>
+                <button
+                  type="button"
+                  aria-label="One fewer"
+                  disabled={count <= 1}
+                  onClick={() => setCount((value) => Math.max(1, value - 1))}
+                  className="dg-btn dg-btn-ghost dg-btn-sm"
+                  style={{ borderRadius: 0, width: 36 }}
+                >
+                  &#8722;
+                </button>
+              </Hint>
               <span
                 aria-live="polite"
                 className="dg-tabular-nums"
@@ -177,16 +181,20 @@ export default function AddOpenShiftsDialog({
               >
                 {count}
               </span>
-              <button
-                type="button"
-                aria-label="One more"
-                disabled={count >= MAX_COUNT}
-                onClick={() => setCount((value) => Math.min(MAX_COUNT, value + 1))}
-                className="dg-btn dg-btn-ghost dg-btn-sm"
-                style={{ borderRadius: 0, width: 36 }}
+              <Hint
+                content={hint(count >= MAX_COUNT ? `Up to ${MAX_COUNT} at a time` : "One more")}
               >
-                +
-              </button>
+                <button
+                  type="button"
+                  aria-label="One more"
+                  disabled={count >= MAX_COUNT}
+                  onClick={() => setCount((value) => Math.min(MAX_COUNT, value + 1))}
+                  className="dg-btn dg-btn-ghost dg-btn-sm"
+                  style={{ borderRadius: 0, width: 36 }}
+                >
+                  +
+                </button>
+              </Hint>
             </div>
           </div>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { MaybeHint } from "@/components/ui/hint";
 import { Copy, ClipboardPaste, Trash2, UserPlus, ArrowLeftRight, Eye } from "lucide-react";
 import { Menu, MenuContent, MenuItem } from "@/components/ui/menu";
 import { useCloseOnWindowResize, usePopupCornerAlign } from "@/hooks/useAnchoredPopup";
@@ -84,24 +85,28 @@ export default function ShiftContextMenu({
       >
         {canEdit && (
           <>
-            <MenuItem
-              disabled={!hasShift}
-              onClick={() => {
-                onCopy();
-              }}
-            >
-              <Copy size={14} />
-              Copy
-            </MenuItem>
-            <MenuItem
-              disabled={!hasClipboard}
-              onClick={() => {
-                onPaste();
-              }}
-            >
-              <ClipboardPaste size={14} />
-              Paste
-            </MenuItem>
+            <MaybeHint content={hasShift ? null : "Nothing to copy on this day"} side="right">
+              <MenuItem
+                disabled={!hasShift}
+                onClick={() => {
+                  onCopy();
+                }}
+              >
+                <Copy size={14} />
+                Copy
+              </MenuItem>
+            </MaybeHint>
+            <MaybeHint content={hasClipboard ? null : "Copy a shift first"} side="right">
+              <MenuItem
+                disabled={!hasClipboard}
+                onClick={() => {
+                  onPaste();
+                }}
+              >
+                <ClipboardPaste size={14} />
+                Paste
+              </MenuItem>
+            </MaybeHint>
             {hasShift && (
               <>
                 <div className="dg-menu-divider" />
