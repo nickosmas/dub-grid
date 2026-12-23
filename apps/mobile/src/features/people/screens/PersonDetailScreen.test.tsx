@@ -2241,10 +2241,26 @@ describe("PersonDetailScreen", () => {
       linkingOpenURLMock.mockReset().mockResolvedValue(undefined);
     });
 
-    // Under the hero: Call and Email, always both, the one without a number or
-    // address dimmed rather than dropped. At the foot: everything that manages
+    it("texts the number's digits, and says so when the phone can't text", async () => {
+      const { linkingOpenURLMock } = await import("../../../test/native");
+      linkingOpenURLMock.mockReset().mockRejectedValueOnce(new Error("no texting app"));
+      renderAsManager({ phone: "+1 (415) 425-3334" });
+
+      fireEvent.click(screen.getByRole("button", { name: "Message" }));
+
+      expect(linkingOpenURLMock).toHaveBeenCalledWith("sms:+14154253334");
+      await vi.waitFor(() => {
+        expect(pushToast).toHaveBeenCalledWith(
+          expect.objectContaining({ tone: "error", title: "Couldn't open messages" }),
+        );
+      });
+      linkingOpenURLMock.mockReset().mockResolvedValue(undefined);
+    });
+
+    // Under the hero: Call, Message and Email, always all three, any without a
+    // number or address dimmed rather than dropped. At the foot: everything that manages
     // the person, in web's staff-panel order, access first and status last.
-    it("keeps the contact pair under the hero and the management actions at the foot", () => {
+    it("keeps the contact buttons under the hero and the management actions at the foot", () => {
       renderAsManager({
         userId: null,
         phone: "",
@@ -2254,11 +2270,14 @@ describe("PersonDetailScreen", () => {
 
       const call = screen.getByRole("button", { name: "Call" });
       const email = screen.getByRole("button", { name: "Email" });
+      const message = screen.getByRole("button", { name: "Message" });
       expect(call).toHaveAttribute("aria-disabled", "true");
+      expect(message).toHaveAttribute("aria-disabled", "true");
       expect(email).toHaveAttribute("aria-disabled", "false");
-      // Named, not icon-only: the label prints inside the pill.
-      expect(call).toHaveTextContent("Call");
-      expect(email).toHaveTextContent("Email");
+      // Named, not icon-only: the label prints under the circle.
+      for (const name of ["Call", "Message", "Email"]) {
+        expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+      }
 
       const names = screen
         .getAllByRole("button")

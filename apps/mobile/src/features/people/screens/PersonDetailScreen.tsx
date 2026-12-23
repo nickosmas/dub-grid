@@ -167,6 +167,22 @@ import {
 
 /** The one Change status sheet (51d), or nothing open. */
 type ConfirmAction = "status" | null;
+
+/** What to say when the phone has nothing to open a contact link with. */
+const CONTACT_FAILURES = {
+  call: {
+    title: "Couldn't start a call",
+    message: "This device can't make calls from the app.",
+  },
+  message: {
+    title: "Couldn't open messages",
+    message: "Set up a texting app on this device to send messages.",
+  },
+  email: {
+    title: "Couldn't open email",
+    message: "Set up an email app on this device to send email.",
+  },
+} as const;
 type StatusMutationAction =
   | "deactivate"
   | "activate"
@@ -317,18 +333,11 @@ export default function PersonDetailScreen({
   const currentEmployeeId = bootstrapQuery.data?.linkedEmployee?.id ?? null;
   const isSelfRoute = Boolean(personId && currentEmployeeId && personId === currentEmployeeId);
   const { pushToast } = useToast();
-  // A phone with no dialer or mail app rejects the link; say so rather than
+  // A phone with no dialer, texting or mail app rejects the link; say so rather than
   // leave a button that does nothing.
-  const openContact = (url: string, kind: "call" | "email") => {
+  const openContact = (url: string, kind: keyof typeof CONTACT_FAILURES) => {
     Linking.openURL(url).catch(() => {
-      pushToast({
-        tone: "error",
-        title: kind === "call" ? "Couldn't start a call" : "Couldn't open email",
-        message:
-          kind === "call"
-            ? "This device can't make calls from the app."
-            : "Set up an email app on this device to send email.",
-      });
+      pushToast({ tone: "error", ...CONTACT_FAILURES[kind] });
     });
   };
   const queryClient = useQueryClient();
@@ -1015,7 +1024,7 @@ export default function PersonDetailScreen({
             metaItems={0}
             // The Call and Email pair for anyone shown contact details;
             // nothing when the API redacts them.
-            quickActions={canViewEmployeeDetails ? 2 : 0}
+            quickActions={canViewEmployeeDetails ? 3 : 0}
             sections={
               canViewEmployeeDetails
                 ? // Contact, Staffing, Assignments at their usual row counts.
@@ -1099,6 +1108,7 @@ export default function PersonDetailScreen({
       : "Full-time"
     : null;
   const fullName = getFullName(person);
+  const phoneDigits = person.phone?.replace(/[^\d+]/g, "");
   const isOnSchedule = person.focusAreaIds.length > 0;
   // Inactive only takes someone off the schedule, so a management-only person
   // can only be removed. Same rule web and the server apply.
@@ -1805,28 +1815,34 @@ export default function PersonDetailScreen({
         titleAdornment={shownStatus ? <StatusMarkIcon person={shownStatus} size={18} /> : null}
       />
 
-      {/* The contact pair, always both, as tiles the reader can name: a
-          missing number or address dims its tile rather than dropping it, so
-          the pair keeps its shape from one person to the next. Change status
+      {/* The contact buttons, always all three, each named under its circle: a
+          missing number or address dims its button rather than dropping it, so
+          the row keeps its shape from one person to the next. Change status
           sits in the status card below; the rest that manages the person sits
           at the foot of the page. A viewer the API
-          redacts contact details for gets no pair at all: two tiles that can
-          never light up would be two things to wonder about. */}
+          redacts contact details for gets no row at all: buttons that can never
+          light up would only be things to wonder about. */}
       {!editing && canViewEmployeeDetails ? (
         <ProfileQuickActions>
           <ProfileQuickAction
             disabled={!person.phone}
             icon="call"
-            iconTone="green"
             label="Call"
             onPress={() => {
-              openContact(`tel:${person.phone?.replace(/[^\d+]/g, "")}`, "call");
+              openContact(`tel:${phoneDigits}`, "call");
+            }}
+          />
+          <ProfileQuickAction
+            disabled={!person.phone}
+            icon="message"
+            label="Message"
+            onPress={() => {
+              openContact(`sms:${phoneDigits}`, "message");
             }}
           />
           <ProfileQuickAction
             disabled={!person.email}
             icon="mail"
-            iconTone="blue"
             label="Email"
             onPress={() => {
               openContact(`mailto:${person.email}`, "email");
@@ -1835,7 +1851,7 @@ export default function PersonDetailScreen({
         </ProfileQuickActions>
       ) : null}
 
-      {/* Where they stand, under the contact pair: one row that opens Change
+      {/* Where they stand, under the contact buttons: one row that opens Change
           staff status, then a line for a plan. */}
       {!editing && canManageEmployees ? (
         <StaffStatusCard
