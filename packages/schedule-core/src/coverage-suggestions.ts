@@ -9,6 +9,7 @@ import {
   type CoverageMatrixCell,
 } from "./coverage-matrix";
 import { formatLocalDateKey, getScheduleWeekStartDate, parseLocalDateKey } from "./dates";
+import type { WorkLimitPerson } from "./work-limit-text";
 
 /** One person's day on one side. Satisfies 47b's `CoverageDaySide`. */
 export interface CoverageSuggestionDay {
@@ -1626,10 +1627,8 @@ export interface CoverageBuildPreview {
   daysOff: { employeeId: string; dateKey: string }[];
   /** Empty days left blank, one for each day a week someone is short of their usual days; added by the caller. */
   blankDays: { employeeId: string; dateKey: string }[];
-  /** Days the build gives someone a sixth day in a row, when allowed; added by the caller. */
-  sixthDays: { employeeId: string; dateKey: string }[];
-  /** Weeks the build gives someone a sixth day, when allowed; added by the caller. */
-  sixthWeeks: { employeeId: string; weekStart: string }[];
+  /** Everyone the build's own days leave past a work limit; added by the caller. */
+  workLimits: WorkLimitPerson[];
   /** People the scheduler left out of the build. */
   excluded: string[];
   /** Coverage as the build leaves the draft. */
@@ -1743,8 +1742,7 @@ function summarizeBuild(
     recurringSkipped: [...(options.skippedRecurring ?? [])],
     daysOff: [],
     blankDays: [],
-    sixthDays: [],
-    sixthWeeks: [],
+    workLimits: [],
     excluded: [...(options.excludedEmployeeIds ?? [])],
     recurringPeople: [...recurringByPerson.entries()]
       .filter(([, counts]) => counts.shifts + counts.absences > 0)
