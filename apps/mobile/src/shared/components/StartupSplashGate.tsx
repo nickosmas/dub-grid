@@ -6,9 +6,11 @@ import { isManagementOnly } from "../../features/auth/hooks/employmentStatus";
 import { authEntryRecorder } from "../../features/auth/lib/auth-entry-measurement";
 import { prefetchHomeQueries } from "../../features/auth/lib/prefetch-home";
 import { useHasSeenOnboarding } from "../../features/auth/hooks/useHasSeenOnboarding";
+import { useNotificationsStepDecision } from "../../features/notifications/lib/notifications-step-decision";
 import { useSessionState } from "../providers/AuthSessionProvider";
 import { useAppLockState } from "../providers/AppLockProvider";
 import { appLockUnsupported } from "../lib/app-lock";
+import { getUserIdFromAccessToken } from "../lib/access-token";
 import { useStartupHold } from "../lib/startup-hold";
 import { AppSplashScreen } from "./AppSplashScreen";
 
@@ -39,6 +41,8 @@ export function StartupSplashGate({ children }: PropsWithChildren) {
   const onboardingQuery = useHasSeenOnboarding();
   const lockState = useAppLockState();
   const [bootstrapBudgetElapsed, setBootstrapBudgetElapsed] = useState(false);
+  const userId = getUserIdFromAccessToken(accessToken);
+  const notificationsStep = useNotificationsStepDecision(userId);
 
   // Owned here, not by a route: the native splash has to come down on every
   // launch, including deep links that mount a screen without passing through
@@ -84,8 +88,12 @@ export function StartupSplashGate({ children }: PropsWithChildren) {
   // the splash and lets the tab gate show its locked state.
   // No minimum time: the splash is the launch image held still, so it lifts
   // the moment the first screen is ready (owner, 2026-11-04).
+  //
+  // Turn on notifications comes before Home, so the splash also waits to know
+  // whether it shows: found out after, it appeared over a Home on screen.
   const isStartupResolved =
     !isSessionLoading &&
+    !(userId !== null && notificationsStep === undefined && !bootstrapBudgetElapsed) &&
     !onboardingQuery.isLoading &&
     // The app lock's setting must be known before a signed-in app shows.
     !(Boolean(accessToken) && !appLockUnsupported && lockState === "loading") &&
@@ -111,7 +119,9 @@ export function StartupSplashGate({ children }: PropsWithChildren) {
         bootstrapData.linkedEmployee?.departmentIds ?? [],
       )
     );
-  const waitsForHome = isStartupResolved && Boolean(accessToken) && opensHome;
+  // Under the notifications step Home isn't seen, so its look needn't hold the splash.
+  const waitsForHome =
+    isStartupResolved && Boolean(accessToken) && opensHome && notificationsStep !== true;
   useEffect(() => {
     if (!waitsForHome) return;
     const claim = setTimeout(() => setHomeWait("hold"), HOME_CLAIM_MS);
