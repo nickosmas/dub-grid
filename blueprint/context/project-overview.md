@@ -743,7 +743,10 @@ one it names.
   buttons, under a solid thumb; in the dark theme the thumb takes the hue of
   the sky or holiday behind it, as bright on every one (`skyThumb`,
   `sky-thumb.test.ts`), never one blue for all; light keeps its white thumb
-  (owner, 2026-12-22). The pill shows only on the
+  (owner, 2026-12-22). While it slides or is held there the thumb turns to
+  clear glass, a little proud of the track and under the labels, then settles
+  back to solid; light keeps most of the white so the label reads (owner,
+  2026-12-22). The pill shows only on the
   week holding today, since on a past or later week it would read as that
   week's; there the foot keeps its place, empty. It is see-through like the
   round buttons (their frost and edge, Liquid Glass on iOS 26), its words in

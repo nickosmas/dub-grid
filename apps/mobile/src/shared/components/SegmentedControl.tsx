@@ -75,6 +75,21 @@ const TRACK_PADDING = 2;
 const THUMB_SPRING = { damping: 40, stiffness: 400, mass: 1 } as const;
 
 /**
+ * On Liquid Glass the solid thumb turns to a clear lens while it slides or is
+ * held, a little proud of the track, then settles back (owner, 2026-12-22).
+ * The labels stay above it: glass over them blurs and ghosts the words. Light
+ * keeps most of the white, which the dark chosen label needs to read on.
+ */
+const LENS = {
+  fill: { dark: 0, light: 0.7 },
+  growX: 6,
+  growY: 5,
+  inMs: 60,
+  holdMs: 230,
+  outMs: 180,
+} as const;
+
+/**
  * A pill track with a single sliding thumb, styled after a native
  * iOS/Android segmented control tinted with the app's accent color: a raised
  * theme-blue thumb travels behind the selected label, with its own shadow so
@@ -218,6 +233,31 @@ export function SegmentedControl<Value extends string>({
   const thumbWidth = useSharedValue(0);
   const thumbShown = useSharedValue(0);
   const placedValue = useRef<string | null>(null);
+  const [lifted, setLifted] = useState(false);
+  const lift = useSharedValue(0);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasLens = glassy && motionEnabled;
+  const lensFill = LENS.fill[isDark ? "dark" : "light"];
+  const raiseLens = useCallback(
+    (holdMs: number | null) => {
+      if (!hasLens) return;
+      if (settle.current) clearTimeout(settle.current);
+      setLifted(true);
+      lift.value = withTiming(1, { duration: LENS.inMs });
+      if (holdMs == null) return;
+      settle.current = setTimeout(() => {
+        setLifted(false);
+        lift.value = withTiming(0, { duration: LENS.outMs });
+      }, holdMs);
+    },
+    [hasLens, lift],
+  );
+  useEffect(
+    () => () => {
+      if (settle.current) clearTimeout(settle.current);
+    },
+    [],
+  );
   const target = measuring ? undefined : layouts[shown];
   const targetX = target && thumbOrigin != null ? target.x - thumbOrigin : null;
   const targetWidth = target?.width ?? null;
@@ -232,6 +272,7 @@ export function SegmentedControl<Value extends string>({
       thumbX.value = targetX;
       thumbWidth.value = targetWidth;
     } else if (motionEnabled) {
+      raiseLens(LENS.holdMs);
       thumbX.value = withSpring(targetX, THUMB_SPRING);
       thumbWidth.value = withSpring(targetWidth, THUMB_SPRING);
     } else {
@@ -239,12 +280,28 @@ export function SegmentedControl<Value extends string>({
       thumbWidth.value = withTiming(targetWidth, { duration: reducedDuration });
     }
     thumbShown.value = 1;
-  }, [motionEnabled, reducedDuration, shown, targetWidth, targetX, thumbShown, thumbWidth, thumbX]);
+  }, [
+    motionEnabled,
+    raiseLens,
+    reducedDuration,
+    shown,
+    targetWidth,
+    targetX,
+    thumbShown,
+    thumbWidth,
+    thumbX,
+  ]);
 
   const thumbStyle = useAnimatedStyle(() => ({
     width: thumbWidth.value,
-    opacity: thumbShown.value,
+    opacity: thumbShown.value * (hasLens ? 1 - lift.value * (1 - lensFill) : 1),
     transform: [{ translateX: thumbX.value }],
+  }));
+  const lensStyle = useAnimatedStyle(() => ({
+    width: thumbWidth.value + 2 * LENS.growX * lift.value,
+    top: TRACK_PADDING - LENS.growY * lift.value,
+    bottom: TRACK_PADDING - LENS.growY * lift.value,
+    transform: [{ translateX: thumbX.value - LENS.growX * lift.value }],
   }));
 
   const choose = (next: Value) => {
@@ -263,6 +320,22 @@ export function SegmentedControl<Value extends string>({
       : track === "plain" || track === "pale"
         ? mobileColors.textPrimary
         : mobileColors.onBrandText;
+
+  const lens =
+    hasLens && thumbOrigin != null ? (
+      <Animated.View pointerEvents="none" style={[styles.lens, { left: thumbOrigin }, lensStyle]}>
+        <GlassView
+          key={glassScheme}
+          colorScheme={glassScheme}
+          glassEffectStyle={{
+            style: lifted ? "clear" : "none",
+            animate: true,
+            animationDuration: (lifted ? LENS.inMs : LENS.outMs) / 1000,
+          }}
+          style={styles.glass}
+        />
+      </Animated.View>
+    ) : null;
 
   return (
     <Animated.View
@@ -315,6 +388,8 @@ export function SegmentedControl<Value extends string>({
         ]}
       />
 
+      {lens}
+
       {options.map((option) => {
         const selected = option.value === shown;
         const layout = layouts[option.value];
@@ -331,6 +406,8 @@ export function SegmentedControl<Value extends string>({
             disabled={disabled}
             hitSlop={4}
             onPress={() => choose(option.value)}
+            onPressIn={() => option.value === shown && raiseLens(null)}
+            onPressOut={() => option.value === shown && raiseLens(LENS.holdMs)}
             onLayout={(event) => handleSegmentLayout(option.value, event)}
             style={({ pressed }) => [
               styles.segment,
@@ -469,6 +546,9 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     thumbNightRim: {
       top: TRACK_PADDING + 1 - TRACK_RIM,
       bottom: TRACK_PADDING + 1 - TRACK_RIM,
+    },
+    lens: {
+      position: "absolute",
     },
     // The frosted fill is as light as the thumb on these grounds.
     trackVeiled: {
