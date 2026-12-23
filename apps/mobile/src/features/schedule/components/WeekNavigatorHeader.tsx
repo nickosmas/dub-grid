@@ -10,7 +10,7 @@ import {
 import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
 import { FitText } from "../../../shared/components/FitText";
 import { Text } from "../../../shared/components/Text";
-import { getWeekHeading } from "../lib/week-range-label";
+import { getWeekHeading, TODAY_ICON, todayLies } from "../lib/week-range-label";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { createStyles } from "../screens/scheduleScreenStyles";
@@ -164,7 +164,14 @@ export function WeekNavigatorHeader({
                 headerGlyphButton("previous", "Previous week", "back", onPreviousWeek),
                 ...(heading.isThisWeek
                   ? []
-                  : [headerGlyphButton("today", "Today", "backToToday", onToday)]),
+                  : [
+                      headerGlyphButton(
+                        "today",
+                        "Today",
+                        TODAY_ICON[todayLies(range.startDate, todayDate)],
+                        onToday,
+                      ),
+                    ]),
                 headerGlyphButton("next", "Next week", "forward", onNextWeek),
               ]}
             />

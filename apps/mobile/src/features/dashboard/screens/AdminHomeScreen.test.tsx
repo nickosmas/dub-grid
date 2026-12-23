@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createSafeAreaContextModule } from "../../../test/native";
 import type { ReactNode } from "react";
@@ -817,11 +817,17 @@ describe("AdminHomeScreen", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
     expect(days(thisWeek.startDate, rangeNow().startDate)).toBe(7);
+    expect(
+      within(screen.getByRole("button", { name: "Today" })).getByTestId("icon-backToToday"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Next week")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
     fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
     expect(days(thisWeek.startDate, rangeNow().startDate)).toBe(-7);
+    expect(
+      within(screen.getByRole("button", { name: "Today" })).getByTestId("icon-aheadToToday"),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Today" }));
     expect(rangeNow()).toEqual(thisWeek);

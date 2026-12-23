@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatSplitDayTitle, formatWeekdayDayTitle, getWeekHeading } from "./week-range-label";
+import {
+  formatSplitDayTitle,
+  formatWeekdayDayTitle,
+  getWeekHeading,
+  todayLies,
+  todayLiesFromMonth,
+} from "./week-range-label";
 
 describe("getWeekHeading", () => {
   const week = (startDate: string, endDate: string) => ({ startDate, endDate });
@@ -32,6 +38,20 @@ describe("getWeekHeading", () => {
     expect(getWeekHeading(week("2027-01-03", "2027-01-09"), "2026-11-21").dates).toBe(
       "Jan 3 - 9, 2027",
     );
+  });
+});
+
+describe("todayLies", () => {
+  it("lies ahead of a past week and behind a future one", () => {
+    expect(todayLies("2026-12-13", "2026-12-23")).toBe("ahead");
+    expect(todayLies("2026-12-27", "2026-12-23")).toBe("behind");
+  });
+
+  it("goes by the month on screen, and by the chosen day within this month", () => {
+    expect(todayLiesFromMonth("2026-11-01", "2026-12-28", "2026-12-23")).toBe("ahead");
+    expect(todayLiesFromMonth("2027-01-01", "2026-12-10", "2026-12-23")).toBe("behind");
+    expect(todayLiesFromMonth("2026-12-01", "2026-12-10", "2026-12-23")).toBe("ahead");
+    expect(todayLiesFromMonth("2026-12-01", "2026-12-28", "2026-12-23")).toBe("behind");
   });
 });
 

@@ -61,7 +61,11 @@ import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { SplitView, useSplitLayout } from "../../../shared/layout/SplitView";
 import { SideColumnAlertsBar } from "../../schedule/components/SideColumnAlertsBar";
 import { WashInkProvider } from "../../../shared/layout/WashInk";
-import { formatSplitDayTitle, getWeekHeading } from "../../schedule/lib/week-range-label";
+import {
+  formatSplitDayTitle,
+  getWeekHeading,
+  todayLies,
+} from "../../schedule/lib/week-range-label";
 import { HomeSplitPane, useHomeSplit } from "../../schedule/components/HomeSplit";
 import { useHomeDayCalm } from "../../schedule/components/useHomeDayCalm";
 import { hasOwnWeekShift, offersTeamView, workingThatWeek } from "../../schedule/lib/home-day";
@@ -804,6 +808,7 @@ export function AdminHomeScreen() {
                 onNext: () => month.stepToMonth(addMonthsToIso(month.visibleMonth, 1)),
                 onToday:
                   month.visibleMonth === todayMonth ? null : () => month.stepToMonth(todayMonth),
+                todayLies: todayLies(month.visibleMonth, todayDate),
               }
             : sideColumn
               ? {
@@ -814,6 +819,7 @@ export function AdminHomeScreen() {
                   onToday: getWeekHeading(range, todayDate).isThisWeek
                     ? null
                     : () => stepToDate(null),
+                  todayLies: todayLies(range.startDate, todayDate),
                 }
               : undefined
       }
