@@ -22,7 +22,7 @@ import { RequestResultDetailRows } from "./RequestResultDetailRows";
 
 const DAYS_EITHER_SIDE = Math.floor((MAX_MOBILE_SCHEDULE_RANGE_DAYS - 1) / 2);
 
-/** Your own whole-day absence on a phone. */
+/** Your own whole-day absence on a phone, or `embedded` in the open iPhone Duo's day pane. */
 export function AbsenceDayPage({
   entry,
   requests,
@@ -30,6 +30,7 @@ export function AbsenceDayPage({
   refreshing,
   onRefresh,
   inTabs,
+  embedded,
 }: {
   entry: MobileScheduleEntry;
   requests: readonly MobileShiftRequest[];
@@ -37,6 +38,7 @@ export function AbsenceDayPage({
   refreshing?: boolean;
   onRefresh?: () => void;
   inTabs?: boolean;
+  embedded?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const accessToken = useAccessToken();
@@ -86,6 +88,7 @@ export function AbsenceDayPage({
           </View>
         ) : null
       }
+      embedded={embedded}
       inTabs={inTabs}
       refreshing={refreshing}
       timeZone={timeZone}

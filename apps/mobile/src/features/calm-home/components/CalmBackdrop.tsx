@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
@@ -11,10 +11,12 @@ import { mobileColors, mobileMotion, mobileSpace } from "../../../shared/theme/t
 import {
   FOOT_CLEARANCE,
   SKY_TOP,
+  GROUND_BLEED,
   groundFrom,
   groundStart,
   liftedFrame,
   pictureBand,
+  pictureLayers,
   pictureDrop,
   skyFloor,
   touchDrop,
@@ -107,8 +109,14 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   const { d } = useMotionPreference();
   const veil = veilColor(art.top, sky.ink.isLight);
   const marks = useCalmMarks();
-  const footTop = marks.foot.use();
-  const openTop = marks.open.use();
+  const root = useRef<View>(null);
+  // The marks are window positions; a picture that starts lower, as the open
+  // iPhone Duo's day pane does under Home's header, reads them from its own top.
+  const [originY, setOriginY] = useState<number | null>(null);
+  const footMark = marks.foot.use();
+  const openMark = marks.open.use();
+  const footTop = footMark == null || originY == null ? null : footMark - originY;
+  const openTop = openMark == null || originY == null ? null : openMark - originY;
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const bottom = footTop == null ? null : footTop - FOOT_CLEARANCE;
   const lifted =
@@ -164,6 +172,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       ? pictureDrop(size, bottom, openTop, band, lifted)
       : 0;
   const ground = lifted ? groundStart(lifted, drop, band) : null;
+  const layers = lifted && ground && size ? pictureLayers(size, lifted, drop, ground, wide) : null;
   // What the picture leaves above it as it moves down: its wall, or the top of its sky.
   const above = typeof art.top === "string" ? art.top : art.top[0];
 
@@ -183,27 +192,24 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
       style={StyleSheet.absoluteFill}
+      ref={root}
       testID="calm-picture"
       onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout;
         setSize((last) =>
           last?.width === width && last.height === height ? last : { width, height },
         );
+        root.current?.measureInWindow((_x, y) => setOriginY(Number.isFinite(y) ? y : 0));
       }}
     >
       <View style={StyleSheet.absoluteFill}>
-        {lifted && ground ? (
+        {lifted && ground && layers ? (
           <>
-            {lifted.sceneTop + drop > 0 ? (
-              <View
-                style={[
-                  styles.wall,
-                  { height: lifted.sceneTop + drop + 1, backgroundColor: above },
-                ]}
-              />
+            {layers.wall ? (
+              <View style={[styles.wall, { height: layers.wall.height, backgroundColor: above }]} />
             ) : null}
             {/* One point past the ground's start, which covers it, so no seam shows. */}
-            <View style={[styles.picture, { height: ground.y + 1 }]}>
+            <View style={[styles.picture, { height: layers.scene.clip }]}>
               <View
                 style={[
                   styles.scene,
@@ -234,17 +240,14 @@ export const CalmBackdrop = memo(function CalmBackdrop({
                 ) : null}
               </View>
             </View>
-            {size && ground.y < size.height ? (
+            {layers.ground ? (
               <SvgXml
-                height={size.height - ground.y}
+                height={layers.ground.height}
                 preserveAspectRatio="none"
-                style={[
-                  styles.ground,
-                  { top: ground.y, left: wide ? lifted.left - lifted.width : lifted.left },
-                ]}
+                style={[styles.ground, { top: layers.ground.top, left: layers.ground.left }]}
                 testID="calm-ground"
-                width={wide ? lifted.width * 3 : lifted.width}
-                xml={groundFrom(fitted.markup, ground.row)}
+                width={layers.ground.width}
+                xml={groundFrom(fitted.markup, ground.row, GROUND_BLEED / lifted.scale)}
               />
             ) : null}
           </>
