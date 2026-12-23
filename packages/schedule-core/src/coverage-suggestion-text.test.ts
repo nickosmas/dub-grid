@@ -150,7 +150,7 @@ describe("describeCoverageSuggestion", () => {
     expect(describeCoverageSuggestion(assign!, LOOKUPS)).toEqual({
       title: "Schedule Ana Crawford for Day Shift · Med Aide in Skilled Nursing on Mon, Oct 26",
       detail:
-        "Qualified for this shift and free at that time. Also works Evening Shift in Sheltered Care that day.",
+        "Ana Crawford is qualified for this shift and available at that time. They also work Evening Shift in Sheltered Care that day.",
       outcome: DRAFT_OUTCOME,
       effect: "Fills 1 spot",
       changes: [
@@ -293,25 +293,31 @@ describe("describeCoverageRuledOut", () => {
   });
 
   it.each([
-    [{ kind: "absence", absenceTypeId: 7 }, "Ana Crawford: Sick that day"],
-    [{ kind: "restOfDayAbsence", absenceTypeId: 7 }, "Ana Crawford: Sick for part of the day"],
+    [{ kind: "absence", absenceTypeId: 7 }, "Ana Crawford is absent that day (Sick)."],
+    [
+      { kind: "restOfDayAbsence", absenceTypeId: 7 },
+      "Ana Crawford is absent for part of that day (Sick).",
+    ],
     [
       { kind: "overlap", dateKey: MON, assignmentId: EVE_SC },
-      "Ana Crawford: works Evening Shift that day, which overlaps",
+      "Ana Crawford works Evening Shift that day, which overlaps this shift.",
     ],
     [
       { kind: "overlap", dateKey: SUN, assignmentId: EVE_SC },
-      "Ana Crawford: works Evening Shift on Sun, Oct 25, which runs into this shift",
+      "Ana Crawford works Evening Shift on Sun, Oct 25, which runs into this shift.",
     ],
     [
       { kind: "overlap", dateKey: TUE, assignmentId: DAY_CN },
-      "Ana Crawford: works Day Shift · Charge Nurse on Tue, Oct 27, which starts before this one ends",
+      "Ana Crawford works Day Shift · Charge Nurse on Tue, Oct 27, which starts before this shift ends.",
     ],
     [
       { kind: "unverified", dateKey: SUN },
-      "Ana Crawford: Sun, Oct 25 isn't loaded, so it couldn't be checked",
+      "The schedule for Sun, Oct 25 isn't loaded, so we couldn't check whether Ana Crawford is available.",
     ],
-    [{ kind: "absence", absenceTypeId: 8 }, "Ana Crawford: Jury Duty (archived) that day"],
+    [
+      { kind: "absence", absenceTypeId: 8 },
+      "Ana Crawford is absent that day (Jury Duty (archived)).",
+    ],
   ] as const)("words %o", (reason, line) => {
     expect(describeCoverageRuledOut(entry(reason), LOOKUPS)).toBe(line);
   });
@@ -323,14 +329,16 @@ describe("describeCoverageRuledOut", () => {
         entry({ kind: "overlap", dateKey: MON, assignmentId: EVE_SC }),
         lookups,
       ),
-    ).toBe("Ana Crawford: works Evening Shift in Sheltered Care that day, which overlaps");
+    ).toBe(
+      "Ana Crawford works Evening Shift in Sheltered Care that day, which overlaps this shift.",
+    );
     expect(
       describeCoverageRuledOut(
         entry({ kind: "overlap", dateKey: TUE, assignmentId: DAY_CN }),
         lookups,
       ),
     ).toBe(
-      "Ana Crawford: works Day Shift · Charge Nurse on Tue, Oct 27, which starts before this one ends",
+      "Ana Crawford works Day Shift · Charge Nurse on Tue, Oct 27, which starts before this shift ends.",
     );
   });
 
@@ -340,13 +348,15 @@ describe("describeCoverageRuledOut", () => {
         entry({ kind: "absence", absenceTypeId: 7 }, { requestId: "r1", employeeId: "ben" }),
         LOOKUPS,
       ),
-    ).toBe("Ben Shepherd's pickup request: Sick that day");
+    ).toBe(
+      "Ben Shepherd's pickup request can't be suggested because they are absent that day (Sick).",
+    );
     expect(
       describeCoverageRuledOut(
         entry({ kind: "absence", absenceTypeId: 7 }, { employeeId: "zed" }),
         LOOKUPS,
       ),
-    ).toBe("Someone: Sick that day");
+    ).toBe("Someone is absent that day (Sick).");
   });
 });
 
@@ -359,10 +369,26 @@ describe("describeCoverageRuledOutReason", () => {
       requestId: null,
       reason: { kind: "request", dateKey: MON },
     };
-    expect(describeCoverageRuledOutReason(entry, LOOKUPS)).toBe("has a request waiting that day");
-    expect(describeCoverageRuledOut(entry, LOOKUPS)).toBe(
-      "Ana Crawford: has a request waiting that day",
+    expect(describeCoverageRuledOutReason(entry, LOOKUPS)).toBe(
+      "They have a request waiting that day.",
     );
+    expect(describeCoverageRuledOut(entry, LOOKUPS)).toBe(
+      "Ana Crawford has a request waiting that day.",
+    );
+  });
+
+  it("speaks to the viewer as you", () => {
+    const entry: CoverageRuledOut = {
+      rowKey: ROW_MA,
+      dateKey: MON,
+      employeeId: "ana",
+      requestId: null,
+      reason: { kind: "onlyShifts" },
+    };
+    const lookups = { ...LOOKUPS, viewerEmpId: "ana" };
+    const sentence = "You work only the shifts you chose, and this isn't one of them.";
+    expect(describeCoverageRuledOutReason(entry, lookups)).toBe(sentence);
+    expect(describeCoverageRuledOut(entry, lookups)).toBe(sentence);
   });
 
   it("says how many days in a row a shift would make", () => {
@@ -374,34 +400,34 @@ describe("describeCoverageRuledOutReason", () => {
       reason: { kind: "workRun", days: 6 },
     };
     expect(describeCoverageRuledOut(entry, LOOKUPS)).toBe(
-      "Ana Crawford: would work 6 days in a row",
+      "Ana Crawford would work 6 days in a row with this shift.",
     );
     expect(describeCoverageRuledOut({ ...entry, reason: { kind: "onlyShifts" } }, LOOKUPS)).toBe(
-      "Ana Crawford: works only their chosen shifts",
+      "Ana Crawford works only the shifts they chose, and this isn't one of them.",
     );
     expect(describeCoverageRuledOut({ ...entry, reason: { kind: "onlyJobs" } }, LOOKUPS)).toBe(
-      "Ana Crawford: works only their chosen jobs",
+      "Ana Crawford works only the jobs they chose, and this isn't one of them.",
     );
     expect(describeCoverageRuledOut({ ...entry, reason: { kind: "excluded" } }, LOOKUPS)).toBe(
-      "Ana Crawford: excluded from this build",
+      "Ana Crawford was excluded from this build.",
     );
     expect(
       describeCoverageRuledOut({ ...entry, reason: { kind: "away", until: TUE } }, LOOKUPS),
-    ).toBe("Ana Crawford: away until Tue, Oct 27");
+    ).toBe("Ana Crawford is away until Tue, Oct 27.");
     expect(
       describeCoverageRuledOut({ ...entry, reason: { kind: "leaving", lastDay: TUE } }, LOOKUPS),
-    ).toBe("Ana Crawford: last day Tue, Oct 27");
+    ).toBe("Ana Crawford's last day is Tue, Oct 27, before this shift.");
     expect(
       describeCoverageRuledOut(
         { ...entry, reason: { kind: "notStarted", firstDay: TUE } },
         LOOKUPS,
       ),
-    ).toBe("Ana Crawford: starts Tue, Oct 27");
+    ).toBe("Ana Crawford doesn't start until Tue, Oct 27.");
     expect(
       describeCoverageRuledOut({ ...entry, reason: { kind: "workWeek", days: 6 } }, LOOKUPS),
-    ).toBe("Ana Crawford: would work 6 days that week");
+    ).toBe("Ana Crawford would work 6 days that week with this shift.");
     expect(describeCoverageRuledOut({ ...entry, reason: { kind: "doubleShift" } }, LOOKUPS)).toBe(
-      "Ana Crawford: already works that day",
+      "Ana Crawford already works that day.",
     );
   });
 });

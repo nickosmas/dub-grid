@@ -146,13 +146,14 @@ export function describeCoverageSuggestion(
         ...measured,
       };
     case "assign": {
+      const isViewer = who.name === "you";
       const also =
         subject.otherAssignmentIds.length > 0
-          ? ` Also works ${describeWork(lookups, subject.otherAssignmentIds, subject.focusAreaId)} that day.`
+          ? ` ${isViewer ? "You also work" : "They also work"} ${describeWork(lookups, subject.otherAssignmentIds, subject.focusAreaId)} that day.`
           : "";
       return {
         title: `Schedule ${who.name} for ${shift} on ${date}`,
-        detail: `Qualified for this shift and free at that time.${also}`,
+        detail: `${who.Name} ${who.is} qualified for this shift and available at that time.${also}`,
         ...measured,
       };
     }
@@ -178,13 +179,29 @@ export function describeCoverageSuggestion(
   }
 }
 
-function reasonText(entry: CoverageRuledOut, lookups: CoverageSuggestionTextLookups): string {
+/** The person a reason is about: a name takes "works", while "they" and "you" take "work". */
+interface ReasonSubject {
+  name: string;
+  possessive: string;
+  /** "they" or "you", for a second mention. */
+  pronoun: string;
+  plural: boolean;
+}
+
+/** Why someone can't take a shift, as a clause that is a whole sentence once capitalized. */
+function reasonClause(
+  entry: CoverageRuledOut,
+  lookups: CoverageSuggestionTextLookups,
+  who: ReasonSubject,
+): string {
   const { reason } = entry;
+  const verb = (singular: string, plural: string) =>
+    `${who.name} ${who.plural ? plural : singular}`;
   switch (reason.kind) {
     case "absence":
-      return `${lookups.absenceName(reason.absenceTypeId)} that day`;
+      return `${verb("is", "are")} absent that day (${lookups.absenceName(reason.absenceTypeId)})`;
     case "restOfDayAbsence":
-      return `${lookups.absenceName(reason.absenceTypeId)} for part of the day`;
+      return `${verb("is", "are")} absent for part of that day (${lookups.absenceName(reason.absenceTypeId)})`;
     case "overlap": {
       const rowFocusAreaId =
         lookups.rowFocusAreaId?.(entry.rowKey) ??
@@ -193,51 +210,82 @@ function reasonText(entry: CoverageRuledOut, lookups: CoverageSuggestionTextLook
         rowFocusAreaId == null
           ? lookups.assignmentName(reason.assignmentId)
           : describeWork(lookups, [reason.assignmentId], rowFocusAreaId);
-      if (reason.dateKey === entry.dateKey) return `works ${shift} that day, which overlaps`;
+      const works = `${verb("works", "work")} ${shift}`;
+      if (reason.dateKey === entry.dateKey) return `${works} that day, which overlaps this shift`;
       const date = lookups.formatDate(reason.dateKey);
       return reason.dateKey < entry.dateKey
-        ? `works ${shift} on ${date}, which runs into this shift`
-        : `works ${shift} on ${date}, which starts before this one ends`;
+        ? `${works} on ${date}, which runs into this shift`
+        : `${works} on ${date}, which starts before this shift ends`;
     }
     case "unverified":
-      return `${lookups.formatDate(reason.dateKey)} isn't loaded, so it couldn't be checked`;
+      return `the schedule for ${lookups.formatDate(reason.dateKey)} isn't loaded, so we couldn't check whether ${verb("is", "are")} available`;
     case "request":
-      return "has a request waiting that day";
+      return `${verb("has", "have")} a request waiting that day`;
     case "workRun":
-      return `would work ${reason.days} days in a row`;
+      return `${who.name} would work ${reason.days} days in a row with this shift`;
     case "workWeek":
-      return `would work ${reason.days} days that week`;
+      return `${who.name} would work ${reason.days} days that week with this shift`;
     case "doubleShift":
-      return "already works that day";
+      return `${verb("already works", "already work")} that day`;
     case "onlyShifts":
-      return "works only their chosen shifts";
+      return `${verb("works", "work")} only the shifts ${who.pronoun} chose, and this isn't one of them`;
     case "onlyJobs":
-      return "works only their chosen jobs";
+      return `${verb("works", "work")} only the jobs ${who.pronoun} chose, and this isn't one of them`;
     case "excluded":
-      return "excluded from this build";
+      return `${verb("was", "were")} excluded from this build`;
     case "away":
-      return reason.until ? `away until ${lookups.formatDate(reason.until)}` : "away";
+      return reason.until
+        ? `${verb("is", "are")} away until ${lookups.formatDate(reason.until)}`
+        : `${verb("is", "are")} away`;
     case "leaving":
-      return `last day ${lookups.formatDate(reason.lastDay)}`;
+      return `${who.possessive} last day is ${lookups.formatDate(reason.lastDay)}, before this shift`;
     case "notStarted":
-      return `starts ${lookups.formatDate(reason.firstDay)}`;
+      return `${verb("doesn't", "don't")} start until ${lookups.formatDate(reason.firstDay)}`;
   }
 }
 
-/** Just the reason, for lists that already name the person and the date. */
+const THEY: ReasonSubject = {
+  name: "they",
+  possessive: "their",
+  pronoun: "they",
+  plural: true,
+};
+const YOU: ReasonSubject = { name: "you", possessive: "your", pronoun: "you", plural: true };
+
+function isViewerEntry(entry: CoverageRuledOut, lookups: CoverageSuggestionTextLookups): boolean {
+  return entry.employeeId === lookups.viewerEmpId;
+}
+
+function asSentence(clause: string): string {
+  return `${clause[0].toUpperCase()}${clause.slice(1)}.`;
+}
+
+/** The reason as a sentence about "they", for lists that already name the person and the date. */
 export function describeCoverageRuledOutReason(
   entry: CoverageRuledOut,
   lookups: CoverageSuggestionTextLookups,
 ): string {
-  return reasonText(entry, lookups);
+  return asSentence(reasonClause(entry, lookups, isViewerEntry(entry, lookups) ? YOU : THEY));
 }
 
-/** One "Not suggested" line: who, and why. */
+/** One "Not suggested" line: a sentence saying who, and why. */
 export function describeCoverageRuledOut(
   entry: CoverageRuledOut,
   lookups: CoverageSuggestionTextLookups,
 ): string {
+  const isViewer = isViewerEntry(entry, lookups);
   const person = personOf(lookups, entry.employeeId);
-  const who = entry.requestId ? `${person.Possessive} pickup request` : person.Name;
-  return `${who}: ${reasonText(entry, lookups)}`;
+  if (entry.requestId) {
+    const why = reasonClause(entry, lookups, isViewer ? YOU : THEY);
+    return `${person.Possessive} pickup request can't be suggested because ${why}.`;
+  }
+  return asSentence(
+    reasonClause(
+      entry,
+      lookups,
+      isViewer
+        ? YOU
+        : { name: person.name, possessive: person.possessive, pronoun: "they", plural: false },
+    ),
+  );
 }

@@ -1037,7 +1037,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f478eaa5447d4ed6c3ff48b5abe6fc806a2a9e79e6b82a3a8965ccd3331cda00"
+      "evidenceFingerprint": "sha256:cfdaa27caa791f0bb61d80dec18cf4849b5ec83e5cf055e78074f3d3abae88a7"
     },
     {
       "id": "terminology",
@@ -2091,7 +2091,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:d5f67cff4c7de7a68d74441ebbe36abafed538b47e09a0c7e1ef7de1b602a49e"
+      "evidenceFingerprint": "sha256:0944e54d7172a4a1fb9a26f2b858f9d0e42bbd4066111eb4ddc7a52a60043396"
     },
     {
       "id": "mobile-schedule",
