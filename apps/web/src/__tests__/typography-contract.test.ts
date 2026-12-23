@@ -34,7 +34,11 @@ const typographyEnforcementSourceFiles = allProductionSourceFiles.filter((filePa
 
   // Only fixed visual artifacts are excluded. Real route, auth, onboarding,
   // and landing controls stay in scope even when they sit beside a mockup.
-  const artifactExceptions = ["components/ui/calendar-date-picker.tsx"];
+  const artifactExceptions = [
+    "components/ui/calendar-date-picker.tsx",
+    // Pictures of the app's screens, scaled down: their type is the app's own.
+    "components/landing/captures/captures.css",
+  ];
 
   return (
     !relativePath.startsWith("app/api/") &&
@@ -170,9 +174,7 @@ const documentedMicroTextCounts = {
   "components/schedule-grid/badges.tsx": 1,
 };
 
-const documentedHeavyWeightCounts = {
-  "app/page.tsx": 3,
-};
+const documentedHeavyWeightCounts = {};
 
 const documentedUppercaseStyleCounts = {
   "components/MobileDayView.tsx": 2,
@@ -347,8 +349,7 @@ describe("productive typography contract", () => {
     expect(enforcedPaths.has("app/(app)/onboarding/page.tsx")).toBe(true);
     expect(enforcedPaths.has("app/page.tsx")).toBe(true);
     expect(enforcedPaths.has("components/ThemeToggleButton.tsx")).toBe(true);
-    expect(enforcedPaths.has("components/landing/LandingPhone.tsx")).toBe(true);
-    expect(enforcedPaths.has("components/landing/ScheduleGridMockup.tsx")).toBe(false);
+    expect(enforcedPaths.has("components/landing/LandingFooter.tsx")).toBe(true);
   });
 
   it("defines every semantic role as tokens and a reusable class", () => {
