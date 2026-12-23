@@ -202,7 +202,7 @@ import {
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { showsPastDayChanges } from "../lib/past-day-changes";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
-const MONTH_WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
+const MONTH_WEEKDAY_LABELS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH_EXPAND_TIMING = {
   duration: mobileMotion.duration.base,
   easing: Easing.bezier(...mobileEasingCurve("standard")),
@@ -1416,6 +1416,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       days: nextWeekDays,
     },
   ];
+  // Red names today only over a single week; over a month it would head a column.
+  const todayWeekdayIndex =
+    isCalendarOpen || isSplit ? -1 : weekDays.findIndex((day) => day.isToday);
   const calendarDragRange = Math.max(1, monthGridRowsHeight - monthRowHeight);
   const calendarDragGesture = Gesture.Pan()
     .onStart(() => {
@@ -1510,6 +1513,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                   accessible={row.key === "current" && !isCalendarOpen}
                   dateLabel={formatScheduleDayLabel(day.date, now, timeZone)}
                   isScheduled={scheduledDates.has(day.date)}
+                  marksToday={false}
                   onPress={selectDate}
                 />
               ))}
@@ -1533,6 +1537,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               accessible={isCenterMonth && (isCalendarOpen || weekIndex !== anchorWeekIndex)}
               dateLabel={formatScheduleDayLabel(day.date, now, timeZone)}
               isScheduled={scheduledDates.has(day.date)}
+              // The anchor week keeps the strip's mark until the month is open.
+              marksToday={isCalendarOpen || !isCenterMonth || weekIndex !== anchorWeekIndex}
               onPress={selectDate}
             />
           ))}
@@ -1576,7 +1582,15 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         {/* Weekday labels: always visible, fixed in place — never move. */}
         <View style={[styles.monthCalendarWeekdays, isSplit && styles.calendarLineUnder]}>
           {MONTH_WEEKDAY_LABELS.map((label, index) => (
-            <Text key={index} fit="fixed" style={styles.monthCalendarWeekdayLabel}>
+            <Text
+              key={index}
+              fit="fixed"
+              style={[
+                styles.monthCalendarWeekdayLabel,
+                index === todayWeekdayIndex && styles.monthCalendarWeekdayToday,
+              ]}
+              testID={index === todayWeekdayIndex ? "schedule-today-weekday" : undefined}
+            >
               {label}
             </Text>
           ))}

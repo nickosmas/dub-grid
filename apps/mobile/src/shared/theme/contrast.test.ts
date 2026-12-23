@@ -395,8 +395,8 @@ describe("colors stay visible where they sit", () => {
 
 /**
  * Today's red is the bright system red (owner, 2026-12-19), held to WCAG's 3:1
- * for bold numerals and marks rather than 4.5:1: it only marks a semibold day
- * number that reads on its own.
+ * for marks rather than 4.5:1: it only marks a semibold weekday beside a day
+ * number that reads on its own (owner, 2026-12-22, replacing the red number).
  */
 const TODAY_MARK = 3;
 
