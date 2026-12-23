@@ -137,11 +137,12 @@ test("landing page demos play as they scroll in and stop for the visitor", async
   const builder = page.getByRole("group", { name: "The Schedule Builder in DubGrid" });
   await expect(builder.getByRole("button", { name: "Build schedule" })).toBeVisible();
   await builder.getByRole("button", { name: "Build schedule" }).scrollIntoViewIfNeeded();
-  await expect(page.getByRole("button", { name: "Replay demo" })).toBeVisible();
+  // Three presses, each aimed and then left up to read, take about nine seconds.
+  await expect(page.getByRole("button", { name: "Replay demo" })).toBeVisible({ timeout: 30_000 });
 
   const phones = page.getByRole("group", { name: /^Requests on a staff/ });
   await phones.evaluate((root) => root.scrollIntoView({ block: "center" }));
-  await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0);
+  await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0, { timeout: 30_000 });
   // Once the visitor presses something, the demo leaves the phones alone.
   await phones.getByRole("button", { name: "Past requests" }).first().click();
   await expect(phones.getByRole("button", { name: "Back to Requests" })).toBeVisible();
