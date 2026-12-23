@@ -30,7 +30,7 @@ import { MonthDayCell } from "./MonthDayCell";
 import { MonthTitle } from "./MonthTitle";
 import { IconControlButton } from "./WeekNavigatorHeader";
 
-const WEEKDAY_LABELS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /**
  * A whole month filling a split view's list pane, as Calendar shows it on an
