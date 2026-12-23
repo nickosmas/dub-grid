@@ -20,6 +20,7 @@ import { ClearFiltersButton } from "@/components/ClearFiltersButton";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import {
   ApprovalDraftWarning,
+  hasApprovalWarning,
   loadApprovalDraftWarning,
 } from "@/components/shift-requests/approval-draft-warning";
 import { describeCancelRequestConfirmation } from "@/components/shift-requests/cancel-request-copy";
@@ -1040,14 +1041,14 @@ export default function ShiftRequestBoard({
               confirmLabel: "Approve",
               key: `approve:${req.id}`,
               message:
-                note || warning.length ? (
+                note || hasApprovalWarning(warning) ? (
                   <>
                     {note ? (
                       <div>
                         Your note: <em>{note}</em>
                       </div>
                     ) : null}
-                    <ApprovalDraftWarning lines={warning} />
+                    <ApprovalDraftWarning warning={warning} />
                   </>
                 ) : undefined,
               onConfirm: async () => {
@@ -1056,7 +1057,7 @@ export default function ShiftRequestBoard({
                 return done;
               },
               title: requestTitle("Approve"),
-              variant: warning.length ? "warning" : "info",
+              variant: hasApprovalWarning(warning) ? "warning" : "info",
             });
           }}
           style={{ fontSize: "var(--dg-fs-caption)", padding: "7px 14px" }}

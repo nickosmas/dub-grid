@@ -6,13 +6,8 @@ import {
   MAX_DAYS_IN_A_ROW_STRETCHED,
   MAX_DAYS_IN_A_WEEK,
   MAX_DAYS_IN_A_WEEK_STRETCHED,
-  WEEKLY_OVERTIME_HOURS,
-  formatLocalDateKey,
-  parseLocalDateKey,
   type CoverageBuildPreview,
   type CoverageBuildProgress,
-  type CoverageFairChoice,
-  type CoverageOverThreshold,
   type CoverageRuledOut,
   type CoverageSkippedRecurring,
 } from "@dubgrid/schedule-core";
@@ -21,6 +16,8 @@ import { BusyHint } from "./BusyHint";
 import { CircleCheck, History, Loader } from "lucide-react";
 import { PersonAvatar, type AvatarPerson } from "@/components/ui/person-avatar";
 import StaffMultiSelect, { type StaffOption } from "@/components/StaffMultiSelect";
+import { WorkLimitBox } from "@/components/schedule/work-limit-box";
+import { buildReportPeople, joinWords } from "./build-report-text";
 import { formatCoverageNumber, pluralize } from "./coverage-check-text";
 
 export type ScheduleBuildState =
@@ -91,48 +88,26 @@ export function groupSkipped(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** "Ana Diaz", "44 hours, week of Sun, Oct 25": once per person and week. */
-export function overThresholdLines(
-  entries: ReadonlyArray<CoverageOverThreshold>,
-  words: SkippedWords,
-): NameRow[] {
-  const byWeek = new Map<string, { employeeId: string; weekStart: string; hours: number }>();
-  for (const entry of entries) {
-    const date = parseLocalDateKey(entry.dateKey);
-    date.setDate(date.getDate() - date.getDay());
-    const weekStart = formatLocalDateKey(date);
-    const key = `${entry.employeeId}|${weekStart}`;
-    const hours = Math.max(entry.hours, byWeek.get(key)?.hours ?? 0);
-    byWeek.set(key, { employeeId: entry.employeeId, weekStart, hours });
-  }
-  return [...byWeek.entries()]
-    .map(([key, week]) => ({
-      key,
-      employeeId: week.employeeId,
-      name: words.personName(week.employeeId),
-      weekStart: week.weekStart,
-      detail: `${formatCoverageNumber(week.hours)} hours, week of ${words.formatDate(week.weekStart)}`,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name) || a.weekStart.localeCompare(b.weekStart))
-    .map(({ weekStart: _weekStart, ...row }) => row);
-}
-
-/** "Ana Diaz", "Fri, Oct 30, Sat, Oct 31": each person's dates, by name. */
-export function recurringSkippedLines(
+/** One sentence per person about all their dates, by name. */
+function dateLines(
   entries: ReadonlyArray<{ employeeId: string; dateKey: string }>,
   words: Pick<SkippedWords, "personName" | "formatDate">,
+  sentence: (name: string, dates: string[]) => string,
 ): NameRow[] {
   const byPerson = new Map<string, string[]>();
   for (const entry of [...entries].sort((a, b) => a.dateKey.localeCompare(b.dateKey))) {
     byPerson.set(entry.employeeId, [...(byPerson.get(entry.employeeId) ?? []), entry.dateKey]);
   }
   return [...byPerson.entries()]
-    .map(([employeeId, dateKeys]) => ({
-      key: employeeId,
-      employeeId,
-      name: words.personName(employeeId),
-      detail: dateKeys.map(words.formatDate).join(", "),
-    }))
+    .map(([employeeId, dateKeys]) => {
+      const name = words.personName(employeeId);
+      return {
+        key: employeeId,
+        employeeId,
+        name,
+        detail: sentence(name, dateKeys.map(words.formatDate)),
+      };
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -144,111 +119,13 @@ function RecurringSkipped({
   words: SkippedWords;
 }) {
   if (entries.length === 0) return null;
-  const caption = "Recurring shifts left out: too many days in a row or in a week";
+  const caption =
+    "These recurring shifts were left out to avoid too many workdays in a row or in a week.";
+  const rows = dateLines(entries, words, (_name, dates) => `on ${joinWords(dates)}.`);
   return (
     <div className="flex flex-col gap-1.5">
       <div className="dg-cc-caption">{caption}</div>
-      <NameList label={caption} rows={recurringSkippedLines(entries, words)} words={words} />
-    </div>
-  );
-}
-
-/** "Ana Diaz", "Sun, Oct 25 to Fri, Oct 30": each person's runs of days, by name. */
-export function runLines(
-  entries: ReadonlyArray<{ employeeId: string; dateKey: string }>,
-  words: Pick<SkippedWords, "personName" | "formatDate">,
-): NameRow[] {
-  const byPerson = new Map<string, string[]>();
-  for (const entry of entries) {
-    byPerson.set(entry.employeeId, [...(byPerson.get(entry.employeeId) ?? []), entry.dateKey]);
-  }
-  const nextDay = (dateKey: string) => {
-    const date = parseLocalDateKey(dateKey);
-    date.setDate(date.getDate() + 1);
-    return formatLocalDateKey(date);
-  };
-  return [...byPerson.entries()]
-    .map(([employeeId, dateKeys]) => {
-      const runs: string[][] = [];
-      for (const dateKey of [...new Set(dateKeys)].sort()) {
-        const last = runs.at(-1);
-        if (last && nextDay(last[last.length - 1]) === dateKey) last.push(dateKey);
-        else runs.push([dateKey]);
-      }
-      return {
-        key: employeeId,
-        employeeId,
-        name: words.personName(employeeId),
-        detail: runs
-          .map((run) =>
-            run.length === 1
-              ? words.formatDate(run[0])
-              : `${words.formatDate(run[0])} to ${words.formatDate(run[run.length - 1])}`,
-          )
-          .join(", "),
-      };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/** Everyone the build gives a sixth day, by week and by run. */
-function SixthDays({ preview, words }: { preview: CoverageBuildPreview; words: SkippedWords }) {
-  const weekCaption = `${MAX_DAYS_IN_A_WEEK_STRETCHED} days in a week`;
-  const runCaption = `${MAX_DAYS_IN_A_ROW_STRETCHED} days in a row`;
-  const weeks = recurringSkippedLines(
-    preview.sixthWeeks.map(({ employeeId, weekStart }) => ({ employeeId, dateKey: weekStart })),
-    { ...words, formatDate: (dateKey) => `week of ${words.formatDate(dateKey)}` },
-  );
-  return (
-    <>
-      {weeks.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <div className="dg-cc-caption">{weekCaption}</div>
-          <NameList label={weekCaption} rows={weeks} words={words} />
-        </div>
-      )}
-      {preview.sixthDays.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <div className="dg-cc-caption">{runCaption}</div>
-          <NameList label={runCaption} rows={runLines(preview.sixthDays, words)} words={words} />
-        </div>
-      )}
-    </>
-  );
-}
-
-/** Everyone a build takes past 40 hours: a count, with each person's weeks on request. */
-function OverList({
-  entries,
-  words,
-}: {
-  entries: ReadonlyArray<CoverageOverThreshold>;
-  words: SkippedWords;
-}) {
-  const [open, setOpen] = useState(false);
-  const rows = overThresholdLines(entries, words);
-  const list = useShowAll(rows);
-  if (rows.length === 0) return null;
-  const people = new Set(entries.map((entry) => entry.employeeId)).size;
-  const label = `Over ${WEEKLY_OVERTIME_HOURS} hours a week`;
-  return (
-    <div className="flex flex-col gap-1.5">
-      <button
-        type="button"
-        className="dg-cc-show-all dg-tabular-nums"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        {open
-          ? `Hide who goes over ${WEEKLY_OVERTIME_HOURS} hours`
-          : `${pluralize(people, "person goes", "people go")} over ${WEEKLY_OVERTIME_HOURS} hours a week`}
-      </button>
-      {open && (
-        <>
-          <NameList label={label} rows={list.shown} words={words} />
-          {list.toggle}
-        </>
-      )}
+      <NameList label={caption} rows={rows} words={words} />
     </div>
   );
 }
@@ -271,97 +148,6 @@ function NameList({ label, rows, words }: { label: string; rows: NameRow[]; word
       ))}
     </ul>
   );
-}
-
-const WHY_ORDER = [
-  "Recurring schedule",
-  "Restored",
-  "Moved back",
-  "Up to 5 days a week",
-  "Keeps days off together",
-  "Their preference",
-  "Fewest weekends",
-  "Fewest nights",
-  "Fewest hours",
-  "Tied with others",
-  "Only one who could fill it",
-  "Only one free",
-  "Qualified and free",
-];
-
-const CHOICE_WHY: Record<CoverageFairChoice["reason"], string> = {
-  only: "Only one free",
-  daysOff: "Keeps days off together",
-  preference: "Their preference",
-  weekends: "Fewest weekends",
-  nights: "Fewest nights",
-  hours: "Fewest hours",
-  tie: "Tied with others",
-  weekDays: "Up to 5 days a week",
-  moved: "Only one who could fill it",
-};
-
-/** Each person a build changed: shifts given and why, by name. */
-export function buildReportPeople(
-  preview: CoverageBuildPreview,
-  words: Pick<SkippedWords, "personName">,
-): NameRow[] {
-  const people = new Map<
-    string,
-    { shifts: number; absences: number; daysOff: number; blanks: number; why: Set<string> }
-  >();
-  const personOf = (employeeId: string) => {
-    const person = people.get(employeeId) ?? {
-      shifts: 0,
-      absences: 0,
-      daysOff: 0,
-      blanks: 0,
-      why: new Set<string>(),
-    };
-    people.set(employeeId, person);
-    return person;
-  };
-  for (const recurring of preview.recurringPeople) {
-    const person = personOf(recurring.employeeId);
-    person.shifts += recurring.shifts;
-    person.absences += recurring.absences;
-    person.why.add("Recurring schedule");
-  }
-  for (const dayOff of preview.daysOff) personOf(dayOff.employeeId).daysOff += 1;
-  // A blank day is one the build could not fill toward 5 days a week.
-  for (const blank of preview.blankDays) personOf(blank.employeeId).blanks += 1;
-  const choiceOf = new Map(preview.choices.map((choice) => [choice.suggestionId, choice]));
-  for (const fix of preview.fixes) {
-    if (!fix.employeeId) continue;
-    const person = personOf(fix.employeeId);
-    person.shifts += 1;
-    const choice = choiceOf.get(fix.id);
-    person.why.add(
-      fix.kind === "restore"
-        ? "Restored"
-        : fix.kind === "moveBack"
-          ? "Moved back"
-          : choice
-            ? CHOICE_WHY[choice.reason]
-            : "Qualified and free",
-    );
-  }
-  return [...people.entries()]
-    .map(([employeeId, person]) => ({
-      key: employeeId,
-      employeeId,
-      name: words.personName(employeeId),
-      detail: [
-        person.shifts > 0 ? pluralize(person.shifts, "shift", "shifts") : null,
-        person.absences > 0 ? pluralize(person.absences, "absence", "absences") : null,
-        person.daysOff > 0 ? pluralize(person.daysOff, "day off", "days off") : null,
-        person.blanks > 0 ? pluralize(person.blanks, "day left blank", "days left blank") : null,
-        [...person.why].sort((a, b) => WHY_ORDER.indexOf(a) - WHY_ORDER.indexOf(b)).join(", "),
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 const LIST_SHOWN = 5;
@@ -402,19 +188,19 @@ function BuildReport({
     <>
       <div className="flex flex-col gap-2">
         <p className="dg-cc-detail-line dg-tabular-nums font-semibold">
-          Applied {pluralize(buildChangeCount(preview), "change", "changes")} for{" "}
-          {pluralize(preview.people, "person", "people")}
+          Auto-build made {pluralize(buildChangeCount(preview), "change")} for{" "}
+          {pluralize(preview.people, "person", "people")}.
         </p>
+        <WorkLimitBox people={preview.workLimits} words={words} />
         <NameList label="What each person was given" rows={people.shown} words={words} />
         {people.toggle}
-        <OverList entries={preview.overThreshold} words={words} />
-        <SixthDays preview={preview} words={words} />
         <RecurringSkipped entries={preview.recurringSkipped} words={words} />
         <LeftOut preview={preview} words={words} />
         {preview.shortCells.length > 0 && (
           <div className="flex flex-col gap-1.5">
             <div className="dg-cc-caption dg-tabular-nums">
-              Still short: {pluralize(preview.shortCells.length, "shift", "shifts")}
+              {pluralize(preview.shortCells.length, "shift still needs", "shifts still need")} more
+              people.
             </div>
             <ul className="dg-cc-changes" aria-label="Still short">
               {short.shown.map((cell) => (
@@ -424,8 +210,8 @@ function BuildReport({
                     className="dg-cc-show-all dg-tabular-nums"
                     onClick={() => onSelectCell?.(cell.rowKey, cell.dateKey)}
                   >
-                    {words.rowLabel(cell.rowKey)}, {words.formatDate(cell.dateKey)}:{" "}
-                    {formatCoverageNumber(cell.staffShort)} short
+                    {words.rowLabel(cell.rowKey)} on {words.formatDate(cell.dateKey)} needs{" "}
+                    {pluralize(cell.staffShort, "more person", "more people")}.
                   </button>
                 </li>
               ))}
@@ -466,7 +252,7 @@ function SkippedList({ people, words }: { people: SkippedPerson[]; words: Skippe
               key: person.employeeId,
               employeeId: person.employeeId,
               name: person.name,
-              detail: person.lines.join("; "),
+              detail: person.lines.join(" "),
             }))}
             words={words}
           />
@@ -507,11 +293,15 @@ interface ScheduleBuildSectionProps {
   onExcludedChange?: (employeeIds: string[]) => void;
 }
 
-/** "Excluded: Ben Shepherd, Cat Morrison", or nothing. */
+/** Who the scheduler left out of the build, or nothing. */
 function LeftOut({ preview, words }: { preview: CoverageBuildPreview; words?: SkippedWords }) {
   if (!words || preview.excluded.length === 0) return null;
   const names = preview.excluded.map((employeeId) => words.personName(employeeId)).sort();
-  return <p className="dg-cc-detail-line dg-cc-detail-line--muted">Excluded: {names.join(", ")}</p>;
+  return (
+    <p className="dg-cc-detail-line dg-cc-detail-line--muted">
+      This build excluded {joinWords(names.map((name) => (name === "You" ? "you" : name)))}.
+    </p>
+  );
 }
 
 /** Shown in place of the points when nothing is short. */
@@ -525,11 +315,11 @@ export const PERIOD_PASSED_NOTE =
   "Auto-build only fills days from today on. To fix a past day, select it on the schedule and choose Correct this day.";
 
 /** Under a build's result: a build only fills. */
-export const KEEPS_SCHEDULED = "Everyone already scheduled stays as is.";
+export const KEEPS_SCHEDULED = "Everyone already scheduled keeps their shifts.";
 
 /** What a build does, one point each, shown under the title. */
 export const BUILD_POINTS = [
-  "Starts from recurring schedules and works around absences and waiting requests.",
+  "Auto-build starts from recurring schedules and works around absences and waiting requests.",
   "Nothing changes until you apply it.",
 ];
 
@@ -543,7 +333,7 @@ export function buildChangeCount(preview: CoverageBuildPreview): number {
   );
 }
 
-/** "4 recurring shifts · 11 new shifts · 1 restored", or null when there is only one kind. */
+/** "This includes 4 recurring shifts, 11 new shifts and 1 restored shift.", or null when there is only one kind. */
 export function buildBreakdown(preview: CoverageBuildPreview): string | null {
   const { shifts, absences } = preview.recurring;
   const { assign, restore, moveBack } = preview.counts;
@@ -551,11 +341,11 @@ export function buildBreakdown(preview: CoverageBuildPreview): string | null {
     shifts > 0 ? pluralize(shifts, "recurring shift", "recurring shifts") : null,
     absences > 0 ? pluralize(absences, "recurring absence", "recurring absences") : null,
     assign > 0 ? pluralize(assign, "new shift", "new shifts") : null,
-    restore > 0 ? `${formatCoverageNumber(restore)} restored` : null,
-    moveBack > 0 ? `${formatCoverageNumber(moveBack)} moved back` : null,
+    restore > 0 ? pluralize(restore, "restored shift") : null,
+    moveBack > 0 ? pluralize(moveBack, "shift changed back", "shifts changed back") : null,
     preview.daysOff.length > 0 ? pluralize(preview.daysOff.length, "day off", "days off") : null,
   ].filter((part): part is string => part != null);
-  return parts.length > 1 ? parts.join(" · ") : null;
+  return parts.length > 1 ? `This includes ${joinWords(parts)}.` : null;
 }
 
 /** One "now → after" pair, read aloud as "9 now, 7 after". */
@@ -574,23 +364,27 @@ function BeforeAfter({ label, before, after }: { label: string; before: number; 
 function PreviewSummary({
   preview,
   skippedWords,
+  limitWords = skippedWords,
 }: {
   preview: CoverageBuildPreview;
   skippedWords?: SkippedWords;
+  /** Names who goes past a work limit, still shown while the build is applied. */
+  limitWords?: SkippedWords;
 }) {
   const breakdown = buildBreakdown(preview);
   return (
     <div className="flex flex-col gap-2">
       <div>
         <p className="dg-cc-detail-line dg-tabular-nums font-semibold">
-          {pluralize(buildChangeCount(preview), "change", "changes")} for{" "}
-          {pluralize(preview.people, "person", "people")}
+          Auto-build plans {pluralize(buildChangeCount(preview), "change")} for{" "}
+          {pluralize(preview.people, "person", "people")}.
         </p>
         {breakdown && (
           <p className="dg-cc-detail-line dg-cc-detail-line--muted dg-tabular-nums">{breakdown}</p>
         )}
         <p className="dg-cc-detail-line dg-cc-detail-line--muted">{KEEPS_SCHEDULED}</p>
       </div>
+      {limitWords && <WorkLimitBox people={preview.workLimits} words={limitWords} />}
       <dl className="dg-cc-build-counts dg-tabular-nums">
         <BeforeAfter label="Short shifts" before={preview.shortBefore} after={preview.shortAfter} />
         <BeforeAfter
@@ -602,8 +396,6 @@ function PreviewSummary({
           <BeforeAfter label="Over" before={preview.overBefore} after={preview.overAfter} />
         )}
       </dl>
-      {skippedWords && <OverList entries={preview.overThreshold} words={skippedWords} />}
-      {skippedWords && <SixthDays preview={preview} words={skippedWords} />}
       {skippedWords && <RecurringSkipped entries={preview.recurringSkipped} words={skippedWords} />}
       <LeftOut preview={preview} words={skippedWords} />
       {skippedWords?.dayOffName === null && (
@@ -614,7 +406,7 @@ function PreviewSummary({
       )}
       {preview.shortAfter > 0 && (!skippedWords || preview.skipped.length === 0) && (
         <p className="dg-cc-detail-line dg-cc-detail-line--muted">
-          Nobody qualified is free for the shifts left short.
+          Nobody qualified is available for the shifts still short.
         </p>
       )}
       {skippedWords && (
@@ -644,11 +436,11 @@ export function planningPercent(progress: CoverageBuildProgress | null): number 
 
 /** What planning is doing: loading, filling short shifts, then topping weeks up. */
 export function planningLabel(progress: CoverageBuildProgress | null): string {
-  if (!progress) return "Loading recurring schedules and recent weeks";
-  const placed = `${formatCoverageNumber(progress.placed)} placed`;
+  if (!progress) return "Loading recurring schedules and recent weeks.";
+  const placed = `${pluralize(progress.placed, "shift")} placed so far.`;
   return progress.phase === "topUp"
-    ? `Topping up to ${MAX_DAYS_IN_A_WEEK} days a week · ${placed}`
-    : `Filling short shifts · ${placed}`;
+    ? `Bringing people up to ${MAX_DAYS_IN_A_WEEK} days a week. ${placed}`
+    : `Filling short shifts. ${placed}`;
 }
 
 /**
@@ -721,15 +513,15 @@ export function ScheduleBuildSection({
         />
       ) : state.status === "applying" ? (
         <>
-          <PreviewSummary preview={state.preview} />
+          <PreviewSummary preview={state.preview} limitWords={skippedWords} />
           {state.saved == null ? (
             <BuildProgress
-              label="Checking for changes made since building"
+              label="Checking for changes made since this was planned."
               percent={state.checking == null ? null : planningPercent(state.checking)}
             />
           ) : (
             <BuildProgress
-              label={`Saving changes: ${state.saved} of ${state.total}`}
+              label={`Saved ${state.saved} of ${pluralize(state.total, "change")}.`}
               percent={state.total > 0 ? (state.saved / state.total) * 100 : 100}
             />
           )}
@@ -761,19 +553,19 @@ export function ScheduleBuildSection({
               </BusyHint>
             </div>
             <p className="dg-cc-detail-line dg-cc-detail-line--muted">
-              Changes the draft only. Undo puts back every day not changed since.
+              Applying changes only the draft, and you can undo it.
             </p>
           </>
         ) : (
           <>
             <p className="dg-cc-detail-line dg-tabular-nums">
               {state.preview.shortBefore > 0
-                ? `Nothing to fill. Nobody qualified is free for the ${pluralize(
+                ? `Nobody qualified is available for the ${pluralize(
                     state.preview.shortBefore,
                     "short shift",
                     "short shifts",
                   )}.`
-                : "Nothing to fill. Every shift here is staffed."}
+                : "Every shift here is staffed."}
             </p>
             {skippedWords && (
               <SkippedList
@@ -850,7 +642,8 @@ export function ScheduleBuildSection({
               {allowSixthDay && (
                 <p className="dg-cc-detail-line dg-cc-build-warning" role="note">
                   Some people may work {MAX_DAYS_IN_A_WEEK_STRETCHED} days in a week or{" "}
-                  {MAX_DAYS_IN_A_ROW_STRETCHED} in a row, never {MAX_DAYS_IN_A_WEEK_STRETCHED + 1}.
+                  {MAX_DAYS_IN_A_ROW_STRETCHED} days in a row, but never{" "}
+                  {MAX_DAYS_IN_A_WEEK_STRETCHED + 1}.
                 </p>
               )}
             </div>
@@ -868,7 +661,7 @@ export function ScheduleBuildSection({
               />
               {excluded.length > 0 && (
                 <p className="dg-cc-detail-line dg-cc-detail-line--muted">
-                  Auto-build fills only their recurring schedules.
+                  They get only their recurring schedules.
                 </p>
               )}
             </div>

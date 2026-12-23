@@ -175,7 +175,6 @@ import {
 import {
   availabilityFromShifts,
   availabilityWithPlanned,
-  daysPastUsualLimit,
   weekDaysWithPlanned,
   fairnessStandingWithPlanned,
   planDaysOff,
@@ -185,6 +184,7 @@ import {
   workLimitBreaksAfterPublish,
   workLimitBreaksInDraft,
   workLimitWith,
+  workLimitsInPlan,
   buildCoverageSuggestionInput,
   planSuggestionWrites,
   planUndo,
@@ -482,7 +482,10 @@ import {
 } from "@/lib/request-marks";
 import { describeRequestMark } from "./_lib/request-mark-text";
 import type { PanelRequestCard } from "@/components/shift-panel/ShiftPanelView";
-import { loadApprovalDraftWarning } from "@/components/shift-requests/approval-draft-warning";
+import {
+  loadApprovalDraftWarning,
+  NO_APPROVAL_WARNING,
+} from "@/components/shift-requests/approval-draft-warning";
 import { readScheduleWindow, writeScheduleWindow } from "./_lib/schedule-cache";
 import { useScheduleImport } from "./_hooks/useScheduleImport";
 import {
@@ -8468,6 +8471,14 @@ function SchedulerContent({
     publishedDateSet,
     showPublishConfirm,
   ]);
+  const publishWorkLimitWords = useMemo(() => {
+    const personById = new Map(employeeDirectory.map((employee) => [employee.id, employee]));
+    return {
+      personName: (employeeId: string) =>
+        employeeId === currentEmpId ? "You" : (employeeNameById.get(employeeId) ?? "Someone"),
+      personAvatar: (employeeId: string) => personById.get(employeeId) ?? { id: employeeId },
+    };
+  }, [currentEmpId, employeeDirectory, employeeNameById]);
   // Counted only while the Publish dialog is open, on the schedule as the publish leaves it.
   const publishWorkLimits = useMemo(() => {
     if (!showPublishConfirm || !canEditShifts) return [];
@@ -9079,11 +9090,15 @@ function SchedulerContent({
         onProgress,
       });
       const plannedDays = [...baseOverrides, ...preview.fixes.flatMap((fix) => fix.overrides)];
-      if (allowSixthDay) {
-        const past = daysPastUsualLimit(shiftsRef.current, plannedDays);
-        preview.sixthDays = past.runs;
-        preview.sixthWeeks = past.weeks;
-      }
+      preview.workLimits = workLimitsInPlan(
+        {
+          shifts: shiftsRef.current,
+          assignments: Array.from(assignmentById.values()),
+          shiftCategories,
+          timeZone: orgTimeZone,
+        },
+        plannedDays,
+      );
       // Then everyone who works in the period gets the day off absence on each empty day.
       const recurringKey = recurringKeyOf(recurring);
       if (!dayOff) return { preview, fixedWrites, recurringKey };
@@ -9114,11 +9129,13 @@ function SchedulerContent({
     },
     [
       absenceTypes,
+      assignmentById,
       coverageMatrix,
       employees,
       jobs,
       newWorkJobIds,
       org,
+      orgTimeZone,
       allowSixthDay,
       employeesInBuildScope,
       excludedFromBuild,
@@ -11480,7 +11497,7 @@ function SchedulerContent({
                 const request = shiftRequests.requests.find((item) => item.id === requestId);
                 return request
                   ? loadApprovalDraftWarning(orgId ?? org?.id ?? null, request, currentEmpId)
-                  : [];
+                  : NO_APPROVAL_WARNING;
               }}
               isStale={editSessionDraft?.isStale ?? false}
               auditInfo={canEditShifts ? auditInfo : undefined}
@@ -11867,8 +11884,7 @@ function SchedulerContent({
                   editorRows={publishEditorRows}
                   points={publishPoints}
                   workLimits={publishWorkLimits}
-                  nameOf={(employeeId) => employeeNameById.get(employeeId) ?? "Someone"}
-                  selfId={currentEmpId}
+                  workLimitWords={publishWorkLimitWords}
                 />
               }
               summary={publishPoints.length > 1 ? { points: publishPoints } : undefined}

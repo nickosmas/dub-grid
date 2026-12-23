@@ -1,19 +1,19 @@
 "use client";
 
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { AutoplayDemo } from "./AutoplayDemo";
+import { DEMO_STEPS } from "./demo-autoplay";
 import { applyDemoAction, matchesDemoCondition, type DemoState } from "./landing-demo-state";
 
 const ANNOUNCEMENTS: Record<string, string> = {
-  "sw=y": "Swap accepted. It's waiting for a manager.",
-  "sw=n": "Swap declined.",
-  "cl=y&m2=": "Shift claimed. It's waiting for a manager.",
-  "cl=&m2=": "Request canceled.",
-  "m1=y": "Request approved.",
-  "m1=n": "Request rejected.",
-  "m2=y": "Request approved.",
-  "m2=n": "Request rejected.",
-  "m3=y": "Request approved.",
-  "m3=n": "Request rejected.",
+  "trade=waiting": "Swap accepted. It's waiting for a manager.",
+  "trade=done": "Swap declined.",
+  "trade=done&card=none": "Request answered.",
+  "claim=waiting": "Shift claimed. It's waiting for a manager.",
+  "claim=": "Request canceled.",
+  "claim=done&card=none": "Request approved.",
+  "claim=&card=none": "Request rejected.",
+  "swap=done&card=none": "Request answered.",
   "perm=y": "Publish schedule is on.",
   "perm=": "Publish schedule is off.",
 };
@@ -25,15 +25,26 @@ const ANNOUNCEMENTS: Record<string, string> = {
 export function LandingDemo({
   label,
   className,
+  demo,
   children,
 }: {
   label: string;
   className?: string;
+  /** Which presses it plays on its own. */
+  demo: "requests" | "permission";
   children: ReactNode;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<DemoState>({});
+  const isAutoPressRef = useRef(false);
   const [announcement, setAnnouncement] = useState("");
+
+  function show(state: DemoState) {
+    stateRef.current = state;
+    for (const piece of rootRef.current?.querySelectorAll<HTMLElement>("[data-if]") ?? []) {
+      piece.hidden = !matchesDemoCondition(state, piece.dataset.if ?? "");
+    }
+  }
 
   function handleClick(event: MouseEvent<HTMLDivElement>) {
     const root = rootRef.current;
@@ -41,10 +52,8 @@ export function LandingDemo({
     const action = button?.dataset.do;
     if (!root || !button || !action) return;
 
-    stateRef.current = applyDemoAction(stateRef.current, action);
-    for (const piece of root.querySelectorAll<HTMLElement>("[data-if]")) {
-      piece.hidden = !matchesDemoCondition(stateRef.current, piece.dataset.if ?? "");
-    }
+    show(applyDemoAction(stateRef.current, action));
+    if (isAutoPressRef.current) return;
     setAnnouncement(ANNOUNCEMENTS[action] ?? "");
 
     // The pressed button has usually just gone, and focus with it.
@@ -57,18 +66,25 @@ export function LandingDemo({
   }
 
   return (
-    <div
-      ref={rootRef}
-      role="group"
-      aria-label={label}
-      tabIndex={-1}
-      className={className}
-      onClick={handleClick}
+    <AutoplayDemo
+      rootRef={rootRef}
+      isAutoPressRef={isAutoPressRef}
+      steps={DEMO_STEPS[demo]}
+      onReset={demo === "requests" ? () => show({}) : undefined}
     >
-      {children}
-      <p role="status" className="sr-only">
-        {announcement}
-      </p>
-    </div>
+      <div
+        ref={rootRef}
+        role="group"
+        aria-label={label}
+        tabIndex={-1}
+        className={className}
+        onClick={handleClick}
+      >
+        {children}
+        <p role="status" className="sr-only">
+          {announcement}
+        </p>
+      </div>
+    </AutoplayDemo>
   );
 }

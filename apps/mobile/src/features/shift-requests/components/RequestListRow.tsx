@@ -147,7 +147,7 @@ function ListRow({
 }: RowProps & {
   content: RowContent;
   face?: { id: string; name: string; avatarColor: number | null | undefined } | null;
-  /** Past requests: what each did, on its asker's face. */
+  /** What the request asks for, or did, on its asker's face. */
   mark?: ShiftRequestMark | null;
 }) {
   const mobileColors = useMobileColors();
@@ -241,7 +241,7 @@ export function RequestListRow({
             }
           : null
       }
-      mark={row.outcomePill ? describeShiftRequestMark(request) : null}
+      mark={describeShiftRequestMark(request)}
     />
   );
 }

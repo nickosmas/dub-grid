@@ -1,0 +1,159 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { findNextPress, isWithinReach } from "./demo-autoplay";
+
+type Playback = "waiting" | "ready" | "playing" | "paused" | "done";
+type Tap = { x: number; y: number; isDown: boolean };
+
+const LOOK_AGAIN_MS = 250;
+const AIM_MS = 800;
+const PRESS_MS = 220;
+const READ_MS = 1700;
+/** A finger on the screen may be about to tap, so nothing moves under it. */
+const TOUCH_HOLD_MS = 900;
+
+const CONTROL_LABELS: Record<Playback, string> = {
+  waiting: "Play demo",
+  ready: "Play demo",
+  playing: "Pause demo",
+  paused: "Play demo",
+  done: "Replay demo",
+};
+
+/**
+ * Plays a demo's presses once as it scrolls into view, and hands over for good
+ * once the visitor uses it. With reduced motion it plays only when asked.
+ */
+export function AutoplayDemo({
+  rootRef,
+  isAutoPressRef,
+  steps,
+  onReset,
+  children,
+}: {
+  rootRef: RefObject<HTMLDivElement | null>;
+  /** True while a press is the demo's own, so it moves no focus and announces nothing. */
+  isAutoPressRef: RefObject<boolean>;
+  steps: readonly string[];
+  /** Puts the demo back to its start. Without it there is no control: one short press. */
+  onReset?: () => void;
+  children: ReactNode;
+}) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const stepsLeftRef = useRef(steps);
+  const heldUntilRef = useRef(0);
+  const [playback, setPlayback] = useState<Playback>("waiting");
+  const [tap, setTap] = useState<Tap | null>(null);
+
+  useEffect(() => {
+    const prefersStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setPlayback(prefersStill ? "ready" : "playing");
+  }, []);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (playback !== "playing" || !root || typeof IntersectionObserver === "undefined") return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const after = (delay: number, next: () => void) => {
+      timer = setTimeout(next, delay);
+    };
+
+    const press = (step: string, button: HTMLElement) => {
+      if (isWithinReach(button) && Date.now() >= heldUntilRef.current) {
+        isAutoPressRef.current = true;
+        button.click();
+        isAutoPressRef.current = false;
+        stepsLeftRef.current = stepsLeftRef.current.filter((left) => left !== step);
+      }
+      setTap(null);
+      after(READ_MS, look);
+    };
+    const look = () => {
+      if (stepsLeftRef.current.length === 0) {
+        setPlayback("done");
+        return;
+      }
+      const isHeld = document.hidden || Date.now() < heldUntilRef.current;
+      const next = isHeld ? null : findNextPress(root, stepsLeftRef.current, isWithinReach);
+      const stage = stageRef.current?.getBoundingClientRect();
+      if (!next || !stage) {
+        after(LOOK_AGAIN_MS, look);
+        return;
+      }
+      const target = next.button.getBoundingClientRect();
+      const x = target.left + target.width / 2 - stage.left;
+      const y = target.top + target.height / 2 - stage.top;
+      setTap({ x, y, isDown: false });
+      after(AIM_MS, () => {
+        setTap({ x, y, isDown: true });
+        after(PRESS_MS, () => press(next.step, next.button));
+      });
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      clearTimeout(timer);
+      setTap(null);
+      if (entry?.isIntersecting) after(AIM_MS, look);
+    });
+    observer.observe(root);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      setTap(null);
+    };
+  }, [isAutoPressRef, playback, rootRef]);
+
+  const takeOver = useCallback(() => {
+    if (isAutoPressRef.current) return;
+    stepsLeftRef.current = [];
+    setPlayback("done");
+  }, [isAutoPressRef]);
+
+  function handleControl() {
+    if (playback === "playing") {
+      setPlayback("paused");
+      return;
+    }
+    if (playback === "done") {
+      onReset?.();
+      stepsLeftRef.current = steps;
+    }
+    setPlayback("playing");
+  }
+
+  return (
+    <div ref={stageRef} className="landing-demo">
+      <div
+        onClickCapture={takeOver}
+        onFocusCapture={takeOver}
+        onPointerDownCapture={(event) => {
+          // A touch may only be scrolling the page past the demo.
+          if (event.pointerType === "mouse") takeOver();
+          else heldUntilRef.current = Date.now() + TOUCH_HOLD_MS;
+        }}
+      >
+        {children}
+      </div>
+      {tap && (
+        <span
+          aria-hidden="true"
+          className="landing-tap"
+          data-down={tap.isDown || undefined}
+          // The spot is wherever the captured button landed at this width.
+          style={{ left: tap.x, top: tap.y }}
+        />
+      )}
+      {onReset && (
+        <button
+          type="button"
+          className="landing-demo-control dg-btn dg-btn-ghost"
+          data-waiting={playback === "waiting" || undefined}
+          onClick={handleControl}
+        >
+          {CONTROL_LABELS[playback]}
+        </button>
+      )}
+    </div>
+  );
+}

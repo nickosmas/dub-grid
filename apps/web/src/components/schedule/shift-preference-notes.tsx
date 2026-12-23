@@ -3,16 +3,10 @@
 import { shiftDisplayName } from "@dubgrid/domain";
 import {
   onlyPreferenceBreaks,
-  parseLocalDateKey,
   type CoverageJobPreference,
   type CoverageShiftPreference,
-  workLimitsPhrase,
-  type WorkLimitBreak,
+  type WorkLimitSentence,
 } from "@dubgrid/schedule-core";
-import {
-  formatCoverageNumber,
-  formatShortDate,
-} from "@/components/coverage-check/coverage-check-text";
 import { Banner } from "@/components/ui/Banner";
 import { describePreference } from "@/components/staff/PreferencesModal";
 import { isDefaultShiftSystemJob } from "@/lib/system-jobs";
@@ -131,56 +125,6 @@ export function preferenceWarnings(
   return warnings;
 }
 
-function dateSpan(start: string, end: string): string {
-  return `${formatShortDate(parseLocalDateKey(start))} to ${formatShortDate(parseLocalDateKey(end))}`;
-}
-
-/** "6 days in a row": "Sat, Nov 28 to Thu, Dec 3". */
-export interface WorkLimitLine {
-  amount: string;
-  when: string;
-}
-
-/** "Ana will be over these work limits:", then a line per run of days and per week (60a). */
-export interface WorkLimitWarning {
-  lead: string;
-  lines: WorkLimitLine[];
-}
-
-/** One heading and a line each; a week's days and hours share a line. */
-export function workLimitWarning(
-  breaks: ReadonlyArray<WorkLimitBreak>,
-  firstName: string,
-  isSelf = false,
-): WorkLimitWarning | null {
-  if (breaks.length === 0) return null;
-  const lines: { amounts: string[]; when: string }[] = [];
-  const weeks = new Map<string, string[]>();
-  for (const limit of breaks) {
-    if (limit.limit === "row") {
-      lines.push({
-        amounts: [`${limit.days} days in a row`],
-        when: dateSpan(limit.start, limit.end),
-      });
-      continue;
-    }
-    const amount =
-      limit.limit === "week" ? `${limit.days} days` : `${formatCoverageNumber(limit.hours)} hours`;
-    const week = weeks.get(limit.start);
-    if (week) {
-      week.push(amount);
-      continue;
-    }
-    const amounts = [amount];
-    weeks.set(limit.start, amounts);
-    lines.push({ amounts, when: `Week of ${formatShortDate(parseLocalDateKey(limit.start))}` });
-  }
-  return {
-    lead: `${isSelf ? "You" : firstName} will be over ${workLimitsPhrase(breaks)}:`,
-    lines: lines.map(({ amounts, when }) => ({ amount: amounts.join(" and "), when })),
-  };
-}
-
 export function PreferenceBanner({
   preferences,
   lookups,
@@ -211,13 +155,17 @@ export function PreferenceTag({ label }: { label: string }) {
 
 export function PreferenceWarnings({
   warnings,
-  workLimits = null,
+  workLimits = [],
+  name,
 }: {
   warnings: PreferenceWarning[];
-  workLimits?: WorkLimitWarning | null;
+  /** The work limits this shift crosses (60a). */
+  workLimits?: WorkLimitSentence[];
+  /** Whose limits they are; "You" to the person themselves. */
+  name: string;
 }) {
   const unique = [...new Map(warnings.map((w) => [`${w.lead}|${w.label}`, w])).values()];
-  if (unique.length === 0 && !workLimits) return null;
+  if (unique.length === 0 && workLimits.length === 0) return null;
   return (
     <Banner tone="warning" role="status" className="mb-4">
       {unique.map((warning) => (
@@ -230,16 +178,14 @@ export function PreferenceWarnings({
           ) : null}
         </span>
       ))}
-      {workLimits ? (
-        <span className="flex flex-col">
-          <span>{workLimits.lead}</span>
-          {workLimits.lines.map((line) => (
-            <span key={line.amount + line.when}>
-              <strong className="font-semibold">{line.amount}</strong>, {line.when}
-            </span>
-          ))}
+      {workLimits.map(({ does, when }) => (
+        <span key={does} className="flex flex-col">
+          <span>
+            <strong className="font-semibold">{name}</strong> {does}
+          </span>
+          <span>{when}</span>
         </span>
-      ) : null}
+      ))}
     </Banner>
   );
 }

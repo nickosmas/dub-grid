@@ -823,6 +823,11 @@ export const mobileShiftRequestSchema = z.object({
       z.object({
         employeeId: z.guid(),
         name: z.string(),
+        avatarColor: z.number().int().nullable().optional(),
+        // The weeks involved, day by day; an older server sends none.
+        days: z
+          .array(z.object({ dateKey: z.string().date(), hours: z.number().nullable() }))
+          .default([]),
         breaks: z.array(
           z.discriminatedUnion("limit", [
             z.object({
