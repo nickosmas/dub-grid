@@ -48,6 +48,9 @@ async function expectWholePage(page: Page) {
 }
 
 async function expectWorkingDemos(page: Page) {
+  // With reduced motion nothing plays by itself, so every press here is ours.
+  await expect(page.getByRole("button", { name: "Play demo" })).toHaveCount(2);
+
   const slider = page.getByRole("slider", { name: /Drag to compare/ });
   await slider.focus();
   await page.keyboard.press("Home");
@@ -62,14 +65,37 @@ async function expectWorkingDemos(page: Page) {
   await builder.getByRole("button", { name: "Publish" }).click();
   await expect(builder.getByRole("status")).toHaveText("Schedule published.");
 
-  // Claiming an open shift on the staff member's phone reaches the manager's.
+  // Answering on the staff member's phone reaches the manager's.
   const phones = page.getByRole("group", { name: /^Requests on a staff/ });
-  const approve = phones.getByRole("button", { name: "Approve" });
-  const waiting = await approve.count();
+  await phones.getByRole("button", { name: "Approve" }).click();
+  await expect(phones.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await phones.getByRole("button", { name: "Claim" }).click();
-  await expect(approve).toHaveCount(waiting + 1);
+  await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0);
+  await phones.getByRole("button", { name: "Open Ava Nguyen's request" }).click();
+  await phones.getByRole("button", { name: "Approve" }).click();
+  await expect(phones.getByRole("button", { name: "Open Ava Nguyen's request" })).toHaveCount(0);
   await phones.getByRole("button", { name: "Accept" }).click();
   await expect(phones.getByRole("button", { name: "Accept" })).toHaveCount(0);
+  await phones.getByRole("button", { name: "Open Chloe Park's request" }).click();
+  await phones.getByRole("button", { name: "Approve" }).click();
+  await expect(phones.getByText("Nothing needs you")).toBeVisible();
+
+  // Past requests opens on each phone, and a past request as its receipt.
+  await phones.getByRole("button", { name: "Past requests" }).last().click();
+  await phones.getByRole("button", { name: /Grace Holloway/ }).click();
+  await expect(phones.getByText("Marcus Owens accepted")).toBeVisible();
+  await phones.getByRole("button", { name: "Close request" }).click({ position: { x: 20, y: 20 } });
+  await phones.getByRole("button", { name: "Back to Requests" }).click();
+  await expect(phones.getByRole("button", { name: "Past requests" })).toHaveCount(2);
+
+  // A phone shows one screen of the app and never scrolls.
+  const scrolling = await page.locator(".landing-phone, .landing-phone *").evaluateAll((parts) =>
+    parts
+      .filter((part) => /auto|scroll/.test(getComputedStyle(part).overflowY))
+      .filter((part) => part.scrollHeight > part.clientHeight + 1)
+      .map((part) => part.className),
+  );
+  expect(scrolling).toEqual([]);
 
   const permission = page.getByRole("switch", { name: "Publish schedule" });
   await expect(permission).toHaveAttribute("aria-checked", "false");
@@ -83,6 +109,7 @@ async function expectWorkingDemos(page: Page) {
 
 test("landing page renders the public DubGrid surface", async ({ page }) => {
   test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(apexURL);
   await expect(page).toHaveTitle(/DubGrid/);
   await expectWholePage(page);
@@ -94,10 +121,32 @@ test.describe("landing page at mobile width", () => {
 
   test("fits the phone and its demos work", async ({ page }) => {
     test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(apexURL);
     await expectWholePage(page);
     await expectWorkingDemos(page);
   });
+});
+
+test("landing page demos play as they scroll in and stop for the visitor", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto(apexURL);
+  // The banner would cover the buttons the demos press.
+  await page.getByRole("button", { name: "Essential only" }).click();
+
+  const builder = page.getByRole("group", { name: "The Schedule Builder in DubGrid" });
+  await expect(builder.getByRole("button", { name: "Build schedule" })).toBeVisible();
+  await builder.getByRole("button", { name: "Build schedule" }).scrollIntoViewIfNeeded();
+  // Three presses, each aimed and then left up to read, take about nine seconds.
+  await expect(page.getByRole("button", { name: "Replay demo" })).toBeVisible({ timeout: 30_000 });
+
+  const phones = page.getByRole("group", { name: /^Requests on a staff/ });
+  await phones.evaluate((root) => root.scrollIntoView({ block: "center" }));
+  await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0, { timeout: 30_000 });
+  // Once the visitor presses something, the demo leaves the phones alone.
+  await phones.getByRole("button", { name: "Past requests" }).first().click();
+  await expect(phones.getByRole("button", { name: "Back to Requests" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Replay demo" })).toHaveCount(2);
 });
 
 test("landing page and its pictures follow dark mode", async ({ page }) => {

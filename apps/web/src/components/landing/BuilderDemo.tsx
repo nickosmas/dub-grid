@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { AutoplayDemo } from "./AutoplayDemo";
+import { DEMO_STEPS } from "./demo-autoplay";
 import { LandingPicture } from "./LandingPicture";
 
 type Stage = "idle" | "ready" | "draft" | "pub";
@@ -23,6 +25,7 @@ function isStage(value: string | undefined): value is Stage {
  */
 export function BuilderDemo({ children }: { children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const isAutoPressRef = useRef(false);
   const loadingRef = useRef<Promise<StagePictures> | null>(null);
   const [stage, setStage] = useState<Stage>("idle");
   const [pictures, setPictures] = useState<StagePictures | null>(null);
@@ -62,39 +65,48 @@ export function BuilderDemo({ children }: { children: ReactNode }) {
     const button = (event.target as Element).closest<HTMLElement>("[data-do]");
     const next = button?.dataset.do?.replace("b=", "");
     if (!isStage(next)) return;
+    const isAutoPress = isAutoPressRef.current;
     load().then(
       () => {
         setStage(next);
+        if (isAutoPress) return;
         setAnnouncement(ANNOUNCEMENTS[next]);
         rootRef.current?.focus({ preventScroll: true });
       },
-      () => setAnnouncement("That didn't load. Try again."),
+      () => !isAutoPress && setAnnouncement("That didn't load. Try again."),
     );
   }
 
   return (
-    <div
-      ref={rootRef}
-      role="group"
-      aria-label="The Schedule Builder in DubGrid"
-      tabIndex={-1}
-      className="landing-window"
-      onClick={handleClick}
+    <AutoplayDemo
+      rootRef={rootRef}
+      isAutoPressRef={isAutoPressRef}
+      steps={DEMO_STEPS.builder}
+      onReset={() => setStage("idle")}
     >
-      <div hidden={stage !== "idle"}>{children}</div>
-      {stage !== "idle" && pictures && (
-        <>
-          <div className="landing-wide">
-            <LandingPicture name="build" html={pictures[`build-${stage}`] ?? ""} />
-          </div>
-          <div className="landing-narrow">
-            <LandingPicture name="build-m" html={pictures[`build-m-${stage}`] ?? ""} />
-          </div>
-        </>
-      )}
-      <p role="status" className="sr-only">
-        {announcement}
-      </p>
-    </div>
+      <div
+        ref={rootRef}
+        role="group"
+        aria-label="The Schedule Builder in DubGrid"
+        tabIndex={-1}
+        className="landing-window"
+        onClick={handleClick}
+      >
+        <div hidden={stage !== "idle"}>{children}</div>
+        {stage !== "idle" && pictures && (
+          <>
+            <div className="landing-wide">
+              <LandingPicture name="build" html={pictures[`build-${stage}`] ?? ""} />
+            </div>
+            <div className="landing-narrow">
+              <LandingPicture name="build-m" html={pictures[`build-m-${stage}`] ?? ""} />
+            </div>
+          </>
+        )}
+        <p role="status" className="sr-only">
+          {announcement}
+        </p>
+      </div>
+    </AutoplayDemo>
   );
 }
