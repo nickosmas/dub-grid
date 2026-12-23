@@ -1,5 +1,6 @@
 "use client";
 
+import { MaybeHint } from "@/components/ui/hint";
 import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import type { FocusArea, ShiftDisplayMode } from "@/types";
@@ -52,6 +53,10 @@ export default function PrintOptionsModal({
   }, []);
 
   const allSelected = selectedFocusAreas.length === focusAreas.length;
+  const previewBlockedHint =
+    focusAreas.length > 0 && selectedFocusAreas.length === 0
+      ? `Choose at least one under ${focusAreaLabel} to preview`
+      : null;
   const hasUnsavedChanges =
     spanWeeks !== defaultSpanWeeks ||
     fontSizeKey !== "medium" ||
@@ -94,15 +99,17 @@ export default function PrintOptionsModal({
             <Button onClick={handleActionClose} className="dg-btn dg-btn-secondary">
               {EDITOR_ACTION_LABELS.close}
             </Button>
-            <Button
-              onClick={handlePrint}
-              disabled={focusAreas.length > 0 && selectedFocusAreas.length === 0}
-              className="dg-btn dg-btn-primary"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-            >
-              <Printer size={13} />
-              Preview
-            </Button>
+            <MaybeHint content={previewBlockedHint}>
+              <Button
+                onClick={handlePrint}
+                disabled={previewBlockedHint !== null}
+                className="dg-btn dg-btn-primary"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              >
+                <Printer size={13} />
+                Preview
+              </Button>
+            </MaybeHint>
           </div>
         }
       >
