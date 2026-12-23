@@ -177,10 +177,11 @@ export function groundFrom(markup: string, row = SCENE_HEIGHT - 1, bleed = 0): s
 }
 
 /**
- * How far the ground is drawn past each side of the frame, in points. A
- * picture scaled to a phone's width lands a hair short of a whole point
- * (401.99999 on a 402-point screen), and the SVG renderer draws that a point
- * narrow, leaving the page showing down the edge under the foot.
+ * How far the ground is drawn past each side of the frame and its foot, in
+ * points. A picture scaled to a phone's width lands a hair short of a whole
+ * point (401.99999 on a 402-point screen), and the SVG renderer draws that a
+ * point narrow; a frame's measured height can fall a fraction short of the
+ * screen's. Either leaves the page showing at the edge under the foot.
  */
 export const GROUND_BLEED = 1;
 
@@ -231,7 +232,7 @@ export function pictureLayers(
             top: ground.y,
             left: left - GROUND_BLEED,
             width: width + GROUND_BLEED * 2,
-            height: size.height - ground.y,
+            height: size.height - ground.y + GROUND_BLEED,
           }
         : null,
   };
@@ -249,9 +250,11 @@ export function pictureCovers(
   // Within half a point: what rounds to the same pixel.
   const across = (box: Box) => box.left <= 0.5 && box.left + box.width >= size.width - 0.5;
   // The ground runs to the foot, where a point short shows the page: it must
-  // pass each side by its whole bleed, however the renderer rounds.
+  // pass each side and the foot by its whole bleed, however the renderer rounds.
   const pastEdges = (box: Box) =>
-    box.left <= -GROUND_BLEED + 1e-6 && box.left + box.width >= size.width + GROUND_BLEED - 1e-6;
+    box.left <= -GROUND_BLEED + 1e-6 &&
+    box.left + box.width >= size.width + GROUND_BLEED - 1e-6 &&
+    box.top + box.height >= size.height + GROUND_BLEED - 1e-6;
   if (layers.wall) spans.push([0, layers.wall.height]);
   const { scene } = layers;
   if (across(scene))

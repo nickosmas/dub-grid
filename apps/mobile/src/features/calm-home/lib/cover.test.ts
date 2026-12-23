@@ -106,6 +106,8 @@ describe("a calm picture covers its whole frame", () => {
     // A phone's own width, a hair short of a whole point, is drawn a point narrow.
     const exact = { ...layers.ground!, left: 0, width: 401.99999999999994 };
     expect(pictureCovers(size, { ...layers, ground: exact })).toBe(false);
+    const flush = { ...layers.ground!, height: size.height - layers.ground!.top };
+    expect(pictureCovers(size, { ...layers, ground: flush })).toBe(false);
   });
 });
 
