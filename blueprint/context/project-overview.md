@@ -99,6 +99,7 @@ in progress.
 - **64** - Day on the Schedule: a timeline of who works one day across every area, read only except that schedulers add open shifts.
 - **65** - A shift is one thing, and so is its change: every shift keeps a lasting key, and a change is recorded per shift instead of per day.
 - **66** - On the phone, Home on a day off is one calm page: a sentence read from the absence's name over a picture of the sky, with the next shift and the week a tap away.
+- **67** - The landing page opens on a facility's spreadsheet wiped away to the same two weeks in DubGrid; every screen on it is the app's own.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -742,7 +743,9 @@ one it names.
   (owner, 2026-12-22). While it slides or is held there the thumb turns to
   clear glass, a little proud of the track and under the labels, then settles
   back to solid; light keeps most of the white so the label reads (owner,
-  2026-12-22). The pill shows only on the
+  2026-12-22). The thumb can be dragged: it stays under the finger, settles on
+  the nearer side or the way it was flicked, and the page changes only on
+  letting go (owner, 2026-12-22). The pill shows only on the
   week holding today, since on a past or later week it would read as that
   week's; there the foot keeps its place, empty. It is see-through like the
   round buttons (their frost and edge, Liquid Glass on iOS 26), its words in
@@ -933,6 +936,8 @@ one it names.
   pieces drifting across the header, in every pose, Team and an empty week
   included; Month stays plain. On a short calm page a holiday's touch comes
   down with the sun, so nothing flies through the words.
+- Week | Month stands left of My schedule | Team, and Team hides it but keeps
+  its place, so the switch never moves or changes width (owner, 2026-12-22).
 - Home's day pane: a worked day shows its shift cards, then Working with you.
   A day with no shift of yours picked, free or an absence, turns the whole
   screen to that day's calm page, never a page boxed into the pane (owner,

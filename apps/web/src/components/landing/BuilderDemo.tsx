@@ -1,0 +1,100 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { LandingPicture } from "./LandingPicture";
+
+type Stage = "idle" | "ready" | "draft" | "pub";
+type StagePictures = Record<string, string>;
+
+const ANNOUNCEMENTS: Record<Stage, string> = {
+  idle: "Back to the schedule as it was.",
+  ready: "A schedule is ready to review.",
+  draft: "Added to the draft. Publish when you're ready.",
+  pub: "Schedule published.",
+};
+
+function isStage(value: string | undefined): value is Stage {
+  return value !== undefined && value in ANNOUNCEMENTS;
+}
+
+/**
+ * The Schedule Builder, from Build schedule to Publish. The first stage is
+ * `children`, already in the page; the rest load as the section comes near.
+ */
+export function BuilderDemo({ children }: { children: ReactNode }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const loadingRef = useRef<Promise<StagePictures> | null>(null);
+  const [stage, setStage] = useState<Stage>("idle");
+  const [pictures, setPictures] = useState<StagePictures | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+
+  const load = useCallback(() => {
+    loadingRef.current ??= import("./captures/builder-stages.json").then(
+      (module) => {
+        setPictures(module.default);
+        return module.default;
+      },
+      (error: unknown) => {
+        // A dropped connection shouldn't leave the button dead for good.
+        loadingRef.current = null;
+        throw error;
+      },
+    );
+    return loadingRef.current;
+  }, []);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        observer.disconnect();
+        load().catch(() => {});
+      },
+      { rootMargin: "600px" },
+    );
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [load]);
+
+  function handleClick(event: MouseEvent<HTMLDivElement>) {
+    const button = (event.target as Element).closest<HTMLElement>("[data-do]");
+    const next = button?.dataset.do?.replace("b=", "");
+    if (!isStage(next)) return;
+    load().then(
+      () => {
+        setStage(next);
+        setAnnouncement(ANNOUNCEMENTS[next]);
+        rootRef.current?.focus({ preventScroll: true });
+      },
+      () => setAnnouncement("That didn't load. Try again."),
+    );
+  }
+
+  return (
+    <div
+      ref={rootRef}
+      role="group"
+      aria-label="The Schedule Builder in DubGrid"
+      tabIndex={-1}
+      className="landing-window"
+      onClick={handleClick}
+    >
+      <div hidden={stage !== "idle"}>{children}</div>
+      {stage !== "idle" && pictures && (
+        <>
+          <div className="landing-wide">
+            <LandingPicture name="build" html={pictures[`build-${stage}`] ?? ""} />
+          </div>
+          <div className="landing-narrow">
+            <LandingPicture name="build-m" html={pictures[`build-m-${stage}`] ?? ""} />
+          </div>
+        </>
+      )}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+    </div>
+  );
+}

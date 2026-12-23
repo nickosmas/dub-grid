@@ -9,11 +9,13 @@ import {
 } from "react";
 import { LayoutChangeEvent, StyleSheet, useWindowDimensions } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { Text } from "./Text";
 import { NumericBadge } from "./NumericBadge";
 import { Pressable } from "./Pressable";
 import Animated, {
   interpolateColor,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -21,6 +23,8 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { hapticSelection } from "../lib/haptics";
+import { glideVelocity } from "../motion/glideVelocity";
+import { clampToStops, nearestStop, releaseStop, thumbWidthAt } from "../motion/segment-drag";
 import { useMotionPreference } from "../motion/useMotionPreference";
 import { useWashInk } from "../layout/WashInk";
 import { useMobileColors, useThemeMode } from "../providers/ThemeModeProvider";
@@ -73,6 +77,10 @@ const TRACK_PADDING = 2;
  * thumb into the border before it settled back.
  */
 const THUMB_SPRING = { damping: 40, stiffness: 400, mass: 1 } as const;
+
+/** Sideways travel before a touch on the thumb drags it, and vertical travel that leaves it to the page. */
+const DRAG_START = 6;
+const DRAG_FAIL = 10;
 
 /**
  * On Liquid Glass the solid thumb turns to a clear lens while it slides or is
@@ -236,11 +244,13 @@ export function SegmentedControl<Value extends string>({
   const [lifted, setLifted] = useState(false);
   const lift = useSharedValue(0);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dragging = useRef(false);
   const hasLens = glassy && motionEnabled;
   const lensFill = LENS.fill[isDark ? "dark" : "light"];
   const raiseLens = useCallback(
     (holdMs: number | null) => {
-      if (!hasLens) return;
+      // A drag taking over ends the press under it, which isn't letting go.
+      if (!hasLens || (dragging.current && holdMs != null)) return;
       if (settle.current) clearTimeout(settle.current);
       setLifted(true);
       lift.value = withTiming(1, { duration: LENS.inMs });
@@ -304,14 +314,124 @@ export function SegmentedControl<Value extends string>({
     transform: [{ translateX: thumbX.value - LENS.growX * lift.value }],
   }));
 
-  const choose = (next: Value) => {
-    if (next === shown) return;
-    hapticSelection();
+  const commit = (next: Value) => {
     startTransition(() => {
       setShown(next);
       onChange(next);
     });
   };
+  const choose = (next: Value) => {
+    if (next === shown) return;
+    hapticSelection();
+    commit(next);
+  };
+
+  // The thumb follows a finger that starts on it (owner, 2026-12-22). The
+  // choice is made only on letting go, so the page never redraws mid-drag.
+  // `dragFrom` is the thumb's place less the finger's, taken where the finger
+  // came down: the gesture's own translation starts once it is recognized.
+  const dragFrom = useSharedValue(0);
+  const dragOver = useSharedValue(0);
+  const shownIndex = options.findIndex((option) => option.value === shown);
+  const optionKey = options.map((option) => option.value).join("\u0000");
+  const stops = useMemo(
+    () =>
+      optionKey.split("\u0000").flatMap((optionValue) => {
+        const layout = layouts[optionValue];
+        return layout && thumbOrigin != null
+          ? [{ x: layout.x - thumbOrigin, width: layout.width }]
+          : [];
+      }),
+    [layouts, optionKey, thumbOrigin],
+  );
+  const canDrag =
+    !disabled &&
+    !measuring &&
+    shownIndex >= 0 &&
+    stops.length > 1 &&
+    stops.length === options.length;
+  const grab = useCallback(() => {
+    dragging.current = true;
+    raiseLens(null);
+  }, [raiseLens]);
+  const commitIndex = useRef<(index: number) => void>(() => undefined);
+  useEffect(() => {
+    commitIndex.current = (index) => {
+      if (index !== shownIndex) commit(options[index].value);
+    };
+  });
+  const letGo = useCallback(
+    (index: number) => {
+      dragging.current = false;
+      raiseLens(LENS.holdMs);
+      commitIndex.current(index);
+    },
+    [raiseLens],
+  );
+  // Kept across renders: turning to glass renders mid-drag, and a gesture
+  // rebuilt there stops following the finger.
+  const drag = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(canDrag)
+        .maxPointers(1)
+        .activeOffsetX([-DRAG_START, DRAG_START])
+        .failOffsetY([-DRAG_FAIL, DRAG_FAIL])
+        .onTouchesDown((event, manager) => {
+          "worklet";
+          const { x } = event.allTouches[0];
+          const left = (thumbOrigin ?? 0) + thumbX.value;
+          if (x < left || x > left + thumbWidth.value) manager.fail();
+          else dragFrom.value = thumbX.value - x;
+        })
+        .onStart(() => {
+          "worklet";
+          dragOver.value = shownIndex;
+          runOnJS(grab)();
+        })
+        .onUpdate((event) => {
+          "worklet";
+          const x = clampToStops(stops, dragFrom.value + event.x);
+          thumbX.value = x;
+          thumbWidth.value = thumbWidthAt(stops, x);
+          const over = nearestStop(stops, x);
+          if (over === dragOver.value) return;
+          dragOver.value = over;
+          runOnJS(hapticSelection)();
+        })
+        .onEnd((event, success) => {
+          "worklet";
+          // Not the thumb's place: a quick flick can end before any update.
+          const released = clampToStops(stops, dragFrom.value + event.x);
+          const index = success ? releaseStop(stops, released, event.velocityX) : shownIndex;
+          const stop = stops[index];
+          if (motionEnabled) {
+            const velocity = glideVelocity(event.velocityX, thumbX.value, stop.x, THUMB_SPRING);
+            thumbX.value = withSpring(stop.x, { ...THUMB_SPRING, velocity });
+            thumbWidth.value = withSpring(stop.width, THUMB_SPRING);
+          } else {
+            thumbX.value = withTiming(stop.x, { duration: reducedDuration });
+            thumbWidth.value = withTiming(stop.width, { duration: reducedDuration });
+          }
+          // A flick can choose a segment the thumb hadn't reached.
+          if (success && index !== dragOver.value) runOnJS(hapticSelection)();
+          runOnJS(letGo)(index);
+        }),
+    [
+      canDrag,
+      dragFrom,
+      dragOver,
+      grab,
+      letGo,
+      motionEnabled,
+      reducedDuration,
+      shownIndex,
+      stops,
+      thumbOrigin,
+      thumbWidth,
+      thumbX,
+    ],
+  );
 
   const idleColor = onBlue ? mobileHomeGlass.text : mobileColors.textSecondary;
   const selectedColor =
@@ -338,105 +458,107 @@ export function SegmentedControl<Value extends string>({
     ) : null;
 
   return (
-    <Animated.View
-      ref={wash.ref}
-      accessibilityLabel={accessibilityLabel}
-      accessibilityRole="tablist"
-      onLayout={wash.onLayout}
-      style={[
-        styles.track,
-        { minHeight: metrics.height },
-        track === "background" && styles.trackBackground,
-        track === "tint" && !glassy && styles.trackTint,
-        darkThumb != null && veiled && !glassy && styles.trackVeiled,
-        track === "pale" && !glassy && styles.trackPale,
-        glassy && styles.trackGlass,
-        edgeless && styles.trackEdgeless,
-        nightRim && styles.trackNightRim,
-        stretch && styles.trackStretch,
-        disabled && styles.trackDisabled,
-      ]}
-    >
-      {glassy ? (
-        <GlassView
-          // A new scheme or tint is a new glass: the view doesn't redraw for a changed one.
-          key={`${glassScheme} ${glassTint ?? ""}`}
-          colorScheme={glassScheme}
-          glassEffectStyle="regular"
-          pointerEvents="none"
-          style={styles.glass}
-          tintColor={glassTint}
-        />
-      ) : null}
-
-      {/* Hidden via opacity until the selected segment has been measured, so it
-          never flashes at zero width on first layout. */}
+    <GestureDetector gesture={drag}>
       <Animated.View
-        pointerEvents="none"
-        onLayout={(event) => {
-          const { x } = event.nativeEvent.layout;
-          setThumbOrigin((current) => (current === x ? current : x));
-        }}
+        ref={wash.ref}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityRole="tablist"
+        onLayout={wash.onLayout}
         style={[
-          styles.thumb,
-          track === "tint" && (darkThumb ?? styles.thumbTint),
-          track === "plain" && styles.thumbPlain,
-          track === "pale" && styles.thumbPale,
-          edgeless && styles.thumbEdgeless,
-          nightRim && styles.thumbNightRim,
-          thumbStyle,
+          styles.track,
+          { minHeight: metrics.height },
+          track === "background" && styles.trackBackground,
+          track === "tint" && !glassy && styles.trackTint,
+          darkThumb != null && veiled && !glassy && styles.trackVeiled,
+          track === "pale" && !glassy && styles.trackPale,
+          glassy && styles.trackGlass,
+          edgeless && styles.trackEdgeless,
+          nightRim && styles.trackNightRim,
+          stretch && styles.trackStretch,
+          disabled && styles.trackDisabled,
         ]}
-      />
+      >
+        {glassy ? (
+          <GlassView
+            // A new scheme or tint is a new glass: the view doesn't redraw for a changed one.
+            key={`${glassScheme} ${glassTint ?? ""}`}
+            colorScheme={glassScheme}
+            glassEffectStyle="regular"
+            pointerEvents="none"
+            style={styles.glass}
+            tintColor={glassTint}
+          />
+        ) : null}
 
-      {lens}
+        {/* Hidden via opacity until the selected segment has been measured, so it
+          never flashes at zero width on first layout. */}
+        <Animated.View
+          pointerEvents="none"
+          onLayout={(event) => {
+            const { x } = event.nativeEvent.layout;
+            setThumbOrigin((current) => (current === x ? current : x));
+          }}
+          style={[
+            styles.thumb,
+            track === "tint" && (darkThumb ?? styles.thumbTint),
+            track === "plain" && styles.thumbPlain,
+            track === "pale" && styles.thumbPale,
+            edgeless && styles.thumbEdgeless,
+            nightRim && styles.thumbNightRim,
+            thumbStyle,
+          ]}
+        />
 
-      {options.map((option) => {
-        const selected = option.value === shown;
-        const layout = layouts[option.value];
+        {lens}
 
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="button"
-            accessibilityLabel={option.label}
-            accessibilityState={{ selected, disabled }}
-            // The badge is a sibling the explicit label hides from assistive
-            // tech; the value slot reads the count right after the name.
-            accessibilityValue={option.count ? { text: String(option.count) } : undefined}
-            disabled={disabled}
-            hitSlop={4}
-            onPress={() => choose(option.value)}
-            onPressIn={() => option.value === shown && raiseLens(null)}
-            onPressOut={() => option.value === shown && raiseLens(LENS.holdMs)}
-            onLayout={(event) => handleSegmentLayout(option.value, event)}
-            style={({ pressed }) => [
-              styles.segment,
-              stretch && !measuring && styles.segmentStretch,
-              stretch && !measuring && fit && { minWidth: fit.minWidth },
-              // Stretched, a label is centred in an equal share, so the side
-              // room only sets how narrow a share may go before the track grows.
-              { paddingHorizontal: stretch ? mobileSpace.sm : metrics.paddingHorizontal },
-              pressed && !selected && styles.segmentPressed,
-            ]}
-          >
-            <SegmentLabel
-              fixed={fixedLabels}
-              idleColor={idleColor}
-              label={option.label}
-              offset={layout && thumbOrigin != null ? layout.x - thumbOrigin : null}
-              selected={selected}
-              selectedColor={selectedColor}
-              thumbShown={thumbShown}
-              thumbWidth={thumbWidth}
-              thumbX={thumbX}
-              variant={metrics.labelVariant}
-              width={layout?.width ?? null}
-            />
-            <NumericBadge count={option.count ?? 0} tone={selected ? "onAccent" : "neutral"} />
-          </Pressable>
-        );
-      })}
-    </Animated.View>
+        {options.map((option) => {
+          const selected = option.value === shown;
+          const layout = layouts[option.value];
+
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="button"
+              accessibilityLabel={option.label}
+              accessibilityState={{ selected, disabled }}
+              // The badge is a sibling the explicit label hides from assistive
+              // tech; the value slot reads the count right after the name.
+              accessibilityValue={option.count ? { text: String(option.count) } : undefined}
+              disabled={disabled}
+              hitSlop={4}
+              onPress={() => choose(option.value)}
+              onPressIn={() => option.value === shown && raiseLens(null)}
+              onPressOut={() => option.value === shown && raiseLens(LENS.holdMs)}
+              onLayout={(event) => handleSegmentLayout(option.value, event)}
+              style={({ pressed }) => [
+                styles.segment,
+                stretch && !measuring && styles.segmentStretch,
+                stretch && !measuring && fit && { minWidth: fit.minWidth },
+                // Stretched, a label is centred in an equal share, so the side
+                // room only sets how narrow a share may go before the track grows.
+                { paddingHorizontal: stretch ? mobileSpace.sm : metrics.paddingHorizontal },
+                pressed && !selected && styles.segmentPressed,
+              ]}
+            >
+              <SegmentLabel
+                fixed={fixedLabels}
+                idleColor={idleColor}
+                label={option.label}
+                offset={layout && thumbOrigin != null ? layout.x - thumbOrigin : null}
+                selected={selected}
+                selectedColor={selectedColor}
+                thumbShown={thumbShown}
+                thumbWidth={thumbWidth}
+                thumbX={thumbX}
+                variant={metrics.labelVariant}
+                width={layout?.width ?? null}
+              />
+              <NumericBadge count={option.count ?? 0} tone={selected ? "onAccent" : "neutral"} />
+            </Pressable>
+          );
+        })}
+      </Animated.View>
+    </GestureDetector>
   );
 }
 

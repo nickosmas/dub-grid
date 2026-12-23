@@ -858,10 +858,10 @@ export function AdminHomeScreen() {
           greeting={duoGlass ? duoGreeting : undefined}
           loading={isSwitchingWeek}
           meta={duoMeta}
-          span={view === "mine" || calm ? spanControl : undefined}
+          span={hasOwnView || calm ? spanControl : undefined}
           isSpanHeld={view === "team"}
-          // Week and Month keep the switches where they are; only their colors change.
-          dayPane={view === "mine" || calm != null}
+          // Week, Month and Team keep the switches where they are.
+          dayPane={hasOwnView || calm != null}
           tall={splitLayout.tall}
           title={monthView ? monthTitle.month : heading.title}
           titleYear={monthView ? monthTitle.year : undefined}
