@@ -7,10 +7,7 @@ import {
   SHIFT_REQUEST_DECLINE_MESSAGE,
   type ShiftRequestDraftCell,
 } from "@dubgrid/domain";
-import {
-  describeApprovalWorkLimits,
-  type NamedRequestWorkLimitPerson,
-} from "@dubgrid/schedule-core";
+import type { NamedRequestWorkLimitPerson } from "@dubgrid/schedule-core";
 
 export type MobileRequestActionBody = {
   action: string;
@@ -44,29 +41,21 @@ export type MobileRequestActionFeedback = {
   title: string;
   /** What approving would replace: shown before an approval, never after. */
   warning?: string[];
+  /** Who approving leaves past a work limit; the viewer is "You". */
+  workLimits?: NamedRequestWorkLimitPerson[];
 };
 
-function approvalWarning(
-  request: MobileRequestActionSubject | undefined,
-  viewerEmpId: string | null,
-): string[] {
-  if (!request || !request.requesterEmpId) return [];
-  const people = request.workLimits ?? [];
-  const names = new Map(people.map((person) => [person.employeeId, person.name]));
-  return [
-    ...(request.draftCells === undefined
-      ? []
-      : describeApprovalDraftWarning(
-          {
-            requesterEmpId: request.requesterEmpId,
-            requesterName: request.requesterName ?? "",
-            targetEmpId: request.targetEmpId,
-            targetName: request.targetName,
-          },
-          request.draftCells,
-        )),
-    ...describeApprovalWorkLimits(people, (id) => names.get(id) ?? "Someone", viewerEmpId),
-  ];
+function approvalWarning(request: MobileRequestActionSubject | undefined): string[] {
+  if (!request?.requesterEmpId || request.draftCells === undefined) return [];
+  return describeApprovalDraftWarning(
+    {
+      requesterEmpId: request.requesterEmpId,
+      requesterName: request.requesterName ?? "",
+      targetEmpId: request.targetEmpId,
+      targetName: request.targetName,
+    },
+    request.draftCells,
+  );
 }
 
 export type MobileRequestActionSuccessToast = {
@@ -149,7 +138,10 @@ export function getMobileRequestActionFeedback({
         key,
         message: "It goes on the schedule right away.",
         title: "Approve request?",
-        warning: approvalWarning(request, viewerEmpId),
+        warning: approvalWarning(request),
+        workLimits: (request?.workLimits ?? []).map((person) =>
+          person.employeeId === viewerEmpId ? { ...person, name: "You" } : person,
+        ),
       };
     case "reject":
       return {

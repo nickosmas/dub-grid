@@ -5,7 +5,9 @@ import TeamNeedsYouCard from "./TeamNeedsYouCard";
 
 vi.mock("@/components/shift-requests/approval-draft-warning", () => ({
   ApprovalDraftWarning: () => null,
-  loadApprovalDraftWarning: async () => [],
+  hasApprovalWarning: () => false,
+  NO_APPROVAL_WARNING: { drafts: [], workLimits: [] },
+  loadApprovalDraftWarning: async () => ({ drafts: [], workLimits: [] }),
 }));
 
 const swap = {

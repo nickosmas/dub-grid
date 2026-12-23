@@ -8,7 +8,9 @@ import {
   daysInWeekWith,
   getScheduleWeekStartDate,
   workLimitBreaks,
+  workLimitWeeks,
   type WorkLimitBreak,
+  type WorkLimitPerson,
   onlyPreferenceBreaks,
   parseLocalDateKey,
   type CoverageAvailability,
@@ -225,44 +227,6 @@ export function workLimitWith(
 ): NonNullable<CoverageSuggestionInput["workLimit"]> {
   return (_employeeId, dateKey, worked) =>
     overWorkLimits(worked, dateKey, { ...limits, noDoubleShifts: false });
-}
-
-/**
- * Where a plan goes past the usual limits: each planned day in a run longer
- * than five, and each week with more than five days worked.
- */
-export function daysPastUsualLimit(
-  shifts: ShiftMap,
-  planned: ReadonlyArray<CoverageDayOverride>,
-): {
-  runs: { employeeId: string; dateKey: string }[];
-  weeks: { employeeId: string; weekStart: string }[];
-} {
-  const byPerson = new Map<string, CoverageDayOverride[]>();
-  for (const day of planned) {
-    if (day.side !== "draft") continue;
-    byPerson.set(day.employeeId, [...(byPerson.get(day.employeeId) ?? []), day]);
-  }
-  const runs: { employeeId: string; dateKey: string }[] = [];
-  const weeks = new Map<string, { employeeId: string; weekStart: string }>();
-  for (const [employeeId, days] of byPerson) {
-    const worked = workedWith(shifts, days, employeeId);
-    for (const day of days) {
-      if (day.day.assignmentIds.length === 0) continue;
-      if (daysInARowWith(worked, day.dateKey) > MAX_DAYS_IN_A_ROW) {
-        runs.push({ employeeId, dateKey: day.dateKey });
-      }
-      if (daysInWeekWith(worked, day.dateKey) > MAX_DAYS_IN_A_WEEK) {
-        const date = parseLocalDateKey(day.dateKey);
-        const weekStart = formatDateKey(addDays(date, -date.getDay()));
-        weeks.set(`${employeeId}|${weekStart}`, { employeeId, weekStart });
-      }
-    }
-  }
-  return {
-    runs: runs.sort((a, b) => a.dateKey.localeCompare(b.dateKey)),
-    weeks: [...weeks.values()].sort((a, b) => a.weekStart.localeCompare(b.weekStart)),
-  };
 }
 
 /**
@@ -553,11 +517,70 @@ export function workLimitBreaksInDraft(
   input: DraftHoursInput,
   employeeId: string,
   dateKey: string,
+  planned: CoverageDayOverride[] = [],
 ): WorkLimitBreak[] {
   return workLimitBreaks({
-    worked: workedWith(input.shifts, [], employeeId),
-    weekHours: weekHoursWithPlanned(input)(employeeId, dateKey, []),
+    worked: workedWith(input.shifts, planned, employeeId),
+    weekHours: weekHoursWithPlanned(input)(employeeId, dateKey, planned),
     dateKey,
+  });
+}
+
+const LIMIT_ORDER = { row: 0, week: 1, hours: 2 };
+
+/** Every limit a person's dates cross, each once, with the weeks they touch; null when none is. */
+function workLimitPerson(
+  input: DraftHoursInput,
+  employeeId: string,
+  dateKeys: ReadonlyArray<string>,
+  planned: CoverageDayOverride[] = [],
+): WorkLimitPerson | null {
+  const found = new Map<string, WorkLimitBreak>();
+  for (const dateKey of dateKeys) {
+    for (const limit of workLimitBreaksInDraft(input, employeeId, dateKey, planned)) {
+      found.set(`${limit.limit}|${limit.start}`, limit);
+    }
+  }
+  if (found.size === 0) return null;
+  const breaks = [...found.values()].sort(
+    (a, b) => a.start.localeCompare(b.start) || LIMIT_ORDER[a.limit] - LIMIT_ORDER[b.limit],
+  );
+  const weekKeys = workLimitWeeks(breaks).flatMap((sunday) =>
+    Array.from({ length: 7 }, (_, offset) =>
+      formatDateKey(addDays(parseLocalDateKey(sunday), offset)),
+    ),
+  );
+  const hoursByDate = new Map(
+    draftDaysWithPlanned(input)(employeeId, weekKeys, planned).map((day) => [
+      day.dateKey,
+      roundHours(day.hours),
+    ]),
+  );
+  return {
+    employeeId,
+    breaks,
+    days: weekKeys.map((dateKey) => ({ dateKey, hours: hoursByDate.get(dateKey) ?? null })),
+  };
+}
+
+/**
+ * Everyone a plan's own shifts leave over a work limit once they are written.
+ * Someone already over it in a week the plan doesn't touch is not its doing.
+ */
+export function workLimitsInPlan(
+  input: DraftHoursInput,
+  planned: ReadonlyArray<CoverageDayOverride>,
+): WorkLimitPerson[] {
+  const byPerson = new Map<string, CoverageDayOverride[]>();
+  for (const day of planned) {
+    if (day.side !== "draft") continue;
+    const days = byPerson.get(day.employeeId);
+    if (days) days.push(day);
+    else byPerson.set(day.employeeId, [day]);
+  }
+  return [...byPerson].flatMap(([employeeId, days]) => {
+    const given = days.filter((day) => day.day.assignmentIds.length > 0).map((day) => day.dateKey);
+    return workLimitPerson(input, employeeId, given, days) ?? [];
   });
 }
 
@@ -585,7 +608,7 @@ function shiftsAfterPublish(shifts: ShiftMap, windowStart: string, windowEnd: st
 export function workLimitBreaksAfterPublish(
   input: DraftHoursInput,
   windowDateKeys: ReadonlyArray<string>,
-): { employeeId: string; breaks: WorkLimitBreak[] }[] {
+): WorkLimitPerson[] {
   if (windowDateKeys.length === 0) return [];
   const windowStart = windowDateKeys[0];
   const windowEnd = windowDateKeys[windowDateKeys.length - 1];
@@ -597,24 +620,9 @@ export function workLimitBreaksAfterPublish(
       employeeIds.add(key.slice(0, key.lastIndexOf("_")));
     }
   }
-  const people: { employeeId: string; breaks: WorkLimitBreak[] }[] = [];
-  for (const employeeId of employeeIds) {
-    const found = new Map<string, WorkLimitBreak>();
-    for (const dateKey of windowDateKeys) {
-      for (const limit of workLimitBreaksInDraft(after, employeeId, dateKey)) {
-        found.set(`${limit.limit}|${limit.start}`, limit);
-      }
-    }
-    if (found.size === 0) continue;
-    const order = { row: 0, week: 1, hours: 2 };
-    people.push({
-      employeeId,
-      breaks: [...found.values()].sort(
-        (a, b) => a.start.localeCompare(b.start) || order[a.limit] - order[b.limit],
-      ),
-    });
-  }
-  return people;
+  return [...employeeIds].flatMap(
+    (employeeId) => workLimitPerson(after, employeeId, windowDateKeys) ?? [],
+  );
 }
 
 /**
