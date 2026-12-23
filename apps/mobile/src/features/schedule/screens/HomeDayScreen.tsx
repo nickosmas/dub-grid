@@ -92,6 +92,7 @@ export function HomeDayScreen() {
           viewerId={mine.linkedEmployeeId}
           showPastChanges={mine.showPastChanges}
           teamEntries={mine.teamEntries}
+          timeZone={mine.timeZone}
           todayDate={todayDate}
           onOpenEntry={openEntry}
         />

@@ -123,6 +123,7 @@ export function HomeSplitPane({
   showPastChanges = false,
   requests,
   viewerId,
+  timeZone,
 }: {
   home: ReturnType<typeof useHomeSplit>;
   range: MobileScheduleRange;
@@ -136,6 +137,7 @@ export function HomeSplitPane({
   /** For the line on a shift whose request still waits. */
   requests: readonly MobileShiftRequest[];
   viewerId: string | null;
+  timeZone: string | null | undefined;
 }) {
   const shift = home.shift;
   return (
@@ -157,6 +159,7 @@ export function HomeSplitPane({
           showPastChanges={showPastChanges}
           requests={requests}
           viewerId={viewerId}
+          timeZone={timeZone}
           onOpenEntry={home.openShift}
         />
       </View>
