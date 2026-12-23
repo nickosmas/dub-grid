@@ -4,44 +4,44 @@ import { verifyAndSave } from "../replay.mjs";
 import { snapshot } from "../snapshot.mjs";
 import { servePhones } from "./server.mjs";
 
-const SCREENS = ["staff", "manager", "home", "changes"];
-const CARDS = [
-  "staff-swap",
-  "staff-swap-accepted",
-  "staff-swap-declined",
-  "staff-claim",
-  "staff-claim-waiting",
-  "staff-claim-approved",
-  "staff-claim-rejected",
-  "manager-swap",
-  "manager-swap-approved",
-  "manager-swap-rejected",
-  "manager-claim",
-  "manager-claim-approved",
-  "manager-claim-rejected",
-  "manager-call-off",
-  "manager-call-off-approved",
-  "manager-call-off-rejected",
+const TRADES = ["asked", "waiting", "done"];
+const CLAIMS = ["open", "waiting", "done"];
+const STATES = TRADES.flatMap((trade) => CLAIMS.map((claim) => `${trade}-${claim}`));
+/** The Requests page as each phone shows it in every state. */
+export const STAFF_PAGES = STATES.map((state) => `staff-${state}`);
+export const MANAGER_PAGES = ["asked", "done"].flatMap((swap) =>
+  STATES.map((state) => `manager-${swap}-${state}`),
+);
+const CARDS = ["card-swap", "card-trade", "card-claim"];
+
+/** The buttons that work on the page, by where they are and how their words start. */
+const ACTIONS = [
+  ["staff-asked-", { Accept: "tradeAccept", Decline: "tradeDecline" }],
+  [/^staff-\w+-open$/, { Claim: "claim" }],
+  [/^staff-\w+-waiting$/, { "Cancel request": "claimCancel" }],
+  ["manager-asked-", { "Barbara Trent": "openSwap" }],
+  [/^manager-\w+-waiting-/, { "Chloe Park": "openTrade" }],
+  [/^manager-\w+-\w+-waiting$/, { "Ava Nguyen": "openClaim" }],
+  ["card-swap", { Approve: "swapAnswer", Reject: "swapAnswer" }],
+  ["card-trade", { Approve: "tradeAnswer", Reject: "tradeAnswer" }],
+  ["card-claim", { Approve: "claimApprove", Reject: "claimReject" }],
 ];
+const actionsOn = (name) =>
+  Object.assign(
+    {},
+    ...ACTIONS.filter(([where]) =>
+      typeof where === "string" ? name.startsWith(where) : where.test(name),
+    ).map(([, labels]) => labels),
+  );
 
-/** The buttons that work on the page, by the card they're on. */
-const ACTIONS = {
-  "staff-swap": { Accept: "swapAccept", Decline: "swapDecline" },
-  "staff-claim": { Claim: "claim" },
-  "staff-claim-waiting": { "Cancel request": "claimCancel" },
-  "manager-swap": { Approve: "swapApprove", Reject: "swapReject" },
-  "manager-claim": { Approve: "claimApprove", Reject: "claimReject" },
-  "manager-call-off": { Approve: "callOffApprove", Reject: "callOffReject" },
-};
-
-function markActions(actions) {
-  for (const [id, labels] of Object.entries(actions)) {
-    const buttons = [...document.querySelectorAll(`#${id} :is([role=button], button)`)];
-    for (const [label, action] of Object.entries(labels)) {
-      const button = buttons.find((candidate) => candidate.textContent.trim().startsWith(label));
-      if (!button) throw new Error(`${id} has no ${label} button`);
-      button.dataset.captureAction = action;
-    }
+function markActions([id, labels]) {
+  const buttons = [...document.querySelectorAll(`#${id} [role=button]`)];
+  for (const [label, action] of Object.entries(labels)) {
+    const marked = buttons.filter((button) =>
+      (button.getAttribute("aria-label") ?? button.textContent).trim().startsWith(label),
+    );
+    if (!marked.length) throw new Error(`${id} has no ${label} button`);
+    for (const button of marked) button.dataset.captureAction = action;
   }
 }
 
@@ -51,8 +51,13 @@ export async function capturePhones(browser, workDirectory) {
   try {
     // One theme at a time: the first run also bundles the app's packages.
     for (const theme of ["light", "dark"]) {
-      const context = await browser.newContext({ viewport: { width: 440, height: 7000 } });
+      const context = await browser.newContext({
+        viewport: { width: 440, height: 7000 },
+        timezoneId: "America/Los_Angeles",
+      });
       const page = await context.newPage();
+      // The app reads the clock itself; this is main.jsx's own moment.
+      await page.clock.setFixedTime(new Date("2027-01-12T17:41:00Z"));
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`${server.url}?theme=${theme}`);
@@ -64,7 +69,8 @@ export async function capturePhones(browser, workDirectory) {
         });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(1_000);
-      await page.evaluate(markActions, ACTIONS);
+      const names = ["staff", "manager", ...STAFF_PAGES, ...MANAGER_PAGES, ...CARDS];
+      for (const name of names) await page.evaluate(markActions, [name, actionsOn(name)]);
       // The bar grows in when Home opens; the picture shows it settled.
       await page.evaluate(() => {
         const bar = document.querySelector("[data-testid=shift-progress-bar]").firstChild;
@@ -72,9 +78,7 @@ export async function capturePhones(browser, workDirectory) {
       });
 
       const replay = await browser.newPage();
-      for (const name of [...SCREENS, ...CARDS]) {
-        // The tab bar floats over whatever card is lowest.
-        if (name === CARDS[0]) await page.addStyleTag({ content: "[data-tab-bar]{display:none}" });
+      for (const name of [...names, "home", "changes"]) {
         const capture = await snapshot(page, `#${name}`);
         const screenshot = await page.locator(`#${name}`).screenshot();
         capture.width = Math.round(capture.width);

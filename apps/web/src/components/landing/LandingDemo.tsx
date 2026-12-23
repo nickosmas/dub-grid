@@ -4,16 +4,14 @@ import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { applyDemoAction, matchesDemoCondition, type DemoState } from "./landing-demo-state";
 
 const ANNOUNCEMENTS: Record<string, string> = {
-  "sw=y": "Swap accepted. It's waiting for a manager.",
-  "sw=n": "Swap declined.",
-  "cl=y&m2=": "Shift claimed. It's waiting for a manager.",
-  "cl=&m2=": "Request canceled.",
-  "m1=y": "Request approved.",
-  "m1=n": "Request rejected.",
-  "m2=y": "Request approved.",
-  "m2=n": "Request rejected.",
-  "m3=y": "Request approved.",
-  "m3=n": "Request rejected.",
+  "trade=waiting": "Swap accepted. It's waiting for a manager.",
+  "trade=done": "Swap declined.",
+  "trade=done&card=none": "Request answered.",
+  "claim=waiting": "Shift claimed. It's waiting for a manager.",
+  "claim=": "Request canceled.",
+  "claim=done&card=none": "Request approved.",
+  "claim=&card=none": "Request rejected.",
+  "swap=done&card=none": "Request answered.",
   "perm=y": "Publish schedule is on.",
   "perm=": "Publish schedule is off.",
 };

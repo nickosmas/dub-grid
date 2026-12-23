@@ -42,7 +42,8 @@ permissions picture.
 The code is in `scripts/landing-pictures/`:
 
 - `web/scenes.mjs` and `phones/main.jsx` hold what each picture shows. Everyone
-  in them is invented, and nothing comes from the database.
+  in them is invented, and nothing comes from the database. The Requests phones
+  render the app's own Requests page in each state their buttons reach.
 - `web/organization.json` and `web/people.json` are the facility and its staff.
   A new required field in the API's answers goes there or in `willow-creek.mjs`.
 - `phones/symbols.json` holds the iOS symbols, which a browser can't draw. Add a

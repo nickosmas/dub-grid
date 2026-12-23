@@ -11,18 +11,19 @@ const pictures: Record<string, string> = {
 
 describe("landing demo state", () => {
   it("applies every part of an action and keeps the rest", () => {
-    expect(applyDemoAction({ sw: "y", m2: "n" }, "cl=y&m2=")).toEqual({ sw: "y", cl: "y", m2: "" });
+    expect(applyDemoAction({ trade: "done", card: "claim" }, "claim=&card=none")).toEqual({
+      trade: "done",
+      claim: "",
+      card: "none",
+    });
   });
 
   it("needs every part of a condition, an absent key counting as empty", () => {
-    expect(matchesDemoCondition({}, "sw=")).toBe(true);
-    expect(matchesDemoCondition({ cl: "y" }, "cl=y&m2=")).toBe(true);
-    expect(matchesDemoCondition({ cl: "y", m2: "y" }, "cl=y&m2=")).toBe(false);
-  });
-
-  it("needs any key of an either-or condition", () => {
-    expect(matchesDemoCondition({}, "sw|cl")).toBe(false);
-    expect(matchesDemoCondition({ cl: "y" }, "sw|cl")).toBe(true);
+    expect(matchesDemoCondition({}, "trade=")).toBe(true);
+    expect(matchesDemoCondition({ claim: "waiting" }, "claim=waiting&card=")).toBe(true);
+    expect(matchesDemoCondition({ claim: "waiting", card: "none" }, "claim=waiting&card=")).toBe(
+      false,
+    );
   });
 });
 
@@ -32,6 +33,24 @@ describe("landing captures", () => {
       for (const [, condition, rest] of html.matchAll(/data-if="([^"]+)"([^>]*)>/g)) {
         const shown = matchesDemoCondition({}, condition.replaceAll("&amp;", "&"));
         expect(!rest.includes("hidden"), `${name}: ${condition}`).toBe(shown);
+      }
+    }
+  });
+
+  it("show one page and at most one card on the Requests phones, whatever was pressed", () => {
+    const conditions = (html: string) =>
+      [...html.matchAll(/data-if="([^"]+)"/g)].map(([, found]) => found.replaceAll("&amp;", "&"));
+    for (const trade of ["", "waiting", "done"]) {
+      for (const claim of ["", "waiting", "done"]) {
+        for (const swap of ["", "done"]) {
+          for (const card of ["", "none", "trade", "claim"]) {
+            const state = { trade, claim, swap, card };
+            const shown = (name: string) =>
+              conditions(pictures[name]).filter((found) => matchesDemoCondition(state, found));
+            expect(shown("staff")).toHaveLength(1);
+            expect(shown("mgr")).toHaveLength(card === "none" ? 1 : 2);
+          }
+        }
       }
     }
   });

@@ -62,14 +62,29 @@ async function expectWorkingDemos(page: Page) {
   await builder.getByRole("button", { name: "Publish" }).click();
   await expect(builder.getByRole("status")).toHaveText("Schedule published.");
 
-  // Claiming an open shift on the staff member's phone reaches the manager's.
+  // Answering on the staff member's phone reaches the manager's.
   const phones = page.getByRole("group", { name: /^Requests on a staff/ });
-  const approve = phones.getByRole("button", { name: "Approve" });
-  const waiting = await approve.count();
+  await phones.getByRole("button", { name: "Approve" }).click();
+  await expect(phones.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await phones.getByRole("button", { name: "Claim" }).click();
-  await expect(approve).toHaveCount(waiting + 1);
+  await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0);
+  await phones.getByRole("button", { name: "Open Ava Nguyen's request" }).click();
+  await phones.getByRole("button", { name: "Approve" }).click();
+  await expect(phones.getByRole("button", { name: "Open Ava Nguyen's request" })).toHaveCount(0);
   await phones.getByRole("button", { name: "Accept" }).click();
   await expect(phones.getByRole("button", { name: "Accept" })).toHaveCount(0);
+  await phones.getByRole("button", { name: "Open Chloe Park's request" }).click();
+  await phones.getByRole("button", { name: "Approve" }).click();
+  await expect(phones.getByText("Nothing needs you")).toBeVisible();
+
+  // A phone shows one screen of the app and never scrolls.
+  const scrolling = await page.locator(".landing-phone, .landing-phone *").evaluateAll((parts) =>
+    parts
+      .filter((part) => /auto|scroll/.test(getComputedStyle(part).overflowY))
+      .filter((part) => part.scrollHeight > part.clientHeight + 1)
+      .map((part) => part.className),
+  );
+  expect(scrolling).toEqual([]);
 
   const permission = page.getByRole("switch", { name: "Publish schedule" });
   await expect(permission).toHaveAttribute("aria-checked", "false");

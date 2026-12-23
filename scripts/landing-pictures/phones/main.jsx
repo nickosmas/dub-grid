@@ -2,6 +2,7 @@ import "./fonts.css";
 
 import { createRoot } from "react-dom/client";
 import { View } from "react-native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describeShiftChange } from "@dubgrid/schedule-core";
 
 import { HomeGlassHeader } from "../../../apps/mobile/src/features/dashboard/components/HomeGlassHeader";
@@ -21,12 +22,10 @@ import {
   getScheduleRangeForDate,
 } from "../../../apps/mobile/src/features/schedule/lib/schedule";
 import { getHeroTiming } from "../../../apps/mobile/src/features/schedule/lib/scheduleScreenHelpers";
-import { RequestListSection } from "../../../apps/mobile/src/features/shift-requests/components/RequestListSection";
-import {
+import { RequestSheet } from "../../../apps/mobile/src/features/shift-requests/components/RequestSheet";
+import { REQUEST_SEARCH_PLACEHOLDER } from "../../../apps/mobile/src/features/shift-requests/lib/request-search-placeholder";
+import RequestsScreen, {
   buildRequestActions,
-  buildVolunteerAction,
-  OpenShiftCard,
-  RequestCard,
 } from "../../../apps/mobile/src/features/shift-requests/screens/RequestsScreen";
 import {
   BottomSheetModal,
@@ -35,7 +34,10 @@ import {
 import { Button } from "../../../apps/mobile/src/shared/components/Button";
 import { Text } from "../../../apps/mobile/src/shared/components/Text";
 import { APP_TABS } from "../../../apps/mobile/src/shared/navigation/app-tabs";
+import { mobileQueryKeys } from "../../../apps/mobile/src/shared/lib/mobile-query-keys";
 import { ThemeScope } from "../../../apps/mobile/src/shared/providers/ThemeModeProvider";
+import { NetworkStateProvider } from "../../../apps/mobile/src/shared/providers/NetworkStateProvider";
+import { ToastProvider } from "../../../apps/mobile/src/shared/providers/ToastProvider";
 import {
   darkMobileColors,
   mobileColors,
@@ -43,13 +45,13 @@ import {
   mobileSpacing,
   mobileTextWeighted,
 } from "../../../apps/mobile/src/shared/theme/tokens";
-import { SymbolView } from "./native-stand-ins.jsx";
+import { Session, SymbolView } from "./native-stand-ins.jsx";
 
 const isDark = new URLSearchParams(location.search).get("theme") === "dark";
 const colors = isDark ? darkMobileColors : mobileColors;
 
-const TODAY = "2026-12-22";
-const NOW = new Date("2026-12-22T17:41:00Z");
+const TODAY = "2027-01-12";
+const NOW = new Date("2027-01-12T17:41:00Z");
 const TIME_ZONE = "America/Los_Angeles";
 const SCREEN = { width: 440, height: 956, overflow: "hidden", backgroundColor: colors.background };
 const GUTTER = 20;
@@ -64,6 +66,8 @@ const PEOPLE = {
   kevin: { id: uuid(15), name: "Kevin Donovan", color: 4 },
   janet: { id: uuid(16), name: "Janet Morrison", color: 9 },
   marcus: { id: uuid(17), name: "Marcus Owens", color: 17 },
+  grace: { id: uuid(18), name: "Grace Holloway", color: 7 },
+  peter: { id: uuid(19), name: "Peter Lindqvist", color: 14 },
 };
 const SHIFTS = {
   day: { id: 1, name: "Day Shift", start: "07:00:00", end: "15:00:00" },
@@ -120,10 +124,10 @@ const request = (id, type, status, person, date, shift, area) => ({
   parentRequestId: null,
   adminUserId: null,
   adminNote: null,
-  expiresAt: "2026-12-31T00:00:00Z",
+  expiresAt: "2027-01-21T00:00:00Z",
   resolvedAt: null,
-  createdAt: "2026-12-22T00:00:00Z",
-  updatedAt: "2026-12-22T00:00:00Z",
+  createdAt: "2027-01-12T00:00:00Z",
+  updatedAt: "2027-01-12T00:00:00Z",
 });
 const tradedFor = (person, date, shift, area) => ({
   targetEmpId: person.id,
@@ -134,60 +138,94 @@ const tradedFor = (person, date, shift, area) => ({
   targetPresentation: shiftPresentation(shift, area),
 });
 
-const staffSwap = (status) => ({
-  ...request(20, "swap", status, PEOPLE.chloe, "2026-12-23", SHIFTS.evening, "Sheltered Care"),
-  ...tradedFor(PEOPLE.ava, "2026-12-24", SHIFTS.day, "Sheltered Care"),
+const inSkilledNursing = (id, type, status, person, date, shift) =>
+  request(id, type, status, person, date, shift, "Skilled Nursing");
+/** Chloe asks Ava for a swap: Ava answers on one phone, then a manager on the other. */
+const trade = (status) => ({
+  ...inSkilledNursing(20, "swap", status, PEOPLE.chloe, "2027-01-13", SHIFTS.evening),
+  ...tradedFor(PEOPLE.ava, "2027-01-14", SHIFTS.day, "Skilled Nursing"),
 });
-const managerSwap = (status) => ({
-  ...request(21, "swap", status, PEOPLE.barbara, "2026-12-28", SHIFTS.day, "Skilled Nursing"),
-  ...tradedFor(PEOPLE.timothy, "2026-12-29", SHIFTS.evening, "Skilled Nursing"),
-});
-const claim = (status) =>
-  request(22, "pickup", status, PEOPLE.ava, "2026-12-25", SHIFTS.evening, "Skilled Nursing");
-const callOff = (status) => ({
-  ...request(23, "calloff", status, PEOPLE.kevin, "2026-12-30", SHIFTS.evening, "Skilled Nursing"),
-  absenceTypeId: 1,
-});
-const openShift = {
-  id: "open-shift",
-  date: "2026-12-25",
+const claim = inSkilledNursing(
+  22,
+  "pickup",
+  "pending_approval",
+  PEOPLE.ava,
+  "2027-01-15",
+  SHIFTS.evening,
+);
+const managerSwap = {
+  ...inSkilledNursing(21, "swap", "pending_approval", PEOPLE.barbara, "2027-01-18", SHIFTS.day),
+  ...tradedFor(PEOPLE.timothy, "2027-01-19", SHIFTS.evening, "Skilled Nursing"),
+};
+/** Swaps that wait on a teammate first, so the manager only sees them. */
+const teamSwaps = [
+  [24, PEOPLE.grace, "2027-01-16", PEOPLE.peter, "2027-01-17"],
+  [25, PEOPLE.janet, "2027-01-19", PEOPLE.marcus, "2027-01-21"],
+  [26, PEOPLE.peter, "2027-01-22", PEOPLE.chloe, "2027-01-23"],
+].map(([id, asker, date, target, targetDate]) => ({
+  ...inSkilledNursing(id, "swap", "open", asker, date, SHIFTS.day),
+  ...tradedFor(target, targetDate, SHIFTS.evening, "Skilled Nursing"),
+}));
+const past = {
+  ...inSkilledNursing(27, "pickup", "approved", PEOPLE.ava, "2027-01-08", SHIFTS.day),
+  resolvedAt: "2027-01-05T18:00:00Z",
+};
+const openShift = (date, shift) => ({
+  id: `open-${date}`,
+  date,
   focusAreaId: 1,
   focusAreaName: "Skilled Nursing",
   needed: 1,
   urgency: null,
-  state: shiftState(SHIFTS.evening),
-  presentation: shiftPresentation(SHIFTS.evening, "Skilled Nursing"),
+  state: shiftState(shift),
+  presentation: shiftPresentation(shift, "Skilled Nursing"),
   canVolunteer: true,
   volunteerBlockReason: null,
-};
+});
+const claimable = openShift("2027-01-15", SHIFTS.evening);
+const otherOpenShifts = [
+  openShift("2027-01-17", SHIFTS.day),
+  openShift("2027-01-23", SHIFTS.evening),
+];
 
-function Captured({ id, children }) {
-  return (
-    <View nativeID={id} style={{ width: SCREEN.width - 2 * GUTTER }}>
-      {children}
-    </View>
-  );
-}
+const TOKEN = "signed-in";
+const bootstrap = (employee, isManager) => ({
+  linkedEmployee: { id: employee.id, focusAreaIds: isManager ? [] : [1] },
+  currentOrg: {
+    timezone: TIME_ZONE,
+    labels: { focusArea: "Focus Areas" },
+    openShiftVisibility: {},
+  },
+  permissions: { canViewSchedule: true, canApproveShiftRequests: isManager },
+  absenceTypes: [],
+  focusAreas: [{ id: 1, name: "Skilled Nursing" }],
+});
+const AVA = bootstrap(PEOPLE.ava, false);
+const MANAGER = bootstrap({ id: uuid(10) }, true);
 
-function Card({ id, of, viewer = null, canApprove = false }) {
-  const actions = buildRequestActions(of, {
-    canApprove,
-    linkedEmployeeId: viewer?.id ?? null,
-    onAction: noop,
-    pendingAction: null,
+/** The app signed in as someone, its answers from the server already in. */
+function SignedIn({ as, requests = [], openShifts = [], children }) {
+  const range = { startDate: TODAY, endDate: "2027-01-25" };
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(mobileQueryKeys.shiftRequests(TOKEN, range), { requests, openShifts });
+  client.setQueryData(mobileQueryKeys.shiftRequestHistory(TOKEN, 25), {
+    pages: [{ requests: [past], nextCursor: null, counts: { all: 1, approved: 1 } }],
+    pageParams: [null],
   });
+  client.setQueryData(mobileQueryKeys.mySchedule(TOKEN, range), { entries: [] });
+  for (const date of [TODAY, "2027-01-18"]) {
+    client.setQueryData(mobileQueryKeys.schedule(TOKEN, "team", getScheduleRangeForDate(date)), {
+      entries: teamSchedule,
+    });
+  }
   return (
-    <Captured id={id}>
-      <RequestCard
-        actions={actions}
-        highlighted={false}
-        linkedEmployeeId={viewer?.id ?? null}
-        now={NOW}
-        onOpen={noop}
-        request={of}
-        timeZone={TIME_ZONE}
-      />
-    </Captured>
+    <Session.Provider value={{ accessToken: TOKEN, bootstrap: as }}>
+      <QueryClientProvider client={client}>
+        <NetworkStateProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </NetworkStateProvider>
+      </QueryClientProvider>
+    </Session.Provider>
   );
 }
 
@@ -230,6 +268,14 @@ const TAB_BAR = isDark
     };
 const TAB_ICON_SIZE = { home: 24, team: 23, requests: 25, people: 32, profile: 24 };
 
+const GLASS_BLUR = "blur(12px)";
+/** Past requests floats on the same glass, which a browser can't draw. */
+const PILL_GLASS = `[aria-label="Past requests"] {
+  background: ${TAB_BAR.background} !important;
+  border: 0.5px solid ${TAB_BAR.edge} !important;
+  backdrop-filter: ${GLASS_BLUR};
+}`;
+
 function TabBar({ selected }) {
   return (
     <div
@@ -244,6 +290,7 @@ function TabBar({ selected }) {
         border: `0.5px solid ${TAB_BAR.edge}`,
         borderRadius: 31,
         background: TAB_BAR.background,
+        backdropFilter: GLASS_BLUR,
         boxShadow: "0 6px 20px rgba(0,0,0,0.08)",
       }}
     >
@@ -283,115 +330,144 @@ function TabBar({ selected }) {
   );
 }
 
-function RequestsScreen({ id, children }) {
+// iOS draws the search field too; measured from the app on an iPhone.
+const SEARCH = isDark
+  ? { fill: "rgba(118,118,128,0.24)", icon: "#FFFFFF", text: "rgba(235,235,245,0.6)" }
+  : { fill: "#EDEDED", icon: "#101012", text: "#858589" };
+const TITLE_TOP = 133;
+const SEARCH_TOP = TITLE_TOP + 54;
+const PLAIN_TOP = TITLE_TOP + 49;
+const SEARCHED_TOP = SEARCH_TOP + 54;
+
+/** Requests with an empty place, filled by the page as each state is pressed. */
+function RequestsFrame({ id, hasSearch = false, children }) {
   return (
     <View dataSet={{ captureKeepsHeight: "" }} nativeID={id} style={SCREEN}>
       <div style={{ height: 8 }} />
       <StatusBar color={colors.textPrimary} invertIcons={!isDark} />
-      <div
-        data-capture-keeps-height=""
-        style={{ height: 894, overflowX: "hidden", overflowY: "auto", scrollbarWidth: "none" }}
-      >
-        <div style={{ padding: `71px ${GUTTER}px 8px` }}>
-          <Text
-            style={{
-              fontFamily: "Inter_700Bold",
-              fontSize: 34,
-              lineHeight: 41,
-              color: colors.textPrimary,
-            }}
-          >
-            Requests
+      <div style={{ position: "absolute", top: TITLE_TOP, right: GUTTER, left: GUTTER }}>
+        <Text
+          style={{
+            fontFamily: "Inter_700Bold",
+            fontSize: 34,
+            lineHeight: 41,
+            color: colors.textPrimary,
+          }}
+        >
+          Requests
+        </Text>
+      </div>
+      {hasSearch ? (
+        <div
+          style={{
+            position: "absolute",
+            top: SEARCH_TOP,
+            left: GUTTER,
+            display: "flex",
+            alignItems: "center",
+            gap: 9,
+            boxSizing: "border-box",
+            width: SCREEN.width - 2 * GUTTER,
+            height: 44,
+            paddingLeft: 14,
+            borderRadius: 22,
+            background: SEARCH.fill,
+          }}
+        >
+          <SymbolView name="magnifyingglass" size={17} tintColor={SEARCH.icon} />
+          <Text style={{ fontFamily: "Inter_400Regular", fontSize: 17, color: SEARCH.text }}>
+            {REQUEST_SEARCH_PLACEHOLDER}
           </Text>
         </div>
-        {children}
+      ) : null}
+      <div style={{ position: "absolute", top: hasSearch ? SEARCHED_TOP : PLAIN_TOP, left: 0 }}>
+        <View nativeID={`${id}-page`} style={{ width: 9, height: 9 }} />
       </div>
       <TabBar selected="requests" />
+      {children}
     </View>
   );
 }
 
-const sectionList = {
-  paddingHorizontal: GUTTER,
-  paddingBottom: 100,
-  gap: mobileSpacing.sectionGap,
+/** The app's own Requests page under its title, with what waits in this state. */
+function RequestsPage({ id, top, ...session }) {
+  return (
+    <SignedIn {...session}>
+      <View nativeID={id} style={{ width: SCREEN.width, height: SCREEN.height - top }}>
+        <RequestsScreen />
+      </View>
+    </SignedIn>
+  );
+}
+
+// Every state the two phones' buttons reach; compose.mjs shows one at a time.
+const TRADES = { asked: [trade("open")], waiting: [trade("pending_approval")], done: [] };
+const CLAIMS = {
+  open: { requests: [], openShifts: [claimable] },
+  waiting: { requests: [claim], openShifts: [] },
+  done: { requests: [], openShifts: [] },
 };
-
-function Section({ title, children }) {
-  return (
-    <RequestListSection title={title}>
-      <View style={{ gap: mobileSpace.md }}>{children}</View>
-    </RequestListSection>
+const eachState = (render) =>
+  Object.entries(TRADES).flatMap(([traded, trades]) =>
+    Object.entries(CLAIMS).map(([claimed, { requests, openShifts }]) =>
+      render(`${traded}-${claimed}`, [...trades, ...requests], openShifts),
+    ),
   );
-}
 
-function StaffRequests() {
+const StaffPages = () =>
+  eachState((state, requests, openShifts) => (
+    <RequestsPage
+      as={AVA}
+      id={`staff-${state}`}
+      key={state}
+      openShifts={openShifts}
+      requests={requests}
+      top={PLAIN_TOP}
+    />
+  ));
+
+const ManagerPages = () =>
+  ["asked", "done"].flatMap((swap) =>
+    eachState((state, requests, openShifts) => (
+      <RequestsPage
+        as={MANAGER}
+        id={`manager-${swap}-${state}`}
+        key={`${swap}-${state}`}
+        openShifts={[...openShifts, ...otherOpenShifts]}
+        requests={[...requests, ...(swap === "asked" ? [managerSwap] : []), ...teamSwaps]}
+        top={SEARCHED_TOP}
+      />
+    )),
+  );
+
+/** The card a request opens as, over the dimmed page. */
+function RequestCardSheet({ id, of }) {
   return (
-    <RequestsScreen id="staff">
-      <View nativeID="staff-sections" style={sectionList}>
-        <View nativeID="section-needs-you">
-          <Section title="Needs you">
-            <Card id="staff-swap" of={staffSwap("open")} viewer={PEOPLE.ava} />
-          </Section>
-        </View>
-        <View nativeID="section-yours">
-          <Section title="Your requests">
-            <Captured id="staff-yours">
-              <View style={{ height: 9 }} />
-            </Captured>
-          </Section>
-        </View>
-        <View nativeID="section-open-shifts">
-          <Section title="Open shifts">
-            <Captured id="staff-claim">
-              <OpenShiftCard
-                claim={buildVolunteerAction(openShift, {
-                  linkedEmployeeId: PEOPLE.ava.id,
-                  onAction: noop,
-                  pendingAction: null,
-                })}
-                onOpen={noop}
-                openShift={openShift}
-                todayDate={TODAY}
-              />
-            </Captured>
-          </Section>
-        </View>
+    <SignedIn as={MANAGER}>
+      <View nativeID={id} style={{ width: SCREEN.width, height: SCREEN.height }}>
+        <div
+          data-capture-action="closeCard"
+          style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)" }}
+        />
+        <div style={{ position: "absolute", right: 8, bottom: 8, left: 8 }}>
+          <RequestSheet
+            absenceName={null}
+            actions={buildRequestActions(of, {
+              canApprove: true,
+              linkedEmployeeId: null,
+              onAction: noop,
+              pendingAction: null,
+            })}
+            item={{ kind: "request", request: of }}
+            linkedEmployeeId={null}
+            now={NOW}
+            onDismiss={noop}
+            timeZone={TIME_ZONE}
+            viewerCanApprove
+          />
+        </div>
       </View>
-    </RequestsScreen>
-  );
-}
-
-function ManagerRequests() {
-  return (
-    <RequestsScreen id="manager">
-      <View style={sectionList}>
-        <Section title="Needs you">
-          <Card canApprove id="manager-swap" of={managerSwap("pending_approval")} />
-          <Card canApprove id="manager-call-off" of={callOff("pending_approval")} />
-        </Section>
-      </View>
-    </RequestsScreen>
-  );
-}
-
-/** Each card as it reads after a press, for the page to swap in. */
-function AnsweredCards() {
-  return (
-    <>
-      <Card id="staff-swap-accepted" of={staffSwap("pending_approval")} viewer={PEOPLE.ava} />
-      <Card id="staff-swap-declined" of={staffSwap("rejected")} viewer={PEOPLE.ava} />
-      <Card id="staff-claim-waiting" of={claim("pending_approval")} viewer={PEOPLE.ava} />
-      <Card id="staff-claim-approved" of={claim("approved")} viewer={PEOPLE.ava} />
-      <Card id="staff-claim-rejected" of={claim("rejected")} viewer={PEOPLE.ava} />
-      <Card canApprove id="manager-claim" of={claim("pending_approval")} />
-      <Card id="manager-claim-approved" of={claim("approved")} />
-      <Card id="manager-claim-rejected" of={claim("rejected")} />
-      <Card id="manager-swap-approved" of={managerSwap("approved")} />
-      <Card id="manager-swap-rejected" of={managerSwap("rejected")} />
-      <Card id="manager-call-off-approved" of={callOff("approved")} />
-      <Card id="manager-call-off-rejected" of={callOff("rejected")} />
-    </>
+    </SignedIn>
   );
 }
 
@@ -409,16 +485,29 @@ const scheduleEntry = (date, shift, person) => ({
   publishedByName: null,
   indicators: [],
 });
+/** Who else works the days the manager's requests touch. */
+const teamSchedule = [
+  ["2027-01-15", SHIFTS.evening, PEOPLE.janet, PEOPLE.marcus],
+  ["2027-01-18", SHIFTS.day, PEOPLE.janet, PEOPLE.grace, PEOPLE.chloe],
+  ["2027-01-19", SHIFTS.evening, PEOPLE.kevin, PEOPLE.peter],
+  ["2027-01-13", SHIFTS.evening, PEOPLE.janet, PEOPLE.kevin],
+  ["2027-01-14", SHIFTS.day, PEOPLE.grace, PEOPLE.marcus],
+].flatMap(([date, shift, ...people]) =>
+  people.map((person) => {
+    const entry = scheduleEntry(date, shift, person);
+    return { ...entry, presentation: shiftPresentation(shift, "Skilled Nursing") };
+  }),
+);
 
 function Home() {
   const range = getScheduleRangeForDate(TODAY);
   const weekDays = buildScheduleWeekDays(range, TODAY, TIME_ZONE);
   const items = buildUpcomingMeScheduleItems({
     entries: [
-      scheduleEntry("2026-12-22", SHIFTS.day),
-      scheduleEntry("2026-12-23", SHIFTS.evening),
-      scheduleEntry("2026-12-24", SHIFTS.day),
-      scheduleEntry("2026-12-26", SHIFTS.evening),
+      scheduleEntry("2027-01-12", SHIFTS.day),
+      scheduleEntry("2027-01-13", SHIFTS.evening),
+      scheduleEntry("2027-01-14", SHIFTS.day),
+      scheduleEntry("2027-01-16", SHIFTS.evening),
     ],
     featuredItem: null,
     selectedDate: TODAY,
@@ -466,6 +555,7 @@ function Home() {
           />
         </View>
       </View>
+      <TabBar selected="home" />
     </View>
   );
 }
@@ -488,9 +578,9 @@ const changeSide = (shift) => ({
 
 function WhatChanged() {
   const days = [
-    { date: "2026-12-26", before: SHIFTS.day, after: SHIFTS.evening },
-    { date: "2026-12-28", before: null, after: SHIFTS.day },
-    { date: "2026-12-30", before: SHIFTS.evening, after: SHIFTS.day },
+    { date: "2027-01-16", before: SHIFTS.day, after: SHIFTS.evening },
+    { date: "2027-01-18", before: null, after: SHIFTS.day },
+    { date: "2027-01-20", before: SHIFTS.evening, after: SHIFTS.day },
   ].map(({ date, before, after }) => ({
     date,
     change: describeShiftChange(changeSide(before), changeSide(after), { date }),
@@ -522,15 +612,26 @@ function WhatChanged() {
           todayDate={TODAY}
         />
       </BottomSheetModal>
+      {/* The iPhone's own space under a sheet's last button. */}
+      <View style={{ height: 26 }} />
     </View>
   );
 }
 
 createRoot(document.getElementById("root")).render(
   <ThemeScope theme={isDark ? "dark" : "light"}>
-    <StaffRequests />
-    <ManagerRequests />
-    <AnsweredCards />
+    <style>{PILL_GLASS}</style>
+    <RequestsFrame id="staff" />
+    <RequestsFrame hasSearch id="manager">
+      <div style={{ position: "absolute", top: 0, left: 0 }}>
+        <View nativeID="manager-card" style={{ width: 9, height: 9 }} />
+      </div>
+    </RequestsFrame>
+    <StaffPages />
+    <ManagerPages />
+    <RequestCardSheet id="card-swap" of={managerSwap} />
+    <RequestCardSheet id="card-claim" of={claim} />
+    <RequestCardSheet id="card-trade" of={trade("pending_approval")} />
     <Home />
     <WhatChanged />
   </ThemeScope>,

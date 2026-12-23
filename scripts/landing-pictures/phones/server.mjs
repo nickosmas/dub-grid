@@ -49,10 +49,11 @@ const resolveFromMobile = {
     if (id === "./SheetBarAction" && /BottomSheetModal\.native/.test(importer ?? "")) {
       return path.join(MOBILE, "src/shared/components/SheetBarAction.native.tsx");
     }
+    if (/\/RevealSheet$/.test(id)) return here("reveal-sheet.jsx");
     if (/useBootstrap$|useAccessToken$/.test(id)) return here("native-stand-ins.jsx");
     // This folder has no node_modules of its own, so it borrows the app's.
     if (importer?.startsWith(HERE) && /^[@a-z]/.test(id)) {
-      return this.resolve(id, `${MOBILE}/`, { skipSelf: true });
+      return this.resolve(id, path.join(MOBILE, "package.json"), { skipSelf: true });
     }
     return undefined;
   },
@@ -69,7 +70,12 @@ export async function servePhones(cacheDirectory) {
     define: {
       __DEV__: "false",
       "process.env.NODE_ENV": '"development"',
-      "process.env": "{}",
+      // Placeholders: every answer is already in the page, so nothing is ever asked.
+      "process.env": JSON.stringify({
+        EXPO_PUBLIC_API_BASE_URL: "https://landing.example.com",
+        EXPO_PUBLIC_SUPABASE_URL: "https://landing.example.com",
+        EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_landing",
+      }),
       global: "globalThis",
     },
     plugins: [resolveFromMobile, react()],
