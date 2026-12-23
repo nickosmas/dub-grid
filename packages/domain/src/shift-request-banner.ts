@@ -280,17 +280,18 @@ function describeNothingChanged(
   };
 }
 
-/** The symbol a finished request wears on its asker's face, and its color. */
+/** The symbol a request wears on its asker's face, waiting or decided, and its color. */
 export interface ShiftRequestMark {
   glyph: ShiftRequestBannerGlyph;
-  /** What it did to the asker's shift; "none" when nothing changed. */
+  /** What it did to the asker's shift; "none" while it waits or when nothing changed. */
   tone: Extract<ShiftRequestBannerTone, "gained" | "changed" | "handed_on" | "lost" | "none">;
 }
 
 /**
  * Seen from the asker, whose face it sits on: an open shift comes in, a
  * teammate's cover or an offer to anyone goes out, a swap trades, a call-off
- * drops it. Colored only when it was approved, gray when nothing changed.
+ * drops it. Colored only once it was approved: gray while it waits, since
+ * nothing has happened to the shift yet, and gray when nothing changed.
  */
 export function describeShiftRequestMark(
   request: Pick<ShiftRequestBannerInput, "type" | "status" | "targetEmpId" | "parentRequestId">,
