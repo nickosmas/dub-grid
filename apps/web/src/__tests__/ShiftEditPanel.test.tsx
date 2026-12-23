@@ -3653,8 +3653,14 @@ describe("ShiftEditPanel", () => {
           name: "Show eligible teammates for Tue, May 12",
         }),
       ).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Go to next week" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Go to previous week" })).not.toBeDisabled();
+      // A hinted disabled button stays hoverable, so it is aria-disabled.
+      expect(screen.getByRole("button", { name: "Go to next week" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      expect(screen.getByRole("button", { name: "Go to previous week" })).not.toHaveAttribute(
+        "aria-disabled",
+      );
     });
 
     it("filters swap targets by both employees' focus-area eligibility", async () => {

@@ -37,6 +37,10 @@ vi.mock("../hooks/useTurnOnNotifications", () => ({
   useTurnOnNotifications: () => mocks.turnOn,
 }));
 
+import {
+  decideNotificationsStep,
+  forgetNotificationsStepDecisions,
+} from "../lib/notifications-step-decision";
 import { NotificationsStep } from "./NotificationsStep";
 
 function bootstrapFor(canApproveShiftRequests: boolean) {
@@ -59,6 +63,14 @@ describe("NotificationsStep", () => {
     mocks.records.mockReset().mockResolvedValue({});
     mocks.save.mockReset().mockResolvedValue(undefined);
     mocks.turnOn.mockReset().mockResolvedValue("allowed");
+    forgetNotificationsStepDecisions();
+  });
+
+  it("is the first thing drawn when it was decided before the app opened", async () => {
+    await decideNotificationsStep("user-1");
+    render(<NotificationsStep />);
+
+    expect(screen.getByRole("header")).toHaveTextContent("Turn on notifications");
   });
 
   it("asks once after sign-in, naming the organization", async () => {
@@ -100,6 +112,7 @@ describe("NotificationsStep", () => {
   it("skips without a trace where the phone can't ask or already answered", async () => {
     for (const permission of ["granted", "denied", "unsupported"]) {
       mocks.permission.mockResolvedValue(permission);
+      forgetNotificationsStepDecisions();
       const { unmount } = render(<NotificationsStep />);
       await act(async () => {});
       expect(screen.queryByText("Turn on notifications")).not.toBeInTheDocument();
