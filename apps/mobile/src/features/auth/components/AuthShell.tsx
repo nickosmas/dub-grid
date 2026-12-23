@@ -1,14 +1,35 @@
 import {
   createContext,
+  useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import {
+  Keyboard,
+  StyleSheet,
+  TextInput,
+  View,
+  findNodeHandle,
+  useWindowDimensions,
+} from "react-native";
+import {
+  KeyboardAwareScrollView,
+  useReanimatedFocusedInput,
+  type KeyboardAwareScrollViewRef,
+} from "react-native-keyboard-controller";
+import {
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedScrollHandler,
+  useSharedValue,
+  type SharedValue,
+} from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
 import { AppText } from "../../../shared/components/AppText";
@@ -42,6 +63,7 @@ import {
 } from "../../../shared/theme/tokens";
 import { KEYBOARD_DISMISS_MODE } from "../../../shared/components/keyboard-dismiss";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
+import { formKeyboardScroll } from "../lib/form-keyboard-scroll";
 
 const LOCKUP_SIZE = 30;
 // The logo's room at that size, which what falls turns faint behind.
@@ -72,6 +94,10 @@ const MAX_COLUMN_WIDTH = 380;
  * a field that has just been scrolled into view isn't flush against it.
  */
 const KEYBOARD_BOTTOM_OFFSET = mobileSpace["2xl"];
+/** The least room a focused field risen to the top keeps above it. */
+const KEYBOARD_TOP_MARGIN = mobileSpace.lg;
+/** Room kept between the form's end and the keyboard. */
+const FORM_KEYBOARD_MARGIN = mobileSpace["2xl"];
 
 /**
  * The frame every public auth screen sits in: Home's own colors down the whole
@@ -109,6 +135,14 @@ export function AuthShell({
   const [column, setColumn] = useState({ top: COLUMN_TOP, height: 0 });
   const [headerHeight, setHeaderHeight] = useState<number>(minHeader);
   const scrollY = useSharedValue(0);
+  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
+  const formRef = useRef<View>(null);
+  useKeepFormAboveKeyboard({
+    scrollRef,
+    formRef,
+    scrollY,
+    visibleTop: insets.top + KEYBOARD_TOP_MARGIN,
+  });
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
   });
@@ -201,6 +235,10 @@ export function AuthShell({
             Keyboard geometry now comes from the app-wide `<KeyboardProvider>`. */}
         <KeyboardAwareScrollView
           bottomOffset={KEYBOARD_BOTTOM_OFFSET}
+          // The page's foot pads for the home indicator, which the keyboard
+          // already covers: counted twice, the form stopped well short of the
+          // keyboard and pressed against the top of the screen.
+          extraKeyboardSpace={-insets.bottom}
           contentContainerStyle={[
             styles.scrollContent,
             { paddingBottom: getScreenBottomPadding("stack", insets.bottom) },
@@ -211,11 +249,13 @@ export function AuthShell({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           style={[styles.keyboardArea, isSplit && { marginLeft: fold }]}
+          ref={scrollRef}
           onScroll={onScroll}
         >
           {/* It scrolls with the fields, staying on the color its white is read against. */}
           {isSplit ? null : brand}
           <View
+            ref={formRef}
             style={styles.column}
             onLayout={({ nativeEvent: { layout } }) =>
               setColumn((current) =>
@@ -235,6 +275,67 @@ export function AuthShell({
         {footer}
       </SafeAreaView>
     </View>
+  );
+}
+
+/**
+ * The keyboard covers the foot of the page, and on an open iPhone Duo the lower
+ * part of the form: the scroll view only lifts the focused field clear of it.
+ * Once the keyboard is up, and on each change of field while it stays up, the
+ * whole form below the field comes up too (`formKeyboardScroll`). Measured from
+ * the form's own column and the focused field, so it holds whatever the form
+ * sits on.
+ */
+function useKeepFormAboveKeyboard({
+  scrollRef,
+  formRef,
+  scrollY,
+  visibleTop,
+}: {
+  scrollRef: RefObject<KeyboardAwareScrollViewRef | null>;
+  formRef: RefObject<View | null>;
+  scrollY: SharedValue<number>;
+  visibleTop: number;
+}) {
+  const { input } = useReanimatedFocusedInput();
+  const keepFormInView = useCallback(() => {
+    const keyboard = Keyboard.metrics();
+    const field = TextInput.State.currentlyFocusedInput();
+    const scroll = scrollRef.current;
+    const form = formRef.current;
+    if (!keyboard || !field || !scroll || !form) return;
+    // A screen left under this one in the stack keeps its form mounted: only
+    // the one holding the focused field moves.
+    if (input.value?.parentScrollViewTarget !== findNodeHandle(scroll)) return;
+    field.measureInWindow((_fieldX, fieldTop) => {
+      form.measureInWindow((_formX, formTop, _formWidth, formHeight) => {
+        const delta = formKeyboardScroll({
+          fieldTop,
+          formBottom: formTop + formHeight,
+          keyboardTop: keyboard.screenY,
+          visibleTop,
+          margin: FORM_KEYBOARD_MARGIN,
+        });
+        if (delta !== 0) {
+          scroll.scrollTo({ y: Math.max(0, scrollY.value + delta), animated: true });
+        }
+      });
+    });
+  }, [formRef, input, scrollRef, scrollY, visibleTop]);
+
+  useEffect(() => {
+    const shown = Keyboard.addListener("keyboardDidShow", keepFormInView);
+    return () => shown.remove();
+  }, [keepFormInView]);
+
+  useAnimatedReaction(
+    () => input.value?.target ?? null,
+    (target, previous) => {
+      if (target !== null && previous !== null && target !== previous) {
+        runOnJS(keepFormInView)();
+      }
+    },
+    [keepFormInView],
   );
 }
 

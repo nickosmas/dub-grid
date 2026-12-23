@@ -17,6 +17,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import type { AvatarTone } from "@dubgrid/design-tokens";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
 import { Text } from "../../../shared/components/Text";
@@ -27,6 +28,7 @@ import { AccessInsignia } from "../../../shared/components/AccessInsignia";
 import { SelectionCheck } from "../../../shared/components/SelectionCheck";
 import { SelectionCheckbox } from "../../../shared/components/SelectionCheckbox";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
+import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { useIsInsideSheet, useIsMeasuringSheet } from "../../../shared/components/BottomSheetModal";
 import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
@@ -36,13 +38,11 @@ import {
   mobileAvatarText,
   MAX_FONT_SCALE,
   mobileElevation,
-  mobileIconToneColor,
   mobileInputText,
   mobileRadii,
   mobileText,
   mobileTextWeighted,
   type MobileColors,
-  type MobileIconToneName,
   mobileSpace,
 } from "../../../shared/theme/tokens";
 import { AppIcon } from "../../../shared/components/AppIcon";
@@ -53,6 +53,10 @@ import { isProviderLogo, ProviderLogo, type ProviderLogoName } from "./ProviderL
 type RowIconName = AppIconName | ProviderLogoName;
 
 const PROFILE_ROW_PADDING = 16;
+
+/** A quick action's circle, which the skeleton draws too. */
+export const QUICK_ACTION_SIZE = 58;
+const QUICK_ACTION_HIT_SLOP = { bottom: 32, left: 8, right: 8, top: 4 };
 
 export function getProfileInitials(name: string, fallback = "DG") {
   const initials = name
@@ -748,6 +752,29 @@ const personLayoutStyles = StyleSheet.create({
     justifyContent: "center",
     paddingBottom: 16,
   },
+  quickAction: {
+    alignItems: "center",
+    gap: mobileSpace.sm,
+    // Holds "Message" at the largest size a label grows to.
+    width: 80,
+  },
+  quickActionCircle: {
+    alignItems: "center",
+    borderRadius: mobileRadii.pill,
+    height: QUICK_ACTION_SIZE,
+    justifyContent: "center",
+    width: QUICK_ACTION_SIZE,
+  },
+  // Never on the glass: a clip cuts the rim it draws to slivers.
+  quickActionPlain: {
+    overflow: "hidden",
+  },
+  quickActionLabel: {
+    ...mobileTextWeighted("caption", "medium"),
+  },
+  quickActionDimmed: {
+    opacity: 0.4,
+  },
   actionStack: {
     gap: mobileSpace.md,
     // Twice the 12 an action group opens above its buttons, on top of the 20
@@ -779,46 +806,103 @@ export function ProfileHeroFactsRow({ children }: { children: ReactNode }) {
 }
 
 /**
- * The contact pair directly under the hero: Call and Email, always both, as
- * tiles the reader can name at a glance. Everything that manages the person
- * lives at the foot of the page instead.
+ * The contact buttons directly under the hero: Call, Message and Email, always
+ * all three. Everything that manages the person lives at the foot of the page
+ * instead.
  */
 export function ProfileQuickActions({ children }: { children: ReactNode }) {
   return <View style={personLayoutStyles.quickActions}>{children}</View>;
 }
 
+// Fixed for the app's run: the glass APIs are a property of the OS version.
+const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
+
 /**
- * One pill in `ProfileQuickActions`: the neutral `plain` button with its
- * glyph beside its name, so the button says what it does without a tap. The
- * colour is the icon's. A pill with nothing to act on stays in place, dimmed,
- * so the pair keeps its shape whether or not a phone or email is on file.
+ * One round button in `ProfileQuickActions`, its name under it: Liquid Glass
+ * where the OS has it, otherwise a neutral circle with Android's ripple
+ * (owner, 2026-12-22, option G of the "Person page: Call, Message, Email
+ * buttons" canvas). One with nothing to act on stays in place, dimmed, so the
+ * row keeps its shape whether or not a phone or email is on file.
  */
 export function ProfileQuickAction({
   icon,
-  iconTone,
   label,
   disabled = false,
   onPress,
 }: {
   icon: AppIconName;
-  iconTone: MobileIconToneName;
   label: string;
   disabled?: boolean;
   onPress: () => void;
 }) {
+  const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
+  const dimmed = disabled && personLayoutStyles.quickActionDimmed;
+  // Dimmed by its glyph and name: opacity over glass stops it drawing.
+  const glyph = (
+    <View style={dimmed}>
+      <AppIcon color={mobileColors.textPrimary} name={icon} size={26} />
+    </View>
+  );
 
   return (
-    <Button
-      compact
-      disabled={disabled}
-      label={label}
-      leadingAccessory={
-        <AppIcon color={mobileIconToneColor(iconTone, isDark)} name={icon} size={18} />
-      }
-      onPress={onPress}
-      tone="plain"
-    />
+    <View style={personLayoutStyles.quickAction}>
+      {/* The circle alone is the button, so Android's ripple stays inside it;
+          the slop takes in the name below. */}
+      <Pressable
+        accessibilityLabel={label}
+        accessibilityRole="button"
+        accessibilityState={{ disabled }}
+        android_ripple={
+          HAS_LIQUID_GLASS ? undefined : { color: mobileColors.rippleNeutral, borderless: false }
+        }
+        disabled={disabled}
+        hitSlop={QUICK_ACTION_HIT_SLOP}
+        onPress={onPress}
+        style={[
+          personLayoutStyles.quickActionCircle,
+          // On the plain page the card's shadow is what parts light glass from white.
+          HAS_LIQUID_GLASS
+            ? mobileElevation("card", isDark)
+            : [
+                personLayoutStyles.quickActionPlain,
+                { backgroundColor: mobileColors.controlNeutralBg },
+              ],
+        ]}
+      >
+        {HAS_LIQUID_GLASS ? (
+          <GlassView
+            // A new scheme is a new glass: the view doesn't redraw for a changed one.
+            key={isDark ? "dark" : "light"}
+            colorScheme={isDark ? "dark" : "light"}
+            glassEffectStyle="regular"
+            isInteractive={!disabled}
+            style={personLayoutStyles.quickActionCircle}
+          >
+            {glyph}
+          </GlassView>
+        ) : (
+          glyph
+        )}
+      </Pressable>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        pointerEvents="none"
+      >
+        <Text
+          fit="compact"
+          numberOfLines={1}
+          style={[
+            personLayoutStyles.quickActionLabel,
+            { color: mobileColors.textSecondary },
+            dimmed,
+          ]}
+        >
+          {label}
+        </Text>
+      </View>
+    </View>
   );
 }
 

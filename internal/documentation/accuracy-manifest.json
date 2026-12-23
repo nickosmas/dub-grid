@@ -402,7 +402,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:112777e185444719bc3cc8c8b94a525d96a4f422a84fc77cdce38ce3c7dcf1f6"
+      "evidenceFingerprint": "sha256:e8cf07d7aac46d267ee1d996be777d4a4ef5cfbb9cc2a82cffc0d8ba402206f9"
     },
     {
       "id": "draft-publish",
@@ -638,7 +638,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:90e63b59ab72edc9daaef2e6714b60b0426582c396ee7bdef898277d46460b08"
+      "evidenceFingerprint": "sha256:156f68df708e98346be9bc3c61ef59ce274dc3554142346f82c631ea09f31300"
     },
     {
       "id": "dashboard",
@@ -710,7 +710,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:89fa3a18c14ec742f773d335698ea1ef8450f688074d2f4b90be2f7193bb4e49"
+      "evidenceFingerprint": "sha256:67f7bb1f42b59222da2fb832eb5795f3d0a3f0f24e31b730fce7cf999428c9a9"
     },
     {
       "id": "roster",
@@ -865,7 +865,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a3ae906e73f49245a1f22ccbbfd0b79321bc4e18a59b887f1c5dd08fed089ed8"
+      "evidenceFingerprint": "sha256:ada748428ce0f3a53eb13df819205321147d846f40b0b575f0534b2f6ec8627d"
     },
     {
       "id": "invitations",
@@ -1037,7 +1037,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d565041cbec3a54d0337552991c97fe2504e214e56124643b9ccb053647aa8f9"
+      "evidenceFingerprint": "sha256:f478eaa5447d4ed6c3ff48b5abe6fc806a2a9e79e6b82a3a8965ccd3331cda00"
     },
     {
       "id": "terminology",
@@ -1087,7 +1087,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:78529bd8168e319cc69aff84c2196ae2682ad9df02363002158799e932ac4421"
+      "evidenceFingerprint": "sha256:2b2f3076787c0b4f2e95b706782bcc4a9b79276ad1e7192ba637717dbc90018b"
     },
     {
       "id": "roles",
@@ -2146,7 +2146,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:5619607ec1a84d747e374e8e370874a0c83196ee862e686b03bf230ddde644f7"
+      "evidenceFingerprint": "sha256:161641dc2e020f2f326cb91195dc4a418b5cd762b2f84e0130aef529d4b51c32"
     },
     {
       "id": "integrations-exports",
