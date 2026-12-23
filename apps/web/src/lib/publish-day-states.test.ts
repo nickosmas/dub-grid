@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { formatActivityTimestamp } from "./activity-log-utils";
 import {
   buildPublishStateRuns,
   dayPublishStatus,
   formatDayList,
   formatDayRun,
+  formatPublishHistoryStamp,
   withStamp,
   type PublishedRangeStamp,
   type PublishStateDay,
@@ -227,5 +229,25 @@ describe("formatDayList", () => {
     expect(formatDayList(["2026-12-18", "2026-12-13", "2026-12-14", "2026-12-15"])).toBe(
       "Dec 13 - 15, Dec 18",
     );
+  });
+});
+
+describe("formatPublishHistoryStamp", () => {
+  const now = new Date("2027-01-01T07:30:00Z");
+
+  it("reads in the organization's time zone, as the tooltip does", () => {
+    const at = "2026-12-20T08:23:00Z";
+    expect(formatPublishHistoryStamp(at, "America/Los_Angeles", now)).toBe("Dec 20, 12:23 AM");
+    expect(formatPublishHistoryStamp(at, "Etc/GMT+12", now)).toBe("Dec 19, 8:23 PM");
+    expect(formatActivityTimestamp(at, "Etc/GMT+12")).toMatch(/^Dec 19, 2026, 8:23 PM/);
+  });
+
+  it("names the year once the organization is in another one", () => {
+    const at = "2026-12-20T08:23:00Z";
+    expect(formatPublishHistoryStamp(at, "UTC", now)).toBe("Dec 20, 2026, 8:23 AM");
+  });
+
+  it("falls back to UTC, as the tooltip does", () => {
+    expect(formatPublishHistoryStamp("2027-01-01T06:05:00Z", null, now)).toBe("Jan 1, 6:05 AM");
   });
 });
