@@ -92,8 +92,10 @@ import { CloseButton } from "@/components/ui/CloseButton";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { Hint, MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { hint } from "@/components/ui/hint.types";
 import { panelChipHint } from "@/components/shift-panel/panelChipHint";
+import { swapDayHint, swapWeekArrowHint } from "@/components/shift-panel/swapChooserHints";
 import { Switch } from "@/components/ui/switch";
 import {
   CalendarOff,
@@ -2995,23 +2997,37 @@ export default function ShiftEditPanel({
                   minWidth: 240,
                 }}
               >
-                <Button
-                  type="button"
-                  className="dg-btn dg-btn-secondary"
-                  onClick={() => handleSwapWeek(-1)}
-                  disabled={!canGoPrev}
-                  aria-label="Go to previous week"
-                  style={{
-                    minWidth: "var(--dg-toolbar-h)",
-                    width: "var(--dg-toolbar-h)",
-                    height: "var(--dg-toolbar-h)",
-                    padding: 0,
-                    borderRadius: "var(--dg-btn-radius)",
-                    flexShrink: 0,
-                  }}
+                <Hint
+                  content={hint(
+                    swapWeekArrowHint(
+                      -1,
+                      swapWeekStartDate,
+                      previousEligibleSwapWeekStart,
+                      previousEligibleSwapWeekStart
+                        ? formatWeekRangeLabel(previousEligibleSwapWeekStart)
+                        : null,
+                    ),
+                  )}
+                  side="bottom"
                 >
-                  <ChevronLeft aria-hidden="true" focusable="false" size={24} strokeWidth={2.5} />
-                </Button>
+                  <Button
+                    type="button"
+                    className="dg-btn dg-btn-secondary"
+                    onClick={() => handleSwapWeek(-1)}
+                    disabled={!canGoPrev}
+                    aria-label="Go to previous week"
+                    style={{
+                      minWidth: "var(--dg-toolbar-h)",
+                      width: "var(--dg-toolbar-h)",
+                      height: "var(--dg-toolbar-h)",
+                      padding: 0,
+                      borderRadius: "var(--dg-btn-radius)",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <ChevronLeft aria-hidden="true" focusable="false" size={24} strokeWidth={2.5} />
+                  </Button>
+                </Hint>
                 <div
                   aria-label={`Current swap week ${swapWeekRangeLabel}`}
                   style={{
@@ -3024,23 +3040,42 @@ export default function ShiftEditPanel({
                 >
                   {swapWeekRangeLabel}
                 </div>
-                <Button
-                  type="button"
-                  className="dg-btn dg-btn-secondary"
-                  onClick={() => handleSwapWeek(1)}
-                  disabled={!canGoNext}
-                  aria-label="Go to next week"
-                  style={{
-                    minWidth: "var(--dg-toolbar-h)",
-                    width: "var(--dg-toolbar-h)",
-                    height: "var(--dg-toolbar-h)",
-                    padding: 0,
-                    borderRadius: "var(--dg-btn-radius)",
-                    flexShrink: 0,
-                  }}
+                <Hint
+                  content={hint(
+                    swapWeekArrowHint(
+                      1,
+                      swapWeekStartDate,
+                      nextEligibleSwapWeekStart,
+                      nextEligibleSwapWeekStart
+                        ? formatWeekRangeLabel(nextEligibleSwapWeekStart)
+                        : null,
+                    ),
+                  )}
+                  side="bottom"
                 >
-                  <ChevronRight aria-hidden="true" focusable="false" size={24} strokeWidth={2.5} />
-                </Button>
+                  <Button
+                    type="button"
+                    className="dg-btn dg-btn-secondary"
+                    onClick={() => handleSwapWeek(1)}
+                    disabled={!canGoNext}
+                    aria-label="Go to next week"
+                    style={{
+                      minWidth: "var(--dg-toolbar-h)",
+                      width: "var(--dg-toolbar-h)",
+                      height: "var(--dg-toolbar-h)",
+                      padding: 0,
+                      borderRadius: "var(--dg-btn-radius)",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <ChevronRight
+                      aria-hidden="true"
+                      focusable="false"
+                      size={24}
+                      strokeWidth={2.5}
+                    />
+                  </Button>
+                </Hint>
               </div>
             </div>
 
@@ -3058,65 +3093,70 @@ export default function ShiftEditPanel({
                 const count = swapWeekCounts.get(date) ?? 0;
 
                 return (
-                  <Button
+                  <Hint
                     key={date}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => handleSwapDateSelect(date)}
-                    aria-pressed={active}
-                    aria-label={`Show eligible teammates for ${formatDisplayDate(date)}`}
-                    style={{
-                      minHeight: 68,
-                      borderRadius: "var(--dg-radius-lg)",
-                      border: `1px solid ${active ? "var(--dg-color-brand)" : "var(--dg-color-border)"}`,
-                      background: active
-                        ? "var(--dg-color-bg-secondary)"
-                        : "var(--dg-color-surface)",
-                      color: active ? "var(--dg-color-brand)" : "var(--dg-color-text-primary)",
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 3,
-                      fontFamily: "inherit",
-                      cursor: disabled ? "not-allowed" : "pointer",
-                      opacity: disabled ? 0.45 : 1,
-                      padding: "8px 4px",
-                    }}
+                    content={hint(swapDayHint(date, todayIso(), count, formatDisplayDate(date)))}
+                    side="bottom"
                   >
-                    <span
+                    <Button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => handleSwapDateSelect(date)}
+                      aria-pressed={active}
+                      aria-label={`Show eligible teammates for ${formatDisplayDate(date)}`}
                       style={{
-                        fontSize: "var(--dg-fs-badge)",
-                        fontWeight: 700,
-                        color: active ? "var(--dg-color-brand)" : "var(--dg-color-text-subtle)",
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      {formatDisplayDate(date).split(",")[0]}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: "var(--dg-fs-label)",
-                        fontWeight: 600,
-                      }}
-                    >
-                      {new Date(`${date}T00:00:00`).getDate()}
-                    </span>
-                    <span
-                      style={{
-                        display: "inline-flex",
+                        minHeight: 68,
+                        borderRadius: "var(--dg-radius-lg)",
+                        border: `1px solid ${active ? "var(--dg-color-brand)" : "var(--dg-color-border)"}`,
+                        background: active
+                          ? "var(--dg-color-bg-secondary)"
+                          : "var(--dg-color-surface)",
+                        color: active ? "var(--dg-color-brand)" : "var(--dg-color-text-primary)",
+                        display: "flex",
+                        flexDirection: "column",
                         alignItems: "center",
                         justifyContent: "center",
                         gap: 3,
-                        fontSize: "var(--dg-fs-badge)",
-                        fontWeight: 700,
-                        color: "var(--dg-color-text-muted)",
+                        fontFamily: "inherit",
+                        cursor: disabled ? "not-allowed" : "pointer",
+                        opacity: disabled ? 0.45 : 1,
+                        padding: "8px 4px",
                       }}
                     >
-                      <User aria-hidden="true" focusable="false" size={11} strokeWidth={2.4} />
-                      {count}
-                    </span>
-                  </Button>
+                      <span
+                        style={{
+                          fontSize: "var(--dg-fs-badge)",
+                          fontWeight: 700,
+                          color: active ? "var(--dg-color-brand)" : "var(--dg-color-text-subtle)",
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        {formatDisplayDate(date).split(",")[0]}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "var(--dg-fs-label)",
+                          fontWeight: 600,
+                        }}
+                      >
+                        {new Date(`${date}T00:00:00`).getDate()}
+                      </span>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 3,
+                          fontSize: "var(--dg-fs-badge)",
+                          fontWeight: 700,
+                          color: "var(--dg-color-text-muted)",
+                        }}
+                      >
+                        <User aria-hidden="true" focusable="false" size={11} strokeWidth={2.4} />
+                        {count}
+                      </span>
+                    </Button>
+                  </Hint>
                 );
               })}
             </div>
@@ -4619,7 +4659,11 @@ export default function ShiftEditPanel({
           <line x1="12" y1="5" x2="12" y2="19" />
           <line x1="5" y1="12" x2="19" y2="12" />
         </svg>
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
+        <TruncationHint content={label}>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {label}
+          </span>
+        </TruncationHint>
       </Button>
     );
   }
@@ -5009,25 +5053,30 @@ export default function ShiftEditPanel({
           }}
         >
           {(isMobile || (!inViewMode && canReturnToView)) && (
-            <Button
-              onClick={!inViewMode && canReturnToView ? returnToView : close}
-              aria-label="Back"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: 36,
-                height: 36,
-                background: "transparent",
-                border: "none",
-                borderRadius: "var(--dg-radius-md)",
-                cursor: "pointer",
-                padding: 0,
-                flexShrink: 0,
-              }}
+            <Hint
+              content={hint(!inViewMode && canReturnToView ? "Back to shift details" : "Close")}
+              side="bottom"
             >
-              <ChevronLeft size={20} color="var(--dg-color-text-primary)" />
-            </Button>
+              <Button
+                onClick={!inViewMode && canReturnToView ? returnToView : close}
+                aria-label="Back"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: 36,
+                  height: 36,
+                  background: "transparent",
+                  border: "none",
+                  borderRadius: "var(--dg-radius-md)",
+                  cursor: "pointer",
+                  padding: 0,
+                  flexShrink: 0,
+                }}
+              >
+                <ChevronLeft size={20} color="var(--dg-color-text-primary)" />
+              </Button>
+            </Hint>
           )}
           <PersonAvatar person={avatarPerson} name={modal.empName} />
           <div style={{ flex: 1, minWidth: 0 }}>
