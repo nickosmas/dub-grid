@@ -109,10 +109,45 @@ export function measureTargets(
   return { left, top, width: right - left, height: bottom - top };
 }
 
+/** Where a row's days start to show, beside the names that stay pinned over them. */
+function pinnedRight(element: HTMLElement, frame: DOMRect): number {
+  const name = element.closest('[role="row"]')?.querySelector<HTMLElement>('[role="rowheader"]');
+  if (!name || name.contains(element)) return frame.left;
+  return name.getBoundingClientRect().right;
+}
+
+const scrollsSideways = (element: HTMLElement) =>
+  element.scrollWidth > element.clientWidth + 1 &&
+  /auto|scroll/.test(getComputedStyle(element).overflowX);
+
+/** How far to scroll a table sideways to show a day it cuts off. */
+function sidewaysBy(targets: HTMLElement[]): { scroller: HTMLElement; by: number } | null {
+  let scroller = targets[0]?.parentElement ?? null;
+  while (scroller && !scrollsSideways(scroller)) scroller = scroller.parentElement;
+  if (!scroller) return null;
+  const box = union(targets);
+  const frame = scroller.getBoundingClientRect();
+  const start = pinnedRight(targets[0]!, frame);
+  if (box.right - box.left > frame.right - start) return null;
+  if (box.right > frame.right) return { scroller, by: box.right - frame.right + SCROLL_GAP };
+  if (box.left < start) return { scroller, by: box.left - start - SCROLL_GAP };
+  return null;
+}
+
+/** Part of what a step points at is outside the page, under the card or cut off by its table. */
+export function isCutOff(targets: HTMLElement[], floor: number): boolean {
+  const [first] = targets;
+  if (!first || isPinned(first)) return false;
+  const box = union(targets);
+  return box.top < pinnedBottom(first) || box.bottom > floor || sidewaysBy(targets) !== null;
+}
+
 /** Scrolls the page only when the targets, or room for the card, aren't in view. */
 export function bringIntoView(targets: HTMLElement[], floor = window.innerHeight) {
   const [first] = targets;
   if (!first || isPinned(first)) return;
+  const sideways = sidewaysBy(targets);
+  sideways?.scroller.scrollBy({ left: sideways.by });
   const box = union(targets);
   const ceiling = Math.max(pinnedBottom(first), VIEWPORT_MARGIN);
   const hasCardRoom =

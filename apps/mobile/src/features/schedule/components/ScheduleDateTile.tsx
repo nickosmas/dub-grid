@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import { Text } from "../../../shared/components/Text";
+import { useIsInsideSheet } from "../../../shared/layout/insideSheet";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileElevation,
@@ -67,6 +68,7 @@ export function ScheduleDateTile({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
+  const insideSheet = useIsInsideSheet();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const parts = getScheduleDateTileParts(date, todayDate, { monthShown });
   const onAccent = tone === "onAccent";
@@ -77,6 +79,7 @@ export function ScheduleDateTile({
       accessibilityLabel={parts.accessibilityLabel}
       style={[
         styles.tile,
+        insideSheet && styles.tileInSheet,
         tone === "onPanel" && styles.tileOnPanel,
         onAccent && styles.tileOnAccent,
       ]}
@@ -107,6 +110,11 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileElevation("raised", isDark),
       borderColor: mobileColors.border,
       backgroundColor: isDark ? mobileColors.surfaceSecondary : mobileColors.surface,
+    },
+    // Nothing in a sheet casts a shadow; the fine edge draws the box.
+    tileInSheet: {
+      ...mobileElevation("flat", isDark),
+      boxShadow: [],
     },
     tileOnPanel: {
       backgroundColor: mobileColors.surface,

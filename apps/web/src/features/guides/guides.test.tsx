@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { CoachMarks } from "./CoachMarks";
 import { CoachView } from "./CoachView";
-import { findTargets } from "./coach-steps";
+import { findTargets, isCutOff } from "./coach-steps";
 import { guidesFor } from "./guides";
 import { marksTourSteps } from "./marks-tour";
 import { viewsTourSteps } from "./views-tour";
@@ -93,6 +93,25 @@ describe("viewsTourSteps", () => {
       viewsTourSteps({ ...facts, hasTwoWeeks }).flatMap(({ view }) => view ?? []);
     expect(viewsOf(true)).toEqual(["day", "week", "twoWeeks", "month"]);
     expect(viewsOf(false)).toEqual(["day", "week", "month"]);
+  });
+});
+
+describe("isCutOff", () => {
+  it("sees a day under the card, or past the edge of a table that scrolls sideways", () => {
+    document.body.innerHTML = `<div id="table" style="overflow-x: auto"><button>D</button></div>`;
+    const [table, day] = [document.getElementById("table")!, document.querySelector("button")!];
+    const box = (element: HTMLElement, rect: DOMRect) =>
+      vi.spyOn(element, "getBoundingClientRect").mockReturnValue(rect);
+    vi.spyOn(table, "scrollWidth", "get").mockReturnValue(900);
+    vi.spyOn(table, "clientWidth", "get").mockReturnValue(360);
+    box(table, new DOMRect(0, 0, 360, 600));
+
+    box(day, new DOMRect(200, 300, 70, 50));
+    expect(isCutOff([day], 640)).toBe(false);
+    expect(isCutOff([day], 320)).toBe(true);
+    box(day, new DOMRect(330, 300, 70, 50));
+    expect(isCutOff([day], 640)).toBe(true);
+    document.body.innerHTML = "";
   });
 });
 

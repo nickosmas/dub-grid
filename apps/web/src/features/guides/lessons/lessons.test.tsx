@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { autoBuildLesson } from "./auto-build";
-import { isStepDone, partCount, type LessonStep } from "./lesson";
+import { isStepDone, partCount, pressFor, type LessonStep } from "./lesson";
 import { LessonSteps } from "./LessonSteps";
 
 const point = (name: string, text = "") => {
@@ -38,6 +38,30 @@ describe("isStepDone", () => {
 
   it("doesn't take a page being redrawn for a change", () => {
     expect(isStepDone({ changes: "week" }, "Dec 20 - 26")).toBe(false);
+  });
+});
+
+describe("pressFor", () => {
+  it("presses what the ring holds before anything like it elsewhere", () => {
+    const [outside, ringed] = [point("other"), point("row")];
+    const pressed = vi.fn();
+    for (const row of [outside, ringed]) {
+      const day = document.createElement("span");
+      day.className = "day";
+      day.addEventListener("click", () => pressed(row));
+      row.append(day);
+    }
+    const step = {
+      id: "day",
+      part: "",
+      side: "bottom",
+      title: "",
+      body: "",
+      press: ".day",
+    } as const;
+    pressFor({ ...step, target: "row" });
+    pressFor({ ...step, target: "gone" });
+    expect(pressed.mock.calls).toEqual([[ringed], [outside]]);
   });
 });
 

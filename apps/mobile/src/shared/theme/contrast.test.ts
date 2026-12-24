@@ -7,7 +7,14 @@ import {
   HERO_INVERSE_CHIP_FILL,
 } from "../../features/schedule/lib/heroCardTheme";
 import { createNumericBadgeToneStyles } from "../components/NumericBadge";
-import { darkMobileColors, mobileColors, mobileElevation, mobileHomeGlass } from "./tokens";
+import {
+  darkMobileColors,
+  mobileColors,
+  mobileElevation,
+  mobileHomeGlass,
+  mobileSheetCard,
+  mobileSheetNote,
+} from "./tokens";
 import { createHeroSurfaceStyles } from "../../features/schedule/screens/scheduleScreenStyles";
 
 /** WCAG 2.1 relative luminance. */
@@ -408,6 +415,30 @@ describe("colors stay visible where they sit", () => {
  * number that reads on its own.
  */
 const TODAY_MARK = 3;
+
+describe("cards in a sheet", () => {
+  // No shadow draws them (owner, 2026-12-23), so the outline or the fill has to.
+  for (const [theme, colors] of [
+    ["light", mobileColors],
+    ["dark", darkMobileColors],
+  ] as const) {
+    it(`outlines the ${theme} card on the sheet`, () => {
+      const card = mobileSheetCard(colors);
+      expect(card.borderWidth).toBe(1);
+      expect(contrastRatio(card.borderColor, card.backgroundColor)).toBeGreaterThanOrEqual(1.45);
+      expect(contrastRatio(card.borderColor, colors.background)).toBeGreaterThanOrEqual(1.45);
+    });
+
+    it(`shows the ${theme} read-only block and its words on the sheet`, () => {
+      const { backgroundColor } = mobileSheetNote(colors);
+      const step = theme === "light" ? 1.1 : 1.2;
+      expect(contrastRatio(backgroundColor, colors.background)).toBeGreaterThanOrEqual(step);
+      expect(contrastRatio(colors.border, backgroundColor)).toBeGreaterThanOrEqual(step);
+      expect(contrastRatio(colors.surface, backgroundColor)).toBeGreaterThanOrEqual(step);
+      expect(contrastRatio(colors.textMuted, backgroundColor)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
 
 describe("today in red", () => {
   for (const [theme, colors] of [
