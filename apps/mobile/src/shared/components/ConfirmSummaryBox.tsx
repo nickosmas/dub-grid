@@ -2,13 +2,13 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "./AppText";
 import {
-  mobileElevation,
   mobileRadii,
+  mobileSheetNote,
   mobileSpace,
   mobileTextWeighted,
   type MobileColors,
 } from "../theme/tokens";
-import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
+import { useMobileColors } from "../providers/ThemeModeProvider";
 import { IS_NATIVE_LIST } from "../lib/native-list";
 
 /** Extra things the person should know before confirming, one short point each. */
@@ -21,8 +21,7 @@ export interface ConfirmSummary {
 /** Web's publish summary box, as a list of what a confirm does. */
 export function ConfirmSummaryBox({ summary }: { summary: ConfirmSummary }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   if (summary.points.length === 0) return null;
   // A box with one item reads oddly; a lone fact reads as a sentence, unless
   // a title names the box, as Changes and Stays the same do.
@@ -58,19 +57,14 @@ export function ConfirmSummaryBox({ summary }: { summary: ConfirmSummary }) {
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
-    // A white card on the white sheet: its shadow draws it, and a hairline
-    // does in dark mode.
     box: {
       alignSelf: "stretch",
-      borderWidth: IS_NATIVE_LIST && !isDark ? 0 : StyleSheet.hairlineWidth,
-      borderColor: IS_NATIVE_LIST ? mobileColors.borderSubtle : mobileColors.border,
       borderRadius: mobileRadii.card,
-      backgroundColor: IS_NATIVE_LIST ? mobileColors.surface : mobileColors.background,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.xs,
-      ...mobileElevation("card", isDark),
+      ...mobileSheetNote(mobileColors),
     },
     // A grouped list's header: 17pt semibold, over the card's text.
     groupHeader: {
@@ -92,7 +86,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     divided: {
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: mobileColors.borderSubtle,
+      borderTopColor: mobileColors.border,
     },
     dot: {
       width: 5,
