@@ -8,18 +8,22 @@ import { BUILDER_STAGES, INHERITED } from "./shared.mjs";
 
 /** What pressing each button in a picture sets, as landing-demo-state.ts reads it. */
 const PRESSES = {
-  tradeAccept: "trade=waiting",
-  tradeDecline: "trade=done",
-  tradeAnswer: "trade=done&card=none",
-  claim: "claim=waiting",
-  claimCancel: "claim=",
-  claimApprove: "claim=done&card=none",
-  claimReject: "claim=&card=none",
-  swapAnswer: "swap=done&card=none",
-  openSwap: "card=",
+  // `note` is the notification the press sends to the other phone.
+  tradeAccept: "trade=waiting&mine=&note=swap-asked",
+  tradeDecline: "trade=done&mine=&note=",
+  tradeApprove: "trade=done&card=&mine=&note=swap-approved",
+  tradeReject: "trade=done&card=&mine=&note=swap-rejected",
+  claim: "claim=waiting&mine=&note=claim-asked",
+  claimCancel: "claim=&mine=&note=",
+  claimApprove: "claim=done&card=&mine=&note=claim-approved",
+  claimReject: "claim=&card=&mine=&note=claim-rejected",
   openTrade: "card=trade",
   openClaim: "card=claim",
-  closeCard: "card=none",
+  closeCard: "card=",
+  // The card open on Ava Nguyen's own phone.
+  openMyTrade: "mine=trade",
+  openMyClaim: "mine=claim",
+  closeMine: "mine=",
   // Each phone keeps its own place in Past requests.
   ...Object.fromEntries(
     Object.entries(RECEIPTS).flatMap(([phone, count]) => [
@@ -40,10 +44,12 @@ const PRESSES = {
 
 /** Names for the buttons whose own words don't say what they do. */
 const LABELS = {
-  openSwap: "Open Barbara Trent's request",
   openTrade: "Open Chloe Park's request",
+  openMyTrade: "Open Chloe Park's request",
+  openMyClaim: "Open the Evening Shift",
   openClaim: "Open Ava Nguyen's request",
   closeCard: "Close request",
+  closeMine: "Close request",
   ...Object.fromEntries(
     Object.keys(RECEIPTS).flatMap((phone) => [
       [`closePast-${phone}`, "Back to Requests"],
@@ -88,13 +94,16 @@ function prepare(node) {
   childrenOf(node).forEach(prepare);
 }
 
-/** A phone shows one screen: what runs past it is cut off, never scrolled to. */
-function holdStill(node) {
+/**
+ * A picture shows one screen, with no scroll bars: what runs past it is cut
+ * off. A web screen keeps `hidden`, which its sticky headers are held by.
+ */
+function holdStill(node, cutOff) {
   if (["overflow-x", "overflow-y"].some((axis) => /auto|scroll/.test(node.style?.[axis] ?? ""))) {
-    node.style["overflow-x"] = "clip";
-    node.style["overflow-y"] = "clip";
+    node.style["overflow-x"] = cutOff;
+    node.style["overflow-y"] = cutOff;
   }
-  childrenOf(node).forEach(holdStill);
+  childrenOf(node).forEach((child) => holdStill(child, cutOff));
 }
 
 /** React names masks and gradients differently on every run, so number them instead. */
@@ -397,14 +406,19 @@ function buildPictures(read) {
   const pictures = {};
   const sizes = {};
 
+  const loadWindow = (name) => {
+    const captures = load(name);
+    for (const { tree } of captures) holdStill(tree, "hidden");
+    return captures;
+  };
   const addWindow = (name) => {
-    const [light, dark] = load(name);
+    const [light, dark] = loadWindow(name);
     pictures[name] = markup.picture(cropped(light), cropped(dark));
     sizes[name] = [light.width, light.height];
   };
   const loadPhone = (name) => {
     const captures = load(name);
-    for (const { tree } of captures) holdStill(tree);
+    for (const { tree } of captures) holdStill(tree, "clip");
     return captures;
   };
   const card = (name) => {
@@ -422,8 +436,8 @@ function buildPictures(read) {
   }
 
   for (const suffix of ["", "-m"]) {
-    const [offLight, offDark] = load(`perm${suffix}-off`);
-    const [onLight, onDark] = load(`perm${suffix}-on`);
+    const [offLight, offDark] = loadWindow(`perm${suffix}-off`);
+    const [onLight, onDark] = loadWindow(`perm${suffix}-on`);
     sizes[`perm${suffix}`] = [offLight.width, offLight.height];
     const off = markup.picture(cropped(offLight), cropped(offDark), { permission: "perm=y" });
     const on = markup.picture(cropped(onLight), cropped(onDark), { permission: "perm=" });
@@ -461,14 +475,21 @@ function buildPictures(read) {
   };
   pictures.staff = withPast(
     "staff",
-    requestsPhone("staff", { "staff-page": pagesOf(STAFF_PAGES, ["trade", "claim"]) }),
+    requestsPhone("staff", {
+      "staff-page": pagesOf(STAFF_PAGES, ["trade", "claim"]),
+      "staff-card": [
+        ...when("mine=trade&trade=", card("card-mine-trade"), false),
+        ...when("mine=trade&trade=waiting", card("card-mine-traded"), false),
+        ...when("mine=claim&claim=", card("card-mine-claim"), false),
+        ...when("mine=claim&claim=waiting", card("card-mine-claimed"), false),
+      ],
+    }),
   );
   pictures.mgr = withPast(
     "manager",
     requestsPhone("manager", {
-      "manager-page": pagesOf(MANAGER_PAGES, ["swap", "trade", "claim"]),
+      "manager-page": pagesOf(MANAGER_PAGES, ["trade", "claim"]),
       "manager-card": [
-        ...when("card=", card("card-swap"), true),
         ...when("card=trade", card("card-trade"), false),
         ...when("card=claim", card("card-claim"), false),
       ],
@@ -493,7 +514,7 @@ function sizingCss({ sizes, rows }) {
     ".landing-page{--landing-hero-fit:1280;--landing-fit:1200;--landing-narrow-fit:350}",
   ];
   const below = (width, rules) => lines.push(`@media(max-width:${width}px){${rules}}`);
-  for (let width = 1320; width > 760; width -= 40) {
+  for (let width = 1320; width >= 760; width -= 40) {
     below(
       width + 39,
       `.landing-page{--landing-hero-fit:${width - 80};--landing-fit:${Math.min(1200, width - 80)}}`,
@@ -515,7 +536,8 @@ function sizingCss({ sizes, rows }) {
     const source = name === "build" ? "build-idle" : name;
     size(name, source, (width) => `calc(var(--landing-fit)/${width})`);
   }
-  size("perm", "perm", (width) => `min(1,calc(var(--landing-fit)/${width}))`);
+  // The popup stands in a panel, so it keeps some of the panel around it.
+  size("perm", "perm", (width) => `min(1,calc((var(--landing-fit) - 112)/${width}))`);
   for (const name of ["hero-m", "day-m", "hours-m", "log-m", "build-m"]) {
     const source = name === "build-m" ? "build-m-idle" : name;
     size(name, source, (width) => `calc(var(--landing-narrow-fit)/${width})`);

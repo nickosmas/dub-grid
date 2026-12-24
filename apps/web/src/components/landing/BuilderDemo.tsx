@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNo
 import { AutoplayDemo } from "./AutoplayDemo";
 import { DEMO_STEPS } from "./demo-autoplay";
 import { LandingPicture } from "./LandingPicture";
+import { useIsStill } from "./use-is-still";
 
 type Stage = "idle" | "ready" | "draft" | "pub";
 type StagePictures = Record<string, string>;
@@ -27,9 +28,15 @@ export function BuilderDemo({ children }: { children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const isAutoPressRef = useRef(false);
   const loadingRef = useRef<Promise<StagePictures> | null>(null);
-  const [stage, setStage] = useState<Stage>("idle");
+  const isStill = useIsStill();
+  const [pressedStage, setStage] = useState<Stage>("idle");
   const [pictures, setPictures] = useState<StagePictures | null>(null);
   const [announcement, setAnnouncement] = useState("");
+
+  useEffect(() => setStage("idle"), [isStill]);
+
+  // As a still, the schedule it ends with. Until that has loaded, the start.
+  const stage = isStill && pictures ? "pub" : pressedStage;
 
   const load = useCallback(() => {
     loadingRef.current ??= import("./captures/builder-stages.json").then(
@@ -82,6 +89,8 @@ export function BuilderDemo({ children }: { children: ReactNode }) {
       rootRef={rootRef}
       isAutoPressRef={isAutoPressRef}
       steps={DEMO_STEPS.builder}
+      pointer="mouse"
+      stillLabel={isStill ? "The week’s schedule in DubGrid, with every shift filled" : undefined}
       onReset={() => setStage("idle")}
     >
       <div
