@@ -129,6 +129,7 @@ import {
   ProfileQuickAction,
   ProfileQuickActions,
   ProfileSection,
+  ProfileLockedField,
   ProfileTextInput,
 } from "../../profile/components/ProfilePrimitives";
 import { isRoleCertificationBlocked } from "../../profile/lib/role-certification";
@@ -1886,14 +1887,10 @@ export default function PersonDetailScreen({
             hasManagementAccess={person.managementDepartmentIds.length > 0}
             hasAccount={Boolean(person.userId)}
             initialFocusField={editFocusField}
-            onMoveToNewEmail={
-              canMoveToNewEmail
-                ? () => {
-                    setMoveEmailError(null);
-                    setShowMoveEmail(true);
-                  }
-                : undefined
-            }
+            onLockedEmailPress={() => {
+              setMoveEmailError(null);
+              setShowMoveEmail(true);
+            }}
             serverFieldErrors={serverFieldErrors}
             onChange={(next) => {
               // A server verdict only holds for the value it was given. Editing
@@ -2543,7 +2540,10 @@ export default function PersonDetailScreen({
           setShowMoveEmail(false);
         }}
         onMove={moveToNewEmail}
-        personName={fullName}
+        canMove={canMoveToNewEmail}
+        email={person.email ?? ""}
+        firstName={person.firstName}
+        orgName={bootstrapQuery.data?.currentOrg.name}
         visible={showMoveEmail}
       />
       {stepUp.sheet}
@@ -2810,7 +2810,7 @@ function EditPanel({
   initialFocusField,
   serverFieldErrors,
   onChange,
-  onMoveToNewEmail,
+  onLockedEmailPress,
 }: {
   draft: EditDraft;
   saving: boolean;
@@ -2827,8 +2827,8 @@ function EditPanel({
   useCompactRoleCertificationLabels: boolean;
   serverFieldErrors: Partial<Record<MobileStaffField, string>>;
   onChange: (draft: EditDraft) => void;
-  /** Offered under a joined person's locked email, when this viewer may move them. */
-  onMoveToNewEmail?: () => void;
+  /** A joined person's email is theirs to change; tapping it says so. */
+  onLockedEmailPress: () => void;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -2913,40 +2913,27 @@ function EditPanel({
             onChangeText={(value) => setField("phone", value)}
             onFocus={() => setFocusedField("phone")}
           />
-          <ProfileTextInput
-            accessibilityLabel="Email"
-            autoCapitalize="none"
-            autoFocus={initialFocusField === "email"}
-            editable={!saving && !hasAccount}
-            error={fieldErrors.email}
-            focused={focusedField === "email"}
-            keyboardType="email-address"
-            autoComplete="email"
-            autoCorrect={false}
-            label="Email"
-            placeholder="Email"
-            value={draft.email}
-            onBlur={() => setFocusedField(null)}
-            onChangeText={(value) => setField("email", value)}
-            onFocus={() => setFocusedField("email")}
-          />
           {hasAccount ? (
-            <View style={styles.signInEmailNote}>
-              <Text style={styles.statusMessage}>
-                They sign in with this email, so they&apos;ll need to change it from their profile.
-              </Text>
-              {onMoveToNewEmail ? (
-                <View style={styles.moveEmailRow}>
-                  <Text style={styles.statusMessage}>Lost access to this email?</Text>
-                  <Pressable accessibilityRole="link" hitSlop={8} onPress={onMoveToNewEmail}>
-                    <AppText tone="brand" variant="bodyStrong">
-                      Move them to a new one
-                    </AppText>
-                  </Pressable>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
+            <ProfileLockedField label="Email" value={draft.email} onPress={onLockedEmailPress} />
+          ) : (
+            <ProfileTextInput
+              accessibilityLabel="Email"
+              autoCapitalize="none"
+              autoFocus={initialFocusField === "email"}
+              editable={!saving}
+              error={fieldErrors.email}
+              focused={focusedField === "email"}
+              keyboardType="email-address"
+              autoComplete="email"
+              autoCorrect={false}
+              label="Email"
+              placeholder="Email"
+              value={draft.email}
+              onBlur={() => setFocusedField(null)}
+              onChangeText={(value) => setField("email", value)}
+              onFocus={() => setFocusedField("email")}
+            />
+          )}
         </ProfilePanel>
       </ProfileSection>
 
@@ -3054,15 +3041,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     statusMessage: {
       ...mobileText.body,
       color: mobileColors.textSecondary,
-    },
-    signInEmailNote: {
-      gap: mobileSpace.xs,
-    },
-    moveEmailRow: {
-      alignItems: "baseline",
-      flexDirection: "row",
-      flexWrap: "wrap",
-      columnGap: mobileSpace.xs,
     },
     noteText: {
       ...mobileText.body,

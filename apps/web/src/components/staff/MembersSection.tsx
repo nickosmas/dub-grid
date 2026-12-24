@@ -208,6 +208,8 @@ export interface MembersSectionProps {
   certificationLabel: string;
   roleLabel: string;
   orgId?: string;
+  /** Named in the move to a new email, as the place the old one stops opening. */
+  orgName?: string;
   /** The organization's timezone, whose today the status dialogs use. */
   timeZone?: string | null;
   isSuperAdmin?: boolean;
@@ -246,6 +248,7 @@ export function MembersSection({
   certificationLabel,
   roleLabel,
   orgId,
+  orgName,
   timeZone = null,
   isSuperAdmin,
   isGridmaster,
@@ -326,7 +329,7 @@ export function MembersSection({
   // access sort would be acting on a column this viewer never sees.
   const showAccessControls = !regularUserMode && canViewEmployeeDetails && canSeeManagementUsers;
   const [expandedEmpId, setExpandedEmpId] = useState<string | null>(null);
-  const [movingEmailEmpId, setMovingEmailEmpId] = useState<string | null>(null);
+  const [lockedEmailEmpId, setLockedEmailEmpId] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const filterBtnRef = useRef<HTMLButtonElement>(null);
   const [pendingInvitations, setPendingInvitations] = useState<Invitation[]>([]);
@@ -2264,17 +2267,16 @@ export function MembersSection({
           }
           onRevoke={handleRevokeInvitation}
           onResend={handleResendInvitation}
-          onMoveToNewEmail={
-            canMoveSelectedToNewEmail ? () => setMovingEmailEmpId(selectedEmployee.id) : undefined
-          }
+          onLockedEmailPress={() => setLockedEmailEmpId(selectedEmployee.id)}
         />
       )}
 
-      {selectedEmployee && movingEmailEmpId === selectedEmployee.id && orgId && (
+      {selectedEmployee && lockedEmailEmpId === selectedEmployee.id && orgId && (
         <MoveEmailDialog
           employee={selectedEmployee}
           orgId={orgId}
-          name={getEmployeeDisplayName(selectedEmployee)}
+          orgName={orgName}
+          canMove={canMoveSelectedToNewEmail}
           onMoved={(moved) => {
             queryClient.setQueryData(
               queryKeys.employees.all(orgId),
@@ -2286,7 +2288,7 @@ export function MembersSection({
             void queryClient.invalidateQueries({ queryKey: queryKeys.org.users(orgId) });
             void queryClient.invalidateQueries({ queryKey: queryKeys.org.invitations(orgId) });
           }}
-          onClose={() => setMovingEmailEmpId(null)}
+          onClose={() => setLockedEmailEmpId(null)}
         />
       )}
 

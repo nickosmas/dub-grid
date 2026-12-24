@@ -147,6 +147,7 @@ interface StaffViewProps {
   onBulkStatusChange?: BulkStatusChangeHandler;
   onAdd: () => void;
   orgId?: string;
+  orgName?: string;
   /** The organization's timezone, whose today the status dialogs use. */
   timeZone?: string | null;
   assignments?: AssignmentDefinition[];
@@ -194,6 +195,7 @@ export default function StaffView({
   onBulkStatusChange,
   onAdd,
   orgId,
+  orgName,
   timeZone = null,
   assignments,
   shiftCategories,
@@ -400,6 +402,7 @@ export default function StaffView({
             certificationLabel={certificationLabel}
             roleLabel={roleLabel}
             orgId={orgId}
+            orgName={orgName}
             timeZone={timeZone}
             isSuperAdmin={isSuperAdmin}
             isGridmaster={isGridmaster}

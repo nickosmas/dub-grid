@@ -36,7 +36,7 @@ vi.mock("@/components/EditEmployeePanel", async () => {
         props: {
           onDirtyChange?: (dirty: boolean) => void;
           onSaveCompleted?: () => void;
-          onMoveToNewEmail?: () => void;
+          onLockedEmailPress?: () => void;
         },
         ref: React.ForwardedRef<{
           save: () => Promise<boolean>;
@@ -55,8 +55,8 @@ vi.mock("@/components/EditEmployeePanel", async () => {
         return (
           <div data-testid="edit-employee-panel">
             <button onClick={() => props.onDirtyChange?.(true)}>Modify employee</button>
-            {props.onMoveToNewEmail ? (
-              <button onClick={props.onMoveToNewEmail}>Move them to a new one</button>
+            {props.onLockedEmailPress ? (
+              <button onClick={props.onLockedEmailPress}>Locked email</button>
             ) : null}
           </div>
         );
@@ -387,20 +387,14 @@ describe("StaffDetailPanel access controls", () => {
   });
 });
 
-describe("StaffDetailPanel move to a new email", () => {
-  it("offers the move in the editor when the list allows it", async () => {
+describe("StaffDetailPanel locked email", () => {
+  it("passes a press on the locked email to the list", async () => {
     const user = userEvent.setup();
-    const onMoveToNewEmail = vi.fn();
-    renderPanel({ onMoveToNewEmail });
+    const onLockedEmailPress = vi.fn();
+    renderPanel({ onLockedEmailPress });
 
-    await user.click(screen.getByRole("button", { name: "Move them to a new one" }));
-    expect(onMoveToNewEmail).toHaveBeenCalledOnce();
-    cleanup();
-  });
-
-  it("leaves the move out when the list doesn't allow it", () => {
-    renderPanel();
-    expect(screen.queryByRole("button", { name: "Move them to a new one" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Locked email" }));
+    expect(onLockedEmailPress).toHaveBeenCalledOnce();
     cleanup();
   });
 });

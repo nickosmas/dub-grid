@@ -251,7 +251,7 @@
 .landing-compare {
   /* How far along the wipe is, 0 to 1. Its handle parks just outside either
      edge, so nothing covers the whole spreadsheet or the whole schedule. */
-  --wiped: 0.58;
+  --wiped: 0.36;
   --park: 30px;
   --split: calc((100% + 2 * var(--park)) * var(--wiped) - var(--park));
 
@@ -1088,7 +1088,7 @@ html:not(.dark) .landing-dark {
     white-space: nowrap;
   }
   .landing-compare {
-    --wiped: 0.75;
+    --wiped: 0.5;
   }
   .landing-sheet {
     grid-template-columns:
