@@ -375,6 +375,7 @@ function ShiftRequestsButton({
         onClick={onClick}
         className="dg-btn dg-btn-secondary"
         data-shift-requests-button=""
+        data-tour="schedule-requests"
         aria-label={compact ? `Shift requests, ${count} waiting` : undefined}
         style={{
           borderRadius: "var(--dg-btn-radius)",
@@ -800,6 +801,7 @@ export default function Toolbar({
       >
         {/* Row 1: Time navigation — where in time */}
         <div
+          data-tour="schedule-period"
           style={{
             display: "grid",
             gridTemplateColumns: "var(--dg-toolbar-h) minmax(0, 1fr) var(--dg-toolbar-h)",
@@ -841,6 +843,7 @@ export default function Toolbar({
           </span>
           <Hint content={hint(nextLabel)} side="bottom">
             <Button
+              data-tour="schedule-next"
               onClick={onNext}
               className="dg-btn dg-btn-secondary"
               style={{
@@ -863,6 +866,7 @@ export default function Toolbar({
         {/* Row 2: View controls — how to view */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           <CustomSelect
+            className="dg-view-picker"
             value={spanValue}
             options={spanOptions}
             onChange={handleSpanSelect}
@@ -1010,7 +1014,10 @@ export default function Toolbar({
         }}
       >
         {/* Chevrons + date label */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+        <div
+          data-tour="schedule-period"
+          style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}
+        >
           <Hint content={hint(prevLabel)} side="bottom">
             <Button
               onClick={onPrev}
@@ -1043,6 +1050,7 @@ export default function Toolbar({
           </span>
           <Hint content={hint(nextLabel)} side="bottom">
             <Button
+              data-tour="schedule-next"
               onClick={onNext}
               className="dg-btn dg-btn-secondary"
               style={{
@@ -1077,6 +1085,7 @@ export default function Toolbar({
 
         {/* Span selector */}
         <CustomSelect
+          className="dg-view-picker"
           value={spanValue}
           options={spanOptions}
           onChange={handleSpanSelect}
@@ -1320,6 +1329,7 @@ export default function Toolbar({
           {onCoverageToggle && (
             <Hint content={hint(builderButtonHint(builderStatus ?? null))} side="bottom">
               <Button
+                data-tour="schedule-builder"
                 onClick={onCoverageToggle}
                 aria-label={
                   builderStatus || actionsCompact ? builderButtonName(builderStatus) : undefined

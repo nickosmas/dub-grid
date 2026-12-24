@@ -1,7 +1,7 @@
 "use client";
 
 import { getAvatarTypography } from "@dubgrid/design-tokens";
-import { ChevronLeft, ChevronRight, User } from "lucide-react";
+import { ChevronLeft, ChevronRight, Compass, User } from "lucide-react";
 
 import React, { useEffect, useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -34,6 +34,8 @@ interface MobileNavSheetProps {
   actualLevel?: number;
   isImpersonating?: boolean;
   onToggleUserView?: () => void;
+  /** Opens Learn DubGrid; absent when there is nothing to learn here. */
+  onLearn?: () => void;
 }
 
 export default function MobileNavSheet({
@@ -51,6 +53,7 @@ export default function MobileNavSheet({
   actualLevel = 0,
   isImpersonating = false,
   onToggleUserView,
+  onLearn,
 }: MobileNavSheetProps) {
   const router = useRouter();
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -225,6 +228,18 @@ export default function MobileNavSheet({
                   <User size={16} />
                   Profile
                 </Button>
+                {onLearn && (
+                  <Button
+                    onClick={() => {
+                      close();
+                      onLearn();
+                    }}
+                    className="dg-bottom-sheet-footer-btn"
+                  >
+                    <Compass size={16} />
+                    Learn DubGrid
+                  </Button>
+                )}
                 {actualLevel >= 2 && !isImpersonating && onToggleUserView && (
                   <Button
                     onClick={() => {

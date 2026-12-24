@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { validateCsrfOrigin } from "@/lib/csrf";
@@ -14,6 +15,28 @@ const actorNamesSchema = z.object({
 function formatDisplayName(firstName: string | null, lastName: string | null): string | null {
   const name = [firstName?.trim(), lastName?.trim()].filter(Boolean).join(" ").trim();
   return name || null;
+}
+
+/** A Test Sandbox's sample schedule is published by someone of the organization it copies. */
+async function membersOfSandboxSource(
+  serviceClient: SupabaseClient,
+  orgId: string,
+  ids: string[],
+): Promise<string[]> {
+  const { data: org, error: orgError } = await serviceClient
+    .from("organizations")
+    .select("sandbox_source_org_id")
+    .eq("id", orgId)
+    .eq("workspace_kind", "sandbox")
+    .maybeSingle();
+  if (orgError) throw orgError;
+  if (!org?.sandbox_source_org_id) return [];
+  const { data, error } = await orgDb(serviceClient, org.sandbox_source_org_id as string)
+    .query("organization_memberships", (rows) => rows.select("user_id"))
+    .in("user_id", ids)
+    .is("archived_at", null);
+  if (error) throw error;
+  return (data ?? []).map((row) => row.user_id as string);
 }
 
 export async function POST(req: NextRequest) {
@@ -66,6 +89,10 @@ export async function POST(req: NextRequest) {
     }
 
     const orgMemberIds = (memberships ?? []).map((row) => row.user_id as string);
+    const others = ids.filter((id) => !orgMemberIds.includes(id));
+    if (others.length > 0) {
+      orgMemberIds.push(...(await membersOfSandboxSource(serviceClient, orgId, others)));
+    }
 
     const { data: profiles, error: profileError } =
       orgMemberIds.length > 0

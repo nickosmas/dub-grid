@@ -66,6 +66,7 @@ export function InvitationCard({
     <>
       <section
         aria-label="Invitation"
+        data-tour="person-invitation"
         data-slot="employee-invitation-card"
         data-invitation={state.kind}
         style={{

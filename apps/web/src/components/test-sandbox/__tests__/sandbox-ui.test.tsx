@@ -48,7 +48,13 @@ describe("CreateSandboxDialog", () => {
       .mockResolvedValueOnce(json(200, { success: true }));
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<CreateSandboxDialog onClose={vi.fn()} />);
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}
+      >
+        <CreateSandboxDialog onClose={vi.fn()} />
+      </QueryClientProvider>,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Enter sandbox" }));
 
     await screen.findByText("Replace your other sandbox?");
@@ -70,7 +76,9 @@ describe("SandboxBanner", () => {
     document.cookie = "dg-sandbox-ended=1; path=/";
 
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}
+      >
         <SandboxBanner />
       </QueryClientProvider>,
     );

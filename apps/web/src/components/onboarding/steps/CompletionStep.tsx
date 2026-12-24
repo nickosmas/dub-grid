@@ -20,7 +20,7 @@ export default function CompletionStep({ onComplete }: { onComplete: () => Promi
         Next, add your staff on People. Then build your first schedule.
       </p>
       <Button
-        onClick={finish}
+        onClick={() => finish()}
         disabled={finishing}
         type="button"
         className="dg-btn dg-btn-primary dg-btn-lg"

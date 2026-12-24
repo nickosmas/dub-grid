@@ -40,6 +40,7 @@
       "reason": "Targets the deliberately removed apps/web/src/lib/database.types.ts file."
     },
     "script:root:hooks:install": { "audience": "developer", "status": "supported" },
+    "script:root:guides:pictures": { "audience": "developer", "status": "supported" },
     "script:root:landing:pictures": { "audience": "developer", "status": "supported" },
     "script:root:lint": { "audience": "ci", "status": "supported" },
     "script:root:lint:rules": {

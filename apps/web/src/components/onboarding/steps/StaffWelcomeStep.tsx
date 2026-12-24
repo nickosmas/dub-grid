@@ -2,12 +2,11 @@
 
 import { ArrowRightLeft } from "lucide-react";
 import { DubGridStackedLockup } from "@/components/Logo";
-import { Button } from "@/components/Button";
-import { ButtonLoading } from "@/components/ButtonSpinner";
 import { PeopleIcon, ScheduleIcon } from "@/components/icons/NavIcons";
 import GetTheAppCard from "./GetTheAppCard";
 import OnboardingCard, { type OnboardingCardItem } from "./OnboardingCard";
-import { useFinishOnboarding, useOnboardingOrgName } from "./useFinishOnboarding";
+import { useOnboardingOrgName } from "./useFinishOnboarding";
+import { WelcomeActions } from "./WelcomeActions";
 
 const STAFF_FEATURES: OnboardingCardItem[] = [
   {
@@ -30,7 +29,6 @@ const STAFF_FEATURES: OnboardingCardItem[] = [
 /** A staff member's whole onboarding: what is here, then the app. */
 export default function StaffWelcomeStep({ onComplete }: { onComplete: () => Promise<void> }) {
   const orgName = useOnboardingOrgName();
-  const { finish, finishing } = useFinishOnboarding(onComplete, "/dashboard");
 
   return (
     <div className="dg-onb-hero">
@@ -47,14 +45,7 @@ export default function StaffWelcomeStep({ onComplete }: { onComplete: () => Pro
         <GetTheAppCard />
       </div>
 
-      <Button
-        onClick={finish}
-        disabled={finishing}
-        type="button"
-        className="dg-btn dg-btn-primary dg-btn-lg dg-onb-hero-action"
-      >
-        <ButtonLoading loading={finishing}>Go to Dashboard</ButtonLoading>
-      </Button>
+      <WelcomeActions onComplete={onComplete} />
     </div>
   );
 }

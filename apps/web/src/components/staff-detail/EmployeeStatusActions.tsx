@@ -857,7 +857,10 @@ export function EmployeeStatusActions({
             {onlyChoice ? (
               <span style={{ color: "var(--dg-color-text-primary)" }}>{onlyChoice.outcome}</span>
             ) : !showList ? null : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div
+                data-tour="status-choices"
+                style={{ display: "flex", flexDirection: "column", gap: 8 }}
+              >
                 <RadioCardList
                   label="Change to"
                   options={choices.map((option) => ({
@@ -894,10 +897,13 @@ export function EmployeeStatusActions({
               />
             ) : null}
             {choice === "markAway" ? (
-              <>
+              <div
+                data-tour="status-dates"
+                style={{ display: "flex", flexDirection: "column", gap: 14 }}
+              >
                 <StartDateField today={todayKey} value={startDate} onChange={setStartDate} />
                 {datedFields}
-              </>
+              </div>
             ) : null}
             {choice === "suspend" ? (
               <>
@@ -964,6 +970,7 @@ export function EmployeeStatusActions({
               ? "info"
               : "warning"
         }
+        confirmTourTarget="status-confirm"
         onConfirm={confirm}
         onCancel={close}
         // Picking a status alone isn't work to lose; a typed reason or a date is.

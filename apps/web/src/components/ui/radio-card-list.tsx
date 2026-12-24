@@ -46,6 +46,7 @@ export function RadioCardList<T extends string | number>({
           <Button
             key={String(option.value)}
             role="radio"
+            data-choice={option.value}
             aria-checked={checked}
             // Left focusable, so a screen reader still reaches the reason.
             aria-disabled={disabled || undefined}

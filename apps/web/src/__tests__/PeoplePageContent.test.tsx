@@ -19,6 +19,8 @@ vi.mock("@/components/RouteGuards", () => ({
 }));
 vi.mock("@/components/ProgressBar", () => ({ default: () => null }));
 vi.mock("@/components/AddEmployeeModal", () => ({ default: () => null }));
+vi.mock("@/components/AuthProvider", () => ({ useAuth: () => ({ user: { id: "viewer" } }) }));
+vi.mock("@/features/guides/people/PeopleGuides", () => ({ PeopleGuides: () => null }));
 vi.mock("@/components/StaffView", () => ({
   default: ({
     onDeactivate,

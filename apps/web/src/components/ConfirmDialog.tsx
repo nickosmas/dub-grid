@@ -32,6 +32,8 @@ interface ConfirmDialogProps {
   title: string;
   /** The tile beside the title; the variant's own icon when absent. */
   icon?: LucideIcon;
+  /** Fills the top of the dialog, in place of the icon. */
+  picture?: React.ReactNode;
   returnFocus?: React.RefObject<HTMLElement | null>;
   /** A short message under the title, and any fields the confirm needs. */
   message?: string | React.ReactNode;
@@ -66,6 +68,8 @@ interface ConfirmDialogProps {
   maxWidth?: number;
   wrapActions?: boolean;
   confirmDisabled?: boolean;
+  /** Names the confirm button for a guide to point at. */
+  confirmTourTarget?: string;
   secondaryConfirmDisabled?: boolean;
   /**
    * The dialog holds typed input (a reason, dates, a form): Cancel and Escape
@@ -82,6 +86,7 @@ interface ConfirmDialogProps {
 export default function ConfirmDialog({
   title,
   icon,
+  picture,
   returnFocus,
   message,
   summary,
@@ -98,6 +103,7 @@ export default function ConfirmDialog({
   maxWidth = 480,
   wrapActions = false,
   confirmDisabled = false,
+  confirmTourTarget,
   secondaryConfirmDisabled = false,
   hasUnsavedChanges = false,
   unsavedSave,
@@ -173,6 +179,7 @@ export default function ConfirmDialog({
         </Button>
       )}
       <Button
+        data-tour={confirmTourTarget}
         className={confirmClass}
         style={confirmButtonStyle}
         onClick={confirm.run}
@@ -189,7 +196,11 @@ export default function ConfirmDialog({
     <>
       <Modal
         title={title}
-        alert={{ icon: icon ?? VARIANT_ICONS[variant], tone: VARIANT_TONES[variant] }}
+        picture={picture}
+        alert={{
+          icon: picture ? undefined : (icon ?? VARIANT_ICONS[variant]),
+          tone: VARIANT_TONES[variant],
+        }}
         returnFocus={returnFocus}
         initialFocus={cancelRef}
         onClose={onCancel}

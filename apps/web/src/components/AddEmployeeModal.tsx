@@ -343,6 +343,7 @@ export default function AddEmployeeModal({
                 }
               >
                 <Button
+                  data-tour="add-staff-submit"
                   onClick={handleSubmit}
                   className="dg-btn dg-btn-primary"
                   disabled={validRows.length === 0}
@@ -359,7 +360,10 @@ export default function AddEmployeeModal({
           </div>
         }
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, minHeight: 0 }}>
+        <div
+          data-tour="add-staff"
+          style={{ display: "flex", flexDirection: "column", gap: 16, minHeight: 0 }}
+        >
           <div style={{ display: "flex", flexDirection: "column", gap: 10, minHeight: 0 }}>
             <div
               style={{
@@ -456,6 +460,7 @@ export default function AddEmployeeModal({
                 return (
                   <div
                     key={row._id}
+                    data-tour={idx === 0 ? "add-staff-row" : undefined}
                     style={{
                       display: "flex",
                       flexDirection: "column",
@@ -535,6 +540,7 @@ export default function AddEmployeeModal({
                         <input
                           ref={idx === rows.length - 1 ? newRowFirstNameRef : undefined}
                           className="dg-input"
+                          data-field="first-name"
                           value={row.firstName}
                           onChange={(e) => updateRow(row._id, { firstName: e.target.value })}
                           onKeyDown={(e) => {
@@ -565,6 +571,7 @@ export default function AddEmployeeModal({
                         </label>
                         <input
                           className="dg-input"
+                          data-field="last-name"
                           value={row.lastName}
                           onChange={(e) => updateRow(row._id, { lastName: e.target.value })}
                           onKeyDown={(e) => {
@@ -651,6 +658,7 @@ export default function AddEmployeeModal({
                         <input
                           className="dg-input"
                           type="email"
+                          data-tour="add-staff-email"
                           value={row.email}
                           onChange={(e) => updateRow(row._id, { email: e.target.value })}
                           placeholder="name@example.com"

@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown, User, LogOut } from "lucide-react";
+import { ChevronDown, Compass, User, LogOut } from "lucide-react";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -42,6 +42,9 @@ import ThemeToggleButton from "@/components/ThemeToggleButton";
 import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import CreateSandboxDialog from "@/components/test-sandbox/CreateSandboxDialog";
+import { LearnDubGridDialog } from "@/features/guides/LearnDubGridDialog";
+import { guidesFor } from "@/features/guides/guides";
+import { openGuideList, useGuideState } from "@/features/guides/guide-store";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { exitSandbox } from "@/features/account/client";
 import {
@@ -155,7 +158,12 @@ export default function Header({ orgName }: HeaderProps) {
     orgId,
     isGridmaster,
     role,
+    canViewSchedule,
+    canEditShifts,
+    canApproveShiftRequests,
     canViewStaff,
+    canViewEmployeeDetails,
+    canManageEmployees,
     canAccessSettings,
     canViewReports,
     isSuperAdmin,
@@ -174,6 +182,7 @@ export default function Header({ orgName }: HeaderProps) {
   // scheduled focus area) only get Schedule + People — see DashboardPageContent
   // for the matching redirect if they land on /dashboard directly.
   const isManagementOnlyUser = role === "user" && isManagementUser && !isOnSchedule;
+  const { listOpen: guideListOpen } = useGuideState();
   const isMobile = useMediaQuery(MOBILE);
   const isTablet = useMediaQuery(TABLET);
   // Wider than the tablet compaction (which the trial badge already survives
@@ -236,6 +245,20 @@ export default function Header({ orgName }: HeaderProps) {
   });
   const isInSandbox = sandboxBootstrapQuery.data?.org?.workspaceKind === "sandbox";
   const canOpenSandbox = Boolean(authUser) && !isImpersonating && !isUserViewActive && !isInSandbox;
+  const learnTopics = isImpersonating
+    ? []
+    : guidesFor({
+        canViewSchedule,
+        canEditShifts,
+        canApproveShiftRequests,
+        isOnSchedule,
+        canViewStaff,
+        canViewEmployeeDetails,
+        canManageEmployees,
+        canOpenSandbox: canOpenSandbox || isInSandbox,
+        isInSandbox,
+        isPhone: isMobile,
+      });
 
   // Hydrate cached name from sessionStorage after mount
   useEffect(() => {
@@ -318,6 +341,16 @@ export default function Header({ orgName }: HeaderProps) {
     signOut();
   }, [signOut]);
 
+  const learnDialog =
+    guideListOpen && learnTopics.length > 0 ? (
+      <LearnDubGridDialog
+        topics={learnTopics}
+        orgId={orgId}
+        isInSandbox={isInSandbox}
+        canEdit={canEditShifts}
+      />
+    ) : null;
+
   const logoutConfirmDialog = logoutConfirmOpen ? (
     isInSandbox ? (
       <ConfirmDialog
@@ -354,6 +387,7 @@ export default function Header({ orgName }: HeaderProps) {
         {sandboxDialogOpen ? (
           <CreateSandboxDialog onClose={() => setSandboxDialogOpen(false)} />
         ) : null}
+        {learnDialog}
         {logoutConfirmDialog}
         <div
           style={{
@@ -450,6 +484,7 @@ export default function Header({ orgName }: HeaderProps) {
           actualLevel={actualLevel}
           isImpersonating={isImpersonating}
           onToggleUserView={() => setUserViewActive(!isUserViewActive)}
+          onLearn={learnTopics.length > 0 ? openGuideList : undefined}
         />
       </>
     );
@@ -461,6 +496,7 @@ export default function Header({ orgName }: HeaderProps) {
       {sandboxDialogOpen ? (
         <CreateSandboxDialog onClose={() => setSandboxDialogOpen(false)} />
       ) : null}
+      {learnDialog}
       {logoutConfirmDialog}
       <div
         className="dg-app-header-desktop"
@@ -733,6 +769,18 @@ export default function Header({ orgName }: HeaderProps) {
                   <User size={13} />
                   Profile
                 </Button>
+                {learnTopics.length > 0 && (
+                  <Button
+                    className="dg-menu-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      openGuideList();
+                    }}
+                  >
+                    <Compass size={13} />
+                    Learn DubGrid
+                  </Button>
+                )}
                 {canOpenSandbox && (
                   <>
                     <div className="dg-menu-divider" />
