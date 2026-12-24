@@ -828,7 +828,7 @@
   animation: landing-note 4.6s ease-out both;
 }
 .dark .landing-note {
-  background: #2c2c30;
+  background: var(--dg-color-surface-footer);
 }
 .landing-note[hidden] {
   display: none;
@@ -899,7 +899,7 @@
     max-width: none;
     overflow: visible;
     fill: #16181d;
-    stroke: #ffffff;
+    stroke: var(--dg-color-on-brand-surface);
     stroke-width: 1.6;
     stroke-linejoin: round;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
@@ -911,7 +911,7 @@
   }
   .landing-tap .landing-click-marks {
     fill: none;
-    stroke: #ffffff;
+    stroke: var(--dg-color-on-brand-surface);
     stroke-width: 2.2;
     stroke-linecap: round;
     opacity: 0;
