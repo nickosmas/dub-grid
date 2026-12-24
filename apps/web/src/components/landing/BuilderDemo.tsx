@@ -82,6 +82,7 @@ export function BuilderDemo({ children }: { children: ReactNode }) {
       rootRef={rootRef}
       isAutoPressRef={isAutoPressRef}
       steps={DEMO_STEPS.builder}
+      pointer="mouse"
       onReset={() => setStage("idle")}
     >
       <div

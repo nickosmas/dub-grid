@@ -33,10 +33,10 @@ export function findNextPress(
   return null;
 }
 
-/** Wholly on screen with nothing over it, such as an open card or the cookie banner. */
+/** Its middle on screen with nothing over it, such as an open card or the cookie banner. */
 export function isWithinReach(button: HTMLElement): boolean {
   const { top, bottom, left, width } = button.getBoundingClientRect();
-  if (width === 0 || top < 0 || bottom > window.innerHeight) return false;
+  if (width === 0) return false;
   const onTop = document.elementFromPoint(left + width / 2, (top + bottom) / 2);
   return onTop !== null && button.contains(onTop);
 }

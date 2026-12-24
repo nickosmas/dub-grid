@@ -141,13 +141,17 @@ test("landing page demos play as they scroll in and stop for the visitor", async
   const builder = page.getByRole("group", { name: "The Schedule Builder in DubGrid" });
   await expect(builder.getByRole("button", { name: "Build schedule" })).toBeVisible();
   await builder.getByRole("button", { name: "Build schedule" }).scrollIntoViewIfNeeded();
-  // The click point is drawn over the Builder's own panel, which stacks high.
-  const tap = page.locator(".landing-tap");
-  await expect(tap).toBeVisible({ timeout: 30_000 });
-  const isOnTop = await tap.evaluate((dot) => {
+  // The mouse is drawn over the Builder's own panel, which stacks high.
+  const mouse = page.locator(".landing-tap svg");
+  await expect(mouse).toBeVisible({ timeout: 30_000 });
+  const isOnTop = await mouse.evaluate((dot) => {
     dot.style.pointerEvents = "auto";
-    const { left, top, width, height } = dot.getBoundingClientRect();
-    return document.elementFromPoint(left + width / 2, top + height / 2) === dot;
+    const arrow = dot.querySelector("path")!.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      arrow.left + arrow.width / 3,
+      arrow.top + arrow.height / 2,
+    );
+    return dot.contains(hit);
   });
   expect(isOnTop).toBe(true);
   // Three presses, each aimed and then left up to read, take about nine seconds.
@@ -155,7 +159,8 @@ test("landing page demos play as they scroll in and stop for the visitor", async
 
   const phones = page.getByRole("group", { name: /^Requests on a staff/ });
   await phones.evaluate((root) => root.scrollIntoView({ block: "center" }));
-  await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0, { timeout: 30_000 });
+  await expect(phones.locator(".landing-note:visible")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".landing-tap svg")).toHaveCount(0);
   // Once the visitor presses something, the demo leaves the phones alone.
   await phones.getByRole("button", { name: "Past requests" }).first().click();
   await expect(phones.getByRole("button", { name: "Back to Requests" })).toBeVisible();

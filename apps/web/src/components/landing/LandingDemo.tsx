@@ -70,6 +70,7 @@ export function LandingDemo({
       rootRef={rootRef}
       isAutoPressRef={isAutoPressRef}
       steps={DEMO_STEPS[demo]}
+      pointer={demo === "requests" ? "touch" : "mouse"}
       onReset={demo === "requests" ? () => show({}) : undefined}
     >
       <div

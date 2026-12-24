@@ -8,7 +8,9 @@ type Tap = { x: number; y: number; isDown: boolean };
 
 const LOOK_AGAIN_MS = 250;
 const AIM_MS = 800;
-const PRESS_MS = 220;
+const PRESS_MS = 320;
+/** The mouse clicks beside a button's label, so the label can still be read. */
+const BESIDE_LABEL_PX = 60;
 const READ_MS = 1700;
 /** A finger on the screen may be about to tap, so nothing moves under it. */
 const TOUCH_HOLD_MS = 900;
@@ -29,6 +31,7 @@ export function AutoplayDemo({
   rootRef,
   isAutoPressRef,
   steps,
+  pointer,
   onReset,
   children,
 }: {
@@ -36,6 +39,8 @@ export function AutoplayDemo({
   /** True while a press is the demo's own, so it moves no focus and announces nothing. */
   isAutoPressRef: RefObject<boolean>;
   steps: readonly string[];
+  /** What does the pressing: a mouse on a web screen, a finger on a phone. */
+  pointer: "mouse" | "touch";
   /** Puts the demo back to its start. Without it there is no control: one short press. */
   onReset?: () => void;
   children: ReactNode;
@@ -66,7 +71,8 @@ export function AutoplayDemo({
         isAutoPressRef.current = false;
         stepsLeftRef.current = stepsLeftRef.current.filter((left) => left !== step);
       }
-      setTap(null);
+      // A finger lifts away; a mouse rests where it clicked until the next button.
+      setTap((last) => (pointer === "mouse" && last ? { ...last, isDown: false } : null));
       after(READ_MS, look);
     };
     const look = () => {
@@ -82,7 +88,8 @@ export function AutoplayDemo({
         return;
       }
       const target = next.button.getBoundingClientRect();
-      const x = target.left + target.width / 2 - stage.left;
+      const beside = pointer === "mouse" ? Math.min(BESIDE_LABEL_PX, target.width * 0.3) : 0;
+      const x = target.left + target.width / 2 + beside - stage.left;
       const y = target.top + target.height / 2 - stage.top;
       setTap({ x, y, isDown: false });
       after(AIM_MS, () => {
@@ -102,7 +109,7 @@ export function AutoplayDemo({
       clearTimeout(timer);
       setTap(null);
     };
-  }, [isAutoPressRef, playback, rootRef]);
+  }, [isAutoPressRef, playback, pointer, rootRef]);
 
   const takeOver = useCallback(() => {
     if (isAutoPressRef.current) return;
@@ -140,9 +147,17 @@ export function AutoplayDemo({
           aria-hidden="true"
           className="landing-tap"
           data-down={tap.isDown || undefined}
+          data-pointer={pointer}
           // The spot is wherever the captured button landed at this width.
           style={{ left: tap.x, top: tap.y }}
-        />
+        >
+          {pointer === "mouse" && (
+            <svg viewBox="0 0 20 26" width={24} height={31}>
+              <path d="M2 2v18.2l4.6-4.1 3 7 3.6-1.6-3-6.8h6.3z" />
+              <path className="landing-click-marks" d="M-2 9h-5M-1.5 -1.5l-4 -4M9 -2v-5" />
+            </svg>
+          )}
+        </span>
       )}
       {onReset && (
         <button

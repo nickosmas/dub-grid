@@ -873,6 +873,65 @@
 .landing-tap[data-down] {
   transform: scale(0.72);
 }
+.landing-tap svg {
+  display: none;
+}
+/* A web screen is clicked with a mouse. On a phone it is tapped, like the app. */
+@media (min-width: 761px) {
+  .landing-tap[data-pointer="mouse"] {
+    width: 0;
+    height: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+    animation: landing-mouse-in 700ms cubic-bezier(0.3, 0, 0.2, 1);
+    transition:
+      left 700ms cubic-bezier(0.3, 0, 0.2, 1),
+      top 700ms cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  .landing-tap svg {
+    position: absolute;
+    top: -2.4px;
+    left: -2.4px;
+    display: block;
+    max-width: none;
+    overflow: visible;
+    fill: #16181d;
+    stroke: #ffffff;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+    transform-origin: 2.4px 2.4px;
+    transition: transform 120ms ease-out;
+  }
+  .landing-tap[data-down] svg {
+    transform: scale(0.84);
+  }
+  .landing-tap .landing-click-marks {
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    opacity: 0;
+  }
+  .landing-tap[data-down] .landing-click-marks {
+    animation: landing-mouse-click 320ms ease-out;
+  }
+}
+@keyframes landing-mouse-in {
+  from {
+    opacity: 0;
+    transform: translate(140px, 110px);
+  }
+}
+@keyframes landing-mouse-click {
+  0%,
+  70% {
+    opacity: 1;
+  }
+}
 @keyframes landing-tap-in {
   from {
     opacity: 0;
