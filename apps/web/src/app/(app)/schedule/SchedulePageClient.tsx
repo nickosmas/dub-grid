@@ -12051,6 +12051,7 @@ function SchedulerContent({
               hasEntries={hasVisibleScheduleEntries}
               requestsWaiting={shiftRequests.badgeCount}
               canEditShifts={canEditShifts}
+              canFillRecurring={canApplyRecurringSchedule}
               coded={org.shiftDisplayMode === "name" ? null : codedShift(shiftCategories)}
               hasTwoWeeks={!shouldAutoUseOneWeek}
               hasPayPeriod={Boolean(payPeriodStartDate)}

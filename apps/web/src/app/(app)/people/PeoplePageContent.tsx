@@ -295,8 +295,6 @@ function PeopleContent() {
               isSandbox={org.workspaceKind === "sandbox"}
               employees={staffEmployees}
               viewerId={user?.id ?? null}
-              canManage={canManageEmployees}
-              canViewDetails={canViewEmployeeDetails}
               canGrantAccess={canGrantAccess}
               hasAddMenu={canGrantAccess && departments.some(({ type }) => type === "management")}
               areaNoun={singularLabelNoun(

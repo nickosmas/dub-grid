@@ -151,15 +151,9 @@ function scheduleTopic(person: Offered): GuideTopic {
 
 function peopleTopic(person: Offered): GuideTopic {
   const { canManageEmployees, canViewEmployeeDetails, canOpenSandbox, isInSandbox } = person;
-  const tours = [
-    guide(
-      "people-tour",
-      "Tour of People",
-      canManageEmployees
-        ? "Find, add and change the people you schedule."
-        : "Find the people you work with.",
-    ),
-  ];
+  const tours = canManageEmployees
+    ? [guide("people-tour", "Tour of People", "Find, add and change the people you schedule.")]
+    : [];
   if (canViewEmployeeDetails) {
     tours.push(
       guide("person-tour", "Tour of a person’s page", "Status, details, access and history."),
@@ -197,5 +191,5 @@ export function guidesFor(person: Offered): GuideTopic[] {
   const topics: GuideTopic[] = [];
   if (person.canViewSchedule) topics.push(scheduleTopic(person));
   if (person.canViewStaff) topics.push(peopleTopic(person));
-  return topics;
+  return topics.filter(({ groups }) => groups.length > 0);
 }

@@ -7,6 +7,8 @@ export interface ScheduleTourFacts {
   requestsWaiting: number;
   /** Without it, they look at the schedule for their own shifts. */
   canEditShifts: boolean;
+  /** They can fill the schedule from recurring schedules. */
+  canFillRecurring: boolean;
   /** A shift and its code, when the Schedule shows codes; null when it shows names. */
   coded: { code: string; name: string } | null;
 }
@@ -22,18 +24,10 @@ export function codedShift(
   return null;
 }
 
-const PERIOD = {
-  day: { title: "This is the day you’re looking at", arrows: "days" },
-  week: { title: "This is the week you’re looking at", arrows: "weeks" },
-  twoWeeks: { title: "These are the two weeks you’re looking at", arrows: "weeks" },
-  month: { title: "This is the month you’re looking at", arrows: "months" },
-} as const;
-
-/** Blocks that show codes say what one means; names speak for themselves. */
-const shiftBlocks = (whose: string, coded: ScheduleTourFacts["coded"]) =>
-  coded
-    ? `Solid blocks are ${whose}, shown by code: ${coded.code} is ${coded.name}.`
-    : `Solid blocks are ${whose}.`;
+const BLOCKS = "Solid is a shift, striped is an absence";
+/** Codes need explaining; names speak for themselves. */
+const codeWords = (coded: ScheduleTourFacts["coded"]) =>
+  coded ? `${coded.code} is ${coded.name}. ` : "";
 
 function layoutStep({ view, hasEntries, coded }: ScheduleTourFacts): CoachStep {
   if (view === "day") {
@@ -41,8 +35,8 @@ function layoutStep({ view, hasEntries, coded }: ScheduleTourFacts): CoachStep {
       id: "layout",
       target: "schedule-day",
       side: "bottom",
-      title: "Each row is a person, across the hours of the day",
-      body: "A bar starts and ends when the shift does. People absent all day are listed on their own.",
+      title: "Day shows who’s on at any hour",
+      body: "Look straight down from an hour to see everyone working then. Anyone absent all day is listed separately.",
     };
   }
   if (view === "month") {
@@ -50,8 +44,8 @@ function layoutStep({ view, hasEntries, coded }: ScheduleTourFacts): CoachStep {
       id: "layout",
       target: "schedule-month",
       side: "bottom",
-      title: "Each box is a day",
-      body: "It shows who works each shift that day. Opening one shows everyone in full.",
+      title: "Open a day to see everyone working",
+      body: "The month only has room for each shift and how many people are on it.",
     };
   }
   return {
@@ -59,16 +53,16 @@ function layoutStep({ view, hasEntries, coded }: ScheduleTourFacts): CoachStep {
     target: "schedule-row",
     maxTargets: 5,
     side: "bottom",
-    ...(hasEntries ? { picture: "rows" } : {}),
-    title: "Each row is a person, each column a day",
+    title: hasEntries ? BLOCKS : "Nothing is scheduled here yet",
     body: hasEntries
-      ? `${shiftBlocks("shifts", coded)} Striped blocks are absences. A blank day has nothing scheduled.`
-      : "Nothing is scheduled here yet. Shifts will show as solid blocks, and absences as striped ones.",
+      ? `${codeWords(coded)}Open any of them for its times, job and notes.`
+      : "Once it is, a solid block is a shift and a striped one is an absence.",
   };
 }
 
 /** What someone who only reads the schedule needs: their row, open shifts, their requests. */
-function staffSteps({ view, requestsWaiting, coded }: ScheduleTourFacts): CoachStep[] {
+function staffSteps(facts: ScheduleTourFacts): CoachStep[] {
+  const { view, requestsWaiting, coded } = facts;
   const isGrid = view === "week" || view === "twoWeeks";
   return [
     ...(isGrid
@@ -77,71 +71,85 @@ function staffSteps({ view, requestsWaiting, coded }: ScheduleTourFacts): CoachS
             id: "own-row",
             target: "my-row",
             side: "bottom",
-            title: "This is your row",
-            body: `${shiftBlocks("your shifts", coded)} Striped blocks are absences. Open any day to see it in full.`,
+            title: BLOCKS,
+            body: `This row is yours. ${codeWords(coded)}Open any day for its times, job and notes.`,
           } as const,
         ]
-      : []),
+      : [layoutStep(facts)]),
     {
       id: "open-shifts",
       target: "schedule-open-shifts",
       maxTargets: 1,
       side: "bottom",
-      title: "This row shows where people are needed",
-      body: "Each card is a shift that’s still short. Open one to ask for it, or to see what it requires.",
+      title: "You can ask for a shift that’s still short",
+      body: "Open one of these to claim it, or to see what it requires.",
       picture: "open-shifts",
     },
     {
       id: "requests",
       target: "schedule-requests",
       side: "bottom",
-      title: "Your requests are here",
+      title:
+        requestsWaiting > 0
+          ? "The number is how many need your answer"
+          : "Follow what you’ve asked for here",
       body:
         requestsWaiting > 0
-          ? "Pickups, swaps and call-offs. The number is how many need your answer."
+          ? "Your own pickups, swaps and call-offs are here too, with what was decided."
           : "Pickups, swaps and call-offs, with what was decided.",
     },
   ];
 }
 
 function schedulerSteps(facts: ScheduleTourFacts): CoachStep[] {
-  return [
+  // Day and Month don't build a schedule.
+  const isGrid = facts.view === "week" || facts.view === "twoWeeks";
+  const steps: Array<CoachStep | false> = [
     layoutStep(facts),
     {
       id: "open-shifts",
       target: "schedule-open-shifts",
       maxTargets: 1,
       side: "bottom",
-      title: "This row shows where you need people",
+      title: "These shifts still need people",
       picture: "open-shifts",
-      body: "Each card is a shift that’s still short, on the day it’s needed.",
+      body: "A card goes away once enough people are scheduled.",
     },
     {
       id: "requests",
       target: "schedule-requests",
       side: "bottom",
       ...(facts.requestsWaiting > 0 ? { picture: "requests" } : {}),
-      title: "Requests from staff wait here",
+      title:
+        facts.requestsWaiting > 0
+          ? "The number is how many are waiting"
+          : "No requests are waiting right now",
       body:
         facts.requestsWaiting > 0
-          ? "Pickups, swaps and call-offs. The number is how many are waiting."
-          : "Pickups, swaps and call-offs. None are waiting right now.",
+          ? "The schedule doesn’t change until a pickup, swap or call-off is answered."
+          : "When staff ask to pick up, swap or call off a shift, a number shows here.",
+    },
+    {
+      id: "builder",
+      target: "schedule-builder",
+      side: "bottom",
+      title: "Schedule Builder finds the gaps for you",
+      body: "It compares who’s scheduled with how many people each shift needs, then can fill what’s missing.",
+    },
+    isGrid && {
+      id: "tools",
+      target: "toolbar-tools-btn",
+      side: "bottom",
+      title: "You don’t have to start from an empty schedule",
+      body: facts.canFillRecurring
+        ? "More tools can fill it from recurring schedules, or import the previous one."
+        : "More tools can import the previous one.",
     },
   ];
+  return steps.filter((step) => step !== false);
 }
 
 /** The tour's steps, worded for what the Schedule shows now. A step whose target isn't on the page is left out. */
 export function scheduleTourSteps(facts: ScheduleTourFacts): CoachStep[] {
-  const period = PERIOD[facts.view];
-  return [
-    {
-      id: "period",
-      target: "schedule-period",
-      side: "bottom",
-      title: period.title,
-      body: `The arrows move to earlier or later ${period.arrows}.`,
-      ...(facts.view === "week" || facts.view === "twoWeeks" ? { picture: "period" } : {}),
-    },
-    ...(facts.canEditShifts ? schedulerSteps(facts) : staffSteps(facts)),
-  ];
+  return facts.canEditShifts ? schedulerSteps(facts) : staffSteps(facts);
 }

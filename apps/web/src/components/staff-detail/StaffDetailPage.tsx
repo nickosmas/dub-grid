@@ -1379,6 +1379,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
               isSandbox={org.workspaceKind === "sandbox"}
               canManage={perms.canManageEmployees}
               canChangeAccess={canManageManagementAccess}
+              hasAccount={employee.userId !== null}
             />
             <StaffPageHeader
               employee={employee}

@@ -984,6 +984,10 @@ one it names.
   runs in the test sandbox. Otherwise it is a tour of the real schedule. Both
   teach how the app works rather than hand out tasks, and never point at
   something that isn't on screen.
+- A step never says what is apparent by looking ("Each row is a person"). It
+  tells people something the page doesn't: what a mark means, what happens
+  next, a limit or a shortcut. A step with nothing like that to say is left
+  out.
 - Any active member can use the test sandbox, with the access they have in the
   organization and their own place on its schedule. A change to that access
   ends the sandbox.

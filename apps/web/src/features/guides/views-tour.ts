@@ -22,18 +22,18 @@ export function viewsTourSteps({
       target: "",
       finds: { mark: ".dg-view-picker" },
       side: "bottom",
-      title: "Choose how much you see",
-      body: `The schedule has ${hasTwoWeeks ? "four" : "three"} views. Select Next to see each one.`,
+      title: "Each view answers a different question",
+      body: "Select Next to see what each one is best for.",
     },
     {
       id: "day",
       view: "day",
       target: "schedule-day",
       side: "bottom",
-      title: "Day shows who works, hour by hour",
+      title: "Day answers who’s on right now",
       body: canEditShifts
-        ? "Use it to see who’s on now and who’s next. You can add open shifts here, and change everything else in the other views."
-        : "Use it to see who’s on now and who’s next.",
+        ? "It goes hour by hour, so you also see who’s next. You can add open shifts here, and change everything else in the other views."
+        : "It goes hour by hour, so you also see who’s next.",
     },
     {
       id: "week",
@@ -52,10 +52,12 @@ export function viewsTourSteps({
       target: "schedule-row",
       maxTargets: 4,
       side: "bottom",
-      title: "2 Weeks shows both weeks side by side",
+      title: hasPayPeriod
+        ? "2 Weeks shows a whole pay period"
+        : "2 Weeks shows how days off spread out",
       body: hasPayPeriod
-        ? "It matches your pay period, so you can see all of someone’s shifts in it at once."
-        : "Use it to see how someone’s shifts and days off spread out.",
+        ? "All of someone’s shifts for that pay are on one screen."
+        : "It’s the easiest way to spot someone working too many days in a row.",
     },
     {
       id: "month",
@@ -63,40 +65,40 @@ export function viewsTourSteps({
       target: "schedule-month",
       finds: { mark: '[data-tour="schedule-month"][data-tour-filled]:not([data-past])' },
       side: "bottom",
-      title: "Month shows how many people work each day",
+      title: "Month is for looking ahead",
       body: canEditShifts
-        ? "It’s for reading. Open a day to see everyone, then Open this week to make changes."
-        : "Open a day to see everyone working.",
+        ? "It counts who works each day. Open a day to see them, then Open this week to make changes."
+        : "It counts who works each day. Open one to see them.",
     },
     {
       id: "period",
       target: "schedule-period",
       side: "bottom",
-      title: "The arrows move earlier or later",
-      body: "They move by the view you’re in: a day, a week, two weeks or a month. Today brings you back.",
+      title: "Today brings you back from any date",
+      body: "The arrows move by the view you’re in: a day, a week, two weeks or a month.",
     },
     {
       id: "areas",
       target: "schedule-focus-filter",
       side: "bottom",
-      title: "Look at one area at a time",
-      body: "Choose an area to see only its rows. All brings the rest back.",
+      title: "Hide the areas you don’t need",
+      body: "Choose one to see only its rows. All brings the rest back.",
     },
     {
       id: "sort",
       target: "",
       finds: { mark: "[data-toolbar-sort]" },
       side: "bottom",
-      title: "Change the order of the rows",
-      body: "Sort people by seniority or by name.",
+      title: "Seniority follows the order set in People",
+      body: "You can sort by name instead.",
     },
     {
       id: "search",
       target: "",
       finds: { mark: '[data-toolbar-search], [aria-label="Search staff"]' },
       side: "bottom",
-      title: "Find someone quickly",
-      body: "Type a name, and the people who match are highlighted.",
+      title: "Search never hides anyone",
+      body: "It highlights the people who match, so you still see who works beside them.",
     },
   ];
   return steps.filter((step) => step !== false);

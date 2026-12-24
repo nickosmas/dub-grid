@@ -22,17 +22,8 @@
   display: block;
 }
 
-.dg-step-period {
-  transform: scale(0.95) translate(1px, 22px);
-}
-.dg-step-rows {
-  transform: scale(0.62) translate(0, -314px);
-}
 .dg-step-open-shifts {
   transform: scale(1.1) translate(-253px, -192px);
-}
-.dg-step-invite {
-  transform: translate(0, -10px);
 }
 .dg-step-requests {
   transform: scale(0.77) translate(-14px, -35px);
@@ -245,8 +236,11 @@
 }
 
 /* A page about people, what is pointed out on it, and the window that opens. */
-.dg-stage-people {
-  transform: scale(0.56);
+.dg-stage-people--people {
+  transform: scale(0.59);
+}
+.dg-stage-people--person {
+  transform: scale(0.562);
 }
 .dg-stage-people__ring {
   position: absolute;
@@ -274,7 +268,7 @@
   animation: dg-stage-day-ask 0.3s 1.3s ease-out both;
 }
 .dg-stage-people__window--addStaff {
-  left: 97px;
+  left: 72px;
   width: 830px;
 }
 .dg-stage-people__window--status {

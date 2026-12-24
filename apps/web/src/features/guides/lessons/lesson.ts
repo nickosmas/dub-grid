@@ -60,9 +60,10 @@ const elementOf = (target: string) =>
 
 export const readTarget = (target: string) => elementOf(target)?.textContent ?? null;
 
+/** A button that explains why it's off stays focusable, so it is off by its aria-disabled alone. */
 export const canUse = (target: string) => {
   const element = elementOf(target);
-  return element !== null && !element.matches(":disabled");
+  return element !== null && !element.matches(':disabled, [aria-disabled="true"]');
 };
 
 /** `before` is what a `changes` target read when the step opened. */

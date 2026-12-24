@@ -15,10 +15,10 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
       part: "Open Add",
       target: "people-add",
       side: "bottom",
-      title: "New people start here",
+      title: "You can add several people at once",
       body: hasAddMenu
-        ? "Add asks whether they’ll be on the schedule or on an administrative team."
-        : "Add opens a window with room for several people.",
+        ? "Open Add, then say which kind of person you’re adding."
+        : "Open Add to see how.",
       done: { appears: hasAddMenu ? "people-add-scheduled" : "add-staff" },
     },
     ...(hasAddMenu
@@ -28,8 +28,8 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
             part: "Open Add",
             target: "people-add-scheduled",
             side: "left",
-            title: "Scheduled staff work shifts",
-            body: "An administrative team can use the app without being on the schedule.",
+            title: "Not everyone needs to be on the schedule",
+            body: "An administrative team uses the app without working shifts. Choose Scheduled staff this time.",
             done: { appears: "add-staff" },
           } as const,
         ]
@@ -54,16 +54,16 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
       part: "Say who they are",
       target: "add-staff-row",
       side: "bottom",
-      title: "The rest decides what they can work",
-      body: "Certification limits which jobs they qualify for. First day keeps them off the schedule until then. An email lets you invite them.",
+      title: "Certification decides which jobs they can work",
+      body: "First day keeps them off the schedule until then. An email invites them to the app.",
     },
     {
       id: "add",
       part: "Add them",
       target: "add-staff-submit",
       side: "top",
-      title: "Add saves everyone you filled in",
-      body: "Rows left empty are skipped.",
+      title: "Rows left empty are skipped",
+      body: "So it doesn’t matter if you add one person or three. Save this one.",
       done: { leaves: ["add-staff"] },
     },
     {
@@ -71,8 +71,8 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
       part: "Add them",
       target: "people-search",
       side: "bottom",
-      title: "They’re on the list now",
-      body: "New people join at the end, so search for them by name. You can schedule them right away, and add more about them on their page.",
+      title: "New people join at the end of the list",
+      body: "Search is the quickest way to find them. You can schedule them right away.",
     },
   ],
   recap: {

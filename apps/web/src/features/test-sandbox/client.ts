@@ -29,7 +29,9 @@ function nextSunday(): Date {
 export function reopenPage(lesson?: LessonId) {
   setUserViewActive(false);
   if (!lesson) {
-    window.location.reload();
+    // The other organization has no page for this person.
+    if (window.location.pathname.startsWith("/people/")) window.location.assign("/people");
+    else window.location.reload();
     return;
   }
   keepLesson(lesson);

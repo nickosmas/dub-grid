@@ -35,6 +35,9 @@ export interface TargetRect {
 
 const VIEWPORT_MARGIN = 8;
 const SCROLL_GAP = 12;
+/** What a card without a picture takes, with the space around it. */
+const CARD_WIDTH = 390;
+const CARD_HEIGHT = 250;
 /** Room a card needs above or below what it points at. */
 const CARD_ROOM = 370;
 
@@ -77,10 +80,17 @@ export function findTargets(step: CoachStep): HTMLElement[] {
   return best;
 }
 
-/** Where a table's rows start to show, under the headings that stay pinned over them. */
+/** Where the page starts to show, under the banners and header that stay pinned over it. */
+function appTop(element: HTMLElement): number {
+  const top = document.querySelector<HTMLElement>("[data-app-top]");
+  const isOverPage = element.closest('[role="dialog"]') !== null;
+  return !top || top.contains(element) || isOverPage ? 0 : top.getBoundingClientRect().bottom;
+}
+
+/** Where an element can show, under the app's header or its own table's pinned headings. */
 function pinnedBottom(element: HTMLElement): number {
   const headings = gridOf(element)?.querySelector<HTMLElement>(".dg-grid-sticky-group");
-  if (!headings || headings.contains(element)) return 0;
+  if (!headings || headings.contains(element)) return appTop(element);
   const top = Number.parseFloat(getComputedStyle(headings).top) || 0;
   return top + headings.getBoundingClientRect().height;
 }
@@ -107,7 +117,11 @@ export function measureTargets(
   const left = Math.max(box.left, frame?.left ?? 0, VIEWPORT_MARGIN);
   const right = Math.min(box.right, frame?.right ?? Infinity, window.innerWidth - VIEWPORT_MARGIN);
   const top = Math.max(box.top, pinnedBottom(first), VIEWPORT_MARGIN);
-  const bottom = Math.min(box.bottom, floor - VIEWPORT_MARGIN);
+  const hasRoomBeside = left > CARD_WIDTH || window.innerWidth - right > CARD_WIDTH;
+  const hasRoomElsewhere = floor < window.innerHeight || hasRoomBeside || top > CARD_HEIGHT;
+  // Of something too big to leave the card room, only the top is pointed at.
+  const lowest = floor - (hasRoomElsewhere ? VIEWPORT_MARGIN : CARD_HEIGHT);
+  const bottom = Math.min(box.bottom, lowest);
   if (right <= left || bottom <= top) return null;
   return { left, top, width: right - left, height: bottom - top };
 }
@@ -145,6 +159,19 @@ export function isCutOff(targets: HTMLElement[], floor: number): boolean {
   return box.top < pinnedBottom(first) || box.bottom > floor || sidewaysBy(targets) !== null;
 }
 
+/** What scrolls to show an element: a part of the page with its own scrolling, or null for the page. */
+function scrollerOf(element: HTMLElement): HTMLElement | null {
+  for (
+    let node = element.parentElement;
+    node && node !== document.body;
+    node = node.parentElement
+  ) {
+    const isScrolling = /auto|scroll/.test(getComputedStyle(node).overflowY);
+    if (isScrolling && node.scrollHeight > node.clientHeight + 1) return node;
+  }
+  return null;
+}
+
 /** Scrolls the page only when the targets, or room for the card, aren't in view. */
 export function bringIntoView(targets: HTMLElement[], floor = window.innerHeight) {
   const [first] = targets;
@@ -156,8 +183,10 @@ export function bringIntoView(targets: HTMLElement[], floor = window.innerHeight
   const hasCardRoom =
     floor < window.innerHeight || box.top >= CARD_ROOM || floor - box.bottom >= CARD_ROOM;
   if (box.top >= ceiling && box.bottom <= floor && hasCardRoom) return;
-  window.scrollBy({
-    top: box.top - ceiling - SCROLL_GAP,
+  const scroller = scrollerOf(first);
+  const start = Math.max(ceiling, scroller?.getBoundingClientRect().top ?? 0);
+  (scroller ?? window).scrollBy({
+    top: box.top - start - SCROLL_GAP,
     behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
   });
 }

@@ -155,6 +155,7 @@ export function flatten([X, Y, W, H], rootSelector) {
   /** What a field shows is not in the page's own nodes. */
   function putField(z, element, style, box, clip, fade) {
     if (element.type === "checkbox") {
+      if (style.appearance === "none") return;
       // Painted by the browser, so it is drawn here the way Chrome does.
       const isDark = style.colorScheme.includes("dark");
       const [line, fill] = isDark ? ["#858585", "#3b3b3b"] : ["#767676", "#ffffff"];

@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { CoachMarks } from "./CoachMarks";
 import { CoachView } from "./CoachView";
-import { findTargets, isCutOff } from "./coach-steps";
+import { findTargets, isCutOff, measureTargets } from "./coach-steps";
 import { guidesFor, pathOf } from "./guides";
 import { marksTourSteps } from "./marks-tour";
+import { personTourSteps } from "./person-tour";
 import { viewsTourSteps } from "./views-tour";
 import { codedShift, scheduleTourSteps, type ScheduleTourFacts } from "./schedule-tour";
 
@@ -15,6 +16,7 @@ const facts: ScheduleTourFacts = {
   hasEntries: true,
   requestsWaiting: 2,
   canEditShifts: true,
+  canFillRecurring: true,
   coded: null,
 };
 const step = (id: string, overrides: Partial<ScheduleTourFacts> = {}) =>
@@ -54,13 +56,10 @@ describe("guidesFor", () => {
       "add-person",
       "change-status",
     ]);
-    expect(idsFor({ ...manager, canManageEmployees: false })).toEqual([
-      "people-tour",
-      "person-tour",
-    ]);
+    expect(idsFor({ ...manager, canManageEmployees: false })).toEqual(["person-tour"]);
     expect(
       idsFor({ ...manager, canManageEmployees: false, canViewEmployeeDetails: false }),
-    ).toEqual(["people-tour"]);
+    ).toEqual([]);
   });
 
   it("doesn't teach inviting in the sandbox, which sends no invitations", () => {
@@ -127,6 +126,18 @@ describe("marksTourSteps", () => {
   });
 });
 
+describe("personTourSteps", () => {
+  it("explains an invitation only for someone who can't sign in yet", () => {
+    const tour = (hasAccount: boolean) =>
+      personTourSteps({ canManage: true, canChangeAccess: true, hasAccount });
+    expect(tour(true).map(({ id }) => id)).not.toContain("invitation");
+    expect(tour(false).map(({ id }) => id)).toContain("invitation");
+    const access = (hasAccount: boolean) => tour(hasAccount).find(({ id }) => id === "access")!;
+    expect(access(false).body).toContain("once they accept an invitation");
+    expect(access(true).body).not.toContain("invitation");
+  });
+});
+
 describe("viewsTourSteps", () => {
   it("skips 2 Weeks where the window can't show it", () => {
     const facts = { canEditShifts: true, hasTwoWeeks: true, hasPayPeriod: true };
@@ -134,6 +145,40 @@ describe("viewsTourSteps", () => {
       viewsTourSteps({ ...facts, hasTwoWeeks }).flatMap(({ view }) => view ?? []);
     expect(viewsOf(true)).toEqual(["day", "week", "twoWeeks", "month"]);
     expect(viewsOf(false)).toEqual(["day", "week", "month"]);
+  });
+});
+
+describe("measureTargets", () => {
+  const measure = (rect: DOMRect) => {
+    const element = document.createElement("div");
+    vi.spyOn(element, "getBoundingClientRect").mockReturnValue(rect);
+    return measureTargets([element], 768);
+  };
+
+  it("points at the top of something too big to leave the card room", () => {
+    expect(measure(new DOMRect(100, 20, 824, 900))).toMatchObject({ top: 20, height: 498 });
+    expect(measure(new DOMRect(500, 20, 524, 900))).toMatchObject({ top: 20, height: 740 });
+    expect(measure(new DOMRect(100, 300, 824, 900))).toMatchObject({ top: 300, height: 460 });
+  });
+});
+
+describe("the app's header", () => {
+  it("covers what scrolls under it, and nothing in a dialog", () => {
+    const header = document.createElement("div");
+    header.dataset.appTop = "";
+    vi.spyOn(header, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 56));
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const [onPage, inDialog] = [document.createElement("div"), document.createElement("div")];
+    for (const element of [onPage, inDialog])
+      vi.spyOn(element, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 30, 300, 40));
+    dialog.append(inDialog);
+    document.body.append(header, dialog, onPage);
+    expect(isCutOff([onPage], 800)).toBe(true);
+    expect(isCutOff([inDialog], 800)).toBe(false);
+    header.remove();
+    dialog.remove();
+    onPage.remove();
   });
 });
 
@@ -162,10 +207,10 @@ describe("scheduleTourSteps", () => {
       { name: "Office", abbr: "Office" },
       { name: "Day Shift", abbr: "D" },
     ]);
-    expect(step("layout", { coded }).body).toContain("shown by code: D is Day Shift.");
+    expect(step("layout", { coded }).body).toContain("D is Day Shift.");
     expect(step("own-row", { coded, canEditShifts: false }).body).toContain("D is Day Shift.");
-    expect(step("layout").body).toMatch(/^Solid blocks are shifts\. /);
-    expect(step("own-row", { canEditShifts: false }).body).not.toContain("code");
+    expect(step("layout").body).toMatch(/^Open any of them/);
+    expect(step("own-row", { canEditShifts: false }).body).not.toContain(" is Day");
     expect(
       codedShift([
         { name: "Office", abbr: "office" },
@@ -174,19 +219,8 @@ describe("scheduleTourSteps", () => {
     ).toBeNull();
   });
 
-  it("names the period on screen", () => {
-    expect(step("period").title).toBe("This is the week you’re looking at");
-    expect(step("period", { view: "twoWeeks" }).title).toBe(
-      "These are the two weeks you’re looking at",
-    );
-    expect(step("period", { view: "month" }).body).toBe(
-      "The arrows move to earlier or later months.",
-    );
-    expect(step("period", { view: "day" }).body).toBe("The arrows move to earlier or later days.");
-  });
-
   it("doesn't describe blocks that aren't there", () => {
-    expect(step("layout", { hasEntries: false }).body).toContain("Nothing is scheduled here yet.");
+    expect(step("layout", { hasEntries: false }).title).toBe("Nothing is scheduled here yet");
   });
 
   it("points at what each view draws", () => {
@@ -196,16 +230,19 @@ describe("scheduleTourSteps", () => {
   });
 
   it("draws a picture only of what the page can show", () => {
-    expect(step("period").picture).toBe("period");
-    expect(step("period", { view: "month" }).picture).toBeUndefined();
-    expect(step("layout", { view: "day" }).picture).toBeUndefined();
-    expect(step("layout", { hasEntries: false }).picture).toBeUndefined();
+    expect(step("requests").picture).toBe("requests");
     expect(step("requests", { requestsWaiting: 0 }).picture).toBeUndefined();
   });
 
+  it("names only the ways of filling a schedule someone has", () => {
+    expect(step("tools").body).toContain("recurring");
+    expect(step("tools", { canFillRecurring: false }).body).not.toContain("recurring");
+    expect(step("tools", { view: "month" })).toBeUndefined();
+  });
+
   it("says when no request is waiting", () => {
-    expect(step("requests").body).toContain("The number is how many are waiting.");
-    expect(step("requests", { requestsWaiting: 0 }).body).toContain("None are waiting right now.");
+    expect(step("requests").title).toBe("The number is how many are waiting");
+    expect(step("requests", { requestsWaiting: 0 }).title).toContain("No requests are waiting");
   });
 });
 
@@ -247,13 +284,13 @@ describe("CoachMarks", () => {
   }
 
   it("leaves out what isn't on the page, and counts only the rest", async () => {
-    const { onDone, onEnd } = renderTour(["schedule-period", "schedule-requests"]);
+    const { onDone, onEnd } = renderTour(["schedule-open-shifts", "schedule-requests"]);
 
     expect(await screen.findByText("1 of 2")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-    expect(await screen.findByText("Requests from staff wait here")).toBeTruthy();
+    expect(await screen.findByText("The number is how many are waiting")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "End tour" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onDone).toHaveBeenCalledOnce();
@@ -261,7 +298,7 @@ describe("CoachMarks", () => {
   });
 
   it("ends early on End tour and when the browser goes back", async () => {
-    const { onDone, onEnd } = renderTour(["schedule-period", "schedule-requests"]);
+    const { onDone, onEnd } = renderTour(["schedule-open-shifts", "schedule-requests"]);
     fireEvent.click(await screen.findByRole("button", { name: "End tour" }));
     act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
     expect(onEnd).toHaveBeenCalledTimes(2);

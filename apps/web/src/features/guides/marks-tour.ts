@@ -128,8 +128,8 @@ export function marksTourSteps({
       step(
         "counts",
         { mark: "[data-tally-row]" },
-        "The bottom rows count each shift",
-        "Green has enough people. Red is short.",
+        "Red at the bottom means a shift is short",
+        "Each row counts one shift. Green has enough people.",
       ),
   ];
   return steps

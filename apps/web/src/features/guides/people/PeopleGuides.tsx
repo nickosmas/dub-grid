@@ -18,8 +18,6 @@ interface PeopleGuidesProps {
   /** Who can be scheduled, in the list's order. */
   employees: Employee[];
   viewerId: string | null;
-  canManage: boolean;
-  canViewDetails: boolean;
   /** They can invite an Admin or a Super Admin. */
   canGrantAccess: boolean;
   /** Add asks which kind of person first. */
@@ -34,8 +32,6 @@ export function PeopleGuides({
   isSandbox,
   employees,
   viewerId,
-  canManage,
-  canViewDetails,
   canGrantAccess,
   hasAddMenu,
   areaNoun,
@@ -44,10 +40,16 @@ export function PeopleGuides({
   const { guide } = useGuideState();
   const router = useRouter();
   const needsPerson = guide !== null && startsOnPerson(guide);
-  const person = employees.find(
-    ({ status, suspendedAt, userId }) =>
-      status === "active" && !suspendedAt && (userId === null || userId !== viewerId),
+  const others = employees.filter(
+    ({ status, suspendedAt, plannedStatus, userId }) =>
+      // A planned change leaves only one other status to choose.
+      status === "active" &&
+      !suspendedAt &&
+      !plannedStatus &&
+      (userId === null || userId !== viewerId),
   );
+  // Someone who can sign in has the most on their page to explain.
+  const person = others.find(({ userId }) => userId !== null) ?? others[0];
 
   useEffect(() => {
     if (!needsPerson) return;
@@ -60,7 +62,7 @@ export function PeopleGuides({
       <PageTour
         orgId={orgId}
         tours={{
-          "people-tour": () => peopleTourSteps({ canManage, canViewDetails, areaNoun }),
+          "people-tour": () => peopleTourSteps({ areaNoun }),
           "invite-tour": () =>
             inviteTourSteps({
               canChooseRole: canGrantAccess,

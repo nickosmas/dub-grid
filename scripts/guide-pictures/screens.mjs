@@ -178,6 +178,8 @@ async function takeStaff(page, take) {
   await take("claim", { crop: await boxOf(page, DIALOG), root: DIALOG });
 }
 
+/** How tall a picture at the top of a card is. */
+const STEP_HEIGHT = 148;
 const SAMPLE = { first: "Jamie", last: "Rivera", email: "jamie@willowcreek.example" };
 
 /** The People list, and its window for adding someone, filled in for one person. */
@@ -211,10 +213,13 @@ async function takePeople(page, take) {
   });
 
   // The invite box alone, as narrow as the card that shows it.
-  await page.setViewportSize({ width: 400, height: 900 });
+  await page.setViewportSize({ width: 432, height: 900 });
   await page.waitForTimeout(800);
-  const email = await boxOf(page, '[data-tour="add-staff-email"]');
-  await take("invite", { crop: [email[0] - 12, email[1] - 36, email[2] + 24, 190], root: DIALOG });
+  const invite = '[data-slot="invite-on-save"]';
+  await page.locator(invite).evaluate((box) => box.scrollIntoView({ block: "center" }));
+  const [x, y, width, height] = await boxOf(page, invite);
+  const above = (STEP_HEIGHT - height) / 2;
+  await take("invite", { crop: [x - 12, y - above, width + 24, STEP_HEIGHT], root: DIALOG });
   await page.setViewportSize({ width: PAGE_WIDTH, height: 900 });
 }
 

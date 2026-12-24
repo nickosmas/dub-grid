@@ -15,16 +15,16 @@ export function inviteTourSteps({ canChooseRole, lifetime }: InviteTourFacts): C
       view: "people",
       target: "people-add",
       side: "bottom",
-      title: "Inviting starts with adding someone",
-      body: "Someone already on the list can be invited from their own page instead.",
+      title: "Anyone on the list can be invited too",
+      body: "Do that from their own page. For someone new, start here with Add.",
     },
     {
       id: "email",
       view: "add-staff",
       target: "add-staff-email",
       side: "bottom",
-      title: "An email lets them sign in",
-      body: "It’s optional. Without one, they can still be scheduled, and you can invite them later.",
+      title: "No email, no invitation",
+      body: "They can still be scheduled without one, and you can invite them later.",
     },
     {
       id: "option",
@@ -32,18 +32,18 @@ export function inviteTourSteps({ canChooseRole, lifetime }: InviteTourFacts): C
       target: "add-staff-email",
       side: "bottom",
       picture: "invite",
-      title: "Once there’s an email, this appears",
+      title: "You can add them now and invite them later",
       body: canChooseRole
-        ? "Untick it to add them without inviting them. Access role is what they’ll be able to do in the app."
-        : "Untick it to add them without inviting them. Everyone you invite joins as a User.",
+        ? "This appears once you type an email. Untick it and nothing is sent. Access role is what they’ll be able to do in the app."
+        : "This appears once you type an email. Untick it and nothing is sent. Everyone you invite joins as a User.",
     },
     {
       id: "send",
       view: "add-staff",
       target: "add-staff-submit",
       side: "top",
-      title: "Adding them sends the invitation",
-      body: `They get an email with a link to choose a password. It works for ${lifetime}.`,
+      title: `The invitation works for ${lifetime}`,
+      body: "It goes out as you add them. They choose a password from the link in it.",
     },
     {
       id: "follow",
@@ -51,7 +51,7 @@ export function inviteTourSteps({ canChooseRole, lifetime }: InviteTourFacts): C
       target: "staff-row",
       maxTargets: 3,
       side: "bottom",
-      title: "Follow it from their page",
+      title: "Check here if someone hasn’t joined",
       body: "Their page shows the invitation until they accept. You can resend it or revoke it there.",
     },
   ];

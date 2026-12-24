@@ -91,6 +91,9 @@ describe("a step that is typed", () => {
     save.disabled = true;
     expect(canUse("save")).toBe(false);
     save.disabled = false;
+    save.setAttribute("aria-disabled", "true");
+    expect(canUse("save")).toBe(false);
+    save.removeAttribute("aria-disabled");
     expect(canUse("save")).toBe(true);
   });
 });

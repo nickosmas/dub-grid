@@ -5,7 +5,7 @@ import type { GuideId, LessonId } from "./guides";
 import type { MarkCard } from "./marks-tour";
 import { useShowsShiftNames } from "./useShowsShiftNames";
 
-export type StepPictureId = "period" | "rows" | "open-shifts" | "requests" | "invite";
+export type StepPictureId = "open-shifts" | "requests" | "invite";
 
 // The pictures are the app's own screens as markup, so they load when first
 // shown. Each frame keeps its height meanwhile, and nothing moves.

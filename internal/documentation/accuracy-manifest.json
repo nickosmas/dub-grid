@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:87981f6dc85e38cec33f4ab40dfeecc0d7c70aebaaa0ac2ac5cfa5b18ffbfab8"
+      "evidenceFingerprint": "sha256:344b5350de123fc14074f4ccb20ee96e1e4a4ad39f1ee934d10081be67e5f40a"
     },
     {
       "id": "introduction",
@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ec28922a965f52fe649e1beee81593c16db84c7cc9fc75c31f655628e2179846"
+      "evidenceFingerprint": "sha256:05a8214c19dad43ea7995290e6b1905dedca26cfc4b22bcbc228cbdb5942df68"
     },
     {
       "id": "quickstart",
@@ -239,7 +239,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3dd581d2b7580b06eb6c909f2d28f1c6572de60f14043ac5273fd11702e8c202"
+      "evidenceFingerprint": "sha256:cc535c98852a9d44690260a96cc02a09e722aeadd9b267350f3369e3ad17a37d"
     },
     {
       "id": "onboarding",
@@ -369,7 +369,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b6c02f6e1b9e2ff296250802ce1af074f3d46315349f40ba44952cacf1ec6aea"
+      "evidenceFingerprint": "sha256:b3570d1af707ba18c49e015a93d8f07ce8997e18917f5fd2df9046c5e619ecde"
     },
     {
       "id": "schedule-grid",
@@ -449,7 +449,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f81c918fd6b8acd74d60fb49238e10a80cf36a412f26591a55d9ed354c92bfb1"
+      "evidenceFingerprint": "sha256:88da4f89825622f11c1744900adef5ef220c5ba621b33b30def90a44617e674c"
     },
     {
       "id": "draft-publish",
@@ -507,7 +507,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:66b2b09457e80626c6446e481453e5a1af9d67ef5522a63af8abcd4c0d4a201b"
+      "evidenceFingerprint": "sha256:b5e1fe6c11c1e8573810d9f02a653a906e21c5427c73f218a72f9062aba76617"
     },
     {
       "id": "recurring-shifts",
@@ -562,7 +562,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b68e128024c425cd66f44e5feb41c8e8e865f6f1c400063cbd049aa35a274f94"
+      "evidenceFingerprint": "sha256:9184933c5ee72901a93076f3ee8bf458589dba36f20f7af11fc66278c708dfc9"
     },
     {
       "id": "realtime",
@@ -609,7 +609,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:cd350c27f63c6f76f92cfae04467b467629070f2c8c862bf344926dbcd51f2a6"
+      "evidenceFingerprint": "sha256:d66d9c27c8fd706ed139e55823ea949747fa94576c77f1c53d086874d44c2f33"
     },
     {
       "id": "shift-requests",
@@ -831,7 +831,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4e14f0c8d53ce834e055f884ccc69e2640761bca14f8af811e179b48f0f379b7"
+      "evidenceFingerprint": "sha256:d3330d68c135b7fe800744e375de47429a5afdf927424e0ac270272a53129df6"
     },
     {
       "id": "person-detail",
@@ -912,7 +912,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:36ff82b962640a1f04afcae474538a684c0ff91dbcb80d8ee11b5234a7d88760"
+      "evidenceFingerprint": "sha256:065d686b6164c0e3908c8039f7a982c4a884b68322e087cdbdab65d69dbfd699"
     },
     {
       "id": "invitations",
@@ -2087,7 +2087,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:c06ad2b5629a6390ff66530c14fdf52abbb7d6b15ef0a31e4b55c3deb6a5cedd"
+      "evidenceFingerprint": "sha256:e3eb1e6821b9300a7fc979a4422f3ceccfbeda8632323458f2eaa83da7dc4f2e"
     },
     {
       "id": "coverage-open-shifts",
@@ -2138,7 +2138,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:40abbbb28fb9315080f03068ce3168e259a1a45a47da561e2e26004197073a51"
+      "evidenceFingerprint": "sha256:d4e6bff690c11f9a0d1f2f43f33dc1998bb4d69d7b50828a30bdfa60fbaa4969"
     },
     {
       "id": "mobile-schedule",
@@ -2251,7 +2251,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:072e76b3f442b093cb355627ed39e2a41b6c30bdfbd37a1971bdc53a81f4ea47"
+      "evidenceFingerprint": "sha256:e201ea7a234507b452a0bd3b89f8dc1e2ae62d24c7106dd3648d8fa94f313272"
     }
   ],
   "surfaceExclusions": [

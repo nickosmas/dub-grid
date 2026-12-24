@@ -223,7 +223,7 @@ function PeopleStage<Page extends "people" | "person">({
 }) {
   const marks = pictures[page].marks as unknown as Record<PropertyKey, Box>;
   return (
-    <Drawing of={PICTURES[page]} className="dg-stage-people">
+    <Drawing of={PICTURES[page]} className={`dg-stage-people dg-stage-people--${page}`}>
       {points.map((point, index) => {
         const [left, top, width, height] = marks[point]!;
         return (

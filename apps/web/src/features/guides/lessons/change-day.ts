@@ -6,27 +6,27 @@ export type DayKind = "empty" | "shift" | "full" | "absence" | "passed" | "passe
 
 const WORDS: Record<DayKind, Pick<CoachStep, "title" | "body">> = {
   empty: {
-    title: "An empty day offers shifts and absences",
-    body: "Picking one adds it to the draft.",
+    title: "What you pick here stays in your draft",
+    body: "Staff don’t see it until you publish.",
   },
   shift: {
-    title: "A day with a shift can still change",
-    body: "You can set a custom time, add a second shift or an absence, or remove the shift.",
+    title: "One day can hold two shifts and an absence",
+    body: "Add one here, set a custom time, or remove what’s there.",
   },
   full: {
-    title: "This day can still change",
-    body: "You can remove what’s here, or give a shift a custom time.",
+    title: "A shift’s times can be different for one day",
+    body: "Set a custom time here, or remove what’s there.",
   },
   absence: {
     title: "An absence can cover several days",
     body: "When it does, removing it asks whether you mean this day or all of them.",
   },
   passed: {
-    title: "A day that has passed is finished",
-    body: "If it’s wrong, Correct this day fixes what staff see right away. They aren’t alerted.",
+    title: "A past day is corrected, not edited",
+    body: "If it’s wrong, use Correct this day. Staff see the fix right away, and they aren’t alerted.",
   },
   "passed-locked": {
-    title: "A day that has passed is finished",
+    title: "Past days are locked",
     body: "It shows what was published. Someone with permission can correct it.",
   },
 };
@@ -46,8 +46,8 @@ export const changeDayLesson: Lesson = {
       press:
         '[data-tour~="schedule-row"] [role="gridcell"][data-empty="false"]:not([data-past]):not([data-absence-run])',
       side: "bottom",
-      title: "Every day on the schedule opens",
-      body: "What you can do depends on what’s there. Open any day in these rows to see.",
+      title: "What you can do depends on the day",
+      body: "An empty day, a day with a shift and a past day each work differently. Open any day in these rows to see.",
       done: { appears: "day-panel" },
     },
     {
