@@ -191,7 +191,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div ref={shellRef} className="contents">
-      <div ref={headerRef} className="dg-app-shell-header no-print">
+      <div ref={headerRef} data-app-top="" className="dg-app-shell-header no-print">
         {isAppRoute(pathname) && (
           <>
             <ImpersonationBanner />

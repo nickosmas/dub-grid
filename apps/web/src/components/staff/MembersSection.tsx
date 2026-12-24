@@ -1231,6 +1231,7 @@ export function MembersSection({
                   is already on the summary card above. */}
               {!showManagement && tabs.length > 1 && (
                 <ScrollableTabs
+                  data-tour="people-tabs"
                   className="dg-span-tabs dg-span-tabs--light"
                   style={{
                     flex: "0 0 auto",
@@ -1319,6 +1320,7 @@ export function MembersSection({
               >
                 <Button
                   ref={filterBtnRef}
+                  data-tour="people-filter"
                   onClick={() => setFilterOpen((current) => !current)}
                   aria-label="Filter"
                   aria-expanded={filterOpen}
@@ -1379,6 +1381,7 @@ export function MembersSection({
 
               <div
                 data-testid="people-search"
+                data-tour="people-search"
                 className="relative"
                 style={{
                   minWidth: isMobile ? 0 : 280,
@@ -1436,6 +1439,7 @@ export function MembersSection({
                 >
                   <Button
                     onClick={() => setShowImport(true)}
+                    data-tour="people-import"
                     className="dg-btn dg-btn-secondary"
                     disabled={!featureFlags.csvImport}
                   >
@@ -1468,6 +1472,7 @@ export function MembersSection({
                 <>
                   <Button
                     ref={addBtnRef}
+                    data-tour="people-add"
                     onClick={() => setAddMenuOpen((open) => !open)}
                     aria-expanded={addMenuOpen}
                     aria-haspopup="menu"
@@ -1494,6 +1499,7 @@ export function MembersSection({
                         style={{ minWidth: 180 }}
                       >
                         <MenuItem
+                          data-tour="people-add-scheduled"
                           onClick={() => {
                             setAddMenuOpen(false);
                             onAdd();
@@ -1516,7 +1522,7 @@ export function MembersSection({
               )}
 
               {canAddScheduled && !canAddManagement && (
-                <Button onClick={onAdd} className="dg-btn dg-btn-primary">
+                <Button data-tour="people-add" onClick={onAdd} className="dg-btn dg-btn-primary">
                   Add
                 </Button>
               )}

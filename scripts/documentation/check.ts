@@ -129,6 +129,10 @@ function publicFileForHref(repoRoot: string, fromFile: string, hrefPath: string)
   );
 }
 
+const SANDBOX_TOOLING = "Test Sandbox tooling";
+/** Lessons run in the test sandbox, so their guide is the one that names it. */
+const SANDBOX_GUIDE = "docs/features/learn-dubgrid.mdx";
+
 function checkLinks(
   repoRoot: string,
   relativeFile: string,
@@ -254,12 +258,13 @@ export function checkProhibitedPublicInternals(
   const diagnostics: DocumentationDiagnostic[] = [];
   const prohibited: Array<[RegExp, string]> = [
     [/\bGridmaster\b/i, "internal platform role"],
-    [/\bTest Sandbox\b/i, "Test Sandbox tooling"],
+    [/\bTest Sandbox\b/i, SANDBOX_TOOLING],
     [/\bfeature flags?\b/i, "feature flags"],
     [/\bprocess\.env\b/i, "environment variables"],
     [/`\/api\//i, "internal HTTP endpoints"],
   ];
   for (const [pattern, label] of prohibited) {
+    if (file === SANDBOX_GUIDE && label === SANDBOX_TOOLING) continue;
     if (pattern.test(content))
       diagnostics.push(diagnostic("public-internals", file, `public guide exposes ${label}`));
   }

@@ -1,0 +1,290 @@
+import { managerScene, namesScene, NEXT_WEEK, peopleScene, PERSON, staffScene } from "./scenes.mjs";
+
+const FIRST_NAME = "Diane Patterson";
+const EMPTY_DAY = '[aria-label^="Thomas Crawford, Mon 28"]';
+const PAGE_WIDTH = 1024;
+const TOOLBAR_GAP = 14;
+
+const boxOf = async (page, selector) => {
+  const box = await page.locator(selector).first().boundingBox();
+  if (!box) throw new Error(`Nothing on the page matches ${selector}`);
+  return [box.x, box.y, box.width, box.height];
+};
+
+async function openNextWeek(page) {
+  await page.getByText(FIRST_NAME).first().waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(1_000);
+  await page.getByRole("button", { name: "Go to next period" }).click();
+  await page.waitForTimeout(1_200);
+}
+
+/** Names each row, and each day in it, so a preview can move them apart. */
+const nameRows = (page) =>
+  page.evaluate(() => {
+    const open = document.querySelector('[data-tour="schedule-open-shifts"]');
+    const grid = document.querySelector('[data-tour~="schedule-row"]').closest('[role="grid"]');
+    const openRow = open ?? grid.querySelector('[data-tour="schedule-open-shifts-row"]');
+    if (openRow) openRow.dataset.piece = "open";
+    grid.querySelectorAll('[data-tour~="schedule-row"]').forEach((row, index) => {
+      row.dataset.piece = `row-${index}`;
+      row.querySelectorAll('[role="gridcell"]').forEach((day, column) => {
+        day.dataset.piece = `day-${index}-${column}`;
+      });
+    });
+  });
+
+async function takeSchedule(page, take, name) {
+  await nameRows(page);
+  // Full names make the days too wide for the page, which offers to scroll.
+  await page.getByRole("button", { name: "More days" }).evaluateAll((buttons) => {
+    for (const button of buttons) button.style.visibility = "hidden";
+  });
+  const [, top] = await boxOf(page, '[data-tour="schedule-period"]');
+  const marks = {
+    period: await boxOf(page, '[data-tour="schedule-period"]'),
+    requests: await boxOf(page, '[data-tour="schedule-requests"]'),
+    row: await boxOf(page, '[data-piece="row-0"]'),
+    emptyDay: await boxOf(page, EMPTY_DAY),
+    day: await boxOf(page, '[data-piece="day-0-0"]'),
+  };
+  if (await page.locator('[data-tour="schedule-open-shifts"]').count()) {
+    marks.openShifts = await boxOf(page, '[data-tour="schedule-open-shifts"]');
+    marks.openShift = await boxOf(page, ".dg-open-shift-btn");
+  }
+  await take(name, { crop: [0, top - TOOLBAR_GAP, PAGE_WIDTH, 700], marks });
+}
+
+const DIALOG = '[data-capture-dialog=""]';
+const nameDialog = (page) =>
+  page
+    .locator('[role="dialog"], [role="alertdialog"]')
+    .last()
+    .evaluate((dialog) => {
+      dialog.dataset.captureDialog = "";
+    });
+
+async function takeRequests(page, take) {
+  await page
+    .getByRole("button", { name: /shift requests/i })
+    .first()
+    .click();
+  await page.getByText("Needs you").waitFor();
+  await page.waitForTimeout(800);
+  await nameDialog(page);
+  await page.evaluate(() => {
+    document.querySelectorAll('[role="dialog"] button').forEach((button) => {
+      if (button.textContent.trim() !== "Approve") return;
+      let row = button.parentElement;
+      while (row.getBoundingClientRect().width < 600) row = row.parentElement;
+      const index = document.querySelectorAll("[data-request-row]").length;
+      row.dataset.requestRow = "";
+      row.dataset.piece = `request-${index}`;
+      button.dataset.piece = `approve-${index}`;
+    });
+  });
+  const [x, , width] = await boxOf(page, DIALOG);
+  const [, top] = await boxOf(page, '[data-piece="request-0"]');
+  await take("requests", {
+    crop: [x, top - 44, width, 330],
+    root: DIALOG,
+    marks: {
+      approve: await boxOf(page, '[data-piece="approve-0"]'),
+      first: await boxOf(page, '[data-piece="request-0"]'),
+      second: await boxOf(page, '[data-piece="request-1"]'),
+    },
+  });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(600);
+}
+
+async function takeDay(page, take) {
+  await page.locator(EMPTY_DAY).first().click();
+  await page.getByText("Absences").first().waitFor();
+  await page.waitForTimeout(800);
+  await nameDialog(page);
+  const [x, y, width] = await boxOf(page, DIALOG);
+  await take("day", { crop: [x, y, width, 640], root: DIALOG });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(600);
+}
+
+async function takeBuilt(page, take, name = "built") {
+  await page
+    .getByRole("button", { name: /Schedule Builder/ })
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: /^Build schedule/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Apply" }).click();
+  await page.waitForTimeout(1_200);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await openNextWeek(page);
+  await takeSchedule(page, take, name);
+}
+
+async function chooseView(page, name) {
+  await page.locator(".dg-view-picker button").first().click();
+  await page.getByRole("option", { name, exact: true }).click();
+  await page.waitForTimeout(1_200);
+}
+
+/** The same days in the views that aren't a grid of rows. */
+async function takeViews(page, take) {
+  for (const [name, view] of [
+    ["dayView", "Day"],
+    ["monthView", "Month"],
+  ]) {
+    await chooseView(page, view);
+    const [, top] = await boxOf(page, '[data-tour="schedule-period"]');
+    await take(name, { crop: [0, top - TOOLBAR_GAP, PAGE_WIDTH, 700] });
+  }
+}
+
+const panelCrop = async (page) => {
+  await page.waitForTimeout(800);
+  await nameDialog(page);
+  const [x, y, width] = await boxOf(page, DIALOG);
+  return { crop: [x, y, width, 640], root: DIALOG };
+};
+
+const press = (page, target) => page.locator(`[data-tour~="${target}"]`).first().click();
+
+async function openOwnShift(page) {
+  await press(page, "my-shift");
+  await page.locator('[data-tour="edit-panel-swap-btn"]').waitFor();
+}
+
+/** A staff member's own shift: offered, traded, and one asked for. */
+async function takeStaff(page, take) {
+  await openOwnShift(page);
+  await press(page, "edit-panel-coverage-btn");
+  await press(page, "edit-panel-coverage-pickup-btn");
+  await take("offer", await panelCrop(page));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(600);
+
+  await openOwnShift(page);
+  await press(page, "edit-panel-swap-btn");
+  await press(page, "swap-teammate");
+  await take("trade", await panelCrop(page));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(600);
+
+  await press(page, "open-shift-claim");
+  await page.waitForTimeout(800);
+  await nameDialog(page);
+  await take("claim", { crop: await boxOf(page, DIALOG), root: DIALOG });
+}
+
+/** How tall a picture at the top of a card is. */
+const STEP_HEIGHT = 148;
+const SAMPLE = { first: "Jamie", last: "Rivera", email: "jamie@willowcreek.example" };
+
+/** The People list, and its window for adding someone, filled in for one person. */
+async function takePeople(page, take) {
+  await page.locator('[data-tour="staff-table"]').waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(1_500);
+  const tabs = await boxOf(page, '[data-tour="people-tabs"]');
+  await take("people", {
+    // Without the sidebar beside it.
+    crop: [49, tabs[1] - TOOLBAR_GAP, PAGE_WIDTH - 49, 620],
+    marks: {
+      tabs,
+      add: await boxOf(page, '[data-tour="people-add"]'),
+      row: await boxOf(page, '[data-tour="staff-table"] tbody tr:nth-child(4)'),
+    },
+  });
+
+  await press(page, "people-add");
+  await page.waitForTimeout(600);
+  if (await page.locator('[data-tour="people-add-scheduled"]').count()) {
+    await press(page, "people-add-scheduled");
+  }
+  await page.locator('[data-field="first-name"]').first().fill(SAMPLE.first);
+  await page.locator('[data-field="last-name"]').first().fill(SAMPLE.last);
+  await page.locator('[data-tour="add-staff-email"]').first().fill(SAMPLE.email);
+  const { crop, root } = await panelCrop(page);
+  await take("addStaff", {
+    crop,
+    root,
+    marks: { email: await boxOf(page, '[data-tour="add-staff-email"]') },
+  });
+
+  // The invite box alone, as narrow as the card that shows it.
+  await page.setViewportSize({ width: 432, height: 900 });
+  await page.waitForTimeout(800);
+  const invite = '[data-slot="invite-on-save"]';
+  await page.locator(invite).evaluate((box) => box.scrollIntoView({ block: "center" }));
+  const [x, y, width, height] = await boxOf(page, invite);
+  const above = (STEP_HEIGHT - height) / 2;
+  await take("invite", { crop: [x - 12, y - above, width + 24, STEP_HEIGHT], root: DIALOG });
+  await page.setViewportSize({ width: PAGE_WIDTH, height: 900 });
+}
+
+/** A person's page, and the question that changes their status. */
+async function takePerson(page, take) {
+  await page.locator('[data-tour="person-access"]').waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(1_500);
+  await take("person", {
+    crop: [0, 57, PAGE_WIDTH, 620],
+    marks: {
+      status: await boxOf(page, '[data-tour="person-status"]'),
+      tabs: await boxOf(page, '[data-tour="person-tabs"] [role="tablist"]'),
+      pager: await boxOf(page, '[data-tour="person-pager"]'),
+    },
+  });
+  await page.locator('[data-tour="person-status"] button').first().click();
+  await page.locator('[data-choice="markAway"]').click();
+  await take("status", await panelCrop(page));
+}
+
+/** The screens to capture, by the scene they share. */
+export const SCREENS = {
+  people: {
+    scene: peopleScene,
+    size: [PAGE_WIDTH, 900],
+    async run({ page, origin, take }) {
+      await page.goto(`${origin}/people`, { waitUntil: "domcontentloaded" });
+      await takePeople(page, take);
+      await page.goto(`${origin}/people/${PERSON.id}`, { waitUntil: "domcontentloaded" });
+      await takePerson(page, take);
+    },
+  },
+  manager: {
+    scene: managerScene,
+    size: [PAGE_WIDTH, 900],
+    async run({ page, origin, take }) {
+      await page.goto(`${origin}/schedule`, { waitUntil: "domcontentloaded" });
+      await openNextWeek(page);
+      await takeSchedule(page, take, "schedule");
+      await takeRequests(page, take);
+      await takeDay(page, take);
+      await takeBuilt(page, take);
+      await takeViews(page, take);
+    },
+  },
+  names: {
+    scene: namesScene,
+    size: [PAGE_WIDTH, 900],
+    async run({ page, origin, take }) {
+      await page.goto(`${origin}/schedule`, { waitUntil: "domcontentloaded" });
+      await openNextWeek(page);
+      await takeSchedule(page, take, "scheduleNames");
+      await takeBuilt(page, take, "builtNames");
+    },
+  },
+  staff: {
+    scene: staffScene,
+    size: [PAGE_WIDTH, 900],
+    async run({ page, origin, take }) {
+      // The account is an administrator's, shown as a regular user sees it.
+      await page.addInitScript(() => sessionStorage.setItem("dg_user_view", "1"));
+      await page.goto(`${origin}/schedule?date=${NEXT_WEEK}`, { waitUntil: "domcontentloaded" });
+      await page.getByText(FIRST_NAME).first().waitFor({ timeout: 60_000 });
+      await page.waitForTimeout(1_200);
+      await takeStaff(page, take);
+    },
+  },
+};

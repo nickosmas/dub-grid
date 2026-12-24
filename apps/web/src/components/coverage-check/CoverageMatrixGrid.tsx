@@ -84,7 +84,11 @@ export const CoverageMatrixGrid = memo(function CoverageMatrixGrid({
 
   return (
     <div className="dg-cc-scroll" role="region" aria-label="Coverage by day" tabIndex={0}>
-      <div className={`dg-cc-matrix${preview ? " dg-cc-matrix--preview" : ""}`} style={gridStyle}>
+      <div
+        data-tour={preview ? undefined : "build-matrix"}
+        className={`dg-cc-matrix${preview ? " dg-cc-matrix--preview" : ""}`}
+        style={gridStyle}
+      >
         <div className="dg-cc-row dg-cc-row--head">
           <div className="dg-cc-label dg-cc-caption">Staffed / needed</div>
           {dates.map((date, index) => {

@@ -1,7 +1,5 @@
 "use client";
 
-import { Button } from "@/components/Button";
-import { ButtonLoading } from "@/components/ButtonSpinner";
 import {
   DashboardIcon,
   PeopleIcon,
@@ -10,7 +8,8 @@ import {
   ShieldIcon,
 } from "@/components/icons/NavIcons";
 import OnboardingCard, { type OnboardingCardItem } from "./OnboardingCard";
-import { useFinishOnboarding, useOnboardingOrgName } from "./useFinishOnboarding";
+import { useOnboardingOrgName } from "./useFinishOnboarding";
+import { WelcomeActions } from "./WelcomeActions";
 
 const PEOPLE: OnboardingCardItem = {
   icon: <PeopleIcon size={20} />,
@@ -67,7 +66,6 @@ export default function OrientationStep({
   onComplete: () => Promise<void>;
 }) {
   const orgName = useOnboardingOrgName();
-  const { finish, finishing } = useFinishOnboarding(onComplete, "/dashboard");
   const pages = superAdmin ? SUPER_ADMIN_PAGES : ADMIN_PAGES;
   const role = superAdmin
     ? "You’re a super admin here, with full access."
@@ -86,16 +84,7 @@ export default function OrientationStep({
         ))}
       </div>
 
-      <div className="dg-onb-nav dg-onb-nav--end">
-        <Button
-          onClick={finish}
-          disabled={finishing}
-          type="button"
-          className="dg-btn dg-btn-primary"
-        >
-          <ButtonLoading loading={finishing}>Go to Dashboard</ButtonLoading>
-        </Button>
-      </div>
+      <WelcomeActions onComplete={onComplete} />
     </div>
   );
 }

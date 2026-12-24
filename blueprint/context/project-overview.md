@@ -984,6 +984,10 @@ one it names.
   runs in the test sandbox. Otherwise it is a tour of the real schedule. Both
   teach how the app works rather than hand out tasks, and never point at
   something that isn't on screen.
+- A step never says what is apparent by looking ("Each row is a person"). It
+  tells people something the page doesn't: what a mark means, what happens
+  next, a limit or a shortcut. A step with nothing like that to say is left
+  out.
 - Any active member can use the test sandbox, with the access they have in the
   organization and their own place on its schedule. A change to that access
   ends the sandbox.
@@ -1011,8 +1015,9 @@ one it names.
   organization, its schedule editors' drafts, the person, Gridmasters), one
   message per statement with no row data; nothing is published to Postgres
   Changes (2026-11-14, migrations 140 and 141).
-- Public documentation covers customer behavior only. Gridmaster tooling, Test
-  Sandbox, feature flags, migrations, environment variables, and internal HTTP
+- Public documentation covers customer behavior only. Gridmaster tooling,
+  how the test sandbox works (Learn DubGrid says only that lessons run there),
+  feature flags, migrations, environment variables, and internal HTTP
   endpoints remain internal.
 
 ## Data model

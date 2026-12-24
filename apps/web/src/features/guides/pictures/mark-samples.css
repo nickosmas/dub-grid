@@ -1,0 +1,135 @@
+/* Each sample is one cell of the schedule grid, with what its mark says under it. */
+.dg-mark-samples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 10px;
+  width: 100%;
+  padding: 20px 16px 14px;
+  box-sizing: border-box;
+  min-height: 109px;
+}
+.dg-mark-sample {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.dg-mark-sample__cell {
+  position: relative;
+  height: 52px;
+  background: var(--dg-color-surface);
+  box-shadow: 0 0 0 1px var(--dg-color-border-light);
+}
+.dg-mark-sample__cell[data-past] {
+  background: linear-gradient(var(--dg-color-past-wash), var(--dg-color-past-wash))
+    var(--dg-color-surface);
+}
+.dg-mark-sample__caption {
+  font-size: var(--dg-fs-footnote);
+  line-height: 1.3;
+  text-align: center;
+  color: var(--dg-color-text-secondary);
+}
+/* One of the run's days; its bar is as wide as all three. */
+.dg-mark-sample__run {
+  position: relative;
+  width: calc(100% / 3);
+  height: 100%;
+}
+.dg-mark-pill {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+}
+.dg-mark-pill__next-day {
+  margin-left: 1px;
+  font-size: 0.5em;
+  font-weight: 700;
+  opacity: 0.5;
+}
+.dg-mark-pill__wing {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2px;
+  border-radius: 7px 0 0 7px;
+  font-size: var(--dg-fs-footnote);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.2em;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  white-space: nowrap;
+}
+.dg-mark-sample--brackets {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 0 1fr 1fr;
+  align-content: center;
+}
+.dg-mark-sample__name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 100%;
+  font-size: var(--dg-fs-body-sm);
+  font-weight: 600;
+}
+.dg-mark-sample__name svg {
+  color: var(--dg-color-danger-text);
+}
+.dg-mark-sample__corrected {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--dg-color-surface);
+  box-shadow: 0 0 0 1px var(--dg-color-border);
+  color: var(--dg-color-text-muted);
+}
+.dg-mark-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: var(--dg-fs-badge);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--dg-color-text-muted);
+}
+.dg-mark-count[data-status="covered"] {
+  color: var(--dg-color-success-text);
+  background: rgba(22, 163, 74, 0.12);
+}
+.dg-mark-count[data-status="short"] {
+  color: var(--dg-color-danger-dark);
+  background: rgba(220, 38, 38, 0.12);
+}
+/* In Learn DubGrid, three sets one above another. */
+.dg-stage-marks {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.dg-stage-marks .dg-mark-samples {
+  min-height: 0;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 7px 16px;
+}
+@media (max-width: 767px) {
+  .dg-stage-marks .dg-mark-samples:nth-child(3) {
+    display: none;
+  }
+}

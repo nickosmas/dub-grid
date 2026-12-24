@@ -1,8 +1,11 @@
 import { fetchInternalUserIds } from "@dubgrid/data-access";
 import { buildPermissionContext } from "@dubgrid/authz";
+import type { CoverageRuleConfig } from "@dubgrid/domain";
+import { normalizeCoverageRuleConfig } from "@dubgrid/schedule-core";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { orgDb } from "@/lib/db/org-db";
 import type { SandboxAccess } from "@/lib/sandbox-access";
+import { addSampleSchedule } from "./sample-schedule-store";
 
 const MAX_SLUG_ATTEMPTS = 5;
 
@@ -142,16 +145,15 @@ async function cloneOrgTable(
 
 /**
  * Clones org-scoped config + employees from a source org into a sandbox.
- * Mutating data (schedule_cells, snapshots, recurring shifts, requests,
- * notes) is intentionally NOT copied — the sandbox starts with a fresh
- * empty schedule so the user can experiment without seeing real shifts.
+ * Schedule data (cells, recurring shifts, requests, notes) is never copied:
+ * the sandbox gets a sample schedule of its own (`addSampleSchedule`).
  */
 async function cloneOrgIntoSandbox(
   svc: SupabaseClient,
   sourceOrgId: string,
   sandboxOrgId: string,
   owner: { userId: string; access: SandboxAccess },
-): Promise<void> {
+): Promise<{ absenceMap: Map<number, number> }> {
   // Phase 1 — truly independent tables (only FK is org_id)
   const [departmentMap, absenceMap] = await Promise.all([
     cloneOrgTable(svc, "departments", sourceOrgId, sandboxOrgId),
@@ -245,6 +247,43 @@ async function cloneOrgIntoSandbox(
         }),
     },
   );
+  return { absenceMap };
+}
+
+/** The saved day off absence names a source row, so the sandbox needs its own copy's. */
+async function copyDayOffChoice(
+  svc: SupabaseClient,
+  sandboxOrgId: string,
+  sourceConfig: CoverageRuleConfig,
+  absenceMap: Map<number, number>,
+): Promise<CoverageRuleConfig> {
+  const sourceId = sourceConfig.dayOffAbsenceTypeId;
+  if (sourceId == null) return sourceConfig;
+  const config = { ...sourceConfig, dayOffAbsenceTypeId: absenceMap.get(sourceId) };
+  const { error } = await svc
+    .from("organizations")
+    .update({ coverage_rule_config: config })
+    .eq("id", sandboxOrgId);
+  if (error) throw error;
+  return config;
+}
+
+/** The owner when they publish schedules; otherwise whoever last published theirs. */
+async function findSamplePublisher(
+  svc: SupabaseClient,
+  sourceOrgId: string,
+  ownerUserId: string,
+  access: SandboxAccess,
+): Promise<string> {
+  const permissions = buildPermissionContext(access.orgRole, null, access.adminPermissions);
+  if (permissions.isSuperAdmin || permissions.canPublishSchedule) return ownerUserId;
+  const { data, error } = await orgDb(svc, sourceOrgId)
+    .query("publish_history", (rows) => rows.select("published_by"))
+    .order("published_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return (data?.published_by as string | undefined) ?? ownerUserId;
 }
 
 /** The same answer People gives: who sees a teammate's contact details in the organization itself. */
@@ -476,9 +515,23 @@ export async function createSandboxForUser(input: {
 
   try {
     // Clone the source org's structural config and people, the actor among them.
-    await cloneOrgIntoSandbox(serviceClient, sourceOrgId, createdOrgId, {
+    const { absenceMap } = await cloneOrgIntoSandbox(serviceClient, sourceOrgId, createdOrgId, {
       userId: actor.id,
       access,
+    });
+    const coverageRuleConfig = await copyDayOffChoice(
+      serviceClient,
+      createdOrgId,
+      normalizeCoverageRuleConfig(sourceOrg?.coverage_rule_config),
+      absenceMap,
+    );
+    await addSampleSchedule(serviceClient, {
+      sandboxOrgId: createdOrgId,
+      ownerUserId: actor.id,
+      publishedBy: await findSamplePublisher(serviceClient, sourceOrgId, actor.id, access),
+      timeZone: sourceOrg?.timezone ?? "UTC",
+      defaultShiftEnabled: sourceOrg?.default_shift_enabled ?? true,
+      coverageRuleConfig,
     });
   } catch (err) {
     // Best-effort cleanup — if any step after the org insert fails, drop

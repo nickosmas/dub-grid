@@ -1,5 +1,6 @@
 "use client";
 
+import type { SeenId } from "@/features/guides/guides";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 
 export interface OnboardingStatus {
@@ -47,6 +48,14 @@ export function completeOnboarding(orgId: string): Promise<OnboardingCompletion>
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ orgId }),
+  });
+}
+
+export function recordGuideFinished(orgId: string, guide: SeenId): Promise<{ success: true }> {
+  return requestOnboardingJson<{ success: true }>("/api/onboarding/guides", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ orgId, guide }),
   });
 }
 

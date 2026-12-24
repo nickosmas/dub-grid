@@ -1523,15 +1523,39 @@
         teammate's private details are left out for anyone who can't see them;
         nothing done there reaches a phone, an inbox, a calendar or an
         account; one plain promise replaces the explanations. Migration 176.
-  - [ ] 68b. **A sandbox worth practicing in** - it opens with a schedule: a
+  - [x] 68b. **A sandbox worth practicing in** - it opens with a schedule: a
         published period, some shifts short, and a request waiting.
-  - [ ] 68c. **Tour of the Schedule** - the tour engine that knows what is on
+  - [x] 68c. **Tour of the Schedule** - the tour engine that knows what is on
         screen, the tour itself, Learn DubGrid in the menu and at the end of
         the welcome, and what each person has finished.
-  - [ ] 68d. **Lessons, and How Auto-build works** - the lesson engine with
+  - [x] 68d. **Lessons, and How Auto-build works** - the lesson engine with
         parts, Show me and a recap; the entry dialog the first time only; it
         asks before starting over a sandbox someone has changed.
-  - [ ] 68e. **How to change someone's day and How to offer a shift**.
-  - [ ] 68f. **The remaining lessons** - answering requests, swapping, picking
-        up an open shift, and the tour for regular users, each drawn and
-        approved first; public documentation for tours and lessons.
+  - [x] 68e. **How to change someone's day and How to offer a shift**.
+  - [x] 68f. **The remaining lessons** - answering requests, swapping, picking
+        up an open shift, and the tour for regular users; public
+        documentation for tours and lessons.
+  - [x] 68g. **What the marks mean** - every mark on the schedule, taught on
+        the real one: request corners (gray, amber), note dots (solid, hollow,
+        +2), drafts and their author, change tags, publish brackets, mentored,
+        corrected and suspended marks, absence, Away, Starts and Offboarded
+        bars, people away all period, count rows. A mark on screen is pointed
+        at; one that isn't is shown as a picture. Learn DubGrid groups its
+        guides by topic (owner, 2026-12-23).
+  - [x] 68h. **Ways to view the schedule** - Day, 1 Week, 2 Weeks and Month:
+        what each is for and how to move around it, with area tabs, search and
+        sorting (owner, 2026-12-23).
+  - [x] 68i. **People** - a tour of the page and of a person's page, which
+        covers access; lessons on adding someone and changing a status.
+        Inviting is a tour that stops
+        before Send, since the sandbox sends no invitations (owner,
+        2026-12-23).
+  - [ ] 68j. **The rest of a scheduler's work** - what staff see before and
+        after publishing, and discarding; correcting a past day; notes, a
+        second shift and a partial absence; copying and dragging; recurring
+        schedules and importing a period; work limits; Highlight changes and
+        Publish History.
+  - [ ] 68k. **The rest for regular users** - Home and What changed, calling
+        off, answering a teammate, alerts and calendar, asking to correct
+        their details.
+  - [ ] 68l. **Reports and Settings** - tours for the people who use them.

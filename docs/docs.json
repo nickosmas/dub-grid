@@ -26,7 +26,7 @@
         "groups": [
           {
             "group": "Get Started",
-            "pages": ["introduction", "quickstart", "onboarding"]
+            "pages": ["introduction", "quickstart", "onboarding", "features/learn-dubgrid"]
           },
           {
             "group": "Schedule and staffing",

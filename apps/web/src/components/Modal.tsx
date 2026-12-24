@@ -16,7 +16,8 @@ export type ModalAlertTone = "brand" | "warning" | "danger";
  * and Escape are the only ways out, and clicking outside does nothing.
  */
 export interface ModalAlert {
-  icon: LucideIcon;
+  /** Left out when `picture` leads the dialog instead. */
+  icon?: LucideIcon;
   tone?: ModalAlertTone;
 }
 
@@ -31,6 +32,8 @@ interface ModalProps {
   heading?: React.ReactNode;
   /** Shows a back button before the title, for a dialog with steps. */
   onBack?: () => void;
+  /** Fills the top of the dialog, edge to edge. */
+  picture?: React.ReactNode;
   onClose: () => void;
   children: React.ReactNode;
   className?: string;
@@ -59,6 +62,7 @@ export default function Modal({
   person,
   heading,
   onBack,
+  picture,
   onClose,
   children,
   className,
@@ -134,6 +138,7 @@ export default function Modal({
             style={style}
             onClick={(e) => e.stopPropagation()}
           >
+            {picture ? <div className="dg-modal-picture">{picture}</div> : null}
             <div className="dg-modal-header">
               <div className={`dg-modal-heading${subtitle ? " has-subtitle" : ""}`}>
                 {onBack ? (

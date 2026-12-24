@@ -17,3 +17,5 @@ internal/documentation/generated/
 internal/documentation/accuracy-manifest.json
 apps/web/src/components/landing/captures/*.css
 apps/web/src/components/landing/captures/*.json
+apps/web/src/features/guides/pictures/pictures.css
+apps/web/src/features/guides/pictures/pictures.json

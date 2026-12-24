@@ -186,7 +186,7 @@ function BuildReport({
   const short = useShowAll(preview.shortCells);
   return (
     <>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2" data-tour="build-report">
         <p className="dg-cc-detail-line dg-tabular-nums font-semibold">
           Auto-build made {pluralize(buildChangeCount(preview), "change")} for{" "}
           {pluralize(preview.people, "person", "people")}.
@@ -220,7 +220,12 @@ function BuildReport({
           </div>
         )}
       </div>
-      <Button type="button" className="dg-btn dg-btn-secondary" onClick={onDone}>
+      <Button
+        type="button"
+        data-tour="build-done"
+        className="dg-btn dg-btn-secondary"
+        onClick={onDone}
+      >
         Done
       </Button>
     </>
@@ -385,7 +390,7 @@ function PreviewSummary({
         <p className="dg-cc-detail-line dg-cc-detail-line--muted">{KEEPS_SCHEDULED}</p>
       </div>
       {limitWords && <WorkLimitBox people={preview.workLimits} words={limitWords} />}
-      <dl className="dg-cc-build-counts dg-tabular-nums">
+      <dl className="dg-cc-build-counts dg-tabular-nums" data-tour="build-result">
         <BeforeAfter label="Short shifts" before={preview.shortBefore} after={preview.shortAfter} />
         <BeforeAfter
           label="Staff short"
@@ -544,6 +549,7 @@ export function ScheduleBuildSection({
               <BusyHint busy={busy}>
                 <Button
                   type="button"
+                  data-tour="build-apply"
                   className="dg-btn dg-btn-primary"
                   onClick={onBuild}
                   disabled={busy}
@@ -674,6 +680,7 @@ export function ScheduleBuildSection({
           <BusyHint busy={busy}>
             <Button
               type="button"
+              data-tour="build-start"
               className={`dg-btn ${state.status === "idle" && state.built ? "dg-btn-secondary" : "dg-btn-primary"}`}
               onClick={onPreview}
               disabled={busy}

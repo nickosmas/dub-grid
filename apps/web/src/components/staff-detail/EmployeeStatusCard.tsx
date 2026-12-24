@@ -104,6 +104,7 @@ export function EmployeeStatusCard({
   const statusSection = (
     <section
       aria-label="Staff status"
+      data-tour="person-status"
       data-status={current.kind}
       style={{
         ...cardStyle,

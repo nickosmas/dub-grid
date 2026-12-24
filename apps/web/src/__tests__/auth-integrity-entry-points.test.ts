@@ -72,6 +72,7 @@ const BROWSER_MUTATION_ROUTES = [
   "apps/web/src/app/api/notifications/route.ts",
   "apps/web/src/app/api/notifications/search/route.ts",
   "apps/web/src/app/api/notify-impersonation/route.ts",
+  "apps/web/src/app/api/onboarding/guides/route.ts",
   "apps/web/src/app/api/onboarding/route.ts",
   "apps/web/src/app/api/organizations/access/route.ts",
   "apps/web/src/app/api/organizations/app-only-user/route.ts",
