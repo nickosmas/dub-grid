@@ -158,7 +158,7 @@ export function flatten([X, Y, W, H], rootSelector) {
       if (style.appearance === "none") return;
       // Painted by the browser, so it is drawn here the way Chrome does.
       const isDark = style.colorScheme.includes("dark");
-      const [line, fill] = isDark ? ["#858585", "#3b3b3b"] : ["#767676", "#ffffff"];
+      const [line, fill] = isDark ? ["#858585", "#3b3b3b"] : ["#767676", "var(--dg-color-surface)"];
       const paint = element.checked
         ? [`background-color:${style.accentColor}`]
         : [`background-color:${fill}`, `border:1px solid ${line}`];

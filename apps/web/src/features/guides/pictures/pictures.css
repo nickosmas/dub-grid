@@ -208,7 +208,7 @@
   border-right: 1px solid rgb(42, 42, 47);
 }
 .dg-picture__p22 {
-  background-color: #ffffff;
+  background-color: var(--dg-color-surface);
   border: 1px solid #767676;
   border-radius: 2.5px;
 }
