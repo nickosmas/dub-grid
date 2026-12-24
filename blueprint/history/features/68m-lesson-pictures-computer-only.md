@@ -9,9 +9,10 @@ was about. No migration.
 - **A drawing for each of the 15 lessons and the test sandbox**, in color and
   shape only (owner, direction 4 on the "Web product tour" canvas), so it is the
   same with shift codes or full names. Each plays once in under two seconds (the
-  jar in 3.4) and holds; with Reduce Motion only the finished picture shows.
+  jar in 3.8) and holds; with Reduce Motion only the finished picture shows.
 - **The jar's shifts are solid.** `npm run guides:jar` works out how they fall
-  and are shaken, and fails if one would pass through the glass or another.
+  and are shaken, and fails if one would pass through the glass or another,
+  or jump between two frames.
 - **Learn DubGrid on a computer only**: it is left out of the phone menu and the
   end of the welcome, and a guide ends if the window shrinks to a phone's width.
   The code that placed cards on a phone is gone.
