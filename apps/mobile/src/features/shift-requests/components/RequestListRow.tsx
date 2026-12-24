@@ -5,7 +5,7 @@ import {
   soonestShiftDate,
   type ShiftRequestMark,
 } from "@dubgrid/domain";
-import { formatScheduleDateLabel, formatScheduleDayReference } from "@dubgrid/schedule-core";
+import { formatScheduleDateLabel } from "@dubgrid/schedule-core";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Chip } from "../../../shared/components/Chip";
@@ -117,11 +117,7 @@ export function describeRequestListRow(
           kind,
           other.date === date
             ? `${shift} for ${otherShift}${day}`
-            : `${shift}${day} for ${otherShift}, ${
-                isPast
-                  ? formatScheduleDateLabel(other.date, todayDate)
-                  : formatScheduleDayReference(other.date, todayDate)
-              }`,
+            : `${shift}${day} for ${otherShift}, ${formatScheduleDateLabel(other.date, todayDate)}`,
         )
       : line(
           kind,

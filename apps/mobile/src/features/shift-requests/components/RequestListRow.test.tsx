@@ -91,7 +91,7 @@ describe("describeRequestListRow", () => {
 
   it("leads with the shift on the row's day when the other one is sooner", () => {
     expect(row({ ...swap, targetShiftDate: "2026-12-22" }).detail).toBe(
-      "Swap \u00b7 Day Shift for Evening Shift, Thu",
+      "Swap \u00b7 Day Shift for Evening Shift, Thu, Dec 24",
     );
   });
 

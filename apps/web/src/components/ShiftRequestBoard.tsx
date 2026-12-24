@@ -88,7 +88,6 @@ import {
 } from "@dubgrid/domain";
 import {
   formatScheduleDateLabel,
-  formatScheduleDayReference,
   formatScheduleTimeRange,
   getIsoDateInTimeZone,
 } from "@dubgrid/schedule-core";
@@ -575,7 +574,7 @@ export default function ShiftRequestBoard({
     if (req.type === "swap") {
       const targetParty = describeParty(req, "target", "", req.targetShiftLabel ?? "");
       if (targetParty) {
-        what += ` for ${targetParty.shiftLabel}, ${formatScheduleDayReference(targetParty.date, todayIso)}`;
+        what += ` for ${targetParty.shiftLabel}, ${formatScheduleDateLabel(targetParty.date, todayIso)}`;
       }
     }
     if (requesterParty?.focusAreaName) what += ` \u00b7 ${requesterParty.focusAreaName}`;

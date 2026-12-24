@@ -663,7 +663,9 @@ one it names.
   is gray text of regular weight at a heading's size, straight on the page
   with no band; the web keeps a gray band with small quiet text. On the phone each row's date sits at the right
   of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
-  its date column, since its answers are at the right.
+  its date column, since its answers are at the right. A near day always
+  carries its date, in a heading, a row or a swap's other shift ("Tomorrow,
+  Dec 22", "Thu, Dec 24"; owner, 2026-12-23).
 - Every request's asker's face is badged with its symbol, waiting or past
   (owner, 2026-12-23, extending 2026-12-22's past rows only): seen from the
   asker, arrow in for a shift taken, arrow out for one given away or offered,
