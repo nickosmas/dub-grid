@@ -1,14 +1,15 @@
 /** What each demo presses on its own, as the buttons' `data-do`. */
 export const DEMO_STEPS = {
   builder: ["b=ready", "b=draft", "b=pub"],
-  // Ends on Chloe Park's request, open for the visitor to answer.
+  // Each request goes from Ava Nguyen's phone to the manager's and back. The
+  // swap goes first, so her phone always fits what it holds.
   requests: [
-    "swap=done&card=none",
-    "claim=waiting",
-    "card=claim",
-    "claim=done&card=none",
-    "trade=waiting",
+    "trade=waiting&note=swap-asked",
     "card=trade",
+    "trade=done&card=&note=swap-approved",
+    "claim=waiting&note=claim-asked",
+    "card=claim",
+    "claim=done&card=&note=claim-approved",
   ],
   permission: ["perm=y"],
 } as const;

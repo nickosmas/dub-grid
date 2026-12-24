@@ -8,18 +8,18 @@ import { BUILDER_STAGES, INHERITED } from "./shared.mjs";
 
 /** What pressing each button in a picture sets, as landing-demo-state.ts reads it. */
 const PRESSES = {
-  tradeAccept: "trade=waiting",
-  tradeDecline: "trade=done",
-  tradeAnswer: "trade=done&card=none",
-  claim: "claim=waiting",
-  claimCancel: "claim=",
-  claimApprove: "claim=done&card=none",
-  claimReject: "claim=&card=none",
-  swapAnswer: "swap=done&card=none",
-  openSwap: "card=",
+  // `note` is the notification the press sends to the other phone.
+  tradeAccept: "trade=waiting&note=swap-asked",
+  tradeDecline: "trade=done&note=",
+  tradeApprove: "trade=done&card=&note=swap-approved",
+  tradeReject: "trade=done&card=&note=swap-rejected",
+  claim: "claim=waiting&note=claim-asked",
+  claimCancel: "claim=&note=",
+  claimApprove: "claim=done&card=&note=claim-approved",
+  claimReject: "claim=&card=&note=claim-rejected",
   openTrade: "card=trade",
   openClaim: "card=claim",
-  closeCard: "card=none",
+  closeCard: "card=",
   // Each phone keeps its own place in Past requests.
   ...Object.fromEntries(
     Object.entries(RECEIPTS).flatMap(([phone, count]) => [
@@ -40,7 +40,6 @@ const PRESSES = {
 
 /** Names for the buttons whose own words don't say what they do. */
 const LABELS = {
-  openSwap: "Open Barbara Trent's request",
   openTrade: "Open Chloe Park's request",
   openClaim: "Open Ava Nguyen's request",
   closeCard: "Close request",
@@ -88,13 +87,16 @@ function prepare(node) {
   childrenOf(node).forEach(prepare);
 }
 
-/** A phone shows one screen: what runs past it is cut off, never scrolled to. */
-function holdStill(node) {
+/**
+ * A picture shows one screen, with no scroll bars: what runs past it is cut
+ * off. A web screen keeps `hidden`, which its sticky headers are held by.
+ */
+function holdStill(node, cutOff) {
   if (["overflow-x", "overflow-y"].some((axis) => /auto|scroll/.test(node.style?.[axis] ?? ""))) {
-    node.style["overflow-x"] = "clip";
-    node.style["overflow-y"] = "clip";
+    node.style["overflow-x"] = cutOff;
+    node.style["overflow-y"] = cutOff;
   }
-  childrenOf(node).forEach(holdStill);
+  childrenOf(node).forEach((child) => holdStill(child, cutOff));
 }
 
 /** React names masks and gradients differently on every run, so number them instead. */
@@ -397,14 +399,19 @@ function buildPictures(read) {
   const pictures = {};
   const sizes = {};
 
+  const loadWindow = (name) => {
+    const captures = load(name);
+    for (const { tree } of captures) holdStill(tree, "hidden");
+    return captures;
+  };
   const addWindow = (name) => {
-    const [light, dark] = load(name);
+    const [light, dark] = loadWindow(name);
     pictures[name] = markup.picture(cropped(light), cropped(dark));
     sizes[name] = [light.width, light.height];
   };
   const loadPhone = (name) => {
     const captures = load(name);
-    for (const { tree } of captures) holdStill(tree);
+    for (const { tree } of captures) holdStill(tree, "clip");
     return captures;
   };
   const card = (name) => {
@@ -422,8 +429,8 @@ function buildPictures(read) {
   }
 
   for (const suffix of ["", "-m"]) {
-    const [offLight, offDark] = load(`perm${suffix}-off`);
-    const [onLight, onDark] = load(`perm${suffix}-on`);
+    const [offLight, offDark] = loadWindow(`perm${suffix}-off`);
+    const [onLight, onDark] = loadWindow(`perm${suffix}-on`);
     sizes[`perm${suffix}`] = [offLight.width, offLight.height];
     const off = markup.picture(cropped(offLight), cropped(offDark), { permission: "perm=y" });
     const on = markup.picture(cropped(onLight), cropped(onDark), { permission: "perm=" });
@@ -466,9 +473,8 @@ function buildPictures(read) {
   pictures.mgr = withPast(
     "manager",
     requestsPhone("manager", {
-      "manager-page": pagesOf(MANAGER_PAGES, ["swap", "trade", "claim"]),
+      "manager-page": pagesOf(MANAGER_PAGES, ["trade", "claim"]),
       "manager-card": [
-        ...when("card=", card("card-swap"), true),
         ...when("card=trade", card("card-trade"), false),
         ...when("card=claim", card("card-claim"), false),
       ],

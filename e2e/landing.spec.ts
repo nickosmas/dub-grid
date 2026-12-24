@@ -67,13 +67,17 @@ async function expectWorkingDemos(page: Page) {
 
   // Answering on the staff member's phone reaches the manager's.
   const phones = page.getByRole("group", { name: /^Requests on a staff/ });
-  await phones.getByRole("button", { name: "Approve" }).click();
-  await expect(phones.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await phones.getByRole("button", { name: "Claim" }).click();
+  await expect(phones.getByText("Ava Nguyen sent a pickup request.")).toBeAttached();
   await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0);
+  // The staff phone's fullest state still fits: nothing sits under Past requests.
+  const lastButton = await phones.getByRole("button", { name: "Cancel request" }).boundingBox();
+  const pill = await phones.getByRole("button", { name: "Past requests" }).first().boundingBox();
+  expect(lastButton!.y + lastButton!.height).toBeLessThan(pill!.y);
   await phones.getByRole("button", { name: "Open Ava Nguyen's request" }).click();
   await phones.getByRole("button", { name: "Approve" }).click();
   await expect(phones.getByRole("button", { name: "Open Ava Nguyen's request" })).toHaveCount(0);
+  await expect(phones.locator(".landing-note:visible")).toContainText("Pickup request approved");
   await phones.getByRole("button", { name: "Accept" }).click();
   await expect(phones.getByRole("button", { name: "Accept" })).toHaveCount(0);
   await phones.getByRole("button", { name: "Open Chloe Park's request" }).click();
@@ -138,6 +142,15 @@ test("landing page demos play as they scroll in and stop for the visitor", async
   const builder = page.getByRole("group", { name: "The Schedule Builder in DubGrid" });
   await expect(builder.getByRole("button", { name: "Build schedule" })).toBeVisible();
   await builder.getByRole("button", { name: "Build schedule" }).scrollIntoViewIfNeeded();
+  // The click point is drawn over the Builder's own panel, which stacks high.
+  const tap = page.locator(".landing-tap");
+  await expect(tap).toBeVisible({ timeout: 30_000 });
+  const isOnTop = await tap.evaluate((dot) => {
+    dot.style.pointerEvents = "auto";
+    const { left, top, width, height } = dot.getBoundingClientRect();
+    return document.elementFromPoint(left + width / 2, top + height / 2) === dot;
+  });
+  expect(isOnTop).toBe(true);
   // Three presses, each aimed and then left up to read, take about nine seconds.
   await expect(page.getByRole("button", { name: "Replay demo" })).toBeVisible({ timeout: 30_000 });
 

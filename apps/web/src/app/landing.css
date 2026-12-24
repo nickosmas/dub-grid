@@ -736,6 +736,7 @@
   box-sizing: content-box;
 }
 .landing-phone-screen {
+  position: relative;
   overflow: hidden;
   height: 956px;
   background: var(--dg-color-on-brand-surface);
@@ -780,6 +781,10 @@
 .landing-demo {
   position: relative;
 }
+/* A picture's popups keep the app's own stacking, which would cover the tap. */
+.landing-demo > div {
+  isolation: isolate;
+}
 .landing-demo-control {
   display: flex;
   margin: 16px auto 0;
@@ -800,6 +805,70 @@
   pointer-events: none;
   animation: landing-tap-in 260ms ease-out;
   transition: transform 160ms ease-out;
+}
+/* A notification as the iPhone drops it over the app, then takes it away. */
+.landing-note {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 26px;
+  color: var(--dg-color-text-primary);
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+  background: var(--dg-color-surface);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.26);
+  pointer-events: none;
+  animation: landing-note 4.6s ease-out both;
+}
+.dark .landing-note {
+  background: #2c2c30;
+}
+.landing-note[hidden] {
+  display: none;
+}
+.landing-note strong {
+  display: block;
+  font-weight: 600;
+}
+.landing-note img {
+  border-radius: 10px;
+}
+@keyframes landing-note {
+  0% {
+    transform: translateY(-140%);
+  }
+  9%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-140%);
+  }
+}
+@keyframes landing-note-still {
+  0%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-note {
+    animation-name: landing-note-still;
+  }
 }
 .landing-tap[data-down] {
   transform: scale(0.72);

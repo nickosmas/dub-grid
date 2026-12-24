@@ -61,7 +61,6 @@ const uuid = (number) => `00000000-0000-4000-8000-0000000000${number}`;
 const PEOPLE = {
   ava: { id: uuid(11), name: "Ava Nguyen", color: 5 },
   chloe: { id: uuid(12), name: "Chloe Park", color: 12 },
-  barbara: { id: uuid(13), name: "Barbara Trent", color: 18 },
   timothy: { id: uuid(14), name: "Timothy Walsh", color: 3 },
   kevin: { id: uuid(15), name: "Kevin Donovan", color: 4 },
   janet: { id: uuid(16), name: "Janet Morrison", color: 9 },
@@ -153,10 +152,6 @@ const claim = inSkilledNursing(
   "2027-01-15",
   SHIFTS.evening,
 );
-const managerSwap = {
-  ...inSkilledNursing(21, "swap", "pending_approval", PEOPLE.barbara, "2027-01-18", SHIFTS.day),
-  ...tradedFor(PEOPLE.timothy, "2027-01-19", SHIFTS.evening, "Skilled Nursing"),
-};
 /** Swaps that wait on a teammate first, so the manager only sees them. */
 const teamSwaps = [
   [24, PEOPLE.grace, "2027-01-16", PEOPLE.peter, "2027-01-17"],
@@ -279,11 +274,9 @@ function SignedIn({ as, requests = [], openShifts = [], children }) {
     pageParams: [null],
   });
   client.setQueryData(mobileQueryKeys.mySchedule(TOKEN, range), { entries: [] });
-  for (const date of [TODAY, "2027-01-18"]) {
-    client.setQueryData(mobileQueryKeys.schedule(TOKEN, "team", getScheduleRangeForDate(date)), {
-      entries: teamSchedule,
-    });
-  }
+  client.setQueryData(mobileQueryKeys.schedule(TOKEN, "team", getScheduleRangeForDate(TODAY)), {
+    entries: teamSchedule,
+  });
   return (
     <Session.Provider value={{ accessToken: TOKEN, bootstrap: as }}>
       <QueryClientProvider client={client}>
@@ -404,6 +397,8 @@ const TITLE_TOP = 133;
 const SEARCH_TOP = TITLE_TOP + 54;
 const PLAIN_TOP = TITLE_TOP + 49;
 const SEARCHED_TOP = SEARCH_TOP + 54;
+// iOS's bar once a page is scrolled, its title small and centered.
+const BAR = { top: 62, height: 44 };
 
 function PageTitle({ top, children }) {
   return (
@@ -523,6 +518,38 @@ function RequestsPage({ id, top, ...session }) {
   );
 }
 
+/**
+ * The same page scrolled to its end, as the app shows it: it covers the large
+ * title with its own small one.
+ */
+function ScrolledRequestsPage({ id, top, ...session }) {
+  return (
+    <SignedIn {...session}>
+      {/* Room above, so its picture is taken clear of the page before it. */}
+      <View style={{ paddingTop: top - BAR.top }}>
+        <View
+          nativeID={id}
+          style={{
+            width: SCREEN.width,
+            height: SCREEN.height - BAR.top,
+            marginTop: BAR.top - top,
+            backgroundColor: SCREEN.backgroundColor,
+          }}
+        >
+          <View style={{ height: BAR.height, alignItems: "center", justifyContent: "center" }}>
+            <Text
+              style={{ fontFamily: "Inter_600SemiBold", fontSize: 17, color: colors.textPrimary }}
+            >
+              Requests
+            </Text>
+          </View>
+          <RequestsScreen />
+        </View>
+      </View>
+    </SignedIn>
+  );
+}
+
 // Every state the two phones' buttons reach; compose.mjs shows one at a time.
 const TRADES = { asked: [trade("open")], waiting: [trade("pending_approval")], done: [] };
 const CLAIMS = {
@@ -537,31 +564,36 @@ const eachState = (render) =>
     ),
   );
 
+// A swap to answer over your own claim is taller than the phone, so the button
+// at its end would sit under Past requests.
+const TOO_TALL = "asked-waiting";
+
 const StaffPages = () =>
-  eachState((state, requests, openShifts) => (
-    <RequestsPage
-      as={AVA}
-      id={`staff-${state}`}
-      key={state}
-      openShifts={openShifts}
-      requests={requests}
-      top={PLAIN_TOP}
-    />
-  ));
+  eachState((state, requests, openShifts) => {
+    const Page = state === TOO_TALL ? ScrolledRequestsPage : RequestsPage;
+    return (
+      <Page
+        as={AVA}
+        id={`staff-${state}`}
+        key={state}
+        openShifts={openShifts}
+        requests={requests}
+        top={PLAIN_TOP}
+      />
+    );
+  });
 
 const ManagerPages = () =>
-  ["asked", "done"].flatMap((swap) =>
-    eachState((state, requests, openShifts) => (
-      <RequestsPage
-        as={MANAGER}
-        id={`manager-${swap}-${state}`}
-        key={`${swap}-${state}`}
-        openShifts={[...openShifts, ...otherOpenShifts]}
-        requests={[...requests, ...(swap === "asked" ? [managerSwap] : []), ...teamSwaps]}
-        top={SEARCHED_TOP}
-      />
-    )),
-  );
+  eachState((state, requests, openShifts) => (
+    <RequestsPage
+      as={MANAGER}
+      id={`manager-${state}`}
+      key={state}
+      openShifts={[...openShifts, ...otherOpenShifts]}
+      requests={[...requests, ...teamSwaps]}
+      top={SEARCHED_TOP}
+    />
+  ));
 
 /** The card a request opens as, over the dimmed page. */
 function RequestCardSheet({ id, of, as = MANAGER, closes = "closeCard" }) {
@@ -609,11 +641,9 @@ const scheduleEntry = (date, shift, person) => ({
   publishedByName: null,
   indicators: [],
 });
-/** Who else works the days the manager's requests touch. */
+/** Who else works the days Ava's requests touch. */
 const teamSchedule = [
   ["2027-01-15", SHIFTS.evening, PEOPLE.janet, PEOPLE.marcus],
-  ["2027-01-18", SHIFTS.day, PEOPLE.janet, PEOPLE.grace, PEOPLE.chloe],
-  ["2027-01-19", SHIFTS.evening, PEOPLE.kevin, PEOPLE.peter],
   ["2027-01-13", SHIFTS.evening, PEOPLE.janet, PEOPLE.kevin],
   ["2027-01-14", SHIFTS.day, PEOPLE.grace, PEOPLE.marcus],
 ].flatMap(([date, shift, ...people]) =>
@@ -628,8 +658,9 @@ function Home() {
   const weekDays = buildScheduleWeekDays(range, TODAY, TIME_ZONE);
   const items = buildUpcomingMeScheduleItems({
     entries: [
+      scheduleEntry("2027-01-10", SHIFTS.day),
+      scheduleEntry("2027-01-11", SHIFTS.day),
       scheduleEntry("2027-01-12", SHIFTS.day),
-      scheduleEntry("2027-01-13", SHIFTS.evening),
       scheduleEntry("2027-01-14", SHIFTS.day),
       scheduleEntry("2027-01-16", SHIFTS.evening),
     ],
@@ -648,13 +679,13 @@ function Home() {
           <HomeGlassHeader
             firstName="Ava"
             greeting="Good morning,"
-            hours={32}
+            hours={40}
             onNextWeek={noop}
             onPreviousWeek={noop}
             onToday={noop}
             ownsStatusBar={false}
             range={range}
-            shiftCount={4}
+            shiftCount={5}
             todayDate={TODAY}
             unreadCount={0}
           />
@@ -753,7 +784,6 @@ createRoot(document.getElementById("root")).render(
     </RequestsFrame>
     <StaffPages />
     <ManagerPages />
-    <RequestCardSheet id="card-swap" of={managerSwap} />
     <RequestCardSheet id="card-claim" of={claim} />
     <RequestCardSheet id="card-trade" of={trade("pending_approval")} />
     {Object.entries({ staff: AVA, manager: MANAGER }).flatMap(([phone, as]) => [

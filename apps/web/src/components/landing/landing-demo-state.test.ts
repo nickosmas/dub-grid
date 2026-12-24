@@ -46,12 +46,10 @@ describe("landing captures", () => {
   it("show one page and at most one card on the Requests phones, whatever was pressed", () => {
     for (const trade of ["", "waiting", "done"]) {
       for (const claim of ["", "waiting", "done"]) {
-        for (const swap of ["", "done"]) {
-          for (const card of ["", "none", "trade", "claim"]) {
-            const state = { trade, claim, swap, card };
-            expect(shownIn("staff", state)).toHaveLength(2);
-            expect(shownIn("mgr", state)).toHaveLength(card === "none" ? 2 : 3);
-          }
+        for (const card of ["", "trade", "claim"]) {
+          const state = { trade, claim, card };
+          expect(shownIn("staff", state)).toHaveLength(2);
+          expect(shownIn("mgr", state)).toHaveLength(card === "" ? 2 : 3);
         }
       }
     }
@@ -104,7 +102,7 @@ describe("landing captures", () => {
   it("play one stacked phone, then the other once it scrolls in", () => {
     const on = (phone: string) => (button: HTMLElement) => button.closest(`#${phone}`) !== null;
     const { played, left, play } = playRequests(on("staff"), DEMO_STEPS.requests);
-    expect(played).toEqual(["claim=waiting", "trade=waiting"]);
+    expect(played).toEqual([DEMO_STEPS.requests[0], DEMO_STEPS.requests[3]]);
     expect(play(on("mgr"), left)).toEqual([]);
   });
 
@@ -117,6 +115,11 @@ describe("landing captures", () => {
     for (const name of ["perm", "perm-m"]) {
       expect(pictures[name]).toContain(`data-do="${DEMO_STEPS.permission[0]}"`);
     }
+  });
+
+  it("have nothing that scrolls", () => {
+    const css = readFileSync(path.join(captures, "captures.css"), "utf8");
+    expect(css).not.toMatch(/overflow(-[xy])?:[^;}]*(auto|scroll)/);
   });
 
   it("show only invented people and no real organization", () => {
