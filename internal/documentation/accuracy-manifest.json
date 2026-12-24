@@ -239,7 +239,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:86b75bac9c5b6c84db411acf7eb725dba8a267057d7c4c3801249ad1a9a1c06c"
+      "evidenceFingerprint": "sha256:f1a1cf72257bd7b1b53fa27f394af21d2e997948d905fa0cd94865b25b885869"
     },
     {
       "id": "onboarding",
@@ -322,7 +322,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c52d6239201bb848aa67012b8bba3e8f0e60f2d9e0b6e94d47720a5d29cdd093"
+      "evidenceFingerprint": "sha256:375f534a05ac54b0c1e12a0212909489bfcd3d4cf2c9e74e7fcab40a50180d24"
     },
     {
       "id": "learn-dubgrid",

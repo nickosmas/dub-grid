@@ -455,6 +455,15 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
       expect(cell!.days).toBe(14);
       expect(cell!.own).toBeGreaterThan(0);
 
+      const { rows: absences } = await client.query<{ days: number }>(
+        `SELECT count(*)::int AS days
+           FROM public.schedule_cell_snapshots s
+           JOIN public.schedule_cells c ON c.id = s.cell_id
+          WHERE c.org_id = $1 AND s.absence_type_id IS NOT NULL`,
+        [id],
+      );
+      const changes = cell!.cells + absences[0]!.days;
+
       const { rows: history } = await client.query<Record<string, number>>(
         `SELECT h.change_count, h.end_date - h.start_date + 1 AS days,
                 (SELECT count(*)::int FROM public.schedule_shift_changes x
@@ -462,7 +471,7 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
            FROM public.publish_history h WHERE h.org_id = $1`,
         [id],
       );
-      expect(history).toEqual([{ change_count: cell!.cells, days: 14, added: cell!.cells }]);
+      expect(history).toEqual([{ change_count: changes, days: 14, added: changes }]);
 
       const { rows: requests } = await client.query(
         `SELECT r.type, r.status, r.requester_shift_key = g.shift_key AS keyed,
