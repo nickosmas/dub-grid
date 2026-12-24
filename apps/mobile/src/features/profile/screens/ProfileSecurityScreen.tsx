@@ -88,8 +88,7 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
       await profileQuery.refetch();
       pushToast({
         tone: "success",
-        title: "Deletion request sent",
-        message: "Your request was sent.",
+        message: "Deletion request sent",
       });
     },
     onError: (error) => {

@@ -505,7 +505,8 @@ describe("buildHomeShiftCard: requests and publisher", () => {
     expect(drop.request?.text).toBe("You offered this shift to your team.");
     expect(drop.request?.waiting).toBe("Waiting for someone to pick it up");
     const calloff = card([shift()], tomorrow, at(9), { ...base, requests: [request("calloff")] });
-    expect(calloff.badge).toEqual({ label: "Call-off waiting", tone: "amber" });
+    // The request box says it waits; the status line keeps the shift's own timing.
+    expect(calloff.badge).toEqual(drop.badge);
     expect(calloff.request?.kind).toBe("calloff");
     expect(
       card([shift()], tomorrow, at(9), { ...base, requests: [request("swap", "approved")] })

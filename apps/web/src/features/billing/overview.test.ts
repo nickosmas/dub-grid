@@ -271,7 +271,6 @@ describe("describeBillingOverview", () => {
     expect(overview.visual).toEqual({
       kind: "icon",
       icon: "locked",
-      caption: "Organization locked",
       tone: "danger",
     });
     expectNoDatesInWords(overview, at(9, 21), at(9, 24));

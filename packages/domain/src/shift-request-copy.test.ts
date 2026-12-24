@@ -216,7 +216,7 @@ describe("describeShiftRequestSubmitted", () => {
         { action: "created", type: "calloff", targeted: false },
         { autoApproved: false },
       ),
-    ).toEqual({ title: "Request sent", message: "Call-off request sent." });
+    ).toEqual({ title: "Call-off request sent", message: "A manager decides next." });
     expect(
       describeShiftRequestSubmitted(
         { action: "created", type: "pickup", targeted: false },
@@ -229,7 +229,7 @@ describe("describeShiftRequestSubmitted", () => {
     });
     expect(
       describeShiftRequestSubmitted({ action: "accepted", type: "swap" }, { autoApproved: false }),
-    ).toEqual({ title: "Request accepted", message: "Your response was sent." });
+    ).toEqual({ title: "Request accepted", message: "A manager decides next." });
   });
 
   it("says the schedule already changed when an approver was party to it", () => {

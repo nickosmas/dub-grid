@@ -467,9 +467,6 @@ export default function CoveragePanel({
             />
           ) : (
             <div className="flex flex-col gap-3">
-              {!canEditShifts && isPartial && (
-                <div className="dg-cc-note">Showing published dates only.</div>
-              )}
               {rows.length === 0 ? (
                 <EmptyState
                   size="compact"

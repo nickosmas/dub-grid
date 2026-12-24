@@ -528,6 +528,7 @@ export function MeHeroCard({
   weekDays,
   onPress,
   surface = false,
+  oneShift = false,
   showPastChanges = false,
   pendingRequest = null,
 }: {
@@ -544,6 +545,8 @@ export function MeHeroCard({
   onPress?: () => void;
   /** White with dark text on Home, phone and iPhone Duo, instead of the blue card. */
   surface?: boolean;
+  /** Only the featured shift, where the day's other shift has a card of its own. */
+  oneShift?: boolean;
   /** An Admin still sees a past day's change tags. */
   showPastChanges?: boolean;
   /** The waiting request on the featured shift, from `findPendingRequestOn`; it opens its page. */
@@ -573,7 +576,9 @@ export function MeHeroCard({
   // The hero stands for the whole day, halves included, so it lists every note.
   const heroNotes = isDeletedScheduleHistory(featuredItem.entry)
     ? []
-    : scheduleNotesForRow(featuredItem.entry.indicators);
+    : oneShift
+      ? getSegmentScheduleNotes(featuredItem.entry, featuredItem.segment)
+      : scheduleNotesForRow(featuredItem.entry.indicators);
 
   const heroStatus: ShownHeroStatus | null = showsHeroStatus(status) ? status : null;
   const shiftName = getScheduleItemShiftName(featuredItem);
@@ -601,7 +606,7 @@ export function MeHeroCard({
   const focusAreaName = getScheduleItemFocusArea(featuredItem);
   const heroSplitSegments = getMeHeroSupplementalSplitSegments(
     featuredItem,
-    splitSegments,
+    oneShift ? [] : splitSegments,
     currentDate,
     currentTime,
   );

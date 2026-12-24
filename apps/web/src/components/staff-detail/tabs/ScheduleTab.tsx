@@ -11,6 +11,7 @@ import { ClearFiltersButton } from "@/components/ClearFiltersButton";
 import { EmptyState } from "@/components/EmptyState";
 import { ListRowsSkeleton, MonthCalendarSkeleton } from "@/components/LoadingSkeletons";
 import { shiftDisplayName } from "@dubgrid/domain";
+import { formatDate } from "@dubgrid/schedule-core";
 import { describePreference } from "@/components/staff/PreferencesModal";
 import { fetchJobPreferences, fetchShiftPreferences } from "@/features/schedule/client";
 import { DAY_LABELS } from "@/lib/constants";
@@ -338,7 +339,10 @@ function RecurringWeekCard({
   ].filter(Boolean);
   const until = recurringShifts
     .filter((shift) => shift.effectiveUntil)
-    .map((shift) => `${DAY_LABELS[shift.dayOfWeek]} until ${shift.effectiveUntil}`);
+    .map(
+      (shift) =>
+        `${DAY_LABELS[shift.dayOfWeek]} until ${formatDate(shift.effectiveUntil!, { month: "short", day: "numeric", year: "numeric" })}`,
+    );
 
   const pausedDays = countPausedRecurringDays(recurringShifts, jobs, defaultShiftEnabled);
 
