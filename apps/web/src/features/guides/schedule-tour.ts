@@ -9,7 +9,9 @@ export interface ScheduleTourFacts {
   canEditShifts: boolean;
   /** They can fill the schedule from recurring schedules. */
   canFillRecurring: boolean;
-  /** A shift and its code, when the Schedule shows codes; null when it shows names. */
+  /** The weeks name each shift in full rather than by code. Month always uses codes. */
+  hasNames: boolean;
+  /** A shift and its code; null when every code is simply its name. */
   coded: { code: string; name: string } | null;
 }
 
@@ -26,10 +28,17 @@ export function codedShift(
 
 const BLOCKS = "Solid is a shift, striped is an absence";
 /** Codes need explaining; names speak for themselves. */
-const codeWords = (coded: ScheduleTourFacts["coded"]) =>
-  coded ? `${coded.code} is ${coded.name}. ` : "";
+const codeWords = ({ coded, hasNames }: ScheduleTourFacts) =>
+  coded && !hasNames ? `${coded.code} is ${coded.name}. ` : "";
 
-function layoutStep({ view, hasEntries, coded }: ScheduleTourFacts): CoachStep {
+/** Month counts people by shift code, whatever the weeks show. */
+export const monthWords = (coded: ScheduleTourFacts["coded"]) =>
+  coded
+    ? `${coded.code} 3 means 3 people are on ${coded.name}.`
+    : "The number beside each shift is how many people are on it.";
+
+function layoutStep(facts: ScheduleTourFacts): CoachStep {
+  const { view, hasEntries } = facts;
   if (view === "day") {
     return {
       id: "layout",
@@ -45,7 +54,7 @@ function layoutStep({ view, hasEntries, coded }: ScheduleTourFacts): CoachStep {
       target: "schedule-month",
       side: "bottom",
       title: "Open a day to see everyone working",
-      body: "The month only has room for each shift and how many people are on it.",
+      body: monthWords(facts.coded),
     };
   }
   return {
@@ -55,14 +64,14 @@ function layoutStep({ view, hasEntries, coded }: ScheduleTourFacts): CoachStep {
     side: "bottom",
     title: hasEntries ? BLOCKS : "Nothing is scheduled here yet",
     body: hasEntries
-      ? `${codeWords(coded)}Open any of them for its times, job and notes.`
+      ? `${codeWords(facts)}Open any of them for its times, job and notes.`
       : "Once it is, a solid block is a shift and a striped one is an absence.",
   };
 }
 
 /** What someone who only reads the schedule needs: their row, open shifts, their requests. */
 function staffSteps(facts: ScheduleTourFacts): CoachStep[] {
-  const { view, requestsWaiting, coded } = facts;
+  const { view, requestsWaiting } = facts;
   const isGrid = view === "week" || view === "twoWeeks";
   return [
     ...(isGrid
@@ -72,7 +81,7 @@ function staffSteps(facts: ScheduleTourFacts): CoachStep[] {
             target: "my-row",
             side: "bottom",
             title: BLOCKS,
-            body: `This row is yours. ${codeWords(coded)}Open any day for its times, job and notes.`,
+            body: `This row is yours. ${codeWords(facts)}Open any day for its times, job and notes.`,
           } as const,
         ]
       : [layoutStep(facts)]),

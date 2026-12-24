@@ -65,9 +65,6 @@ const STEPS: LessonStep[] = [
     body: "Short shifts and overtime show here, but they don’t stop you. Nobody is alerted from the sandbox, so go ahead.",
     done: { leaves: ["publish-confirm", "draft-banner-publish"] },
   },
-];
-
-const LOOK_BACK_STEPS: LessonStep[] = [
   {
     id: "highlight",
     part: LOOK_BACK,
@@ -87,16 +84,13 @@ const LOOK_BACK_STEPS: LessonStep[] = [
   },
 ];
 
-/** A phone has no room for Highlight Changes, so it ends once published. */
-export const publishChangesLesson = ({ isPhone }: { isPhone: boolean }): Lesson => ({
-  steps: isPhone ? STEPS : [...STEPS, ...LOOK_BACK_STEPS],
+export const publishChangesLesson = (): Lesson => ({
+  steps: STEPS,
   recap: {
     title: "That’s how publishing works",
     lines: [
       "Changes stay private until you publish the dates on screen.",
-      isPhone
-        ? "On a computer, you can look back at everything that went out."
-        : "Afterwards, Highlight Changes and Publish History show what went out.",
+      "Afterwards, Highlight Changes and Publish History show what went out.",
     ],
   },
 });

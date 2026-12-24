@@ -16,6 +16,8 @@ vi.mock("@/hooks", () => ({
   useOrganizationData: () => ({ org: { id: "org-1", name: "Calm Haven" } }),
   useOrgClaims: () => ({ orgName: "Calm Haven" }),
   usePermissions: () => ({ canViewSchedule: false }),
+  useMediaQuery: () => false,
+  MOBILE: "(max-width: 767px)",
 }));
 
 beforeEach(() => {

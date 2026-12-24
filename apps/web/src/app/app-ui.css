@@ -6290,27 +6290,11 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   padding: 16px;
   color: var(--dg-color-text-primary);
 }
-.dg-coach--sheet,
-.dg-coach--top {
-  width: calc(100vw - 24px);
-}
 /* With nothing to point at, the card draws its own edge. */
-.dg-coach--sheet,
-.dg-coach--top,
 .dg-coach--centered {
   border: 1px solid var(--dg-color-border);
   background: var(--dg-color-surface);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
-}
-.dg-coach-sheet-position {
-  position: fixed !important;
-  inset: auto 12px calc(12px + env(safe-area-inset-bottom)) !important;
-  transform: none !important;
-}
-.dg-coach-top-position {
-  position: fixed !important;
-  inset: calc(12px + env(safe-area-inset-top)) 12px auto !important;
-  transform: none !important;
 }
 .dg-coach-centered-position {
   position: fixed !important;
@@ -6389,23 +6373,14 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   border-bottom: 1px solid var(--dg-color-border);
   border-radius: var(--dg-radius-xl) var(--dg-radius-xl) 0 0;
 }
-.dg-guide-frame--recap {
-  height: 190px;
-}
-.dg-guide-frame--sandbox {
-  height: 190px;
-  background: color-mix(in srgb, var(--dg-color-text-primary) 6%, var(--dg-color-surface));
+.dg-guide-frame--shapes {
+  aspect-ratio: 480 / 190;
 }
 .dg-modal-picture {
   flex: none;
   margin: -28px calc(-1 * var(--dg-modal-px)) 20px;
   overflow: hidden;
   border-radius: calc(var(--dg-radius-xl) - 1px) calc(var(--dg-radius-xl) - 1px) 0 0;
-}
-@media (max-width: 767px) {
-  .dg-guide-frame--stage {
-    height: 154px;
-  }
 }
 /* A lesson leaves what its step points at usable, and nothing else. */
 .dg-coach-layer[data-live] {

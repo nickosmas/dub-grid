@@ -4,12 +4,13 @@ import { Button } from "@/components/Button";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { openGuideList } from "@/features/guides/guide-store";
 import { guidesFor } from "@/features/guides/guides";
-import { usePermissions } from "@/hooks";
+import { MOBILE, useMediaQuery, usePermissions } from "@/hooks";
 import { useFinishOnboarding } from "./useFinishOnboarding";
 
 /** The end of the welcome: straight to the Dashboard, or Learn DubGrid for who has guides to take. */
 export function WelcomeActions({ onComplete }: { onComplete: () => Promise<void> }) {
   const { finish, finishing } = useFinishOnboarding(onComplete, "/dashboard");
+  const isPhone = useMediaQuery(MOBILE);
   const canLearn =
     guidesFor({
       ...usePermissions(),
@@ -18,7 +19,7 @@ export function WelcomeActions({ onComplete }: { onComplete: () => Promise<void>
       canOpenSettings: false,
       canOpenSandbox: false,
       isInSandbox: false,
-      isPhone: true,
+      isPhone,
     }).length > 0;
 
   return (

@@ -1,9 +1,8 @@
 "use client";
 
-import { Check } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import type { StepPictureId } from "../GuidePictures";
-import type { GuideId, LessonId } from "../guides";
+import type { GuideId } from "../guides";
 import "./guide-picture.css";
 import "./pictures.css";
 import pictures from "./pictures.json";
@@ -338,58 +337,3 @@ export const Step = ({ picture, hasNames }: HasNames & { picture: StepPictureId 
     className={`dg-step-${picture}`}
   />
 );
-
-/** Where a lesson's preview ends, checked off. */
-export const Recap = ({ lesson, hasNames }: HasNames & { lesson: LessonId }) => (
-  <>
-    <div className="dg-recap">{STAGES[lesson](scheduleFor(hasNames))}</div>
-    <span className="dg-recap-check">
-      <Check size={18} strokeWidth={3} />
-    </span>
-  </>
-);
-
-/** [row, day] on the schedule, and where it lies in the flask. */
-const HELD: Array<[number, number, number, number]> = [
-  [1, 0, 140, 141],
-  [2, 0, 196, 141],
-  [0, 0, 252, 141],
-  [0, 1, 222, 112],
-  [5, 0, 166, 112],
-  [1, 3, 194, 83],
-];
-
-const HELD_WIDTH = 99;
-
-const FLASK = "M190 18v46l-64 92a11 11 0 0 0 9 18h170a11 11 0 0 0 9-18l-64-92V18";
-
-export function Flask({ hasNames }: HasNames) {
-  const { short, marks } = scheduleFor(hasNames);
-  return (
-    <div className="dg-flask">
-      <svg viewBox="0 0 440 190" className="dg-flask__glass">
-        <path d="M60 174H380" className="dg-flask__ground" />
-        <path d={`${FLASK}z`} className="dg-flask__fill" />
-      </svg>
-      {HELD.map(([person, day, left, top]) => {
-        const [dayLeft, dayTop, dayWidth] = boxOfDay(marks, person, day);
-        // Wider days, which show names, are held from their middle.
-        const inset = (dayWidth - HELD_WIDTH) / 2;
-        return (
-          <div
-            key={`${person}-${day}`}
-            className="dg-flask__shift"
-            style={{ left, top, width: HELD_WIDTH }}
-          >
-            <div className="dg-picture" style={{ left: -(dayLeft + inset), top: -(dayTop + 4) }}>
-              <Pieces html={short.groups[`day-${person}-${day}`] ?? ""} />
-            </div>
-          </div>
-        );
-      })}
-      <svg viewBox="0 0 440 190" className="dg-flask__glass">
-        <path d={`${FLASK}M178 18h84`} className="dg-flask__outline" />
-      </svg>
-    </div>
-  );
-}

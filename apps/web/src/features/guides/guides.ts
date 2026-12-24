@@ -113,6 +113,7 @@ type Offered = Pick<
   canOpenSandbox: boolean;
   /** Nobody can be invited from the sandbox. */
   isInSandbox: boolean;
+  /** Guides show on a computer only. */
   isPhone: boolean;
 };
 
@@ -132,7 +133,6 @@ function scheduleLessons({
   canPublishSchedule,
   canApproveShiftRequests,
   isOnSchedule,
-  isPhone,
 }: Offered): Guide[] {
   if (!canEditShifts) {
     if (!isOnSchedule) return [];
@@ -144,28 +144,17 @@ function scheduleLessons({
       guide("answer-teammate", "How to answer a teammate", "See what saying yes to a swap does."),
     ];
   }
-  const lessons: Guide[] = [];
-  // Schedule Builder isn't on a phone.
-  if (!isPhone) {
-    lessons.push(guide("auto-build", "How Auto-build works", "See how it fills short shifts."));
-  }
-  lessons.push(
+  const lessons = [
+    guide("auto-build", "How Auto-build works", "See how it fills short shifts."),
     guide("change-day", "How to change someone’s day", "See what each day on the schedule offers."),
     guide("fill-day", "How to fit more into a day", "Add a second shift, an absence or a note."),
-  );
-  // A phone has no right-click or drag.
-  if (!isPhone) {
-    lessons.push(
-      guide(
-        "copy-shift",
-        "How to copy and move shifts",
-        "See the quick ways, and what they replace.",
-      ),
-    );
-  }
-  lessons.push(
+    guide(
+      "copy-shift",
+      "How to copy and move shifts",
+      "See the quick ways, and what they replace.",
+    ),
     guide("fill-week", "How to fill a week", "See how to start from a schedule you have."),
-  );
+  ];
   if (canPublishSchedule) {
     lessons.push(
       guide("publish-changes", "How publishing works", "See what staff can see, and when."),
@@ -277,6 +266,7 @@ const profileTopic = tourTopic(
 
 /** The guides that match what someone can do; none means Learn DubGrid isn't offered. */
 export function guidesFor(person: Offered): GuideTopic[] {
+  if (person.isPhone) return [];
   const topics: GuideTopic[] = person.canOpenDashboard ? [homeTopic] : [];
   if (person.canViewSchedule) topics.push(scheduleTopic(person));
   if (person.canViewStaff) topics.push(peopleTopic(person));

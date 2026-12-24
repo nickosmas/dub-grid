@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:35d380d3d6a7390b00f20a6170bd9c8b4487d293828b15b1b789e6622f5d960c",
+  "sourceDigest": "sha256:6313269b336803bdc9ae99fe2bf2804a908e376bc16ad0f40affe8aa8dd6cad4",
   "webRoutes": [
     {
       "id": "web:/",
@@ -9510,6 +9510,16 @@
       }
     },
     {
+      "id": "script:root:guides:jar",
+      "package": "root",
+      "workspacePath": ".",
+      "name": "guides:jar",
+      "command": "node scripts/guide-pictures/jar.mjs",
+      "source": {
+        "path": "package.json"
+      }
+    },
+    {
       "id": "script:root:guides:pictures",
       "package": "root",
       "workspacePath": ".",
@@ -9999,6 +10009,13 @@
       "audience": "developer",
       "status": "deprecated",
       "reason": "Targets the deliberately removed apps/web/src/lib/database.types.ts file."
+    },
+    {
+      "id": "command:root:guides:jar",
+      "scriptId": "script:root:guides:jar",
+      "invocation": "npm run guides:jar",
+      "audience": "developer",
+      "status": "supported"
     },
     {
       "id": "command:root:guides:pictures",
