@@ -1550,7 +1550,7 @@
         Inviting is a tour that stops
         before Send, since the sandbox sends no invitations (owner,
         2026-12-23).
-  - [ ] 68j. **The rest of a scheduler's work** - what staff see before and
+  - [x] 68j. **The rest of a scheduler's work** - what staff see before and
         after publishing, and discarding; correcting a past day; notes, a
         second shift and a partial absence; copying and dragging; recurring
         schedules and importing a period; work limits; Highlight changes and

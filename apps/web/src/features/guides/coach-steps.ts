@@ -37,7 +37,9 @@ const VIEWPORT_MARGIN = 8;
 const SCROLL_GAP = 12;
 /** What a card without a picture takes, with the space around it. */
 const CARD_WIDTH = 390;
-const CARD_HEIGHT = 250;
+export const CARD_HEIGHT = 250;
+/** The least of a table that is worth showing above a card. */
+const STRIP_HEIGHT = 80;
 /** Room a card needs above or below what it points at. */
 const CARD_ROOM = 370;
 
@@ -151,10 +153,15 @@ function sidewaysBy(targets: HTMLElement[]): { scroller: HTMLElement; by: number
   return null;
 }
 
-/** A phone's card would cover something pinned to the foot of the screen, which can't be scrolled clear. */
+/**
+ * A phone's card, at the foot of the screen, would cover this for good: it is
+ * held there itself, or it scrolls in a strip no taller than the card.
+ */
 export function sitsUnderCard(targets: HTMLElement[]): boolean {
   const [first] = targets;
-  return first !== undefined && union(targets).top > window.innerHeight / 2 && isPinned(first);
+  if (!first) return false;
+  if (isPinned(first)) return union(targets).top > window.innerHeight / 2;
+  return pinnedBottom(first) > window.innerHeight - CARD_HEIGHT - STRIP_HEIGHT;
 }
 
 /** Part of what a step points at is outside the page, under the card or cut off by its table. */

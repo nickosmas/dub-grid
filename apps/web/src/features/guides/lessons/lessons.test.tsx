@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addPersonLesson } from "./add-person";
 import { autoBuildLesson } from "./auto-build";
+import { copyShiftLesson } from "./copy-shift";
+import { fillDayLesson } from "./fill-day";
 import { canUse, isStepDone, partCount, pressFor, type LessonStep } from "./lesson";
 import { LessonSteps } from "./LessonSteps";
 
@@ -25,6 +27,12 @@ afterEach(() => {
   document.querySelectorAll("body > button[data-tour]").forEach((element) => element.remove());
 });
 
+it("teaches schedule notes only to someone who can add them", () => {
+  const idsOf = (canAddNotes: boolean) => fillDayLesson({ canAddNotes }).steps.map(({ id }) => id);
+  expect(idsOf(true)).toContain("note");
+  expect(idsOf(false)).not.toContain("note");
+});
+
 describe("isStepDone", () => {
   it("knows something appeared, left or changed", () => {
     const week = point("week", "Dec 20 - 26");
@@ -43,6 +51,16 @@ describe("isStepDone", () => {
 });
 
 describe("pressFor", () => {
+  it("right-clicks when that is what opens it", () => {
+    const [clicked, menu] = [vi.fn(), vi.fn()];
+    const day = point("day");
+    day.addEventListener("click", clicked);
+    day.addEventListener("contextmenu", menu);
+    pressFor({ ...copyShiftLesson.steps[0]!, target: "day", finds: undefined });
+    expect(menu).toHaveBeenCalledOnce();
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
   it("presses what the ring holds before anything like it elsewhere", () => {
     const [outside, ringed] = [point("other"), point("row")];
     const pressed = vi.fn();

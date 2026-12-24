@@ -1,7 +1,7 @@
 "use client";
 
 import { keepLesson } from "@/features/guides/guide-store";
-import { opensOnNextWeek, pathOf, type LessonId } from "@/features/guides/guides";
+import { opensOnYesterday, pathOf, weeksAhead, type LessonId } from "@/features/guides/guides";
 import { setUserViewActive } from "@/hooks";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { formatDateKey } from "@/lib/utils";
@@ -11,10 +11,14 @@ const FALLBACK = {
   reset: "We couldn't reset the test sandbox. Try again.",
 };
 
-function nextSunday(): Date {
+/** The date a lesson's schedule opens on, when it isn't this week. */
+function openingDate(lesson: LessonId): string | null {
   const date = new Date();
-  date.setDate(date.getDate() + 7 - date.getDay());
-  return date;
+  const weeks = weeksAhead(lesson);
+  if (weeks > 0) date.setDate(date.getDate() + weeks * 7 - date.getDay());
+  else if (opensOnYesterday(lesson)) date.setDate(date.getDate() - 1);
+  else return null;
+  return formatDateKey(date);
 }
 
 /**
@@ -35,8 +39,8 @@ export function reopenPage(lesson?: LessonId) {
     return;
   }
   keepLesson(lesson);
-  const date = opensOnNextWeek(lesson) ? `?date=${formatDateKey(nextSunday())}` : "";
-  window.location.assign(`${pathOf(lesson)}${date}`);
+  const date = openingDate(lesson);
+  window.location.assign(`${pathOf(lesson)}${date ? `?date=${date}` : ""}`);
 }
 
 /**
