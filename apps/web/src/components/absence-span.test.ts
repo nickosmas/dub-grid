@@ -6,6 +6,7 @@ import {
   clockSpanMinutes,
   planAbsenceCell,
   planAbsenceSpan,
+  middleHourOf,
 } from "./absence-span";
 
 const DAY = { start: "07:00", end: "15:00" };
@@ -125,6 +126,14 @@ describe("planAbsenceSpan, arrived late", () => {
     });
     expect(plan.absence).toEqual({ start: "07:00", end: "17:00" });
   });
+});
+
+it("finds the hour halfway through a shift, overnight too", () => {
+  const middle = (start: string, end: string) =>
+    middleHourOf({ scheduled: { start, end }, customStart: null, customEnd: null });
+  expect([middle("07:00", "15:30"), middle("23:00", "07:00"), middle("18:00", "02:00")]).toEqual([
+    11, 3, 22,
+  ]);
 });
 
 describe("absenceSideOf", () => {

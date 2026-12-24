@@ -137,6 +137,13 @@ describe("buildSampleSchedule", () => {
     expect(short).toEqual([0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1]);
   });
 
+  it("reaches back a week on a Sunday, so there is a past day to correct", () => {
+    const sample = buildSampleSchedule(inputWith({ todayKey: "2026-12-27" }));
+    expect([sample.startDate, sample.endDate]).toEqual(["2026-12-20", "2027-01-09"]);
+    expect(sample.shifts.some(({ dateKey }) => dateKey === "2026-12-26")).toBe(true);
+    expect(sample.pickup!.shift.dateKey >= "2027-01-03").toBe(true);
+  });
+
   it("is the same every time", () => {
     expect(buildSampleSchedule(inputWith())).toEqual(buildSampleSchedule(inputWith()));
   });

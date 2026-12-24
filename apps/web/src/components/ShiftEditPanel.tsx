@@ -71,6 +71,7 @@ import {
   absenceSideOf,
   clockSpanMinutes,
   effectiveRange,
+  middleHourOf,
   planAbsenceCell,
   type AbsenceBase,
   type AbsenceSide,
@@ -4194,7 +4195,7 @@ export default function ShiftEditPanel({
   function renderNoteToggles(focusAreaId: number, shift: ScheduleNoteShift | null) {
     const activeIds = getActiveIndicatorIds ? getActiveIndicatorIds(focusAreaId, shift) : [];
     return (
-      <div>
+      <div data-tour="schedule-notes">
         <div style={sectionLabel}>Schedule notes</div>
         <div
           role="group"
@@ -4483,6 +4484,8 @@ export default function ShiftEditPanel({
           </MaybeHint>
         </div>
         <div
+          data-tour={editable && absenceSession ? "absence-times" : undefined}
+          data-mid-shift={absenceSession ? middleHourOf(absenceSession.base.shifts[0]!) : undefined}
           style={{
             padding: "10px 6px 4px",
             background: "var(--dg-color-surface)",
@@ -4653,9 +4656,15 @@ export default function ShiftEditPanel({
     );
   }
 
-  function renderAddButton(label: string, onClick: () => void, spanBoth: boolean) {
+  function renderAddButton(
+    label: string,
+    onClick: () => void,
+    spanBoth: boolean,
+    tourTarget?: string,
+  ) {
     return (
       <Button
+        data-tour={tourTarget}
         onClick={onClick}
         className="dg-btn dg-btn-ghost"
         style={{
@@ -5598,6 +5607,7 @@ export default function ShiftEditPanel({
                         setShowPicker(true);
                       },
                       !canAddShift,
+                      "add-absence",
                     )}
                 </div>
               )}
@@ -5824,6 +5834,7 @@ export default function ShiftEditPanel({
         {inViewMode && !repeatFormOpen && pastDay && correction && (
           <div className="dg-footer-bar">
             <Button
+              data-tour="correct-day"
               onClick={() => {
                 setSeriesScope("this");
                 setViewing(false);
@@ -5942,6 +5953,7 @@ export default function ShiftEditPanel({
               </Button>
               {correction ? (
                 <Button
+                  data-tour={hasEdits ? "correction-save" : undefined}
                   onClick={() => correction.onSave(correctionReason.trim())}
                   className="dg-btn dg-btn-primary"
                   style={{ flex: 1, fontSize: "var(--dg-fs-caption)", padding: "9px 12px" }}
@@ -5951,6 +5963,7 @@ export default function ShiftEditPanel({
                 </Button>
               ) : (
                 <Button
+                  data-tour={hasEdits ? "day-save" : undefined}
                   onClick={() => onConfirmDraft?.(seriesId ? seriesScope : undefined)}
                   className="dg-btn dg-btn-primary"
                   style={{ flex: 1, fontSize: "var(--dg-fs-caption)", padding: "9px 12px" }}

@@ -23,14 +23,13 @@ import type {
 
 /**
  * The schedule a test sandbox opens with: this week staffed, next week
- * published with about one shift a day short, someone on vacation, and a pickup
+ * published with about one shift a day short (and on a Sunday, last week too), someone on vacation, and a pickup
  * waiting for a manager. A day without work is a day off, except where someone
  * is free to fill a short shift, so Auto-build fills those and little else. Made from the organization's own staff, shifts and requirements,
  * never from its real schedule, and the same for the same inputs.
  */
 
 const WEEK_DAYS = 7;
-const PERIOD_DAYS = WEEK_DAYS * 2;
 const MIN_REST_MINUTES = 8 * 60;
 const DAY_MINUTES = 24 * 60;
 /** Shifts the owner has each week at least, so they always have one to offer or swap. */
@@ -285,10 +284,12 @@ function sampleRequirements(
 }
 
 export function buildSampleSchedule(input: SampleScheduleInput): SampleSchedule {
-  const startDate = weekStart(input.todayKey);
-  const endDate = addDaysToIsoDate(startDate, PERIOD_DAYS - 1);
-  const dates = Array.from({ length: PERIOD_DAYS }, (_, day) => addDaysToIsoDate(startDate, day));
-  const nextWeek = dates.slice(WEEK_DAYS);
+  // Yesterday's week, so there is always a past day to correct.
+  const startDate = weekStart(addDaysToIsoDate(input.todayKey, -1));
+  const endDate = addDaysToIsoDate(weekStart(input.todayKey), WEEK_DAYS * 2 - 1);
+  const dates: string[] = [];
+  for (let day = startDate; day <= endDate; day = addDaysToIsoDate(day, 1)) dates.push(day);
+  const nextWeek = dates.slice(-WEEK_DAYS);
 
   const jobById = new Map(input.jobs.map((job) => [job.id, job]));
   const assignments = input.assignments.filter(
