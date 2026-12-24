@@ -409,7 +409,7 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
     }
   });
 
-  it("opens with a published schedule of its own, one shift a day short next week, and a request waiting", async () => {
+  it("opens with a published schedule of its own, one shift a day short next week, a claim waiting and a teammate asking for a swap", async () => {
     const client = new Client(DB_CONFIG);
     await client.connect();
     const service = createClient(SUPABASE_URL, SERVICE_KEY, {
@@ -475,16 +475,20 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
 
       const { rows: requests } = await client.query(
         `SELECT r.type, r.status, r.requester_shift_key = g.shift_key AS keyed,
-                r.requester_shift_date > public.org_today($1) AS ahead
+                r.requester_shift_date > public.org_today($1) AS ahead,
+                t.user_id IS NOT DISTINCT FROM $2 AS asks_owner
            FROM public.shift_requests r
+           LEFT JOIN public.employees t ON t.id = r.target_emp_id
            JOIN public.schedule_cells c ON c.emp_id = r.requester_emp_id AND c.date = r.requester_shift_date
            JOIN public.schedule_cell_snapshots s ON s.cell_id = c.id
            JOIN public.schedule_cell_segments g ON g.snapshot_id = s.id
-          WHERE r.org_id = $1`,
-        [id],
+          WHERE r.org_id = $1
+          ORDER BY r.type::text`,
+        [id, userId],
       );
       expect(requests).toEqual([
-        { type: "pickup", status: "pending_approval", keyed: true, ahead: true },
+        { type: "pickup", status: "pending_approval", keyed: true, ahead: true, asks_owner: false },
+        { type: "swap", status: "open", keyed: true, ahead: true, asks_owner: true },
       ]);
 
       const { rows: alerts } = await client.query(
