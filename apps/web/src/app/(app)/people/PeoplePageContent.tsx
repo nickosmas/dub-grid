@@ -265,6 +265,7 @@ function PeopleContent() {
             onBulkStatusChange={runBulkStatusChange}
             onAdd={() => setShowAddModal(true)}
             orgId={org?.id ?? ""}
+            orgName={org?.name}
             timeZone={org?.timezone ?? null}
             assignments={assignments}
             shiftCategories={shiftCategories}
