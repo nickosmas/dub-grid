@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  hasManyRequests,
   compareBySoonestShift,
   countRequestsBy,
   filterRequests,
@@ -174,22 +173,5 @@ describe("counts and days", () => {
       r.area,
     ]);
     expect([...counts]).toEqual([[1, 1]]);
-  });
-});
-
-describe("hasManyRequests", () => {
-  const sections = (needs: number, yours: number, open: number, team: number) => ({
-    "needs-you": Array.from({ length: needs }),
-    yours: Array.from({ length: yours }),
-    "open-shifts": Array.from({ length: open }),
-    team: Array.from({ length: team }),
-  });
-
-  it("starts after four requests, counted across the whole page", () => {
-    expect(hasManyRequests(sections(0, 0, 0, 0))).toBe(false);
-    expect(hasManyRequests(sections(4, 0, 0, 0))).toBe(false);
-    expect(hasManyRequests(sections(1, 1, 1, 1))).toBe(false);
-    expect(hasManyRequests(sections(5, 0, 0, 0))).toBe(true);
-    expect(hasManyRequests(sections(2, 1, 1, 1))).toBe(true);
   });
 });

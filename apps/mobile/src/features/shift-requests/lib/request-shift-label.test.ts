@@ -4,10 +4,10 @@ import { formatRequestRowWhen, requestAnsweredAt } from "./request-shift-label";
 const TODAY = "2026-12-21";
 
 describe("formatRequestRowWhen", () => {
-  it("names a near day where no heading does", () => {
-    expect(formatRequestRowWhen("2026-12-21", TODAY)).toBe("Today");
-    expect(formatRequestRowWhen("2026-12-22", TODAY)).toBe("Tomorrow");
-    expect(formatRequestRowWhen("2026-12-20", TODAY)).toBe("Yesterday");
+  it("names a near day with its date where no heading does", () => {
+    expect(formatRequestRowWhen("2026-12-21", TODAY)).toBe("Today, Dec 21");
+    expect(formatRequestRowWhen("2026-12-22", TODAY)).toBe("Tomorrow, Dec 22");
+    expect(formatRequestRowWhen("2026-12-20", TODAY)).toBe("Yesterday, Dec 20");
     expect(formatRequestRowWhen("2026-12-24", TODAY)).toBe("Thu, Dec 24");
   });
 
