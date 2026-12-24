@@ -1,7 +1,7 @@
 # Learn DubGrid pictures
 
-The previews in Learn DubGrid, the tour cards and the sandbox windows are the
-app's own screens, taken with invented people at a fixed date.
+The previews in Learn DubGrid and the tour cards are the app's own screens,
+taken with invented people at a fixed date.
 
 - `pictures.json`: each screen as placed pieces, grouped by the part that can
   move on its own (a row, a day, a request).
@@ -10,7 +10,14 @@ app's own screens, taken with invented people at a fixed date.
 - `guide-picture.css` and `GuidePicture.tsx`: written by hand. They choose what
   part of a screen shows and what moves.
 
-The first two are generated and must not be edited by hand.
+- `Shapes.tsx` and `shapes.css`: written by hand. The drawings at the top of a
+  lesson's last window, and the jar on the sandbox's first. Each acts out what the
+  lesson was about, once, in color and shape only.
+- `jar.css`: how the shifts tumble in the jar, worked out by
+  `npm run guides:jar`, which fails if one would pass through the glass.
+
+`pictures.json`, `pictures.css` and `jar.css` are generated and must not be
+edited by hand.
 
 The schedule is taken twice, by code (`schedule`, `built`) and by full name
 (`scheduleNames`, `builtNames`). A preview shows the one that matches the

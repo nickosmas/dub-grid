@@ -490,7 +490,6 @@ export default function Header({ orgName }: HeaderProps) {
           actualLevel={actualLevel}
           isImpersonating={isImpersonating}
           onToggleUserView={() => setUserViewActive(!isUserViewActive)}
-          onLearn={learnTopics.length > 0 ? openGuideList : undefined}
         />
       </>
     );

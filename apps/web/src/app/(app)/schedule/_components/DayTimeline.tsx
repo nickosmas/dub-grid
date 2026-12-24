@@ -621,7 +621,7 @@ function DayTimelineChart({
           </span>
         ))}
       </p>
-      <section aria-label="Day timeline" data-testid="day-timeline">
+      <section aria-label="Day timeline" data-testid="day-timeline" data-tour-table="">
         {/* Pinned under the toolbar while the page scrolls, as the week grid's dates
             are. It scrolls sideways with the body, so it needs a scroller of its own. */}
         <div className="dg-grid-sticky-group" style={{ zIndex: 11, paddingTop: 10 }}>

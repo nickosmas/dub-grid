@@ -44,6 +44,7 @@
     "db:seed:branch": "npx tsx seed.ts",
     "db:migrations:check": "npx tsx scripts/check-migration-readiness.ts",
     "guides:pictures": "node scripts/guide-pictures/index.mjs",
+    "guides:jar": "node scripts/guide-pictures/jar.mjs",
     "landing:pictures": "node scripts/landing-pictures/index.mjs",
     "docs:inventory": "npx --yes tsx@4.23.15 scripts/documentation/generate.ts --write",
     "docs:check": "npx --yes tsx@4.23.15 scripts/documentation/check.ts",

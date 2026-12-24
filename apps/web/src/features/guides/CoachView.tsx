@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/Button";
 import { Popover, PopoverContent } from "@/components/ui/popover";
@@ -8,11 +15,9 @@ import { MOBILE, useMediaQuery } from "@/hooks";
 import { MarkPicture, StepPicture } from "./GuidePictures";
 import {
   bringIntoView,
-  CARD_HEIGHT,
   findTargets,
   isCutOff,
   measureTargets,
-  sitsUnderCard,
   type CoachStep,
   type TargetRect,
 } from "./coach-steps";
@@ -51,8 +56,12 @@ export function CoachView({
   isShownWithoutTarget = true,
 }: CoachViewProps) {
   const isPhone = useMediaQuery(MOBILE);
-  const cardRef = useRef<HTMLDivElement>(null);
-  const { rect, isUnderCard } = useTarget(step, isPhone, cardRef);
+  const rect = useTarget(step);
+  // Guides are made for a computer, so one ends if the window shrinks to a phone's.
+  const end = useEffectEvent(onEnd);
+  useEffect(() => {
+    if (isPhone) end();
+  }, [isPhone]);
   const isShown = rect !== null || isShownWithoutTarget;
 
   const ring = useMemo(
@@ -75,9 +84,6 @@ export function CoachView({
     }),
     [ring],
   );
-
-  const sheet = isUnderCard ? "top" : "sheet";
-  const placement = isPhone ? sheet : ring ? null : "centered";
 
   return (
     <>
@@ -125,8 +131,7 @@ export function CoachView({
           }}
         >
           <PopoverContent
-            ref={cardRef}
-            card={!placement}
+            card={ring !== null}
             anchor={anchor}
             side={step.side}
             sideOffset={4}
@@ -136,12 +141,12 @@ export function CoachView({
             initialFocus={actionRef}
             aria-label={step.title}
             data-coach-card=""
-            className={placement ? `dg-coach dg-coach--${placement}` : "dg-coach"}
+            className={ring ? "dg-coach" : "dg-coach dg-coach--centered"}
             style={{ borderRadius: "var(--dg-radius-xl)" }}
-            positionerClassName={placement ? `dg-coach-${placement}-position` : undefined}
+            positionerClassName={ring ? undefined : "dg-coach-centered-position"}
           >
             {step.marks ? <MarkPicture {...step.marks} /> : null}
-            {step.picture && !isPhone ? <StepPicture picture={step.picture} /> : null}
+            {step.picture ? <StepPicture picture={step.picture} /> : null}
             <div className="dg-coach__top">
               <span className="dg-coach__count">{count}</span>
               {endLabel ? (
@@ -162,51 +167,35 @@ export function CoachView({
   );
 }
 
-/**
- * Where the step's target is, brought into view and followed as the page
- * moves. On a phone the card covers the foot of the page, so it ends above it.
- */
-function useTarget(
-  step: CoachStep | null,
-  isPhone: boolean,
-  cardRef: RefObject<HTMLDivElement | null>,
-): { rect: TargetRect | null; isUnderCard: boolean } {
+/** Where the step's target is, brought into view and followed as the page moves. */
+function useTarget(step: CoachStep): TargetRect | null {
   const [rect, setRect] = useState<TargetRect | null>(null);
-  const [isUnderCard, setIsUnderCard] = useState(false);
 
   useEffect(() => {
-    if (!step) return;
-    // Room is kept for a phone's card while it isn't drawn. Otherwise what it
-    // covers would hide it, then show again and bring it back, over and over.
-    let cardTop = window.innerHeight - CARD_HEIGHT;
     let broughtAt = -Infinity;
     const openedAt = performance.now();
     const follow = () => {
       // Found again each time: the page can redraw this part of itself.
       const targets = findTargets(step);
-      const isUnder = isPhone && sitsUnderCard(targets);
-      cardTop = cardRef.current?.getBoundingClientRect().top || cardTop;
-      const floor = isPhone && !isUnder ? cardTop : window.innerHeight;
-      const next = measureTargets(targets, floor);
+      const next = measureTargets(targets);
       const now = performance.now();
       // A long schedule draws its last rows late and pushes the others down, so
       // one scroll as the step opens can come too early.
       const isDue = now - broughtAt > SCROLL_AGAIN_MS;
       const isFirst = broughtAt === -Infinity;
-      const isMissing = next === null || (now - openedAt < SETTLING_MS && isCutOff(targets, floor));
+      const isMissing = next === null || (now - openedAt < SETTLING_MS && isCutOff(targets));
       if (targets.length > 0 && isDue && (isFirst || isMissing)) {
-        bringIntoView(targets, floor);
+        bringIntoView(targets);
         broughtAt = now;
       }
       setRect((current) => (sameRect(current, next) ? current : next));
-      setIsUnderCard(isUnder);
       frame = requestAnimationFrame(follow);
     };
     let frame = requestAnimationFrame(follow);
     return () => cancelAnimationFrame(frame);
-  }, [step?.id, step?.target, isPhone, cardRef]);
+  }, [step.id, step.target]);
 
-  return { rect, isUnderCard };
+  return rect;
 }
 
 function sameRect(left: TargetRect | null, right: TargetRect | null): boolean {

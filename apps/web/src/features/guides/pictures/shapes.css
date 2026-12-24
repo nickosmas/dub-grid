@@ -1,0 +1,209 @@
+/* The drawings at the top of a lesson's last window and the sandbox's first.
+   Color and shape only, so shift codes and full names look the same. Each part
+   is drawn where it ends up and moves there once. */
+.dg-shapes {
+  --shape-teal: #5cc8d6;
+  --shape-yellow: #e9b93c;
+  --shape-violet: #8f9bee;
+  --shape-coral: #ee8c7f;
+  --shape-empty: rgb(23 23 23 / 0.09);
+  --shape-shade: rgb(0 0 0 / 0.16);
+  --shape-line: #8a94a6;
+  --shape-stripe-1: #f1f5f9;
+  --shape-stripe-2: #c3cddc;
+  --shape-check: #15803d;
+  --shape-check-mark: #fff;
+  height: 100%;
+  background: var(--shape-ground);
+}
+.dark .dg-shapes {
+  --shape-teal: #53b4c1;
+  --shape-yellow: #d2a432;
+  --shape-violet: #8a95e4;
+  --shape-coral: #df8175;
+  --shape-empty: rgb(255 255 255 / 0.12);
+  --shape-shade: rgb(0 0 0 / 0.28);
+  --shape-line: #8d8d98;
+  --shape-stripe-1: #52525b;
+  --shape-stripe-2: #7c7c87;
+  --shape-check: #7ee0a0;
+  --shape-check-mark: #12331f;
+}
+.dg-shapes--teal {
+  --shape-ground: #c5f6fb;
+}
+.dg-shapes--yellow {
+  --shape-ground: #fdefb6;
+}
+.dg-shapes--violet {
+  --shape-ground: #dfe3fb;
+}
+.dg-shapes--coral {
+  --shape-ground: #fbdcd7;
+}
+.dark .dg-shapes--teal {
+  --shape-ground: #1d484d;
+}
+.dark .dg-shapes--yellow {
+  --shape-ground: #4d3f14;
+}
+.dark .dg-shapes--violet {
+  --shape-ground: #33385f;
+}
+.dark .dg-shapes--coral {
+  --shape-ground: #5a2f2a;
+}
+.dg-shapes svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dg-shapes__outline {
+  fill: none;
+  stroke: var(--shape-line);
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
+}
+.dg-shapes__path {
+  fill: none;
+  stroke: var(--shape-violet);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 9;
+}
+.dg-shapes__initials {
+  fill: #fff;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.dg-shapes__glass {
+  fill: var(--shape-empty);
+}
+.dg-shapes__rim {
+  fill: none;
+  stroke: var(--shape-line);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dg-shape,
+.dg-jar__brick {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.dg-shape {
+  animation: 0.5s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+/* Comes from --x, --y and lands with a small drop. */
+.dg-shape--in {
+  animation-name: dg-shape-in;
+}
+/* Lifts off its place and leaves the way it is told. */
+.dg-shape--out {
+  opacity: 0;
+  animation-name: dg-shape-out;
+}
+/* Slides from --x, --y to where it stays. */
+.dg-shape--slide {
+  animation-name: dg-shape-slide;
+}
+/* Travels over the arc between two people, from --x to where it stays. */
+.dg-shape--arc {
+  animation-name: dg-shape-arc;
+  animation-duration: 0.8s;
+}
+.dg-shape--pop {
+  animation-name: dg-shape-pop;
+  animation-duration: 0.3s;
+}
+.dg-shape--fade {
+  animation-name: dg-shape-fade;
+  animation-duration: 0.25s;
+}
+.dg-shape--leave {
+  opacity: 0;
+  animation-name: dg-shape-leave;
+  animation-duration: 0.2s;
+}
+.dg-shape--nod {
+  animation-name: dg-shape-nod;
+  animation-duration: 0.35s;
+}
+.dg-shape--grow {
+  transform-origin: left center;
+  animation-name: dg-shape-grow;
+}
+@keyframes dg-shape-in {
+  from {
+    transform: translate(var(--x), var(--y)) rotate(var(--r, 16deg));
+  }
+  75% {
+    transform: translate(0, -8px) rotate(-3deg);
+  }
+}
+@keyframes dg-shape-out {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  25% {
+    transform: translate(0, -11px) rotate(-6deg);
+  }
+  99% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(-22deg);
+  }
+}
+@keyframes dg-shape-slide {
+  from {
+    transform: translate(var(--x), var(--y));
+  }
+}
+@keyframes dg-shape-arc {
+  0% {
+    transform: translate(var(--x), 0);
+  }
+  25% {
+    transform: translate(calc(var(--x) * 0.76), -36px) rotate(-10deg);
+  }
+  50% {
+    transform: translate(calc(var(--x) * 0.5), -48px);
+  }
+  75% {
+    transform: translate(calc(var(--x) * 0.24), -36px) rotate(10deg);
+  }
+}
+@keyframes dg-shape-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+@keyframes dg-shape-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dg-shape-leave {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes dg-shape-nod {
+  45% {
+    transform: scale(1.12);
+  }
+}
+@keyframes dg-shape-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
