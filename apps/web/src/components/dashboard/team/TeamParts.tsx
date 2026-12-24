@@ -28,6 +28,7 @@ export function TeamCard({
     <section
       className="dg-card"
       data-testid={testId}
+      data-tour={testId}
       id={id}
       aria-label={title}
       style={{ minWidth: 0, scrollMarginTop: 16 }}

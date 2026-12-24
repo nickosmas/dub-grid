@@ -124,6 +124,7 @@ export default function ScheduleChangesNotice({
       {line ? (
         <div
           data-testid="schedule-changes-notice"
+          data-tour="home-changes"
           style={{
             alignItems: "center",
             background: "var(--dg-color-surface)",

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import Modal from "@/components/Modal";
+import { useConfirmLeave } from "@/components/NavigationGuardProvider";
 import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
 import { fetchOnboardingStatus } from "@/features/onboarding/client/api";
 import { GuideStage } from "./GuidePictures";
@@ -28,6 +29,7 @@ export function LearnDubGridDialog({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const confirmLeave = useConfirmLeave();
   const [path, setPath] = useState(
     () => topics.find((topic) => pathname.startsWith(topic.path))?.path ?? topics[0]?.path,
   );
@@ -85,14 +87,16 @@ export function LearnDubGridDialog({
                 className="dg-guide-list__row"
                 onPointerEnter={() => setPointedAt(guide.id)}
                 onFocus={() => setPointedAt(guide.id)}
-                onClick={() => {
-                  if (isLesson(guide.id)) {
-                    setLesson(guide.id);
-                    return;
-                  }
-                  startGuide(guide.id);
-                  router.push(pathOf(guide.id));
-                }}
+                onClick={() =>
+                  confirmLeave(() => {
+                    if (isLesson(guide.id)) {
+                      setLesson(guide.id);
+                      return;
+                    }
+                    startGuide(guide.id);
+                    router.push(pathOf(guide.id));
+                  })
+                }
               >
                 <span>
                   <span className="dg-guide-list__title">{guide.title}</span>

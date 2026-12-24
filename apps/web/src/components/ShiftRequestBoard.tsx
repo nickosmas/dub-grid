@@ -955,6 +955,7 @@ export default function ShiftRequestBoard({
       primaryActions.push(
         <Button
           key="accept"
+          data-tour="request-accept"
           className="dg-btn dg-btn-primary"
           disabled={hasRunningAction}
           onClick={() =>

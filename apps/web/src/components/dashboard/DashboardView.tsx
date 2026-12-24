@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { homeTourSteps } from "@/features/guides/home-tour";
+import { PageTour } from "@/features/guides/PageTour";
 import { toPublishedShiftMap } from "@/lib/schedule-cells";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { publishedDatedNeeds } from "@/lib/day-staffing-needs";
@@ -996,6 +998,12 @@ export default function DashboardView({
           needsYou={teamNeedsYou}
           team={teamSections}
           teamFigure={teamFigure}
+        />
+        <PageTour
+          orgId={org.id}
+          tours={{
+            "home-tour": () => homeTourSteps({ canApprove: permissions.canApproveShiftRequests }),
+          }}
         />
       </div>
     </div>

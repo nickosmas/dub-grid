@@ -6213,6 +6213,10 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   padding-inline: 16px;
   margin-inline: -16px;
 }
+/* A list taller than a phone would squash the preview and the tabs over it. */
+.dg-modal-scroll-region:has(.dg-guide-list) > * {
+  flex-shrink: 0;
+}
 .dg-guide-list__heading {
   margin: 0 0 4px;
   font-size: var(--dg-fs-label);

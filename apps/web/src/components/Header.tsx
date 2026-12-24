@@ -246,6 +246,7 @@ export default function Header({ orgName }: HeaderProps) {
   });
   const isInSandbox = sandboxBootstrapQuery.data?.org?.workspaceKind === "sandbox";
   const canOpenSandbox = Boolean(authUser) && !isImpersonating && !isUserViewActive && !isInSandbox;
+  const opens = (page: string) => visibleNavItems.some(({ id }) => id === page);
   const learnTopics = isImpersonating
     ? []
     : guidesFor({
@@ -257,6 +258,9 @@ export default function Header({ orgName }: HeaderProps) {
         canViewStaff,
         canViewEmployeeDetails,
         canManageEmployees,
+        canOpenDashboard: opens("dashboard"),
+        canOpenReports: opens("reports"),
+        canOpenSettings: opens("settings"),
         canOpenSandbox: canOpenSandbox || isInSandbox,
         isInSandbox,
         isPhone: isMobile,

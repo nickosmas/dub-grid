@@ -1,5 +1,7 @@
 "use client";
 
+import { PageTour } from "@/features/guides/PageTour";
+import { profileTourSteps } from "@/features/guides/profile-tour";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -225,6 +227,16 @@ export function ProfilePage() {
       ref={scrollerRef}
       className="h-[calc(100dvh-var(--dg-app-shell-header-height))] dg-own-scroll px-[var(--dg-page-gutter)] py-4 md:py-6 xl:py-8"
     >
+      {orgId ? (
+        <PageTour
+          orgId={orgId}
+          tours={{
+            "profile-tour": () =>
+              profileTourSteps({ isOnSchedule, canChangeOwnName: canEditProfileDirectly }),
+          }}
+          onView={(view) => openTab(tabs.find((tab) => view === `profile-${tab}`) ?? tabs[0])}
+        />
+      ) : null}
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
         <ProfileHeader
           name={name}

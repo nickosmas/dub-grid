@@ -1555,7 +1555,7 @@
         second shift and a partial absence; copying and dragging; recurring
         schedules and importing a period; work limits; Highlight changes and
         Publish History.
-  - [ ] 68k. **The rest for regular users** - Home and What changed, calling
+  - [x] 68k. **The rest for regular users** - Home and What changed, calling
         off, answering a teammate, alerts and calendar, asking to correct
         their details.
-  - [ ] 68l. **Reports and Settings** - tours for the people who use them.
+  - [x] 68l. **Reports and Settings** - tours for the people who use them.

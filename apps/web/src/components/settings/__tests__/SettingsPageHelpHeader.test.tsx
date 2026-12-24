@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 let currentSection = "schedule-absence-types";
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => ({
     get: (key: string) => (key === "section" ? currentSection : null),
   }),

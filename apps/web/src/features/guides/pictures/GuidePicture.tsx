@@ -143,7 +143,7 @@ function DayStage({
   box: [left, top, width, height],
 }: {
   schedule: Schedule;
-  panel: "day" | "offer" | "trade" | "claim";
+  panel: "day" | "offer" | "trade" | "claim" | "callOff";
   box: Box;
 }) {
   return (
@@ -211,8 +211,29 @@ function ViewsStage({ schedule }: { schedule: Schedule }) {
   );
 }
 
-/** People pages: each thing is pointed out in turn, then a window may open. */
-function PeopleStage<Page extends "people" | "person">({
+/** A teammate's request waits, and its answer is pointed out. */
+function AskedStage() {
+  const { groups, width, height } = PICTURES.asked;
+  const [left, top, wide, high] = pictures.asked.marks.accept as Box;
+  return (
+    <div className="dg-picture dg-stage-asked" style={{ width, height }}>
+      <Pieces html={groups.page ?? ""} />
+      <div
+        className="dg-stage-people__ring"
+        style={{
+          left: left - RING_GAP,
+          top: top - RING_GAP,
+          width: wide + RING_GAP * 2,
+          height: high + RING_GAP * 2,
+          animationDelay: "0.8s",
+        }}
+      />
+    </div>
+  );
+}
+
+/** A page: each thing is pointed out in turn, then a window may open. */
+function PageStage<Page extends "people" | "person" | "home" | "profile" | "reports" | "settings">({
   page,
   points,
   window,
@@ -256,13 +277,21 @@ function PeopleStage<Page extends "people" | "person">({
 export type PicturedGuide = Exclude<GuideId, "marks-tour">;
 
 const STAGES: Record<PicturedGuide, (schedule: Schedule) => ReactNode> = {
+  "home-tour": () => <PageStage page="home" points={["week", "shift"]} />,
+  "reports-tour": () => <PageStage page="reports" points={["filters", "export"]} />,
+  "settings-tour": () => <PageStage page="settings" points={["staffSee"]} />,
+  "profile-tour": () => <PageStage page="profile" points={["tabs", "email"]} />,
+  "call-off": (schedule) => (
+    <DayStage schedule={schedule} panel="callOff" box={boxOfDay(schedule.marks, 0, 1)} />
+  ),
+  "answer-teammate": () => <AskedStage />,
   "schedule-tour": (schedule) => <TourStage schedule={schedule} />,
   "views-tour": (schedule) => <ViewsStage schedule={schedule} />,
-  "people-tour": () => <PeopleStage page="people" points={["tabs", "row", "add"]} />,
-  "person-tour": () => <PeopleStage page="person" points={["status", "tabs", "pager"]} />,
-  "invite-tour": () => <PeopleStage page="people" points={["add"]} window="addStaff" />,
-  "add-person": () => <PeopleStage page="people" points={["add"]} window="addStaff" />,
-  "change-status": () => <PeopleStage page="person" points={["status"]} window="status" />,
+  "people-tour": () => <PageStage page="people" points={["tabs", "row", "add"]} />,
+  "person-tour": () => <PageStage page="person" points={["status", "tabs", "pager"]} />,
+  "invite-tour": () => <PageStage page="people" points={["add"]} window="addStaff" />,
+  "add-person": () => <PageStage page="people" points={["add"]} window="addStaff" />,
+  "change-status": () => <PageStage page="person" points={["status"]} window="status" />,
   "auto-build": (schedule) => <AutoBuildStage schedule={schedule} />,
   "change-day": (schedule) => (
     <DayStage schedule={schedule} panel="day" box={schedule.marks.emptyDay} />

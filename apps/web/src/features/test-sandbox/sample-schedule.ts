@@ -23,8 +23,8 @@ import type {
 
 /**
  * The schedule a test sandbox opens with: this week staffed, next week
- * published with about one shift a day short (and on a Sunday, last week too), someone on vacation, and a pickup
- * waiting for a manager. A day without work is a day off, except where someone
+ * published with about one shift a day short (and on a Sunday, last week too), someone on vacation, a pickup
+ * waiting for a manager, and a swap waiting for the owner. A day without work is a day off, except where someone
  * is free to fill a short shift, so Auto-build fills those and little else. Made from the organization's own staff, shifts and requirements,
  * never from its real schedule, and the same for the same inputs.
  */
@@ -72,6 +72,8 @@ export interface SampleSchedule {
   absences: SampleAbsence[];
   /** A teammate's shift another teammate asked to take, waiting for a manager. */
   pickup: { shift: SampleShift; claimerId: string } | null;
+  /** A teammate's shift offered for one of the owner's, waiting for the owner. */
+  swap: { theirs: SampleShift; owners: SampleShift } | null;
 }
 
 type SamplePerson = Pick<
@@ -194,6 +196,19 @@ class Roster {
         range.start + DAY_MINUTES - shiftRange(before.assignment).end >= MIN_REST_MINUTES) &&
       (!after || shiftRange(after.assignment).start + DAY_MINUTES - range.end >= MIN_REST_MINUTES)
     );
+  }
+
+  /** Both could work the other's shift once they had given up their own. */
+  canTrade(one: Placed, other: Placed): boolean {
+    const [ones, others] = [one, other].map(({ employeeId }) => this.byPerson.get(employeeId)!);
+    ones!.delete(one.dateKey);
+    others!.delete(other.dateKey);
+    const canTrade =
+      this.canTake(one.employeeId, other.dateKey, other.assignment) &&
+      this.canTake(other.employeeId, one.dateKey, one.assignment);
+    ones!.set(one.dateKey, one);
+    others!.set(other.dateKey, other);
+    return canTrade;
   }
 
   add(employeeId: string, dateKey: string, focusAreaId: number | null, to: AssignmentDefinition) {
@@ -359,16 +374,24 @@ export function buildSampleSchedule(input: SampleScheduleInput): SampleSchedule 
   if (owner) giveOwnerShifts(roster, owner, dates, assignments, qualified);
 
   const pickup = findPickup(roster, people, owner, nextWeek, qualified);
+  const swap = owner && findSwap(roster, people, owner, nextWeek, qualified, pickup);
 
   // Taking someone off a shift leaves a gap they could fill again, so
   // Auto-build always has something it can do.
   const freeDays = new Set<string>();
   if (pickup) freeDays.add(`${pickup.claimerId}:${pickup.shift.dateKey}`);
+  if (swap) {
+    freeDays.add(`${swap.owners.employeeId}:${swap.theirs.dateKey}`);
+    freeDays.add(`${swap.theirs.employeeId}:${swap.owners.dateKey}`);
+  }
   nextWeek.forEach((dateKey, day) => {
     if (openSlots.has(dateKey)) return;
     const removable = roster.placed.filter(
       (shift) =>
-        shift.dateKey === dateKey && shift.employeeId !== owner?.id && shift !== pickup?.shift,
+        shift.dateKey === dateKey &&
+        shift.employeeId !== owner?.id &&
+        shift !== pickup?.shift &&
+        shift !== swap?.theirs,
     );
     const removed = removable[(day * 3) % removable.length];
     if (!removed) return;
@@ -404,6 +427,7 @@ export function buildSampleSchedule(input: SampleScheduleInput): SampleSchedule 
     shifts: roster.placed.map(toSampleShift),
     absences,
     pickup: pickup && { shift: toSampleShift(pickup.shift), claimerId: pickup.claimerId },
+    swap: swap && { theirs: toSampleShift(swap.theirs), owners: toSampleShift(swap.owners) },
   };
 }
 
@@ -501,4 +525,37 @@ function findPickup(
     }
   }
   return null;
+}
+
+/**
+ * Two shifts on different days that both people could work instead. The owner's
+ * last one of the week, so a lesson on their first finds it without a request.
+ */
+function findSwap(
+  roster: Roster,
+  people: SamplePerson[],
+  owner: SamplePerson,
+  nextWeek: string[],
+  qualified: (person: SamplePerson, assignment: AssignmentDefinition) => boolean,
+  pickup: ReturnType<typeof findPickup>,
+): { theirs: Placed; owners: Placed } | null {
+  const ownShifts = nextWeek.flatMap((dateKey) => roster.on(owner.id, dateKey) ?? []);
+  const owners = ownShifts.at(-1);
+  if (ownShifts.length < 2 || !owners || owners.shiftId == null) return null;
+  const theirs = roster.placed.find((shift) => {
+    const teammate = people.find(({ id }) => id === shift.employeeId);
+    return (
+      teammate &&
+      teammate !== owner &&
+      teammate.id !== pickup?.claimerId &&
+      shift !== pickup?.shift &&
+      shift.shiftId != null &&
+      nextWeek.includes(shift.dateKey) &&
+      shift.dateKey !== owners.dateKey &&
+      qualified(owner, shift.assignment) &&
+      qualified(teammate, owners.assignment) &&
+      roster.canTrade(shift, owners)
+    );
+  });
+  return theirs ? { theirs, owners } : null;
 }

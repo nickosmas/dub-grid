@@ -209,6 +209,9 @@
 .dg-stage-requests {
   transform: scale(0.779) translateY(12px);
 }
+.dg-stage-asked {
+  transform: scale(0.75) translateY(-24px);
+}
 .dg-stage-requests__approve {
   transform-origin: 659px 75px;
 }
@@ -239,7 +242,11 @@
 .dg-stage-people--people {
   transform: scale(0.59);
 }
-.dg-stage-people--person {
+.dg-stage-people--person,
+.dg-stage-people--home,
+.dg-stage-people--profile,
+.dg-stage-people--reports,
+.dg-stage-people--settings {
   transform: scale(0.562);
 }
 .dg-stage-people__ring {

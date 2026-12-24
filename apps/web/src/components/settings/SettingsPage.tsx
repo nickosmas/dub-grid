@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { organizationBillingQueryOptions } from "@/features/billing/queries";
 
@@ -33,10 +33,13 @@ import {
   type NavPermissions,
 } from "./nav-config";
 import dynamic from "next/dynamic";
+import { PageTour } from "@/features/guides/PageTour";
+import { settingsTourSteps } from "@/features/guides/settings-tour";
+import type { PageView } from "@/features/guides/coach-steps";
 import { SettingsShell } from "./SettingsShell";
 import { Banner } from "@/components/ui/Banner";
 import { Lock } from "lucide-react";
-import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
+import { DEFAULT_ORGANIZATION_LABELS, pluralLabelNoun } from "@dubgrid/domain";
 
 function SettingsSectionSkeleton() {
   return (
@@ -221,6 +224,7 @@ export default function SettingsPage({
   absenceTypes,
   onAbsenceTypesChange,
 }: SettingsPageProps) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const billingQuery = useQuery({
     ...organizationBillingQueryOptions(organization.id),
@@ -293,6 +297,11 @@ export default function SettingsPage({
       ? requestedSection
       : defaultSection;
   const maxWidth = getMaxWidth(activeSection);
+  /** A tour goes from section to section, then back to the first. */
+  const showSection = (view: PageView | null) => {
+    const section = allItems.find(({ id }) => view === `settings-${id}`)?.id;
+    router.replace(section ? `/settings?section=${section}` : "/settings", { scroll: false });
+  };
 
   const banner =
     canAccessSettings && !isGridmaster && !canEditSection(activeSection, perms) ? (
@@ -311,6 +320,19 @@ export default function SettingsPage({
       maxWidth={maxWidth}
       banner={banner}
     >
+      <PageTour
+        orgId={organization.id}
+        tours={{
+          "settings-tour": () =>
+            settingsTourSteps({
+              sections: allItems.map(({ id }) => id),
+              rolesLabel: pluralLabelNoun(roleLabel),
+              certificationsLabel: pluralLabelNoun(certificationLabel),
+            }),
+        }}
+        onView={showSection}
+      />
+
       {/* ── General group ─────────────────────────────────────── */}
 
       {activeSection === "org-general" && isSuperAdmin && (
