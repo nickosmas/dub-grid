@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import {
   addDaysToIsoDate,
+  formatCompactScheduleDate,
   buildUpcomingMeScheduleItems,
   getScheduleEntryAbsenceTypeId,
   getScheduleMonthStartDate,
@@ -261,7 +262,7 @@ export function HomeMonthGrid({
               return (
                 <View
                   key={date}
-                  accessibilityLabel={`${date}${cards.length ? `, ${cards.map((card) => card.name).join(", ")}` : ""}`}
+                  accessibilityLabel={`${formatCompactScheduleDate(date)}${cards.length ? `, ${cards.map((card) => card.name).join(", ")}` : ""}`}
                   style={styles.cell}
                 >
                   <View style={[styles.number, first && styles.numberFirst]}>

@@ -11134,8 +11134,9 @@ function SchedulerContent({
                         coverageGapSelection.openShift.ruleLabel ??
                         coverageGapSelection.openShift.assignmentLabel}
                     </strong>{" "}
-                    on <strong>{coverageGapSelection.openShift.date}</strong> can be covered by more
-                    than one exact assignment option. Choose which option you want to volunteer for.
+                    on <strong>{longDayLabel(coverageGapSelection.openShift.date)}</strong> can be
+                    covered by more than one exact assignment option. Choose which option you want
+                    to volunteer for.
                   </div>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -11300,7 +11301,7 @@ function SchedulerContent({
                       {spellOutAssignment(openShiftDetails.assignmentIds[0]) ??
                         openShiftDetails.assignmentLabel}
                     </strong>{" "}
-                    on <strong>{openShiftDetails.date}</strong>
+                    on <strong>{longDayLabel(openShiftDetails.date)}</strong>
                   </div>
                   {openShiftDetails.calledOffBy && (
                     <div>Called off by {openShiftDetails.calledOffBy}</div>

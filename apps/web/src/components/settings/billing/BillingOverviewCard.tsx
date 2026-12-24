@@ -138,30 +138,9 @@ export function BillingOverviewCard({
               color={toneColors(visual.tone).text}
             />
           ) : (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 6,
-                width: 128,
-                flexShrink: 0,
-              }}
-            >
-              <span style={{ padding: "12px 0" }}>
-                <IconTile icon={visual.icon} tone={visual.tone} size={96} />
-              </span>
-              <span
-                style={{
-                  fontSize: "var(--dg-fs-caption)",
-                  fontWeight: 500,
-                  color: "var(--dg-color-text-muted)",
-                  textAlign: "center",
-                }}
-              >
-                {visual.caption}
-              </span>
-            </div>
+            <span style={{ width: 128, flexShrink: 0, display: "flex", justifyContent: "center" }}>
+              <IconTile icon={visual.icon} tone={visual.tone} size={96} />
+            </span>
           )}
           <div className="w-full min-w-0 text-center sm:flex-1 sm:text-left">
             <h2

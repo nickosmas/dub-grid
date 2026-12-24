@@ -10,7 +10,7 @@ import { resolveShiftPillColors } from "@/lib/colors";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { DAY_LABELS } from "@/lib/constants";
 import { sharedShiftFocusArea } from "@dubgrid/domain";
-import { formatScheduleTimeRange } from "@dubgrid/schedule-core";
+import { formatDate, formatScheduleTimeRange } from "@dubgrid/schedule-core";
 import { shouldShowJobOnGrid } from "@/lib/job-placement";
 import {
   buildShiftJobPairKey,
@@ -251,7 +251,10 @@ export function RecurringScheduleCard({
               <p className="mt-3 text-center text-[length:var(--dg-type-metadata-size)] text-[var(--dg-color-text-muted)]">
                 {recurringShifts
                   .filter((shift) => shift.effectiveUntil)
-                  .map((shift) => `${DAY_LABELS[shift.dayOfWeek]}: until ${shift.effectiveUntil}`)
+                  .map(
+                    (shift) =>
+                      `${DAY_LABELS[shift.dayOfWeek]}: until ${formatDate(shift.effectiveUntil!, { month: "short", day: "numeric", year: "numeric" })}`,
+                  )
                   .join(" · ")}
               </p>
             )}

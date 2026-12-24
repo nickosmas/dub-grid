@@ -124,6 +124,7 @@ export function HomeDayPane({
                 currentDate={todayDate}
                 currentTime={currentTime}
                 featuredItem={item}
+                oneShift
                 shiftmates={NO_SHIFTMATES}
                 showPastChanges={showPastChanges}
                 pendingRequest={findPendingRequestOn(

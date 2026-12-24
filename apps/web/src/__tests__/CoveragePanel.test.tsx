@@ -160,7 +160,7 @@ describe("CoveragePanel", () => {
       canEditShifts: false,
     });
 
-    expect(screen.getByText("Showing published dates only.")).toBeInTheDocument();
+    expect(screen.queryByText("Showing published dates only.")).not.toBeInTheDocument();
     expect(screen.getAllByText("No gaps on published dates").length).toBeGreaterThan(0);
   });
 

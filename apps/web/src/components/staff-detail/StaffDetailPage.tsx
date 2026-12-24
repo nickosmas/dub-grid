@@ -1488,12 +1488,8 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                   ) : (
                     <WorkCard
                       employee={employee}
-                      focusAreas={focusAreas}
                       certifications={certifications}
-                      roles={orgRoles}
-                      focusAreaLabel={org?.focusAreaLabel}
                       certificationLabel={org?.certificationLabel}
-                      roleLabel={org?.roleLabel}
                       showScheduleDetails={showScheduleDetails}
                     />
                   )}

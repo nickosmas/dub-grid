@@ -238,7 +238,7 @@ export function AddPersonSheet({
           ? {
               tone: "success",
               title: "Person added",
-              message: `${firstName} ${lastName} was added to your roster.`,
+              message: `${firstName} ${lastName}`,
             }
           : {
               tone: "warning",

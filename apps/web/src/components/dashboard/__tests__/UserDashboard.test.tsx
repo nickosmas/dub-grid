@@ -454,11 +454,9 @@ describe("UserDashboard", () => {
     );
     expect(screen.queryByText("Quick Actions")).not.toBeInTheDocument();
 
-    // The swap asked for this day is answered on the shift card too, with no trip to Requests.
-    const ask = within(shiftCard).getByTestId("home-shift-card-ask");
-    expect(ask).toHaveTextContent("Jordan Lee asks to swap");
-    expect(within(shiftCard).queryByRole("link", { name: "View in Requests" })).toBeNull();
-    fireEvent.click(within(ask).getByRole("button", { name: "Decline" }));
+    // The swap is asked once, in Needs you, and not again on the shift card.
+    expect(within(shiftCard).queryByTestId("home-shift-card-ask")).not.toBeInTheDocument();
+    fireEvent.click(within(needsYou).getByRole("button", { name: "Decline" }));
     await waitFor(() => {
       expect(props.shiftRequests.respond).toHaveBeenCalledWith("cover-request", "emp-1", false);
     });
