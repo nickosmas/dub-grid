@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const validateCsrfOrigin = vi.fn();
 const requireAuthenticatedUserWithClaims = vi.fn();
 const createRequestSupabaseClient = vi.fn();
+const getServiceClient = vi.fn();
 
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
@@ -13,6 +14,8 @@ vi.mock("@/lib/api-auth", () => ({
   requireAuthenticatedUserWithClaims: (req: NextRequest) => requireAuthenticatedUserWithClaims(req),
   createRequestSupabaseClient: (req: NextRequest) => createRequestSupabaseClient(req),
 }));
+
+vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => getServiceClient() }));
 
 vi.mock("@/features/notifications/server/map-row", () => ({
   // Echo the row back unchanged so the test can read the query path,
@@ -86,6 +89,22 @@ describe("POST /api/notifications/search org-scoping", () => {
     expect(builder.eq).toHaveBeenCalledWith("user_id", USER_ID);
     expect(builder.eq).toHaveBeenCalledWith("channel", "in_app");
     expect(builder.or).toHaveBeenCalledWith(`org_id.eq.${ORG_ID},org_id.is.null`);
+  });
+
+  it("reads only the sandbox's alerts while the caller is in one", async () => {
+    const SANDBOX_ID = "33333333-3333-4333-8333-333333333333";
+    requireAuthenticatedUserWithClaims.mockResolvedValueOnce({
+      user: { id: USER_ID },
+      claims: { sub: USER_ID, org_id: SANDBOX_ID, in_sandbox: true },
+    });
+    getServiceClient.mockReturnValue({ from: vi.fn(() => ({ select: vi.fn(() => builder) })) });
+
+    const response = await POST(makeRequest({ limit: 10, facets: true }));
+    expect(response.status).toBe(200);
+
+    expect(createRequestSupabaseClient).not.toHaveBeenCalled();
+    expect(builder.eq).toHaveBeenCalledWith("user_id", USER_ID);
+    expect(builder.eq).toHaveBeenCalledWith("org_id", SANDBOX_ID);
   });
 
   it("restricts to platform-only when the caller has no current org", async () => {

@@ -48,7 +48,7 @@ describe("CreateSandboxDialog", () => {
       .mockResolvedValueOnce(json(200, { success: true }));
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<CreateSandboxDialog orgName="Calm Haven" onClose={vi.fn()} />);
+    render(<CreateSandboxDialog onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Enter sandbox" }));
 
     await screen.findByText("Replace your other sandbox?");

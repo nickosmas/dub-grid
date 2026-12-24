@@ -1,124 +1,164 @@
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { canUseTestSandbox, findUsableSandbox } from "./sandbox-access";
+import { findUsableSandbox, getTestSandboxAccess } from "./sandbox-access";
 
 const USER_ID = "user-1";
 const SOURCE_ORG = "source-org";
 const SANDBOX_ORG = "sandbox-org";
 const LIVE_SOURCE = { archived_at: null, suspended_at: null };
 
-function client(rows: {
-  membership?: { org_role: string; admin_permissions?: Record<string, boolean> | null } | null;
+interface Membership {
+  org_role: string;
+  admin_permissions?: Record<string, boolean> | null;
+}
+
+interface Rows {
+  membership?: Membership | null;
+  /** The owner's membership of the copy; the source one unless given. */
+  sandboxMembership?: Membership | null;
   profile?: { platform_role: string | null } | null;
   sandbox?: { id: string; sandbox_source_org_id: string | null } | null;
   source?: { archived_at: string | null; suspended_at: string | null } | null;
   employee?: { suspended_at: string | null } | null;
   employeeError?: { message: string };
-}) {
+}
+
+function client(rows: Rows) {
   return {
     from(table: string) {
+      const filters: Record<string, unknown> = {};
+      const answer = () => {
+        if (table === "employees") return rows.employee ?? null;
+        if (table === "profiles") return rows.profile ?? null;
+        if (table === "organizations") {
+          if (filters.workspace_kind === "sandbox") return rows.sandbox ?? null;
+          return rows.source === undefined ? LIVE_SOURCE : rows.source;
+        }
+        const membership =
+          filters.org_id === SANDBOX_ORG && rows.sandboxMembership !== undefined
+            ? rows.sandboxMembership
+            : rows.membership;
+        return membership ? { admin_permissions: null, ...membership } : null;
+      };
       const query = {
         select: () => query,
-        eq: () => query,
-        is: () => query,
-        maybeSingle: async () => {
-          if (table === "employees") {
-            return { data: rows.employee ?? null, error: rows.employeeError ?? null };
-          }
-          if (table === "organizations" && rows.sandbox === undefined) {
-            return {
-              data: rows.source === undefined ? LIVE_SOURCE : rows.source,
-              error: null,
-            };
-          }
-          return {
-            data:
-              table === "organization_memberships"
-                ? (rows.membership ?? null)
-                : table === "profiles"
-                  ? (rows.profile ?? null)
-                  : (rows.sandbox ?? null),
-            error: null,
-          };
+        eq: (column: string, value: unknown) => {
+          filters[column] = value;
+          return query;
         },
+        is: () => query,
+        maybeSingle: async () => ({
+          data: answer(),
+          error: table === "employees" ? (rows.employeeError ?? null) : null,
+        }),
       };
       return query;
     },
   } as unknown as SupabaseClient;
 }
 
-describe("canUseTestSandbox", () => {
-  const allowed = (rows: Parameters<typeof client>[0]) =>
-    canUseTestSandbox(client(rows), USER_ID, SOURCE_ORG);
+describe("getTestSandboxAccess", () => {
+  const access = (rows: Rows) => getTestSandboxAccess(client(rows), USER_ID, SOURCE_ORG);
 
-  it("allows a Super Admin, a Gridmaster and an Admin who manages staff", async () => {
-    await expect(allowed({ membership: { org_role: "super_admin" } })).resolves.toBe(true);
-    await expect(allowed({ profile: { platform_role: "gridmaster" } })).resolves.toBe(true);
-    await expect(
-      allowed({
-        membership: { org_role: "admin", admin_permissions: { canManageEmployees: true } },
-      }),
-    ).resolves.toBe(true);
-  });
-
-  it("refuses an Admin who can only edit shifts, a staff member and a non-member", async () => {
-    await expect(
-      allowed({ membership: { org_role: "admin", admin_permissions: { canEditShifts: true } } }),
-    ).resolves.toBe(false);
-    await expect(allowed({ membership: { org_role: "user" } })).resolves.toBe(false);
-    await expect(allowed({})).resolves.toBe(false);
-  });
-
-  it("refuses someone suspended from the source organization", async () => {
-    const owner = { membership: { org_role: "super_admin" } };
-    await expect(
-      allowed({ ...owner, employee: { suspended_at: "2026-11-01T00:00:00.000Z" } }),
-    ).resolves.toBe(false);
-    await expect(allowed({ ...owner, employeeError: { message: "read failed" } })).resolves.toBe(
-      false,
+  it("gives every member the access they already have", async () => {
+    await expect(access({ membership: { org_role: "user" } })).resolves.toEqual({
+      orgRole: "user",
+      adminPermissions: null,
+    });
+    await expect(access({ membership: { org_role: "super_admin" } })).resolves.toEqual({
+      orgRole: "super_admin",
+      adminPermissions: null,
+    });
+    const admin_permissions = { canEditShifts: true, canManageEmployees: false };
+    await expect(access({ membership: { org_role: "admin", admin_permissions } })).resolves.toEqual(
+      { orgRole: "admin", adminPermissions: admin_permissions },
     );
+  });
+
+  it("gives a Gridmaster everything, with or without a membership", async () => {
+    await expect(access({ profile: { platform_role: "gridmaster" } })).resolves.toEqual({
+      orgRole: "super_admin",
+      adminPermissions: null,
+    });
+  });
+
+  it("refuses a non-member and someone suspended", async () => {
+    await expect(access({})).resolves.toBeNull();
+    await expect(
+      access({
+        membership: { org_role: "super_admin" },
+        employee: { suspended_at: "2026-11-01T00:00:00.000Z" },
+      }),
+    ).resolves.toBeNull();
   });
 
   it("refuses a source organization that is archived, suspended or gone", async () => {
     const owner = { membership: { org_role: "super_admin" } };
+    const since = "2026-11-01T00:00:00.000Z";
     await expect(
-      allowed({ ...owner, source: { ...LIVE_SOURCE, archived_at: "2026-11-01T00:00:00.000Z" } }),
-    ).resolves.toBe(false);
+      access({ ...owner, source: { ...LIVE_SOURCE, archived_at: since } }),
+    ).resolves.toBeNull();
     await expect(
-      allowed({ ...owner, source: { ...LIVE_SOURCE, suspended_at: "2026-11-01T00:00:00.000Z" } }),
-    ).resolves.toBe(false);
-    await expect(allowed({ ...owner, source: null })).resolves.toBe(false);
+      access({ ...owner, source: { ...LIVE_SOURCE, suspended_at: since } }),
+    ).resolves.toBeNull();
+    await expect(access({ ...owner, source: null })).resolves.toBeNull();
+  });
+
+  it("throws when a read fails, rather than answering", async () => {
+    await expect(
+      access({ membership: { org_role: "user" }, employeeError: { message: "read failed" } }),
+    ).rejects.toBeTruthy();
   });
 });
 
 describe("findUsableSandbox", () => {
   const input = { sandboxOrgId: SANDBOX_ORG, userId: USER_ID, sessionId: "session-1" };
   const sandbox = { id: SANDBOX_ORG, sandbox_source_org_id: SOURCE_ORG };
+  const find = (rows: Rows) => findUsableSandbox(client(rows), input);
 
-  it("finds the sandbox while its owner may still use one", async () => {
-    await expect(
-      findUsableSandbox(client({ sandbox, membership: { org_role: "super_admin" } }), input),
-    ).resolves.toEqual({ id: SANDBOX_ORG });
+  it("finds the sandbox, with its owner's own role", async () => {
+    await expect(find({ sandbox, membership: { org_role: "user" } })).resolves.toEqual({
+      id: SANDBOX_ORG,
+      orgRole: "user",
+    });
   });
 
-  it("stops finding it once the owner is demoted", async () => {
+  it("stops finding it once the owner's role changes", async () => {
     await expect(
-      findUsableSandbox(client({ sandbox, membership: { org_role: "user" } }), input),
+      find({
+        sandbox,
+        membership: { org_role: "user" },
+        sandboxMembership: { org_role: "super_admin" },
+      }),
     ).resolves.toBeNull();
+  });
+
+  it("stops finding it once an Admin's permissions change, however they are listed", async () => {
+    const admin = (admin_permissions: Record<string, boolean>) => ({
+      org_role: "admin",
+      admin_permissions,
+    });
+    await expect(
+      find({
+        sandbox,
+        membership: admin({ canEditShifts: true }),
+        sandboxMembership: admin({ canEditShifts: true, canManageEmployees: true }),
+      }),
+    ).resolves.toBeNull();
+    await expect(
+      find({
+        sandbox,
+        membership: admin({ canEditShifts: true, canEditNotes: true }),
+        sandboxMembership: admin({ canEditNotes: true, canViewStaff: false, canEditShifts: true }),
+      }),
+    ).resolves.toEqual({ id: SANDBOX_ORG, orgRole: "admin" });
   });
 
   it("finds nothing for a sandbox this session doesn't own, or one with no source", async () => {
+    const membership = { org_role: "super_admin" };
+    await expect(find({ membership })).resolves.toBeNull();
     await expect(
-      findUsableSandbox(client({ membership: { org_role: "super_admin" } }), input),
-    ).resolves.toBeNull();
-    await expect(
-      findUsableSandbox(
-        client({
-          sandbox: { id: SANDBOX_ORG, sandbox_source_org_id: null },
-          membership: { org_role: "super_admin" },
-        }),
-        input,
-      ),
+      find({ sandbox: { id: SANDBOX_ORG, sandbox_source_org_id: null }, membership }),
     ).resolves.toBeNull();
   });
 });

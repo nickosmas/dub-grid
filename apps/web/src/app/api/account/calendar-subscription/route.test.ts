@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => {
   return {
     CalendarSubscriptionError,
     requireAuthenticatedUserWithClaims: vi.fn(),
+    forbidIfSandboxCookie: vi.fn(),
     validateCsrfOrigin: vi.fn(),
     getCalendarSubscriptionStatus: vi.fn(),
     issueCalendarSubscription: vi.fn(),
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/api-auth", () => ({
+  forbidIfSandboxCookie: (req: NextRequest) => mocks.forbidIfSandboxCookie(req),
   requireAuthenticatedUserWithClaims: (req: NextRequest) =>
     mocks.requireAuthenticatedUserWithClaims(req),
 }));
@@ -45,6 +47,7 @@ beforeEach(() => {
     claims: { org_id: "org-1" },
   });
   mocks.validateCsrfOrigin.mockReturnValue(null);
+  mocks.forbidIfSandboxCookie.mockReturnValue(null);
   mocks.getCalendarSubscriptionStatus.mockResolvedValue({ active: false, issuedAt: null });
   mocks.issueCalendarSubscription.mockResolvedValue({
     rawToken: "A".repeat(43),
@@ -70,6 +73,14 @@ describe("/api/account/calendar-subscription", () => {
       issuedAt: "2026-09-01T00:00:00.000Z",
     });
     expect(body).not.toHaveProperty("token_hash");
+  });
+
+  it("never makes a feed of a test sandbox's shifts", async () => {
+    mocks.forbidIfSandboxCookie.mockReturnValue(NextResponse.json({}, { status: 403 }));
+
+    expect((await POST(request("POST"))).status).toBe(403);
+    expect((await PUT(request("PUT"))).status).toBe(403);
+    expect(mocks.issueCalendarSubscription).not.toHaveBeenCalled();
   });
 
   it("returns the raw token only inside the newly issued feed URL", async () => {

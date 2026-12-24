@@ -6,7 +6,7 @@ import {
   issueCalendarSubscription,
   revokeCalendarSubscription,
 } from "@/features/account/server";
-import { requireAuthenticatedUserWithClaims } from "@/lib/api-auth";
+import { forbidIfSandboxCookie, requireAuthenticatedUserWithClaims } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import logger from "@/lib/logger";
 
@@ -57,6 +57,9 @@ export async function GET(req: NextRequest) {
 async function issue(req: NextRequest, mode: "create" | "rotate") {
   const csrfError = validateCsrfOrigin(req);
   if (csrfError) return csrfError;
+  // The feed would put practice shifts in the person's real calendar.
+  const sandboxBlock = forbidIfSandboxCookie(req);
+  if (sandboxBlock) return sandboxBlock;
 
   try {
     const caller = await requireCalendarCaller(req);

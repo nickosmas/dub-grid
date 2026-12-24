@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { requireSensitiveActionAuth } from "@/lib/api-auth";
+import { forbidIfSandboxCookie, requireSensitiveActionAuth } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import logger from "@/lib/logger";
 
@@ -11,6 +11,10 @@ import logger from "@/lib/logger";
 export async function POST(req: NextRequest) {
   const csrfError = validateCsrfOrigin(req);
   if (csrfError) return csrfError;
+
+  // An email or password changed while practicing would be the real one.
+  const sandboxBlock = forbidIfSandboxCookie(req);
+  if (sandboxBlock) return sandboxBlock;
 
   try {
     const auth = await requireSensitiveActionAuth(req);

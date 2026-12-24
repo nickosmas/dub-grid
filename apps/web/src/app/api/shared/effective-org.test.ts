@@ -79,11 +79,13 @@ describe("resolveEffectiveOrgId", () => {
   });
 
   it("rejects an owner demoted since entering (F-198)", async () => {
+    // The live role in the source organization, then the one the sandbox was made with.
+    const memberships = [query({ org_role: "user" }), query({ org_role: "super_admin" })];
     serviceFrom.mockImplementation((table: string) =>
       table === "organizations"
         ? query({ id: SANDBOX_ORG_ID, sandbox_source_org_id: REAL_ORG_ID })
         : table === "organization_memberships"
-          ? query({ org_role: "user" })
+          ? memberships.shift()
           : query({ platform_role: null }),
     );
     await expect(resolveEffectiveOrgId(request(), USER_ID, REAL_ORG_ID)).rejects.toThrow(

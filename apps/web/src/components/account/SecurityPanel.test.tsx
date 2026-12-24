@@ -98,6 +98,7 @@ vi.mock("@/lib/error-handling", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
+  useIsInSandbox: () => false,
   useLogout: () => ({ signOut: mockSignOut }),
   usePermissions: () => {
     const { data } = useQuery({

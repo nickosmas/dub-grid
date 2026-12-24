@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createRequestSupabaseClient, requireAuthenticatedUser } from "@/lib/api-auth";
+import { createRequestSupabaseClient, requireAuthenticatedUserWithClaims } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import logger from "@/lib/logger";
+import {
+  countUnreadSandboxNotifications,
+  fetchSandboxNotifications,
+  markSandboxNotificationsRead,
+  sandboxOrgIdOf,
+} from "@/features/notifications/server/sandbox-inbox";
 import { mapNotificationRow } from "@/features/notifications/server/map-row";
 import { API_ERRORS } from "@dubgrid/client-errors";
 
@@ -23,19 +29,28 @@ const patchSchema = z
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireAuthenticatedUser(req);
+    const auth = await requireAuthenticatedUserWithClaims(req);
     if ("response" in auth) {
       return auth.response;
     }
-    void auth;
 
     const parsed = searchSchema.safeParse(Object.fromEntries(req.nextUrl.searchParams.entries()));
     if (!parsed.success) {
       return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
     }
 
-    const supabase = createRequestSupabaseClient(req);
     const includeNotifications = parsed.data.includeNotifications === "1";
+    const sandboxOrgId = sandboxOrgIdOf(auth.claims);
+    if (sandboxOrgId) {
+      const inbox = { orgId: sandboxOrgId, userId: auth.user.id };
+      const [unreadCount, rows] = await Promise.all([
+        countUnreadSandboxNotifications(inbox),
+        includeNotifications ? fetchSandboxNotifications(inbox, parsed.data) : undefined,
+      ]);
+      return NextResponse.json({ unreadCount, notifications: rows?.map(mapNotificationRow) });
+    }
+
+    const supabase = createRequestSupabaseClient(req);
 
     const unreadCountPromise = supabase.rpc("get_unread_notification_count");
     const notificationsPromise = includeNotifications
@@ -73,11 +88,10 @@ export async function PATCH(req: NextRequest) {
   if (csrfError) return csrfError;
 
   try {
-    const auth = await requireAuthenticatedUser(req);
+    const auth = await requireAuthenticatedUserWithClaims(req);
     if ("response" in auth) {
       return auth.response;
     }
-    void auth;
 
     let body: unknown;
     try {
@@ -89,6 +103,15 @@ export async function PATCH(req: NextRequest) {
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
+    }
+
+    const sandboxOrgId = sandboxOrgIdOf(auth.claims);
+    if (sandboxOrgId) {
+      await markSandboxNotificationsRead(
+        { orgId: sandboxOrgId, userId: auth.user.id },
+        parsed.data.markAll ? null : parsed.data.notificationId!,
+      );
+      return NextResponse.json({ success: true });
     }
 
     const supabase = createRequestSupabaseClient(req);

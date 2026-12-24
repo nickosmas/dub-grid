@@ -10,6 +10,7 @@ const deleteSandboxForUser = vi.fn();
 const deleteSessionSandboxes = vi.fn();
 const findActiveSandboxForUser = vi.fn();
 const findSandboxFromOtherSession = vi.fn();
+const findUsableSandbox = vi.fn();
 
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
@@ -21,6 +22,10 @@ vi.mock("@/lib/api-auth", () => ({
 vi.mock("@/lib/rate-limit", () => ({
   apiLimiter: {},
   checkRateLimit: (...args: unknown[]) => checkRateLimit(...args),
+}));
+vi.mock("@/lib/sandbox-access", async (load) => ({
+  ...(await load<typeof import("@/lib/sandbox-access")>()),
+  findUsableSandbox: (...args: unknown[]) => findUsableSandbox(...args),
 }));
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => getServiceClient(),
@@ -141,6 +146,7 @@ beforeEach(() => {
   checkRateLimit.mockResolvedValue({ limited: false, reset: 0, misconfigured: false });
   findActiveSandboxForUser.mockResolvedValue(null);
   findSandboxFromOtherSession.mockResolvedValue(null);
+  findUsableSandbox.mockResolvedValue({ id: "existing-sandbox", orgRole: "admin" });
   createSandboxForUser.mockResolvedValue({ id: "sandbox-1", slug: "sandbox-abc" });
   deleteSandboxForUser.mockResolvedValue(undefined);
   deleteSessionSandboxes.mockResolvedValue(undefined);
@@ -295,32 +301,24 @@ describe("POST /api/test-sandbox", () => {
     );
   });
 
-  it("refuses an Admin who can't manage staff, since a sandbox makes them Super Admin of a copy (F-198)", async () => {
-    getServiceClient.mockReturnValue(
-      buildServiceClient({ role: "admin", adminPermissions: { canEditShifts: true } }),
+  it("lets any member in, each with their own access and never more", async () => {
+    const { POST } = await import("./route");
+    const adminPermissions = { canEditShifts: true };
+
+    getServiceClient.mockReturnValue(buildServiceClient({ role: "admin", adminPermissions }));
+    expect((await POST(makeRequest("enter"))).status).toBe(200);
+    expect(createSandboxForUser).toHaveBeenLastCalledWith(
+      expect.objectContaining({ access: { orgRole: "admin", adminPermissions } }),
     );
 
-    const { POST } = await import("./route");
-    const response = await POST(makeRequest("enter"));
-
-    expect(response.status).toBe(403);
-    expect(createSandboxForUser).not.toHaveBeenCalled();
-  });
-
-  it("refuses a plain user-role member (sandbox is admin+ only)", async () => {
     getServiceClient.mockReturnValue(buildServiceClient({ role: "user" }));
-
-    const { POST } = await import("./route");
-    const res = await POST(makeRequest("enter"));
-
-    expect(res.status).toBe(403);
-    expect(createSandboxForUser).not.toHaveBeenCalled();
+    expect((await POST(makeRequest("enter"))).status).toBe(200);
+    expect(createSandboxForUser).toHaveBeenLastCalledWith(
+      expect.objectContaining({ access: expect.objectContaining({ orgRole: "user" }) }),
+    );
   });
 
-  it("refuses a user-role member on reset even if a sandbox cookie already widened their claims", async () => {
-    // Once inside a sandbox, requireAuthenticatedUserWithClaims rewrites
-    // claims.org_role to "super_admin" — the route must not trust that for
-    // the sandbox-mode gate, or a demoted user could keep resetting forever.
+  it("resets with the live role, not the one in the claims", async () => {
     requireAuthenticatedUserWithClaims.mockResolvedValue({
       user: { id: USER_ID },
       sessionId: AUTH_SESSION_ID,
@@ -336,8 +334,10 @@ describe("POST /api/test-sandbox", () => {
     const { POST } = await import("./route");
     const res = await POST(makeRequest("reset"));
 
-    expect(res.status).toBe(403);
-    expect(createSandboxForUser).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(createSandboxForUser).toHaveBeenCalledWith(
+      expect.objectContaining({ access: expect.objectContaining({ orgRole: "user" }) }),
+    );
   });
 
   it("allows a gridmaster to enter sandbox mode without an org_role membership check", async () => {
@@ -413,6 +413,25 @@ describe("POST /api/test-sandbox", () => {
     expect(res.status).toBe(200);
     expect(createSandboxForUser).not.toHaveBeenCalled();
     expect(body.sandbox).toEqual({ id: "existing-sandbox", slug: "existing-slug", reused: true });
+  });
+
+  it("starts over when the open sandbox ended because the owner's access changed", async () => {
+    getServiceClient.mockReturnValue(buildServiceClient({ role: "admin" }));
+    findActiveSandboxForUser.mockResolvedValue({
+      id: "ended-sandbox",
+      slug: "ended-slug",
+      sourceOrgId: SOURCE_ORG,
+    });
+    findUsableSandbox.mockResolvedValue(null);
+
+    const { POST } = await import("./route");
+    const res = await POST(makeRequest("enter"));
+
+    expect(res.status).toBe(200);
+    expect(deleteSandboxForUser).toHaveBeenCalled();
+    await expect(res.json()).resolves.toMatchObject({
+      sandbox: { id: "sandbox-1", reused: false },
+    });
   });
 
   it("reset wipes any existing sandbox and clones a fresh one, ignoring reuse", async () => {

@@ -193,8 +193,10 @@ CREATE TABLE public.organizations (
 > **Test sandbox.** A `workspace_kind = 'sandbox'` organization is an isolated
 > clone of a production org's config, created via `features/test-sandbox/` +
 > `app/api/test-sandbox/` (a `force-dynamic` POST route with CSRF, `apiLimiter`,
-> and a server-side admin+ gate on the caller's real source-org role; actions
-> `enter` / `reset` / `exit`). Sandboxes are owned by the creating user
+> and a server-side check of the caller's live source-org membership; actions
+> `enter` / `reset` / `exit`). Any member may have one, and it carries exactly
+> their own role and admin permissions (a Gridmaster's is `super_admin`); it ends
+> once those differ from the source membership. Sandboxes are owned by the creating user
 > (`sandbox_owner_user_id`, one active sandbox each), entered through a 7-day
 > HttpOnly cookie, reaped by the daily `sandbox-cleanup` cron after 14 days, and
 > are **rejected for mobile login** by `@dubgrid/mobile-api-core`. The `workspace_kind` enum is

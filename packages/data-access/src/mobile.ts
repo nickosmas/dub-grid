@@ -515,10 +515,12 @@ export async function fetchMobileOrganizationMembershipRows(
         updated_at,
         department_ids,
         dept_admin_ids,
-        organizations!inner(id, name, slug)
+        organizations!inner(id, name, slug, workspace_kind)
       `,
     )
     .eq("user_id", userId)
+    // The phone never opens a test sandbox, so it isn't one to switch to.
+    .eq("organizations.workspace_kind", "real")
     .is("archived_at", null);
 
   if (error) {
