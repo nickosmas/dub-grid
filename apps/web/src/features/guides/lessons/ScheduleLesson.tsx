@@ -9,7 +9,13 @@ import { publishChangesLesson } from "./publish-changes";
 import { copyShiftLesson } from "./copy-shift";
 import { fillDayLesson } from "./fill-day";
 import { fillWeekLesson } from "./fill-week";
-import { offerShiftLesson, pickUpShiftLesson, swapShiftLesson } from "./your-shifts";
+import {
+  answerTeammateLesson,
+  callOffLesson,
+  offerShiftLesson,
+  pickUpShiftLesson,
+  swapShiftLesson,
+} from "./your-shifts";
 
 export function ScheduleLesson({
   orgId,
@@ -37,6 +43,8 @@ export function ScheduleLesson({
         "offer-shift": () => offerShiftLesson,
         "swap-shift": () => swapShiftLesson,
         "pick-up-shift": () => pickUpShiftLesson,
+        "call-off": () => callOffLesson,
+        "answer-teammate": () => answerTeammateLesson,
       }}
     />
   );

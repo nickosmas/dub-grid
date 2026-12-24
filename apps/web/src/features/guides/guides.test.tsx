@@ -8,6 +8,8 @@ import { findTargets, isCutOff, measureTargets, sitsUnderCard } from "./coach-st
 import { guidesFor, pathOf } from "./guides";
 import { marksTourSteps } from "./marks-tour";
 import { personTourSteps } from "./person-tour";
+import { profileTourSteps } from "./profile-tour";
+import { settingsTourSteps } from "./settings-tour";
 import { viewsTourSteps } from "./views-tour";
 import { codedShift, scheduleTourSteps, type ScheduleTourFacts } from "./schedule-tour";
 
@@ -34,20 +36,41 @@ describe("guidesFor", () => {
     canViewEmployeeDetails: false,
     canManageEmployees: false,
     isOnSchedule: true,
+    canOpenDashboard: true,
+    canOpenReports: false,
+    canOpenSettings: false,
     canOpenSandbox: true,
     isInSandbox: false,
     isPhone: false,
   };
-  const idsFor = (person: Partial<typeof scheduler>) =>
+  const allIdsFor = (person: Partial<typeof scheduler>) =>
     guidesFor({ ...scheduler, ...person }).flatMap(({ groups }) =>
       groups.flatMap(({ guides }) => guides.map(({ id }) => id)),
     );
+  const idsFor = (person: Partial<typeof scheduler>) =>
+    allIdsFor(person).filter((id) => id !== "home-tour" && id !== "profile-tour");
   const manager = {
     canViewSchedule: false,
     canViewStaff: true,
     canViewEmployeeDetails: true,
     canManageEmployees: true,
   };
+
+  it("starts everyone on the Dashboard and ends with their profile", () => {
+    const nobody = { ...manager, canViewStaff: false };
+    expect(allIdsFor(nobody)).toEqual(["home-tour", "profile-tour"]);
+    expect(allIdsFor({})[0]).toBe("home-tour");
+  });
+
+  it("offers a page's tour only to people who can open it", () => {
+    const nobody = { ...manager, canViewStaff: false, canOpenDashboard: false };
+    expect(allIdsFor(nobody)).toEqual(["profile-tour"]);
+    expect(allIdsFor({ ...nobody, canOpenReports: true, canOpenSettings: true })).toEqual([
+      "reports-tour",
+      "settings-tour",
+      "profile-tour",
+    ]);
+  });
 
   it("offers People guides by what someone can do there", () => {
     expect(idsFor(manager)).toEqual([
@@ -107,6 +130,8 @@ describe("guidesFor", () => {
       "offer-shift",
       "swap-shift",
       "pick-up-shift",
+      "call-off",
+      "answer-teammate",
     ]);
     expect(idsFor({ canEditShifts: false, isOnSchedule: false })).toEqual(TOURS);
     expect(idsFor({ canViewSchedule: false })).toEqual([]);
@@ -143,6 +168,35 @@ describe("personTourSteps", () => {
     const access = (hasAccount: boolean) => tour(hasAccount).find(({ id }) => id === "access")!;
     expect(access(false).body).toContain("once they accept an invitation");
     expect(access(true).body).not.toContain("invitation");
+  });
+});
+
+describe("profileTourSteps", () => {
+  it("leaves out what someone doesn't have", () => {
+    const idsOf = (facts: Parameters<typeof profileTourSteps>[0]) =>
+      profileTourSteps(facts).map(({ id }) => id);
+    expect(idsOf({ isOnSchedule: true, canChangeOwnName: false })).toEqual([
+      "name",
+      "email",
+      "calendar",
+      "alerts",
+    ]);
+    expect(idsOf({ isOnSchedule: false, canChangeOwnName: true })).toEqual(["email", "alerts"]);
+  });
+});
+
+describe("settingsTourSteps", () => {
+  it("shows only the sections someone can open, in this organization's words", () => {
+    const steps = settingsTourSteps({
+      sections: ["staff-roles", "schedule-jobs", "schedule-coverage"],
+      rolesLabel: "positions",
+      certificationsLabel: "licenses",
+    });
+    expect(steps.map(({ view }) => view)).toEqual([
+      "settings-schedule-jobs",
+      "settings-schedule-coverage",
+    ]);
+    expect(steps[0]!.body).toContain("positions and licenses");
   });
 });
 

@@ -740,7 +740,7 @@ export function ProfilePanel({
                 </div>
               </div>
             ) : (
-              <div>
+              <div data-tour="profile-name-change">
                 <span className="dg-label">Name</span>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[14px] text-[var(--dg-color-text-primary)]">
@@ -784,7 +784,7 @@ export function ProfilePanel({
               </div>
             )}
             <div className="grid gap-4 sm:grid-cols-2">
-              <div>
+              <div data-tour="profile-email">
                 <label className="dg-label">Email</label>
                 <input
                   aria-label="Email"

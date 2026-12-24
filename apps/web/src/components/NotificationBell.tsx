@@ -174,6 +174,7 @@ export default function NotificationBell({
         <Button
           onClick={handleToggle}
           aria-label={bellLabel}
+          data-tour="alerts-bell"
           aria-expanded={open}
           aria-haspopup="true"
           style={{

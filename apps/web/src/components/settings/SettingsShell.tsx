@@ -305,7 +305,7 @@ export function SettingsShell<TId extends string = string>({
             </div>
           )}
           {activeItem && (
-            <div style={{ width: "100%", maxWidth, marginBottom: 32 }}>
+            <div style={{ width: "100%", maxWidth, marginBottom: 32 }} data-tour="settings-title">
               <h1
                 style={{
                   fontSize: "var(--dg-type-page-title-size)",

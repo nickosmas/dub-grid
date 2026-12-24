@@ -1,6 +1,7 @@
 import type { PermissionContext } from "@dubgrid/authz";
 
 export const GUIDE_IDS = [
+  "home-tour",
   "schedule-tour",
   "marks-tour",
   "views-tour",
@@ -18,8 +19,13 @@ export const GUIDE_IDS = [
   "offer-shift",
   "swap-shift",
   "pick-up-shift",
+  "call-off",
+  "answer-teammate",
   "add-person",
   "change-status",
+  "reports-tour",
+  "settings-tour",
+  "profile-tour",
 ] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];
 
@@ -39,6 +45,8 @@ export function weeksAhead(lesson: LessonId): number {
     "offer-shift",
     "swap-shift",
     "pick-up-shift",
+    "call-off",
+    "answer-teammate",
   ].includes(lesson);
   return isNextWeek ? 1 : 0;
 }
@@ -79,7 +87,13 @@ const PEOPLE_GUIDES: readonly GuideId[] = [
   "change-status",
 ];
 /** The page a guide starts on. */
-export const pathOf = (guide: GuideId) => (PEOPLE_GUIDES.includes(guide) ? "/people" : "/schedule");
+export function pathOf(guide: GuideId): string {
+  if (guide === "home-tour") return "/dashboard";
+  if (guide === "profile-tour") return "/profile";
+  if (guide === "reports-tour") return "/reports";
+  if (guide === "settings-tour") return "/settings";
+  return PEOPLE_GUIDES.includes(guide) ? "/people" : "/schedule";
+}
 
 type Offered = Pick<
   PermissionContext,
@@ -93,6 +107,9 @@ type Offered = Pick<
 > & {
   /** They have a row of their own on the schedule. */
   isOnSchedule: boolean;
+  canOpenDashboard: boolean;
+  canOpenReports: boolean;
+  canOpenSettings: boolean;
   canOpenSandbox: boolean;
   /** Nobody can be invited from the sandbox. */
   isInSandbox: boolean;
@@ -123,6 +140,8 @@ function scheduleLessons({
       guide("offer-shift", "How to offer a shift", "See what happens when you give one up."),
       guide("swap-shift", "How to swap a shift", "See how a trade with a teammate works."),
       guide("pick-up-shift", "How to pick up an open shift", "See how you ask for one."),
+      guide("call-off", "How to call off", "See what happens when you can’t work a shift."),
+      guide("answer-teammate", "How to answer a teammate", "See what saying yes to a swap does."),
     ];
   }
   const lessons: Guide[] = [];
@@ -228,10 +247,41 @@ function peopleTopic(person: Offered): GuideTopic {
   };
 }
 
+/** A page with one tour and nothing to practice. */
+const tourTopic = (title: string, heading: string, tour: Guide): GuideTopic => ({
+  title,
+  path: pathOf(tour.id),
+  groups: [{ title: heading, guides: [tour] }],
+});
+
+const homeTopic = tourTopic(
+  "Dashboard",
+  "Get to know the Dashboard",
+  guide("home-tour", "Tour of the Dashboard", "What shows here, and when it changes."),
+);
+const reportsTopic = tourTopic(
+  "Reports",
+  "Get to know Reports",
+  guide("reports-tour", "Tour of Reports", "What a report counts, and what it leaves out."),
+);
+const settingsTopic = tourTopic(
+  "Settings",
+  "Get to know Settings",
+  guide("settings-tour", "Tour of Settings", "What your settings change elsewhere in the app."),
+);
+const profileTopic = tourTopic(
+  "Profile",
+  "Get to know your profile",
+  guide("profile-tour", "Tour of your profile", "Your details, your calendar and alerts."),
+);
+
 /** The guides that match what someone can do; none means Learn DubGrid isn't offered. */
 export function guidesFor(person: Offered): GuideTopic[] {
-  const topics: GuideTopic[] = [];
+  const topics: GuideTopic[] = person.canOpenDashboard ? [homeTopic] : [];
   if (person.canViewSchedule) topics.push(scheduleTopic(person));
   if (person.canViewStaff) topics.push(peopleTopic(person));
+  if (person.canOpenReports) topics.push(reportsTopic);
+  if (person.canOpenSettings) topics.push(settingsTopic);
+  topics.push(profileTopic);
   return topics.filter(({ groups }) => groups.length > 0);
 }

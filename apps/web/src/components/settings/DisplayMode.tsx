@@ -653,61 +653,63 @@ export default function DisplayMode({
           />
         </div>
 
-        <div
-          className="dg-card-title"
-          style={{
-            padding: "16px 18px 0",
-            borderTop: "1px solid var(--dg-color-border-light)",
-          }}
-        >
-          What staff see after a publish
-        </div>
-        <StaffVisibilityRow
-          title="What changed"
-          description={
-            staffSeeShiftChanges
-              ? "Staff see what each changed shift was before, as well as what it is now."
-              : "Staff see that a shift is new, changed or removed, but not what it was before."
-          }
-          checked={staffSeeShiftChanges}
-          onChange={setStaffSeeShiftChanges}
-          disabled={saving}
-          ariaLabel="Show staff what changed"
-        />
-        <StaffVisibilityRow
-          title="Who published"
-          description={
-            staffSeePublisher
-              ? "Staff see who published the schedule and when."
-              : "Staff see when the schedule was published, but not who published it."
-          }
-          checked={staffSeePublisher}
-          onChange={setStaffSeePublisher}
-          disabled={saving}
-          ariaLabel="Show staff who published"
-        />
+        <div data-tour="settings-staff-see">
+          <div
+            className="dg-card-title"
+            style={{
+              padding: "16px 18px 0",
+              borderTop: "1px solid var(--dg-color-border-light)",
+            }}
+          >
+            What staff see after a publish
+          </div>
+          <StaffVisibilityRow
+            title="What changed"
+            description={
+              staffSeeShiftChanges
+                ? "Staff see what each changed shift was before, as well as what it is now."
+                : "Staff see that a shift is new, changed or removed, but not what it was before."
+            }
+            checked={staffSeeShiftChanges}
+            onChange={setStaffSeeShiftChanges}
+            disabled={saving}
+            ariaLabel="Show staff what changed"
+          />
+          <StaffVisibilityRow
+            title="Who published"
+            description={
+              staffSeePublisher
+                ? "Staff see who published the schedule and when."
+                : "Staff see when the schedule was published, but not who published it."
+            }
+            checked={staffSeePublisher}
+            onChange={setStaffSeePublisher}
+            disabled={saving}
+            ariaLabel="Show staff who published"
+          />
 
-        <div
-          className="dg-card-title"
-          style={{
-            padding: "16px 18px 0",
-            borderTop: "1px solid var(--dg-color-border-light)",
-          }}
-        >
-          What staff see about time off
+          <div
+            className="dg-card-title"
+            style={{
+              padding: "16px 18px 0",
+              borderTop: "1px solid var(--dg-color-border-light)",
+            }}
+          >
+            What staff see about time off
+          </div>
+          <StaffVisibilityRow
+            title="Absence names"
+            description={
+              staffSeeAbsenceNames
+                ? "Staff see the name of each colleague's absence, such as Vacation or Sick."
+                : "Staff see a colleague's absence as Time off. Their own absences and the day off keep their names."
+            }
+            checked={staffSeeAbsenceNames}
+            onChange={setStaffSeeAbsenceNames}
+            disabled={saving}
+            ariaLabel="Show staff absence names"
+          />
         </div>
-        <StaffVisibilityRow
-          title="Absence names"
-          description={
-            staffSeeAbsenceNames
-              ? "Staff see the name of each colleague's absence, such as Vacation or Sick."
-              : "Staff see a colleague's absence as Time off. Their own absences and the day off keep their names."
-          }
-          checked={staffSeeAbsenceNames}
-          onChange={setStaffSeeAbsenceNames}
-          disabled={saving}
-          ariaLabel="Show staff absence names"
-        />
       </div>
       <UnsavedChangesBar
         dirty={isModified}

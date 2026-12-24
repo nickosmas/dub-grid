@@ -773,6 +773,7 @@ export default function HomeShiftCard({
     <section
       aria-label={dayHeading(card.dateKey, todayKey)}
       data-testid="home-shift-card"
+      data-tour="home-shift"
       style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0, ...style }}
     >
       {body}

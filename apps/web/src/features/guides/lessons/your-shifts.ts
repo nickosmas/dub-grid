@@ -131,6 +131,94 @@ export const swapShiftLesson: Lesson = {
   },
 };
 
+export const callOffLesson: Lesson = {
+  steps: [
+    pickShift("Call off when you can’t work a shift", "edit-panel-coverage-btn"),
+    {
+      id: "drop",
+      part: "Call off",
+      target: "edit-panel-coverage-btn",
+      side: "left",
+      title: "Calling off is a way to drop a shift",
+      body: "Offering a shift needs someone to take it. Calling off doesn’t. Try Drop shift.",
+      done: { appears: "edit-panel-coverage-calloff-btn" },
+    },
+    {
+      id: "call-off",
+      part: "Call off",
+      target: "edit-panel-coverage-calloff-btn",
+      side: "left",
+      title: "You’re still scheduled until it’s approved",
+      body: "Ask as early as you can, so there’s time to find someone. Choose Call off.",
+      done: { appears: "call-off-reason" },
+    },
+    {
+      id: "reason",
+      part: "Call off",
+      target: "call-off-reason",
+      maxTargets: 4,
+      side: "left",
+      title: "Your reason goes on the schedule",
+      body: "Once it’s approved, that day shows this absence in place of your shift. Choose one.",
+      done: { appears: "request-confirm" },
+    },
+    confirm("Confirm", NOT_SENT, "In the sandbox nobody gets your call-off, so go ahead."),
+  ],
+  recap: {
+    title: "That’s how to call off",
+    lines: [
+      "The shift stays yours until the call-off is approved.",
+      "After that you’re marked absent, and others can pick the shift up.",
+    ],
+  },
+};
+
+const ASKED = '[data-tour="request-accept"]';
+
+export const answerTeammateLesson: Lesson = {
+  steps: [
+    {
+      id: "requests",
+      part: "Open requests",
+      target: "schedule-requests",
+      side: "bottom",
+      title: "The number is how many need your answer",
+      body: "A teammate has asked you to swap. Open your requests to see it.",
+      done: { appears: "request-accept" },
+    },
+    {
+      id: "request",
+      part: "Open requests",
+      target: "request-waiting",
+      finds: { mark: ASKED, within: '[data-tour="request-waiting"]' },
+      side: "bottom",
+      title: "Nobody’s shift has changed yet",
+      body: "You each keep your own shift while a request waits.",
+    },
+    {
+      id: "accept",
+      part: "Answer",
+      target: "request-accept",
+      side: "bottom",
+      title: "Accepting isn’t the last step",
+      body: "It still needs approval after you say yes. If you decline, the request ends there. Try Accept.",
+      done: { appears: "request-confirm" },
+    },
+    confirm(
+      "Answer",
+      "Your teammate is told your answer",
+      "In the sandbox nobody is alerted, so go ahead.",
+    ),
+  ],
+  recap: {
+    title: "That’s how to answer a teammate",
+    lines: [
+      "Work your own shift until the swap is approved.",
+      "You can answer on the Dashboard too, under Needs you.",
+    ],
+  },
+};
+
 export const pickUpShiftLesson: Lesson = {
   steps: [
     {

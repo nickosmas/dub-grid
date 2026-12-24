@@ -25,7 +25,7 @@ interface SampleScheduleTarget {
   coverageRuleConfig: CoverageRuleConfig;
 }
 
-/** Fills a sandbox just cloned with its sample schedule, published, and one waiting request. */
+/** Fills a sandbox just cloned with its sample schedule, published, and its waiting requests. */
 export async function addSampleSchedule(
   svc: SupabaseClient,
   target: SampleScheduleTarget,
@@ -79,6 +79,7 @@ export async function addSampleSchedule(
   if (sample.shifts.length === 0) return;
   await publishSample(svc, target, sample);
   await addPickup(svc, target.sandboxOrgId, sample.pickup);
+  await addSwap(svc, target.sandboxOrgId, sample.swap);
 }
 
 /**
@@ -187,6 +188,27 @@ async function addPickup(
       requester_state: workedState(pickup.shift),
       target_emp_id: pickup.claimerId,
       target_shift_date: pickup.shift.dateKey,
+    },
+  ]);
+}
+
+async function addSwap(
+  svc: SupabaseClient,
+  orgId: string,
+  swap: SampleSchedule["swap"],
+): Promise<void> {
+  if (!swap) return;
+  await insertAll(svc, "shift_requests", [
+    {
+      org_id: orgId,
+      type: "swap",
+      status: "open",
+      requester_emp_id: swap.theirs.employeeId,
+      requester_shift_date: swap.theirs.dateKey,
+      requester_state: workedState(swap.theirs),
+      target_emp_id: swap.owners.employeeId,
+      target_shift_date: swap.owners.dateKey,
+      target_state: workedState(swap.owners),
     },
   ]);
 }
