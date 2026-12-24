@@ -3,6 +3,7 @@ import { describeShiftChange } from "@dubgrid/schedule-core";
 import { dayChangeLine, describeActivityItem, describeDays } from "./activity-view";
 import { dayChangeKind, type ActivityDayChange } from "./day-changes";
 import { toActivityGroup } from "./grouping";
+import type { FullAuditLogEntry } from "@/types";
 
 type ShiftChangeCell = Parameters<typeof describeShiftChange>[0];
 
@@ -65,14 +66,18 @@ describe("a person's folded count", () => {
 });
 
 describe("a run on a person's own page", () => {
-  const entry = (id: number) => ({
+  const entry = (id: number): FullAuditLogEntry => ({
     id,
     orgId: "org-1",
+    orgName: null,
     actorId: "user-1",
+    actorEmail: null,
+    actorName: null,
     action: "employee.updated",
     resourceType: "employee",
     resourceId: "emp-1",
     targetLabel: "Nico Kosmas",
+    targetEmail: null,
     createdAt: new Date(Date.UTC(2026, 11, 4, 17, id)).toISOString(),
     details: {},
   });
