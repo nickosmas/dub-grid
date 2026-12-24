@@ -15,6 +15,7 @@ function facts(overrides: Partial<ContactFacts> = {}): ContactFacts {
     account: { platformRole: "none", disabled: false },
     membership: true,
     employee: { status: "active", suspended: false },
+    sandbox: false,
     ...overrides,
   };
 }
@@ -72,6 +73,17 @@ describe("contactChannels", () => {
     ).toEqual(ALL);
   });
 
+  it("never lets a Test Sandbox's alerts leave it, whoever owns it", () => {
+    expect(contactChannels(facts({ sandbox: true }), ORG)).toEqual(IN_APP_ONLY);
+    expect(
+      contactChannels(
+        facts({ sandbox: true, account: { platformRole: "gridmaster", disabled: false } }),
+        ORG,
+      ),
+    ).toEqual(IN_APP_ONLY);
+    expect(contactChannels(facts({ sandbox: true }), { orgScoped: false })).toEqual(ALL);
+  });
+
   it("follows only the account for an account-wide alert", () => {
     expect(
       contactChannels(
@@ -119,6 +131,7 @@ describe("loadContactFacts", () => {
       profiles: { platform_role: "none", deactivated_at: null, terminated_at: null },
       organization_memberships: { user_id: "user-1" },
       employees: { status: "active", suspended_at: "2026-10-28T00:00:00Z" },
+      organizations: { workspace_kind: "sandbox" },
     });
 
     const result = await loadContactFacts(db, "user-1", "org-1");
@@ -127,6 +140,7 @@ describe("loadContactFacts", () => {
       account: { platformRole: "none", disabled: false },
       membership: true,
       employee: { status: "active", suspended: true },
+      sandbox: true,
     });
     const membership = reads.find((read) => read.table === "organization_memberships");
     expect(membership?.filters).toContainEqual(["eq", "org_id", "org-1"]);

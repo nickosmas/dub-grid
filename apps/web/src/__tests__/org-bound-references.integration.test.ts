@@ -327,6 +327,7 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
         actor,
         sessionId: crypto.randomUUID(),
         sourceOrgId,
+        access: { orgRole: "super_admin", adminPermissions: null },
       });
 
       const { rows: counts } = await client.query<{ cloned: number; live: number }>(
@@ -341,6 +342,67 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
       );
       expect(counts[0]!.cloned).toBe(counts[0]!.live);
       expect(counts[0]!.cloned).toBeGreaterThan(0);
+    } finally {
+      await deleteSandboxForUser({ serviceClient: service, actor });
+      await client.end();
+    }
+  });
+
+  it("gives a regular user their own record and access, and no teammate's private details", async () => {
+    const client = new Client(DB_CONFIG);
+    await client.connect();
+    const service = createClient(SUPABASE_URL, SERVICE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { rows } = await client.query<{ org_id: string; user_id: string; email: string }>(
+      `SELECT m.org_id, m.user_id, e.email
+         FROM public.organization_memberships m
+         JOIN public.organizations o ON o.id = m.org_id AND o.workspace_kind = 'real'
+         JOIN public.employees e ON e.org_id = m.org_id AND e.user_id = m.user_id
+          AND e.archived_at IS NULL AND e.status <> 'removed'
+        WHERE m.org_role = 'user' AND m.archived_at IS NULL
+          AND EXISTS (SELECT 1 FROM public.employees t
+                       WHERE t.org_id = m.org_id AND t.id <> e.id AND t.email <> ''
+                         AND t.archived_at IS NULL)
+        ORDER BY m.org_id, m.user_id
+        LIMIT 1`,
+    );
+    const { org_id: sourceOrgId, user_id: userId, email } = rows[0]!;
+    const actor = { id: userId } as User;
+
+    try {
+      await deleteSandboxForUser({ serviceClient: service, actor });
+      const sandbox = await createSandboxForUser({
+        serviceClient: service,
+        actor,
+        sessionId: crypto.randomUUID(),
+        sourceOrgId,
+        access: { orgRole: "user", adminPermissions: null },
+      });
+
+      const { rows: members } = await client.query(
+        `SELECT user_id, org_role FROM public.organization_memberships WHERE org_id = $1`,
+        [sandbox.id],
+      );
+      expect(members).toEqual([{ user_id: userId, org_role: "user" }]);
+
+      const { rows: linked } = await client.query(
+        `SELECT user_id, email FROM public.employees WHERE org_id = $1 AND user_id IS NOT NULL`,
+        [sandbox.id],
+      );
+      expect(linked).toEqual([{ user_id: userId, email }]);
+
+      const { rows: teammates } = await client.query<{ total: number; exposed: number }>(
+        `SELECT count(*)::int AS total,
+                count(*) FILTER (
+                  WHERE email <> '' OR phone <> '' OR contact_notes <> '' OR status_note <> ''
+                     OR planned_status IS NOT NULL OR suspended_at IS NOT NULL
+                )::int AS exposed
+           FROM public.employees WHERE org_id = $1 AND user_id IS NULL`,
+        [sandbox.id],
+      );
+      expect(teammates[0]!.total).toBeGreaterThan(0);
+      expect(teammates[0]!.exposed).toBe(0);
     } finally {
       await deleteSandboxForUser({ serviceClient: service, actor });
       await client.end();

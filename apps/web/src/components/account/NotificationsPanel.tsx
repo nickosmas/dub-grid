@@ -4,6 +4,7 @@ import {
   NotificationPreferences,
   notificationCategoriesForRole,
 } from "@/components/profile/NotificationPreferences";
+import { useIsInSandbox } from "@/hooks";
 
 interface NotificationsPanelProps {
   /** Gridmasters only see the "system" category. */
@@ -13,10 +14,13 @@ interface NotificationsPanelProps {
 }
 
 export function NotificationsPanel({ isGridmaster, isSuperAdmin }: NotificationsPanelProps) {
+  const isInSandbox = useIsInSandbox();
   return (
     <div className="dg-card-body">
+      {isInSandbox && <p className="dg-card-description mb-4">Exit the sandbox to change these.</p>}
       <NotificationPreferences
         visibleCategories={notificationCategoriesForRole({ isGridmaster, isSuperAdmin })}
+        disabled={isInSandbox}
       />
     </div>
   );

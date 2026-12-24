@@ -96,9 +96,8 @@ function AppHeader() {
     !perms.isImpersonating &&
     entryGate?.onboardingCompleted !== true &&
     (setupLoading || !isOrgSetupComplete);
-  // In a sandbox the billing read is the source organization's, which an
-  // Admin there may not be allowed to see (sandbox permissions say Super
-  // Admin; billing checks the real role). Don't hold the header on it: a
+  // In a sandbox the billing read is the source organization's, which a
+  // person in it may not be allowed to see. Don't hold the header on it: a
   // confirmed lock still hides it, a pending or refused read does not.
   const inSandbox = useIsInSandbox();
   const hideForBillingLock =

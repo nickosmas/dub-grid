@@ -221,9 +221,9 @@ All four are behind the `stripe` platform kill switch (503 when disabled).
 
 ### Test Sandbox
 
-| Method | Path                | Purpose                                                                                          |
-| ------ | ------------------- | ------------------------------------------------------------------------------------------------ |
-| POST   | `/api/test-sandbox` | `enter`, `reset`, or `exit` a test sandbox (admin+ by real source-org role, CSRF + rate-limited) |
+| Method | Path                | Purpose                                                                                             |
+| ------ | ------------------- | --------------------------------------------------------------------------------------------------- |
+| POST   | `/api/test-sandbox` | `enter`, `reset`, or `exit` a test sandbox (any live member of the source org, CSRF + rate-limited) |
 
 ---
 

@@ -70,7 +70,7 @@ beforeEach(() => {
 });
 
 describe("DangerZone", () => {
-  it("disables the delete button in sandbox mode", () => {
+  it("disables the delete button in the test sandbox", () => {
     mockIsInSandbox.mockReturnValue(true);
     render(<DangerZone organization={organization} />);
     const btn = screen.getByRole("button", { name: /delete organization/i });

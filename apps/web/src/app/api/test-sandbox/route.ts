@@ -4,7 +4,7 @@ import { requireAuthenticatedUserWithTokenClaims } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
-import { canUseTestSandbox } from "@/lib/sandbox-access";
+import { findUsableSandbox, getTestSandboxAccess } from "@/lib/sandbox-access";
 import { getServiceClient } from "@/lib/supabase-service";
 import {
   SANDBOX_COOKIE_NAME,
@@ -111,17 +111,17 @@ export async function POST(req: NextRequest) {
     const sourceOrgId = isReset ? (existing?.sourceOrgId ?? null) : getClaimOrgId(auth.claims);
     if (!sourceOrgId) {
       return NextResponse.json(
-        { error: "Pick an organization before entering sandbox mode." },
+        { error: "Pick an organization before entering the test sandbox." },
         { status: 400 },
       );
     }
 
-    // Mirrors Header.tsx's client-side canOpenSandbox gate. Read the caller's
-    // live role in the source org rather than the token's org_role claim,
-    // which trails a demotion until the session refreshes.
-    if (!(await canUseTestSandbox(serviceClient, auth.user.id, sourceOrgId))) {
+    // Read live rather than from the token's claims, which trail a role change
+    // until the session refreshes: this is the access the sandbox is made with.
+    const access = await getTestSandboxAccess(serviceClient, auth.user.id, sourceOrgId);
+    if (!access) {
       return NextResponse.json(
-        { error: "You don't have permission to use sandbox mode." },
+        { error: "You need to belong to this organization to use the test sandbox." },
         { status: 403 },
       );
     }
@@ -155,8 +155,17 @@ export async function POST(req: NextRequest) {
     // its own, so stale state cannot silently migrate between sessions.
     // A sandbox this session cloned from another organization (before an
     // organization switch) is not reusable: its source is not the one just
-    // checked, and reusing it answered 200 and then refused every request.
-    const reusable = !isReset && existing && existing.sourceOrgId === sourceOrgId ? existing : null;
+    // checked, and reusing it answered 200 and then refused every request. Nor
+    // is one that ended because the owner's access changed since.
+    const isReusable =
+      !isReset &&
+      existing?.sourceOrgId === sourceOrgId &&
+      (await findUsableSandbox(serviceClient, {
+        sandboxOrgId: existing.id,
+        userId: auth.user.id,
+        sessionId: auth.sessionId,
+      })) !== null;
+    const reusable = isReusable ? existing : null;
     if (!reusable) {
       await deleteSandboxForUser({ serviceClient, actor: auth.user });
     }
@@ -168,6 +177,7 @@ export async function POST(req: NextRequest) {
         actor: auth.user,
         sessionId: auth.sessionId,
         sourceOrgId,
+        access,
       }));
 
     const response = NextResponse.json({

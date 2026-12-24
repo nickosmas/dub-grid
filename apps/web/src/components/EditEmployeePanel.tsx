@@ -247,6 +247,8 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
     const isInSandbox = useIsInSandbox();
     // Your own sign-in email is yours to change here; anyone else's is locked.
     const emailLocked = Boolean(employee.userId) && !isOwnRecord;
+    // Their own email is their real sign-in, even in a test sandbox.
+    const emailHeldInSandbox = isInSandbox && isOwnRecord;
     const stepUp = useStepUpAction();
     const stepUpRef = useLatestRef(stepUp);
     const identityFieldIdPrefix = useId();
@@ -1111,7 +1113,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                           onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
                           onBlur={() => markTouched("email")}
                           placeholder="name@example.com"
-                          readOnly={readOnly || emailLocked}
+                          readOnly={readOnly || emailLocked || emailHeldInSandbox}
                           style={{
                             ...(fieldErrors.email
                               ? { borderColor: "var(--dg-color-danger)" }
@@ -1121,6 +1123,11 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                               : undefined),
                           }}
                         />
+                        {emailHeldInSandbox && !readOnly && (
+                          <p className="dg-card-description mt-1">
+                            Exit the sandbox to change this.
+                          </p>
+                        )}
                         {emailLocked && !fieldErrors.email && (
                           <div
                             style={{

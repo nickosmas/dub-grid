@@ -112,7 +112,8 @@ export async function DELETE(req: NextRequest) {
     // memberships are removed people, so they never count as a peer.
     const { data: memberships } = await serviceClient
       .from("organization_memberships")
-      .select("org_id, org_role")
+      .select("org_id, org_role, organizations!inner(workspace_kind)")
+      .eq("organizations.workspace_kind", "real")
       .eq("user_id", userId)
       .is("archived_at", null);
 

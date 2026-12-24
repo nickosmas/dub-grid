@@ -112,8 +112,10 @@ export default function SandboxBanner() {
     }
   }
 
-  const handleExit = () => postSandboxAction("exit", "We couldn't exit sandbox mode right now.");
-  const handleReset = () => postSandboxAction("reset", "We couldn't reset the sandbox right now.");
+  const handleExit = () =>
+    postSandboxAction("exit", "We couldn't exit the test sandbox. Try again.");
+  const handleReset = () =>
+    postSandboxAction("reset", "We couldn't reset the test sandbox. Try again.");
 
   return (
     <>
@@ -129,7 +131,7 @@ export default function SandboxBanner() {
         layout="bar"
         icon={FlaskConical}
         role="status"
-        aria-label="You're in sandbox mode"
+        aria-label="You're in the test sandbox"
         className="flex-wrap"
         action={
           <div className="flex items-center gap-2">
@@ -139,7 +141,7 @@ export default function SandboxBanner() {
               onClick={handleReset}
               disabled={pendingAction != null}
               className="dg-btn dg-btn-secondary dg-btn-sm"
-              title="Discard all sandbox changes and start over with a fresh clone of your organization."
+              title="Discard your changes here and start over."
             >
               <ButtonLoading loading={pendingAction === "reset"}>Reset sandbox</ButtonLoading>
             </Button>
@@ -155,7 +157,7 @@ export default function SandboxBanner() {
         }
       >
         <TruncatedText
-          text={"You\u2019re in sandbox mode. Changes here don\u2019t affect your organization."}
+          text={"You\u2019re in the test sandbox. Nothing here affects your real schedule."}
           style={{ minWidth: 0 }}
         />
       </Banner>

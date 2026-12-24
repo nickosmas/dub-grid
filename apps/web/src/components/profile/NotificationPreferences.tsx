@@ -136,7 +136,8 @@ function normalizePrefs(nextPrefs: AllPrefs): AllPrefs {
 
 export function NotificationPreferences({
   visibleCategories,
-}: { visibleCategories?: string[] } = {}) {
+  disabled = false,
+}: { visibleCategories?: string[]; disabled?: boolean } = {}) {
   const { user, isLoading: authLoading } = useAuth();
   const [prefs, setPrefs] = useState<AllPrefs>(DEFAULT_PREFS);
   const [savedPrefs, setSavedPrefs] = useState<AllPrefs>(normalizePrefs(DEFAULT_PREFS));
@@ -328,6 +329,7 @@ export function NotificationPreferences({
                     <Switch
                       checked={prefs[category]?.in_app ?? true}
                       onChange={() => toggle(category, "in_app")}
+                      disabled={disabled}
                       ariaLabel={`${label} in-app notifications`}
                     />
                   </div>
@@ -335,6 +337,7 @@ export function NotificationPreferences({
                     <Switch
                       checked={prefs[category]?.email ?? false}
                       onChange={() => toggle(category, "email")}
+                      disabled={disabled}
                       ariaLabel={`${label} email notifications`}
                     />
                   </div>
