@@ -142,8 +142,10 @@ apps/web/
   service-role routes rely on their own permission check and `orgDb` scoping.
 - **Email templates**: React Email source in `src/emails/`. Run `email:build` to
   regenerate `supabase/templates/*.html`. Auth email HTML is committed there.
-- **Test Sandbox**: Cookie-based via `lib/sandbox-cookie.ts`. Not `switch_org`. The POST is gated
-  server-side by the caller's real role in the source org (admin+), never the cookie-widened claim.
+- **Test Sandbox**: Cookie-based via `lib/sandbox-cookie.ts`. Not `switch_org`. Any live
+  member may enter, checked against their real membership of the source org, and the sandbox gives them
+  exactly the role and permissions they hold there; it ends as soon as the two differ. Nothing leaves it:
+  no push, email or calendar feed, and a name changed there never renames the account.
 - **Schedule presence**: `useSchedulePresence` publishes identity once and paces an `editing_cell`
   broadcast; nothing blocks on it. Do not reintroduce cell leases: the optimistic version check
   is the data-safety boundary.

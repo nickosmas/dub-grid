@@ -83,7 +83,9 @@ describe("POST /api/auth/gdpr-erase", () => {
             };
           }
           if (table === "organization_memberships") {
-            return { select: () => ({ eq: () => ({ is: async () => ({ data: [] }) }) }) };
+            return {
+              select: () => ({ eq: () => ({ eq: () => ({ is: async () => ({ data: [] }) }) }) }),
+            };
           }
           if (table === "audit_log") {
             const limit = async () => ({

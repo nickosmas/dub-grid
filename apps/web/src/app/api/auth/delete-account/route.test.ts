@@ -104,9 +104,14 @@ function buildServiceClient(opts: ServiceOpts) {
             };
           }
           return {
-            eq: vi.fn(() => ({
-              is: vi.fn(async () => ({ data: memberships, error: null })),
-            })),
+            eq: vi.fn((column: string, value: string) => {
+              expect([column, value]).toEqual(["organizations.workspace_kind", "real"]);
+              return {
+                eq: vi.fn(() => ({
+                  is: vi.fn(async () => ({ data: memberships, error: null })),
+                })),
+              };
+            }),
           };
         });
         const deleteEq = vi.fn(async () => ({

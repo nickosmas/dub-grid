@@ -370,8 +370,7 @@ export function forbidIfSandboxCookie(req: NextRequest): NextResponse | null {
   if (!cookie) return null;
   return NextResponse.json(
     {
-      error:
-        "This action isn't available in sandbox mode. Exit the sandbox to perform it on your real organization.",
+      error: "This isn't available in the test sandbox. Exit the sandbox to do it.",
     },
     { status: 403 },
   );
@@ -444,7 +443,7 @@ export async function requireAuthenticatedUserWithClaims(
         claims: {
           ...claims,
           org_id: ownedSandbox.id,
-          org_role: "super_admin",
+          org_role: ownedSandbox.orgRole,
           in_sandbox: true,
         },
       };

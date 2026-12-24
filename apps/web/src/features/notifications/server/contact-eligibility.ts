@@ -10,6 +10,8 @@ export interface ContactFacts {
   membership: boolean;
   /** Their employee row in that organization, when they have one. */
   employee: { status: string | null; suspended: boolean } | null;
+  /** The organization is a Test Sandbox. */
+  sandbox: boolean;
 }
 
 export interface ContactChannels {
@@ -26,7 +28,8 @@ const NONE: ContactChannels = { inApp: false, push: false, email: false };
  * an alert is about (item 51j). A Suspended person's alerts still collect in
  * the app for when they're reinstated; nothing at all is written for someone
  * who can't come back without a Restore or a Gridmaster. `facts` is null when
- * they couldn't be read: the alert is kept and nothing goes out.
+ * they couldn't be read: the alert is kept and nothing goes out. Practice in a
+ * Test Sandbox shows its alerts in the sandbox and never leaves it.
  */
 export function contactChannels(
   facts: ContactFacts | null,
@@ -34,7 +37,9 @@ export function contactChannels(
 ): ContactChannels {
   if (!facts) return { inApp: true, push: false, email: false };
   if (!facts.account || facts.account.disabled) return NONE;
-  if (!scope.orgScoped || facts.account.platformRole === "gridmaster") return ALL;
+  if (!scope.orgScoped) return ALL;
+  if (facts.sandbox) return { inApp: true, push: false, email: false };
+  if (facts.account.platformRole === "gridmaster") return ALL;
   if (!facts.membership || facts.employee?.status === "removed") return NONE;
   if (facts.employee?.suspended) return { inApp: true, push: false, email: false };
   return ALL;
@@ -46,7 +51,7 @@ export async function loadContactFacts(
   userId: string,
   orgId: string | null,
 ): Promise<ContactFacts | null> {
-  const [profile, membership, employee] = await Promise.all([
+  const [profile, membership, employee, organization] = await Promise.all([
     db
       .from("profiles")
       .select("platform_role, deactivated_at, terminated_at")
@@ -65,9 +70,10 @@ export async function loadContactFacts(
           .eq("user_id", userId)
           .maybeSingle()
       : null,
+    orgId ? db.from("organizations").select("workspace_kind").eq("id", orgId).maybeSingle() : null,
   ]);
 
-  const error = profile.error ?? membership?.error ?? employee?.error;
+  const error = profile.error ?? membership?.error ?? employee?.error ?? organization?.error;
   if (error) {
     logger.error({ error, userId, orgId }, "Couldn't read whether an alert's reader can sign in");
     return null;
@@ -93,6 +99,7 @@ export async function loadContactFacts(
     employee: employeeRow
       ? { status: employeeRow.status, suspended: employeeRow.suspended_at != null }
       : null,
+    sandbox: organization?.data?.workspace_kind === "sandbox",
   };
 }
 
@@ -116,6 +123,13 @@ export async function loadContactFactsForUsers(
   orgId: string,
 ): Promise<Map<string, ContactFacts> | null> {
   try {
+    const { data: organization, error: organizationError } = await db
+      .from("organizations")
+      .select("workspace_kind")
+      .eq("id", orgId)
+      .maybeSingle();
+    if (organizationError) throw organizationError;
+    const sandbox = organization?.workspace_kind === "sandbox";
     const pages = await Promise.all(
       chunkIds(userIds).map(async (ids) => {
         const [profiles, memberships, employees] = await Promise.all([
@@ -151,7 +165,7 @@ export async function loadContactFactsForUsers(
     );
 
     const facts = new Map<string, ContactFacts>(
-      userIds.map((id) => [id, { account: null, membership: false, employee: null }]),
+      userIds.map((id) => [id, { account: null, membership: false, employee: null, sandbox }]),
     );
     for (const page of pages) {
       for (const row of page.profiles) {

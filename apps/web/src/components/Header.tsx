@@ -158,7 +158,6 @@ export default function Header({ orgName }: HeaderProps) {
     canViewStaff,
     canAccessSettings,
     canViewReports,
-    canManageEmployees,
     isSuperAdmin,
     isImpersonating,
     isUserViewActive,
@@ -236,13 +235,7 @@ export default function Header({ orgName }: HeaderProps) {
     enabled: Boolean(authUser),
   });
   const isInSandbox = sandboxBootstrapQuery.data?.org?.workspaceKind === "sandbox";
-  const canOpenSandbox =
-    Boolean(authUser) &&
-    !isImpersonating &&
-    !isUserViewActive &&
-    !isInSandbox &&
-    actualLevel >= 2 &&
-    canManageEmployees;
+  const canOpenSandbox = Boolean(authUser) && !isImpersonating && !isUserViewActive && !isInSandbox;
 
   // Hydrate cached name from sessionStorage after mount
   useEffect(() => {
@@ -299,7 +292,7 @@ export default function Header({ orgName }: HeaderProps) {
     Boolean(orgId) && !isUserViewActive && !isImpersonating && (canSeeBilling || isGridmaster);
 
   const handleSignOut = useCallback(() => {
-    // Always confirm before signing out — in sandbox mode the confirmation
+    // Always confirm before signing out — in the test sandbox the confirmation
     // also warns that it permanently discards the sandbox.
     setLogoutConfirmOpen(true);
   }, []);
@@ -359,7 +352,7 @@ export default function Header({ orgName }: HeaderProps) {
     return (
       <>
         {sandboxDialogOpen ? (
-          <CreateSandboxDialog orgName={orgName} onClose={() => setSandboxDialogOpen(false)} />
+          <CreateSandboxDialog onClose={() => setSandboxDialogOpen(false)} />
         ) : null}
         {logoutConfirmDialog}
         <div
@@ -466,7 +459,7 @@ export default function Header({ orgName }: HeaderProps) {
   return (
     <>
       {sandboxDialogOpen ? (
-        <CreateSandboxDialog orgName={orgName} onClose={() => setSandboxDialogOpen(false)} />
+        <CreateSandboxDialog onClose={() => setSandboxDialogOpen(false)} />
       ) : null}
       {logoutConfirmDialog}
       <div

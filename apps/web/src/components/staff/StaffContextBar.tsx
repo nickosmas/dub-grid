@@ -245,7 +245,9 @@ export function StaffContextBar({
                 disabled={isInSandbox}
                 className="dg-btn dg-btn-secondary dg-btn-sm"
                 title={
-                  isInSandbox ? "Sending invitations isn't available in sandbox mode." : undefined
+                  isInSandbox
+                    ? "Sending invitations isn't available in the test sandbox."
+                    : undefined
                 }
               >
                 Invite ({invitableEmployees.length})

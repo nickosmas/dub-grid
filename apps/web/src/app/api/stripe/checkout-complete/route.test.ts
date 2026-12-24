@@ -115,8 +115,7 @@ describe("POST /api/stripe/checkout-complete", () => {
 
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toEqual({
-      error:
-        "This action isn't available in sandbox mode. Exit the sandbox to perform it on your real organization.",
+      error: "This isn't available in the test sandbox. Exit the sandbox to do it.",
     });
     expect(requireOrgPermissions).not.toHaveBeenCalled();
     expect(syncCheckoutSessionToDb).not.toHaveBeenCalled();

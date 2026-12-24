@@ -49,6 +49,8 @@ const AUTHENTICATED_SCOPED_ROUTES: Record<string, string> = {
     "Ends only the verified Gridmaster's own sessions through their own token; the service role writes the audit row.",
   "apps/web/src/app/api/notifications/bulk/route.ts":
     "The authenticated user ID and the verified token's organization scope the caller's own notifications.",
+  "apps/web/src/app/api/notifications/search/route.ts":
+    "In a test sandbox, the authenticated user ID and their own sandbox scope the caller's notifications.",
   "apps/web/src/app/api/account/permissions/route.ts":
     "The authenticated user ID and live membership query build the returned permission context.",
   "apps/web/src/app/api/account/profile/contact-check/route.ts":
@@ -106,6 +108,8 @@ const DELEGATED_SERVICE_HELPERS: Record<string, string> = {
     "Runs after a status route has authorized and committed the suspension; reads only that person's account email and their organization's name.",
   "apps/web/src/features/notifications/server/events.ts":
     "Receives an authenticated actor and event-owned organization identifiers.",
+  "apps/web/src/features/notifications/server/sandbox-inbox.ts":
+    "The notification routes pass the verified user ID and the sandbox their session owns.",
   "apps/web/src/features/notifications/server/sender.ts":
     "Internal notification delivery receives already-authorized recipients and events.",
   "apps/web/src/features/organization/server/invitation-delivery.ts":
