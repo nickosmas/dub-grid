@@ -2,6 +2,8 @@ import type { PermissionContext } from "@dubgrid/authz";
 
 export const GUIDE_IDS = [
   "schedule-tour",
+  "marks-tour",
+  "views-tour",
   "auto-build",
   "change-day",
   "answer-requests",
@@ -12,11 +14,12 @@ export const GUIDE_IDS = [
 export type GuideId = (typeof GUIDE_IDS)[number];
 
 /** A tour points things out on the real schedule; a lesson is done in the sandbox. */
-export type LessonId = Exclude<GuideId, "schedule-tour">;
+export type TourId = Extract<GuideId, `${string}-tour`>;
+export type LessonId = Exclude<GuideId, TourId>;
 /** Lessons about your own shifts open on next week, where none has started. */
 export const opensOnNextWeek = (lesson: LessonId) =>
   lesson === "offer-shift" || lesson === "swap-shift" || lesson === "pick-up-shift";
-export const isLesson = (guide: GuideId): guide is LessonId => guide !== "schedule-tour";
+export const isLesson = (guide: GuideId): guide is LessonId => !guide.endsWith("-tour");
 
 /** What is remembered as seen: every guide, the hint on a first draft, and the sandbox. */
 export const SEEN_IDS = [...GUIDE_IDS, "first-draft", "sandbox"] as const;
@@ -86,7 +89,7 @@ export function guidesFor(person: Offered): GuideGroup[] {
   if (!person.canViewSchedule) return [];
   const groups: GuideGroup[] = [
     {
-      title: "Look around your schedule",
+      title: "Get to know the schedule",
       guides: [
         {
           id: "schedule-tour",
@@ -96,6 +99,18 @@ export function guidesFor(person: Offered): GuideGroup[] {
                 title: "Tour of your schedule",
                 description: "Where your shifts are and what the marks mean.",
               }),
+          path: "/schedule",
+        },
+        {
+          id: "marks-tour",
+          title: "What the marks mean",
+          description: "Corners, dots, stripes and everything else a shift can carry.",
+          path: "/schedule",
+        },
+        {
+          id: "views-tour",
+          title: "Ways to view the schedule",
+          description: "What Day, 1 Week, 2 Weeks and Month are for.",
           path: "/schedule",
         },
       ],

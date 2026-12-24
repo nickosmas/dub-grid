@@ -6,6 +6,8 @@ import { CoachMarks } from "./CoachMarks";
 import { CoachView } from "./CoachView";
 import { findTargets } from "./coach-steps";
 import { guidesFor } from "./guides";
+import { marksTourSteps } from "./marks-tour";
+import { viewsTourSteps } from "./views-tour";
 import { codedShift, scheduleTourSteps, type ScheduleTourFacts } from "./schedule-tour";
 
 const facts: ScheduleTourFacts = {
@@ -17,6 +19,8 @@ const facts: ScheduleTourFacts = {
 };
 const step = (id: string, overrides: Partial<ScheduleTourFacts> = {}) =>
   scheduleTourSteps({ ...facts, ...overrides }).find((candidate) => candidate.id === id)!;
+
+const TOURS = ["schedule-tour", "marks-tour", "views-tour"];
 
 describe("guidesFor", () => {
   const scheduler = {
@@ -31,11 +35,18 @@ describe("guidesFor", () => {
     guidesFor({ ...scheduler, ...person }).flatMap((group) => group.guides.map(({ id }) => id));
 
   it("offers people who edit the schedule its tour and lessons", () => {
-    expect(idsFor({})).toEqual(["schedule-tour", "auto-build", "change-day", "answer-requests"]);
+    expect(idsFor({})).toEqual([
+      "schedule-tour",
+      "marks-tour",
+      "views-tour",
+      "auto-build",
+      "change-day",
+      "answer-requests",
+    ]);
   });
 
   it("offers only what can be done here", () => {
-    expect(idsFor({ canOpenSandbox: false })).toEqual(["schedule-tour"]);
+    expect(idsFor({ canOpenSandbox: false })).toEqual(TOURS);
     expect(idsFor({ isPhone: true })).not.toContain("auto-build");
     expect(idsFor({ canApproveShiftRequests: false })).not.toContain("answer-requests");
   });
@@ -43,12 +54,45 @@ describe("guidesFor", () => {
   it("offers staff lessons about their own shifts", () => {
     expect(idsFor({ canEditShifts: false })).toEqual([
       "schedule-tour",
+      "marks-tour",
+      "views-tour",
       "offer-shift",
       "swap-shift",
       "pick-up-shift",
     ]);
-    expect(idsFor({ canEditShifts: false, isOnSchedule: false })).toEqual(["schedule-tour"]);
+    expect(idsFor({ canEditShifts: false, isOnSchedule: false })).toEqual(TOURS);
     expect(idsFor({ canViewSchedule: false })).toEqual([]);
+  });
+});
+
+describe("marksTourSteps", () => {
+  const marks = { view: "week", canEditShifts: true, hasNotes: true, hasAreas: true } as const;
+  const idsOf = (overrides: Partial<Parameters<typeof marksTourSteps>[0]> = {}) =>
+    marksTourSteps({ ...marks, ...overrides }).map(({ id }) => id);
+
+  it("tells only schedule editors about marks only they see", () => {
+    expect(idsOf()).toEqual(expect.arrayContaining(["drafts", "changes", "publishing"]));
+    const staff = idsOf({ canEditShifts: false });
+    for (const id of ["drafts", "changes", "publishing"]) expect(staff).not.toContain(id);
+    expect(staff).toContain("requests");
+  });
+
+  it("leaves out what the view or the organization doesn't have", () => {
+    expect(idsOf({ hasNotes: false })).not.toContain("notes");
+    expect(idsOf({ view: "day" })).not.toContain("counts");
+    expect(
+      marksTourSteps({ ...marks, hasAreas: false }).find(({ id }) => id === "extras")!.body,
+    ).not.toContain("area");
+  });
+});
+
+describe("viewsTourSteps", () => {
+  it("skips 2 Weeks where the window can't show it", () => {
+    const facts = { canEditShifts: true, hasTwoWeeks: true, hasPayPeriod: true };
+    const viewsOf = (hasTwoWeeks: boolean) =>
+      viewsTourSteps({ ...facts, hasTwoWeeks }).flatMap(({ view }) => view ?? []);
+    expect(viewsOf(true)).toEqual(["day", "week", "twoWeeks", "month"]);
+    expect(viewsOf(false)).toEqual(["day", "week", "month"]);
   });
 });
 

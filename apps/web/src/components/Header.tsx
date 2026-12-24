@@ -337,7 +337,12 @@ export default function Header({ orgName }: HeaderProps) {
 
   const learnDialog =
     guideListOpen && learnGroups.length > 0 ? (
-      <LearnDubGridDialog groups={learnGroups} orgId={orgId} isInSandbox={isInSandbox} />
+      <LearnDubGridDialog
+        groups={learnGroups}
+        orgId={orgId}
+        isInSandbox={isInSandbox}
+        canEdit={canEditShifts}
+      />
     ) : null;
 
   const logoutConfirmDialog = logoutConfirmOpen ? (

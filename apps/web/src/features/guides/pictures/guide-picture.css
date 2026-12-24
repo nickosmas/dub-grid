@@ -35,6 +35,22 @@
   transform: scale(0.77) translate(-14px, -35px);
 }
 
+/* One week, then a day in it, then its month, each laid over the one before. */
+.dg-stage-views {
+  transform: scale(0.72);
+}
+.dg-stage-views--day {
+  animation: dg-stage-views 0.5s 1.6s ease-out both;
+}
+.dg-stage-views--month {
+  animation: dg-stage-views 0.5s 4s ease-out both;
+}
+@keyframes dg-stage-views {
+  from {
+    opacity: 0;
+  }
+}
+
 /* From the toolbar down to the grid, the ring from the week to the open
    shifts to a row. */
 .dg-stage-tour {

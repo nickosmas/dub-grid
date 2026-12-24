@@ -1535,14 +1535,14 @@
   - [x] 68f. **The remaining lessons** - answering requests, swapping, picking
         up an open shift, and the tour for regular users; public
         documentation for tours and lessons.
-  - [ ] 68g. **What the marks mean** - every mark on the schedule, taught on
+  - [x] 68g. **What the marks mean** - every mark on the schedule, taught on
         the real one: request corners (gray, amber), note dots (solid, hollow,
         +2), drafts and their author, change tags, publish brackets, mentored,
         corrected and suspended marks, absence, Away, Starts and Offboarded
         bars, people away all period, count rows. A mark on screen is pointed
         at; one that isn't is shown as a picture. Learn DubGrid groups its
         guides by topic (owner, 2026-12-23).
-  - [ ] 68h. **Ways to view the schedule** - Day, 1 Week, 2 Weeks and Month:
+  - [x] 68h. **Ways to view the schedule** - Day, 1 Week, 2 Weeks and Month:
         what each is for and how to move around it, with area tabs, search and
         sorting (owner, 2026-12-23).
   - [ ] 68i. **People** - a tour of the page and of a person's page; lessons on

@@ -1,14 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { CoachView } from "./CoachView";
 import { findTargets, type CoachStep } from "./coach-steps";
+import type { ScheduleView } from "./views-tour";
+
+/** A view that shows nothing to point at still gets its words. */
+const VIEW_MS = 5_000;
 
 interface CoachMarksProps {
   /** Steps worded for the page as it is now; read again before each one. */
   steps: CoachStep[];
   endLabel: string;
+  /** Changes the page to the view a step is about. */
+  onView?: (view: ScheduleView) => void;
   onDone: () => void;
   onEnd: () => void;
 }
@@ -17,7 +23,7 @@ interface CoachMarksProps {
  * Walks through a page one highlighted part at a time. The page behind stays
  * visible and can't be used until the walk ends.
  */
-export function CoachMarks({ steps, endLabel, onDone, onEnd }: CoachMarksProps) {
+export function CoachMarks({ steps, endLabel, onView, onDone, onEnd }: CoachMarksProps) {
   // Only what is on the page when the walk starts, so "2 of 4" stays true.
   // Null until the page this opened with is drawn.
   const [stepIds, setStepIds] = useState<string[] | null>(null);
@@ -30,7 +36,10 @@ export function CoachMarks({ steps, endLabel, onDone, onEnd }: CoachMarksProps) 
   useEffect(() => {
     if (stepIds) return;
     const frame = requestAnimationFrame(() => {
-      const present = steps.filter((candidate) => findTargets(candidate).length > 0);
+      const present = steps.filter(
+        (candidate) =>
+          candidate.isAlwaysShown || candidate.view || findTargets(candidate).length > 0,
+      );
       if (present.length === 0) onEnd();
       else setStepIds(present.map((candidate) => candidate.id));
     });
@@ -43,6 +52,16 @@ export function CoachMarks({ steps, endLabel, onDone, onEnd }: CoachMarksProps) 
     return () => window.removeEventListener("popstate", onEnd);
   }, [onEnd]);
 
+  const view = step?.view;
+  const [drawnView, setDrawnView] = useState<ScheduleView | null>(null);
+  const changeView = useEffectEvent((next: ScheduleView) => onView?.(next));
+  useEffect(() => {
+    if (!view) return;
+    changeView(view);
+    const timer = setTimeout(() => setDrawnView(view), VIEW_MS);
+    return () => clearTimeout(timer);
+  }, [view]);
+
   if (!step) return null;
 
   return (
@@ -51,6 +70,7 @@ export function CoachMarks({ steps, endLabel, onDone, onEnd }: CoachMarksProps) 
       count={`${index + 1} of ${stepCount}`}
       endLabel={isLast ? undefined : endLabel}
       onEnd={onEnd}
+      isShownWithoutTarget={!view || drawnView === view}
       actionRef={nextRef}
       actions={
         <>

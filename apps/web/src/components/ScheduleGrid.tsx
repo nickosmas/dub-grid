@@ -3193,6 +3193,7 @@ const SectionBlock = memo(function SectionBlock({
                             }
                             data-section-id={sectionId}
                             data-change-mark={marksPublishChange ? "true" : undefined}
+                            data-draft={draftKind ?? undefined}
                             data-interactive={isDayInteractive ? "true" : "false"}
                             data-peer-editing={hasPeerEditor ? "true" : "false"}
                             // A claimer's outline fills the day, so no "+" is drawn over it.
@@ -3965,6 +3966,7 @@ const SectionBlock = memo(function SectionBlock({
                                               )}
                                               {singleCrossFocusPill && (
                                                 <span
+                                                  data-area-wing=""
                                                   style={{
                                                     position: "absolute",
                                                     // The focus wing is part of the
@@ -4627,6 +4629,7 @@ const SectionBlock = memo(function SectionBlock({
                                                     )}
                                                     {multiCrossFocusPill && (
                                                       <span
+                                                        data-area-wing=""
                                                         style={{
                                                           position: "absolute",
                                                           top: 0,
@@ -5205,6 +5208,7 @@ const SectionBlock = memo(function SectionBlock({
                                       />
                                       {deletedCrossFocusArea && (
                                         <span
+                                          data-area-wing=""
                                           style={{
                                             position: "absolute",
                                             top: 0,

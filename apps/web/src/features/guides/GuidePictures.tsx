@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { GuideId, LessonId } from "./guides";
+import type { MarkCard } from "./marks-tour";
 import { useShowsShiftNames } from "./useShowsShiftNames";
 
 export type StepPictureId = "period" | "rows" | "open-shifts" | "requests";
@@ -20,9 +21,31 @@ const Recap = dynamic(() => import("./pictures/GuidePicture").then((m) => m.Reca
   ssr: false,
 });
 
+const MarkSamples = dynamic(() => import("./pictures/MarkSamples").then((m) => m.MarkSamples), {
+  ssr: false,
+});
+
+/** What each mark a step names looks like, drawn on this organization's own shifts. */
+export function MarkPicture(card: MarkCard) {
+  return (
+    <div className="dg-guide-frame dg-guide-frame--marks" aria-hidden="true">
+      <MarkSamples {...card} />
+    </div>
+  );
+}
+
 /** Plays what a guide is about, once each time it is chosen. */
-export function GuideStage({ guide }: { guide: GuideId }) {
+export function GuideStage({ guide, canEdit }: { guide: GuideId; canEdit: boolean }) {
   const hasNames = useShowsShiftNames();
+  if (guide === "marks-tour") {
+    return (
+      <div className="dg-guide-frame dg-guide-frame--stage dg-stage-marks" aria-hidden="true">
+        {(["requests", "notes", "absences"] as const).map((set) => (
+          <MarkSamples key={set} set={set} canEdit={canEdit} hasAreas />
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="dg-guide-frame dg-guide-frame--stage" aria-hidden="true">
       <Stage key={guide} guide={guide} hasNames={hasNames} />

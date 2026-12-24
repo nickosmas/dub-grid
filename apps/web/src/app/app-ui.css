@@ -6362,6 +6362,11 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   border-bottom: 1px solid var(--dg-color-border);
   border-radius: var(--dg-radius-xl) var(--dg-radius-xl) 0 0;
 }
+.dg-guide-frame--marks {
+  margin: -16px -16px 14px;
+  border-bottom: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-xl) var(--dg-radius-xl) 0 0;
+}
 .dg-guide-frame--recap {
   height: 190px;
 }

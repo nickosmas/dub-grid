@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/Button";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { MOBILE, useMediaQuery } from "@/hooks";
-import { StepPicture } from "./GuidePictures";
+import { MarkPicture, StepPicture } from "./GuidePictures";
 import {
   bringIntoView,
   findTargets,
@@ -126,10 +126,12 @@ export function CoachView({
             positionMethod="fixed"
             initialFocus={actionRef}
             aria-label={step.title}
+            data-coach-card=""
             className={isPhone ? "dg-coach dg-coach--sheet" : "dg-coach"}
             style={{ borderRadius: "var(--dg-radius-xl)" }}
             positionerClassName={isPhone ? "dg-coach-sheet-position" : undefined}
           >
+            {step.marks ? <MarkPicture {...step.marks} /> : null}
             {step.picture && !isPhone ? <StepPicture picture={step.picture} /> : null}
             <div className="dg-coach__top">
               <span className="dg-coach__count">{count}</span>

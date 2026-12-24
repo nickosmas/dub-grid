@@ -866,6 +866,7 @@ export default function Toolbar({
         {/* Row 2: View controls — how to view */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           <CustomSelect
+            className="dg-view-picker"
             value={spanValue}
             options={spanOptions}
             onChange={handleSpanSelect}
@@ -1084,6 +1085,7 @@ export default function Toolbar({
 
         {/* Span selector */}
         <CustomSelect
+          className="dg-view-picker"
           value={spanValue}
           options={spanOptions}
           onChange={handleSpanSelect}

@@ -371,6 +371,7 @@ import CustomSelect from "@/components/CustomSelect";
 import DayTimeline from "./_components/DayTimeline";
 import { FirstDraftHint } from "@/features/guides/FirstDraftHint";
 import { isLessonStarting } from "@/features/guides/guide-store";
+import type { ScheduleView } from "@/features/guides/views-tour";
 import { ScheduleLesson } from "@/features/guides/lessons/ScheduleLesson";
 import { codedShift } from "@/features/guides/schedule-tour";
 import { ScheduleTour } from "@/features/guides/ScheduleTour";
@@ -7766,6 +7767,22 @@ function SchedulerContent({
     [payPeriodStartDate, spanWeeks, todayAnchor, weekStart],
   );
 
+  // A tour shows each view in turn, then leaves the page as it found it.
+  const viewBeforeTour = useRef<(() => void) | null>(null);
+  const showTourView = (view: ScheduleView | null) => {
+    if (view === null) {
+      viewBeforeTour.current?.();
+      viewBeforeTour.current = null;
+      return;
+    }
+    viewBeforeTour.current ??= () => {
+      setDayViewDate(dayViewDate);
+      setPreferredSpan(preferredSpan);
+      setWeekStart(weekStart);
+    };
+    handleSpanChange(({ day: "day", week: 1, twoWeeks: 2, month: "month" } as const)[view]);
+  };
+
   const handleOpenWeek = useCallback(
     (date: Date) => {
       setDayViewDate(null);
@@ -12035,6 +12052,11 @@ function SchedulerContent({
               requestsWaiting={shiftRequests.badgeCount}
               canEditShifts={canEditShifts}
               coded={org.shiftDisplayMode === "name" ? null : codedShift(shiftCategories)}
+              hasTwoWeeks={!shouldAutoUseOneWeek}
+              hasPayPeriod={Boolean(payPeriodStartDate)}
+              onView={showTourView}
+              hasNotes={indicatorTypes.length > 0}
+              hasAreas={focusAreas.length > 1}
             />
           )}
           {org?.workspaceKind === "sandbox" && !isLoading && (

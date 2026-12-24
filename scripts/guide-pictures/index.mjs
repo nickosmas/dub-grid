@@ -39,6 +39,10 @@ async function captureScreens(browser, session, theme, { scene, size, run }) {
   page.setDefaultTimeout(20_000);
   const take = async (name, { crop, root = "body", marks = {} }) => {
     await tidy(page);
+    // A preview shows the page itself, not a hint that happens to be open on it.
+    await page.locator(".dg-coach").evaluateAll((hints) => {
+      for (const hint of hints) hint.style.visibility = "hidden";
+    });
     await page.waitForTimeout(250);
     const pieces = await page.evaluate(
       ([source, area, selector]) => new Function(`return ${source}`)()(area, selector),

@@ -1,4 +1,6 @@
 import type { StepPictureId } from "./GuidePictures";
+import type { MarkCard } from "./marks-tour";
+import type { ScheduleView } from "./views-tour";
 
 export interface CoachStep {
   id: string;
@@ -11,6 +13,14 @@ export interface CoachStep {
   body: string;
   /** What the step is about, drawn at the top of its card. Left out on a phone. */
   picture?: StepPictureId;
+  /** Marks to draw at the top of its card, on a phone too. */
+  marks?: MarkCard;
+  /** Points at the first of these instead, by selector, or at what holds it. */
+  finds?: { mark: string; within?: string };
+  /** The page changes to this as the step opens. */
+  view?: ScheduleView;
+  /** Shown even when the page has nothing for it to point at. */
+  isAlwaysShown?: boolean;
 }
 
 export interface TargetRect {
@@ -27,17 +37,24 @@ const CARD_ROOM = 370;
 
 const gridOf = (element: HTMLElement) => element.closest<HTMLElement>('[role="grid"]');
 
+function isDrawn(element: HTMLElement): boolean {
+  const { width, height } = element.getBoundingClientRect();
+  return width > 0 && height > 0 && !element.closest("[data-coach-card]");
+}
+
 /**
  * The elements a step points at that are drawn on the page. For several, the
  * neighbors in one table with the most to show, so words about shifts never
  * sit beside blank rows.
  */
 export function findTargets(step: CoachStep): HTMLElement[] {
+  if (step.finds) {
+    const { mark, within } = step.finds;
+    const found = [...document.querySelectorAll<HTMLElement>(mark)].find(isDrawn);
+    return found ? [(within && found.closest<HTMLElement>(within)) || found] : [];
+  }
   const drawn = [...document.querySelectorAll<HTMLElement>(`[data-tour~="${step.target}"]`)].filter(
-    (element) => {
-      const { width, height } = element.getBoundingClientRect();
-      return width > 0 && height > 0;
-    },
+    isDrawn,
   );
   const count = step.maxTargets ?? 1;
   const isFilled = (element: HTMLElement) => element.hasAttribute("data-tour-filled");

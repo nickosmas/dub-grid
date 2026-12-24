@@ -198,8 +198,23 @@ function TourStage({ schedule: { short, marks } }: { schedule: Schedule }) {
   );
 }
 
-const STAGES: Record<GuideId, (schedule: Schedule) => ReactNode> = {
+/** The week turns into one of its days, then into the month around it. */
+function ViewsStage({ schedule }: { schedule: Schedule }) {
+  return (
+    <>
+      <Drawing of={schedule.built} className="dg-stage-views" />
+      <Drawing of={PICTURES.dayView} className="dg-stage-views dg-stage-views--day" />
+      <Drawing of={PICTURES.monthView} className="dg-stage-views dg-stage-views--month" />
+    </>
+  );
+}
+
+/** What the marks guide shows is drawn from the grid's own parts instead (MarkSamples). */
+export type PicturedGuide = Exclude<GuideId, "marks-tour">;
+
+const STAGES: Record<PicturedGuide, (schedule: Schedule) => ReactNode> = {
   "schedule-tour": (schedule) => <TourStage schedule={schedule} />,
+  "views-tour": (schedule) => <ViewsStage schedule={schedule} />,
   "auto-build": (schedule) => <AutoBuildStage schedule={schedule} />,
   "change-day": (schedule) => (
     <DayStage schedule={schedule} panel="day" box={schedule.marks.emptyDay} />
@@ -222,7 +237,7 @@ interface HasNames {
   hasNames: boolean;
 }
 
-export const Stage = ({ guide, hasNames }: HasNames & { guide: GuideId }) =>
+export const Stage = ({ guide, hasNames }: HasNames & { guide: PicturedGuide }) =>
   STAGES[guide](scheduleFor(hasNames));
 
 export const Step = ({ picture, hasNames }: HasNames & { picture: StepPictureId }) => (

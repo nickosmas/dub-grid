@@ -124,6 +124,24 @@ async function takeBuilt(page, take, name = "built") {
   await takeSchedule(page, take, name);
 }
 
+async function chooseView(page, name) {
+  await page.locator(".dg-view-picker button").first().click();
+  await page.getByRole("option", { name, exact: true }).click();
+  await page.waitForTimeout(1_200);
+}
+
+/** The same days in the views that aren't a grid of rows. */
+async function takeViews(page, take) {
+  for (const [name, view] of [
+    ["dayView", "Day"],
+    ["monthView", "Month"],
+  ]) {
+    await chooseView(page, view);
+    const [, top] = await boxOf(page, '[data-tour="schedule-period"]');
+    await take(name, { crop: [0, top - TOOLBAR_GAP, PAGE_WIDTH, 700] });
+  }
+}
+
 const panelCrop = async (page) => {
   await page.waitForTimeout(800);
   await nameDialog(page);
@@ -172,6 +190,7 @@ export const SCREENS = {
       await takeRequests(page, take);
       await takeDay(page, take);
       await takeBuilt(page, take);
+      await takeViews(page, take);
     },
   },
   names: {

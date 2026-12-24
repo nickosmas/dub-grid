@@ -17,10 +17,13 @@ export function LearnDubGridDialog({
   groups,
   orgId,
   isInSandbox,
+  canEdit,
 }: {
   groups: GuideGroup[];
   orgId: string | null;
   isInSandbox: boolean;
+  /** They edit the schedule, so previews show what only they see. */
+  canEdit: boolean;
 }) {
   const router = useRouter();
   const [shown, setShown] = useState<GuideId | undefined>(groups[0]?.guides[0]?.id);
@@ -45,7 +48,7 @@ export function LearnDubGridDialog({
 
   return (
     <Modal title="Learn DubGrid" onClose={closeGuides} style={{ maxWidth: 640 }}>
-      {shown ? <GuideStage guide={shown} /> : null}
+      {shown ? <GuideStage guide={shown} canEdit={canEdit} /> : null}
       <div className="dg-guide-list">
         {groups.map((group) => (
           <section key={group.title}>
