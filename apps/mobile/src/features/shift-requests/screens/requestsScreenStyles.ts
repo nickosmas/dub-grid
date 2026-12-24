@@ -24,9 +24,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     pastRequestsClearance: {
       height: PAST_REQUESTS_PILL_CLEARANCE,
     },
-    groupItems: {
-      gap: mobileSpace.md,
-    },
     // A See all page's count and order, and its "Showing 25 of 1,240".
     seeAllSummary: {
       ...mobileText.meta,
@@ -62,20 +59,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     plainDividerPastFace: {
       marginLeft: getScreenGutter() + REQUEST_LIST_FACE_SIZE + mobileSpace.md,
     },
-    // The team's requests beside a few cards, as one card of rows.
-    rowGroup: {
-      backgroundColor: mobileColors.surface,
-      borderRadius: mobileRadii.card,
-      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-      borderColor: mobileColors.borderSubtle,
-      overflow: "hidden",
-      ...mobileElevation("card", isDark),
-    },
-    rowDivider: {
-      height: StyleSheet.hairlineWidth,
-      marginHorizontal: mobileSpace.lg,
-      backgroundColor: mobileColors.borderSubtle,
-    },
     detailPage: {
       gap: mobileSpace.lg,
     },
@@ -97,13 +80,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       gap: mobileSpace.md,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md + mobileSpace.xs,
-    },
-    requestCardPressed: {
-      opacity: 0.7,
-    },
-    // The one a link opened: the gray of a picked row.
-    requestCardHighlighted: {
-      backgroundColor: mobileColors.selectedRowBg,
     },
     // Centred on the seam between the two panels; the surface-coloured ring
     // lifts the disc off both.
@@ -134,10 +110,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     metaText: {
       ...mobileText.body,
       color: mobileColors.textMuted,
-    },
-    awaitingNote: {
-      ...mobileText.meta,
-      color: mobileColors.warningText,
     },
     managerNote: {
       gap: mobileSpace.xs,
