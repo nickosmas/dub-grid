@@ -11,6 +11,7 @@ import { hapticImpact, hapticSelection } from "../lib/haptics";
 import { useAsyncAction } from "../hooks/useAsyncAction";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileListRow, type MobileColors } from "../theme/tokens";
+import { useCardSurface } from "../theme/useCardSurface";
 
 /**
  * A pressable list row.
@@ -59,7 +60,8 @@ export function PressableRow({
   onPress: () => void | Promise<unknown>;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const { cardColors } = useCardSurface();
+  const styles = useMemo(() => createStyles(cardColors), [cardColors]);
 
   // A row is as easy to double-tap as a button, and a row that navigates or
   // mutates on press should do it once. The row shows no spinner of its own,

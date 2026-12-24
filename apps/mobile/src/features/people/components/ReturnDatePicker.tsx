@@ -19,8 +19,9 @@ import {
   mobileSpace,
   mobileTextWeighted,
   type MobileColors,
-  mobileElevation,
+  type MobileElevation,
 } from "../../../shared/theme/tokens";
+import { useCardSurface } from "../../../shared/theme/useCardSurface";
 import { AppIcon } from "../../../shared/components/AppIcon";
 
 export const RETURN_DATE_HINT = "Leave it empty to mark them active yourself.";
@@ -44,7 +45,11 @@ export function ReturnDateCalendar({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const { cardColors, cardLift } = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(cardColors, isDark, cardLift),
+    [cardColors, cardLift, isDark],
+  );
   const [month, setMonth] = useState(() => getScheduleMonthStartDate(value ?? minDate));
   const browseMonth = (direction: -1 | 1) => {
     hapticSelection();
@@ -161,7 +166,11 @@ export function ReturnDateField({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const { cardColors, cardLift } = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(cardColors, isDark, cardLift),
+    [cardColors, cardLift, isDark],
+  );
   const [open, setOpen] = useState(initiallyOpen);
   const shown = value ? formatReturnDate(value, { weekday: true }) : emptyLabel;
   const accessibilityLabel = value ? `${label}, ${shown}` : `${label}, none`;
@@ -289,7 +298,7 @@ export function ReturnDateField({
   );
 }
 
-function createStyles(mobileColors: MobileColors, isDark: boolean) {
+function createStyles(mobileColors: MobileColors, isDark: boolean, cardLift: MobileElevation) {
   return StyleSheet.create({
     calendar: {
       gap: mobileSpace.xs,
@@ -379,7 +388,7 @@ function createStyles(mobileColors: MobileColors, isDark: boolean) {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
       overflow: "hidden",
-      ...mobileElevation("card", isDark),
+      ...cardLift,
     },
     iosRow: {
       flexDirection: "row",

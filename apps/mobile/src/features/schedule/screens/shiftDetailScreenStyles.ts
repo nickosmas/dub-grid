@@ -418,8 +418,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       borderRadius: mobileRadii.card,
       borderWidth: 1,
       borderColor: mobileColors.cardBorder,
-      backgroundColor: mobileColors.surface,
-      ...mobileElevation("card", isDark),
+      backgroundColor: mobileColors.sheetCardBg,
     },
     actionSegmentPanel: {
       gap: mobileSpace.md,
@@ -435,17 +434,14 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     swapSummaryList: {
       gap: mobileSpace.md,
     },
-    // White on the sheet's grouped gray, as every card in a sheet is; the
-    // secondary gray sat 1.01:1 against it and the card all but vanished.
     swapSummaryCard: {
-      backgroundColor: mobileColors.surface,
+      backgroundColor: mobileColors.sheetCardBg,
       borderRadius: mobileRadii.card,
       paddingHorizontal: mobileSpace.md,
       paddingVertical: 12,
       gap: mobileSpace.sm,
       borderWidth: 1,
       borderColor: mobileColors.cardBorder,
-      ...mobileElevation("card", isDark),
     },
     swapSummaryLabel: {
       // Sentence case, not all caps: a shouted label competes with the card
@@ -473,14 +469,13 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       gap: mobileSpace.md,
     },
     coverageOptionCard: {
-      backgroundColor: mobileColors.surface,
+      backgroundColor: mobileColors.sheetCardBg,
       borderRadius: mobileRadii.card,
       borderWidth: 1,
       borderColor: mobileColors.cardBorder,
       padding: 16,
       gap: 8,
       position: "relative",
-      ...mobileElevation("card", isDark),
     },
     coverageOptionCardDanger: {
       borderColor: mobileColors.dangerBorder,
@@ -680,7 +675,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     swapOptionDivider: {
       height: StyleSheet.hairlineWidth,
       marginLeft: 16 + TEAMMATE_FACE_SIZE + mobileSpace.md,
-      backgroundColor: mobileColors.borderSubtle,
+      backgroundColor: mobileColors.sheetCardDivider,
     },
     everyoneFace: {
       width: TEAMMATE_FACE_SIZE,
@@ -688,7 +683,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       borderRadius: TEAMMATE_FACE_SIZE / 2,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: mobileColors.surfaceMuted,
+      backgroundColor: mobileColors.controlNeutralBg,
     },
     swapOptionRowActive: {
       backgroundColor: mobileColors.brandSoft,

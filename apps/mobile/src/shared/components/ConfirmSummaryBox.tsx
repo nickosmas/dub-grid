@@ -2,12 +2,13 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "./AppText";
 import {
-  mobileElevation,
+  type MobileElevation,
   mobileRadii,
   mobileSpace,
   mobileTextWeighted,
   type MobileColors,
 } from "../theme/tokens";
+import { useCardSurface } from "../theme/useCardSurface";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { IS_NATIVE_LIST } from "../lib/native-list";
 
@@ -22,7 +23,11 @@ export interface ConfirmSummary {
 export function ConfirmSummaryBox({ summary }: { summary: ConfirmSummary }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const { cardColors, cardLift } = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(cardColors, isDark, cardLift),
+    [cardColors, cardLift, isDark],
+  );
   if (summary.points.length === 0) return null;
   // A box with one item reads oddly; a lone fact reads as a sentence, unless
   // a title names the box, as Changes and Stays the same do.
@@ -58,7 +63,7 @@ export function ConfirmSummaryBox({ summary }: { summary: ConfirmSummary }) {
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean, cardLift: MobileElevation) =>
   StyleSheet.create({
     // A white card on the white sheet: its shadow draws it, and a hairline
     // does in dark mode.
@@ -70,7 +75,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       backgroundColor: IS_NATIVE_LIST ? mobileColors.surface : mobileColors.background,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.xs,
-      ...mobileElevation("card", isDark),
+      ...cardLift,
     },
     // A grouped list's header: 17pt semibold, over the card's text.
     groupHeader: {

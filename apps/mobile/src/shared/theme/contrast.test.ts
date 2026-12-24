@@ -409,6 +409,25 @@ describe("colors stay visible where they sit", () => {
  */
 const TODAY_MARK = 3;
 
+describe("cards in a sheet", () => {
+  // No shadow draws them (owner, 2026-12-23), so the fill has to.
+  for (const [theme, colors] of [
+    ["light", mobileColors],
+    ["dark", darkMobileColors],
+  ] as const) {
+    it(`shows the ${theme} card on the sheet, and what sits on it`, () => {
+      const card = colors.sheetCardBg;
+      expect(contrastRatio(card, colors.background)).toBeGreaterThanOrEqual(1.1);
+      expect(contrastRatio(colors.sheetCardDivider, card)).toBeGreaterThanOrEqual(1.2);
+      expect(contrastRatio(colors.sheetCardPressedBg, card)).toBeGreaterThanOrEqual(1.1);
+      expect(contrastRatio(colors.controlNeutralBg, card)).toBeGreaterThanOrEqual(1.1);
+      for (const text of ["textPrimary", "textMuted", "textSubtle", "dangerText"] as const) {
+        expect(contrastRatio(colors[text], card), text).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+    });
+  }
+});
+
 describe("today in red", () => {
   for (const [theme, colors] of [
     ["light", mobileColors],

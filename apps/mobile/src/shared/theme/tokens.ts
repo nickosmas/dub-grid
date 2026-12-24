@@ -210,6 +210,13 @@ const MOBILE_LIGHT = {
    */
   surfaceSecondary: "#EEF1F5",
   inputBackground: "#EEF1F5",
+  /**
+   * A card in a sheet: a flat gray fill, since nothing in a sheet casts a
+   * shadow (owner, 2026-12-23), with a divider and a pressed row that show on it.
+   */
+  sheetCardBg: "#EEF1F5",
+  sheetCardDivider: "#D6DDE5",
+  sheetCardPressedBg: "#E3E3E8",
   // The same gray on white, in ink: over a halo that fades to the page, a solid
   // gray would match it somewhere and vanish.
   inputBackgroundOnHalo: "rgba(15,23,42,0.07)",
@@ -299,6 +306,9 @@ const MOBILE_DARK = {
    */
   surfaceSecondary: "#242426",
   inputBackground: "#242426",
+  sheetCardBg: "#121214",
+  sheetCardDivider: "#2A2A2F",
+  sheetCardPressedBg: darkShadcnTokens.sidebarAccent,
   inputBackgroundOnHalo: "rgba(255,255,255,0.1)",
   inputEdgeOnHalo: "transparent",
   surfaceMuted: "#242426",

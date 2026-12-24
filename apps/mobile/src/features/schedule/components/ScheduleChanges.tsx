@@ -230,9 +230,8 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       gap: mobileSpace.xs,
       borderRadius: mobileRadii.card,
       borderCurve: "continuous",
-      backgroundColor: mobileColors.surface,
+      backgroundColor: mobileColors.sheetCardBg,
       padding: mobileSpace.lg,
-      ...mobileElevation("card", isDark),
     },
     dayBody: {
       flex: 1,

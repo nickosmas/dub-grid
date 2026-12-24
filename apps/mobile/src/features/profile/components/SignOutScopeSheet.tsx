@@ -109,7 +109,7 @@ const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     // Inset to the text, past the icon column (16 + 28 + 12).
     insetDivider: {
-      backgroundColor: mobileColors.borderSubtle,
+      backgroundColor: mobileColors.sheetCardDivider,
       bottom: 0,
       height: StyleSheet.hairlineWidth,
       left: 56,
@@ -124,7 +124,7 @@ const createStyles = (mobileColors: MobileColors) =>
       paddingVertical: mobileSpace.md,
     },
     optionDivider: {
-      borderBottomColor: mobileColors.borderSubtle,
+      borderBottomColor: mobileColors.sheetCardDivider,
       borderBottomWidth: StyleSheet.hairlineWidth,
     },
     optionCopy: {

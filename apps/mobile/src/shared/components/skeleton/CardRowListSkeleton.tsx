@@ -3,11 +3,12 @@ import { StyleSheet, View } from "react-native";
 import { useIsDarkMode, useMobileColors } from "../../providers/ThemeModeProvider";
 import {
   mobileControl,
-  mobileElevation,
+  type MobileElevation,
   mobileRadii,
   mobileSpace,
   type MobileColors,
 } from "../../theme/tokens";
+import { useCardSurface } from "../../theme/useCardSurface";
 import { SkeletonGroup, SkeletonLine, SkeletonPill, skeletonRows } from "./primitives";
 
 /**
@@ -25,7 +26,11 @@ export function CardRowListSkeleton({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const { cardColors, cardLift } = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(cardColors, isDark, cardLift),
+    [cardColors, cardLift, isDark],
+  );
 
   const cards = skeletonRows(rows, (index) => (
     <View key={`card-row-skeleton-${index}`} style={styles.card}>
@@ -50,7 +55,7 @@ export function CardRowListSkeleton({
   return <SkeletonGroup style={styles.list}>{cards}</SkeletonGroup>;
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean, cardLift: MobileElevation) =>
   StyleSheet.create({
     // A percentage-wide line inside a row has no width of its own to take a
     // percentage of; growing the wrapper gives it the row's free space.
@@ -69,7 +74,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderWidth: 1,
       gap: mobileSpace.md,
       padding: mobileSpace.lg,
-      ...mobileElevation("card", isDark),
+      ...cardLift,
     },
     header: {
       alignItems: "center",

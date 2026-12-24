@@ -3,14 +3,13 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { PressableRow } from "../../../shared/components/PressableRow";
-import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileRadii,
   mobileText,
   mobileTextWeighted,
   type MobileColors,
   mobileSpace,
-  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { ProfileIcon } from "../../profile/components/ProfilePrimitives";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
@@ -34,8 +33,7 @@ export function AddPersonKindSheet({
   onSelect: (kind: AddPersonKind) => void;
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (
     <BottomSheetModal
@@ -76,8 +74,7 @@ function KindOption({
   onPress: () => void;
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (
     <PressableRow
@@ -95,16 +92,14 @@ function KindOption({
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
-    // Lifted off the white sheet by its shadow, as cards on the page are.
     options: {
-      backgroundColor: mobileColors.surface,
-      borderColor: IS_NATIVE_LIST ? "transparent" : mobileColors.borderSubtle,
+      backgroundColor: mobileColors.sheetCardBg,
+      borderColor: IS_NATIVE_LIST ? "transparent" : mobileColors.sheetCardDivider,
       borderRadius: mobileRadii.card,
       borderWidth: 1,
       overflow: "hidden",
-      ...mobileElevation("card", isDark),
     },
     option: {
       alignItems: "center",
@@ -114,7 +109,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingVertical: mobileSpace.md,
     },
     optionDivider: {
-      borderBottomColor: mobileColors.borderSubtle,
+      borderBottomColor: mobileColors.sheetCardDivider,
       borderBottomWidth: StyleSheet.hairlineWidth,
     },
     optionCopy: {

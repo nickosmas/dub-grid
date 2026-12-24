@@ -20,7 +20,6 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
-  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { AuthField } from "./AuthField";
 
@@ -300,8 +299,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       padding: mobileSpace.xl,
       paddingBottom: mobileSpace.lg,
       borderRadius: mobileRadii.card,
-      backgroundColor: mobileColors.surface,
-      ...mobileElevation("card", isDark),
+      backgroundColor: mobileColors.sheetCardBg,
     },
     address: {
       flexDirection: "row",
@@ -310,7 +308,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       minHeight: 40,
       paddingHorizontal: mobileSpace.lg,
       borderRadius: mobileRadii.pill,
-      backgroundColor: mobileColors.surfaceSecondary,
+      backgroundColor: isDark ? mobileColors.surfaceSecondary : mobileColors.surface,
     },
     addressText: {
       flexDirection: "row",
