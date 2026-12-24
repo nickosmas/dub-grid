@@ -369,6 +369,12 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import Modal from "@/components/Modal";
 import CustomSelect from "@/components/CustomSelect";
 import DayTimeline from "./_components/DayTimeline";
+import { FirstDraftHint } from "@/features/guides/FirstDraftHint";
+import { isLessonStarting } from "@/features/guides/guide-store";
+import type { ScheduleView } from "@/features/guides/views-tour";
+import { ScheduleLesson } from "@/features/guides/lessons/ScheduleLesson";
+import { codedShift } from "@/features/guides/schedule-tour";
+import { ScheduleTour } from "@/features/guides/ScheduleTour";
 import AddOpenShiftsDialog, { type AddOpenShiftOption } from "./_components/AddOpenShiftsDialog";
 import type { DayTimelineOpenShiftTarget } from "./_lib/day-timeline";
 import { useMediaQuery, MOBILE, AUTO_ONE_WEEK } from "@/hooks";
@@ -973,7 +979,10 @@ function SchedulerContent({
   const editSessionDraftRef = useRef<EditSessionDraft | null>(null);
   editSessionDraftRef.current = editSessionDraft;
   const isApplyingEditSessionRef = useRef(false);
-  const [preferredSpan, setPreferredSpan] = useState<1 | 2 | "month">(2);
+  const [preferredSpan, setPreferredSpan] = useState<1 | 2 | "month">(() =>
+    // Lessons are worded for a week.
+    isLessonStarting() ? 1 : 2,
+  );
   // Day (item 64a) is a view of the week holding the day, so every reader of
   // the span keeps working; the span chosen before comes back on leaving it.
   // Phones already show a day view, so Day is off there.
@@ -7758,6 +7767,22 @@ function SchedulerContent({
     [payPeriodStartDate, spanWeeks, todayAnchor, weekStart],
   );
 
+  // A tour shows each view in turn, then leaves the page as it found it.
+  const viewBeforeTour = useRef<(() => void) | null>(null);
+  const showTourView = (view: ScheduleView | null) => {
+    if (view === null) {
+      viewBeforeTour.current?.();
+      viewBeforeTour.current = null;
+      return;
+    }
+    viewBeforeTour.current ??= () => {
+      setDayViewDate(dayViewDate);
+      setPreferredSpan(preferredSpan);
+      setWeekStart(weekStart);
+    };
+    handleSpanChange(({ day: "day", week: 1, twoWeeks: 2, month: "month" } as const)[view]);
+  };
+
   const handleOpenWeek = useCallback(
     (date: Date) => {
       setDayViewDate(null);
@@ -10382,6 +10407,13 @@ function SchedulerContent({
             )}
             {!isBulkDeleteMode &&
               canEditShifts &&
+              canPublishSchedule &&
+              !periodPassed &&
+              publishBreakdown.totalChanges > 0 &&
+              org != null &&
+              org.workspaceKind !== "sandbox" && <FirstDraftHint orgId={org.id} />}
+            {!isBulkDeleteMode &&
+              canEditShifts &&
               outOfWindowDraftGroups.length > 0 &&
               !outOfWindowDraftsDismissed && (
                 <div className="dg-draft-banner no-print" data-tour="draft-banner-other-weeks">
@@ -11146,6 +11178,7 @@ function SchedulerContent({
               <ConfirmDialog
                 icon={CalendarPlus}
                 confirmLabel="Claim"
+                confirmTourTarget="request-confirm"
                 isLoading={isCoverageGapVolunteerPending}
                 // The volunteer posts a coverage gap's request themselves.
                 message={`${longDayLabel(pendingCoverageGapVolunteer.date)}. ${describeClaimApproval(
@@ -11202,6 +11235,7 @@ function SchedulerContent({
                   },
                 )}`}
                 confirmLabel="Claim"
+                confirmTourTarget="request-confirm"
                 variant="info"
                 isLoading={isClaimShiftPending}
                 // Async so the dialog's latch holds for the whole request:
@@ -11892,6 +11926,7 @@ function SchedulerContent({
               maxWidth={560}
               wrapActions
               confirmLabel="Publish"
+              confirmTourTarget="publish-confirm"
               variant={
                 allCoverageGaps.length > 0 || publishWorkLimits.length > 0 ? "warning" : "info"
               }
@@ -12002,6 +12037,33 @@ function SchedulerContent({
             />
           )}
           <ScrollOverflowCue documentViewport />
+          {org && !isLoading && (
+            <ScheduleTour
+              orgId={org.id}
+              view={
+                dayViewActive
+                  ? "day"
+                  : spanWeeks === "month"
+                    ? "month"
+                    : spanWeeks === 2
+                      ? "twoWeeks"
+                      : "week"
+              }
+              hasEntries={hasVisibleScheduleEntries}
+              requestsWaiting={shiftRequests.badgeCount}
+              canEditShifts={canEditShifts}
+              canFillRecurring={canApplyRecurringSchedule}
+              coded={org.shiftDisplayMode === "name" ? null : codedShift(shiftCategories)}
+              hasTwoWeeks={!shouldAutoUseOneWeek}
+              hasPayPeriod={Boolean(payPeriodStartDate)}
+              onView={showTourView}
+              hasNotes={indicatorTypes.length > 0}
+              hasAreas={focusAreas.length > 1}
+            />
+          )}
+          {org?.workspaceKind === "sandbox" && !isLoading && (
+            <ScheduleLesson orgId={org.id} canPublish={canPublishSchedule} />
+          )}
         </>
       )}
     </div>

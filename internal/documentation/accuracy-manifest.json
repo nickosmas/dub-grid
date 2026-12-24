@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:819dc363c9a4e6fbaba849ef2cedfb92417174b93d179e412c901499c7fb9ff4"
+      "evidenceFingerprint": "sha256:8e832854c350f6f175eef3b1b1d8b910e1fa1211ff556aeebb4622a2dbe5ddde"
     },
     {
       "id": "introduction",
@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0edae47363a9221fd7653a11032b43f3dbc2e38103ed16497f1c2cb6cd484453"
+      "evidenceFingerprint": "sha256:fb2c0fba30b622c52051d98c5437940ab3f3ce1a5cd124abbc02a81c41feb888"
     },
     {
       "id": "quickstart",
@@ -239,7 +239,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:377d8014c917620c70edcbfbcc361cd3c1def5c7be1c4436728f71c62d19ccb3"
+      "evidenceFingerprint": "sha256:6bc4f89a809802bb37f8105c9349a9c85ac5cd45b9e820865a0a57c4a444066d"
     },
     {
       "id": "onboarding",
@@ -322,7 +322,54 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:36b712fadf2c835946af561d7a6537927824e567f1729cde6f11c6ee2ad78dc0"
+      "evidenceFingerprint": "sha256:3f3224426ea836458d4458cc60943ef535bec67df48a463e19cb3f2619209c53"
+    },
+    {
+      "id": "learn-dubgrid",
+      "file": "docs/features/learn-dubgrid.mdx",
+      "publicRoute": "/features/learn-dubgrid",
+      "deliveryOwner": "40c",
+      "lifecycle": "published",
+      "sourceReview": "verified",
+      "audiences": [
+        "customer",
+        "admin"
+      ],
+      "platforms": {
+        "web": "required",
+        "ios": "not-applicable",
+        "android": "not-applicable"
+      },
+      "surfaceIds": [],
+      "sections": [
+        {
+          "id": "learn",
+          "claims": [
+            "Learn DubGrid in the web account menu; what it lists by role",
+            "tours change nothing and end with End tour or Escape",
+            "lessons, who gets each, Show me, Stay in sandbox and Exit sandbox",
+            "test sandbox: asked once, own access, made-up schedule, reset, exit"
+          ],
+          "sourceFiles": [
+            "apps/web/src/features/guides/guides.ts",
+            "apps/web/src/features/guides/LearnDubGridDialog.tsx",
+            "apps/web/src/features/guides/schedule-tour.ts",
+            "apps/web/src/features/guides/lessons/LessonSteps.tsx",
+            "apps/web/src/features/guides/lessons/ScheduleLesson.tsx",
+            "apps/web/src/components/test-sandbox/CreateSandboxDialog.tsx",
+            "apps/web/src/components/test-sandbox/SandboxBanner.tsx",
+            "apps/web/src/features/test-sandbox/server.ts",
+            "apps/web/src/components/Header.tsx"
+          ],
+          "testFiles": [
+            "apps/web/src/features/guides/guides.test.tsx",
+            "apps/web/src/features/guides/lessons/lessons.test.tsx"
+          ],
+          "runtimeScenarios": [],
+          "exclusions": []
+        }
+      ],
+      "evidenceFingerprint": "sha256:0c82de4c6ebf729c1af9a47c793cc988e4e1b1d71cffb0e1eb62a89ecfab81f9"
     },
     {
       "id": "schedule-grid",
@@ -402,7 +449,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4045ac4013a7d01e24553435dfb73c8646684f51f7b1a17852a0c9c4cda89114"
+      "evidenceFingerprint": "sha256:24143c765bb38acce6e5383b5df4fe9a4515c105a19387d24a9cadd1237c3c98"
     },
     {
       "id": "draft-publish",
@@ -460,7 +507,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:373de18ab23764d6b4c11fc72d8016903a67f0dfa895dd5189d78a6ca6190283"
+      "evidenceFingerprint": "sha256:030680f2e69d482c2d986f8a9e64f72b3e0be132128895a581a3ba4475049fa7"
     },
     {
       "id": "recurring-shifts",
@@ -515,7 +562,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:8606cceaf530c4112ee57a84480851fb1810398bad77b14b57b7da47c9fda40c"
+      "evidenceFingerprint": "sha256:e4b3602d983cfe3be19f31d60cda8051804bdf624130f9b0b78c27ad6d388339"
     },
     {
       "id": "realtime",
@@ -562,7 +609,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:48311259c59c2c4ed517efeb3a3c035749e31e0ab9a219f5cf29d5aad16d34a6"
+      "evidenceFingerprint": "sha256:751e75592e12ac03d0322421e9808f3d4ea70a09e364ac55043168748d953cb7"
     },
     {
       "id": "shift-requests",
@@ -638,7 +685,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9d41aa2b9819a71e9bf63a9502b9873df0acc620bd1d78e4be3c790da95e5c0e"
+      "evidenceFingerprint": "sha256:abd5c6a1706be6f7b38b11fa0a8dacf3e5b53f5bbf14e4d80cace78dcb584e41"
     },
     {
       "id": "dashboard",
@@ -710,7 +757,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:75db95e133c3dd59cc7475e1a82a18423f42d3822d23212e8ab0f534cb028547"
+      "evidenceFingerprint": "sha256:100f124ab27b6b8f8fef9f2e00bd4050243dc7b3eeab0f6d23a8454ca6227bd4"
     },
     {
       "id": "roster",
@@ -784,7 +831,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4dd8241b8f03550fe28d42aaf66cad129174605a701da1109f24a079a3a0e914"
+      "evidenceFingerprint": "sha256:ae22c3785b86f6bef1a52605e88a5894818da9d4beb05b5bd0151a6b86b95875"
     },
     {
       "id": "person-detail",
@@ -865,7 +912,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2cbd03163d2ee02944f7e5bd4b249c9132b43018f5982fd1f0c1b118a39ead62"
+      "evidenceFingerprint": "sha256:b20bf2c513e041c8e6557cb838fe6c96768cf8fa7e3249a8f6e703c9fdc25043"
     },
     {
       "id": "invitations",
@@ -928,7 +975,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:8880fc55f9fa556e69ce5bb3c5dd215d9617a71b805a2d049dad8f21871af055"
+      "evidenceFingerprint": "sha256:71b95d441b9e8cc29206eadaee6b028d8789ec67a67112383f88f26141be35a3"
     },
     {
       "id": "organization",
@@ -984,7 +1031,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7798d73e7ecbb15619e532a8d548abf500f33bb9c39ed741370439cd9b2f0a84"
+      "evidenceFingerprint": "sha256:5f6713917f7424fa18cbc3b816f4b51fbd300d0ee50131e141276f0a0d0e0a72"
     },
     {
       "id": "coverage",
@@ -1037,7 +1084,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0b170a2c26ec8cb4a00a7cf7b0c23e08aed308cd53f58585050bab3704068236"
+      "evidenceFingerprint": "sha256:009a68821ee909ad753ab9044c027e20d95844902c88088059a2a454cbe41801"
     },
     {
       "id": "terminology",
@@ -1483,7 +1530,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9dea3a9400c38415a43a71a8e2d0f7c63ecddd0f34ea0abaf7eaacea640d1656"
+      "evidenceFingerprint": "sha256:40268f27d9616f08d8068c58b60881ac18592282dace0cd7f3d0161188d5fb9b"
     },
     {
       "id": "profile",
@@ -1561,7 +1608,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a30feaf547fcfb2805e33eff39c9f915b0558666e8c95d12f1d72539883a96cc"
+      "evidenceFingerprint": "sha256:1eb6fb790c89813b3dc42240444aee4b401120223d216c1cc74ad356495145c2"
     },
     {
       "id": "security-sessions",
@@ -1930,7 +1977,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f2d86e51594f40f299dd3781cbbf4904f3f14ca766c5dbdff5098fc9693dba13"
+      "evidenceFingerprint": "sha256:bd76dde364d5d6f1ab9246fac68010bbf53f68dc5db1803a90e8dc5b1f5919bf"
     },
     {
       "id": "shifts-jobs-absences",
@@ -2040,7 +2087,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:52e68a33233dd4e8b766e8b08d938baa508045d02e9516a949de2606da93b268"
+      "evidenceFingerprint": "sha256:f2c45f849116b2b7b45e9a54d1750ba31c83899e5d6c3b838dd8d989d789d5a0"
     },
     {
       "id": "coverage-open-shifts",
@@ -2091,7 +2138,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:e8866e048ecf49e72688dec0a2e776d10128e2c45ae203088cb5fd8593445f8f"
+      "evidenceFingerprint": "sha256:fd7f4da5eb3564c00281a6249f898108d2e593adfbab9ede92e7612c1c38a2f5"
     },
     {
       "id": "mobile-schedule",
@@ -2204,7 +2251,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:f368f61417545bd4118bafb18a7ac1a118404326351fc7d9033ec33f0756982d"
+      "evidenceFingerprint": "sha256:90aa215ee9094fe85d3aa95aa21a7b55dcd36ff96d59c4fe819803930c878771"
     }
   ],
   "surfaceExclusions": [

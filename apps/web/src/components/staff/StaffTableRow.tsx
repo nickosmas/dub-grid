@@ -253,6 +253,7 @@ function StaffRowCells({
             {canManageEmployees && !isReordering && (
               <input
                 type="checkbox"
+                data-tour="people-select"
                 checked={isSelected}
                 onChange={() => onToggleSelect(emp.id)}
                 onClick={(e) => e.stopPropagation()}
@@ -535,6 +536,7 @@ export function StaffTableRow(props: StaffTableRowProps) {
 
   return (
     <TableRow
+      data-tour="staff-row"
       className={`${isExpanded ? "border-b-0 bg-[var(--dg-color-bg)]" : "hover:bg-[var(--dg-color-bg)]"} ${!isReordering ? "cursor-pointer" : ""}`}
       data-dragging={isDragging ? "true" : undefined}
       draggable={false}

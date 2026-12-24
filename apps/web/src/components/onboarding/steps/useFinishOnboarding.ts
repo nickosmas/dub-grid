@@ -21,11 +21,12 @@ export function useFinishOnboarding(onComplete: () => Promise<void>, destination
   const router = useRouter();
   const [finishing, setFinishing] = useState(false);
 
-  async function finish() {
+  async function finish(afterwards?: () => void) {
     setFinishing(true);
     try {
       await onComplete();
       router.push(destination);
+      afterwards?.();
     } catch (err) {
       Sentry.captureException(err);
       toast.error("Something went wrong. Try again.");

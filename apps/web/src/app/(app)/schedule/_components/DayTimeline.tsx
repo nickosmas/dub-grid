@@ -727,7 +727,7 @@ function DayTimelineChart({
               {model.areas.map((area) => {
                 const open = !folded.has(area.key);
                 return (
-                  <div key={area.key}>
+                  <div key={area.key} data-tour="schedule-day">
                     <GroupHeader
                       name={area.name}
                       headcount={area.headcount}

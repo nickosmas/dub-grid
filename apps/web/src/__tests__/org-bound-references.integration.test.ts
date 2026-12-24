@@ -408,4 +408,93 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
       await client.end();
     }
   });
+
+  it("opens with a published schedule of its own, one shift a day short next week, and a request waiting", async () => {
+    const client = new Client(DB_CONFIG);
+    await client.connect();
+    const service = createClient(SUPABASE_URL, SERVICE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { rows } = await client.query<{ org_id: string; user_id: string }>(
+      `SELECT m.org_id, m.user_id
+         FROM public.organization_memberships m
+         JOIN public.organizations o ON o.id = m.org_id AND o.workspace_kind = 'real'
+         JOIN public.employees e ON e.org_id = m.org_id AND e.user_id = m.user_id
+          AND e.archived_at IS NULL AND e.status = 'active' AND cardinality(e.focus_area_ids) > 0
+        WHERE m.org_role = 'user' AND m.archived_at IS NULL
+        ORDER BY m.org_id, m.user_id
+        LIMIT 1`,
+    );
+    const { org_id: sourceOrgId, user_id: userId } = rows[0]!;
+    const actor = { id: userId } as User;
+
+    try {
+      await deleteSandboxForUser({ serviceClient: service, actor });
+      const { id } = await createSandboxForUser({
+        serviceClient: service,
+        actor,
+        sessionId: crypto.randomUUID(),
+        sourceOrgId,
+        access: { orgRole: "user", adminPermissions: null },
+      });
+
+      const { rows: cells } = await client.query<Record<string, number>>(
+        `SELECT count(*)::int AS cells,
+                count(*) FILTER (WHERE s.snapshot_kind = 'published')::int AS published,
+                count(DISTINCT c.date)::int AS days,
+                count(*) FILTER (WHERE e.user_id = $2)::int AS own
+           FROM public.schedule_cells c
+           JOIN public.schedule_cell_snapshots s ON s.cell_id = c.id
+           JOIN public.schedule_cell_segments g ON g.snapshot_id = s.id
+           JOIN public.employees e ON e.id = c.emp_id AND e.org_id = c.org_id
+          WHERE c.org_id = $1`,
+        [id, userId],
+      );
+      const [cell] = cells;
+      expect(cell!.published).toBe(cell!.cells);
+      expect(cell!.days).toBe(14);
+      expect(cell!.own).toBeGreaterThan(0);
+
+      const { rows: absences } = await client.query<{ days: number }>(
+        `SELECT count(*)::int AS days
+           FROM public.schedule_cell_snapshots s
+           JOIN public.schedule_cells c ON c.id = s.cell_id
+          WHERE c.org_id = $1 AND s.absence_type_id IS NOT NULL`,
+        [id],
+      );
+      const changes = cell!.cells + absences[0]!.days;
+
+      const { rows: history } = await client.query<Record<string, number>>(
+        `SELECT h.change_count, h.end_date - h.start_date + 1 AS days,
+                (SELECT count(*)::int FROM public.schedule_shift_changes x
+                  WHERE x.org_id = $1 AND x.kind = 'added') AS added
+           FROM public.publish_history h WHERE h.org_id = $1`,
+        [id],
+      );
+      expect(history).toEqual([{ change_count: changes, days: 14, added: changes }]);
+
+      const { rows: requests } = await client.query(
+        `SELECT r.type, r.status, r.requester_shift_key = g.shift_key AS keyed,
+                r.requester_shift_date > public.org_today($1) AS ahead
+           FROM public.shift_requests r
+           JOIN public.schedule_cells c ON c.emp_id = r.requester_emp_id AND c.date = r.requester_shift_date
+           JOIN public.schedule_cell_snapshots s ON s.cell_id = c.id
+           JOIN public.schedule_cell_segments g ON g.snapshot_id = s.id
+          WHERE r.org_id = $1`,
+        [id],
+      );
+      expect(requests).toEqual([
+        { type: "pickup", status: "pending_approval", keyed: true, ahead: true },
+      ]);
+
+      const { rows: alerts } = await client.query(
+        `SELECT 1 FROM public.notifications WHERE org_id = $1`,
+        [id],
+      );
+      expect(alerts).toEqual([]);
+    } finally {
+      await deleteSandboxForUser({ serviceClient: service, actor });
+      await client.end();
+    }
+  });
 });

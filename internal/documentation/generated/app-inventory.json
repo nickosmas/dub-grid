@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:f1e202ac6299a22878f3945c973defe8b6ade8bf0f292ae2f32216f0a4fbfdd3",
+  "sourceDigest": "sha256:35d380d3d6a7390b00f20a6170bd9c8b4487d293828b15b1b789e6622f5d960c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -3213,6 +3213,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/onboarding/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/onboarding/guides",
+      "method": "POST",
+      "path": "/api/onboarding/guides",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/onboarding/guides/route.ts"
       }
     },
     {
@@ -7808,6 +7817,9 @@
           "path": "playwright.config.ts"
         },
         {
+          "path": "scripts/guide-pictures/index.mjs"
+        },
+        {
           "path": "scripts/landing-pictures/index.mjs"
         }
       ],
@@ -9498,6 +9510,16 @@
       }
     },
     {
+      "id": "script:root:guides:pictures",
+      "package": "root",
+      "workspacePath": ".",
+      "name": "guides:pictures",
+      "command": "node scripts/guide-pictures/index.mjs",
+      "source": {
+        "path": "package.json"
+      }
+    },
+    {
       "id": "script:root:hooks:install",
       "package": "root",
       "workspacePath": ".",
@@ -9977,6 +9999,13 @@
       "audience": "developer",
       "status": "deprecated",
       "reason": "Targets the deliberately removed apps/web/src/lib/database.types.ts file."
+    },
+    {
+      "id": "command:root:guides:pictures",
+      "scriptId": "script:root:guides:pictures",
+      "invocation": "npm run guides:pictures",
+      "audience": "developer",
+      "status": "supported"
     },
     {
       "id": "command:root:hooks:install",

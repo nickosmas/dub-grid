@@ -28,6 +28,17 @@ const readAnswers = (paths) =>
     }),
   );
 
+/** The account's id, from the session the browser keeps in its cookies. */
+function userIdOf({ cookies }) {
+  const session = cookies
+    .filter(({ name }) => /^sb-.*-auth-token(\.\d+)?$/.test(name))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(({ value }) => decodeURIComponent(value))
+    .join("")
+    .replace(/^base64-/, "");
+  return JSON.parse(Buffer.from(session, "base64url").toString()).user?.id ?? null;
+}
+
 async function trySignIn(browser, origin) {
   const context = await browser.newContext();
   try {
@@ -52,7 +63,8 @@ async function trySignIn(browser, origin) {
     answers["/api/account/permissions"].ownAvatarColor = people[VIEWER].avatarColor;
     // On a new database nobody has agreed to the terms, which would cover every page.
     answers["/api/account/terms"].acceptedCurrentTerms = true;
-    return { storageState: await context.storageState(), answers };
+    const storageState = await context.storageState();
+    return { storageState, answers, userId: userIdOf(storageState) };
   } finally {
     await context.close();
   }
@@ -132,6 +144,7 @@ export async function openScene(browser, { theme, width, height, session, scene 
   await context.addInitScript((value) => localStorage.setItem("theme", value), theme);
 
   const answers = Object.entries({
+    "/api/onboarding": { completed: true, completedAt: NOW, tooltipToursCompleted: {} },
     ...session.answers,
     ...defaultAnswers({ shifts: () => ({}), staff: [], needs: [], coverage: [], ...scene }),
     ...scene.answers,

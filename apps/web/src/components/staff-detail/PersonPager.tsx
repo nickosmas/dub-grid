@@ -45,7 +45,12 @@ function PagerButton({
 /** "7 of 37" and the arrows that step through the People list's order. */
 export function PersonPager({ position, total, previous, next }: PersonPagerProps) {
   return (
-    <div className="flex items-center gap-2" role="group" aria-label="Move between people">
+    <div
+      className="flex items-center gap-2"
+      role="group"
+      aria-label="Move between people"
+      data-tour="person-pager"
+    >
       <span className="dg-tabular-nums text-[length:var(--dg-type-metadata-size)] text-[var(--dg-color-text-subtle)]">
         {position} of {total}
       </span>
