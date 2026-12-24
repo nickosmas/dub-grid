@@ -2,31 +2,37 @@
 
 import { ChevronRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import Modal from "@/components/Modal";
+import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
 import { fetchOnboardingStatus } from "@/features/onboarding/client/api";
 import { GuideStage } from "./GuidePictures";
 import { closeGuides, startGuide } from "./guide-store";
-import { isLesson, type GuideGroup, type GuideId, type LessonId } from "./guides";
+import { isLesson, pathOf, type GuideId, type GuideTopic, type LessonId } from "./guides";
 import { StartLesson } from "./lessons/StartLesson";
 
 /** The tours and lessons this person can take. */
 export function LearnDubGridDialog({
-  groups,
+  topics,
   orgId,
   isInSandbox,
   canEdit,
 }: {
-  groups: GuideGroup[];
+  topics: GuideTopic[];
   orgId: string | null;
   isInSandbox: boolean;
   /** They edit the schedule, so previews show what only they see. */
   canEdit: boolean;
 }) {
   const router = useRouter();
-  const [shown, setShown] = useState<GuideId | undefined>(groups[0]?.guides[0]?.id);
+  const pathname = usePathname();
+  const [path, setPath] = useState(
+    () => topics.find((topic) => pathname.startsWith(topic.path))?.path ?? topics[0]?.path,
+  );
+  const topic = topics.find((candidate) => candidate.path === path) ?? topics[0];
+  const [pointedAt, setPointedAt] = useState<GuideId | null>(null);
   const [lesson, setLesson] = useState<LessonId | null>(null);
   const { data: seen } = useQuery({
     queryKey: ["guides-seen", orgId],
@@ -34,6 +40,9 @@ export function LearnDubGridDialog({
     enabled: orgId !== null && !isInSandbox,
     select: (status) => status.tooltipToursCompleted,
   });
+
+  if (!topic) return null;
+  const shown = pointedAt ?? topic.groups[0]?.guides[0]?.id;
 
   if (lesson) {
     return (
@@ -49,8 +58,24 @@ export function LearnDubGridDialog({
   return (
     <Modal title="Learn DubGrid" onClose={closeGuides} style={{ maxWidth: 640 }}>
       {shown ? <GuideStage guide={shown} canEdit={canEdit} /> : null}
-      <div className="dg-guide-list">
-        {groups.map((group) => (
+      {topics.length > 1 ? (
+        <UnderlineTabs
+          aria-label="Pages"
+          idPrefix="learn"
+          className="mb-4"
+          items={topics.map(({ path: value, title: label }) => ({ value, label }))}
+          value={topic.path}
+          onChange={(next) => {
+            setPath(next);
+            setPointedAt(null);
+          }}
+        />
+      ) : null}
+      <div
+        className="dg-guide-list"
+        {...(topics.length > 1 ? underlineTabPanelProps("learn", topic.path) : {})}
+      >
+        {topic.groups.map((group) => (
           <section key={group.title}>
             <h3 className="dg-guide-list__heading">{group.title}</h3>
             {group.guides.map((guide) => (
@@ -58,15 +83,15 @@ export function LearnDubGridDialog({
                 key={guide.id}
                 type="button"
                 className="dg-guide-list__row"
-                onPointerEnter={() => setShown(guide.id)}
-                onFocus={() => setShown(guide.id)}
+                onPointerEnter={() => setPointedAt(guide.id)}
+                onFocus={() => setPointedAt(guide.id)}
                 onClick={() => {
                   if (isLesson(guide.id)) {
                     setLesson(guide.id);
                     return;
                   }
                   startGuide(guide.id);
-                  router.push(guide.path);
+                  router.push(pathOf(guide.id));
                 }}
               >
                 <span>

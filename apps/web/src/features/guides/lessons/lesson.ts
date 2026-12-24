@@ -12,6 +12,8 @@ export interface LessonStep extends CoachStep {
   part: string;
   /** Something to do, and how it shows. Without it the step is only read. */
   done?: StepDone;
+  /** Something to type instead. Show me types `values`, by selector, and Next opens once `ready` can be used. */
+  fills?: { values: Record<string, string>; ready: string };
   /** What Show me presses, as a selector, when it isn't the target itself. */
   press?: string;
   /** Words for what the page turned out to hold, read as the step opens. */
@@ -25,8 +27,23 @@ export interface Lesson {
   recap: { title: string; lines: [string, string] };
 }
 
-/** Does a step for the person: presses what they would. */
+const setValue = Object.getOwnPropertyDescriptor(
+  typeof HTMLInputElement === "undefined" ? {} : HTMLInputElement.prototype,
+  "value",
+)?.set;
+
+/** Does a step for the person: types or presses what they would. */
 export function pressFor(step: LessonStep) {
+  if (step.fills) {
+    for (const [selector, value] of Object.entries(step.fills.values)) {
+      const input = document.querySelector<HTMLInputElement>(selector);
+      if (!input) continue;
+      // Through the element's own setter, so React sees it as typed.
+      setValue?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    return;
+  }
   const targets = findTargets(step);
   const { press } = step;
   if (!press) {
@@ -42,6 +59,11 @@ const elementOf = (target: string) =>
   findTargets({ id: target, target, side: "bottom", title: "", body: "" })[0] ?? null;
 
 export const readTarget = (target: string) => elementOf(target)?.textContent ?? null;
+
+export const canUse = (target: string) => {
+  const element = elementOf(target);
+  return element !== null && !element.matches(":disabled");
+};
 
 /** `before` is what a `changes` target read when the step opened. */
 export function isStepDone(done: StepDone, before: string | null): boolean {

@@ -2,16 +2,19 @@
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
+import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import StaffView from "@/components/StaffView";
 import AddEmployeeModal from "@/components/AddEmployeeModal";
+import { useAuth } from "@/components/AuthProvider";
 import ProgressBar from "@/components/ProgressBar";
 import { ProtectedRoute } from "@/components/RouteGuards";
 import { PeopleDirectorySkeleton } from "@/components/LoadingSkeletons";
 import { useOrganizationData, useEmployees, usePermissions } from "@/hooks";
 import { MOBILE, useMediaQuery } from "@/hooks/useMediaQuery";
 import { useSkeletonGate } from "@/hooks/useSkeletonGate";
+import { PeopleGuides } from "@/features/guides/people/PeopleGuides";
 import type { NewEmployeeData } from "@/components/AddEmployeeModal";
 import OrganizationBootstrapRecovery from "@/components/onboarding/OrganizationBootstrapRecovery";
 import { queryKeys } from "@/lib/query-keys";
@@ -136,6 +139,8 @@ function PeopleContent() {
     }
   };
 
+  const { user } = useAuth();
+  const canGrantAccess = isSuperAdmin || isGridmaster;
   const [showAddModal, setShowAddModal] = useState(false);
   const isLoading = refLoading || empLoading || permsLoading;
   const showSkeleton = useSkeletonGate(isLoading);
@@ -284,13 +289,30 @@ function PeopleContent() {
             setupIncomplete={!setupStatus.isComplete}
           />
 
+          {org && (
+            <PeopleGuides
+              orgId={org.id}
+              isSandbox={org.workspaceKind === "sandbox"}
+              employees={staffEmployees}
+              viewerId={user?.id ?? null}
+              canManage={canManageEmployees}
+              canViewDetails={canViewEmployeeDetails}
+              canGrantAccess={canGrantAccess}
+              hasAddMenu={canGrantAccess && departments.some(({ type }) => type === "management")}
+              areaNoun={singularLabelNoun(
+                org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea,
+              )}
+              onAddOpen={setShowAddModal}
+            />
+          )}
+
           {showAddModal && (
             <AddEmployeeModal
               focusAreas={focusAreas}
               certifications={certifications}
               focusAreaLabel={org?.focusAreaLabel}
               certificationLabel={org?.certificationLabel}
-              canGrantElevatedRoles={isSuperAdmin || isGridmaster}
+              canGrantElevatedRoles={canGrantAccess}
               onAdd={async (dataList: NewEmployeeData[], invites: NewStaffInvite[]) => {
                 // A failed add keeps the modal and its typed rows for a retry.
                 const added = await handleAddEmployee(dataList);

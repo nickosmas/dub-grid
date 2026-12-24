@@ -49,14 +49,17 @@ function Missing({ children }: { children: ReactNode }) {
 function AboutCard({
   title,
   action,
+  tourTarget,
   children,
 }: {
   title: string;
+  /** Names the card for a guide to point at. */
+  tourTarget?: string;
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="dg-card">
+    <section className="dg-card" data-tour={tourTarget}>
       <div className="dg-card-header">
         <div className="dg-card-title">{title}</div>
         {action}
@@ -187,7 +190,7 @@ export function AccessCard({
   ) : null;
 
   return (
-    <AboutCard title="Access" action={action}>
+    <AboutCard title="Access" action={action} tourTarget="person-access">
       <dl className="m-0 grid gap-x-6 gap-y-4 sm:grid-cols-2">
         <InfoField label="Access role">{access}</InfoField>
         {orgRole === "admin" && permissionCount ? (

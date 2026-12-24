@@ -3,8 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { CoachView } from "./CoachView";
-import { findTargets, type CoachStep } from "./coach-steps";
-import type { ScheduleView } from "./views-tour";
+import { findTargets, type CoachStep, type PageView } from "./coach-steps";
 
 /** A view that shows nothing to point at still gets its words. */
 const VIEW_MS = 2_000;
@@ -14,7 +13,7 @@ interface CoachMarksProps {
   steps: CoachStep[];
   endLabel: string;
   /** Changes the page to the view a step is about. */
-  onView?: (view: ScheduleView) => void;
+  onView?: (view: PageView) => void;
   onDone: () => void;
   onEnd: () => void;
 }
@@ -53,8 +52,8 @@ export function CoachMarks({ steps, endLabel, onView, onDone, onEnd }: CoachMark
   }, [onEnd]);
 
   const view = step?.view;
-  const [drawnView, setDrawnView] = useState<ScheduleView | null>(null);
-  const changeView = useEffectEvent((next: ScheduleView) => onView?.(next));
+  const [drawnView, setDrawnView] = useState<PageView | null>(null);
+  const changeView = useEffectEvent((next: PageView) => onView?.(next));
   useEffect(() => {
     if (!view) return;
     changeView(view);
@@ -66,6 +65,8 @@ export function CoachMarks({ steps, endLabel, onView, onDone, onEnd }: CoachMark
 
   return (
     <CoachView
+      // A window opened for a step makes everything already there inert.
+      key={view}
       step={step}
       count={`${index + 1} of ${stepCount}`}
       endLabel={isLast ? undefined : endLabel}

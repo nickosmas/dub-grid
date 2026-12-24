@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import { CoachView } from "../CoachView";
 import { findTargets } from "../coach-steps";
 import { ButtonLoading } from "@/components/ButtonSpinner";
-import { isStepDone, partCount, pressFor, readTarget, type LessonStep } from "./lesson";
+import { canUse, isStepDone, partCount, pressFor, readTarget, type LessonStep } from "./lesson";
 
 const CHECK_MS = 150;
 /** A step with nothing left to point at is passed over, or says so. */
@@ -35,12 +35,14 @@ export function LessonSteps({ steps, onDone, onEnd }: LessonStepsProps) {
   const previous = steps[index - 1];
   const [isStuck, setIsStuck] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
+  const [isFilled, setIsFilled] = useState(false);
   const [words, setWords] = useState<Pick<LessonStep, "title" | "body"> | null>(null);
   const actionRef = useRef<HTMLButtonElement>(null);
 
   const goTo = (next: number) => {
     setIsStuck(false);
     setIsPressed(false);
+    setIsFilled(false);
     setWords(null);
     if (next >= steps.length) onDone();
     else setIndex(next);
@@ -48,7 +50,7 @@ export function LessonSteps({ steps, onDone, onEnd }: LessonStepsProps) {
   const goOn = useEffectEvent(() => goTo(index + 1));
 
   useEffect(() => {
-    const { done } = step;
+    const { done, fills } = step;
     const before = done && "changes" in done ? readTarget(done.changes) : null;
     const patience = done && "leaves" in done ? SAVING_MS : MISSING_MS;
     let lastSeen = performance.now();
@@ -59,6 +61,7 @@ export function LessonSteps({ steps, onDone, onEnd }: LessonStepsProps) {
         goOn();
         return;
       }
+      if (fills) setIsFilled(canUse(fills.ready));
       const isDrawn = findTargets(step).length > 0;
       if (isDrawn && !isRead) {
         isRead = true;
@@ -68,7 +71,7 @@ export function LessonSteps({ steps, onDone, onEnd }: LessonStepsProps) {
         lastSeen = performance.now();
         setIsStuck(false);
       } else if (performance.now() - lastSeen > patience) {
-        if (done) setIsStuck(true);
+        if (done || fills) setIsStuck(true);
         else goOn();
       }
     }, CHECK_MS);
@@ -128,7 +131,7 @@ export function LessonSteps({ steps, onDone, onEnd }: LessonStepsProps) {
       endLabel="End lesson"
       onEnd={onEnd}
       actionRef={actionRef}
-      isTargetLive={step.done !== undefined}
+      isTargetLive={step.done !== undefined || step.fills !== undefined}
       isShownWithoutTarget={isStuck}
       actions={
         <>
@@ -137,7 +140,7 @@ export function LessonSteps({ steps, onDone, onEnd }: LessonStepsProps) {
               Back
             </Button>
           )}
-          {step.done ? (
+          {step.done || (step.fills && !isFilled) ? (
             <Button
               ref={actionRef}
               type="button"

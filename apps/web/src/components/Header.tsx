@@ -162,6 +162,8 @@ export default function Header({ orgName }: HeaderProps) {
     canEditShifts,
     canApproveShiftRequests,
     canViewStaff,
+    canViewEmployeeDetails,
+    canManageEmployees,
     canAccessSettings,
     canViewReports,
     isSuperAdmin,
@@ -243,14 +245,18 @@ export default function Header({ orgName }: HeaderProps) {
   });
   const isInSandbox = sandboxBootstrapQuery.data?.org?.workspaceKind === "sandbox";
   const canOpenSandbox = Boolean(authUser) && !isImpersonating && !isUserViewActive && !isInSandbox;
-  const learnGroups = isImpersonating
+  const learnTopics = isImpersonating
     ? []
     : guidesFor({
         canViewSchedule,
         canEditShifts,
         canApproveShiftRequests,
         isOnSchedule,
+        canViewStaff,
+        canViewEmployeeDetails,
+        canManageEmployees,
         canOpenSandbox: canOpenSandbox || isInSandbox,
+        isInSandbox,
         isPhone: isMobile,
       });
 
@@ -336,9 +342,9 @@ export default function Header({ orgName }: HeaderProps) {
   }, [signOut]);
 
   const learnDialog =
-    guideListOpen && learnGroups.length > 0 ? (
+    guideListOpen && learnTopics.length > 0 ? (
       <LearnDubGridDialog
-        groups={learnGroups}
+        topics={learnTopics}
         orgId={orgId}
         isInSandbox={isInSandbox}
         canEdit={canEditShifts}
@@ -478,7 +484,7 @@ export default function Header({ orgName }: HeaderProps) {
           actualLevel={actualLevel}
           isImpersonating={isImpersonating}
           onToggleUserView={() => setUserViewActive(!isUserViewActive)}
-          onLearn={learnGroups.length > 0 ? openGuideList : undefined}
+          onLearn={learnTopics.length > 0 ? openGuideList : undefined}
         />
       </>
     );
@@ -763,7 +769,7 @@ export default function Header({ orgName }: HeaderProps) {
                   <User size={13} />
                   Profile
                 </Button>
-                {learnGroups.length > 0 && (
+                {learnTopics.length > 0 && (
                   <Button
                     className="dg-menu-item"
                     onClick={() => {

@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { addPersonLesson } from "./add-person";
 import { autoBuildLesson } from "./auto-build";
-import { isStepDone, partCount, pressFor, type LessonStep } from "./lesson";
+import { canUse, isStepDone, partCount, pressFor, type LessonStep } from "./lesson";
 import { LessonSteps } from "./LessonSteps";
 
 const point = (name: string, text = "") => {
@@ -62,6 +63,44 @@ describe("pressFor", () => {
     pressFor({ ...step, target: "row" });
     pressFor({ ...step, target: "gone" });
     expect(pressed.mock.calls).toEqual([[ringed], [outside]]);
+  });
+});
+
+describe("a step that is typed", () => {
+  it("fills the fields as a person would, and says when the next thing can be used", () => {
+    const input = document.createElement("input");
+    input.dataset.field = "first-name";
+    const typed = vi.fn();
+    input.addEventListener("input", typed);
+    document.body.append(input);
+    pressFor({
+      id: "name",
+      part: "",
+      target: "row",
+      side: "bottom",
+      title: "",
+      body: "",
+      fills: { values: { "[data-field='first-name']": "Jamie" }, ready: "save" },
+    });
+    expect(input.value).toBe("Jamie");
+    expect(typed).toHaveBeenCalledOnce();
+    input.remove();
+
+    expect(canUse("save")).toBe(false);
+    const save = point("save");
+    save.disabled = true;
+    expect(canUse("save")).toBe(false);
+    save.disabled = false;
+    expect(canUse("save")).toBe(true);
+  });
+});
+
+describe("addPersonLesson", () => {
+  it("asks which kind of person only where Add does", () => {
+    const idsOf = (hasAddMenu: boolean) =>
+      addPersonLesson({ hasAddMenu, areaNoun: "focus area" }).steps.map(({ id }) => id);
+    expect(idsOf(true)).toContain("kind");
+    expect(idsOf(false)).not.toContain("kind");
   });
 });
 

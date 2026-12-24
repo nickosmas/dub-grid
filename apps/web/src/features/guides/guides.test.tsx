@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { CoachMarks } from "./CoachMarks";
 import { CoachView } from "./CoachView";
 import { findTargets, isCutOff } from "./coach-steps";
-import { guidesFor } from "./guides";
+import { guidesFor, pathOf } from "./guides";
 import { marksTourSteps } from "./marks-tour";
 import { viewsTourSteps } from "./views-tour";
 import { codedShift, scheduleTourSteps, type ScheduleTourFacts } from "./schedule-tour";
@@ -27,12 +27,53 @@ describe("guidesFor", () => {
     canViewSchedule: true,
     canEditShifts: true,
     canApproveShiftRequests: true,
+    canViewStaff: false,
+    canViewEmployeeDetails: false,
+    canManageEmployees: false,
     isOnSchedule: true,
     canOpenSandbox: true,
+    isInSandbox: false,
     isPhone: false,
   };
   const idsFor = (person: Partial<typeof scheduler>) =>
-    guidesFor({ ...scheduler, ...person }).flatMap((group) => group.guides.map(({ id }) => id));
+    guidesFor({ ...scheduler, ...person }).flatMap(({ groups }) =>
+      groups.flatMap(({ guides }) => guides.map(({ id }) => id)),
+    );
+  const manager = {
+    canViewSchedule: false,
+    canViewStaff: true,
+    canViewEmployeeDetails: true,
+    canManageEmployees: true,
+  };
+
+  it("offers People guides by what someone can do there", () => {
+    expect(idsFor(manager)).toEqual([
+      "people-tour",
+      "person-tour",
+      "invite-tour",
+      "add-person",
+      "change-status",
+    ]);
+    expect(idsFor({ ...manager, canManageEmployees: false })).toEqual([
+      "people-tour",
+      "person-tour",
+    ]);
+    expect(
+      idsFor({ ...manager, canManageEmployees: false, canViewEmployeeDetails: false }),
+    ).toEqual(["people-tour"]);
+  });
+
+  it("doesn't teach inviting in the sandbox, which sends no invitations", () => {
+    expect(idsFor({ ...manager, isInSandbox: true })).not.toContain("invite-tour");
+  });
+
+  it("puts each guide under the page it opens on", () => {
+    for (const { path, groups } of guidesFor({ ...scheduler, ...manager, canViewSchedule: true })) {
+      for (const { guides } of groups) {
+        for (const { id } of guides) expect(pathOf(id)).toBe(path);
+      }
+    }
+  });
 
   it("offers people who edit the schedule its tour and lessons", () => {
     expect(idsFor({})).toEqual([

@@ -1,4 +1,4 @@
-import { managerScene, namesScene, NEXT_WEEK, staffScene } from "./scenes.mjs";
+import { managerScene, namesScene, NEXT_WEEK, peopleScene, PERSON, staffScene } from "./scenes.mjs";
 
 const FIRST_NAME = "Diane Patterson";
 const EMPTY_DAY = '[aria-label^="Thomas Crawford, Mon 28"]';
@@ -178,8 +178,75 @@ async function takeStaff(page, take) {
   await take("claim", { crop: await boxOf(page, DIALOG), root: DIALOG });
 }
 
+const SAMPLE = { first: "Jamie", last: "Rivera", email: "jamie@willowcreek.example" };
+
+/** The People list, and its window for adding someone, filled in for one person. */
+async function takePeople(page, take) {
+  await page.locator('[data-tour="staff-table"]').waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(1_500);
+  const tabs = await boxOf(page, '[data-tour="people-tabs"]');
+  await take("people", {
+    // Without the sidebar beside it.
+    crop: [49, tabs[1] - TOOLBAR_GAP, PAGE_WIDTH - 49, 620],
+    marks: {
+      tabs,
+      add: await boxOf(page, '[data-tour="people-add"]'),
+      row: await boxOf(page, '[data-tour="staff-table"] tbody tr:nth-child(4)'),
+    },
+  });
+
+  await press(page, "people-add");
+  await page.waitForTimeout(600);
+  if (await page.locator('[data-tour="people-add-scheduled"]').count()) {
+    await press(page, "people-add-scheduled");
+  }
+  await page.locator('[data-field="first-name"]').first().fill(SAMPLE.first);
+  await page.locator('[data-field="last-name"]').first().fill(SAMPLE.last);
+  await page.locator('[data-tour="add-staff-email"]').first().fill(SAMPLE.email);
+  const { crop, root } = await panelCrop(page);
+  await take("addStaff", {
+    crop,
+    root,
+    marks: { email: await boxOf(page, '[data-tour="add-staff-email"]') },
+  });
+
+  // The invite box alone, as narrow as the card that shows it.
+  await page.setViewportSize({ width: 400, height: 900 });
+  await page.waitForTimeout(800);
+  const email = await boxOf(page, '[data-tour="add-staff-email"]');
+  await take("invite", { crop: [email[0] - 12, email[1] - 36, email[2] + 24, 190], root: DIALOG });
+  await page.setViewportSize({ width: PAGE_WIDTH, height: 900 });
+}
+
+/** A person's page, and the question that changes their status. */
+async function takePerson(page, take) {
+  await page.locator('[data-tour="person-access"]').waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(1_500);
+  await take("person", {
+    crop: [0, 57, PAGE_WIDTH, 620],
+    marks: {
+      status: await boxOf(page, '[data-tour="person-status"]'),
+      tabs: await boxOf(page, '[data-tour="person-tabs"] [role="tablist"]'),
+      pager: await boxOf(page, '[data-tour="person-pager"]'),
+    },
+  });
+  await page.locator('[data-tour="person-status"] button').first().click();
+  await page.locator('[data-choice="markAway"]').click();
+  await take("status", await panelCrop(page));
+}
+
 /** The screens to capture, by the scene they share. */
 export const SCREENS = {
+  people: {
+    scene: peopleScene,
+    size: [PAGE_WIDTH, 900],
+    async run({ page, origin, take }) {
+      await page.goto(`${origin}/people`, { waitUntil: "domcontentloaded" });
+      await takePeople(page, take);
+      await page.goto(`${origin}/people/${PERSON.id}`, { waitUntil: "domcontentloaded" });
+      await takePerson(page, take);
+    },
+  },
   manager: {
     scene: managerScene,
     size: [PAGE_WIDTH, 900],

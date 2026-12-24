@@ -11,7 +11,12 @@ import { useFinishOnboarding } from "./useFinishOnboarding";
 export function WelcomeActions({ onComplete }: { onComplete: () => Promise<void> }) {
   const { finish, finishing } = useFinishOnboarding(onComplete, "/dashboard");
   const canLearn =
-    guidesFor({ ...usePermissions(), canOpenSandbox: false, isPhone: true }).length > 0;
+    guidesFor({
+      ...usePermissions(),
+      canOpenSandbox: false,
+      isInSandbox: false,
+      isPhone: true,
+    }).length > 0;
 
   return (
     <div className={canLearn ? "dg-onb-nav dg-onb-nav--pair" : "dg-onb-nav dg-onb-nav--end"}>

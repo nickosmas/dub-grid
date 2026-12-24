@@ -2,6 +2,9 @@ import type { StepPictureId } from "./GuidePictures";
 import type { MarkCard } from "./marks-tour";
 import type { ScheduleView } from "./views-tour";
 
+/** What a page can show for a step: a view of the Schedule, the People list, or its Add window. */
+export type PageView = ScheduleView | "people" | "add-staff";
+
 export interface CoachStep {
   id: string;
   /** The `data-tour` name of what the step points at. */
@@ -18,7 +21,7 @@ export interface CoachStep {
   /** Points at the first of these instead, by selector, or at what holds it, when there is one. */
   finds?: { mark: string; within?: string };
   /** The page changes to this as the step opens. */
-  view?: ScheduleView;
+  view?: PageView;
   /** Shown even when the page has nothing for it to point at. */
   isAlwaysShown?: boolean;
 }

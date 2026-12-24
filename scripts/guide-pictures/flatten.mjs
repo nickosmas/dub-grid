@@ -152,6 +152,40 @@ export function flatten([X, Y, W, H], rootSelector) {
     }
   }
 
+  /** What a field shows is not in the page's own nodes. */
+  function putField(z, element, style, box, clip, fade) {
+    if (element.type === "checkbox") {
+      // Painted by the browser, so it is drawn here the way Chrome does.
+      const isDark = style.colorScheme.includes("dark");
+      const [line, fill] = isDark ? ["#858585", "#3b3b3b"] : ["#767676", "#ffffff"];
+      const paint = element.checked
+        ? [`background-color:${style.accentColor}`]
+        : [`background-color:${fill}`, `border:1px solid ${line}`];
+      put(z, element, box, clip, [...paint, "border-radius:2.5px", ...fade]);
+      return;
+    }
+    const text = element.value || element.placeholder;
+    if (!text) return;
+    const font = element.value ? style : getComputedStyle(element, "::placeholder");
+    const edge = (side) =>
+      parseFloat(style[`border${side}Width`]) + parseFloat(style[`padding${side}`]);
+    const context = document.createElement("canvas").getContext("2d");
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const l = box.l + edge("Left");
+    const line = { text, l, r: l + context.measureText(text).width, t: box.t, b: box.b };
+    const inner = meet(clip, { ...box, l, r: box.r - edge("Right") });
+    const paint = {
+      fontWeight: style.fontWeight,
+      fontSize: style.fontSize,
+      color: font.color,
+      letterSpacing: style.letterSpacing,
+      fontVariantNumeric: style.fontVariantNumeric,
+      textOverflow: "ellipsis",
+      textTransform: "none",
+    };
+    putText(z, element, paint, line, inner, fade);
+  }
+
   function walk(element, clip, opacity, z) {
     if (element.matches(SKIP)) return;
     const style = getComputedStyle(element);
@@ -175,6 +209,7 @@ export function flatten([X, Y, W, H], rootSelector) {
       const css = boxStyle(style);
       if (css.length) put(z, element, box, clip, [...css, ...fade]);
       putPseudo(z, element, style, box, clip, fade);
+      if (element.tagName === "INPUT") putField(z, element, style, box, clip, fade);
     }
     const isClipping = style.overflowX !== "visible" || style.overflowY !== "visible";
     const inner = isClipping ? seen : clip;

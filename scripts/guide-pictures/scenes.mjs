@@ -159,3 +159,53 @@ export function staffScene(userId) {
     },
   };
 }
+
+const EVERYONE = Object.values(people)
+  .sort((left, right) => left.seniority - right.seniority)
+  .slice(0, 24)
+  .map((person, index) => ({
+    ...person,
+    userId: `00000000-0000-4000-9000-${String(person.employeeNumber).padStart(12, "0")}`,
+    email: `${person.firstName.toLowerCase().replace(/[^a-z]/g, "")}@willowcreek.example`,
+    phone: `(415) 555-01${String(index + 10)}`,
+    createdAt: "2026-03-02T17:00:00Z",
+    joinedAt: "2026-03-02T17:00:00Z",
+  }));
+
+const inDirectory = ({ id, employeeNumber, ...person }) => ({
+  ...person,
+  personKey: id,
+  source: "employee",
+  employeeId: id,
+  employeeNumber,
+  employeeStatus: "active",
+  orgRole: "user",
+  hasAppAccess: true,
+  lastSignInAt: "2026-12-22T01:00:00Z",
+  invitationStatus: null,
+  scheduledDepartmentIds: person.departmentIds,
+  scheduledDeptAdminIds: person.deptAdminIds,
+  managementDepartmentIds: [],
+  managementDeptAdminIds: [],
+  isManagementUser: false,
+  membershipUpdatedAt: "2026-12-20T20:00:00Z",
+  adminPermissions: null,
+});
+
+/** Whose page the pictures open. */
+export const PERSON = EVERYONE.find(({ lastName }) => lastName === "Patterson");
+
+/** The People list, and one person on it. */
+export const peopleScene = () => ({
+  answers: {
+    "manage:fetchEmployees": { employees: EVERYONE },
+    fetchEmployeeById: { employee: PERSON },
+    fetchEmployeeInvitations: { invitations: [] },
+    fetchEmployeeActivity: { entries: [], nextOffset: null },
+    "organization/directory": {
+      directory: EVERYONE.map(inDirectory),
+      hasMore: false,
+      nextOffset: null,
+    },
+  },
+});

@@ -1,52 +1,34 @@
 "use client";
 
-import { recordGuideFinished } from "@/features/onboarding/client/api";
-import * as Sentry from "@/lib/sentry";
-import { CoachMarks } from "./CoachMarks";
-import { closeGuides, useGuideState } from "./guide-store";
-import type { CoachStep } from "./coach-steps";
-import { isLesson, type TourId } from "./guides";
+import { PageTour } from "./PageTour";
+import type { PageView } from "./coach-steps";
 import { marksTourSteps, type MarksTourFacts } from "./marks-tour";
-import { viewsTourSteps, type ScheduleView, type ViewsTourFacts } from "./views-tour";
 import { scheduleTourSteps, type ScheduleTourFacts } from "./schedule-tour";
+import { viewsTourSteps, type ScheduleView, type ViewsTourFacts } from "./views-tour";
 
-type Facts = ScheduleTourFacts & MarksTourFacts & ViewsTourFacts;
+const isScheduleView = (view: PageView): view is ScheduleView =>
+  view !== "people" && view !== "add-staff";
 
-const TOURS: Record<TourId, (facts: Facts) => CoachStep[]> = {
-  "schedule-tour": scheduleTourSteps,
-  "marks-tour": marksTourSteps,
-  "views-tour": viewsTourSteps,
-};
-
-/** Runs a tour of the Schedule once it is chosen and the page has loaded. */
 export function ScheduleTour({
   orgId,
   onView,
   ...facts
-}: Facts & {
-  orgId: string;
-  /** Shows a view for as long as the tour is about it; null puts the page back. */
-  onView: (view: ScheduleView | null) => void;
-}) {
-  const { guide } = useGuideState();
-  if (!guide || isLesson(guide)) return null;
-
-  const end = () => {
-    onView(null);
-    closeGuides();
-  };
-
+}: ScheduleTourFacts &
+  MarksTourFacts &
+  ViewsTourFacts & {
+    orgId: string;
+    onView: (view: ScheduleView | null) => void;
+  }) {
   return (
-    <CoachMarks
-      key={guide}
-      steps={TOURS[guide](facts)}
-      endLabel="End tour"
-      onView={onView}
-      onEnd={end}
-      onDone={() => {
-        end();
-        // Nothing on screen waits for this, so a failure is only reported.
-        recordGuideFinished(orgId, guide).catch(Sentry.captureException);
+    <PageTour
+      orgId={orgId}
+      tours={{
+        "schedule-tour": () => scheduleTourSteps(facts),
+        "marks-tour": () => marksTourSteps(facts),
+        "views-tour": () => viewsTourSteps(facts),
+      }}
+      onView={(view) => {
+        if (view === null || isScheduleView(view)) onView(view);
       }}
     />
   );

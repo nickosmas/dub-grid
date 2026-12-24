@@ -31,6 +31,9 @@
 .dg-step-open-shifts {
   transform: scale(1.1) translate(-253px, -192px);
 }
+.dg-step-invite {
+  transform: translate(0, -10px);
+}
 .dg-step-requests {
   transform: scale(0.77) translate(-14px, -35px);
 }
@@ -241,6 +244,53 @@
   }
 }
 
+/* A page about people, what is pointed out on it, and the window that opens. */
+.dg-stage-people {
+  transform: scale(0.56);
+}
+.dg-stage-people__ring {
+  position: absolute;
+  border-radius: 12px;
+  box-shadow: 0 0 0 4px var(--dg-color-border-focus);
+  animation: dg-appear 0.3s both;
+}
+.dg-stage-people__ring--passing {
+  opacity: 0;
+  animation: dg-stage-people-pass 1.8s;
+}
+.dg-stage-people__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+  animation: dg-appear 0.3s 1.3s both;
+}
+.dg-stage-people__window {
+  position: absolute;
+  top: 24px;
+  height: 600px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--dg-color-surface);
+  animation: dg-stage-day-ask 0.3s 1.3s ease-out both;
+}
+.dg-stage-people__window--addStaff {
+  left: 97px;
+  width: 830px;
+}
+.dg-stage-people__window--status {
+  left: 282px;
+  width: 460px;
+}
+.dg-stage-people__screen {
+  transform: scale(0.8504);
+}
+@keyframes dg-stage-people-pass {
+  15%,
+  85% {
+    opacity: 1;
+  }
+}
+
 .dg-recap {
   position: absolute;
   width: 592px;
@@ -304,6 +354,9 @@
 @media (max-width: 767px) {
   .dg-guide-frame--stage .dg-picture {
     zoom: 0.55;
+  }
+  .dg-guide-frame--stage .dg-picture .dg-stage-people__screen {
+    zoom: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -108,6 +108,7 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import EditEmployeePanel, { type EditEmployeePanelHandle } from "@/components/EditEmployeePanel";
 import { EditorActionRow } from "@/components/ui/editor-action-row";
 import { EDITOR_ACTION_LABELS } from "@/components/ui/editor-action-labels";
+import { PersonGuides } from "@/features/guides/people/PersonGuides";
 import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
 import { useClipTrailingWhitespace } from "@/hooks/useClipTrailingWhitespace";
 import { usePersonPeriod } from "@/hooks/usePersonPeriod";
@@ -1373,6 +1374,12 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           className="h-[calc(100dvh-var(--dg-app-shell-header-height))] dg-own-scroll px-[var(--dg-page-gutter)] py-4 md:py-6 xl:py-8"
         >
           <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
+            <PersonGuides
+              orgId={org.id}
+              isSandbox={org.workspaceKind === "sandbox"}
+              canManage={perms.canManageEmployees}
+              canChangeAccess={canManageManagementAccess}
+            />
             <StaffPageHeader
               employee={employee}
               orgRole={effectiveOrgRole}
@@ -1420,7 +1427,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
             </div>
 
             <div className="flex min-w-0 flex-col gap-5">
-              <div className="dg-tab-row">
+              <div className="dg-tab-row" data-tour="person-tabs">
                 <UnderlineTabs<StaffPageTab>
                   aria-label="Person sections"
                   idPrefix="person"
@@ -1452,29 +1459,31 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                 {/* Stays mounted so a draft survives a look at another tab. */}
                 <div hidden={activeTab !== "account"} className="flex flex-col gap-4">
                   {canEditDetails ? (
-                    <EditEmployeePanel
-                      ref={detailsEditorRef}
-                      sectioned
-                      persistent
-                      hideActions
-                      flushHorizontal
-                      employee={employee}
-                      orgId={orgId ?? undefined}
-                      focusAreas={focusAreas}
-                      certifications={certifications}
-                      roles={orgRoles}
-                      focusAreaLabel={org?.focusAreaLabel}
-                      certificationLabel={org?.certificationLabel}
-                      roleLabel={org?.roleLabel}
-                      isManagementUser={directoryPerson?.isManagementUser}
-                      onSave={handleSaveEmployee}
-                      onCancel={() => undefined}
-                      pendingInvitation={pendingInvite ?? undefined}
-                      inviteOnSave={detailsInviteOnSave}
-                      onMoveToNewEmail={
-                        canMoveToNewEmail ? () => setMovingToNewEmail(true) : undefined
-                      }
-                    />
+                    <div data-tour="person-details" className="flex flex-col gap-4">
+                      <EditEmployeePanel
+                        ref={detailsEditorRef}
+                        sectioned
+                        persistent
+                        hideActions
+                        flushHorizontal
+                        employee={employee}
+                        orgId={orgId ?? undefined}
+                        focusAreas={focusAreas}
+                        certifications={certifications}
+                        roles={orgRoles}
+                        focusAreaLabel={org?.focusAreaLabel}
+                        certificationLabel={org?.certificationLabel}
+                        roleLabel={org?.roleLabel}
+                        isManagementUser={directoryPerson?.isManagementUser}
+                        onSave={handleSaveEmployee}
+                        onCancel={() => undefined}
+                        pendingInvitation={pendingInvite ?? undefined}
+                        inviteOnSave={detailsInviteOnSave}
+                        onMoveToNewEmail={
+                          canMoveToNewEmail ? () => setMovingToNewEmail(true) : undefined
+                        }
+                      />
+                    </div>
                   ) : (
                     <WorkCard
                       employee={employee}

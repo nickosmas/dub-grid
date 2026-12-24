@@ -1,7 +1,7 @@
 "use client";
 
 import { keepLesson } from "@/features/guides/guide-store";
-import { opensOnNextWeek, type LessonId } from "@/features/guides/guides";
+import { opensOnNextWeek, pathOf, type LessonId } from "@/features/guides/guides";
 import { setUserViewActive } from "@/hooks";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { formatDateKey } from "@/lib/utils";
@@ -33,9 +33,8 @@ export function reopenPage(lesson?: LessonId) {
     return;
   }
   keepLesson(lesson);
-  window.location.assign(
-    opensOnNextWeek(lesson) ? `/schedule?date=${formatDateKey(nextSunday())}` : "/schedule",
-  );
+  const date = opensOnNextWeek(lesson) ? `?date=${formatDateKey(nextSunday())}` : "";
+  window.location.assign(`${pathOf(lesson)}${date}`);
 }
 
 /**

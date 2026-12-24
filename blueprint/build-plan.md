@@ -1545,9 +1545,9 @@
   - [x] 68h. **Ways to view the schedule** - Day, 1 Week, 2 Weeks and Month:
         what each is for and how to move around it, with area tabs, search and
         sorting (owner, 2026-12-23).
-  - [ ] 68i. **People** - a tour of the page and of a person's page; lessons on
-        adding someone, changing a status (Away with dates, Suspended, last
-        day, restoring) and changing access. Inviting is a tour that stops
+  - [x] 68i. **People** - a tour of the page and of a person's page, which
+        covers access; lessons on adding someone and changing a status.
+        Inviting is a tour that stops
         before Send, since the sandbox sends no invitations (owner,
         2026-12-23).
   - [ ] 68j. **The rest of a scheduler's work** - what staff see before and

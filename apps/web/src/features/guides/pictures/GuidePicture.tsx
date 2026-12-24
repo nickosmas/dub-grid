@@ -21,6 +21,8 @@ const SCHEDULES = {
   names: { short: "scheduleNames", built: "builtNames" },
 } as const;
 
+const RING_GAP = 5;
+
 type Box = [left: number, top: number, width: number, height: number];
 interface Schedule {
   short: Picture;
@@ -209,12 +211,58 @@ function ViewsStage({ schedule }: { schedule: Schedule }) {
   );
 }
 
+/** People pages: each thing is pointed out in turn, then a window may open. */
+function PeopleStage<Page extends "people" | "person">({
+  page,
+  points,
+  window,
+}: {
+  page: Page;
+  points: Array<keyof (typeof pictures)[Page]["marks"]>;
+  window?: "addStaff" | "status";
+}) {
+  const marks = pictures[page].marks as unknown as Record<PropertyKey, Box>;
+  return (
+    <Drawing of={PICTURES[page]} className="dg-stage-people">
+      {points.map((point, index) => {
+        const [left, top, width, height] = marks[point]!;
+        return (
+          <div
+            key={String(point)}
+            className={`dg-stage-people__ring${index < points.length - 1 ? " dg-stage-people__ring--passing" : ""}`}
+            style={{
+              left: left - RING_GAP,
+              top: top - RING_GAP,
+              width: Math.min(width, PICTURES[page].width - left - RING_GAP * 2) + RING_GAP * 2,
+              height: height + RING_GAP * 2,
+              animationDelay: `${0.4 + index * 1.8}s`,
+            }}
+          />
+        );
+      })}
+      {window ? (
+        <>
+          <div className="dg-stage-people__scrim" />
+          <div className={`dg-stage-people__window dg-stage-people__window--${window}`}>
+            <Drawing of={PICTURES[window]} className="dg-stage-people__screen" />
+          </div>
+        </>
+      ) : null}
+    </Drawing>
+  );
+}
+
 /** What the marks guide shows is drawn from the grid's own parts instead (MarkSamples). */
 export type PicturedGuide = Exclude<GuideId, "marks-tour">;
 
 const STAGES: Record<PicturedGuide, (schedule: Schedule) => ReactNode> = {
   "schedule-tour": (schedule) => <TourStage schedule={schedule} />,
   "views-tour": (schedule) => <ViewsStage schedule={schedule} />,
+  "people-tour": () => <PeopleStage page="people" points={["tabs", "row", "add"]} />,
+  "person-tour": () => <PeopleStage page="person" points={["status", "tabs", "pager"]} />,
+  "invite-tour": () => <PeopleStage page="people" points={["add"]} window="addStaff" />,
+  "add-person": () => <PeopleStage page="people" points={["add"]} window="addStaff" />,
+  "change-status": () => <PeopleStage page="person" points={["status"]} window="status" />,
   "auto-build": (schedule) => <AutoBuildStage schedule={schedule} />,
   "change-day": (schedule) => (
     <DayStage schedule={schedule} panel="day" box={schedule.marks.emptyDay} />
@@ -242,7 +290,11 @@ export const Stage = ({ guide, hasNames }: HasNames & { guide: PicturedGuide }) 
 
 export const Step = ({ picture, hasNames }: HasNames & { picture: StepPictureId }) => (
   <Drawing
-    of={picture === "requests" ? PICTURES.requests : scheduleFor(hasNames).short}
+    of={
+      picture === "requests" || picture === "invite"
+        ? PICTURES[picture]
+        : scheduleFor(hasNames).short
+    }
     className={`dg-step-${picture}`}
   />
 );
