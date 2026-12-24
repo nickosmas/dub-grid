@@ -5827,6 +5827,7 @@ export default function ShiftEditPanel({
         {inViewMode && !repeatFormOpen && pastDay && correction && (
           <div className="dg-footer-bar">
             <Button
+              data-tour="correct-day"
               onClick={() => {
                 setSeriesScope("this");
                 setViewing(false);
@@ -5945,6 +5946,7 @@ export default function ShiftEditPanel({
               </Button>
               {correction ? (
                 <Button
+                  data-tour={hasEdits ? "correction-save" : undefined}
                   onClick={() => correction.onSave(correctionReason.trim())}
                   className="dg-btn dg-btn-primary"
                   style={{ flex: 1, fontSize: "var(--dg-fs-caption)", padding: "9px 12px" }}
@@ -5954,6 +5956,7 @@ export default function ShiftEditPanel({
                 </Button>
               ) : (
                 <Button
+                  data-tour={hasEdits ? "day-save" : undefined}
                   onClick={() => onConfirmDraft?.(seriesId ? seriesScope : undefined)}
                   className="dg-btn dg-btn-primary"
                   style={{ flex: 1, fontSize: "var(--dg-fs-caption)", padding: "9px 12px" }}

@@ -9,6 +9,8 @@ export const GUIDE_IDS = [
   "invite-tour",
   "auto-build",
   "change-day",
+  "publish-changes",
+  "correct-day",
   "answer-requests",
   "offer-shift",
   "swap-shift",
@@ -21,9 +23,11 @@ export type GuideId = (typeof GUIDE_IDS)[number];
 /** A tour points things out on the real schedule; a lesson is done in the sandbox. */
 export type TourId = Extract<GuideId, `${string}-tour`>;
 export type LessonId = Exclude<GuideId, TourId>;
-/** Lessons about your own shifts open on next week, where none has started. */
+/** Next week has the sandbox's empty days, and none of your own shifts there has started. */
 export const opensOnNextWeek = (lesson: LessonId) =>
-  lesson === "offer-shift" || lesson === "swap-shift" || lesson === "pick-up-shift";
+  ["publish-changes", "offer-shift", "swap-shift", "pick-up-shift"].includes(lesson);
+/** A Sunday's own week has no past day in it. */
+export const opensOnYesterday = (lesson: LessonId) => lesson === "correct-day";
 /** Guides about one person start on the list, which opens someone for them. */
 export const startsOnPerson = (guide: GuideId) =>
   guide === "person-tour" || guide === "change-status";
@@ -65,6 +69,7 @@ type Offered = Pick<
   PermissionContext,
   | "canViewSchedule"
   | "canEditShifts"
+  | "canPublishSchedule"
   | "canApproveShiftRequests"
   | "canViewStaff"
   | "canViewEmployeeDetails"
@@ -91,6 +96,7 @@ const groupsOf = (tours: GuideGroup, lessons: Guide[]): GuideGroup[] =>
 
 function scheduleLessons({
   canEditShifts,
+  canPublishSchedule,
   canApproveShiftRequests,
   isOnSchedule,
   isPhone,
@@ -111,6 +117,12 @@ function scheduleLessons({
   lessons.push(
     guide("change-day", "How to change someone’s day", "See what each day on the schedule offers."),
   );
+  if (canPublishSchedule) {
+    lessons.push(
+      guide("publish-changes", "How publishing works", "See what staff can see, and when."),
+      guide("correct-day", "How to correct a past day", "See what a correction changes."),
+    );
+  }
   if (canApproveShiftRequests) {
     lessons.push(
       guide("answer-requests", "How to answer requests", "See what approving or declining does."),

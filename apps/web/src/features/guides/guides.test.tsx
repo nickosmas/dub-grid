@@ -29,6 +29,7 @@ describe("guidesFor", () => {
     canViewSchedule: true,
     canEditShifts: true,
     canApproveShiftRequests: true,
+    canPublishSchedule: true,
     canViewStaff: false,
     canViewEmployeeDetails: false,
     canManageEmployees: false,
@@ -81,6 +82,8 @@ describe("guidesFor", () => {
       "views-tour",
       "auto-build",
       "change-day",
+      "publish-changes",
+      "correct-day",
       "answer-requests",
     ]);
   });
@@ -88,6 +91,7 @@ describe("guidesFor", () => {
   it("offers only what can be done here", () => {
     expect(idsFor({ canOpenSandbox: false })).toEqual(TOURS);
     expect(idsFor({ isPhone: true })).not.toContain("auto-build");
+    expect(idsFor({ canPublishSchedule: false })).not.toContain("correct-day");
     expect(idsFor({ canApproveShiftRequests: false })).not.toContain("answer-requests");
   });
 

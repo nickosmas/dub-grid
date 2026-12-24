@@ -267,6 +267,10 @@ const STAGES: Record<PicturedGuide, (schedule: Schedule) => ReactNode> = {
   "change-day": (schedule) => (
     <DayStage schedule={schedule} panel="day" box={schedule.marks.emptyDay} />
   ),
+  "publish-changes": (schedule) => <AutoBuildStage schedule={schedule} />,
+  "correct-day": (schedule) => (
+    <DayStage schedule={schedule} panel="day" box={boxOfDay(schedule.marks, 1, 0)} />
+  ),
   "answer-requests": () => <RequestsStage />,
   // The viewer's row is the first, and they work the second day.
   "offer-shift": (schedule) => (

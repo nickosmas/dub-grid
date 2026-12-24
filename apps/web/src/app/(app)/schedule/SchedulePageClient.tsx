@@ -10599,6 +10599,7 @@ function SchedulerContent({
                               side="bottom"
                             >
                               <Button
+                                data-tour={showPublishDiff ? "hide-changes" : "highlight-changes"}
                                 onClick={() => setShowPublishDiff((v) => !v)}
                                 className={`dg-btn ${showPublishDiff ? "dg-btn-info" : "dg-btn-secondary"}`}
                                 style={{
@@ -10624,6 +10625,7 @@ function SchedulerContent({
                             </span>
                           )}
                           <Button
+                            data-tour="publish-history"
                             onClick={() => setShowPublishHistory(true)}
                             className="dg-btn dg-btn-secondary"
                             style={{
@@ -12061,7 +12063,7 @@ function SchedulerContent({
             />
           )}
           {org?.workspaceKind === "sandbox" && !isLoading && (
-            <ScheduleLesson orgId={org.id} canPublish={canPublishSchedule} />
+            <ScheduleLesson orgId={org.id} canPublish={canPublishSchedule} isPhone={isMobile} />
           )}
         </>
       )}
