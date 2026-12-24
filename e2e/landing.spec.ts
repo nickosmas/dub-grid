@@ -47,6 +47,25 @@ async function expectWholePage(page: Page) {
   );
 }
 
+async function expectWorkingSwitch(page: Page) {
+  const permission = page.getByRole("switch", { name: "Publish schedule" });
+  await expect(permission).toHaveAttribute("aria-checked", "false");
+  await permission.click();
+  await expect(permission).toHaveAttribute("aria-checked", "true");
+  await expect(permission).toBeFocused();
+}
+
+/** Where a demo can't be followed whole, it is a still with nothing to press. */
+async function expectStills(page: Page) {
+  const builder = page.getByRole("img", { name: /^The week’s schedule in DubGrid/ });
+  await builder.scrollIntoViewIfNeeded();
+  await expect(builder.locator('[data-do="b=ready"]:visible')).toHaveCount(0);
+  const phones = page.getByRole("img", { name: /^Requests in the DubGrid app/ });
+  await expect(phones.locator('[data-do^="trade=waiting"]:visible')).toHaveText(/^Accept/);
+  await expect(phones.locator('[data-do*="note=swap-approved"]:visible')).toHaveText(/^Approve/);
+  await expect(page.getByRole("button", { name: /^(Play|Pause|Replay) demo$/ })).toHaveCount(0);
+}
+
 async function expectWorkingDemos(page: Page) {
   // With reduced motion nothing plays by itself, so every press here is ours.
   await expect(page.getByRole("button", { name: "Play demo" })).toHaveCount(2);
@@ -67,17 +86,20 @@ async function expectWorkingDemos(page: Page) {
 
   // Answering on the staff member's phone reaches the manager's.
   const phones = page.getByRole("group", { name: /^Requests on a staff/ });
-  await phones.getByRole("button", { name: "Approve" }).click();
-  await expect(phones.getByRole("button", { name: "Approve" })).toHaveCount(0);
-  await phones.getByRole("button", { name: "Claim" }).click();
-  await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0);
-  await phones.getByRole("button", { name: "Open Ava Nguyen's request" }).click();
-  await phones.getByRole("button", { name: "Approve" }).click();
-  await expect(phones.getByRole("button", { name: "Open Ava Nguyen's request" })).toHaveCount(0);
+  await phones.getByRole("button", { name: "Open Chloe Park's request" }).click();
   await phones.getByRole("button", { name: "Accept" }).click();
   await expect(phones.getByRole("button", { name: "Accept" })).toHaveCount(0);
   await phones.getByRole("button", { name: "Open Chloe Park's request" }).click();
   await phones.getByRole("button", { name: "Approve" }).click();
+  await expect(phones.locator(".landing-note:visible")).toContainText("Swap approved");
+  await phones.getByRole("button", { name: "Open the Evening Shift" }).click();
+  await phones.getByRole("button", { name: "Claim" }).click();
+  await expect(phones.getByText("Ava Nguyen sent a pickup request.")).toBeAttached();
+  await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0);
+  await phones.getByRole("button", { name: "Open Ava Nguyen's request" }).last().click();
+  await phones.getByRole("button", { name: "Approve" }).click();
+  await expect(phones.getByRole("button", { name: "Open Ava Nguyen's request" })).toHaveCount(0);
+  await expect(phones.locator(".landing-note:visible")).toContainText("Pickup request approved");
   await expect(phones.getByText("Nothing needs you")).toBeVisible();
 
   // Past requests opens on each phone, and a past request as its receipt.
@@ -98,11 +120,7 @@ async function expectWorkingDemos(page: Page) {
     );
   expect(scrolling).toEqual([]);
 
-  const permission = page.getByRole("switch", { name: "Publish schedule" });
-  await expect(permission).toHaveAttribute("aria-checked", "false");
-  await permission.click();
-  await expect(permission).toHaveAttribute("aria-checked", "true");
-  await expect(permission).toBeFocused();
+  await expectWorkingSwitch(page);
 
   await page.getByText("What do staff need?").click();
   await expect(page.getByText(/An invitation from you and an email address/)).toBeVisible();
@@ -120,13 +138,37 @@ test("landing page renders the public DubGrid surface", async ({ page }) => {
 test.describe("landing page at mobile width", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("fits the phone and its demos work", async ({ page }) => {
+  test("fits the phone and shows its demos as stills", async ({ page }) => {
     test.setTimeout(120_000);
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(apexURL);
     await expectWholePage(page);
-    await expectWorkingDemos(page);
+    await expectStills(page);
   });
+});
+
+test("landing page pictures keep to the margins at every width", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(apexURL);
+  // The page streams in, and a picture has no size until it is shown. Some
+  // browsers take a scroll bar out of the 20px margin, so 16px is the least.
+  const pictures = page.locator(".landing-compare, .landing-window, .landing-phone");
+  await expect(pictures.last()).toBeVisible();
+  for (const width of [320, 390, 600, 761, 768, 844, 1024, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(
+        () =>
+          pictures.evaluateAll((elements) =>
+            elements
+              .map((element) => element.getBoundingClientRect())
+              .filter(({ left, right }) => left < 16 || right > window.innerWidth - 16)
+              .map(({ left, right }) => `${Math.round(left)} to ${Math.round(right)}`),
+          ),
+        { message: `at ${width}px` },
+      )
+      .toEqual([]);
+  }
 });
 
 test("landing page demos play as they scroll in and stop for the visitor", async ({ page }) => {
@@ -138,12 +180,26 @@ test("landing page demos play as they scroll in and stop for the visitor", async
   const builder = page.getByRole("group", { name: "The Schedule Builder in DubGrid" });
   await expect(builder.getByRole("button", { name: "Build schedule" })).toBeVisible();
   await builder.getByRole("button", { name: "Build schedule" }).scrollIntoViewIfNeeded();
+  // The mouse is drawn over the Builder's own panel, which stacks high.
+  const mouse = page.locator(".landing-tap svg");
+  await expect(mouse).toBeVisible({ timeout: 30_000 });
+  const isOnTop = await mouse.evaluate((dot) => {
+    dot.style.pointerEvents = "auto";
+    const arrow = dot.querySelector("path")!.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      arrow.left + arrow.width / 3,
+      arrow.top + arrow.height / 2,
+    );
+    return dot.contains(hit);
+  });
+  expect(isOnTop).toBe(true);
   // Three presses, each aimed and then left up to read, take about nine seconds.
   await expect(page.getByRole("button", { name: "Replay demo" })).toBeVisible({ timeout: 30_000 });
 
   const phones = page.getByRole("group", { name: /^Requests on a staff/ });
   await phones.evaluate((root) => root.scrollIntoView({ block: "center" }));
-  await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0, { timeout: 30_000 });
+  await expect(phones.locator(".landing-note:visible")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".landing-tap svg")).toHaveCount(0);
   // Once the visitor presses something, the demo leaves the phones alone.
   await phones.getByRole("button", { name: "Past requests" }).first().click();
   await expect(phones.getByRole("button", { name: "Back to Requests" })).toBeVisible();

@@ -2181,7 +2181,7 @@ describe("mobile schedule helpers", () => {
     ]);
   });
 
-  it("replaces a volunteered open shift with the user's pending approval request", () => {
+  it("drops an open shift you claimed, whose request is listed with your requests", () => {
     const feed = buildAvailableOpenShiftFeed({
       linkedEmployeeId: "emp-1",
       scheduleEntries: [],
@@ -2260,8 +2260,8 @@ describe("mobile schedule helpers", () => {
     });
 
     expect(feed.openShifts).toEqual([]);
-    expect(feed.openShiftRequests.map((request) => request.id)).toEqual(["pending-volunteer"]);
-    expect(feed.groups[0]?.items).toMatchObject([{ kind: "request", key: "pending-volunteer" }]);
+    expect(feed.openShiftRequests).toEqual([]);
+    expect(feed.totalCount).toBe(0);
   });
 
   it("keeps partially filled open shifts visible to other mobile users", () => {
@@ -2431,7 +2431,7 @@ describe("mobile schedule helpers", () => {
     });
 
     expect(feed.openShifts).toMatchObject([{ id: "open-icu" }]);
-    expect(feed.openShiftRequests.map((request) => request.id)).toEqual(["pending-other-focus"]);
+    expect(feed.openShiftRequests).toEqual([]);
   });
 
   it("filters started open shifts using org-local time", () => {

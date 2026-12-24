@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DEMO_STEPS, findNextPress } from "./demo-autoplay";
+import { DEMO_STEPS, findNextPress, REQUEST_STILLS } from "./demo-autoplay";
 import { applyDemoAction, matchesDemoCondition } from "./landing-demo-state";
 
 const captures = path.resolve(__dirname, "captures");
@@ -46,12 +46,12 @@ describe("landing captures", () => {
   it("show one page and at most one card on the Requests phones, whatever was pressed", () => {
     for (const trade of ["", "waiting", "done"]) {
       for (const claim of ["", "waiting", "done"]) {
-        for (const swap of ["", "done"]) {
-          for (const card of ["", "none", "trade", "claim"]) {
-            const state = { trade, claim, swap, card };
-            expect(shownIn("staff", state)).toHaveLength(2);
-            expect(shownIn("mgr", state)).toHaveLength(card === "none" ? 2 : 3);
-          }
+        for (const card of ["", "trade", "claim"]) {
+          const state = { trade, claim, card };
+          expect(shownIn("staff", state)).toHaveLength(2);
+          expect(shownIn("mgr", state)).toHaveLength(card === "" ? 2 : 3);
+          const open = shownIn("staff", { trade, claim, mine: card });
+          expect(open.length).toBeLessThanOrEqual(3);
         }
       }
     }
@@ -104,8 +104,24 @@ describe("landing captures", () => {
   it("play one stacked phone, then the other once it scrolls in", () => {
     const on = (phone: string) => (button: HTMLElement) => button.closest(`#${phone}`) !== null;
     const { played, left, play } = playRequests(on("staff"), DEMO_STEPS.requests);
-    expect(played).toEqual(["claim=waiting", "trade=waiting"]);
+    expect(played).toEqual([0, 1, 4, 5].map((step) => DEMO_STEPS.requests[step]));
     expect(play(on("mgr"), left)).toEqual([]);
+  });
+
+  it("have a still for each Requests phone, with the answer in sight", () => {
+    const answersIn = (name: string, still: string) => {
+      const phone = document.createElement("div");
+      phone.innerHTML = pictures[name];
+      const state = applyDemoAction({}, still);
+      for (const piece of phone.querySelectorAll<HTMLElement>("[data-if]")) {
+        piece.hidden = !matchesDemoCondition(state, piece.dataset.if ?? "");
+      }
+      return [...phone.querySelectorAll<HTMLElement>("[data-do]")]
+        .filter(isShown)
+        .map((button) => button.dataset.do);
+    };
+    expect(answersIn("staff", REQUEST_STILLS[0])).toContain(DEMO_STEPS.requests[1]);
+    expect(answersIn("mgr", REQUEST_STILLS[1])).toContain(DEMO_STEPS.requests[3]);
   });
 
   it("have every button the Builder and permission demos press", () => {
@@ -117,6 +133,11 @@ describe("landing captures", () => {
     for (const name of ["perm", "perm-m"]) {
       expect(pictures[name]).toContain(`data-do="${DEMO_STEPS.permission[0]}"`);
     }
+  });
+
+  it("have nothing that scrolls", () => {
+    const css = readFileSync(path.join(captures, "captures.css"), "utf8");
+    expect(css).not.toMatch(/overflow(-[xy])?:[^;}]*(auto|scroll)/);
   });
 
   it("show only invented people and no real organization", () => {
