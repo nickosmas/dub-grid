@@ -5,7 +5,7 @@ import {
   soonestShiftDate,
   type ShiftRequestMark,
 } from "@dubgrid/domain";
-import { formatScheduleDateLabel, formatScheduleDayReference } from "@dubgrid/schedule-core";
+import { formatScheduleDateLabel } from "@dubgrid/schedule-core";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Chip } from "../../../shared/components/Chip";
@@ -94,7 +94,15 @@ export function describeRequestListRow(
     linkedEmployeeId != null && request.targetEmpId === linkedEmployeeId
       ? "You"
       : request.targetName;
-  const kind = request.parentRequestId != null ? "Open shift" : KIND_LABEL[request.type];
+  // A call-off leads with its absence, the way people say it: "Sick call-off"
+  // (owner, 2026-12-23).
+  const calloffAbsence = request.type === "calloff" ? absenceName?.trim() || null : null;
+  const kind =
+    request.parentRequestId != null
+      ? "Open shift"
+      : calloffAbsence
+        ? `${calloffAbsence} call-off`
+        : KIND_LABEL[request.type];
   const date = soonestShiftDate(request);
   const own = { date: request.requesterShiftDate, presentation: request.requesterPresentation };
   const theirs = {
@@ -117,17 +125,12 @@ export function describeRequestListRow(
           kind,
           other.date === date
             ? `${shift} for ${otherShift}${day}`
-            : `${shift}${day} for ${otherShift}, ${
-                isPast
-                  ? formatScheduleDateLabel(other.date, todayDate)
-                  : formatScheduleDayReference(other.date, todayDate)
-              }`,
+            : `${shift}${day} for ${otherShift}, ${formatScheduleDateLabel(other.date, todayDate)}`,
         )
       : line(
           kind,
           `${shift}${day}`,
           showsArea && !isPast ? getPresentationFocusAreaName(first.presentation) : null,
-          request.type === "calloff" ? absenceName : null,
         ),
     state:
       needsYou || !showsState
