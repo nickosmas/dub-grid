@@ -18,6 +18,7 @@ import {
   mobileText,
   type MobileColors,
 } from "../theme/tokens";
+import { InsideSheetContext } from "../layout/insideSheet";
 import { AppText } from "./AppText";
 import { SHEET_OVERDRAG_LIMIT, useSheetDragToDismiss } from "../hooks/useSheetDragToDismiss";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
@@ -25,28 +26,7 @@ import { KEYBOARD_DISMISS_MODE } from "./keyboard-dismiss";
 import { AppIcon } from "./AppIcon";
 import type { AppIconName } from "./app-icons";
 
-/**
- * Whether the subtree is rendered inside a sheet.
- *
- * A sheet is already the elevated thing on screen, so nothing inside it may
- * cast a shadow of its own: stacking a card shadow on a sheet reads as grubby
- * rather than as depth, and the sheet's own surface is what separates its
- * content from the page. Shared surfaces (`ProfilePanel`, `ProfileList`) are
- * used on both pages and sheets, so they read this rather than taking a prop —
- * a prop is something a call site can forget, and this cannot be.
- */
-/**
- * Exported (not just the hook below) so `ConfirmationModal` can provide the
- * same signal from its own popup card: that surface is elevated too, and a
- * `ProfilePanel`/`ProfileList` nested in a confirmation's `children` needs the
- * same "don't cast your own shadow" answer it would get inside a sheet.
- */
-export const InsideSheetContext = createContext(false);
-
-/** True when the caller is somewhere beneath a `BottomSheetModal`. */
-export function useIsInsideSheet(): boolean {
-  return useContext(InsideSheetContext);
-}
+export { InsideSheetContext, useIsInsideSheet } from "../layout/insideSheet";
 
 /**
  * True inside the hidden copy a native sheet lays out to learn its height
