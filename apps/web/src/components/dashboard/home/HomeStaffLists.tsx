@@ -25,6 +25,7 @@ function ListCard({
   return (
     <section
       data-testid={testId}
+      data-tour={testId}
       style={{
         background: "var(--dg-color-surface)",
         border: "1px solid var(--dg-color-border)",

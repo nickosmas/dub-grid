@@ -2686,6 +2686,7 @@ export default function ShiftEditPanel({
                 <Button
                   key={at.id}
                   type="button"
+                  data-tour="call-off-reason"
                   onClick={() =>
                     setPendingRequestConfirmation({
                       kind: "calloff",

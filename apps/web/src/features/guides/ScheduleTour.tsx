@@ -7,7 +7,7 @@ import { scheduleTourSteps, type ScheduleTourFacts } from "./schedule-tour";
 import { viewsTourSteps, type ScheduleView, type ViewsTourFacts } from "./views-tour";
 
 const isScheduleView = (view: PageView): view is ScheduleView =>
-  view !== "people" && view !== "add-staff";
+  ["day", "week", "twoWeeks", "month"].includes(view);
 
 export function ScheduleTour({
   orgId,

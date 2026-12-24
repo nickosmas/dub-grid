@@ -13,6 +13,9 @@ export function WelcomeActions({ onComplete }: { onComplete: () => Promise<void>
   const canLearn =
     guidesFor({
       ...usePermissions(),
+      canOpenDashboard: true,
+      canOpenReports: false,
+      canOpenSettings: false,
       canOpenSandbox: false,
       isInSandbox: false,
       isPhone: true,

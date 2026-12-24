@@ -206,6 +206,25 @@ describe("buildSampleSchedule", () => {
     ).toBe(false);
   });
 
+  it("has a teammate's swap waiting for the owner, on days both are free to trade", () => {
+    const { swap, pickup, shifts, absences } = buildSampleSchedule(inputWith());
+    const { theirs, owners } = swap!;
+    expect(owners.employeeId).toBe("emp-0");
+    expect(shifts).toEqual(expect.arrayContaining([theirs, owners]));
+    expect(theirs).not.toEqual(pickup!.shift);
+    // The database refuses a swap onto a day someone has off.
+    const taken = [...shifts, ...absences].map(
+      ({ employeeId, dateKey }) => `${employeeId}:${dateKey}`,
+    );
+    expect(taken).not.toContain(`emp-0:${theirs.dateKey}`);
+    expect(taken).not.toContain(`${theirs.employeeId}:${owners.dateKey}`);
+    // Their first shift that week is left without a request, for the other lessons.
+    const own = shifts.filter(
+      ({ employeeId, dateKey }) => employeeId === "emp-0" && dateKey >= "2026-12-27",
+    );
+    expect(own.some(({ dateKey }) => dateKey < owners.dateKey)).toBe(true);
+  });
+
   it("puts one teammate on vacation for three days next week", () => {
     const { absences, shifts } = buildSampleSchedule(inputWith());
     const vacation = absences.filter((absence) => absence.absenceTypeId === VACATION);
@@ -226,7 +245,7 @@ describe("buildSampleSchedule", () => {
     ).toBe(false);
   });
 
-  it("leaves days empty only where someone could fill a short shift or take the pickup", () => {
+  it("leaves days empty only where someone could fill a short shift, take the pickup or swap", () => {
     const input = inputWith();
     const { absences, shifts, pickup } = buildSampleSchedule(input);
     const taken = new Set(
@@ -241,8 +260,8 @@ describe("buildSampleSchedule", () => {
     expect(empty.every(({ dateKey }) => dateKey >= "2026-12-27")).toBe(true);
     expect(empty).toContainEqual({ id: pickup!.claimerId, dateKey: pickup!.shift.dateKey });
     const teammates = empty.filter(({ id }) => id !== "emp-0");
-    // One person free for each day that's short, and the one asking for the pickup.
-    expect(teammates).toHaveLength(8);
+    // One person free for each day that's short, the one asking for the pickup and the one asking to swap.
+    expect(teammates).toHaveLength(9);
   });
 
   it("leaves days without work empty when the organization has no day off absence", () => {

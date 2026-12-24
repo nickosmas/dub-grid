@@ -21,7 +21,14 @@ async function captureTheme(browser, session, theme) {
   const pictures = {};
   // One after another: a dev server can't serve more than a page per theme at once.
   for (const screens of Object.values(SCREENS)) {
-    Object.assign(pictures, await captureScreens(browser, session, theme, screens));
+    Object.assign(
+      pictures,
+      // A page still compiling can time out, and is quick the second time.
+      await captureScreens(browser, session, theme, screens).catch((error) => {
+        console.warn(`  Trying ${screens.scene.name} again: ${error.message.split("\n")[0]}`);
+        return captureScreens(browser, session, theme, screens);
+      }),
+    );
   }
   return pictures;
 }
@@ -36,7 +43,9 @@ async function captureScreens(browser, session, theme, { scene, size, run }) {
     session,
     scene: scene(session.userId),
   });
-  page.setDefaultTimeout(20_000);
+  page.setDefaultTimeout(60_000);
+  // The dev server compiles each page the first time it opens.
+  page.setDefaultNavigationTimeout(180_000);
   const take = async (name, { crop, root = "body", marks = {} }) => {
     await tidy(page);
     // A preview shows the page itself, not a hint that happens to be open on it.

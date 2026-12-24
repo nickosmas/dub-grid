@@ -18,6 +18,7 @@ export const answerRequestsLesson: Lesson = {
       id: "request",
       part: OPEN,
       target: "request-waiting",
+      finds: { mark: '[data-tour="request-approve"]', within: '[data-tour="request-waiting"]' },
       side: "bottom",
       title: "The schedule hasn’t changed yet",
       body: "Asking for a change doesn’t make it. That waits for your answer.",

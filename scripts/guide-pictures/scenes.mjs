@@ -141,6 +141,65 @@ export function managerScene({ shiftDisplayMode = "code" } = {}) {
   };
 }
 
+/** One week's Staff hours report: shifts, absences and hours past 40. */
+const HOURS = {
+  "Margaret Sullivan": [32, 4, 1, 0],
+  "Thomas Crawford": [40, 5, 0, 0],
+  "Carol Henderson": [48, 6, 0, 8],
+  "Diane Patterson": [40, 5, 0, 0],
+  "Laura Marshall": [24, 3, 2, 0],
+  "Susan Fletcher": [32, 4, 1, 0],
+};
+
+const REPORT = {
+  orgId: ORG_ID,
+  orgName: organization.org.name,
+  orgTimezone: "America/Los_Angeles",
+  generatedAt: CREATED,
+  range: { startDate: "2026-12-20", endDate: "2026-12-26" },
+  payPeriodStartDate: null,
+  filters: {
+    employeeIds: [],
+    focusAreaIds: [],
+    shiftCategoryIds: [],
+    jobIds: [],
+    indicatorTypeIds: [],
+    dates: [],
+  },
+  filterOptions: {
+    employees: [],
+    focusAreas: [{ id: String(SKILLED_NURSING), label: "Skilled Nursing" }],
+    shiftCategories: [],
+    jobs: [],
+    indicators: [],
+    dates: [],
+  },
+  reports: {
+    shiftPeriodSummary: { totalScheduledHours: 216, totalShifts: 27, overtimeAlertCount: 1 },
+    staffHours: Object.entries(HOURS).map(([name, [hours, shifts, absences, overtime]]) => ({
+      employeeId: people[name].id,
+      employeeName: name,
+      status: "Active",
+      focusAreas: "Skilled Nursing",
+      scheduledHours: hours,
+      shiftCount: shifts,
+      workedDays: shifts,
+      absenceCount: absences,
+      overtimeHours: overtime,
+      overtime: overtime > 0,
+      shiftBreakdown: `Day Shift (${shifts}, ${hours}h)`,
+      jobBreakdown: `Staff (${shifts}, ${hours}h)`,
+      indicatorBreakdown: "",
+    })),
+  },
+};
+
+/** The pages a manager runs reports and changes settings on. */
+export const managedScene = () => {
+  const scene = managerScene();
+  return { ...scene, answers: { ...scene.answers, "/reports/operations": REPORT } };
+};
+
 /** The same week where the organization shows shifts by name instead of code. */
 export const namesScene = () => managerScene({ shiftDisplayMode: "name" });
 
@@ -156,6 +215,49 @@ export function staffScene(userId) {
       ...scene.answers,
       ":fetchShiftRequests": { requests: [] },
       "manage:fetchEmployees": { employees },
+    },
+  };
+}
+
+/** The regular user's requests, with a teammate's swap waiting for their answer. */
+export function askedScene(userId) {
+  const scene = staffScene(userId);
+  const asked = request(
+    4,
+    "swap",
+    {
+      ...side("requester", "Diane Patterson", addDays(NEXT_WEEK, 5), "D"),
+      ...side("target", VIEWER, addDays(NEXT_WEEK, 4), "D"),
+    },
+    { status: "open" },
+  );
+  return {
+    ...scene,
+    answers: { ...scene.answers, ":fetchShiftRequests": { requests: [asked] } },
+  };
+}
+
+/** This week's shifts, for the regular user's own Home and Profile. */
+export function ownScene(userId) {
+  const scene = staffScene(userId);
+  const cells = schedule("2026-12-20", ROWS);
+  return {
+    ...scene,
+    shifts: () => ({ ...cells, ...schedule(NEXT_WEEK, ROWS) }),
+    answers: {
+      ...scene.answers,
+      "/api/account/self": {
+        profile: { id: userId, first_name: "Margaret", last_name: "Sullivan" },
+        isOrgMember: true,
+        employee: {
+          ...people[VIEWER],
+          userId,
+          email: "margaret@willowcreek.example",
+          phone: "(415) 555-0110",
+        },
+        managementDepartmentIds: [],
+        recurringShifts: [],
+      },
     },
   };
 }

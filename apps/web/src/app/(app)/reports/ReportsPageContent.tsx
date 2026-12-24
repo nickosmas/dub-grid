@@ -11,6 +11,8 @@ import CustomSelect, { type SelectOption } from "@/components/CustomSelect";
 import DateRangePicker from "@/components/ui/date-range-picker";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
+import { PageTour } from "@/features/guides/PageTour";
+import { reportsTourSteps } from "@/features/guides/reports-tour";
 import { TableSkeleton } from "@/components/LoadingSkeletons";
 import ProgressBar from "@/components/ProgressBar";
 import { ProtectedRoute } from "@/components/RouteGuards";
@@ -192,8 +194,11 @@ function TargetDropdown({
   summary,
   summaryHint,
   title,
+  tourName,
 }: {
   title: string;
+  /** What a guide calls this filter. */
+  tourName?: string;
   summary: string;
   /** The names behind a "N selected" summary. */
   summaryHint?: string | null;
@@ -206,7 +211,7 @@ function TargetDropdown({
   const anchorRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <div style={controlLabelStyle}>
+    <div style={controlLabelStyle} data-tour={tourName}>
       {title}
       <MaybeHint content={open ? null : summaryHint}>
         <Button
@@ -292,6 +297,7 @@ function ExportMenu({
           aria-expanded={open}
           aria-haspopup="menu"
           aria-label="Export"
+          data-tour="reports-export"
           className="dg-btn dg-btn-primary"
           disabled={disabled}
           // Selecting a format closes the popover, so the spinner on the menu
@@ -722,6 +728,7 @@ function ReportsContent() {
               ) : null}
               <Button
                 className="dg-btn dg-btn-primary"
+                data-tour="reports-run"
                 onClick={handleGenerateReport}
                 type="button"
               >
@@ -749,6 +756,12 @@ function ReportsContent() {
             />
           </div>
         </div>
+        {orgId ? (
+          <PageTour
+            orgId={orgId}
+            tours={{ "reports-tour": () => reportsTourSteps({ areasLabel: focusAreaTerm }) }}
+          />
+        ) : null}
 
         <section data-testid="reports-settings" style={reportsSettingsStyle}>
           <div
@@ -756,7 +769,7 @@ function ReportsContent() {
             className="dg-field-raised"
             style={reportsFilterControlsStyle}
           >
-            <label style={controlLabelStyle}>
+            <label style={controlLabelStyle} data-tour="reports-report">
               Report
               <CustomSelect
                 ariaLabel="Report"
@@ -767,7 +780,7 @@ function ReportsContent() {
               />
             </label>
             {reportMetadata.usesDateRange ? (
-              <label style={controlLabelStyle}>
+              <label style={controlLabelStyle} data-tour="reports-range">
                 Range
                 <CustomSelect
                   ariaLabel="Range"
@@ -801,6 +814,7 @@ function ReportsContent() {
                     .map((option) => option.label),
                 )}
                 title={capitalizeFirst(focusAreaTerm)}
+                tourName="reports-areas"
               >
                 <div style={targetListStyle}>
                   {focusAreaOptions.length === 0 ? (

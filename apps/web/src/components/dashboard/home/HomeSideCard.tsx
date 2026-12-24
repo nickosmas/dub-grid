@@ -613,6 +613,7 @@ function HomeBand(props: HomeSideCardProps) {
     <section
       aria-label="Your week"
       data-testid="home-side-card"
+      data-tour="home-week"
       style={{
         ...wash,
         borderRadius: 16,
@@ -886,6 +887,7 @@ function HomeFloatingCard(props: HomeSideCardProps) {
     <aside
       aria-label="Your week"
       data-testid="home-side-card"
+      data-tour="home-week"
       style={{
         ...wash,
         borderRadius: 20,

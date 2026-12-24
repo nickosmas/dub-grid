@@ -143,7 +143,7 @@ export function CalendarSubscriptionCard() {
   );
 
   return (
-    <div className="dg-card">
+    <div className="dg-card" data-tour="profile-calendar">
       <div className="dg-card-header">
         <div>
           <div className="dg-card-title">Calendar subscription</div>

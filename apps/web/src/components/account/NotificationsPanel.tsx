@@ -16,7 +16,7 @@ interface NotificationsPanelProps {
 export function NotificationsPanel({ isGridmaster, isSuperAdmin }: NotificationsPanelProps) {
   const isInSandbox = useIsInSandbox();
   return (
-    <div className="dg-card-body">
+    <div className="dg-card-body" data-tour="profile-alerts">
       {isInSandbox && <p className="dg-card-description mb-4">Exit the sandbox to change these.</p>}
       <NotificationPreferences
         visibleCategories={notificationCategoriesForRole({ isGridmaster, isSuperAdmin })}

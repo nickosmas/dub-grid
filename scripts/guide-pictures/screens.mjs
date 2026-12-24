@@ -1,4 +1,14 @@
-import { managerScene, namesScene, NEXT_WEEK, peopleScene, PERSON, staffScene } from "./scenes.mjs";
+import {
+  askedScene,
+  managedScene,
+  managerScene,
+  namesScene,
+  NEXT_WEEK,
+  ownScene,
+  peopleScene,
+  PERSON,
+  staffScene,
+} from "./scenes.mjs";
 
 const FIRST_NAME = "Diane Patterson";
 const EMPTY_DAY = '[aria-label^="Thomas Crawford, Mon 28"]';
@@ -172,6 +182,13 @@ async function takeStaff(page, take) {
   await page.keyboard.press("Escape");
   await page.waitForTimeout(600);
 
+  await openOwnShift(page);
+  await press(page, "edit-panel-coverage-btn");
+  await press(page, "edit-panel-coverage-calloff-btn");
+  await take("callOff", await panelCrop(page));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(600);
+
   await press(page, "open-shift-claim");
   await page.waitForTimeout(800);
   await nameDialog(page);
@@ -240,6 +257,60 @@ async function takePerson(page, take) {
   await take("status", await panelCrop(page));
 }
 
+/** Shows the page as a regular user sees it: the account is an administrator's. */
+const asRegularUser = (page) =>
+  page.addInitScript(() => sessionStorage.setItem("dg_user_view", "1"));
+
+/** A regular user's Home, and their profile. */
+async function takeOwnPages(page, origin, take) {
+  await page.goto(`${origin}/dashboard`, { waitUntil: "domcontentloaded" });
+  await page.locator('[data-tour="home-shift"]').first().waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(1_500);
+  await take("home", {
+    crop: [0, 57, PAGE_WIDTH, 620],
+    marks: {
+      week: await boxOf(page, '[data-tour="home-week"]'),
+      shift: await boxOf(page, '[data-tour="home-shift"]'),
+    },
+  });
+  await page.goto(`${origin}/profile`, { waitUntil: "domcontentloaded" });
+  await page.locator('[data-tour="profile-email"]').waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(1_500);
+  await take("profile", {
+    crop: [0, 57, PAGE_WIDTH, 620],
+    marks: {
+      tabs: await boxOf(page, '[role="tablist"]'),
+      email: await boxOf(page, '[data-tour="profile-email"]'),
+    },
+  });
+}
+
+/** A generated report, and what staff see in Settings. */
+async function takeManagedPages(page, origin, take) {
+  await page.goto(`${origin}/reports`, { waitUntil: "domcontentloaded" });
+  await page.locator('[data-tour="reports-run"]').click({ timeout: 60_000 });
+  await page.locator('[data-tour="reports-export"]:enabled').waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(1_500);
+  await take("reports", {
+    crop: [0, 57, PAGE_WIDTH, 620],
+    marks: {
+      filters: await boxOf(page, '[data-testid="reports-filter-controls"]'),
+      export: await boxOf(page, '[data-tour="reports-export"]'),
+    },
+  });
+  await page.goto(`${origin}/settings?section=org-display`, { waitUntil: "domcontentloaded" });
+  const staffSee = page.locator('[data-tour="settings-staff-see"]');
+  await staffSee.waitFor({ timeout: 60_000 });
+  await staffSee.evaluate((element) => element.scrollIntoView({ block: "end" }));
+  await page.waitForTimeout(1_500);
+  await take("settings", {
+    crop: [0, 280, PAGE_WIDTH, 620],
+    marks: {
+      staffSee: await boxOf(page, '[data-tour="settings-staff-see"]'),
+    },
+  });
+}
+
 /** The screens to capture, by the scene they share. */
 export const SCREENS = {
   people: {
@@ -279,12 +350,42 @@ export const SCREENS = {
     scene: staffScene,
     size: [PAGE_WIDTH, 900],
     async run({ page, origin, take }) {
-      // The account is an administrator's, shown as a regular user sees it.
-      await page.addInitScript(() => sessionStorage.setItem("dg_user_view", "1"));
+      await asRegularUser(page);
       await page.goto(`${origin}/schedule?date=${NEXT_WEEK}`, { waitUntil: "domcontentloaded" });
       await page.getByText(FIRST_NAME).first().waitFor({ timeout: 60_000 });
       await page.waitForTimeout(1_200);
       await takeStaff(page, take);
+    },
+  },
+  asked: {
+    scene: askedScene,
+    size: [PAGE_WIDTH, 900],
+    async run({ page, origin, take }) {
+      await asRegularUser(page);
+      await page.goto(`${origin}/schedule?date=${NEXT_WEEK}`, { waitUntil: "domcontentloaded" });
+      await press(page, "schedule-requests");
+      await page.locator('[data-tour="request-accept"]').waitFor({ timeout: 30_000 });
+      const { crop, root } = await panelCrop(page);
+      await take("asked", {
+        crop,
+        root,
+        marks: { accept: await boxOf(page, '[data-tour="request-accept"]') },
+      });
+    },
+  },
+  managed: {
+    scene: managedScene,
+    size: [PAGE_WIDTH, 900],
+    async run({ page, origin, take }) {
+      await takeManagedPages(page, origin, take);
+    },
+  },
+  own: {
+    scene: ownScene,
+    size: [PAGE_WIDTH, 900],
+    async run({ page, origin, take }) {
+      await asRegularUser(page);
+      await takeOwnPages(page, origin, take);
     },
   },
 };
