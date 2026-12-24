@@ -31,16 +31,11 @@ import {
   getPresentationFocusAreaName,
   getPresentationShiftLabel,
 } from "../lib/request-shift-label";
+import { requestKindLabel } from "../lib/request-type";
 import { describeRequestRowState } from "./RequestRow";
 import { RequestMarkBadge } from "./RequestMarkBadge";
 
 export const REQUEST_LIST_FACE_SIZE = 36;
-
-const KIND_LABEL: Record<MobileShiftRequest["type"], string> = {
-  pickup: "Pickup",
-  swap: "Swap",
-  calloff: "Call-off",
-};
 
 type RowState = ReturnType<typeof describeRequestRowState>;
 type RowContent = {
@@ -102,12 +97,7 @@ export function describeRequestListRow(
   // A call-off leads with its absence, the way people say it: "Sick call-off"
   // (owner, 2026-12-23).
   const calloffAbsence = request.type === "calloff" ? absenceName?.trim() || null : null;
-  const kind =
-    request.parentRequestId != null
-      ? "Open shift"
-      : calloffAbsence
-        ? `${calloffAbsence} call-off`
-        : KIND_LABEL[request.type];
+  const kind = calloffAbsence ? `${calloffAbsence} call-off` : requestKindLabel(request);
   // Your requests leads with the kind, and every row of Open shifts is one.
   const detailKind = section === "yours" || section === "open-shifts" ? null : kind;
   const date = soonestShiftDate(request);

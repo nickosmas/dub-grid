@@ -46,6 +46,45 @@ export function isEmployeeEligibleForOpenShift(
   });
 }
 
+/**
+ * Whether the board offers Claim on a pickup: qualified for the shift, as the
+ * grid asks, and free while it runs. Asked by name, a teammate answers instead.
+ */
+export function canClaimPickup(
+  request: Pick<
+    ShiftRequest,
+    | "requesterEmpId"
+    | "targetEmpId"
+    | "requesterAssignmentDefinitionIds"
+    | "requesterShiftDate"
+    | "requesterCustomStartTime"
+    | "requesterCustomEndTime"
+  >,
+  employee: (EmployeeEligibilityInput & { id: string }) | null,
+  context: IsEmployeeEligibleForOpenShiftContext & {
+    hasConflict: (
+      assignmentIds: number[],
+      date: Date,
+      customStartTime: string | null,
+      customEndTime: string | null,
+    ) => boolean;
+  },
+): boolean {
+  if (!employee || request.requesterEmpId === employee.id || request.targetEmpId != null) {
+    return false;
+  }
+  const assignmentIds = request.requesterAssignmentDefinitionIds;
+  return (
+    isEmployeeEligibleForOpenShift(assignmentIds, employee, context) &&
+    !context.hasConflict(
+      assignmentIds,
+      new Date(`${request.requesterShiftDate}T00:00:00`),
+      request.requesterCustomStartTime,
+      request.requesterCustomEndTime,
+    )
+  );
+}
+
 interface SelectVisibleCoverageGapsInput {
   allCoverageGaps: CoverageGap[];
   publishedCoverageGaps: CoverageGap[];

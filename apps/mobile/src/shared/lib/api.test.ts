@@ -395,6 +395,26 @@ describe("mobileApiRequest", () => {
     );
   });
 
+  it("asks request history for one request by its id", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ requests: [], nextCursor: null }),
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+    const { getShiftRequestHistory } = await import("./api");
+
+    await getShiftRequestHistory("token-123", {
+      limit: 1,
+      requestId: "00000000-0000-4000-8000-000000000001",
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://app.dubgrid.com/api/mobile/v1/shift-requests/history?limit=1&requestId=00000000-0000-4000-8000-000000000001",
+      expect.any(Object),
+    );
+  });
+
   it("adds swap option query params when requesting mobile swap targets", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,

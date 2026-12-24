@@ -3,6 +3,8 @@ import {
   describePendingRequestBanner,
   findPendingRequestOn,
   hasPendingRequestOn,
+  isInWaitingRequestOn,
+  newRequestRulesOn,
   pendingRequestDayKey,
   pendingRequestDays,
 } from "./pending-request-days";
@@ -94,6 +96,70 @@ describe("findPendingRequestOn", () => {
     expect(
       findPendingRequestOn([request({ status: "pending_approval" })], "kenneth", "2026-12-07"),
     ).toBe(null);
+  });
+});
+
+describe("newRequestRulesOn", () => {
+  const rules = (...requests: Request[]) => newRequestRulesOn(requests, "diane", "2026-12-07");
+  const open = { canAsk: true, canAskAbsence: true };
+  const closed = { canAsk: false, canAskAbsence: false };
+
+  it("leaves a day with nothing waiting on it open", () => {
+    expect(rules()).toEqual(open);
+    expect(rules(request({ requesterEmpId: "diane", status: "expired" }))).toEqual(open);
+    expect(rules(request({ requesterEmpId: "diane", requesterShiftDate: "2026-12-08" }))).toEqual(
+      open,
+    );
+  });
+
+  it("closes the day for a teammate asked to swap, on their own date only", () => {
+    const swap = request({ type: "swap", targetEmpId: "diane", targetShiftDate: "2026-12-07" });
+    expect(rules(swap)).toEqual(closed);
+    expect(rules({ ...swap, status: "pending_approval" })).toEqual(closed);
+    expect(rules({ ...swap, targetShiftDate: "2026-12-09" })).toEqual(open);
+  });
+
+  it("closes the day for someone holding a claim on another shift that day", () => {
+    expect(
+      rules(
+        request({
+          status: "pending_approval",
+          targetEmpId: "diane",
+          targetShiftDate: "2026-12-07",
+        }),
+      ),
+    ).toEqual(closed);
+  });
+
+  it("closes the day while an absence they asked for waits", () => {
+    expect(rules(request({ requesterEmpId: "diane", type: "calloff" }))).toEqual(closed);
+    expect(
+      rules(request({ requesterEmpId: "diane", targetEmpId: "kenneth", absenceTypeId: 3 })),
+    ).toEqual(closed);
+  });
+
+  it("allows a drop or a swap, but no absence, beside a shift they only volunteered for or called off", () => {
+    const dropOnly = { canAsk: true, canAskAbsence: false };
+    expect(rules(request({ requesterEmpId: "diane", status: "pending_approval" }))).toEqual(
+      dropOnly,
+    );
+    expect(rules(request({ requesterEmpId: "diane", parentRequestId: "c-1" }))).toEqual(dropOnly);
+  });
+});
+
+describe("isInWaitingRequestOn", () => {
+  const swap = request({ type: "swap", targetEmpId: "diane", targetShiftDate: "2026-12-09" });
+
+  it("finds both people of a waiting request, each on their own date", () => {
+    expect(isInWaitingRequestOn([swap], "kenneth", "2026-12-07")).toBe(true);
+    expect(isInWaitingRequestOn([swap], "diane", "2026-12-09")).toBe(true);
+    expect(isInWaitingRequestOn([swap], "diane", "2026-12-07")).toBe(false);
+  });
+
+  it("forgets a decided request", () => {
+    expect(isInWaitingRequestOn([{ ...swap, status: "approved" }], "diane", "2026-12-09")).toBe(
+      false,
+    );
   });
 });
 

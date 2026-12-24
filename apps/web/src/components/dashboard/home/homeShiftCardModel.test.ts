@@ -489,35 +489,101 @@ describe("buildHomeShiftCard: requests and publisher", () => {
       ...base,
       requests: [request("swap", "open", "Dana K.")],
     });
-    expect(swap.request).toEqual({
-      id: "r1",
-      kind: "swap",
-      text: "You asked Dana K. to swap this shift.",
-      waiting: "Waiting for Dana K.",
-    });
+    expect(swap.requests).toEqual([
+      {
+        id: "r1",
+        kind: "swap",
+        text: "You asked Dana K. to swap this shift.",
+        waiting: "Waiting for Dana K.",
+      },
+    ]);
     expect(
       card([shift()], tomorrow, at(9), {
         ...base,
         requests: [request("swap", "pending_approval", "Dana K.")],
-      }).request?.waiting,
+      }).requests[0]?.waiting,
     ).toBe("Waiting for a manager");
     const drop = card([shift()], tomorrow, at(9), { ...base, requests: [request("pickup")] });
-    expect(drop.request?.text).toBe("You offered this shift to your team.");
-    expect(drop.request?.waiting).toBe("Waiting for someone to pick it up");
+    expect(drop.requests[0]?.text).toBe("You offered this shift to your team.");
+    expect(drop.requests[0]?.waiting).toBe("Waiting for someone to pick it up");
     const calloff = card([shift()], tomorrow, at(9), { ...base, requests: [request("calloff")] });
     // The request box says it waits; the status line keeps the shift's own timing.
     expect(calloff.badge).toEqual(drop.badge);
-    expect(calloff.request?.kind).toBe("calloff");
+    expect(calloff.requests[0]?.kind).toBe("calloff");
     expect(
       card([shift()], tomorrow, at(9), { ...base, requests: [request("swap", "approved")] })
-        .request,
-    ).toBeNull();
+        .requests,
+    ).toEqual([]);
     expect(
       card([shift()], tomorrow, at(9), {
         ...base,
         requests: [{ ...request("swap"), requesterEmpId: "someone-else" }],
-      }).request,
-    ).toBeNull();
+      }).requests,
+    ).toEqual([]);
+  });
+
+  it("says what each kind of request asks, and of whom", () => {
+    const text = (request: Record<string, unknown>) =>
+      card([shift()], tomorrow, at(9), {
+        ...base,
+        requests: [
+          {
+            id: "r1",
+            type: "pickup" as const,
+            status: "open",
+            requesterEmpId: ME,
+            requesterShiftDate: tomorrow,
+            targetName: null,
+            ...request,
+          },
+        ],
+      }).requests.map((shown) => `${shown.text} ${shown.waiting}`)[0];
+
+    expect(text({ targetName: "Dana K.", absenceTypeId: 4 })).toBe(
+      "You asked Dana K. to cover this shift. Waiting for Dana K.",
+    );
+    expect(text({ targetName: "Dana K.", absenceTypeId: 4, status: "pending_approval" })).toBe(
+      "Dana K. agreed to cover this shift. Waiting for a manager",
+    );
+    expect(text({ targetName: "Dana K.", status: "pending_approval" })).toBe(
+      "Dana K. offered to take this shift. Waiting for a manager",
+    );
+    expect(text({ status: "pending_approval" })).toBe(
+      "You asked to pick up an open shift. Waiting for a manager",
+    );
+    expect(text({ type: "calloff" })).toBe(
+      "You asked to call off this shift. Waiting for a manager",
+    );
+    expect(
+      text({ type: "swap", targetName: "Dana K.", swapFor: "Night Shift on Sat, Dec 5" }),
+    ).toBe(
+      "You asked Dana K. to swap this shift for their Night Shift on Sat, Dec 5. Waiting for Dana K.",
+    );
+  });
+
+  it("shows every request of the day, each naming its shift, but not a call-off's open shift", () => {
+    const offered = (id: string, shiftLabel: string, parentRequestId: string | null = null) => ({
+      id,
+      type: "pickup" as const,
+      status: "open",
+      requesterEmpId: ME,
+      requesterShiftDate: tomorrow,
+      targetName: null,
+      parentRequestId,
+      shiftLabel,
+    });
+    const day = card([shift(), item({ dateKey: tomorrow, key: "second" })], tomorrow, at(9), {
+      ...base,
+      requests: [
+        offered("a", "Day Shift"),
+        offered("b", "Evening Shift"),
+        offered("c", "Night Shift", "call-off"),
+      ],
+    });
+    expect(day.requests.map((request) => request.text)).toEqual([
+      "You offered your Day Shift to your team.",
+      "You offered your Evening Shift to your team.",
+    ]);
   });
 
   it("marks what an approved request did", () => {

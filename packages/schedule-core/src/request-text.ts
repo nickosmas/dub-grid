@@ -135,7 +135,8 @@ export function describeRequestText(args: {
   const at = formatAsked(new Date(request.createdAt));
   const askerShift = shiftText(request.requesterState, request.requesterShiftDate, resolvers);
   // On the asker's own day the times are already shown; the name says which shift on a day with two.
-  const askerShiftName = `${a.poss} ${shiftTitle(request.requesterState, request.requesterShiftDate, resolvers)}`;
+  const askerShiftTitle = shiftTitle(request.requesterState, request.requesterShiftDate, resolvers);
+  const askerShiftName = `${a.poss} ${askerShiftTitle}`;
   const absence =
     request.absenceTypeId != null
       ? (resolvers.absenceType(request.absenceTypeId)?.name ?? "absent")
@@ -146,7 +147,7 @@ export function describeRequestText(args: {
       status: `Call-off (${absence}) · awaiting approval`,
       // Named, since a day can hold two shifts and only one may be called off.
       body: `If approved, ${a.is} marked ${absence} and the ${shiftTitle(request.requesterState, request.requesterShiftDate, resolvers)} opens for pickup.`,
-      asked: `Called off ${at}.`,
+      asked: `Asked ${at}.`,
     };
   }
 
@@ -185,6 +186,14 @@ export function describeRequestText(args: {
       asked: `Opened ${at}.`,
     };
   }
+  if (request.targetEmpId == null && request.parentRequestId != null) {
+    // The shift a call-off left: the asker is off it already, whoever claims it.
+    return {
+      status: "Open for pickup · waiting for a teammate",
+      body: `${a.Name} called off the ${askerShiftTitle}.`,
+      asked: `Opened ${at}.`,
+    };
+  }
   if (request.targetEmpId == null) {
     return {
       status: "Offered for pickup · waiting for a teammate",
@@ -217,7 +226,7 @@ export function describeRequestText(args: {
     ? {
         status: `Claimed by ${other} · awaiting approval`,
         body: `If approved, ${o.name} ${o.verb("works", "work")} ${askerShiftName}.`,
-        asked: `Offered ${at}.`,
+        asked: request.parentRequestId != null ? `Opened ${at}.` : `Offered ${at}.`,
       }
     : {
         status: `Claiming ${askerPoss} shift · awaiting approval`,

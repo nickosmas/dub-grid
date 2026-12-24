@@ -2042,7 +2042,7 @@ describe("mobile schedule helpers", () => {
         targetCustomStartTime: null,
         targetCustomEndTime: null,
         absenceTypeId: null,
-        parentRequestId: null,
+        parentRequestId: "calloff-1",
         adminUserId: null,
         adminNote: null,
         expiresAt: "2026-04-19T00:00:00.000Z",
@@ -2096,7 +2096,7 @@ describe("mobile schedule helpers", () => {
         targetCustomStartTime: null,
         targetCustomEndTime: null,
         absenceTypeId: null,
-        parentRequestId: null,
+        parentRequestId: "calloff-1",
         adminUserId: null,
         adminNote: null,
         expiresAt: "2026-04-19T00:00:00.000Z",
@@ -2179,6 +2179,18 @@ describe("mobile schedule helpers", () => {
       "request-conflict",
       "request-clear",
     ]);
+  });
+
+  it("keeps a teammate's offer on the usual rule whatever the call-off setting says", () => {
+    const fixture = makeOpenShiftVisibilityFixture();
+    for (const calloffVisibility of ["hidden", "always"] as const) {
+      const feed = buildAvailableOpenShiftFeed({
+        ...fixture,
+        requests: fixture.requests.map((request) => ({ ...request, parentRequestId: null })),
+        calloffVisibility,
+      });
+      expect(feed.openShiftRequests.map((request) => request.id)).toEqual(["request-clear"]);
+    }
   });
 
   it("drops an open shift you claimed, whose request is listed with your requests", () => {

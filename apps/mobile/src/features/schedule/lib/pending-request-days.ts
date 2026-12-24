@@ -11,7 +11,9 @@ type PendingRequestFields = Pick<
   | "targetShiftDate"
   | "parentRequestId"
 > &
-  Partial<Pick<MobileShiftRequest, "requesterPresentation" | "targetPresentation">>;
+  Partial<
+    Pick<MobileShiftRequest, "requesterPresentation" | "targetPresentation" | "absenceTypeId">
+  >;
 
 /** A shift of a cell, as far as matching a request to it needs. */
 export type RequestShift = { shiftId?: number | null; jobId?: number | null };
@@ -99,6 +101,56 @@ export function findPendingRequestOn<T extends PendingRequestFields>(
       ),
     ) ?? null
   );
+}
+
+/** Whether a waiting request involves this person that day, asking or asked. */
+export function isInWaitingRequestOn(
+  requests: readonly PendingRequestFields[],
+  employeeId: string,
+  date: string,
+): boolean {
+  return requests.some(
+    (request) =>
+      WAITING.has(request.status) &&
+      (isAskerOn(request, employeeId, date) || isTargetOn(request, employeeId, date)),
+  );
+}
+
+function isAskerOn(request: PendingRequestFields, employeeId: string, date: string): boolean {
+  return request.requesterEmpId === employeeId && request.requesterShiftDate === date;
+}
+
+function isTargetOn(request: PendingRequestFields, employeeId: string, date: string): boolean {
+  return (
+    request.targetEmpId === employeeId &&
+    (request.targetShiftDate ?? request.requesterShiftDate) === date
+  );
+}
+
+export interface NewRequestRules {
+  /** A shift of the day with no request on it can be dropped or swapped. */
+  canAsk: boolean;
+  /** It can also be called off, or a teammate asked to cover it. */
+  canAskAbsence: boolean;
+}
+
+/**
+ * What someone may still ask on one of their days, as the server decides it.
+ * Being asked by a teammate, or holding a claim, closes the day. So does a
+ * waiting absence, since a day holds one; and an absence can't be asked beside
+ * any request of their own, a shift they volunteered for included.
+ */
+export function newRequestRulesOn(
+  requests: readonly PendingRequestFields[],
+  employeeId: string,
+  date: string,
+): NewRequestRules {
+  const waiting = requests.filter((request) => WAITING.has(request.status));
+  const asked = waiting.filter((request) => isAskerOn(request, employeeId, date));
+  const canAsk =
+    !waiting.some((request) => isTargetOn(request, employeeId, date)) &&
+    !asked.some((request) => request.type === "calloff" || request.absenceTypeId != null);
+  return { canAsk, canAskAbsence: canAsk && asked.length === 0 };
 }
 
 export type PendingRequestBannerTone = "teammate" | "manager";

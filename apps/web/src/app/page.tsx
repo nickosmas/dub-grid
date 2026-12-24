@@ -80,9 +80,9 @@ function Phone({ children }: { children: ReactNode }) {
 /** What each phone is told when the other one answers, in the app's own words. */
 const STAFF_NOTES = {
   "swap-approved": ["Swap approved", "The swap with Chloe Park was approved."],
-  "swap-rejected": ["Swap rejected", "The swap with Chloe Park was rejected."],
+  "swap-rejected": ["Swap declined", "The swap with Chloe Park was declined."],
   "claim-approved": ["Pickup request approved", "The schedule now shows the change."],
-  "claim-rejected": ["Pickup request rejected", "Your schedule stays as it was."],
+  "claim-rejected": ["Pickup request declined", "Your schedule stays as it was."],
 };
 const MANAGER_NOTES = {
   "swap-asked": ["Swap request to approve", "Ava Nguyen accepted Chloe Park's swap request."],

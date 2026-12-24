@@ -2,7 +2,7 @@
 import { ChevronLeft } from "lucide-react";
 
 import { isValidElement, useEffect, useMemo, useRef, useState } from "react";
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
@@ -54,7 +54,15 @@ import {
 import { REQUEST_LIST_INSET } from "@/components/shift-requests/RequestPeriodBand";
 import { RequestSearchField } from "@/components/shift-requests/RequestSearchField";
 import { useRequestSearch } from "@/components/shift-requests/use-request-search";
+import { RequestsLoadError } from "@/components/shift-requests/RequestsLoadError";
 import { queryKeys } from "@/lib/query-keys";
+import {
+  describeSwapShifts,
+  formatExpiry,
+  formatRequestMoment,
+  REQUEST_NOTE_MAX_LENGTH,
+  formatTimeLeft,
+} from "@/lib/shift-request-rows";
 import {
   buildRequestSearchSuggestions,
   compareBySoonestShift,
@@ -66,6 +74,7 @@ import {
   describeShiftRequestPill,
   formatShiftRequestStatusLabel,
   isAwaitingRecipient,
+  isOwnShiftRequest,
   SHIFT_REQUEST_DECLINE_MESSAGE,
   managerNoteOf,
   countRequestsBy,
@@ -104,6 +113,8 @@ interface ShiftRequestBoardProps {
   initialTab?: ShiftRequestBoardTarget;
   /** A request to open on and mark, such as the one on a shift the viewer opened. */
   focusRequestId?: string | null;
+  /** Counts each link into the board, so one followed while it's open moves it. */
+  visit?: number;
   /** Needed for the history lookup, which fetches on its own terms. */
   orgId: string | null;
   /** Everyone the history lookup can filter by; defaults to nobody. */
@@ -118,10 +129,17 @@ interface ShiftRequestBoardProps {
   approvalQueue?: ShiftRequest[];
   canViewAllRequests?: boolean;
   loading: boolean;
+  /** Why the active requests couldn't be loaded, if they couldn't. */
+  error?: string | null;
+  onRetry?: () => Promise<unknown>;
+  /** The organization's, which every day and time here reads in. */
+  timeZone: string | null;
   currentEmpId: string | null;
   canApprove: boolean;
   /** A Gridmaster impersonating a member: nothing is approved on the spot. */
   isImpersonating?: boolean;
+  /** Whether the viewer could work this open shift; everyone could by default. */
+  canClaimRequest?: (request: ShiftRequest) => boolean;
   onClaim: (requestId: string) => void | Promise<unknown>;
   onRespond: (requestId: string, accept: boolean) => void | Promise<unknown>;
   onResolve: (requestId: string, approved: boolean, note?: string) => void | Promise<unknown>;
@@ -138,6 +156,9 @@ interface ShiftRequestBoardProps {
 
 export type ShiftRequestBoardTarget = "available" | "mine" | "approval" | "history";
 type Tab = "requests" | "history";
+
+// Where the History query's key names the one request it reads.
+const HISTORY_REQUEST_KEY_INDEX = queryKeys.shiftRequests.all("").length + 1;
 
 const TARGET_SECTIONS: Record<Exclude<ShiftRequestBoardTarget, "history">, RequestSectionKey> = {
   available: "open-shifts",
@@ -162,7 +183,6 @@ const KIND_LABEL: Record<ShiftRequestType, string> = {
 // wait in the opened details.
 const ROW_ACTION_KEYS = new Set(["claim", "accept", "decline", "reject", "approve", "cancel"]);
 
-/** "Dec 7 at 8:10 AM" in the reader's time zone; another year adds it. */
 const REQUEST_DETAILS_WIDTH = 480;
 
 const FINISHED_STATUSES: ReadonlySet<string> = new Set([
@@ -172,16 +192,17 @@ const FINISHED_STATUSES: ReadonlySet<string> = new Set([
   "expired",
 ]);
 
-function formatAskedAt(value: string): string {
-  const at = new Date(value);
-  const date = at.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    ...(at.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" as const }),
-  });
-  const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-  return `${date} at ${time}`;
-}
+// What a section's own page says once nothing is left in it.
+const SECTION_EMPTY_TITLES: Record<RequestSectionKey, string> = {
+  "needs-you": "Nothing needs you right now",
+  yours: "You have no active requests",
+  "open-shifts": "No open shifts to pick up",
+  team: "No active team requests",
+};
+
+const requestCountLabel = (count: number) =>
+  `${count.toLocaleString("en-US")} ${count === 1 ? "request" : "requests"}`;
+
 type PendingConfirmation = {
   confirmLabel: string;
   key: string;
@@ -197,30 +218,6 @@ type PendingConfirmation = {
 function formatShiftDate(dateStr: string): string {
   const d = new Date(dateStr + "T00:00:00");
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
-
-function hoursRemaining(expiresAt: string): number {
-  return Math.max(0, Math.round((new Date(expiresAt).getTime() - Date.now()) / 3600000));
-}
-
-/** "Expires Dec 20, 3:40 PM", behind the row's "3d left". */
-function expiryHint(expiresAt: string, timeZone: string): string {
-  const when = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone,
-  }).format(new Date(expiresAt));
-  return `${hoursRemaining(expiresAt) <= 0 ? "Expired" : "Expires"} ${when}`;
-}
-
-function timeRemainingLabel(expiresAt: string): string {
-  const hours = hoursRemaining(expiresAt);
-  if (hours <= 0) return "Expired";
-  if (hours < 24) return `${hours}h left`;
-  const days = Math.floor(hours / 24);
-  return `${days}d left`;
 }
 
 // One pill per card: the kind while open, kind and status once it is waiting
@@ -245,6 +242,7 @@ const HISTORY_OUTCOMES: { value: ShiftRequestOutcome | "all"; label: string }[] 
 export default function ShiftRequestBoard({
   initialTab,
   focusRequestId = null,
+  visit = 0,
   orgId,
   staffOptions = [],
   focusAreaNameMap,
@@ -255,9 +253,13 @@ export default function ShiftRequestBoard({
   approvalQueue,
   canViewAllRequests = false,
   loading,
+  error = null,
+  onRetry,
+  timeZone: orgTimeZone,
   currentEmpId,
   canApprove,
   isImpersonating = false,
+  canClaimRequest,
   onClaim,
   onRespond,
   onResolve,
@@ -286,7 +288,13 @@ export default function ShiftRequestBoard({
   const [sectionStaff, setSectionStaff] = useState<string[]>([]);
   const [sectionArea, setSectionArea] = useState<string>("all");
   const [sectionShown, setSectionShown] = useState(REQUEST_PAGE_SIZE);
-  const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
+  // The one decided request an alert opened, alone in History.
+  const [historyRequestId, setHistoryRequestId] = useState<string | null>(null);
+  const [openHistoryId, setOpenHistoryId] = useState<string | null>(null);
+  const timeZone = useMemo(
+    () => orgTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    [orgTimeZone],
+  );
 
   // Each active request sits in one section, soonest shift first.
   const sections = useMemo(
@@ -357,22 +365,52 @@ export default function ShiftRequestBoard({
   // Each section shows its first few, however many there are (owner, 2026-12-23).
   const previewOf = (key: RequestSectionKey) => REQUEST_SECTION_PREVIEW[key];
 
-  // A request named by an alert or a shift opens where it sits: in place on
-  // the overview, or in its section's See all when the overview cuts it off.
-  const focusPlacedRef = useRef(false);
+  // Following another link while the board is open starts it over there.
+  const visitRef = useRef(visit);
+  const focusPlacedRef = useRef<"list" | "history" | null>(null);
+  const { setSearch: setRequestSearch } = requestSearch;
   useEffect(() => {
-    if (!focusRequestId || focusPlacedRef.current || loading) return;
+    if (visitRef.current === visit) return;
+    visitRef.current = visit;
+    focusPlacedRef.current = null;
+    setActiveTab(initialTab === "history" ? "history" : "requests");
+    setSection(initialTab && initialTab !== "history" ? TARGET_SECTIONS[initialTab] : null);
+    setSectionType("all");
+    setSectionStaff([]);
+    setSectionArea("all");
+    setSectionShown(REQUEST_PAGE_SIZE);
+    setOpenRequestId(focusRequestId);
+    setHistoryRequestId(null);
+    setOpenHistoryId(null);
+    setRequestSearch("");
+  }, [visit, initialTab, focusRequestId, setRequestSearch]);
+
+  // A request named by an alert or a shift opens where it sits: in place on
+  // the overview, in its section's See all when the overview cuts it off, or
+  // on its own in History once nothing waits on it any more.
+  useEffect(() => {
+    if (!focusRequestId || focusPlacedRef.current === "list" || loading) return;
     for (const key of REQUEST_SECTION_ORDER) {
       const index = sections[key].findIndex((request) => request.id === focusRequestId);
       if (index < 0) continue;
-      focusPlacedRef.current = true;
+      focusPlacedRef.current = "list";
+      setActiveTab("requests");
+      setHistoryRequestId(null);
       if (index >= REQUEST_SECTION_PREVIEW[key]) {
         setSection(key);
         setSectionShown(Math.ceil((index + 1) / REQUEST_PAGE_SIZE) * REQUEST_PAGE_SIZE);
+      } else {
+        setSection((current) => (current == null ? null : key));
       }
       return;
     }
-  }, [focusRequestId, loading, sections]);
+    if (error || focusPlacedRef.current === "history") return;
+    focusPlacedRef.current = "history";
+    setActiveTab("history");
+    setSection(null);
+    setHistoryRequestId(focusRequestId);
+    setOpenHistoryId(focusRequestId);
+  }, [error, focusRequestId, loading, sections, visit]);
   // Brings the focused request into view once its list has drawn it.
   const panelBodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -380,7 +418,7 @@ export default function ShiftRequestBoard({
     panelBodyRef.current
       ?.querySelector<HTMLElement>(`[data-request-id="${focusRequestId}"]`)
       ?.scrollIntoView?.({ block: "nearest" });
-  }, [focusRequestId, activeTab, section, loading]);
+  }, [focusRequestId, activeTab, section, loading, visit]);
 
   // History pages from the server, by decision time in the chosen order: every filter runs
   // in the query, so an organization with thousands of decided requests
@@ -393,12 +431,12 @@ export default function ShiftRequestBoard({
   const [historyOutcome, setHistoryOutcome] = useState<ShiftRequestOutcome | "all">("all");
   const [historySort, setHistorySort] = useState<ShiftRequestHistorySort>("newest");
   const [historyStaff, setHistoryStaff] = useState<string[]>([]);
-  const [openHistoryId, setOpenHistoryId] = useState<string | null>(null);
   const historyPeople = canReviewOrg ? historyStaff : [];
   const historyQuery = useInfiniteQuery({
     queryKey: [
       ...queryKeys.shiftRequests.all(orgId ?? "none"),
       "history",
+      historyRequestId,
       historyFrom,
       historyTo,
       historyType,
@@ -411,22 +449,28 @@ export default function ShiftRequestBoard({
       fetchShiftRequestHistory(
         orgId!,
         assignmentNameMap,
-        {
-          timeZone,
-          sort: historySort,
-          ...(historyOutcome === "all" ? {} : { outcome: historyOutcome }),
-          ...(historyType === "all" ? {} : { type: historyType }),
-          ...(historyPeople.length ? { people: historyPeople } : {}),
-          ...(historyFrom ? { startDate: historyFrom } : {}),
-          ...(historyTo ? { endDate: historyTo } : {}),
-        },
+        historyRequestId
+          ? { timeZone, requestId: historyRequestId }
+          : {
+              timeZone,
+              sort: historySort,
+              ...(historyOutcome === "all" ? {} : { outcome: historyOutcome }),
+              ...(historyType === "all" ? {} : { type: historyType }),
+              ...(historyPeople.length ? { people: historyPeople } : {}),
+              ...(historyFrom ? { startDate: historyFrom } : {}),
+              ...(historyTo ? { endDate: historyTo } : {}),
+            },
         pageParam,
       ),
     initialPageParam: null as ShiftRequestHistoryCursor | null,
     getNextPageParam: (page) => page.nextCursor,
     // The counts and rows stay up while a new filter loads, rather than the
-    // control losing its numbers on every click.
-    placeholderData: keepPreviousData,
+    // control losing its numbers on every click. One request on its own never
+    // stands in for the list, nor the list for it.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[HISTORY_REQUEST_KEY_INDEX] === historyRequestId
+        ? previous
+        : undefined,
     enabled: Boolean(orgId),
     staleTime: 60_000,
   });
@@ -450,12 +494,19 @@ export default function ShiftRequestBoard({
       }),
     [historyPages, historyRequests, historyQuery.hasNextPage, timeZone],
   );
-  // The shift-date window is the lookup itself, with its own clear, and the
-  // outcome is always in view, so only the type and staff filters count here.
+  // The shift-date window is the lookup itself, with its own clear.
   const historyFilterCount = [
     historyType !== "all",
+    historyOutcome !== "all",
     canReviewOrg && historyStaff.length > 0,
   ].filter(Boolean).length;
+  const isHistoryNarrowed = historyFilterCount > 0 || historyFrom !== "" || historyTo !== "";
+  const showAllHistory = () => {
+    focusPlacedRef.current = "list";
+    setHistoryRequestId(null);
+    setOpenHistoryId(null);
+    panelBodyRef.current?.scrollTo?.({ top: 0 });
+  };
   const clearHistoryFilters = () => {
     setHistoryType("all");
     setHistoryOutcome("all");
@@ -557,15 +608,28 @@ export default function ShiftRequestBoard({
     };
   }
 
+  // Both shifts of a swap, each on its own day, since the row's date is only
+  // the sooner one's.
+  function describeSwapPair(req: ShiftRequest): string | null {
+    if (req.type !== "swap") return null;
+    const [asker, asked] = [
+      describeParty(req, "requester", "", req.requesterShiftLabel),
+      describeParty(req, "target", "", req.targetShiftLabel ?? ""),
+    ].map((party) => party && { shift: party.shiftLabel, time: party.timeRange, date: party.date });
+    return asker && asked ? describeSwapShifts(asker, asked, todayIso) : null;
+  }
+
   // A row: the day of its soonest shift, who is on it, and what was asked,
   // with the shift spelled out so the row can be answered unopened.
   function describeRow(req: ShiftRequest, listedIn?: RequestSectionKey): ActiveRequestRow {
     const copy = describeShiftRequest(req, currentEmpId);
     const target = req.targetEmpId === currentEmpId ? "You" : req.targetName;
     const requesterParty = describeParty(req, "requester", "", req.requesterShiftLabel);
-    const shift = requesterParty
-      ? [requesterParty.shiftLabel, requesterParty.timeRange].filter(Boolean).join(", ")
-      : req.requesterShiftLabel;
+    const shift =
+      describeSwapPair(req) ??
+      (requesterParty
+        ? [requesterParty.shiftLabel, requesterParty.timeRange].filter(Boolean).join(", ")
+        : req.requesterShiftLabel);
     // A call-off leads with its absence, the way people say it: "Sick call-off"
     // (owner, 2026-12-23).
     const absence =
@@ -587,12 +651,6 @@ export default function ShiftRequestBoard({
     // Your requests leads with the kind, and every row of Open shifts is one.
     let what =
       listedIn === "yours" || listedIn === "open-shifts" ? shift : `${kind} \u00b7 ${shift}`;
-    if (req.type === "swap") {
-      const targetParty = describeParty(req, "target", "", req.targetShiftLabel ?? "");
-      if (targetParty) {
-        what += ` for ${targetParty.shiftLabel}, ${formatScheduleDateLabel(targetParty.date, todayIso)}`;
-      }
-    }
     if (requesterParty?.focusAreaName) what += ` \u00b7 ${requesterParty.focusAreaName}`;
     const day = dayParts(soonestShiftDate(req));
     // What waits on someone else says on whom; what waits on you, or on
@@ -605,8 +663,8 @@ export default function ShiftRequestBoard({
       who,
       summary: what,
       waiting: home === "yours" || home === "team" ? describeShiftRequestWaitingOn(req) : null,
-      timeLeft: isActive ? timeRemainingLabel(req.expiresAt) : null,
-      timeLeftHint: isActive ? expiryHint(req.expiresAt, timeZone) : null,
+      timeLeft: isActive ? formatTimeLeft(req.expiresAt) : null,
+      timeLeftHint: isActive ? formatExpiry(req.expiresAt, timeZone) : null,
     };
   }
 
@@ -631,7 +689,10 @@ export default function ShiftRequestBoard({
     const when = formatScheduleDateLabel(req.requesterShiftDate, todayIso);
     return {
       title: copy.title,
-      summary: [copy.subtitle, [shift, when].filter(Boolean).join(", ")].join(" \u00b7 "),
+      summary: [
+        copy.subtitle,
+        describeSwapPair(req) ?? [shift, when].filter(Boolean).join(", "),
+      ].join(" \u00b7 "),
     };
   }
 
@@ -742,6 +803,7 @@ export default function ShiftRequestBoard({
         key="resolve-note"
         aria-label={notePlaceholder}
         placeholder={notePlaceholder}
+        maxLength={REQUEST_NOTE_MAX_LENGTH}
         value={resolveNotes[req.id] ?? ""}
         onChange={(e) => setResolveNotes((prev) => ({ ...prev, [req.id]: e.target.value }))}
         style={{
@@ -769,7 +831,7 @@ export default function ShiftRequestBoard({
   // date tile with the absence it trades for, a manager's note, the answers,
   // and when it was asked.
   function renderDetails(req: ShiftRequest) {
-    const isOwnRequest = currentEmpId === req.requesterEmpId;
+    const isOwnRequest = isOwnShiftRequest(req, currentEmpId);
     const isTarget = currentEmpId === req.targetEmpId;
     const copy = describeShiftRequest(req, currentEmpId);
     const banner = describeShiftRequestBanner(req, {
@@ -851,7 +913,7 @@ export default function ShiftRequestBoard({
           />
         ) : (
           <span style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}>
-            Asked {formatAskedAt(req.createdAt)}
+            Asked {formatRequestMoment(req.createdAt, timeZone)}
           </span>
         )}
       </div>
@@ -921,17 +983,25 @@ export default function ShiftRequestBoard({
     const requestLabel = `${requesterFullLabel}${requesterFocusArea ? ` · ${requesterFocusArea}` : ""} on ${formatShiftDate(req.requesterShiftDate)}`;
     const requestTitle = (verb: string) => `${verb} the request for ${requestLabel}?`;
 
-    // Claim button: open pickup that isn't mine
+    // Said to a screen reader in full, since every row has the same buttons.
+    const whose = isOwnRequest
+      ? "your"
+      : `${req.requesterName}${req.requesterName.endsWith("s") ? "'" : "'s"}`;
+    const actionLabel = (verb: string) => `${verb} ${whose} request for ${requestLabel}`;
+
+    // Claim button: an open shift the viewer could work, and didn't call off.
     if (
       req.type === "pickup" &&
       req.status === "open" &&
       req.targetEmpId == null &&
-      !isOwnRequest &&
-      currentEmpId
+      currentEmpId &&
+      req.requesterEmpId !== currentEmpId &&
+      (canClaimRequest?.(req) ?? true)
     ) {
       primaryActions.push(
         <Button
           key="claim"
+          aria-label={`Claim ${requestLabel}`}
           className="dg-btn dg-btn-primary"
           disabled={hasRunningAction}
           onClick={() =>
@@ -960,6 +1030,7 @@ export default function ShiftRequestBoard({
       primaryActions.push(
         <Button
           key="accept"
+          aria-label={actionLabel("Accept")}
           data-tour="request-accept"
           className="dg-btn dg-btn-primary"
           disabled={hasRunningAction}
@@ -980,6 +1051,7 @@ export default function ShiftRequestBoard({
       actions.push(
         <Button
           key="decline"
+          aria-label={actionLabel("Decline")}
           className="dg-btn dg-btn-secondary"
           disabled={hasRunningAction}
           onClick={() =>
@@ -1002,14 +1074,15 @@ export default function ShiftRequestBoard({
       );
     }
 
-    // Approve / Reject: someone else's request waiting for a manager. Nobody
-    // decides their own, as in Needs you.
+    // Approve / Reject: a request waiting for a manager. Nobody decides their
+    // own, as in Needs you, and the open shift a call-off left is nobody's.
     if (canApprove && req.status === "pending_approval" && !isOwnRequest) {
       const note = resolveNotes[req.id]?.trim() || undefined;
       actions.push(renderNoteField(req));
       actions.push(
         <Button
           key="reject"
+          aria-label={actionLabel("Reject")}
           className="dg-btn dg-btn-secondary"
           disabled={hasRunningAction}
           onClick={() =>
@@ -1043,6 +1116,7 @@ export default function ShiftRequestBoard({
       primaryActions.push(
         <Button
           key="approve"
+          aria-label={actionLabel("Approve")}
           data-tour="request-approve"
           className="dg-btn dg-btn-primary"
           disabled={hasRunningAction}
@@ -1092,6 +1166,11 @@ export default function ShiftRequestBoard({
       actions.push(
         <Button
           key={managerCancel ? "withdraw" : "cancel"}
+          aria-label={
+            managerCancel
+              ? `Cancel request from ${req.requesterName} for ${requestLabel}`
+              : actionLabel("Cancel")
+          }
           className="dg-btn dg-btn-secondary"
           disabled={hasRunningAction}
           onClick={() =>
@@ -1194,7 +1273,7 @@ export default function ShiftRequestBoard({
   const renderRowActions = (req: ShiftRequest) =>
     renderActions(
       req,
-      currentEmpId === req.requesterEmpId,
+      isOwnShiftRequest(req, currentEmpId),
       currentEmpId === req.targetEmpId,
       "row",
     );
@@ -1300,6 +1379,7 @@ export default function ShiftRequestBoard({
               value={activeTab}
               onChange={(next) => {
                 setActiveTab(next);
+                showAllHistory();
                 panelBodyRef.current?.scrollTo?.({ top: 0 });
                 if (next === "requests") openSection(null);
               }}
@@ -1320,11 +1400,18 @@ export default function ShiftRequestBoard({
             [REQUEST_LIST_INSET as string]: isMobile ? "16px" : "20px",
           }}
         >
+          {error && (isSearching || activeTab === "requests") ? (
+            <RequestsLoadError
+              className="mb-3"
+              hasRequests={hasActiveRequests}
+              onRetry={() => onRetry?.()}
+            />
+          ) : null}
           {isSearching ? (
             <>
               <p role="status" className="sr-only">
                 {requestSearch.isSettled
-                  ? `${(waiting.count + past.count).toLocaleString("en-US")} requests found`
+                  ? `${requestCountLabel(waiting.count + past.count)} found`
                   : ""}
               </p>
               {resultGroups.length > 0 ? (
@@ -1351,7 +1438,7 @@ export default function ShiftRequestBoard({
                     </Button>
                   }
                 />
-              ) : requestSearch.nothingFound ? (
+              ) : requestSearch.nothingFound && error ? null : requestSearch.nothingFound ? (
                 <EmptyState
                   size="compact"
                   title={`No requests match \u201c${requestSearch.typed}\u201d`}
@@ -1376,112 +1463,140 @@ export default function ShiftRequestBoard({
             </>
           ) : activeTab === "history" ? (
             <>
-              <div
-                // Each filter is at least as wide as its own value and shares
-                // the leftover, wrapping as needed, rather than four equal
-                // tracks that clip the date range and pad "All types".
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: 8,
-                  marginBottom: 16,
-                }}
-              >
-                <DateRangePicker
-                  id="request-history-dates"
-                  style={{ flex: "1 1 auto" }}
-                  allowClear
-                  label="Shift dates"
-                  onChange={(next) => {
-                    setHistoryFrom(next.from);
-                    setHistoryTo(next.to);
-                  }}
-                  placeholder="Any shift date"
-                  value={{ from: historyFrom, to: historyTo }}
-                />
-                <CustomSelect
-                  style={{ flex: "1 1 auto" }}
-                  ariaLabel="Request type"
-                  fontSize="var(--dg-fs-caption)"
-                  onChange={setHistoryType}
-                  options={[
-                    { value: "all", label: "All types" },
-                    { value: "swap", label: "Swaps" },
-                    { value: "pickup", label: "Pickups" },
-                    { value: "calloff", label: "Call-off" },
-                  ]}
-                  value={historyType}
-                />
-                {canReviewOrg ? (
-                  <StaffMultiSelect
-                    style={{ flex: "1 1 auto" }}
-                    onChange={setHistoryStaff}
-                    options={staffOptions}
-                    value={historyStaff}
-                  />
-                ) : null}
+              {historyRequestId ? (
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-ghost"
+                  onClick={showAllHistory}
+                  style={{ gap: 4, marginBottom: 12, padding: "4px 8px 4px 2px" }}
+                >
+                  <ChevronLeft size={16} aria-hidden="true" />
+                  All past requests
+                </Button>
+              ) : (
                 <div
+                  // Each filter is at least as wide as its own value and shares
+                  // the leftover, wrapping as needed, rather than four equal
+                  // tracks that clip the date range and pad "All types".
                   style={{
-                    flexBasis: "100%",
-                    minWidth: 0,
                     display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
                     flexWrap: "wrap",
                     gap: 8,
-                    marginTop: 4,
+                    marginBottom: 16,
                   }}
                 >
-                  {/* Five outcomes with their counts outgrow a phone, so the
-                    track scrolls sideways there rather than off the panel. */}
+                  <DateRangePicker
+                    id="request-history-dates"
+                    style={{ flex: "1 1 auto" }}
+                    allowClear
+                    label="Shift dates"
+                    onChange={(next) => {
+                      setHistoryFrom(next.from);
+                      setHistoryTo(next.to);
+                    }}
+                    placeholder="Any shift date"
+                    value={{ from: historyFrom, to: historyTo }}
+                  />
+                  <CustomSelect
+                    style={{ flex: "1 1 auto" }}
+                    ariaLabel="Request type"
+                    fontSize="var(--dg-fs-caption)"
+                    onChange={setHistoryType}
+                    options={[
+                      { value: "all", label: "All types" },
+                      { value: "swap", label: "Swaps" },
+                      { value: "pickup", label: "Pickups" },
+                      { value: "calloff", label: "Call-off" },
+                    ]}
+                    value={historyType}
+                  />
+                  {canReviewOrg ? (
+                    <StaffMultiSelect
+                      style={{ flex: "1 1 auto" }}
+                      onChange={setHistoryStaff}
+                      options={staffOptions}
+                      value={historyStaff}
+                    />
+                  ) : null}
                   <div
                     style={{
+                      flexBasis: "100%",
                       minWidth: 0,
-                      maxWidth: "100%",
-                      overflowX: "auto",
-                      scrollbarWidth: "none",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: 8,
+                      marginTop: 4,
                     }}
                   >
-                    <SpanTabs<ShiftRequestOutcome | "all">
-                      aria-label="Outcome"
-                      items={HISTORY_OUTCOMES.map((outcome) => {
-                        const count = historyCounts?.[outcome.value];
-                        return {
-                          ...outcome,
-                          count,
-                          countMax: Number.MAX_SAFE_INTEGER,
-                          countLabel: count === undefined ? undefined : `${count} requests`,
-                        };
-                      })}
-                      value={historyOutcome}
+                    {/* Five outcomes with their counts outgrow a phone, so the
+                    track scrolls sideways there rather than off the panel. */}
+                    <div
+                      style={{
+                        minWidth: 0,
+                        maxWidth: "100%",
+                        overflowX: "auto",
+                        scrollbarWidth: "none",
+                      }}
+                    >
+                      <SpanTabs<ShiftRequestOutcome | "all">
+                        aria-label="Outcome"
+                        items={HISTORY_OUTCOMES.map((outcome) => {
+                          const count = historyCounts?.[outcome.value];
+                          return {
+                            ...outcome,
+                            count,
+                            countMax: Number.MAX_SAFE_INTEGER,
+                            countLabel: count === undefined ? undefined : requestCountLabel(count),
+                          };
+                        })}
+                        value={historyOutcome}
+                        onChange={(next) => {
+                          setHistoryOutcome(next);
+                          setOpenHistoryId(null);
+                        }}
+                      />
+                    </div>
+                    <CustomSelect
+                      ariaLabel="Sort"
+                      fontSize="var(--dg-fs-caption)"
                       onChange={(next) => {
-                        setHistoryOutcome(next);
+                        setHistorySort(next);
                         setOpenHistoryId(null);
                       }}
+                      options={[
+                        { value: "newest", label: "Newest decision first" },
+                        { value: "oldest", label: "Oldest decision first" },
+                      ]}
+                      value={historySort}
                     />
                   </div>
-                  <CustomSelect
-                    ariaLabel="Sort"
-                    fontSize="var(--dg-fs-caption)"
-                    onChange={(next) => {
-                      setHistorySort(next);
-                      setOpenHistoryId(null);
-                    }}
-                    options={[
-                      { value: "newest", label: "Newest decision first" },
-                      { value: "oldest", label: "Oldest decision first" },
-                    ]}
-                    value={historySort}
-                  />
                 </div>
-              </div>
+              )}
               {historyRequests.length === 0 ? (
                 historyQuery.isPending ? (
                   <CardGridSkeleton cards={3} singleColumn label="Loading requests" />
-                ) : (
+                ) : historyQuery.isError ? (
                   <EmptyState
                     size="compact"
-                    title="No decided requests match"
+                    title="Past requests couldn't be loaded"
+                    action={
+                      <Button
+                        type="button"
+                        className="dg-btn dg-btn-secondary"
+                        onClick={() => historyQuery.refetch()}
+                      >
+                        Try again
+                      </Button>
+                    }
+                  />
+                ) : historyRequestId ? (
+                  <EmptyState size="compact" title="We couldn't find this request" />
+                ) : isHistoryNarrowed ? (
+                  <EmptyState
+                    size="compact"
+                    title="No past requests match"
                     action={
                       historyFilterCount > 0 ? (
                         <ClearFiltersButton
@@ -1490,6 +1605,12 @@ export default function ShiftRequestBoard({
                         />
                       ) : undefined
                     }
+                  />
+                ) : (
+                  <EmptyState
+                    size="compact"
+                    title="No past requests yet"
+                    description="Requests move here once they're approved, declined, canceled or expired."
                   />
                 )
               ) : (
@@ -1513,9 +1634,11 @@ export default function ShiftRequestBoard({
                   )}
                   renderDetails={renderDetails}
                   shownCount={historyRequests.length}
+                  timeZone={timeZone}
                   total={historyCounts ? historyCounts[historyOutcome] : null}
                   hasMore={historyQuery.hasNextPage}
                   loadingMore={historyQuery.isFetchingNextPage}
+                  loadMoreFailed={historyQuery.isFetchNextPageError}
                   onLoadMore={() => void historyQuery.fetchNextPage()}
                   loadMoreLabel={historySort === "oldest" ? "Show newer" : "Show older"}
                   compact={isMobile}
@@ -1546,16 +1669,18 @@ export default function ShiftRequestBoard({
                   }}
                 >
                   {REQUEST_SECTION_TITLES[section]}
-                  <span
-                    className="dg-tabular-nums"
-                    style={{
-                      fontSize: "var(--dg-fs-caption)",
-                      fontWeight: 500,
-                      color: "var(--dg-color-text-muted)",
-                    }}
-                  >
-                    {sectionRequests.length.toLocaleString("en-US")}
-                  </span>
+                  {sectionRequests.length > 0 ? (
+                    <span
+                      className="dg-tabular-nums"
+                      style={{
+                        fontSize: "var(--dg-fs-caption)",
+                        fontWeight: 500,
+                        color: "var(--dg-color-text-muted)",
+                      }}
+                    >
+                      {sectionRequests.length.toLocaleString("en-US")}
+                    </span>
+                  ) : null}
                 </h3>
                 <div
                   style={{
@@ -1577,7 +1702,7 @@ export default function ShiftRequestBoard({
                         ...tab,
                         count,
                         countMax: Number.MAX_SAFE_INTEGER,
-                        countLabel: `${count} requests`,
+                        countLabel: requestCountLabel(count),
                       };
                     })}
                     value={sectionType}
@@ -1626,19 +1751,25 @@ export default function ShiftRequestBoard({
                   )}
                 </div>
               </div>
-              {sectionMatches.length === 0 ? (
-                <EmptyState
-                  size="compact"
-                  title="No requests match"
-                  action={
-                    sectionFilterCount > 0 ? (
-                      <ClearFiltersButton
-                        activeFilterCount={sectionFilterCount}
-                        onClear={clearSectionFilters}
-                      />
-                    ) : undefined
-                  }
-                />
+              {showSkeleton ? (
+                <CardGridSkeleton cards={3} singleColumn label="Loading requests" />
+              ) : sectionMatches.length === 0 ? (
+                error && sectionRequests.length === 0 ? null : (
+                  <EmptyState
+                    size="compact"
+                    title={
+                      sectionFilterCount > 0 ? "No requests match" : SECTION_EMPTY_TITLES[section]
+                    }
+                    action={
+                      sectionFilterCount > 0 ? (
+                        <ClearFiltersButton
+                          activeFilterCount={sectionFilterCount}
+                          onClear={clearSectionFilters}
+                        />
+                      ) : undefined
+                    }
+                  />
+                )
               ) : (
                 <>
                   <RequestActiveList
@@ -1690,15 +1821,17 @@ export default function ShiftRequestBoard({
           ) : showSkeleton ? (
             <CardGridSkeleton cards={3} singleColumn label="Loading requests" />
           ) : overviewGroups.length === 0 ? (
-            <EmptyState
-              size="compact"
-              title="No active requests"
-              description={
-                currentEmpId
-                  ? "Open one of your shifts on the schedule to offer, swap or call it off."
-                  : undefined
-              }
-            />
+            error ? null : (
+              <EmptyState
+                size="compact"
+                title="No active requests"
+                description={
+                  currentEmpId
+                    ? "Open one of your shifts on the schedule to offer, swap or call it off."
+                    : undefined
+                }
+              />
+            )
           ) : (
             <RequestActiveList
               groups={overviewGroups}

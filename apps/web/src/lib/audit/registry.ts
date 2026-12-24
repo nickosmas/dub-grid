@@ -1349,7 +1349,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
         return tidyHeadline(`${requestSubject(d, ctx)} was approved automatically`);
       }
       if (approved === null) return `Decided ${requestSubject(d, ctx)}`;
-      return `${approved ? "Approved" : "Rejected"} ${requestSubject(d, ctx)}`;
+      return `${approved ? "Approved" : "Declined"} ${requestSubject(d, ctx)}`;
     },
     details: (d) =>
       factRows([

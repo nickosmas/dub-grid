@@ -95,7 +95,7 @@ const REPORT_VALUE_LABELS: Record<string, string> = {
   pending_approval: "Awaiting approval",
   pickup: "Pickup",
   published: "Published",
-  rejected: "Rejected",
+  rejected: "Declined",
   swap: "Swap",
   removed: EMPLOYMENT_STATUS_LABELS.removed,
   // Historical key from the old enum — kept so reports against archived data
@@ -756,7 +756,7 @@ export function buildOperationsReportMetrics(
       return [
         { label: "Requests", value: String(rows.length) },
         { label: "Approved", value: count((row) => row.status === "approved") },
-        { label: "Rejected", value: count((row) => row.status === "rejected") },
+        { label: "Declined", value: count((row) => row.status === "rejected") },
         {
           label: "Canceled or expired",
           value: count((row) => row.status === "cancelled" || row.status === "expired"),

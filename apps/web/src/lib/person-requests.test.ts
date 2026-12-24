@@ -63,7 +63,7 @@ describe("buildPersonRequestRows", () => {
       state: "Awaiting approval",
       tone: "warning",
       waiting: true,
-      reviewHref: "/schedule?requests=approval",
+      reviewHref: "/schedule?requests=approval&requestId=r1",
     });
     expect(rows[1]).toMatchObject({
       type: "Profile change",
@@ -117,6 +117,41 @@ describe("buildPersonRequestRows", () => {
       shiftLabelById: new Map([[5, "Day Shift (East Wing)"]]),
     });
     expect(row.details).toBe("Mon, Oct 19 · Day Shift (East Wing)");
+  });
+
+  it("keeps a request a teammate hasn't answered among the waiting ones", () => {
+    const [row] = buildPersonRequestRows(
+      "emp",
+      [{ ...swap, status: "open" } as ShiftRequest],
+      [],
+      names,
+      { viewerCanApproveShifts: true },
+    );
+    expect(row).toMatchObject({
+      waiting: true,
+      needsViewer: false,
+      state: "Waiting for Margaret to respond",
+    });
+  });
+
+  it("waits on the viewer only when they can answer it", () => {
+    const needsViewer = (labels: Parameters<typeof buildPersonRequestRows>[4]) =>
+      buildPersonRequestRows("emp", [swap], [profile], names, labels).map((row) => row.needsViewer);
+    expect(needsViewer({})).toEqual([false, false]);
+    expect(needsViewer({ viewerCanApproveShifts: true })).toEqual([true, false]);
+    expect(needsViewer({ viewerCanManageEmployees: true })).toEqual([false, true]);
+    // Nobody decides their own.
+    expect(needsViewer({ viewerCanApproveShifts: true, viewerEmpId: "emp" })[0]).toBe(false);
+  });
+
+  it("calls a rejected profile change declined", () => {
+    const [row] = buildPersonRequestRows(
+      "emp",
+      [],
+      [{ ...profile, status: "rejected" } as ProfileChangeRequest],
+      names,
+    );
+    expect(row.state).toBe("Declined");
   });
 
   it("leaves out someone else's profile request", () => {

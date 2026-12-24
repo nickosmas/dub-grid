@@ -180,7 +180,7 @@ function OpenRequestSheet({
           {item.kind === "request" ? (
             <RequestSummary
               absenceName={absenceName}
-              answerable={actions.length > 0}
+              answerable={actions.some((action) => action.emphasis === "primary")}
               day={day}
               linkedEmployeeId={linkedEmployeeId}
               request={item.request}
@@ -266,7 +266,8 @@ function RequestSummary({
           <Text style={styles.sentence}>{lowerFirst(copy.subtitle)}</Text>
         </View>
       </View>
-      {/* With answers at the foot, the buttons already say who it waits on. */}
+      {/* With an answer at the foot, the buttons already say who it waits on.
+        Cancel request alone doesn't. */}
       {answerable ? null : (
         <RequestStatusBanner
           banner={describeShiftRequestBanner(request, {
