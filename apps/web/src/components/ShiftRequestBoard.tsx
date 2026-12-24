@@ -76,7 +76,6 @@ import {
   groupPastByPeriod,
   groupWaitingByPeriod,
   REQUEST_PAGE_SIZE,
-  hasManyRequests,
   REQUEST_SECTION_ORDER,
   REQUEST_SECTION_PREVIEW,
   REQUEST_SECTION_TITLES,
@@ -355,10 +354,8 @@ export default function ShiftRequestBoard({
     [active, sections, todayIso],
   );
 
-  // Few enough and every section shows whole; more, and each shows its first.
-  const manyWaiting = hasManyRequests(sections);
-  const previewOf = (key: RequestSectionKey) =>
-    manyWaiting ? REQUEST_SECTION_PREVIEW[key] : Infinity;
+  // Each section shows its first few, however many there are (owner, 2026-12-23).
+  const previewOf = (key: RequestSectionKey) => REQUEST_SECTION_PREVIEW[key];
 
   // A request named by an alert or a shift opens where it sits: in place on
   // the overview, or in its section's See all when the overview cuts it off.
@@ -369,7 +366,7 @@ export default function ShiftRequestBoard({
       const index = sections[key].findIndex((request) => request.id === focusRequestId);
       if (index < 0) continue;
       focusPlacedRef.current = true;
-      if (hasManyRequests(sections) && index >= REQUEST_SECTION_PREVIEW[key]) {
+      if (index >= REQUEST_SECTION_PREVIEW[key]) {
         setSection(key);
         setSectionShown(Math.ceil((index + 1) / REQUEST_PAGE_SIZE) * REQUEST_PAGE_SIZE);
       }
@@ -434,14 +431,13 @@ export default function ShiftRequestBoard({
     staleTime: 60_000,
   });
   const historyPages = historyQuery.data?.pages;
-  // A search earns its place once there are many requests, or a long History,
-  // and stays from then on rather than leaving as requests are decided.
-  const [offersSearch, setOffersSearch] = useState(false);
-  if (!offersSearch && (historyQuery.hasNextPage || manyWaiting)) setOffersSearch(true);
   const historyRequests = useMemo(
     () => historyPages?.flatMap((page) => page.requests) ?? [],
     [historyPages],
   );
+  // The search shows whenever there is a request to find, waiting or decided.
+  const offersSearch =
+    historyRequests.length > 0 || REQUEST_SECTION_ORDER.some((key) => sections[key].length > 0);
   const historyCounts = historyPages?.[0]?.counts ?? null;
   const historyPeriods = useMemo(
     () =>

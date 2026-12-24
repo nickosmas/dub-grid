@@ -641,10 +641,12 @@ one it names.
   offers the one it may have meant. Results are two lists, Waiting and Past,
   one row a request. `parseRequestSearch` in `@dubgrid/domain` is the only
   reading of what was typed.
-- Up to four requests in all stay plain: every one shows, with no search,
-  counts or See all. The fifth starts the many view, on the web and the phone
-  (`hasManyRequests` in `@dubgrid/domain`).
-- On the phone, many requests are a tile for each section with its count, the
+- One design at every count, a single request included (owner, 2026-12-23,
+  replacing 2026-12-21's plain view up to four): each section shows its first
+  few, with its count and See all once it holds more, and the search shows
+  whenever there is a request to find, waiting or past, on the web and the
+  phone.
+- On the phone, requests are a tile for each section with its count, the
   three soonest waiting on you with faces, then Past requests; a tile opens
   its section. Each tile's mark says what it holds, in the platform's own
   symbols on a colored disc: a tray with an arrow in for Needs you, an empty

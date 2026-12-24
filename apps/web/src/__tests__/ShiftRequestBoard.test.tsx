@@ -869,7 +869,7 @@ describe("ShiftRequestBoard", () => {
     fetchShiftRequestHistory.mockImplementation(async () => emptyHistoryPage());
   });
 
-  it("shows a few requests plainly: no search, no counts, no See all", async () => {
+  it("shows one request the same way as many: with the search, and no count or See all while it all fits", async () => {
     renderBoard({
       approvalQueue: [makeRequest({ status: "pending_approval" })],
       canApprove: true,
@@ -881,11 +881,31 @@ describe("ShiftRequestBoard", () => {
     expect(screen.getByRole("heading", { name: "Needs you" }).parentElement).toHaveTextContent(
       /^Needs you$/,
     );
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Search requests" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /See all/ })).not.toBeInTheDocument();
   });
 
-  it("offers the search when only the past runs long", async () => {
+  it("cuts a section to its first few at any count, with its count and See all", async () => {
+    renderBoard({
+      approvalQueue: Array.from({ length: 4 }, (_, index) =>
+        makeRequest({ id: `team-${index}`, status: "open", targetEmpId: "e-9" }),
+      ),
+      canApprove: true,
+      currentEmpId: "m-1",
+    });
+    await waitFor(() => expect(fetchShiftRequestHistory).toHaveBeenCalled());
+
+    expect(screen.getByRole("button", { name: "See all team requests" })).toBeInTheDocument();
+  });
+
+  it("offers no search with nothing waiting and nothing past", async () => {
+    renderBoard();
+    await waitFor(() => expect(fetchShiftRequestHistory).toHaveBeenCalled());
+
+    expect(screen.queryByRole("textbox", { name: "Search requests" })).not.toBeInTheDocument();
+  });
+
+  it("offers the search when only the past holds requests", async () => {
     fetchShiftRequestHistory.mockImplementation(async () => ({
       ...decidedPage(25),
       nextCursor: { resolvedAt: "2025-04-15T09:00:00.000Z", id: "past-24" },
