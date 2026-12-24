@@ -6232,6 +6232,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   background: transparent;
   color: var(--dg-color-text-muted);
   text-align: left;
+  white-space: normal;
   cursor: pointer;
 }
 .dg-guide-list__row:hover {
@@ -6287,6 +6288,10 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-coach--sheet {
   width: calc(100vw - 24px);
+}
+/* With nothing to point at, the card draws its own edge. */
+.dg-coach--sheet,
+.dg-coach--centered {
   border: 1px solid var(--dg-color-border);
   background: var(--dg-color-surface);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
@@ -6295,6 +6300,11 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   position: fixed !important;
   inset: auto 12px calc(12px + env(safe-area-inset-bottom)) !important;
   transform: none !important;
+}
+.dg-coach-centered-position {
+  position: fixed !important;
+  inset: 50% auto auto 50% !important;
+  transform: translate(-50%, -50%) !important;
 }
 .dg-coach__top {
   display: flex;

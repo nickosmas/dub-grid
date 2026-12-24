@@ -204,10 +204,7 @@ function Notes({ canEdit, ...props }: SetProps & { canEdit: boolean }) {
   const { noteTypes, shift } = props.samples;
   const rim = resolveShiftPillColors({ ...shift, border: "" }, props.isDark).text;
   const marks = (count: number, state: ScheduleNoteMark["state"] = "published") =>
-    Array.from({ length: count }, (_, index) => ({
-      indicatorTypeId: noteTypes[index % noteTypes.length]?.id ?? 0,
-      state,
-    }));
+    noteTypes.slice(0, count).map(({ id }) => ({ indicatorTypeId: id, state }));
   const noted = (caption: string, noteMarks: ScheduleNoteMark[]) => (
     <Sample caption={caption}>
       <Pill {...props}>
@@ -224,8 +221,8 @@ function Notes({ canEdit, ...props }: SetProps & { canEdit: boolean }) {
   return (
     <>
       {noted(noteTypes[0]?.name ?? "One note", marks(1))}
-      {noted("Four notes", marks(4))}
-      {canEdit ? noted("Not published yet", marks(1, "draft_added")) : noted("Two notes", marks(2))}
+      {noteTypes.length > 1 ? noted("Several notes", marks(4)) : null}
+      {canEdit ? noted("Not published yet", marks(1, "draft_added")) : null}
     </>
   );
 }
@@ -287,9 +284,7 @@ const Drafts = (props: SetProps) => (
       <Pill {...props} style={{ border: getDraftBorder("new", "") }} />
     </Sample>
     <Sample caption="Changed by Maria">
-      <Pill {...props} isOpen style={{ border: getDraftBorder("modified", ""), paddingBottom: 14 }}>
-        <GridDiffBadge badge={change("modified", "draft")} />
-      </Pill>
+      <Pill {...props} style={{ border: getDraftBorder("modified", ""), paddingBottom: 18 }} />
       <AuthorBadge name="Maria" />
     </Sample>
     <Sample caption="Removed">
@@ -335,9 +330,9 @@ const Publishing = () => (
         state: "published",
         label: "Published",
         details: [],
-        start: -1,
+        start: 0,
         length: 1,
-        openStart: true,
+        openStart: false,
         openEnd: false,
       }}
     />
@@ -347,7 +342,7 @@ const Publishing = () => (
         state: "unpublished",
         label: "Not published yet",
         details: [],
-        start: 0,
+        start: 1,
         length: 1,
         openStart: false,
         openEnd: true,

@@ -7,7 +7,7 @@ import { findTargets, type CoachStep } from "./coach-steps";
 import type { ScheduleView } from "./views-tour";
 
 /** A view that shows nothing to point at still gets its words. */
-const VIEW_MS = 5_000;
+const VIEW_MS = 2_000;
 
 interface CoachMarksProps {
   /** Steps worded for the page as it is now; read again before each one. */

@@ -63,15 +63,18 @@ export function CoachView({
       },
     [rect],
   );
+  // A popover without an anchor is never placed, and stays invisible.
   const anchor = useMemo(
-    () =>
-      ring
-        ? {
-            getBoundingClientRect: () => new DOMRect(ring.left, ring.top, ring.width, ring.height),
-          }
-        : null,
+    () => ({
+      getBoundingClientRect: () =>
+        ring
+          ? new DOMRect(ring.left, ring.top, ring.width, ring.height)
+          : new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0),
+    }),
     [ring],
   );
+
+  const placement = isPhone ? "sheet" : ring ? null : "centered";
 
   return (
     <>
@@ -120,7 +123,7 @@ export function CoachView({
         >
           <PopoverContent
             ref={cardRef}
-            card={!isPhone}
+            card={!placement}
             anchor={anchor}
             side={step.side}
             sideOffset={4}
@@ -130,9 +133,9 @@ export function CoachView({
             initialFocus={actionRef}
             aria-label={step.title}
             data-coach-card=""
-            className={isPhone ? "dg-coach dg-coach--sheet" : "dg-coach"}
+            className={placement ? `dg-coach dg-coach--${placement}` : "dg-coach"}
             style={{ borderRadius: "var(--dg-radius-xl)" }}
-            positionerClassName={isPhone ? "dg-coach-sheet-position" : undefined}
+            positionerClassName={placement ? `dg-coach-${placement}-position` : undefined}
           >
             {step.marks ? <MarkPicture {...step.marks} /> : null}
             {step.picture && !isPhone ? <StepPicture picture={step.picture} /> : null}

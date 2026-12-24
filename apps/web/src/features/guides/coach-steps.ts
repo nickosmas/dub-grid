@@ -15,7 +15,7 @@ export interface CoachStep {
   picture?: StepPictureId;
   /** Marks to draw at the top of its card, on a phone too. */
   marks?: MarkCard;
-  /** Points at the first of these instead, by selector, or at what holds it. */
+  /** Points at the first of these instead, by selector, or at what holds it, when there is one. */
   finds?: { mark: string; within?: string };
   /** The page changes to this as the step opens. */
   view?: ScheduleView;
@@ -51,7 +51,7 @@ export function findTargets(step: CoachStep): HTMLElement[] {
   if (step.finds) {
     const { mark, within } = step.finds;
     const found = [...document.querySelectorAll<HTMLElement>(mark)].find(isDrawn);
-    return found ? [(within && found.closest<HTMLElement>(within)) || found] : [];
+    if (found) return [(within && found.closest<HTMLElement>(within)) || found];
   }
   const drawn = [...document.querySelectorAll<HTMLElement>(`[data-tour~="${step.target}"]`)].filter(
     isDrawn,

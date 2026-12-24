@@ -61,6 +61,7 @@ export function viewsTourSteps({
       id: "month",
       view: "month",
       target: "schedule-month",
+      finds: { mark: '[data-tour="schedule-month"][data-tour-filled]:not([data-past])' },
       side: "bottom",
       title: "Month shows how many people work each day",
       body: canEditShifts
