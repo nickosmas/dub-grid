@@ -39,9 +39,12 @@ const weekNumber = (day: number) => Math.floor((day + 4) / 7);
 export function requestPeriodOf(date: string, today: string): RequestPeriod {
   const day = dayNumber(date);
   const now = dayNumber(today);
-  if (day === now) return { key: "today", title: "Today" };
-  if (day === now + 1) return { key: "tomorrow", title: "Tomorrow" };
-  if (day === now - 1) return { key: "yesterday", title: "Yesterday" };
+  // A one-day section names its date too (owner, 2026-12-23).
+  const onDay = (name: string) =>
+    `${name}, ${MONTHS[Number(date.slice(5, 7)) - 1]!.slice(0, 3)} ${Number(date.slice(8, 10))}`;
+  if (day === now) return { key: "today", title: onDay("Today") };
+  if (day === now + 1) return { key: "tomorrow", title: onDay("Tomorrow") };
+  if (day === now - 1) return { key: "yesterday", title: onDay("Yesterday") };
   const weeks = weekNumber(day) - weekNumber(now);
   if (weeks === 0) {
     return day > now

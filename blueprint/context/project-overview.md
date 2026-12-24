@@ -641,11 +641,14 @@ one it names.
   offers the one it may have meant. Results are two lists, Waiting and Past,
   one row a request. `parseRequestSearch` in `@dubgrid/domain` is the only
   reading of what was typed.
-- Up to four requests in all stay plain: every one shows, with no search,
-  counts or See all. The fifth starts the many view, on the web and the phone
-  (`hasManyRequests` in `@dubgrid/domain`).
-- On the phone, many requests are a tile for each section with its count, the
-  three soonest waiting on you with faces, then Past requests; a tile opens
+- One design at every count, a single request included (owner, 2026-12-23,
+  replacing 2026-12-21's plain view up to four): each section shows its first
+  few, with its count and See all once it holds more, and the search shows
+  whenever there is a request to find, waiting or past, on the web and the
+  phone.
+- On the phone, requests are a tile for each section with its count, the
+  three soonest waiting on you with faces under Needs you (otherwise the first
+  tile's soonest under its name; owner, 2026-12-23), then Past requests; a tile opens
   its section. Each tile's mark says what it holds, in the platform's own
   symbols on a colored disc: a tray with an arrow in for Needs you, an empty
   seat for Open shifts, a paper plane for Your requests, two people for Team
@@ -660,7 +663,11 @@ one it names.
   is gray text of regular weight at a heading's size, straight on the page
   with no band; the web keeps a gray band with small quiet text. On the phone each row's date sits at the right
   of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
-  its date column, since its answers are at the right.
+  its date column, since its answers are at the right. A near day always
+  carries its date, in a heading, a row or a swap's other shift ("Tomorrow,
+  Dec 22", "Thu, Dec 24"; owner, 2026-12-23). A call-off's row leads with
+  its absence in the organization's word, "Sick call-off · Day Shift",
+  never trailing it after the area (owner, 2026-12-23).
 - Every request's asker's face is badged with its symbol, waiting or past
   (owner, 2026-12-23, extending 2026-12-22's past rows only): seen from the
   asker, arrow in for a shift taken, arrow out for one given away or offered,

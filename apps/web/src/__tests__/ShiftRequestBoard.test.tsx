@@ -6,7 +6,7 @@ import type { ShiftRequestHistoryPage } from "@/features/schedule/client/api";
 import type { ShiftRequestDraftCell } from "@dubgrid/domain";
 import type { NamedRequestWorkLimitPerson } from "@dubgrid/schedule-core";
 import ShiftRequestBoard from "@/components/ShiftRequestBoard";
-import type { ShiftRequest } from "@/types";
+import type { AbsenceType, ShiftRequest } from "@/types";
 
 const fetchShiftRequestDraftCells = vi.fn(
   async (..._args: unknown[]): Promise<ShiftRequestDraftCell[] | null> => [],
@@ -84,6 +84,7 @@ function renderBoard({
   isImpersonating = false,
   focusRequestId,
   initialTab,
+  absenceTypeMap,
 }: {
   openPickups?: ShiftRequest[];
   myRequests?: ShiftRequest[];
@@ -95,6 +96,7 @@ function renderBoard({
   isImpersonating?: boolean;
   focusRequestId?: string;
   initialTab?: "available" | "mine" | "approval" | "history";
+  absenceTypeMap?: Map<number, AbsenceType>;
 } = {}) {
   const onClaim = vi.fn();
   const onRespond = vi.fn();
@@ -121,6 +123,7 @@ function renderBoard({
       assignmentNameMap={new Map()}
       focusRequestId={focusRequestId}
       initialTab={initialTab}
+      absenceTypeMap={absenceTypeMap}
     />,
     {
       wrapper: ({ children }) => (
@@ -302,6 +305,25 @@ describe("ShiftRequestBoard", () => {
 
     expect(onRespond).toHaveBeenNthCalledWith(1, "swap-1", true);
     expect(onRespond).toHaveBeenNthCalledWith(2, "swap-1", false);
+  });
+
+  it("leads a call-off's row with its absence: Sick call-off", () => {
+    renderBoard({
+      pendingApproval: [
+        makeRequest({
+          id: "sick-1",
+          type: "calloff",
+          status: "pending_approval",
+          absenceTypeId: 7,
+        }),
+      ],
+      canApprove: true,
+      currentEmpId: "manager-1",
+      absenceTypeMap: new Map([[7, { id: 7, name: "Sick" } as AbsenceType]]),
+    });
+
+    expect(screen.getByText(/^Sick call-off · Day/)).toBeInTheDocument();
+    expect(screen.queryByText(/ · Sick$/)).toBeNull();
   });
 
   it("lets approvers approve or reject pending requests with a note", async () => {
@@ -869,7 +891,7 @@ describe("ShiftRequestBoard", () => {
     fetchShiftRequestHistory.mockImplementation(async () => emptyHistoryPage());
   });
 
-  it("shows a few requests plainly: no search, no counts, no See all", async () => {
+  it("shows one request the same way as many: with the search, and no count or See all while it all fits", async () => {
     renderBoard({
       approvalQueue: [makeRequest({ status: "pending_approval" })],
       canApprove: true,
@@ -881,11 +903,31 @@ describe("ShiftRequestBoard", () => {
     expect(screen.getByRole("heading", { name: "Needs you" }).parentElement).toHaveTextContent(
       /^Needs you$/,
     );
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Search requests" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /See all/ })).not.toBeInTheDocument();
   });
 
-  it("offers the search when only the past runs long", async () => {
+  it("cuts a section to its first few at any count, with its count and See all", async () => {
+    renderBoard({
+      approvalQueue: Array.from({ length: 4 }, (_, index) =>
+        makeRequest({ id: `team-${index}`, status: "open", targetEmpId: "e-9" }),
+      ),
+      canApprove: true,
+      currentEmpId: "m-1",
+    });
+    await waitFor(() => expect(fetchShiftRequestHistory).toHaveBeenCalled());
+
+    expect(screen.getByRole("button", { name: "See all team requests" })).toBeInTheDocument();
+  });
+
+  it("offers no search with nothing waiting and nothing past", async () => {
+    renderBoard();
+    await waitFor(() => expect(fetchShiftRequestHistory).toHaveBeenCalled());
+
+    expect(screen.queryByRole("textbox", { name: "Search requests" })).not.toBeInTheDocument();
+  });
+
+  it("offers the search when only the past holds requests", async () => {
     fetchShiftRequestHistory.mockImplementation(async () => ({
       ...decidedPage(25),
       nextCursor: { resolvedAt: "2025-04-15T09:00:00.000Z", id: "past-24" },

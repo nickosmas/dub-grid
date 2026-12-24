@@ -76,8 +76,8 @@ describe("buildSeeAllView", () => {
     expect(view.shown).toBe(2);
     expect(view.periods.map((period) => [period.title, period.items.length, period.count])).toEqual(
       [
-        ["Today", 1, 1],
-        ["Tomorrow", 1, 2],
+        ["Today, Dec 9", 1, 1],
+        ["Tomorrow, Dec 10", 1, 2],
       ],
     );
   });
