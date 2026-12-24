@@ -2186,7 +2186,10 @@ describe("mobile schedule helpers", () => {
     for (const calloffVisibility of ["hidden", "always"] as const) {
       const feed = buildAvailableOpenShiftFeed({
         ...fixture,
-        requests: fixture.requests.map((request) => ({ ...request, parentRequestId: null })),
+        requests: (fixture.requests as object[]).map((request) => ({
+          ...request,
+          parentRequestId: null,
+        })) as never,
         calloffVisibility,
       });
       expect(feed.openShiftRequests.map((request) => request.id)).toEqual(["request-clear"]);
