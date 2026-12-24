@@ -1,7 +1,11 @@
 // The requests involving one person (the staff page's Requests tab, item
 // 55f): their pickups, swaps and call-offs, and their profile change requests.
 
-import { formatShiftRequestStatusLabel } from "@dubgrid/domain";
+import {
+  describeShiftRequestWaitingOn,
+  formatShiftRequestStatusLabel,
+  isRequestNeedingYou,
+} from "@dubgrid/domain";
 import { formatScheduleDateLabel } from "@dubgrid/schedule-core";
 import { formatShiftRequestTypeLabel } from "@/lib/client-facing";
 import type { ProfileChangeRequest } from "@/features/account/client/api";
@@ -20,11 +24,13 @@ export interface PersonRequestRow {
   sentDate: string;
   state: string;
   tone: RequestTone;
-  /** Who approved or rejected it, when known. */
+  /** Who approved or declined it, when known. */
   decidedBy: string | null;
-  /** Still waiting on a manager. */
+  /** Not decided yet, whoever it waits on. */
   waiting: boolean;
-  /** Where a manager reviews it. */
+  /** Waits on the viewer's own answer. */
+  needsViewer: boolean;
+  /** Where the viewer answers it. */
   reviewHref: string;
 }
 
@@ -64,7 +70,7 @@ const PROFILE_STATES: Record<ProfileChangeRequest["status"], { label: string; to
   {
     pending: { label: "Awaiting approval", tone: "warning" },
     approved: { label: "Approved", tone: "success" },
-    rejected: { label: "Rejected", tone: "danger" },
+    rejected: { label: "Declined", tone: "danger" },
     cancelled: { label: "Canceled", tone: "neutral" },
   };
 
@@ -85,6 +91,8 @@ export function buildPersonRequestRows(
     viewerEmpId?: string | null;
     /** Today in the organization: a shift more than 6 months away shows its year. */
     todayDate?: string | null;
+    viewerCanApproveShifts?: boolean;
+    viewerCanManageEmployees?: boolean;
   } = {},
 ): PersonRequestRow[] {
   const rows: PersonRequestRow[] = [];
@@ -110,14 +118,21 @@ export function buildPersonRequestRows(
         .join(" · "),
       secondary: other ? (isTarget ? `from ${other}` : `with ${other}`) : null,
       sentDate: request.createdAt.slice(0, 10),
-      state: formatShiftRequestStatusLabel(request.status),
+      state:
+        request.status === "open"
+          ? describeShiftRequestWaitingOn(request)
+          : formatShiftRequestStatusLabel(request.status),
       tone: SHIFT_TONES[request.status] ?? "neutral",
       decidedBy:
         request.adminUserId && (request.status === "approved" || request.status === "rejected")
           ? nameOfUser(request.adminUserId)
           : null,
-      waiting: request.status === "pending_approval",
-      reviewHref: "/schedule?requests=approval",
+      waiting: request.status === "pending_approval" || request.status === "open",
+      needsViewer: isRequestNeedingYou(request, {
+        employeeId: labels.viewerEmpId ?? null,
+        canApprove: labels.viewerCanApproveShifts === true,
+      }),
+      reviewHref: `/schedule?requests=approval&requestId=${request.id}`,
     });
   }
 
@@ -146,6 +161,7 @@ export function buildPersonRequestRows(
           ? nameOfUser(request.resolverUserId)
           : null,
       waiting: request.status === "pending",
+      needsViewer: request.status === "pending" && labels.viewerCanManageEmployees === true,
       reviewHref: "/people",
     });
   }

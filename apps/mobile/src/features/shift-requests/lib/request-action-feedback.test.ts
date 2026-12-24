@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getMobileRequestActionFeedback,
   getMobileRequestActionSuccessToast,
+  type MobileRequestActionSubject,
 } from "./request-action-feedback";
 
 describe("getMobileRequestActionFeedback", () => {
@@ -80,8 +81,83 @@ describe("getMobileRequestActionFeedback", () => {
     });
 
     expect(feedback.message).toBe(
-      "The other person hasn't responded to this swap yet. Cancelling withdraws it for both people and the schedule stays as it is.",
+      "The other person hasn't responded to this swap yet. Canceling withdraws it for both people and the schedule stays as it is.",
     );
+  });
+
+  it("offers Keep request beside every cancel, never two buttons that say cancel", () => {
+    const cancel = getMobileRequestActionFeedback({ requestId: "r1", body: { action: "cancel" } });
+    expect(cancel).toMatchObject({ confirmLabel: "Cancel request", dismissLabel: "Keep request" });
+    expect(
+      getMobileRequestActionFeedback({ requestId: "r1", body: { action: "claim" } }).dismissLabel,
+    ).toBeUndefined();
+  });
+
+  it("names the teammate who already said yes when a request is withdrawn", () => {
+    const cancel = (request: Partial<MobileRequestActionSubject>) =>
+      getMobileRequestActionFeedback({
+        requestId: "r1",
+        body: { action: "cancel" },
+        request: {
+          type: "swap",
+          status: "pending_approval",
+          targetEmpId: "emp-2",
+          targetName: "Laura Marshall",
+          targetState: { kind: "worked" },
+          ...request,
+        },
+      }).message;
+
+    expect(cancel({})).toBe(
+      "Laura already accepted. Canceling withdraws it for both of you, and the schedule stays as it is.",
+    );
+    expect(cancel({ type: "pickup", targetState: null })).toBe(
+      "Laura already claimed it. Canceling withdraws it for both of you, and the schedule stays as it is.",
+    );
+    expect(cancel({ type: "calloff", targetEmpId: null, targetName: null })).toBe(
+      "It will no longer be available for review.",
+    );
+  });
+
+  it("says approving a call-off takes the person off the shift and opens it", () => {
+    expect(
+      getMobileRequestActionFeedback({
+        requestId: "r1",
+        body: { action: "resolve", approved: true },
+        request: {
+          type: "calloff",
+          status: "pending_approval",
+          targetEmpId: null,
+          targetName: null,
+          requesterName: "Jane Morgan",
+        },
+      }).message,
+    ).toBe("Jane will come off the shift, and it will open for someone else.");
+  });
+
+  it("says declining a claim opens the shift again, and leaves a cover's words alone", () => {
+    const reject = (request: Partial<MobileRequestActionSubject>) =>
+      getMobileRequestActionFeedback({
+        requestId: "r1",
+        body: { action: "resolve", approved: false },
+        request: {
+          type: "pickup",
+          status: "pending_approval",
+          targetEmpId: "emp-2",
+          targetName: "Laura Marshall",
+          ...request,
+        },
+      });
+
+    expect(reject({})).toMatchObject({
+      confirmLabel: "Reject",
+      title: "Reject claim?",
+      message: "The shift will open again for someone else.",
+    });
+    expect(reject({ absenceTypeId: 1, targetState: { kind: "absence" } })).toMatchObject({
+      title: "Reject request?",
+      message: "The original schedule will stay in place.",
+    });
   });
 
   describe("approving over unpublished changes", () => {
@@ -193,6 +269,26 @@ describe("getMobileRequestActionSuccessToast", () => {
     expect(getMobileRequestActionSuccessToast({ action: "claim" }, { autoApproved: true })).toEqual(
       { title: "Shift is yours", message: "The claim was approved and is on the schedule." },
     );
+  });
+
+  it("says what a decision did, by the kind of request", () => {
+    const approve = { action: "resolve", approved: true };
+    const reject = { action: "resolve", approved: false };
+    expect(getMobileRequestActionSuccessToast(approve, undefined, "calloff")).toEqual({
+      title: "Call-off approved",
+      message: "They're off the shift, and it's open for someone else.",
+    });
+    expect(getMobileRequestActionSuccessToast(approve, undefined, "swap").title).toBe(
+      "Request approved",
+    );
+    expect(getMobileRequestActionSuccessToast(reject, undefined, "pickup", true)).toEqual({
+      title: "Claim declined",
+      message: "The shift is open again.",
+    });
+    expect(getMobileRequestActionSuccessToast(reject, undefined, "swap")).toEqual({
+      title: "Request declined",
+      message: "The schedule stays as it was.",
+    });
   });
 
   it("names the answered request's real type", () => {

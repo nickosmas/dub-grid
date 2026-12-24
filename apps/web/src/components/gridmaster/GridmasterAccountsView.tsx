@@ -67,27 +67,6 @@ function StatusBadge({ deactivatedAt }: { deactivatedAt: string | null | undefin
   );
 }
 
-function GridmasterBadge() {
-  return (
-    <span
-      style={{
-        display: "inline-block",
-        fontSize: "var(--dg-fs-footnote)",
-        fontWeight: 700,
-        padding: "2px 8px",
-        borderRadius: "var(--dg-radius-xs)",
-        background: "var(--dg-color-brand-bg)",
-        color: "var(--dg-color-brand)",
-        border: "1px solid var(--dg-color-brand-border)",
-        textTransform: "uppercase",
-        letterSpacing: "0.03em",
-      }}
-    >
-      Gridmaster
-    </span>
-  );
-}
-
 function formatRelativeDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "Never";
   const date = new Date(dateStr);
@@ -359,7 +338,6 @@ export default function GridmasterAccountsView({
               <thead>
                 <tr>
                   <th style={gmHeaderStyle("Email")}>Email</th>
-                  <th style={gmHeaderStyle("Role")}>Role</th>
                   <th style={gmHeaderStyle("Last sign-in")}>Last sign-in</th>
                   <th style={gmHeaderStyle("Date joined")}>Date joined</th>
                   <th style={gmHeaderStyle("Actions")}>Actions</th>
@@ -386,9 +364,6 @@ export default function GridmasterAccountsView({
                           <StatusBadge deactivatedAt={account.deactivatedAt} />
                           {isSelf ? <YouLabel /> : null}
                         </div>
-                      </td>
-                      <td style={gmTdStyle}>
-                        <GridmasterBadge />
                       </td>
                       <td
                         style={{

@@ -5,6 +5,7 @@ import {
   getWeekHeading,
   todayLies,
   todayLiesFromMonth,
+  whoIsWorkingTitle,
 } from "./week-range-label";
 
 describe("getWeekHeading", () => {
@@ -69,5 +70,15 @@ describe("formatWeekdayDayTitle", () => {
   it("names the weekday and the day, leaving the month to the calendar beside it", () => {
     expect(formatWeekdayDayTitle("2026-11-22")).toBe("Sunday, 22");
     expect(formatWeekdayDayTitle("2026-10-05")).toBe("Monday, 5");
+  });
+});
+
+describe("whoIsWorkingTitle", () => {
+  it("names the week on screen, in the past once it is over", () => {
+    const title = (startDate: string, endDate: string) =>
+      whoIsWorkingTitle({ startDate, endDate }, "2026-11-21");
+    expect(title("2026-11-15", "2026-11-21")).toBe("Who's working this week");
+    expect(title("2026-11-22", "2026-11-28")).toBe("Who's working next week");
+    expect(title("2026-11-08", "2026-11-14")).toBe("Who worked last week");
   });
 });

@@ -11,8 +11,8 @@ import {
   describeShiftRequest,
   describeShiftRequestBanner,
   describeShiftRequestNoteRecipients,
-  describeShiftRequestPill,
   isAwaitingRecipient,
+  isOwnShiftRequest,
   isRequestNeedingYou,
   groupPastByPeriod,
   managerNoteOf,
@@ -81,7 +81,7 @@ import {
   getShiftRequests,
   updateShiftRequest,
 } from "../../../shared/lib/api";
-import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
+import { getQueryErrorMessage } from "../../../shared/lib/query-state";
 import {
   keepPreviousDataForMobileIdentity,
   mobileQueryKeys,
@@ -109,7 +109,15 @@ import {
   getMobileRequestActionFeedback,
   getMobileRequestActionKey,
   getMobileRequestActionSuccessToast,
+  isShiftClaim,
 } from "../lib/request-action-feedback";
+import {
+  findLoadedRequest,
+  findVolunteeredRequest,
+  needsRequestLoad,
+  type VolunteeredShift,
+} from "../lib/find-request";
+import { requestKindLabel } from "../lib/request-type";
 import { getMineEmptyState } from "../lib/mine-empty-state";
 import { REQUEST_SEARCH_PLACEHOLDER } from "../lib/request-search-placeholder";
 import {
@@ -157,12 +165,14 @@ import { PaneSearch } from "../../../shared/layout/PaneSearch";
 import { HeaderFilterAction } from "../../../shared/navigation/HeaderFilterAction";
 import { AppIcon } from "../../../shared/components/AppIcon";
 
+const NO_REQUESTS: MobileShiftRequest[] = [];
 const ACTIVE_REQUEST_STATUSES = new Set(["open", "pending_approval"]);
 const HISTORY_PAGE_SIZE = 25;
 /** How long typing rests before past requests are searched on the server. */
 const HISTORY_SEARCH_DELAY_MS = 250;
 
 type ShiftRequestsResponse = Awaited<ReturnType<typeof getShiftRequests>>;
+type ShiftRequestPage = Awaited<ReturnType<typeof getShiftRequestHistory>>;
 
 /**
  * The status an action lands on, for the actions whose outcome the client can
@@ -174,16 +184,33 @@ type ShiftRequestsResponse = Awaited<ReturnType<typeof getShiftRequests>>;
  * who is working is worse than being slow about it.
  */
 
-function getOptimisticRequestStatus(body: RequestActionBody): MobileShiftRequest["status"] | null {
+function getOptimisticRequestChange({
+  body,
+  isClaim,
+}: Pick<RequestActionInput, "body" | "isClaim">): Partial<MobileShiftRequest> | null {
   if (body.action === "resolve") {
-    return body.approved ? "approved" : "rejected";
+    if (body.approved) return { status: "approved" };
+    // A claim declined opens its shift again.
+    return isClaim
+      ? { status: "open", targetEmpId: null, targetName: null, targetShiftDate: null }
+      : { status: "rejected" };
   }
 
   if (body.action === "cancel") {
-    return "cancelled";
+    return { status: "cancelled" };
   }
 
   return null;
+}
+
+function withRequestChange(
+  requests: MobileShiftRequest[],
+  requestId: string,
+  change: Partial<MobileShiftRequest>,
+): MobileShiftRequest[] {
+  return requests.map((request) =>
+    request.id === requestId ? { ...request, ...change } : request,
+  );
 }
 
 /**
@@ -197,6 +224,13 @@ const VIEW_TITLES: Record<RequestsView, string> = {
   overview: "Requests",
   ...REQUEST_SECTION_TITLES,
   history: "Past requests",
+};
+
+const EMPTY_SECTION_TITLES: Record<RequestSectionKey, string> = {
+  "needs-you": "Nothing needs you",
+  yours: "You have no requests waiting",
+  "open-shifts": "No open shifts",
+  team: "No team requests",
 };
 
 const SECTION_ROUTES: Record<RequestSectionKey, string> = {
@@ -234,6 +268,13 @@ type RequestActionBody =
       focusAreaId: number;
       state: MobileOpenShift["state"];
     };
+type RequestActionInput = {
+  requestId: string;
+  body: RequestActionBody;
+  requestType: MobileShiftRequest["type"] | null;
+  /** The request was a claim on an offered shift, which a no opens again. */
+  isClaim?: boolean;
+};
 type PendingRequestAction = {
   key: string;
 } | null;
@@ -244,6 +285,7 @@ type RequestActionConfirmation = {
   /** A decision with an optional note to both people: a sheet, not a confirmation. */
   takesNote: boolean;
   requestType: MobileShiftRequest["type"] | null;
+  isClaim: boolean;
 } | null;
 
 type ShiftPillColors = {
@@ -410,6 +452,8 @@ export default function RequestsScreen({
   // An approver may leave a note with either decision; it lives in the
   // confirmation and travels with the body when the decision is confirmed.
   const [resolveNote, setResolveNote] = useState("");
+  // The note of a decision that failed to send, kept for trying it again.
+  const unsentNoteRef = useRef<{ requestId: string; note: string } | null>(null);
   const linkedEmployeeId = bootstrapQuery.data?.linkedEmployee?.id ?? null;
   const timeZone = bootstrapQuery.data?.currentOrg.timezone;
   const openShiftVisibility = bootstrapQuery.data?.currentOrg.openShiftVisibility;
@@ -572,10 +616,84 @@ export default function RequestsScreen({
     placeholderData: (previousData, previousQuery) =>
       keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery),
   });
+  // The request on screen that a list may not hold: its own page's, or the
+  // one picked beside the open Duo's list.
+  const split = useSplitLayout();
+  const [pickedRequestId, setPickedRequestId] = useState<string | null>(null);
+  const [pickStays, setPickStays] = useState(false);
+  // An open shift claimed beside the list leaves it for a request of its own.
+  const [volunteered, setVolunteered] = useState<
+    (VolunteeredShift & { openShiftId: string }) | null
+  >(null);
+  const pickRequest = useCallback((id: string) => {
+    setPickedRequestId(id);
+    setPickStays(true);
+  }, []);
+  const pageRequestId = page
+    ? ((Array.isArray(params.id) ? params.id[0] : params.id) ?? null)
+    : null;
+  const wantedRequestId = page ? pageRequestId : pickedRequestId;
+  const wantedGuid = wantedRequestId && isGuid(wantedRequestId) ? wantedRequestId : null;
+  const requests = requestsQuery.data?.requests ?? NO_REQUESTS;
+  const historyRequests = useMemo(() => {
+    const requestById = new Map<string, MobileShiftRequest>();
+
+    for (const loaded of shownHistoryQuery.data?.pages ?? []) {
+      for (const request of loaded.requests) {
+        if (!requestById.has(request.id)) {
+          requestById.set(request.id, request);
+        }
+      }
+    }
+
+    return [...requestById.values()];
+  }, [shownHistoryQuery.data]);
+  // Asked for by id only once the lists have answered, and while no decision
+  // is on its way, which would bring back the request as it was.
+  const listsAnswered =
+    (requestsQuery.data !== undefined || requestsQuery.error != null) &&
+    (shownHistoryQuery.data !== undefined || shownHistoryQuery.error != null);
+  const wantedIsMissing = needsRequestLoad(wantedGuid, {
+    live: requests,
+    past: historyRequests,
+  });
+  const requestByIdKey = mobileQueryKeys.shiftRequest(accessToken, wantedGuid);
+  const requestByIdQuery = useQuery({
+    queryKey: requestByIdKey,
+    queryFn: ({ signal }) =>
+      getShiftRequestHistory(accessToken!, { limit: 1, requestId: wantedGuid! }, signal),
+    enabled:
+      Boolean(accessToken) &&
+      (page || split !== null) &&
+      listsAnswered &&
+      wantedIsMissing &&
+      pendingAction === null,
+  });
+  const findRequest = useCallback(
+    (id: string | null | undefined) =>
+      findLoadedRequest(id, {
+        live: requests,
+        past: historyRequests,
+        byId: requestByIdQuery.data?.requests,
+      }),
+    [historyRequests, requestByIdQuery.data, requests],
+  );
+  const wantedRequest =
+    findRequest(wantedGuid) ??
+    (volunteered && volunteered.openShiftId === pickedRequestId
+      ? findVolunteeredRequest(requests, volunteered)
+      : null);
+  const wantedState = useMobileContentState({
+    hasData: wantedRequest !== null || requestByIdQuery.data !== undefined,
+    isEmpty: false,
+    isLoading: requestByIdQuery.error == null,
+    error: requestByIdQuery.error,
+  });
   const refreshRequests = useCallback(() => {
     const refreshes: Array<Promise<unknown>> = [requestsQuery.refetch(), historyQuery.refetch()];
 
-    if (historySearch) refreshes.push(historySearchQuery.refetch());
+    if (historySearch || historyOutcome) refreshes.push(historySearchQuery.refetch());
+    if (wantedIsMissing) refreshes.push(requestByIdQuery.refetch());
 
     if (linkedEmployeeId && !canViewAllRequests) {
       refreshes.push(availabilityScheduleQuery.refetch());
@@ -585,23 +703,23 @@ export default function RequestsScreen({
   }, [
     availabilityScheduleQuery,
     canViewAllRequests,
+    historyOutcome,
     historyQuery,
     historySearch,
     historySearchQuery,
     linkedEmployeeId,
+    requestByIdQuery,
     requestsQuery,
+    wantedIsMissing,
   ]);
   const manualRefresh = useManualRefresh(refreshRequests);
   const requestActionMutation = useOptimisticMutation({
-    mutationFn: async (input: {
-      requestId: string;
-      body: RequestActionBody;
-      requestType: MobileShiftRequest["type"] | null;
-    }) => updateShiftRequest(accessToken!, input.requestId, input.body),
+    mutationFn: async (input: RequestActionInput) =>
+      updateShiftRequest(accessToken!, input.requestId, input.body),
     patches: (input) => {
-      const status = getOptimisticRequestStatus(input.body);
+      const change = getOptimisticRequestChange(input);
 
-      if (!status) {
+      if (!change) {
         return [];
       }
 
@@ -610,30 +728,49 @@ export default function RequestsScreen({
           previous
             ? {
                 ...previous,
-                requests: previous.requests.map((request) =>
-                  request.id === input.requestId ? { ...request, status } : request,
-                ),
+                requests: withRequestChange(previous.requests, input.requestId, change),
               }
             : previous,
         ),
+        ...(requestByIdQuery.data?.requests.some(({ id }) => id === input.requestId)
+          ? [
+              optimisticPatch<ShiftRequestPage, typeof input>(requestByIdKey, (previous) =>
+                previous
+                  ? {
+                      ...previous,
+                      requests: withRequestChange(previous.requests, input.requestId, change),
+                    }
+                  : previous,
+              ),
+            ]
+          : []),
       ];
     },
     successToast: (data, variables) => ({
       tone: "success",
-      ...getMobileRequestActionSuccessToast(variables.body, data, variables.requestType),
+      ...getMobileRequestActionSuccessToast(
+        variables.body,
+        data,
+        variables.requestType,
+        variables.isClaim,
+      ),
     }),
     errorToast: {
       title: "Couldn't update request",
       fallbackMessage: "We couldn't update that shift request.",
     },
     announceOnSuccess: (data, variables) =>
-      getMobileRequestActionSuccessToast(variables.body, data, variables.requestType).title ?? null,
+      getMobileRequestActionSuccessToast(
+        variables.body,
+        data,
+        variables.requestType,
+        variables.isClaim,
+      ).title ?? null,
     onSuccess: async (data, variables) => {
       const sent = sentRequestFromAction(
         variables.body,
         data,
-        requestsQuery.data?.requests.find((request) => request.id === variables.requestId)
-          ?.requesterShiftDate,
+        findRequest(variables.requestId)?.requesterShiftDate,
       );
       if (sent) announceShiftRequestSent(sent);
       // The user's own availability view is derived from schedule cells the
@@ -649,6 +786,7 @@ export default function RequestsScreen({
       requestsQueryKey,
       historyQueryKey,
       mobileQueryKeys.mySchedule(accessToken, requestRange),
+      ...(wantedGuid ? [requestByIdKey] : []),
     ],
   });
   const runRequestAction = useCallback(
@@ -657,7 +795,7 @@ export default function RequestsScreen({
         return;
       }
 
-      const request = requestsQuery.data?.requests.find((candidate) => candidate.id === requestId);
+      const request = findRequest(requestId) ?? undefined;
       const feedback = getMobileRequestActionFeedback({
         requestId,
         body,
@@ -673,28 +811,24 @@ export default function RequestsScreen({
           request != null &&
           isAwaitingRecipient(request) &&
           request.requesterEmpId !== linkedEmployeeId);
-      setResolveNote("");
+      const unsent = unsentNoteRef.current;
+      setResolveNote(takesNote && unsent?.requestId === requestId ? unsent.note : "");
       setRequestActionConfirmation({
         requestId,
         body,
         feedback,
         takesNote,
         requestType: request?.type ?? null,
+        isClaim: isShiftClaim(request),
       });
     },
-    [
-      canApprove,
-      linkedEmployeeId,
-      pendingAction,
-      requestActionMutation.isPending,
-      requestsQuery.data?.requests,
-    ],
+    [canApprove, findRequest, linkedEmployeeId, pendingAction, requestActionMutation.isPending],
   );
 
   const confirmRequestAction = useCallback(() => {
     if (!requestActionConfirmation) return;
 
-    const { requestId, feedback, requestType } = requestActionConfirmation;
+    const { requestId, feedback, requestType, isClaim } = requestActionConfirmation;
     const note = resolveNote.trim();
     const body: RequestActionBody =
       requestActionConfirmation.takesNote &&
@@ -705,39 +839,49 @@ export default function RequestsScreen({
         : requestActionConfirmation.body;
     setRequestActionConfirmation(null);
     setPendingAction({ key: feedback.key });
+    // Beside the list, the answered request stays to show what came of it.
+    if (split) {
+      pickRequest(requestId);
+      if (body.action === "volunteer_open_shift") {
+        setVolunteered({ ...body, openShiftId: requestId });
+      }
+    }
     // Returned so `ConfirmationModal` can latch on it. The guard above reads
     // state that a same-tick second tap has not seen cleared yet, so without
     // the promise a double-tap approves the request twice. Settling resolves
     // rather than rejects: the mutation's own `onError` already toasts.
     return new Promise<void>((resolve) => {
       requestActionMutation.mutate(
-        { requestId, body, requestType },
+        { requestId, body, requestType, ...(isClaim ? { isClaim } : {}) },
         {
-          onSettled: () => {
+          onSettled: (_data, error) => {
+            unsentNoteRef.current = error && "note" in body && note ? { requestId, note } : null;
             setPendingAction(null);
             resolve();
           },
         },
       );
     });
-  }, [requestActionConfirmation, requestActionMutation, resolveNote]);
+  }, [pickRequest, requestActionConfirmation, requestActionMutation, resolveNote, split]);
 
-  const requests = requestsQuery.data?.requests ?? [];
   const isResolveConfirmation = Boolean(requestActionConfirmation?.takesNote);
   // A typed note asks before it is dropped. No Save: the only way to keep it is
   // the decision itself, which is the person's to make on the sheet.
   const decisionNoteGuard = useUnsavedChangesGuard({
     isDirty: isResolveConfirmation && resolveNote.trim() !== "",
     disabled: pendingAction != null,
-    onDiscard: () => setResolveNote(""),
+    onDiscard: () => {
+      unsentNoteRef.current = null;
+      setResolveNote("");
+    },
     onClose: () => setRequestActionConfirmation(null),
   });
   const resolveNoteRecipients = useMemo(() => {
     const confirmation = requestActionConfirmation;
     if (!confirmation?.takesNote) return "";
-    const request = requests.find((candidate) => candidate.id === confirmation.requestId);
+    const request = findRequest(confirmation.requestId);
     return request ? describeShiftRequestNoteRecipients(request) : "the staff involved";
-  }, [requestActionConfirmation, requests]);
+  }, [requestActionConfirmation, findRequest]);
 
   const openShifts = requestsQuery.data?.openShifts ?? [];
   const availabilityScheduleEntries = availabilityScheduleQuery.data?.entries ?? [];
@@ -770,7 +914,7 @@ export default function RequestsScreen({
       linkedEmployeeId
         ? requests.filter(
             (request) =>
-              (request.requesterEmpId === linkedEmployeeId ||
+              (isOwnShiftRequest(request, linkedEmployeeId) ||
                 request.targetEmpId === linkedEmployeeId) &&
               ACTIVE_REQUEST_STATUSES.has(request.status) &&
               !hasShiftRequestStarted(request, now, timeZone),
@@ -804,19 +948,6 @@ export default function RequestsScreen({
         : [],
     [canViewAllRequests, now, requests, timeZone],
   );
-  const historyRequests = useMemo(() => {
-    const requestById = new Map<string, MobileShiftRequest>();
-
-    for (const page of shownHistoryQuery.data?.pages ?? []) {
-      for (const request of page.requests) {
-        if (!requestById.has(request.id)) {
-          requestById.set(request.id, request);
-        }
-      }
-    }
-
-    return [...requestById.values()];
-  }, [shownHistoryQuery.data]);
   const contentState = useMobileContentState({
     // "The queries resolved", not "some derived bucket is non-empty". The old
     // form re-entered `loading` any time a refetch transiently emptied every
@@ -899,7 +1030,7 @@ export default function RequestsScreen({
         (request) =>
           !needsYouIds.has(request.id) &&
           !listedAsOpenShift.has(request.id) &&
-          request.requesterEmpId !== linkedEmployeeId &&
+          !isOwnShiftRequest(request, linkedEmployeeId) &&
           request.targetEmpId !== linkedEmployeeId,
       )
       .sort(compareBySoonestShift);
@@ -907,9 +1038,7 @@ export default function RequestsScreen({
 
   // Open on the iPhone Duo, the list sits beside the whole request. Before a
   // pick it shows the first request in the tab.
-  const split = useSplitLayout();
   const foldEntering = useFoldEntering(split !== null);
-  const [pickedRequestId, setPickedRequestId] = useState<string | null>(null);
   const [sheetItemId, setSheetItemId] = useState<string | null>(null);
   const handoff = useModalHandoff();
   const asItem = (request: MobileShiftRequest): PaneItem => ({ kind: "request", request });
@@ -987,10 +1116,12 @@ export default function RequestsScreen({
     ],
   );
   const changeSeeAllFilters = useCallback((filters: RequestFilters) => {
+    setPickStays(false);
     setSeeAllFilters(filters);
     setSeeAllShown(REQUEST_PAGE_SIZE);
   }, []);
   const changeSearch = useCallback((search: string) => {
+    setPickStays(false);
     setSearchText(search);
     setSeeAllShown(REQUEST_PAGE_SIZE);
     setAllWaitingShown(false);
@@ -1109,8 +1240,25 @@ export default function RequestsScreen({
     () => tabItems.flatMap((item) => (item.kind === "request" ? [item.request] : [])),
     [tabItems],
   );
-  const shownItem =
-    tabItems.find((item) => paneItemId(item) === pickedRequestId) ?? tabItems[0] ?? null;
+  // A picked request stays beside the list after it leaves it, answered here or
+  // by someone else, until the list is searched or filtered.
+  const listedPick = tabItems.find((item) => paneItemId(item) === pickedRequestId) ?? null;
+  const pickElsewhere =
+    !page && !listedPick && pickStays && (wantedGuid !== null || wantedRequest !== null);
+  // With nothing waiting, the newest past request keeps the pane, and the
+  // search over the list with it.
+  const restingItem =
+    tabItems[0] ??
+    (view === "overview" && !isSearching && contentState.kind === "empty" && historyRequests[0]
+      ? asItem(historyRequests[0])
+      : null);
+  const shownItem = pickElsewhere
+    ? wantedRequest
+      ? asItem(wantedRequest)
+      : null
+    : listedPick?.kind === "request"
+      ? asItem(findRequest(listedPick.request.id) ?? listedPick.request)
+      : (listedPick ?? restingItem);
   // While the page loads, the split holds its place; an empty page is one
   // page across the screen.
   const tabLoading =
@@ -1118,7 +1266,8 @@ export default function RequestsScreen({
   // A search that finds nothing keeps it too, or its field would be drawn anew
   // on the wider page and drop what was typed.
   const showsSplit =
-    split !== null && (shownItem !== null || tabLoading || isSearching || searchOpen);
+    split !== null &&
+    (shownItem !== null || pickElsewhere || tabLoading || isSearching || searchOpen);
   // A See all page is pushed, with Back and its own large title.
   const requestsStackOptions = useMemo(
     () =>
@@ -1127,15 +1276,7 @@ export default function RequestsScreen({
         : createSplitTopLevelStackOptions(mobileColors, viewTitle, showsSplit),
     [mobileColors, showsSplit, viewProp, viewTitle],
   );
-  const pageRequestId = page ? (Array.isArray(params.id) ? params.id[0] : params.id) : null;
-  const pageRequest = useMemo(
-    () =>
-      pageRequestId
-        ? ([...requests, ...historyRequests].find((request) => request.id === pageRequestId) ??
-          null)
-        : null,
-    [historyRequests, pageRequestId, requests],
-  );
+  const pageRequest = findRequest(pageRequestId);
   // An open shift opens on the same page, as the iPhone Duo shows it beside
   // the list. Its id is not a request's, so once it's taken it says so.
   const pageOpenShift = useMemo(() => {
@@ -1152,7 +1293,7 @@ export default function RequestsScreen({
   // The request's kind is the page's native large title, collapsing into the
   // bar as it scrolls, as People's pages read.
   const pageTitle = pageRequest
-    ? describeShiftRequestPill(pageRequest.type, "open").label
+    ? describeRequestKind(pageRequest)
     : pageIsOpenShift
       ? "Open shift"
       : "Request";
@@ -1167,8 +1308,8 @@ export default function RequestsScreen({
     }
   }, [pageRequestId, split]);
   useEffect(() => {
-    if (!page && split && highlightedRequestId) setPickedRequestId(highlightedRequestId);
-  }, [page, split, highlightedRequestId]);
+    if (!page && split && highlightedRequestId) pickRequest(highlightedRequestId);
+  }, [page, pickRequest, split, highlightedRequestId]);
   const isShown = (id: string) =>
     split !== null && shownItem !== null && paneItemId(shownItem) === id;
   // Folding closed keeps a picked request in view: the closed list shows it
@@ -1181,14 +1322,26 @@ export default function RequestsScreen({
     if (!isFocused) return;
     // A picked request becomes its page with Back; an open shift's card
     // already holds all of it, so the closed list just shows it.
-    const pickedRequest = tabRequests.some((request) => request.id === pickedRequestId);
+    const pickedRequest =
+      tabRequests.some((request) => request.id === pickedRequestId) || pickElsewhere;
     if (
       pickedRequest &&
       shouldPushPickOnClose({ wasSplit, isSplit: split !== null, pickedId: pickedRequestId })
     ) {
-      openRequestPage(pickedRequestId as string, historySearch);
+      openRequestPage(
+        (pickElsewhere && wantedRequest?.id) || (pickedRequestId as string),
+        historySearch,
+      );
     }
-  }, [split, isFocused, pickedRequestId, tabRequests, historySearch]);
+  }, [
+    split,
+    isFocused,
+    pickedRequestId,
+    pickElsewhere,
+    wantedRequest?.id,
+    tabRequests,
+    historySearch,
+  ]);
   // On a phone, anything in the list opens over it as a sheet; an answer
   // closes the sheet before its confirmation, since UIKit shows one at a time.
   const answerFromSheet = (id: string) => (body: RequestActionBody) => {
@@ -1197,11 +1350,10 @@ export default function RequestsScreen({
   };
   const sheetItem = useMemo((): PaneItem | null => {
     if (!sheetItemId || split) return null;
-    const listed = tabItems.find((item) => paneItemId(item) === sheetItemId);
-    if (listed) return listed;
-    const request = [...requests, ...historyRequests].find(({ id }) => id === sheetItemId);
-    return request ? { kind: "request", request } : null;
-  }, [sheetItemId, split, tabItems, requests, historyRequests]);
+    const request = findRequest(sheetItemId);
+    if (request) return { kind: "request", request };
+    return tabItems.find((item) => paneItemId(item) === sheetItemId) ?? null;
+  }, [sheetItemId, split, tabItems, findRequest]);
   const actionsFor = (
     item: PaneItem | null,
     onAction: (id: string) => (body: RequestActionBody) => void,
@@ -1211,7 +1363,7 @@ export default function RequestsScreen({
     if (item.kind === "request") {
       return buildRequestActions(item.request, {
         ...context,
-        canApprove: canApprove && item.request.requesterEmpId !== linkedEmployeeId,
+        canApprove: canApprove && !isOwnShiftRequest(item.request, linkedEmployeeId),
       });
     }
     const claim = buildVolunteerAction(item.openShift, context);
@@ -1227,7 +1379,7 @@ export default function RequestsScreen({
     return actions.length > 0 ? <RequestCardActions actions={actions} /> : undefined;
   };
   const openItem = (id: string) => {
-    if (split) return setPickedRequestId(id);
+    if (split) return pickRequest(id);
     // Left up, the keyboard comes back as the sheet closes and scrolls the list.
     Keyboard.dismiss();
     setSheetItemId(id);
@@ -1268,7 +1420,7 @@ export default function RequestsScreen({
     const rowProps = {
       selected: split ? isShown(id) : highlightedRequestId === id,
       when: rowWhen(item),
-      showsState: section !== "open-shifts",
+      section,
       showsFace: hasFaces(section),
       showsArea: !lead,
       outcomePill: past,
@@ -1301,6 +1453,18 @@ export default function RequestsScreen({
       ))}
     </View>
   );
+  // The rows already loaded stay, so a failed next page is said under them.
+  const morePastFailed = () =>
+    shownHistoryQuery.isFetchNextPageError && !shownHistoryQuery.isFetchingNextPage ? (
+      <StatusBanner
+        actionLabel="Try again"
+        body={getQueryErrorMessage(shownHistoryQuery.error)}
+        title="Couldn't load more requests"
+        onAction={() => {
+          void shownHistoryQuery.fetchNextPage();
+        }}
+      />
+    ) : null;
   // Past requests as a page of its own.
   const pastRequestList = () => (
     <>
@@ -1318,13 +1482,14 @@ export default function RequestsScreen({
           </RequestPeriodSection>
         ))}
       </View>
-      {shownHistoryQuery.hasNextPage ? (
-        <RequestListActionRow
-          label="Load more"
-          loading={shownHistoryQuery.isFetchingNextPage}
-          onPress={() => shownHistoryQuery.fetchNextPage()}
-        />
-      ) : null}
+      {morePastFailed() ??
+        (shownHistoryQuery.hasNextPage ? (
+          <RequestListActionRow
+            label="Load more"
+            loading={shownHistoryQuery.isFetchingNextPage}
+            onPress={() => shownHistoryQuery.fetchNextPage()}
+          />
+        ) : null)}
     </>
   );
   const overview = () => (
@@ -1415,6 +1580,7 @@ export default function RequestsScreen({
               shownPast.map((request) => itemRow(asItem(request))),
               { faces: true },
             )}
+            {pastShown > historyRequests.length ? morePastFailed() : null}
           </RequestListSection>
         ) : pastFailed ? (
           <StatusBanner
@@ -1437,7 +1603,7 @@ export default function RequestsScreen({
         <EmptyStateCard
           fillScreen
           scene={key === "open-shifts" ? "pickup-none" : "active-none"}
-          title={`No ${REQUEST_SECTION_TITLES[key].toLowerCase()}`}
+          title={EMPTY_SECTION_TITLES[key]}
         />
       );
     }
@@ -1499,6 +1665,7 @@ export default function RequestsScreen({
         the confirmation modal stays for the one-tap actions. */}
       <ConfirmationModal
         body={requestActionConfirmation?.feedback.message}
+        cancelLabel={requestActionConfirmation?.feedback.dismissLabel}
         confirmLabel={requestActionConfirmation?.feedback.confirmLabel ?? "Confirm"}
         confirmTone={
           requestActionConfirmation?.feedback.confirmStyle === "destructive" ? "danger" : "primary"
@@ -1523,10 +1690,8 @@ export default function RequestsScreen({
               />
             }
           >
-            {/* "Dismiss" when the decision itself is a cancel, so the two
-              buttons cannot read as the same word. */}
             <Button
-              label={requestActionConfirmation?.body.action === "cancel" ? "Dismiss" : "Cancel"}
+              label={requestActionConfirmation?.feedback.dismissLabel ?? "Cancel"}
               onPress={decisionNoteGuard.requestClose}
               tone="neutral"
             />
@@ -1564,6 +1729,31 @@ export default function RequestsScreen({
       </BottomSheetModal>
     </>
   );
+
+  // A request the lists don't hold: on its way, failed to load, or truly gone.
+  const missingRequest = () =>
+    wantedState.kind === "loading" ? (
+      <CardRowListSkeleton rows={2} />
+    ) : wantedState.kind === "error" ? (
+      <StatusBanner
+        actionLabel="Try again"
+        body={wantedState.message}
+        cause={wantedState.reason}
+        fillScreen
+        title="Couldn't load request"
+        variant="centered"
+        onAction={() => {
+          void refreshRequests();
+        }}
+      />
+    ) : (
+      <EmptyStateCard
+        body="It may have been removed, or you can't see it anymore."
+        fillScreen
+        scene="requests-none"
+        title="This request isn't here"
+      />
+    );
 
   const pageScreen = (
     <Screen
@@ -1614,7 +1804,8 @@ export default function RequestsScreen({
           timeZone={timeZone}
           titleInHeader
         />
-      ) : contentState.kind === "loading" || historyContentState.kind === "loading" ? (
+      ) : pageIsOpenShift &&
+        (contentState.kind === "loading" || historyContentState.kind === "loading") ? (
         <CardRowListSkeleton rows={2} />
       ) : pageIsOpenShift ? (
         <EmptyStateCard
@@ -1624,12 +1815,7 @@ export default function RequestsScreen({
           title="This shift isn't open anymore"
         />
       ) : (
-        <EmptyStateCard
-          body="It may have been withdrawn, or it's older than your history."
-          fillScreen
-          scene="requests-none"
-          title="This request isn't here"
-        />
+        missingRequest()
       )}
       {actionModals}
     </Screen>
@@ -1704,7 +1890,10 @@ export default function RequestsScreen({
               { value: "not_approved", label: "Not approved" },
             ]}
             value={pastOutcome}
-            onChange={setPastOutcome}
+            onChange={(outcome) => {
+              setPickStays(false);
+              setPastOutcome(outcome);
+            }}
           />
         </View>
       ) : null}
@@ -1849,6 +2038,8 @@ export default function RequestsScreen({
               />
             )}
           </Screen>
+        ) : pickElsewhere ? (
+          <Screen bottomPaddingMode="tabbed">{missingRequest()}</Screen>
         ) : (
           // With nothing in the tab the pane stays empty; the list's empty
           // state sits centered beside it.
@@ -1981,8 +2172,7 @@ export function buildRequestActions(
   // The requester withdraws their own request; a manager may also withdraw
   // one still waiting on its recipient, since nothing else can move it.
   const canCancel =
-    (Boolean(linkedEmployeeId) &&
-      request.requesterEmpId === linkedEmployeeId &&
+    (isOwnShiftRequest(request, linkedEmployeeId) &&
       (request.status === "open" || request.status === "pending_approval")) ||
     (canApprove && isAwaitingRecipient(request));
   const canClaim =
@@ -2166,6 +2356,12 @@ export function RequestCard({
   );
 }
 
+/** "Swap request", or "Open shift" for one nobody works yet, as its row says. */
+function describeRequestKind(request: MobileShiftRequest): string {
+  const kind = requestKindLabel(request);
+  return kind === "Open shift" ? kind : `${kind} request`;
+}
+
 /**
  * The page names the kind of request; who asked whom is one sentence under
  * it, as the card says it. Where it stands is the banner's to say.
@@ -2173,7 +2369,7 @@ export function RequestCard({
 function describeRequestHeading(request: MobileShiftRequest, linkedEmployeeId: string | null) {
   const copy = describeShiftRequest(request, linkedEmployeeId);
   return {
-    title: describeShiftRequestPill(request.type, "open").label,
+    title: describeRequestKind(request),
     subtitle: `${copy.title} ${lowerFirst(copy.subtitle)}`,
   };
 }

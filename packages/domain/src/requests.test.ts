@@ -6,7 +6,7 @@ describe("formatShiftRequestStatusLabel", () => {
     expect(formatShiftRequestStatusLabel("open")).toBe("Open");
     expect(formatShiftRequestStatusLabel("pending_approval")).toBe("Awaiting approval");
     expect(formatShiftRequestStatusLabel("approved")).toBe("Approved");
-    expect(formatShiftRequestStatusLabel("rejected")).toBe("Rejected");
+    expect(formatShiftRequestStatusLabel("rejected")).toBe("Declined");
     expect(formatShiftRequestStatusLabel("cancelled")).toBe("Canceled");
     expect(formatShiftRequestStatusLabel("expired")).toBe("Expired");
   });

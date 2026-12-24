@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { describeShiftChange } from "@dubgrid/schedule-core";
-import { dayChangeLine, describeDays } from "./activity-view";
+import { dayChangeLine, describeActivityItem, describeDays } from "./activity-view";
 import { dayChangeKind, type ActivityDayChange } from "./day-changes";
+import { toActivityGroup } from "./grouping";
+import type { FullAuditLogEntry } from "@/types";
 
 type ShiftChangeCell = Parameters<typeof describeShiftChange>[0];
 
@@ -60,5 +62,34 @@ describe("a person's folded count", () => {
     const removed = day({ items: [shift("Day Shift")] }, { items: [] });
     expect(describeDays([added, added])).toBe("2 days added");
     expect(describeDays([added, added, removed])).toBe("2 days added and 1 removed");
+  });
+});
+
+describe("a run on a person's own page", () => {
+  const entry = (id: number): FullAuditLogEntry => ({
+    id,
+    orgId: "org-1",
+    orgName: null,
+    actorId: "user-1",
+    actorEmail: null,
+    actorName: null,
+    action: "employee.updated",
+    resourceType: "employee",
+    resourceId: "emp-1",
+    targetLabel: "Nico Kosmas",
+    targetEmail: null,
+    createdAt: new Date(Date.UTC(2026, 11, 4, 17, id)).toISOString(),
+    details: {},
+  });
+  const names = (subjectIsPage: boolean) => {
+    const group = toActivityGroup([entry(2), entry(1)]);
+    const view = describeActivityItem(group, { viewerId: null, subjectIsPage });
+    return view.runRows?.map((row) => row.name) ?? [];
+  };
+
+  it("names the person elsewhere and leaves the name out there", () => {
+    expect(names(false)).toEqual(["Nico Kosmas", "Nico Kosmas"]);
+    expect(names(true)).toHaveLength(2);
+    expect(names(true).join(" ")).not.toContain("Nico");
   });
 });

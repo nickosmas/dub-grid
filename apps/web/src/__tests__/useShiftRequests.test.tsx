@@ -7,6 +7,7 @@ import type { ShiftRequest } from "@/types";
 
 const mockFetchShiftRequests = vi.fn();
 const mockClaimShiftRequest = vi.fn();
+const mockCreateShiftRequest = vi.fn();
 const mockRespondToShiftRequest = vi.fn();
 const mockResolveShiftRequest = vi.fn();
 const mockToastSuccess = vi.fn();
@@ -16,7 +17,7 @@ const mockCaptureException = vi.fn();
 vi.mock("@/features/schedule/client", () => ({
   cancelShiftRequest: vi.fn(),
   claimShiftRequest: (...args: unknown[]) => mockClaimShiftRequest(...args),
-  createShiftRequest: vi.fn(),
+  createShiftRequest: (...args: unknown[]) => mockCreateShiftRequest(...args),
   fetchShiftRequests: (...args: unknown[]) => mockFetchShiftRequests(...args),
   resolveShiftRequest: (...args: unknown[]) => mockResolveShiftRequest(...args),
   respondToShiftRequest: (...args: unknown[]) => mockRespondToShiftRequest(...args),
@@ -340,7 +341,7 @@ describe("useShiftRequests", () => {
     });
   });
 
-  it("only shows targeted pickup requests to the requested teammate", async () => {
+  it("keeps a cover asked of someone by name out of the open shifts", async () => {
     mockFetchShiftRequests.mockResolvedValue([
       buildRequest({ id: "public-pickup" }),
       buildRequest({
@@ -366,11 +367,90 @@ describe("useShiftRequests", () => {
 
     await flush();
 
-    expect(result.current.openPickups.map((request) => request.id)).toEqual([
-      "public-pickup",
-      "targeted-for-me",
-    ]);
+    expect(result.current.openPickups.map((request) => request.id)).toEqual(["public-pickup"]);
+    expect(result.current.myRequests.map((request) => request.id)).toEqual(["targeted-for-me"]);
     expect(result.current.badgeCount).toBe(1);
+  });
+
+  it("leaves the open shift a call-off left out of the caller's own requests", async () => {
+    mockFetchShiftRequests.mockResolvedValue([
+      buildRequest({ id: "offer", requesterEmpId: "me" }),
+      buildRequest({ id: "leftover", requesterEmpId: "me", parentRequestId: "call-off" }),
+      buildRequest({
+        id: "claimed-leftover",
+        requesterEmpId: "me",
+        parentRequestId: "call-off-2",
+        status: "pending_approval",
+        targetEmpId: "claimer-1",
+      }),
+    ]);
+
+    const { result } = renderHook(
+      () => useShiftRequests("org-1", new Map(), "me", true, "America/Los_Angeles"),
+      { wrapper },
+    );
+    await flush();
+
+    expect(result.current.myRequests.map((request) => request.id)).toEqual(["offer"]);
+    expect(result.current.openPickups).toEqual([]);
+    // The claim on it is theirs to decide.
+    expect(result.current.badgeCount).toBe(1);
+  });
+
+  it("refreshes the list when an answer is refused", async () => {
+    mockFetchShiftRequests
+      .mockResolvedValueOnce([buildRequest({ id: "taken" })])
+      .mockResolvedValueOnce([]);
+    mockClaimShiftRequest.mockRejectedValue(new Error("This request was already approved."));
+
+    const { result } = renderHook(
+      () => useShiftRequests("org-1", new Map(), "claimer-1", false, "America/Los_Angeles"),
+      { wrapper },
+    );
+    await flush();
+    await act(async () => {
+      await result.current.claim("taken", "claimer-1");
+    });
+    await flush();
+
+    expect(mockToastError).toHaveBeenCalledWith("This request was already approved.");
+    expect(result.current.requests).toEqual([]);
+  });
+
+  it("promises no instant approval while a Gridmaster acts as someone", async () => {
+    mockFetchShiftRequests.mockResolvedValue([]);
+    mockCreateShiftRequest.mockResolvedValue({ requestId: "r", autoApproved: false });
+
+    const { result } = renderHook(
+      () =>
+        useShiftRequests("org-1", new Map(), "me", true, "America/Los_Angeles", null, {
+          impersonating: true,
+        }),
+      { wrapper },
+    );
+    await flush();
+    await act(async () => {
+      await result.current.create("swap", "me", "2026-04-20", "claimer-1", "2026-04-21");
+    });
+
+    expect(mockToastSuccess).toHaveBeenCalledWith("Swap request sent", {
+      description: "If they accept, a manager decides next.",
+    });
+  });
+
+  it("calls a rejected request declined", async () => {
+    mockFetchShiftRequests.mockResolvedValue([]);
+    mockResolveShiftRequest.mockResolvedValue(undefined);
+    const { result } = renderHook(
+      () => useShiftRequests("org-1", new Map(), "me", true, "America/Los_Angeles"),
+      { wrapper },
+    );
+    await flush();
+    await act(async () => {
+      await result.current.resolve("request-1", false);
+    });
+
+    expect(mockToastSuccess).toHaveBeenCalledWith("Request declined");
   });
 
   it("counts what needs an approver, matching the board's Needs you", async () => {

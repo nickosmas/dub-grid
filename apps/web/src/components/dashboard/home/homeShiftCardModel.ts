@@ -4,7 +4,7 @@ import {
   type CallOffStretch,
   type ShiftmateRank,
 } from "@dubgrid/schedule-core";
-import type { ShiftRequestResultLines } from "@dubgrid/domain";
+import { isOwnShiftRequest, type ShiftRequestResultLines } from "@dubgrid/domain";
 import { awayReturn, formatHomeShiftTime, isAwayOn, type HomeWeekPerson } from "./homeWeekRows";
 
 export type HomeCardTone = "green" | "blue" | "amber" | "red" | "quiet";
@@ -106,8 +106,8 @@ export interface HomeShiftCard<Change = unknown, Note = unknown> {
   next: string | null;
   /** "Published Nov 28 at 3:30 PM by Marcus Lee"; no name when the organization hides it. */
   published: string | null;
-  /** The viewer's waiting request on this day. */
-  request: HomeCardRequest | null;
+  /** The viewer's waiting requests on this day. */
+  requests: HomeCardRequest[];
   /** Who approved the request that changed this day, when the organization shows it. */
   approvedBy: string | null;
 }
@@ -137,6 +137,14 @@ export interface HomeCardRequestInput {
   requesterEmpId: string;
   requesterShiftDate: string;
   targetName: string | null;
+  /** Set on the open shift a call-off left, which is nobody's own request. */
+  parentRequestId?: string | null;
+  /** Set when a teammate was asked by name, for the absence the asker would take. */
+  absenceTypeId?: number | null;
+  /** The shift asked about, named when the day holds more than one. */
+  shiftLabel?: string | null;
+  /** The shift a swap would give, with its day: "Night Shift on Sat, Dec 5". */
+  swapFor?: string | null;
 }
 
 /** What an approved request did to the day (the 61a row outcome), with its approver. */
@@ -432,7 +440,7 @@ function daySpanLine(shifts: readonly HomeCardItem[], todayKey: string): string 
 
 type BaseCard<Change, Note> = Omit<
   HomeShiftCard<Change, Note>,
-  "published" | "request" | "approvedBy"
+  "published" | "requests" | "approvedBy"
 >;
 
 function buildBaseCard<Change, Note>(
@@ -664,16 +672,29 @@ function publishedLine(input: HomeShiftCardInput<unknown, unknown>): string | nu
   return `Published ${day} at ${time}${name ? ` by ${name}` : ""}`;
 }
 
-export function describeRequest(request: HomeCardRequestInput): HomeCardRequest {
+/** Asked to take an open shift: straight to a manager, with no teammate on it. */
+export function isOpenShiftAsk(
+  request: Pick<HomeCardRequestInput, "type" | "status" | "targetName">,
+): boolean {
+  return (
+    request.type === "pickup" && request.status === "pending_approval" && request.targetName == null
+  );
+}
+
+export function describeRequest(
+  request: HomeCardRequestInput,
+  shift = "this shift",
+): HomeCardRequest {
   const partner = request.targetName;
   const waitingOnManager = request.status === "pending_approval" || request.type === "calloff";
   if (request.type === "swap") {
+    const swap = request.swapFor ? `swap ${shift} for their ${request.swapFor}` : `swap ${shift}`;
     return {
       id: request.id,
       kind: "swap",
       text: waitingOnManager
-        ? `${partner ?? "Your teammate"} agreed to swap.`
-        : `You asked ${partner ?? "a teammate"} to swap this shift.`,
+        ? `${partner ?? "Your teammate"} agreed to ${swap}.`
+        : `You asked ${partner ?? "a teammate"} to ${swap}.`,
       waiting: waitingOnManager
         ? "Waiting for a manager"
         : `Waiting for ${partner ?? "your teammate"}`,
@@ -683,17 +704,35 @@ export function describeRequest(request: HomeCardRequestInput): HomeCardRequest 
     return {
       id: request.id,
       kind: "calloff",
-      text: "You called off this shift.",
+      text: `You asked to call off ${shift}.`,
       waiting: "Waiting for a manager",
+    };
+  }
+  if (isOpenShiftAsk(request)) {
+    return {
+      id: request.id,
+      kind: "drop",
+      text: "You asked to pick up an open shift.",
+      waiting: "Waiting for a manager",
+    };
+  }
+  if (!waitingOnManager) {
+    return {
+      id: request.id,
+      kind: "drop",
+      text: partner
+        ? `You asked ${partner} to cover ${shift}.`
+        : `You offered ${shift} to your team.`,
+      waiting: partner ? `Waiting for ${partner}` : "Waiting for someone to pick it up",
     };
   }
   return {
     id: request.id,
     kind: "drop",
-    text: waitingOnManager
-      ? `${partner ?? "A teammate"} offered to take this shift.`
-      : "You offered this shift to your team.",
-    waiting: waitingOnManager ? "Waiting for a manager" : "Waiting for someone to pick it up",
+    text: `${partner ?? "A teammate"} ${
+      request.absenceTypeId != null ? "agreed to cover" : "offered to take"
+    } ${shift}.`,
+    waiting: "Waiting for a manager",
   };
 }
 
@@ -708,13 +747,19 @@ export function buildHomeShiftCard<Change, Note>(
   input: HomeShiftCardInput<Change, Note>,
 ): HomeShiftCard<Change, Note> {
   const card = buildBaseCard(input);
-  const active = (input.requests ?? []).find(
-    (request) =>
-      request.requesterEmpId === input.viewerId &&
-      request.requesterShiftDate === input.dateKey &&
-      ACTIVE_REQUEST.has(request.status),
-  );
-  const request = active ? describeRequest(active) : null;
+  const requests = (input.requests ?? [])
+    .filter(
+      (request) =>
+        isOwnShiftRequest(request, input.viewerId) &&
+        request.requesterShiftDate === input.dateKey &&
+        ACTIVE_REQUEST.has(request.status),
+    )
+    .map((request) =>
+      describeRequest(
+        request,
+        card.shifts.length > 1 && request.shiftLabel ? `your ${request.shiftLabel}` : undefined,
+      ),
+    );
 
   let { badge, shifts } = card;
   const outcome = input.outcome;
@@ -768,7 +813,7 @@ export function buildHomeShiftCard<Change, Note>(
     shifts,
     published:
       card.kind === "shifts" ? publishedLine(input as HomeShiftCardInput<unknown, unknown>) : null,
-    request,
+    requests,
     approvedBy: outcome?.approvedBy ?? null,
   };
 }

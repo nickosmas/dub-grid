@@ -107,6 +107,9 @@ export const mobileQueryKeys = {
       ...(search ? [search] : []),
       ...(outcome ? [`outcome:${outcome}`] : []),
     ] as const,
+  /** One request by its id, for a page the lists don't reach. */
+  shiftRequest: (accessToken: string | null, requestId: string | null) =>
+    ["mobile", "requests", "one", getMobileAuthIdentityKey(accessToken), requestId] as const,
   shiftSwapOptions: (
     accessToken: string | null,
     input: MobileScheduleRange & {

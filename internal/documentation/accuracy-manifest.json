@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:474ceeb063b0b39194f10ee4ebc1944ab688bb4a003c8f101e7a28ca3a175db3"
+      "evidenceFingerprint": "sha256:dfb12ce3500d4956397372cd02176bc64378a304a369cf8d4726ca92998d976c"
     },
     {
       "id": "introduction",
@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f8e655fa1701f3928b1be7848fdf85940aff43110419556c4f16f2350b85199f"
+      "evidenceFingerprint": "sha256:6c6952c8d4c9abdd01ca86bd64481e62c6c8ee61cc69d83ec903d358341769b9"
     },
     {
       "id": "quickstart",
@@ -239,7 +239,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e132e7a21fb0c8b988f91b7c63452b0083964871dc99e710608c26cfc0b46837"
+      "evidenceFingerprint": "sha256:1077b4f36b3f5208666267deea245d449000970b9813f6f2bf5f300195324f89"
     },
     {
       "id": "onboarding",
@@ -449,7 +449,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:24cbad9b84a1d819aba9fc191129b48d8dac615bad1a2dcf8fb7e3aab05008e5"
+      "evidenceFingerprint": "sha256:c94cb6784e2f44c773b336fa3fe4d133cbc99e4635a56c6c022dd9de93d94a8d"
     },
     {
       "id": "draft-publish",
@@ -507,7 +507,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f849bbfada0d40ef8cae04489f243c989cd7d6fe79ee6253a7cb17921fc2c237"
+      "evidenceFingerprint": "sha256:18b5ea1d125f65360e82252d4249d9ca995d92edde6c6aab2ae1fde9c7476bb1"
     },
     {
       "id": "recurring-shifts",
@@ -562,7 +562,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d35f77aa27a365bade24d44bdfaa58417f1044b5a764457dd4df47fd68bf9b32"
+      "evidenceFingerprint": "sha256:a2ce7a153951358297509ab9731c8ef284eda7d2c63fb3e88c7439ea0233d565"
     },
     {
       "id": "realtime",
@@ -609,7 +609,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:50cf4a58b930289b0b8ced476103e37c0da3bc6693186e8b2dee33c7809985ab"
+      "evidenceFingerprint": "sha256:da8c4696174dcd86fad20ee57e641750813f336f00b14232081f8c4c409695f0"
     },
     {
       "id": "shift-requests",
@@ -685,7 +685,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:482efa691f4bb029624e7daf1f4753cc1c9a6cf582a5d07f93a555bddfa456b0"
+      "evidenceFingerprint": "sha256:78502bc9163d967260098ba94c63c55efce9ece2d9ca580d7c2ab5de3cbe4b74"
     },
     {
       "id": "dashboard",
@@ -757,7 +757,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:27b9e85e86b5231c73142a268f8ffdfe5d116341cc00aa2f41c9e5640a1fc21c"
+      "evidenceFingerprint": "sha256:8c7163ae485b251e1addb71a883e3867e7bd57246146fec5b51ca7f7dfc96d07"
     },
     {
       "id": "roster",
@@ -831,7 +831,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e8c998e98ffc3e1d222bc4c0984de2d9bc5c883b2db159a9bbcb5c5d4c945a76"
+      "evidenceFingerprint": "sha256:9395cc90ef25f0defa0397de6bd84696700ead22758adebfbf6e7d796236713d"
     },
     {
       "id": "person-detail",
@@ -912,7 +912,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:023dd760088031965530020fc495a530049fa3675c543cc1b6158648f68e3d0b"
+      "evidenceFingerprint": "sha256:4d4e1f974bbfbcb46c8fbb2f07d53707e0adcf9a4857489829207a7b18e0cab4"
     },
     {
       "id": "invitations",
@@ -1390,7 +1390,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9edc7528c0e3b5871d44a155458634e7eb0f300256f923821f31c350c998ea43"
+      "evidenceFingerprint": "sha256:2adf84690ff9e7d519d0f051881bb277cd1ad22703d04b214f305fb270f53216"
     },
     {
       "id": "alerts",
@@ -1458,7 +1458,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:7f434737ef14c12bc5c93b5019018cc987726a345541d905059e358323663652"
+      "evidenceFingerprint": "sha256:01e9bb482bc9e5c8515892bead3c61788f34a4547b750c8b237bcdc357730896"
     },
     {
       "id": "reports",
@@ -1530,7 +1530,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4da5cdb4be63902b2488de1abf74354d29dc9d9e566fe6166224b5585847e51a"
+      "evidenceFingerprint": "sha256:11901a374b11735c640b597095d663a1304c350d61886351c2927406b3e35d2b"
     },
     {
       "id": "profile",
@@ -1687,7 +1687,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:77c1f596263e39b59765a3951eaa9572668209b031912724d652ad18ec277184"
+      "evidenceFingerprint": "sha256:81c7f98a7d79ec11843805fd71d1032a49cfb0780f63ce46e6e506daaa54110d"
     },
     {
       "id": "privacy-controls",
@@ -1750,7 +1750,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:70a32c61a43fef3e8ed032c21f370d61ad612bb7eda1bbc20ab9399cfe2d0b9e"
+      "evidenceFingerprint": "sha256:e25bf96c775ae6b526f6d7f3b360587e79e2088c8c95822079bf9dcead59291f"
     },
     {
       "id": "schedule-rules-display",
@@ -1924,7 +1924,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:62206f873bd81dee5afe92aa245e346a7a7bea890c2c66ef7920f0d55c05fa72"
+      "evidenceFingerprint": "sha256:2696fea8f62339cc641b0e2eb6ac0b20942f2d5bc16c210b883d6005615f1eee"
     },
     {
       "id": "departments-focus-areas",
@@ -2087,7 +2087,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:32769873be3b8b7c26f2333ad483d080ebd13ee1bf977d221c182ac45aa342bd"
+      "evidenceFingerprint": "sha256:ab5cc2cc05370152e6017432df582cb41be3a767eb83c8a9aebfd766ed7aa6b0"
     },
     {
       "id": "coverage-open-shifts",
@@ -2138,7 +2138,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:5386b509df4ee001607b28b755cdb8e70e38e5043c49c7c45caed6d82fe86bb4"
+      "evidenceFingerprint": "sha256:20c3725758bb8c140be5b153efaa7cc71a1844118b5ce93c9c288c6d9592b68a"
     },
     {
       "id": "mobile-schedule",
@@ -2193,7 +2193,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:bb37052982ddb7144219c39a2ebbdbe4a463e9869335d2de41c5e65c4c5a0bdb"
+      "evidenceFingerprint": "sha256:4cc7599bac45dcf304b7521d2da5b72890289ace1ceeb71288e866d61f664a9f"
     },
     {
       "id": "integrations-exports",
@@ -2251,7 +2251,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:6d2a6362589d20a2526725ad4e26a16d58dde5e70e31769d108d4ebea4d55741"
+      "evidenceFingerprint": "sha256:1bfd54da262c2a81f2eed654c5d2294d0921af315f54ae01ce035d1a77b212c8"
     }
   ],
   "surfaceExclusions": [

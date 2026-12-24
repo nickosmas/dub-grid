@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
+import type { RequestSectionKey } from "@dubgrid/domain";
 import type { ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Hint, MaybeHint } from "@/components/ui/hint";
@@ -17,6 +18,8 @@ import type { ShiftRequest } from "@/types";
 export interface ActiveRequestGroup {
   key: string;
   title: string;
+  /** The section the rows sit in, whose heading they never repeat; absent in search results. */
+  section?: RequestSectionKey;
   /** Every request the group holds, shown or not; null when they all show. */
   count: number | null;
   requests: ShiftRequest[];
@@ -42,7 +45,7 @@ interface RequestActiveListProps {
   openId: string | null;
   focusId: string | null;
   onToggle: (requestId: string) => void;
-  describeRow: (request: ShiftRequest) => ActiveRequestRow;
+  describeRow: (request: ShiftRequest, section?: RequestSectionKey) => ActiveRequestRow;
   requesterOf: RequesterOf;
   viewerEmpId: string | null;
   /** The answer the row offers, or a decided request's outcome. */
@@ -140,7 +143,7 @@ export function RequestActiveList({
             >
               {group.requests.map((request) => {
                 const isOpen = openId === request.id;
-                const row = describeRow(request);
+                const row = describeRow(request, group.section);
                 const detailsId = `request-details-${group.key}-${request.id}`;
                 const actions = renderRowActions(request);
                 return (
@@ -287,7 +290,7 @@ export function RequestActiveList({
                       <Hint content={hint(isOpen ? "Hide details" : "Show details")}>
                         <Button
                           type="button"
-                          aria-label={isOpen ? "Hide details" : "Show details"}
+                          aria-label={`${isOpen ? "Hide details" : "Show details"}: ${row.who}, ${row.summary}`}
                           aria-expanded={isOpen}
                           aria-controls={detailsId}
                           onClick={() => onToggle(request.id)}

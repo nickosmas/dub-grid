@@ -268,7 +268,10 @@ function makeProps(overrides: Partial<DashboardContentProps> = {}): DashboardCon
   const respond = vi.fn().mockResolvedValue(true);
   const claim = vi.fn().mockResolvedValue(true);
   const volunteer = vi.fn().mockResolvedValue(true);
-  const coverRequest = makeShiftRequest({ id: "cover-request" });
+  const coverRequest = makeShiftRequest({
+    id: "cover-request",
+    targetShiftLabel: "Night shift",
+  });
   const pickupRequest = makeShiftRequest({
     id: "pickup-request",
     requesterShiftDate: formatDateKey(alternateOpenDate),
@@ -377,6 +380,11 @@ function makeProps(overrides: Partial<DashboardContentProps> = {}): DashboardCon
   return { ...baseProps, ...overrides };
 }
 
+async function confirmClaim() {
+  const dialog = await screen.findByRole("alertdialog", { name: /^Claim / });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Claim" }));
+}
+
 describe("dashboard user mode selection", () => {
   it("forces admins and super admins into the user dashboard when user view is active", () => {
     const admin = buildPerms("admin", "org-1", false);
@@ -461,7 +469,12 @@ describe("UserDashboard", () => {
       expect(props.shiftRequests.respond).toHaveBeenCalledWith("cover-request", "emp-1", false);
     });
 
+    // Accepting asks first, naming both shifts.
     fireEvent.click(within(needsYou).getByRole("button", { name: "Accept" }));
+    expect(props.shiftRequests.respond).toHaveBeenCalledTimes(1);
+    const accept = screen.getByRole("alertdialog", { name: "Accept the swap with Jordan Lee?" });
+    expect(accept).toHaveTextContent(/Day shift, 9:00 AM - 5:00 PM on .+ for your Night shift on /);
+    fireEvent.click(within(accept).getByRole("button", { name: "Accept" }));
     await waitFor(() => {
       expect(props.shiftRequests.respond).toHaveBeenCalledWith("cover-request", "emp-1", true);
     });
@@ -470,11 +483,15 @@ describe("UserDashboard", () => {
     // and time order: the coverage gap, then the pickup.
     const claimButtons = within(openShifts).getAllByRole("button", { name: "Claim" });
     fireEvent.click(claimButtons[1]!);
+    expect(props.shiftRequests.claim).not.toHaveBeenCalled();
+    await confirmClaim();
     await waitFor(() => {
       expect(props.shiftRequests.claim).toHaveBeenCalledWith("pickup-request", "emp-1");
     });
 
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     fireEvent.click(claimButtons[0]!);
+    await confirmClaim();
     await waitFor(() => {
       expect(props.shiftRequests.volunteer).toHaveBeenCalledWith(
         "emp-1",
@@ -622,7 +639,9 @@ describe("UserDashboard", () => {
       shiftCard = screen.getByTestId("home-shift-card");
       expect(within(shiftCard).queryByRole("link", { name: "Drop shift" })).not.toBeInTheDocument();
       const request = within(shiftCard).getByTestId("home-shift-card-request");
-      expect(request).toHaveTextContent("You asked Jordan Lee to swap this shift.");
+      expect(request).toHaveTextContent(
+        /You asked Jordan Lee to swap this shift for their shift on .+\./,
+      );
       expect(request).toHaveTextContent("Waiting for Jordan Lee");
       // Answered here: no trip to the Requests page.
       expect(within(request).queryByRole("link")).toBeNull();
@@ -633,6 +652,59 @@ describe("UserDashboard", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("says when requests couldn't be loaded, and tries again", () => {
+    const props = makeProps();
+    const shiftRequests = { ...props.shiftRequests, requests: [], error: "Failed" };
+    render(<UserDashboard {...props} shiftRequests={shiftRequests} />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("We couldn't load the shift requests.");
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(shiftRequests.refetch).toHaveBeenCalled();
+  });
+
+  it("hides only the open shifts call-offs leave when they're set to Hidden", () => {
+    const base = makeProps({ openShifts: [] });
+    const [offered] = base.shiftRequests.openPickups;
+    render(
+      <UserDashboard
+        {...base}
+        org={{ ...org, openShiftVisibility: { coverageGap: "matched", calloff: "hidden" } }}
+        shiftRequests={{
+          ...base.shiftRequests,
+          openPickups: [offered, { ...offered, id: "left", parentRequestId: "call-off" }],
+        }}
+      />,
+    );
+    const openShifts = screen.getByTestId("home-open-shifts");
+    expect(within(openShifts).getAllByRole("button", { name: "Claim" })).toHaveLength(1);
+  });
+
+  it("offers no pickup the viewer already works through, and says so under Always", () => {
+    const base = makeProps({ openShifts: [] });
+    const [offered] = base.shiftRequests.openPickups;
+    // Late enough today not to have started, and inside the viewer's own shift.
+    const clash = {
+      ...offered,
+      parentRequestId: "call-off",
+      requesterShiftDate: formatDateKey(new Date()),
+      requesterCustomStartTime: "23:58",
+      requesterCustomEndTime: "23:59",
+    };
+    const shiftRequests = { ...base.shiftRequests, openPickups: [clash] };
+    const { unmount } = render(<UserDashboard {...base} shiftRequests={shiftRequests} />);
+    expect(screen.queryByRole("button", { name: "Claim" })).toBeNull();
+    unmount();
+
+    render(
+      <UserDashboard
+        {...base}
+        org={{ ...org, openShiftVisibility: { coverageGap: "matched", calloff: "always" } }}
+        shiftRequests={shiftRequests}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Claim" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("draws the card as a band of day tiles on narrow widths that still pick the day (61e)", () => {
@@ -1083,6 +1155,7 @@ describe("UserDashboard", () => {
     const volunteerButtons = within(rail).getAllByRole("button", { name: "Claim" });
     expect(volunteerButtons).toHaveLength(3);
     fireEvent.click(volunteerButtons[1]!);
+    await confirmClaim();
     await waitFor(() => {
       expect(props.shiftRequests.volunteer).toHaveBeenCalledWith(
         "emp-1",

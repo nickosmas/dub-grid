@@ -49,6 +49,20 @@ export function isOpenShiftVolunteer(
   );
 }
 
+/**
+ * The open shift an approved call-off leaves is filed under whoever called
+ * off, but it is nobody's own request: they never asked for it, so they can't
+ * withdraw it, and an approver among them may decide a claim on it.
+ */
+export function isOwnShiftRequest(
+  request: { requesterEmpId: string; parentRequestId?: string | null },
+  employeeId: string | null | undefined,
+): boolean {
+  return (
+    employeeId != null && request.requesterEmpId === employeeId && request.parentRequestId == null
+  );
+}
+
 /** The reader's own name on a request, when they asked or were asked. */
 export function shiftRequestViewerName(
   request: Pick<
@@ -92,9 +106,12 @@ export function describeShiftRequest(
   } else if (request.type === "calloff") {
     subtitle = "Asked to call off this shift";
   } else if (request.parentRequestId != null) {
+    const closed = request.status === "cancelled" || request.status === "expired";
     subtitle = target
       ? `Called off this shift, and ${target} claimed it`
-      : "Called off this shift, so it's open for pickup";
+      : closed
+        ? "Called off this shift, and nobody picked it up"
+        : "Called off this shift, so it's open for pickup";
   } else if (target && request.absenceTypeId === null && request.status !== "open") {
     // A claim moves the request on to a manager, so one still open waits on
     // the person it names and reads as an ask, as its status line says.
@@ -115,6 +132,30 @@ export function describeShiftRequest(
   return { title: requester, subtitle, requesterShiftLabel, targetShiftLabel };
 }
 
+/**
+ * A request in the reader's own list. The list already says whose it is, so
+ * it leads with what was asked and names only the other person.
+ */
+export function describeOwnShiftRequest(
+  request: ShiftRequestCopyInput,
+  viewerEmpId: string | null,
+  /** A call-off's absence in the organization's word. */
+  absenceName: string | null = null,
+): string {
+  const isAsker = viewerEmpId != null && request.requesterEmpId === viewerEmpId;
+  const other = isAsker ? request.targetName : request.requesterName;
+  if (request.type === "swap") return other ? `Swap with ${other}` : KIND_LABEL.swap;
+  if (request.type === "calloff") {
+    const absence = absenceName?.trim();
+    return absence ? `${absence} call-off` : KIND_LABEL.calloff;
+  }
+  const isOpenShift = request.parentRequestId != null || isOpenShiftVolunteer(request);
+  const pickup = isOpenShift ? "Open shift pickup" : KIND_LABEL.pickup;
+  if (!other) return pickup;
+  if (isAsker) return `${pickup} by ${other}`;
+  return isOpenShift ? pickup : `${pickup} from ${other}`;
+}
+
 export type ShiftRequestPillTone = "kind" | "pending" | "approved" | "closed";
 
 export type ShiftRequestPill = {
@@ -132,7 +173,7 @@ const KIND_LABEL: Record<ShiftRequestCopyInput["type"], string> = {
 const STATUS_LABEL: Record<Exclude<ShiftRequestStatus, "open">, string> = {
   pending_approval: "Pending approval",
   approved: "Approved",
-  rejected: "Rejected",
+  rejected: "Declined",
   cancelled: "Canceled",
   expired: "Expired",
 };

@@ -496,7 +496,7 @@ export default function DashboardView({
     // activity feed reads the same result (`allRequests`) instead of the
     // separate fetch it used to make for the same window (build plan 29).
     { startDate: periodStartKey, endDate: periodEndKey },
-    { includeAllStatuses: true },
+    { includeAllStatuses: true, impersonating: permissions.isImpersonating },
   );
 
   // ─── Filter shifts by period ─────────────────────────────

@@ -46,6 +46,8 @@ interface ActivityTableProps<T extends ActivityTableEntry> {
   subjectIsPage?: boolean;
   /** Gridmaster's platform-wide view: the organization column and High risk tags. */
   showOrganization?: boolean;
+  /** The list is filtered to high-risk actions, so no row needs the tag. */
+  highRiskOnly?: boolean;
   /**
    * True per-day totals for the period. A loaded page can hold fewer rows than
    * the day actually has, so prefer these when the caller knows them.
@@ -59,6 +61,7 @@ export function ActivityTable<T extends ActivityTableEntry>({
   timeZone,
   subjectIsPage = false,
   showOrganization = false,
+  highRiskOnly = false,
   dayCounts,
   onSelect,
 }: ActivityTableProps<T>) {
@@ -109,6 +112,7 @@ export function ActivityTable<T extends ActivityTableEntry>({
                   timeZone={timeZone}
                   subjectIsPage={subjectIsPage}
                   showOrganization={showOrganization}
+                  showHighRisk={showOrganization && !highRiskOnly}
                   onSelect={onSelect}
                 />
               ))}
@@ -165,12 +169,14 @@ function ActivityRow<T extends ActivityTableEntry>({
   timeZone,
   subjectIsPage,
   showOrganization,
+  showHighRisk,
   onSelect,
 }: {
   item: ActivityListItem<T>;
   timeZone: string | null;
   subjectIsPage: boolean;
   showOrganization: boolean;
+  showHighRisk: boolean;
   onSelect: (item: ActivityListItem<T>) => void;
 }) {
   const viewerId = useViewerUserId();
@@ -183,7 +189,7 @@ function ActivityRow<T extends ActivityTableEntry>({
   const by = activityActorPhrase(entry, viewerId);
   const byLabel = by === "By you" ? "You" : by === "Automatic" ? by : by.slice(3);
   const highRisk =
-    showOrganization &&
+    showHighRisk &&
     (group ? group.members : [entry]).some((member) => isHighRiskAction(member.action));
   const organization = activityOrganization(entry);
 
