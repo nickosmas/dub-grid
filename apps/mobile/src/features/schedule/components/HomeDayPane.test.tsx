@@ -73,3 +73,32 @@ describe("a day with no shift of yours beside Home's week", () => {
     expect(screen.queryByText(/Nothing scheduled/)).not.toBeInTheDocument();
   });
 });
+
+describe("a day with two shifts beside Home's week", () => {
+  it("draws each shift once, on a card of its own", () => {
+    const segment = (shiftId: number, shiftName: string, startTime: string, endTime: string) => ({
+      shiftId,
+      jobId: 1,
+      shiftName,
+      jobName: "Nurse",
+      startTime,
+      endTime,
+    });
+    show("2026-12-18", [
+      {
+        employeeId: "emp-1",
+        employeeName: "Nic Kosmas",
+        date: "2026-12-18",
+        indicators: [],
+        segments: [
+          segment(1, "Day Shift", "07:00", "11:00"),
+          segment(2, "Evening Shift", "15:00", "19:00"),
+        ],
+      } as unknown as MobileScheduleEntry,
+    ]);
+    expect(screen.getAllByTestId("me-hero-card")).toHaveLength(2);
+    expect(screen.getAllByText("Day Shift")).toHaveLength(1);
+    expect(screen.getAllByText("Evening Shift")).toHaveLength(1);
+    expect(screen.queryByText("2 shifts")).not.toBeInTheDocument();
+  });
+});

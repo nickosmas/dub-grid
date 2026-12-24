@@ -618,8 +618,11 @@ export default function HomeShiftCard({
   // A day with no shift says what it is once, in its title.
   // A shift that has ended needs no "Done": its day already says it is past.
   const badge = card.badge;
-  const statusLabel =
-    !badge || card.summary?.title === badge.label || badge.label === "Done" ? null : badge.label;
+  // "Away until Mon, Dec 14" and "Your first day is ..." say their badge too.
+  const titleSaysIt =
+    card.kind === "beforeFirstDay" ||
+    (badge != null && card.summary?.title.startsWith(badge.label));
+  const statusLabel = !badge || titleSaysIt || badge.label === "Done" ? null : badge.label;
   // No badge is a shift with no set hours on its day: no line at all (owner, 2026-12-19).
   const context = badge ? dayContext(card.dateKey, todayKey, badge.label, !bare) : "";
   // The countdown sits beside each time, so the status adds only what the

@@ -107,7 +107,7 @@ describe("buildHomeStaffLists", () => {
         row.kind === "mine" ? [row.title, row.meta, row.pill.label, row.pill.tone] : null,
       ),
     ).toEqual([
-      ["Swap Fri, Dec 11 · Day Shift", "With Dana K.", "Waiting for Dana K.", "quiet"],
+      ["Swap Fri, Dec 11 · Day Shift", "", "Waiting for Dana K.", "quiet"],
       ["Swap Sat, Dec 12 · Day Shift", "With Dana K.", "Waiting for a manager", "amber"],
       ["Give away Sun, Dec 13 · Day Shift", "", "Waiting for someone to pick it up", "quiet"],
       ["Call off Mon, Dec 14 · Day Shift", "", "Waiting for a manager", "amber"],

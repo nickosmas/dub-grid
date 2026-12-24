@@ -425,11 +425,10 @@ export default function ProfileWorkScreen({
         ? "Your changes were saved and a name change request was sent."
         : result.emailChanged
           ? "We emailed a link to your current address and your new one. Your email changes once you confirm both."
-          : "Your profile was updated.";
+          : null;
       pushToast({
         tone: "success",
-        title: "Profile updated",
-        message,
+        ...(message ? { title: "Profile updated", message } : { message: "Profile updated" }),
       });
     },
   });

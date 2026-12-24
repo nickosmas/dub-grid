@@ -2129,7 +2129,8 @@ describe("ShiftDetailScreen", () => {
     render(<ShiftDetailScreen />);
 
     expect(screen.getByLabelText("Part of the day Sick")).toBeInTheDocument();
-    expect(screen.getByLabelText("Absence Sick")).toHaveTextContent("Sick");
+    // Its own row names it, so no pill beside the shift does.
+    expect(screen.queryByLabelText("Absence Sick")).not.toBeInTheDocument();
     expect(screen.getByText("Drop shift")).toBeInTheDocument();
     expect(screen.getByText("Swap")).toBeInTheDocument();
   });

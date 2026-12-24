@@ -66,3 +66,8 @@ export function sharedShiftFocusAreasById(
     }),
   );
 }
+
+/** "Night shift" for "Night", and "Day Shift" as it is, since it already says it. */
+export function withShiftWord(label: string): string {
+  return /\bshift\b/i.test(label) ? label : `${label} shift`;
+}

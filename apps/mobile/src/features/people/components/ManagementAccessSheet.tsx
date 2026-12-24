@@ -137,18 +137,14 @@ export function ManagementAccessSheet({
       onDismiss();
       pushToast({
         tone: "success",
-        title:
-          result.result === "access_removed"
-            ? "Removed from administrative teams"
-            : result.result === "invitation_sent"
-              ? "Invitation sent"
-              : "Administrative teams updated",
-        message:
-          result.result === "invitation_sent"
-            ? "They'll join once they accept."
-            : isSelf
-              ? "Your administrative teams were updated."
-              : "Their administrative teams were updated.",
+        ...(result.result === "invitation_sent"
+          ? { title: "Invitation sent", message: "They'll join once they accept." }
+          : {
+              message:
+                result.result === "access_removed"
+                  ? "Removed from administrative teams"
+                  : "Administrative teams updated",
+            }),
       });
     },
   });

@@ -244,7 +244,8 @@ export function RequestActiveList({
                           >
                             {row.summary}
                           </span>
-                          {row.waiting ? (
+                          {/* Open, the banner below says who it waits on. */}
+                          {row.waiting && !isOpen ? (
                             <span
                               style={{
                                 fontSize: "var(--dg-fs-footnote)",

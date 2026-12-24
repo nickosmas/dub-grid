@@ -33,9 +33,6 @@ export function DemoRequestEmail({
       fine={`Reply directly to this email to respond to ${contactName}.`}
     >
       <Text {...text.heading}>New demo request</Text>
-      <Text {...text.paragraph}>
-        <strong>{contactName}</strong> from <strong>{orgName}</strong> has requested a demo.
-      </Text>
       <EmailDetails
         details={[
           { label: "Name", value: contactName },
