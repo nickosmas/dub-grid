@@ -100,8 +100,8 @@ interface StaffDetailPanelProps {
   onManageManagementAccess?: (emp: Employee) => void;
   onRevoke?: (invitationId: string) => Promise<boolean> | boolean | void;
   onResend?: (invitationId: string) => Promise<boolean> | boolean | void;
-  /** Opens Move to a new email; left out when the viewer can't move this person. */
-  onMoveToNewEmail?: () => void;
+  /** A joined person's email is theirs to change; pressing it opens why. */
+  onLockedEmailPress?: () => void;
 }
 
 export function StaffDetailPanel({
@@ -143,7 +143,7 @@ export function StaffDetailPanel({
   onManageManagementAccess,
   onRevoke,
   onResend,
-  onMoveToNewEmail,
+  onLockedEmailPress,
 }: StaffDetailPanelProps) {
   const { user: currentUser } = useAuth();
   const { resolvedTheme } = useTheme();
@@ -445,7 +445,7 @@ export function StaffDetailPanel({
             pendingInvitation={pendingInvitation}
             inviteOnSave={inviteOnSave}
             onSaveLabelChange={setSaveLabel}
-            onMoveToNewEmail={onMoveToNewEmail}
+            onLockedEmailPress={onLockedEmailPress}
             isOwnRecord={isSelf}
           />
         </div>

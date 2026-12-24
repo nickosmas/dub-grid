@@ -833,7 +833,7 @@ describe("POST /api/employees/manage", () => {
 
         expect(response.status).toBe(400);
         expect((await response.json()).fieldErrors.email).toBe(
-          "They sign in with this email, so they'll need to change it from their profile.",
+          "Only users can change their own email. They can do it on their profile.",
         );
         expect(updateUserById).not.toHaveBeenCalled();
         expect(followUpLinkedLoginEmailChange).not.toHaveBeenCalled();

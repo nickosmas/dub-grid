@@ -1052,7 +1052,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
     [absenceTypes, assignmentById, categoryById, focusAreas, jobs],
   );
 
-  const [movingToNewEmail, setMovingToNewEmail] = useState(false);
+  const [showLockedEmail, setShowLockedEmail] = useState(false);
   // Matches the directory table's Access column: the membership's role, or the
   // role a pending invitation will grant once it is accepted.
   const effectiveOrgRole = directoryPerson?.orgRole ?? pendingInvite?.roleToAssign ?? null;
@@ -1480,9 +1480,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                         onCancel={() => undefined}
                         pendingInvitation={pendingInvite ?? undefined}
                         inviteOnSave={detailsInviteOnSave}
-                        onMoveToNewEmail={
-                          canMoveToNewEmail ? () => setMovingToNewEmail(true) : undefined
-                        }
+                        onLockedEmailPress={() => setShowLockedEmail(true)}
                       />
                     </div>
                   ) : (
@@ -1618,18 +1616,19 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
         </div>
       )}
 
-      {movingToNewEmail && employee && orgId ? (
+      {showLockedEmail && employee && orgId ? (
         <MoveEmailDialog
           employee={employee}
           orgId={orgId}
-          name={getEmployeeDisplayName(employee)}
+          orgName={org?.name}
+          canMove={canMoveToNewEmail}
           onMoved={(moved) => {
             syncEmployeeCaches(moved);
             void queryClient.invalidateQueries({ queryKey: queryKeys.org.directory(orgId) });
             void queryClient.invalidateQueries({ queryKey: queryKeys.org.users(orgId) });
             void invitationsQuery.refetch();
           }}
-          onClose={() => setMovingToNewEmail(false)}
+          onClose={() => setShowLockedEmail(false)}
         />
       ) : null}
 

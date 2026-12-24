@@ -19,6 +19,7 @@ import {
   type AdminPermissions,
   type AssignableOrganizationRole,
 } from "@/types";
+import { Lock } from "lucide-react";
 import { InviteOptionBox } from "@/components/staff/InviteOptionBox";
 import {
   INVITE_ON_SAVE_LABELS,
@@ -110,8 +111,8 @@ export interface EditEmployeePanelProps {
   onEmailConflictChange?: (hasConflict: boolean) => void;
   onInvite?: (emp: Employee) => void;
   pendingInvitation?: Invitation;
-  /** Offered beside a joined person's locked email, when this viewer may move them. */
-  onMoveToNewEmail?: () => void;
+  /** A joined person's email is theirs to change; pressing it opens why. */
+  onLockedEmailPress?: () => void;
   /** The viewer is editing their own record, so the locked email points them to their profile. */
   isOwnRecord?: boolean;
   onRevoke?: (invitationId: string) => Promise<boolean> | boolean | void;
@@ -230,7 +231,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
       onEmailConflictChange,
       onInvite,
       pendingInvitation,
-      onMoveToNewEmail,
+      onLockedEmailPress,
       isOwnRecord = false,
       onRevoke,
       onResend,
@@ -1102,55 +1103,48 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                         <label htmlFor={`${identityFieldIdPrefix}-email`} style={fieldLabel}>
                           Email
                         </label>
-                        <input
-                          ref={emailInputRef}
-                          id={`${identityFieldIdPrefix}-email`}
-                          name="staff-email"
-                          autoComplete="section-staff-editor email"
-                          className="dg-input"
-                          type="email"
-                          value={form.email}
-                          onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                          onBlur={() => markTouched("email")}
-                          placeholder="name@example.com"
-                          readOnly={readOnly || emailLocked || emailHeldInSandbox}
-                          style={{
-                            ...(fieldErrors.email
-                              ? { borderColor: "var(--dg-color-danger)" }
-                              : undefined),
-                            ...(emailLocked
-                              ? { color: "var(--dg-color-text-muted)", cursor: "default" }
-                              : undefined),
-                          }}
-                        />
+                        {emailLocked && !readOnly ? (
+                          <button
+                            type="button"
+                            id={`${identityFieldIdPrefix}-email`}
+                            aria-label={`Email, ${form.email}, locked`}
+                            aria-haspopup="dialog"
+                            onClick={onLockedEmailPress}
+                            className="dg-input flex cursor-pointer items-center justify-between gap-2 text-left hover:border-[var(--dg-color-border-strong)]"
+                          >
+                            <span className="min-w-0 truncate text-[var(--dg-color-text-muted)]">
+                              {form.email}
+                            </span>
+                            <Lock
+                              size={15}
+                              aria-hidden="true"
+                              className="shrink-0 text-[var(--dg-color-text-subtle)]"
+                            />
+                          </button>
+                        ) : (
+                          <input
+                            ref={emailInputRef}
+                            id={`${identityFieldIdPrefix}-email`}
+                            name="staff-email"
+                            autoComplete="section-staff-editor email"
+                            className="dg-input"
+                            type="email"
+                            value={form.email}
+                            onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                            onBlur={() => markTouched("email")}
+                            placeholder="name@example.com"
+                            readOnly={readOnly || emailHeldInSandbox}
+                            style={
+                              fieldErrors.email
+                                ? { borderColor: "var(--dg-color-danger)" }
+                                : undefined
+                            }
+                          />
+                        )}
                         {emailHeldInSandbox && !readOnly && (
                           <p className="dg-card-description mt-1">
                             Exit the sandbox to change this.
                           </p>
-                        )}
-                        {emailLocked && !fieldErrors.email && (
-                          <div
-                            style={{
-                              fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-text-subtle)",
-                              marginTop: 4,
-                            }}
-                          >
-                            They sign in with this email, so they&apos;ll need to change it from
-                            their profile.
-                            {onMoveToNewEmail ? (
-                              <span className="block">
-                                Lost access to this email?{" "}
-                                <button
-                                  type="button"
-                                  onClick={onMoveToNewEmail}
-                                  className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-[var(--dg-color-link)] hover:underline"
-                                >
-                                  Move them to a new one
-                                </button>
-                              </span>
-                            ) : null}
-                          </div>
                         )}
                         {fieldErrors.email && (
                           <div

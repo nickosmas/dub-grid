@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canOfferMoveToNewEmail } from "./move-email";
+import { canOfferMoveToNewEmail, describeLockedEmail, describeMoveEmailSteps } from "./move-email";
 
 const joined = { userId: "user-2", status: "active" };
 
@@ -43,6 +43,26 @@ describe("canOfferMoveToNewEmail", () => {
     ).toBe(false);
     expect(canOfferMoveToNewEmail({ ...base, employee: joined, currentUserId: "user-2" })).toBe(
       false,
+    );
+  });
+});
+
+describe("the locked email's words", () => {
+  it("offers help only to someone who can move them", () => {
+    expect(describeLockedEmail("Margaret", true)).toBe(
+      "If Margaret has lost access to this email, you can help move them to a new one.",
+    );
+    expect(describeLockedEmail("Margaret", false)).toBe(
+      "Ask Margaret to change it on their profile.",
+    );
+  });
+
+  it("names the person and the organization the old email stops opening", () => {
+    expect(describeMoveEmailSteps("Margaret", "Calm Haven")[0]?.detail).toBe(
+      "Margaret can't open Calm Haven with it.",
+    );
+    expect(describeMoveEmailSteps(" ", null)[0]?.detail).toBe(
+      "They can't open this organization with it.",
     );
   });
 });

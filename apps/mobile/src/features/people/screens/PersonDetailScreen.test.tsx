@@ -2768,35 +2768,27 @@ describe("PersonDetailScreen", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("tells a manager only the person can change a joined person's email", () => {
-      renderForSchedule({ userId: "user-2", email: "old@dubgrid.test" });
+    const lockedEmail = { name: "Email, old@dubgrid.test, locked" };
 
-      fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-
-      expect(
-        screen.getByText(
-          "They sign in with this email, so they'll need to change it from their profile.",
-        ),
-      ).toBeInTheDocument();
-    });
-
-    it("offers a manager Move them to a new one under a joined person's email", () => {
+    it("locks a joined person's email, and tapping it offers the move", () => {
       renderForSchedule({ userId: "user-2", orgRole: "user", email: "old@dubgrid.test" });
 
       fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+      expect(screen.queryByText("Only users can change their own email")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", lockedEmail));
 
-      expect(screen.getByText("Lost access to this email?")).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Move them to a new one" })).toBeInTheDocument();
+      expect(screen.getByText("Only users can change their own email")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Move to a new email" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Move and invite" })).not.toBeInTheDocument();
     });
 
-    it("withholds the move for someone who hasn't joined", () => {
+    it("leaves the email open for someone who hasn't joined", () => {
       renderForSchedule({ userId: null, email: "old@dubgrid.test" });
 
       fireEvent.click(screen.getByRole("button", { name: "Edit" }));
 
-      expect(
-        screen.queryByRole("link", { name: "Move them to a new one" }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", lockedEmail)).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Email")).toBeInTheDocument();
     });
 
     it("withholds moving an Admin from an Admin, as the server does", () => {
@@ -2808,10 +2800,10 @@ describe("PersonDetailScreen", () => {
       renderForSchedule({ userId: "user-2", orgRole: "admin", email: "old@dubgrid.test" });
 
       fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+      fireEvent.click(screen.getByRole("button", lockedEmail));
 
-      expect(
-        screen.queryByRole("link", { name: "Move them to a new one" }),
-      ).not.toBeInTheDocument();
+      expect(screen.getByText(/to change it on their profile\.$/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Move to a new email" })).not.toBeInTheDocument();
     });
 
     it("moves a joined person to a new email after the identity check", async () => {
@@ -2822,12 +2814,11 @@ describe("PersonDetailScreen", () => {
       });
 
       fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-      fireEvent.click(screen.getByRole("link", { name: "Move them to a new one" }));
+      fireEvent.click(screen.getByRole("button", lockedEmail));
+      fireEvent.click(screen.getByRole("button", { name: "Move to a new email" }));
 
-      expect(screen.getByText("Move to a new email")).toBeInTheDocument();
-      expect(
-        screen.getByText("Their current sign-in email loses access to this organization."),
-      ).toBeInTheDocument();
+      expect(screen.getByText("The old email stops working")).toBeInTheDocument();
+      expect(screen.getByText("Everything else stays the same")).toBeInTheDocument();
       const moveButton = screen.getByRole("button", { name: "Move and invite" });
       expect(moveButton).toBeDisabled();
 
@@ -2861,7 +2852,8 @@ describe("PersonDetailScreen", () => {
       }));
 
       fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-      fireEvent.click(screen.getByRole("link", { name: "Move them to a new one" }));
+      fireEvent.click(screen.getByRole("button", lockedEmail));
+      fireEvent.click(screen.getByRole("button", { name: "Move to a new email" }));
       fireEvent.change(screen.getByLabelText("New email"), {
         target: { value: "new@dubgrid.test" },
       });

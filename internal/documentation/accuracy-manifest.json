@@ -325,6 +325,53 @@
       "evidenceFingerprint": "sha256:b2edb9d6cda8e970e41b771edc9c26e85f34c4d04aa754388a654db0b1232350"
     },
     {
+      "id": "learn-dubgrid",
+      "file": "docs/features/learn-dubgrid.mdx",
+      "publicRoute": "/features/learn-dubgrid",
+      "deliveryOwner": "40c",
+      "lifecycle": "published",
+      "sourceReview": "verified",
+      "audiences": [
+        "customer",
+        "admin"
+      ],
+      "platforms": {
+        "web": "required",
+        "ios": "not-applicable",
+        "android": "not-applicable"
+      },
+      "surfaceIds": [],
+      "sections": [
+        {
+          "id": "learn",
+          "claims": [
+            "Learn DubGrid in the web account menu; what it lists by role",
+            "tours change nothing and end with End tour or Escape",
+            "lessons, who gets each, Show me, Stay in sandbox and Exit sandbox",
+            "test sandbox: asked once, own access, made-up schedule, reset, exit"
+          ],
+          "sourceFiles": [
+            "apps/web/src/features/guides/guides.ts",
+            "apps/web/src/features/guides/LearnDubGridDialog.tsx",
+            "apps/web/src/features/guides/schedule-tour.ts",
+            "apps/web/src/features/guides/lessons/LessonSteps.tsx",
+            "apps/web/src/features/guides/lessons/ScheduleLesson.tsx",
+            "apps/web/src/components/test-sandbox/CreateSandboxDialog.tsx",
+            "apps/web/src/components/test-sandbox/SandboxBanner.tsx",
+            "apps/web/src/features/test-sandbox/server.ts",
+            "apps/web/src/components/Header.tsx"
+          ],
+          "testFiles": [
+            "apps/web/src/features/guides/guides.test.tsx",
+            "apps/web/src/features/guides/lessons/lessons.test.tsx"
+          ],
+          "runtimeScenarios": [],
+          "exclusions": []
+        }
+      ],
+      "evidenceFingerprint": "sha256:7d020971ecf79609675bf460c62e89da184ba682b7889ad4a808c4088c471eb7"
+    },
+    {
       "id": "schedule-grid",
       "file": "docs/features/schedule-grid.mdx",
       "publicRoute": "/features/schedule-grid",
@@ -515,7 +562,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d7e52fad3c3d925b3377b545ef3988ecbc522653f7b9721136023096d43a5dab"
+      "evidenceFingerprint": "sha256:522e9697471e6e5da14e693d35ca785aebb3eb698546f5a49b8dc71e6309aa58"
     },
     {
       "id": "realtime",
@@ -784,7 +831,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ae22c3785b86f6bef1a52605e88a5894818da9d4beb05b5bd0151a6b86b95875"
+      "evidenceFingerprint": "sha256:e8c998e98ffc3e1d222bc4c0984de2d9bc5c883b2db159a9bbcb5c5d4c945a76"
     },
     {
       "id": "person-detail",
@@ -865,7 +912,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b20bf2c513e041c8e6557cb838fe6c96768cf8fa7e3249a8f6e703c9fdc25043"
+      "evidenceFingerprint": "sha256:9a1ba29fd4fec3fe96026f880691cef13ee898c813a57add55c127390e8702bd"
     },
     {
       "id": "invitations",
@@ -928,7 +975,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:71b95d441b9e8cc29206eadaee6b028d8789ec67a67112383f88f26141be35a3"
+      "evidenceFingerprint": "sha256:f44de94adccd36d5cd26a0e23e05fcab9a0d11b64d1335cddc6e5cc011a4e759"
     },
     {
       "id": "organization",
@@ -2204,54 +2251,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:e8dcae57dbd974101caf480f839ec5fa491a57fcb10a69564ebc7eba29b976a1"
-    },
-    {
-      "id": "learn-dubgrid",
-      "file": "docs/features/learn-dubgrid.mdx",
-      "publicRoute": "/features/learn-dubgrid",
-      "deliveryOwner": "40c",
-      "lifecycle": "published",
-      "sourceReview": "verified",
-      "audiences": [
-        "customer",
-        "admin"
-      ],
-      "platforms": {
-        "web": "required",
-        "ios": "not-applicable",
-        "android": "not-applicable"
-      },
-      "surfaceIds": [],
-      "sections": [
-        {
-          "id": "learn",
-          "claims": [
-            "Learn DubGrid in the web account menu; what it lists by role",
-            "tours change nothing and end with End tour or Escape",
-            "lessons, who gets each, Show me, Stay in sandbox and Exit sandbox",
-            "test sandbox: asked once, own access, made-up schedule, reset, exit"
-          ],
-          "sourceFiles": [
-            "apps/web/src/features/guides/guides.ts",
-            "apps/web/src/features/guides/LearnDubGridDialog.tsx",
-            "apps/web/src/features/guides/schedule-tour.ts",
-            "apps/web/src/features/guides/lessons/LessonSteps.tsx",
-            "apps/web/src/features/guides/lessons/ScheduleLesson.tsx",
-            "apps/web/src/components/test-sandbox/CreateSandboxDialog.tsx",
-            "apps/web/src/components/test-sandbox/SandboxBanner.tsx",
-            "apps/web/src/features/test-sandbox/server.ts",
-            "apps/web/src/components/Header.tsx"
-          ],
-          "testFiles": [
-            "apps/web/src/features/guides/guides.test.tsx",
-            "apps/web/src/features/guides/lessons/lessons.test.tsx"
-          ],
-          "runtimeScenarios": [],
-          "exclusions": []
-        }
-      ],
-      "evidenceFingerprint": "sha256:7d020971ecf79609675bf460c62e89da184ba682b7889ad4a808c4088c471eb7"
+      "evidenceFingerprint": "sha256:77801d4458a1bdd9e175b3f3f4ce5612735782cee83541764a89ff978da028cb"
     }
   ],
   "surfaceExclusions": [

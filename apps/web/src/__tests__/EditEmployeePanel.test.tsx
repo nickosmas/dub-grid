@@ -157,6 +157,7 @@ function renderPanel(
     persistent: boolean;
     sectioned: boolean;
     isOwnRecord: boolean;
+    onLockedEmailPress: () => void;
   }> = {},
 ) {
   const onSave = overrides.onSave ?? vi.fn();
@@ -171,6 +172,7 @@ function renderPanel(
       roles={overrides.roles ?? [...ROLES]}
       isManagementUser={overrides.isManagementUser}
       isOwnRecord={overrides.isOwnRecord}
+      onLockedEmailPress={overrides.onLockedEmailPress}
       onSave={onSave}
       onSaveCompleted={overrides.onSaveCompleted}
       onCancel={onCancel}
@@ -931,15 +933,14 @@ describe("EditEmployeePanel", () => {
       requireCredentialAssurance.mockClear();
     });
 
-    it("shows a joined person's email as read-only", () => {
-      renderPanel({ employee: { ...employee, userId: "user-42" } });
+    it("locks a joined person's email, and pressing it asks why", async () => {
+      const user = userEvent.setup();
+      const onLockedEmailPress = vi.fn();
+      renderPanel({ employee: { ...employee, userId: "user-42" }, onLockedEmailPress });
 
-      expect(screen.getByLabelText("Email")).toHaveAttribute("readonly");
-      expect(
-        screen.getByText(
-          "They sign in with this email, so they'll need to change it from their profile.",
-        ),
-      ).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Email" })).toBeNull();
+      await user.click(screen.getByRole("button", { name: /^Email, .*, locked$/ }));
+      expect(onLockedEmailPress).toHaveBeenCalledOnce();
     });
 
     describe("your own record", () => {
@@ -955,7 +956,7 @@ describe("EditEmployeePanel", () => {
         renderPanel({ employee: own, isOwnRecord: true });
 
         expect(screen.getByLabelText("Email")).not.toHaveAttribute("readonly");
-        expect(screen.queryByText(/sign in with this email/)).toBeNull();
+        expect(screen.queryByRole("button", { name: /locked$/ })).toBeNull();
       });
 
       it("starts the confirmed email change, and saves nothing else, when only the email changed", async () => {
