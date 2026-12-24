@@ -16,6 +16,9 @@ export const DEMO_STEPS = {
   permission: ["perm=y"],
 } as const;
 
+/** What each Requests phone shows as a still: a request open, with its answer. */
+export const REQUEST_STILLS = ["mine=trade", "trade=waiting&card=trade"] as const;
+
 /**
  * The earliest step left whose button can be pressed now. Stacked phones show
  * one at a time, so a step on the other phone waits for it to scroll in.

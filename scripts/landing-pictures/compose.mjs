@@ -514,7 +514,7 @@ function sizingCss({ sizes, rows }) {
     ".landing-page{--landing-hero-fit:1280;--landing-fit:1200;--landing-narrow-fit:350}",
   ];
   const below = (width, rules) => lines.push(`@media(max-width:${width}px){${rules}}`);
-  for (let width = 1320; width > 760; width -= 40) {
+  for (let width = 1320; width >= 760; width -= 40) {
     below(
       width + 39,
       `.landing-page{--landing-hero-fit:${width - 80};--landing-fit:${Math.min(1200, width - 80)}}`,
@@ -536,7 +536,8 @@ function sizingCss({ sizes, rows }) {
     const source = name === "build" ? "build-idle" : name;
     size(name, source, (width) => `calc(var(--landing-fit)/${width})`);
   }
-  size("perm", "perm", (width) => `min(1,calc(var(--landing-fit)/${width}))`);
+  // The popup stands in a panel, so it keeps some of the panel around it.
+  size("perm", "perm", (width) => `min(1,calc((var(--landing-fit) - 112)/${width}))`);
   for (const name of ["hero-m", "day-m", "hours-m", "log-m", "build-m"]) {
     const source = name === "build-m" ? "build-m-idle" : name;
     size(name, source, (width) => `calc(var(--landing-narrow-fit)/${width})`);

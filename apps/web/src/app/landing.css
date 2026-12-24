@@ -1029,6 +1029,15 @@ html:not(.dark) .landing-dark {
     display: none;
   }
 }
+/* A tablet held upright: the two phones shrink to stay side by side. */
+@media (max-width: 960px) {
+  .landing-phone {
+    zoom: 0.66;
+  }
+  .landing-phones {
+    gap: 32px;
+  }
+}
 @media (max-width: 760px) {
   .landing-phone-break {
     display: inline;

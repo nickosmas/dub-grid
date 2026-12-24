@@ -25,13 +25,15 @@ const CONTROL_LABELS: Record<Playback, string> = {
 
 /**
  * Plays a demo's presses once as it scrolls into view, and hands over for good
- * once the visitor uses it. With reduced motion it plays only when asked.
+ * once the visitor uses it. With reduced motion it plays only when asked, and
+ * as a still it is only a picture.
  */
 export function AutoplayDemo({
   rootRef,
   isAutoPressRef,
   steps,
   pointer,
+  stillLabel,
   onReset,
   children,
 }: {
@@ -41,10 +43,13 @@ export function AutoplayDemo({
   steps: readonly string[];
   /** What does the pressing: a mouse on a web screen, a finger on a phone. */
   pointer: "mouse" | "touch";
+  /** Given only where the demo is a still: what the picture shows. */
+  stillLabel?: string;
   /** Puts the demo back to its start. Without it there is no control: one short press. */
   onReset?: () => void;
   children: ReactNode;
 }) {
+  const isStill = stillLabel !== undefined;
   const stageRef = useRef<HTMLDivElement>(null);
   const stepsLeftRef = useRef(steps);
   const heldUntilRef = useRef(0);
@@ -52,9 +57,14 @@ export function AutoplayDemo({
   const [tap, setTap] = useState<Tap | null>(null);
 
   useEffect(() => {
-    const prefersStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setPlayback(prefersStill ? "ready" : "playing");
-  }, []);
+    if (isStill) {
+      setPlayback("waiting");
+      return;
+    }
+    const prefersLessMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    stepsLeftRef.current = steps;
+    setPlayback(prefersLessMotion ? "ready" : "playing");
+  }, [isStill, steps]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -130,8 +140,14 @@ export function AutoplayDemo({
   }
 
   return (
-    <div ref={stageRef} className="landing-demo">
+    <div
+      ref={stageRef}
+      className="landing-demo"
+      role={isStill ? "img" : undefined}
+      aria-label={stillLabel}
+    >
       <div
+        inert={isStill}
         onClickCapture={takeOver}
         onFocusCapture={takeOver}
         onPointerDownCapture={(event) => {
@@ -159,7 +175,7 @@ export function AutoplayDemo({
           )}
         </span>
       )}
-      {onReset && (
+      {onReset && !isStill && (
         <button
           type="button"
           className="landing-demo-control dg-btn dg-btn-ghost"

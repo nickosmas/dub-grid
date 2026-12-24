@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { AutoplayDemo } from "./AutoplayDemo";
-import { DEMO_STEPS } from "./demo-autoplay";
+import { DEMO_STEPS, REQUEST_STILLS } from "./demo-autoplay";
 import { applyDemoAction, matchesDemoCondition, type DemoState } from "./landing-demo-state";
+import { useIsStill } from "./use-is-still";
 
 const ANNOUNCEMENTS: Record<string, string> = {
   "trade=waiting&mine=&note=swap-asked": "Swap accepted. It's waiting for a manager.",
@@ -17,6 +18,12 @@ const ANNOUNCEMENTS: Record<string, string> = {
   "perm=y": "Publish schedule is on.",
   "perm=": "Publish schedule is off.",
 };
+
+function showPieces(root: Element, state: DemoState) {
+  for (const piece of root.querySelectorAll<HTMLElement>("[data-if]")) {
+    piece.hidden = !matchesDemoCondition(state, piece.dataset.if ?? "");
+  }
+}
 
 /**
  * Makes the buttons inside captured screens work. The markup is static, so the
@@ -39,12 +46,23 @@ export function LandingDemo({
   const isAutoPressRef = useRef(false);
   const [announcement, setAnnouncement] = useState("");
 
+  // A single switch fits any screen, so only the two phones ever hold still.
+  const isTooSmall = useIsStill();
+  const isStill = demo === "requests" && isTooSmall;
+
   function show(state: DemoState) {
     stateRef.current = state;
-    for (const piece of rootRef.current?.querySelectorAll<HTMLElement>("[data-if]") ?? []) {
-      piece.hidden = !matchesDemoCondition(state, piece.dataset.if ?? "");
-    }
+    if (rootRef.current) showPieces(rootRef.current, state);
   }
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || demo !== "requests") return;
+    stateRef.current = {};
+    root.querySelectorAll(".landing-phone").forEach((phone, index) => {
+      showPieces(phone, isStill ? applyDemoAction({}, REQUEST_STILLS[index]) : {});
+    });
+  }, [demo, isStill]);
 
   function handleClick(event: MouseEvent<HTMLDivElement>) {
     const root = rootRef.current;
@@ -71,6 +89,11 @@ export function LandingDemo({
       isAutoPressRef={isAutoPressRef}
       steps={DEMO_STEPS[demo]}
       pointer={demo === "requests" ? "touch" : "mouse"}
+      stillLabel={
+        isStill
+          ? "Requests in the DubGrid app: a staff member accepts a swap, and a manager approves it"
+          : undefined
+      }
       onReset={demo === "requests" ? () => show({}) : undefined}
     >
       <div

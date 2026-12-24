@@ -47,6 +47,25 @@ async function expectWholePage(page: Page) {
   );
 }
 
+async function expectWorkingSwitch(page: Page) {
+  const permission = page.getByRole("switch", { name: "Publish schedule" });
+  await expect(permission).toHaveAttribute("aria-checked", "false");
+  await permission.click();
+  await expect(permission).toHaveAttribute("aria-checked", "true");
+  await expect(permission).toBeFocused();
+}
+
+/** Where a demo can't be followed whole, it is a still with nothing to press. */
+async function expectStills(page: Page) {
+  const builder = page.getByRole("img", { name: /^The week’s schedule in DubGrid/ });
+  await builder.scrollIntoViewIfNeeded();
+  await expect(builder.locator('[data-do="b=ready"]:visible')).toHaveCount(0);
+  const phones = page.getByRole("img", { name: /^Requests in the DubGrid app/ });
+  await expect(phones.locator('[data-do^="trade=waiting"]:visible')).toHaveText(/^Accept/);
+  await expect(phones.locator('[data-do*="note=swap-approved"]:visible')).toHaveText(/^Approve/);
+  await expect(page.getByRole("button", { name: /^(Play|Pause|Replay) demo$/ })).toHaveCount(0);
+}
+
 async function expectWorkingDemos(page: Page) {
   // With reduced motion nothing plays by itself, so every press here is ours.
   await expect(page.getByRole("button", { name: "Play demo" })).toHaveCount(2);
@@ -101,11 +120,7 @@ async function expectWorkingDemos(page: Page) {
     );
   expect(scrolling).toEqual([]);
 
-  const permission = page.getByRole("switch", { name: "Publish schedule" });
-  await expect(permission).toHaveAttribute("aria-checked", "false");
-  await permission.click();
-  await expect(permission).toHaveAttribute("aria-checked", "true");
-  await expect(permission).toBeFocused();
+  await expectWorkingSwitch(page);
 
   await page.getByText("What do staff need?").click();
   await expect(page.getByText(/An invitation from you and an email address/)).toBeVisible();
@@ -123,13 +138,31 @@ test("landing page renders the public DubGrid surface", async ({ page }) => {
 test.describe("landing page at mobile width", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("fits the phone and its demos work", async ({ page }) => {
+  test("fits the phone and shows its demos as stills", async ({ page }) => {
     test.setTimeout(120_000);
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(apexURL);
     await expectWholePage(page);
-    await expectWorkingDemos(page);
+    await expectStills(page);
   });
+});
+
+test("landing page pictures keep to the margins at every width", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(apexURL);
+  for (const width of [320, 390, 600, 761, 768, 844, 1024, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const spills = await page
+      .locator(".landing-compare, .landing-window, .landing-phone")
+      .evaluateAll(
+        (pictures) =>
+          pictures.filter((picture) => {
+            const { left, right } = picture.getBoundingClientRect();
+            return left < 19 || right > window.innerWidth - 19;
+          }).length,
+      );
+    expect(spills, `at ${width}px`).toBe(0);
+  }
 });
 
 test("landing page demos play as they scroll in and stop for the visitor", async ({ page }) => {
