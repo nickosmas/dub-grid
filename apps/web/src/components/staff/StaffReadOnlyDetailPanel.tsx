@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useSlideoverClose } from "@/hooks/useSlideoverClose";
 import { useTheme } from "next-themes";
 import { createPortal } from "react-dom";
-import { Award, Briefcase, Building2, Layers, Mail, Phone, Tag, UserCircle } from "lucide-react";
+import { Award, Building2, Layers, Mail, Phone, Tag } from "lucide-react";
 import type { Employee, FocusArea, NamedItem, OrganizationRole } from "@/types";
 import { CloseButton } from "@/components/ui/CloseButton";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
@@ -194,41 +194,26 @@ export function StaffReadOnlyDetailPanel({
             </a>
           )}
 
-          <ReadOnlySection title="Staff profile">
-            <ReadOnlyRow
-              icon={<UserCircle size={15} strokeWidth={1.8} />}
-              label="Name"
-              value={displayName}
-              isLast={!isOnSchedule}
-            />
-            {isOnSchedule && (
-              <>
-                {showEmployment && (
-                  <ReadOnlyRow
-                    icon={<Briefcase size={15} strokeWidth={1.8} />}
-                    label="Employment"
-                    value={employmentLabel}
-                  />
-                )}
-                <ReadOnlyRow
-                  icon={<Tag size={15} strokeWidth={1.8} />}
-                  label={roleLabel}
-                  value={roleNames}
-                />
-                <ReadOnlyRow
-                  icon={<Award size={15} strokeWidth={1.8} />}
-                  label={certificationLabel}
-                  value={certificationName}
-                />
-                <ReadOnlyRow
-                  icon={<Layers size={15} strokeWidth={1.8} />}
-                  label={focusAreaLabel}
-                  value={focusAreaNames}
-                  isLast
-                />
-              </>
-            )}
-          </ReadOnlySection>
+          {isOnSchedule && (
+            <ReadOnlySection title="Staff profile">
+              <ReadOnlyRow
+                icon={<Tag size={15} strokeWidth={1.8} />}
+                label={roleLabel}
+                value={roleNames}
+              />
+              <ReadOnlyRow
+                icon={<Award size={15} strokeWidth={1.8} />}
+                label={certificationLabel}
+                value={certificationName}
+              />
+              <ReadOnlyRow
+                icon={<Layers size={15} strokeWidth={1.8} />}
+                label={focusAreaLabel}
+                value={focusAreaNames}
+                isLast
+              />
+            </ReadOnlySection>
+          )}
 
           {showContact && (
             <ReadOnlySection title="Contact">
@@ -280,7 +265,6 @@ export function StaffReadOnlyDetailPanel({
             <ReadOnlySection title={departmentLabel ?? "Departments"}>
               <ReadOnlyRow
                 icon={<Building2 size={15} strokeWidth={1.8} />}
-                label={departmentLabel ?? "Departments"}
                 value={departmentNames}
                 isLast
               />
@@ -326,7 +310,8 @@ function ReadOnlyRow({
   isLast = false,
 }: {
   icon: ReactNode;
-  label: string;
+  /** Left out when the section's title already names its only row. */
+  label?: string;
   value: ReactNode;
   isLast?: boolean;
 }) {
@@ -355,17 +340,19 @@ function ReadOnlyRow({
       >
         {icon}
       </span>
-      <span
-        style={{
-          fontSize: "var(--dg-fs-caption)",
-          color: "var(--dg-color-text-muted)",
-          fontWeight: 500,
-          flexShrink: 0,
-          width: 110,
-        }}
-      >
-        {label}
-      </span>
+      {label ? (
+        <span
+          style={{
+            fontSize: "var(--dg-fs-caption)",
+            color: "var(--dg-color-text-muted)",
+            fontWeight: 500,
+            flexShrink: 0,
+            width: 110,
+          }}
+        >
+          {label}
+        </span>
+      ) : null}
       <span
         style={{
           fontSize: "var(--dg-fs-body)",
@@ -373,7 +360,7 @@ function ReadOnlyRow({
           fontWeight: 500,
           flex: 1,
           minWidth: 0,
-          textAlign: "right",
+          textAlign: label ? "right" : "left",
           overflowWrap: "anywhere",
         }}
       >

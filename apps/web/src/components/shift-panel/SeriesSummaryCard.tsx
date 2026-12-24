@@ -1,6 +1,7 @@
 "use client";
 
 import { Calendar1, Repeat } from "lucide-react";
+import { formatDate } from "@dubgrid/schedule-core";
 import { Banner } from "@/components/ui/Banner";
 import type { ShiftSeriesPattern } from "@/types";
 import {
@@ -213,7 +214,7 @@ export function SeriesSummaryCard({
               <div
                 key={day.date}
                 role="cell"
-                aria-label={`${day.date}${day.isThisDay ? ", this day" : ""}${day.inSeries ? ", in the series" : ""}${day.changedOnItsOwn ? ", changed on its own" : ""}`}
+                aria-label={`${formatDate(day.date, { weekday: "short", month: "short", day: "numeric" })}${day.isThisDay ? ", this day" : ""}${day.inSeries ? ", in the series" : ""}${day.changedOnItsOwn ? ", changed on its own" : ""}`}
                 style={{
                   height: 34,
                   display: "flex",

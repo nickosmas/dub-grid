@@ -13,7 +13,7 @@ import { MaybeHint } from "@/components/ui/hint";
 import { formatDateTimeLabel } from "@/lib/client-facing";
 import { describeInvitationCard, type PersonAccountState } from "@/lib/person-account-state";
 import { formatRelativeTime } from "@/lib/utils";
-import type { AdminPermissions, Employee, FocusArea, NamedItem, OrganizationRole } from "@/types";
+import type { AdminPermissions, Employee, NamedItem, OrganizationRole } from "@/types";
 
 const ROLE_NAMES: Record<OrganizationRole, string> = {
   user: "User",
@@ -66,41 +66,24 @@ function AboutCard({
   );
 }
 
-const namesOf = (ids: number[], items: ReadonlyArray<{ id: number; name: string }>) =>
-  items.filter((item) => ids.includes(item.id)).map((item) => item.name);
-
 interface WorkFieldsProps {
   employee: Employee;
-  focusAreas: FocusArea[];
   certifications: NamedItem[];
-  roles: NamedItem[];
-  focusAreaLabel?: string;
   certificationLabel?: string;
-  roleLabel?: string;
 }
 
+/** The page's header shows roles and focus areas, so only certification is left to say. */
 function WorkFields({
   employee,
-  focusAreas,
   certifications,
-  roles,
-  focusAreaLabel = "Schedule areas",
   certificationLabel = "Certification",
-  roleLabel = "Roles",
 }: WorkFieldsProps) {
   const certification = certifications.find((item) => item.id === employee.certificationId);
-  const list = (names: string[]) => (names.length > 0 ? names.join(", ") : <Missing>None</Missing>);
 
   return (
-    <>
-      <InfoField label={focusAreaLabel}>
-        {list(namesOf(employee.focusAreaIds, focusAreas))}
-      </InfoField>
-      <InfoField label={certificationLabel}>
-        {certification ? certification.name : <Missing>None</Missing>}
-      </InfoField>
-      <InfoField label={roleLabel}>{list(namesOf(employee.roleIds, roles))}</InfoField>
-    </>
+    <InfoField label={certificationLabel}>
+      {certification ? certification.name : <Missing>None</Missing>}
+    </InfoField>
   );
 }
 
@@ -175,6 +158,8 @@ export function AccessCard({
   ) : (
     <Missing>None</Missing>
   );
+  // Then the Access role field already says how their invitation stands.
+  const roleSaysAccount = accountState?.kind !== "linked" && (invited || !orgRole);
   // Counted as the editor shows them, not by the stored keys behind them (F-246).
   const permissionCount = adminPermissions
     ? countPermissionLevels(buildInitialPermissions(adminPermissions))
@@ -218,7 +203,7 @@ export function AccessCard({
             </span>
           </InfoField>
         ) : null}
-        {accountState ? (
+        {accountState && !roleSaysAccount ? (
           <InfoField label="Account">{ACCOUNT_LABELS[accountState.kind]}</InfoField>
         ) : null}
         {lastSignInAt ? (

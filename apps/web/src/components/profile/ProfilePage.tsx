@@ -343,12 +343,8 @@ export function ProfilePage() {
                     work={
                       !canEditProfileDirectly && isOnSchedule
                         ? {
-                            focusAreas,
                             certifications,
-                            roles: orgRoles,
-                            focusAreaLabel: org?.focusAreaLabel,
                             certificationLabel: org?.certificationLabel,
-                            roleLabel: org?.roleLabel,
                           }
                         : null
                     }

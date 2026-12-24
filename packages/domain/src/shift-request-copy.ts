@@ -239,13 +239,16 @@ export function describeShiftRequestSubmitted(
   switch (submission.action) {
     case "created":
       if (submission.type === "calloff") {
-        return { title: "Request sent", message: "Call-off request sent." };
+        return { title: "Call-off request sent", message: "A manager decides next." };
       }
       if (submission.type === "swap" || submission.targeted) {
         const kind = submission.type === "swap" ? "Swap" : "Pickup";
-        return options.viewerCanApprove
-          ? { title: `${kind} request sent`, message: "It's approved once they accept." }
-          : { title: "Request sent", message: `${kind} request sent.` };
+        return {
+          title: `${kind} request sent`,
+          message: options.viewerCanApprove
+            ? "It's approved once they accept."
+            : "If they accept, a manager decides next.",
+        };
       }
       return options.viewerCanApprove
         ? { title: "Shift posted for pickup", message: "A claim on it is approved right away." }
@@ -253,7 +256,7 @@ export function describeShiftRequestSubmitted(
     case "claimed":
       return { title: "Claim request sent", message: "Your shift is pending approval." };
     case "accepted":
-      return { title: "Request accepted", message: "Your response was sent." };
+      return { title: "Request accepted", message: "A manager decides next." };
   }
 }
 

@@ -76,7 +76,6 @@ import { CardRowListSkeleton } from "../../../shared/components/skeleton/CardRow
 import { ShiftDetailSkeleton } from "../components/ShiftDetailSkeleton";
 import { ScheduleDateTile } from "../components/ScheduleDateTile";
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
-import { AbsenceMark } from "../components/AbsenceMark";
 import { CallOffBar } from "../components/CallOffBar";
 import { SplitShiftSegmentList } from "../components/SplitShift";
 import { ShiftFactRow, ShiftTimeFact } from "../components/ShiftFactRows";
@@ -871,8 +870,6 @@ export default function ShiftDetailScreen({
   const restOfDayChip = buildRestOfDayAbsenceChip(mobileColors, isDark, shiftEntry);
   // Part of the shift called off: the bar names and times the absence, so its row goes.
   const detailCallOff = shiftEntry ? getSegmentCallOff(shiftEntry, null) : null;
-  // The bar names the absence too, so its pill would only repeat it.
-  const restOfDayPill = detailCallOff ? null : restOfDayChip;
   // Same rule the home card applies: when the chip already names the thing (an
   // absence type, a general shift), the heading above it would only repeat the
   // word, so the eyebrow and the pill carry it alone.
@@ -882,15 +879,12 @@ export default function ShiftDetailScreen({
     !hasSplitShift && (detailTitleChip || primarySegment?.isMentored),
   );
   const titlePills =
-    !hasSplitShift && (shouldRenderTitlePills || restOfDayPill) ? (
+    !hasSplitShift && shouldRenderTitlePills ? (
       <View style={styles.detailHeroPillRow}>
-        {shouldRenderTitlePills ? (
-          <DetailHeaderJobPill
-            chip={detailTitleChip}
-            isMentored={primarySegment?.isMentored === true}
-          />
-        ) : null}
-        {restOfDayPill ? <AbsenceMark label={restOfDayPill.label} /> : null}
+        <DetailHeaderJobPill
+          chip={detailTitleChip}
+          isMentored={primarySegment?.isMentored === true}
+        />
       </View>
     ) : null;
 

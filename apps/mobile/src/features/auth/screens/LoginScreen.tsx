@@ -4,7 +4,6 @@ import { isRetryableAuthRecoveryError } from "@dubgrid/client-errors";
 import type { MobileAuthLoginResponse } from "@dubgrid/contracts";
 import {
   accessSuspendedBody,
-  ACCESS_SUSPENDED_TITLE,
   ACCOUNT_DISABLED_CODE,
   ACCOUNT_DISABLED_MESSAGE,
   ACCOUNT_SUSPENDED_CODE,
@@ -457,11 +456,6 @@ export default function LoginScreen() {
         (loginError.payload as { code?: unknown }).code === ACCOUNT_DISABLED_CODE
       ) {
         setError(ACCOUNT_DISABLED_MESSAGE);
-        pushToast({
-          title: "Account disabled",
-          message: ACCOUNT_DISABLED_MESSAGE,
-          tone: "error",
-        });
         setPassword("");
         return;
       }
@@ -475,7 +469,6 @@ export default function LoginScreen() {
         const until = (loginError.payload as { suspendedUntil?: unknown }).suspendedUntil;
         const body = accessSuspendedBody(typeof until === "string" ? until : null);
         setError(body);
-        pushToast({ title: ACCESS_SUSPENDED_TITLE, message: body, tone: "info" });
         setPassword("");
         return;
       }

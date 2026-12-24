@@ -2933,9 +2933,9 @@ describe("ScheduleGrid", () => {
       await waitFor(() => {
         const change = document.querySelector("[data-correction-change]");
         expect(change?.textContent).toMatch(/3:00 PM/);
-        expect(document.querySelector("[data-correction-title]")).toHaveTextContent(
-          "Corrected day",
-        );
+        // The line under it says when and by whom, so no heading says it first.
+        expect(document.querySelectorAll("[data-correction-detail]")).toHaveLength(1);
+        expect(screen.queryByText("Corrected day")).not.toBeInTheDocument();
       });
     });
   });
