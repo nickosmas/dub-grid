@@ -47,23 +47,21 @@ jobs:
       # Registry signatures across the installed tree. Catches a tarball that
       # doesn't match what the registry attests it published — the case
       # `npm audit` is blind to, because no advisory exists yet.
-      # npm sometimes fails to match a package's attestation to a registry key
-      # (EMISSINGSIGNATUREKEY, a different package each time) on a lookup that
-      # passes on the next run. Only that error is retried, after printing and
-      # clearing the restored Sigstore cache npm reads the keys from: a tarball
-      # whose signature doesn't verify fails at once, and so does a missing key
-      # on every attempt.
+      # npm's server now and then leaves its own signature out of a package's
+      # attestations (EMISSINGSIGNATUREKEY, a different package each time). npm
+      # caches that answer for a year, so a retry has to start from an empty
+      # cache to ask again. Only that error is retried: a tarball whose
+      # signature doesn't verify fails at once, and so does a missing key on
+      # every attempt.
       - name: Verify registry signatures
         run: |
           set -o pipefail
+          cache="$(npm config get cache)"
           for attempt in 1 2 3; do
-            if npm audit signatures 2>&1 | tee audit-signatures.log; then exit 0; fi
+            if npm audit signatures --cache "$cache" 2>&1 | tee audit-signatures.log; then exit 0; fi
             grep -q EMISSINGSIGNATUREKEY audit-signatures.log || exit 1
-            echo "::warning::npm audit signatures could not find a registry key (attempt $attempt); retrying"
-            tuf="$(npm config get cache)/_tuf"
-            find "$tuf" -name '*keys.json' -exec sh -c 'echo "$1"; node -e "for (const k of JSON.parse(require(\"fs\").readFileSync(process.argv[1])).keys) console.log(k.keyId, k.keyUsage, JSON.stringify(k.publicKey.validFor))" "$1"' _ {} \; || true
-            find "$tuf" -name '*.json' -maxdepth 2 -exec sh -c 'echo "$1 $(node -p "const d=JSON.parse(require(\"fs\").readFileSync(process.argv[1])).signed; d._type+\" v\"+d.version+\" expires \"+d.expires" "$1")"' _ {} \; || true
-            rm -rf "$tuf"
+            echo "::warning::npm audit signatures could not find a registry key (attempt $attempt); retrying with an empty cache"
+            cache="$(mktemp -d)"
             sleep 20
           done
           exit 1

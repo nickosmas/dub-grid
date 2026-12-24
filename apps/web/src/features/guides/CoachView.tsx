@@ -8,6 +8,7 @@ import { MOBILE, useMediaQuery } from "@/hooks";
 import { MarkPicture, StepPicture } from "./GuidePictures";
 import {
   bringIntoView,
+  CARD_HEIGHT,
   findTargets,
   isCutOff,
   measureTargets,
@@ -175,14 +176,17 @@ function useTarget(
 
   useEffect(() => {
     if (!step) return;
+    // Room is kept for a phone's card while it isn't drawn. Otherwise what it
+    // covers would hide it, then show again and bring it back, over and over.
+    let cardTop = window.innerHeight - CARD_HEIGHT;
     let broughtAt = -Infinity;
     const openedAt = performance.now();
     const follow = () => {
       // Found again each time: the page can redraw this part of itself.
       const targets = findTargets(step);
       const isUnder = isPhone && sitsUnderCard(targets);
-      const cardTop = isPhone && !isUnder && cardRef.current?.getBoundingClientRect().top;
-      const floor = cardTop || window.innerHeight;
+      cardTop = cardRef.current?.getBoundingClientRect().top || cardTop;
+      const floor = isPhone && !isUnder ? cardTop : window.innerHeight;
       const next = measureTargets(targets, floor);
       const now = performance.now();
       // A long schedule draws its last rows late and pushes the others down, so
