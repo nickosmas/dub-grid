@@ -150,7 +150,8 @@ test("landing page pictures keep to the margins at every width", async ({ page }
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(apexURL);
-  // The page streams in, and a picture has no size until it is shown.
+  // The page streams in, and a picture has no size until it is shown. Some
+  // browsers take a scroll bar out of the 20px margin, so 16px is the least.
   const pictures = page.locator(".landing-compare, .landing-window, .landing-phone");
   await expect(pictures.last()).toBeVisible();
   for (const width of [320, 390, 600, 761, 768, 844, 1024, 1280, 1920]) {
@@ -161,7 +162,7 @@ test("landing page pictures keep to the margins at every width", async ({ page }
           pictures.evaluateAll((elements) =>
             elements
               .map((element) => element.getBoundingClientRect())
-              .filter(({ left, right }) => left < 19 || right > window.innerWidth - 19)
+              .filter(({ left, right }) => left < 16 || right > window.innerWidth - 16)
               .map(({ left, right }) => `${Math.round(left)} to ${Math.round(right)}`),
           ),
         { message: `at ${width}px` },
