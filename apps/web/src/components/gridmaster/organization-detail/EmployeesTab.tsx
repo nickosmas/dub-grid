@@ -1,5 +1,4 @@
 import { EMPLOYMENT_STATUS_LABELS } from "@dubgrid/domain";
-import { StatusDot } from "@/components/gridmaster/organization-detail/shared";
 import { sectionStyle } from "@/lib/styles";
 import { SpanTabs } from "@/components/ui/span-tabs";
 import { EmptyState } from "@/components/EmptyState";
@@ -56,7 +55,6 @@ export function EmployeesTab({
             <thead>
               <tr>
                 <th style={gmHeaderStyle("Name")}>Name</th>
-                <th style={gmHeaderStyle("Status")}>Status</th>
                 <th style={gmHeaderStyle("Employee ID")}>Employee ID</th>
                 <th style={gmHeaderStyle("Phone")}>Phone</th>
                 <th style={gmHeaderStyle("Email")}>Email</th>
@@ -65,7 +63,7 @@ export function EmployeesTab({
             <tbody>
               {list.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ ...gmTdStyle, padding: 16 }}>
+                  <td colSpan={4} style={{ ...gmTdStyle, padding: 16 }}>
                     <EmptyState size="compact" title={EMPTY_STATUS_TEXT[showStatus]} />
                   </td>
                 </tr>
@@ -73,9 +71,6 @@ export function EmployeesTab({
                 list.map((emp) => (
                   <tr key={emp.id}>
                     <td style={{ ...gmTdStyle, fontWeight: 600 }}>{getEmployeeDisplayName(emp)}</td>
-                    <td style={gmTdStyle}>
-                      <StatusDot status={emp.status} />
-                    </td>
                     <td style={{ ...gmTdStyle, textAlign: "center" }}>#{emp.employeeNumber}</td>
                     <td
                       style={{

@@ -147,7 +147,9 @@ export function RequestsTab({
               </span>
               {row.waiting ? (
                 <span className="flex items-center gap-2">
-                  <StatusPill tone="warning">Waiting on you</StatusPill>
+                  {filter === "waiting" ? null : (
+                    <StatusPill tone="warning">Waiting on you</StatusPill>
+                  )}
                   <Link href={row.reviewHref} className="dg-btn dg-btn-secondary dg-btn-sm">
                     Review
                   </Link>

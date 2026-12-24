@@ -1,8 +1,10 @@
 import type { MobileOpenShift, MobileShiftRequest } from "@dubgrid/contracts";
 import {
+  describeOwnShiftRequest,
   describeShiftRequest,
   describeShiftRequestMark,
   soonestShiftDate,
+  type RequestSectionKey,
   type ShiftRequestMark,
 } from "@dubgrid/domain";
 import { formatScheduleDateLabel } from "@dubgrid/schedule-core";
@@ -52,8 +54,11 @@ type RowProps = {
   selected?: boolean;
   /** The title line's end: its date, or its time under a heading that is one. */
   when: string | null;
-  /** Off on a page that already says it: every row of Open shifts is open. */
-  showsState?: boolean;
+  /**
+   * The section whose heading the row sits under, so it repeats none of it.
+   * Absent in a list that mixes them, such as search results.
+   */
+  section?: RequestSectionKey;
   /** The asker's face; off in your own requests, which are all you. */
   showsFace?: boolean;
   /** Off where a few rows lead the page: one line each, and the card names the area. */
@@ -74,8 +79,8 @@ export function describeRequestListRow(
     todayDate,
     absenceName = null,
     isPast = false,
+    section,
     showsArea = true,
-    showsState = true,
   }: {
     linkedEmployeeId: string | null;
     /** It waits on the reader to answer or approve it. */
@@ -84,8 +89,8 @@ export function describeRequestListRow(
     absenceName?: string | null;
     /** Its row's date is when it was answered, so the line names its shift's day. */
     isPast?: boolean;
+    section?: RequestSectionKey;
     showsArea?: boolean;
-    showsState?: boolean;
   },
 ): RowContent {
   const copy = describeShiftRequest(request, linkedEmployeeId);
@@ -103,6 +108,8 @@ export function describeRequestListRow(
       : calloffAbsence
         ? `${calloffAbsence} call-off`
         : KIND_LABEL[request.type];
+  // Your requests leads with the kind, and every row of Open shifts is one.
+  const detailKind = section === "yours" || section === "open-shifts" ? null : kind;
   const date = soonestShiftDate(request);
   const own = { date: request.requesterShiftDate, presentation: request.requesterPresentation };
   const theirs = {
@@ -117,23 +124,25 @@ export function describeRequestListRow(
   const otherShift = getPresentationShiftLabel(other.presentation);
   return {
     title:
-      target == null
-        ? copy.title
-        : `${copy.title} ${request.type === "swap" ? "\u2194" : "\u2192"} ${target}`,
+      section === "yours"
+        ? describeOwnShiftRequest(request, linkedEmployeeId, absenceName)
+        : target == null
+          ? copy.title
+          : `${copy.title} ${request.type === "swap" ? "\u2194" : "\u2192"} ${target}`,
     detail: isSwap
       ? line(
-          kind,
+          detailKind,
           other.date === date
             ? `${shift} for ${otherShift}${day}`
             : `${shift}${day} for ${otherShift}, ${formatScheduleDateLabel(other.date, todayDate)}`,
         )
       : line(
-          kind,
+          detailKind,
           `${shift}${day}`,
           showsArea && !isPast ? getPresentationFocusAreaName(first.presentation) : null,
         ),
     state:
-      needsYou || !showsState
+      needsYou || section === "open-shifts"
         ? null
         : describeRequestRowState(request, { needsYou, employeeId: linkedEmployeeId }),
   };
@@ -232,8 +241,8 @@ export function RequestListRow({
         todayDate: row.todayDate,
         absenceName,
         isPast,
+        section: row.section,
         showsArea: row.showsArea,
-        showsState: row.showsState,
       })}
       face={
         row.showsFace

@@ -98,6 +98,13 @@ describe("buildHomeStaffLists", () => {
         own({ id: "r2", status: "pending_approval", requesterShiftDate: "2026-12-12" }),
         own({ id: "r3", type: "pickup", targetName: null, requesterShiftDate: "2026-12-13" }),
         own({ id: "r4", type: "calloff", targetName: null, requesterShiftDate: "2026-12-14" }),
+        own({
+          id: "r7",
+          type: "pickup",
+          status: "pending_approval",
+          targetName: null,
+          requesterShiftDate: "2026-12-15",
+        }),
         own({ id: "r5", status: "approved" }),
         own({ id: "r6", requesterEmpId: "someone-else" }),
       ],
@@ -111,6 +118,7 @@ describe("buildHomeStaffLists", () => {
       ["Swap Sat, Dec 12 · Day Shift", "With Dana K.", "Waiting for a manager", "amber"],
       ["Give away Sun, Dec 13 · Day Shift", "", "Waiting for someone to pick it up", "quiet"],
       ["Call off Mon, Dec 14 · Day Shift", "", "Waiting for a manager", "amber"],
+      ["Pick up Tue, Dec 15 · Day Shift", "", "Waiting for a manager", "amber"],
     ]);
   });
 });

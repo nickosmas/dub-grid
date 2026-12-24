@@ -68,6 +68,15 @@ describe("ActivityTable", () => {
     expect(screen.getByText("High risk")).toBeInTheDocument();
   });
 
+  it("leaves the tag off a list already filtered to high risk", () => {
+    renderTable([entry({ id: "a", action: "billing.policy_updated", details: {} })], {
+      showOrganization: true,
+      highRiskOnly: true,
+    });
+
+    expect(screen.queryByText("High risk")).toBeNull();
+  });
+
   it("heads each day with its label and event count", () => {
     renderTable([
       entry({ id: "a", createdAt: "2026-09-06T14:00:00.000Z" }),

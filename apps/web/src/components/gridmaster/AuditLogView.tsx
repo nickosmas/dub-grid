@@ -302,6 +302,7 @@ export default function AuditLogView({
             groups={groups}
             timeZone={timeZone}
             showOrganization={!orgId}
+            highRiskOnly={highRiskOnly}
             dayCounts={showAutomatic ? periodCounts?.counts : undefined}
             onSelect={setSelectedItem}
           />
@@ -321,7 +322,7 @@ export default function AuditLogView({
         <ActivityItemDialog
           item={selectedItem}
           timeZone={timeZone}
-          showOrganization
+          showOrganization={!orgId}
           onClose={() => setSelectedItem(null)}
         />
       ) : null}

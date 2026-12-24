@@ -5593,6 +5593,10 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   text-align: center;
   white-space: nowrap;
 }
+/* The shift's color alone, where the heading above already says its name. */
+.dg-month-person__pill[data-bare] {
+  min-height: 20px;
+}
 .dg-month-person__pill[data-deleted] {
   opacity: 0.5;
   text-decoration: line-through;
@@ -5712,11 +5716,6 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 .dg-month[data-compact] .dg-month-fold {
   border-top-width: 9px;
   border-left-width: 9px;
-}
-.dg-month-person__pill[data-open] {
-  border: 1.5px dashed var(--dg-color-warning-dark);
-  color: var(--dg-color-warning-text);
-  line-height: 17px;
 }
 .dg-month-coverage-line {
   display: flex;

@@ -200,6 +200,7 @@ import {
   formatSplitDayTitle,
   formatWeekdayDayTitle,
   getWeekHeading,
+  whoIsWorkingTitle,
   TODAY_ICON,
   todayLies,
   todayLiesFromMonth,
@@ -1853,7 +1854,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           {homeWeekWorking.length > 0 ? (
             <View style={styles.homeWeekWho}>
               <WhoIsWorkingRow
-                title="Who's working this week"
+                title={whoIsWorkingTitle(range, todayDate)}
                 people={homeWeekWorking}
                 date={
                   todayDate >= range.startDate && todayDate <= range.endDate
@@ -2513,9 +2514,8 @@ function getTeamMemberRoleChip(
   entry: MobileScheduleEntry,
   segment?: MobileScheduleEntrySegment | null,
 ): JobChip | null {
-  if (getScheduleEntryAbsenceTypeId(entry) != null) {
-    return buildAbsenceChip(mobileColors, isDark, getScheduleEntryTitle(entry), entry.presentation);
-  }
+  // Absent people sit under a heading that names the absence.
+  if (getScheduleEntryAbsenceTypeId(entry) != null) return null;
 
   if (segment) {
     return getSegmentJobChip(mobileColors, isDark, segment);

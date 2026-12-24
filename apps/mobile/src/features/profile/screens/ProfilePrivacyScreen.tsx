@@ -67,10 +67,10 @@ export default function ProfilePrivacyScreen({ embedded = false }: { embedded?: 
         <ProfileList>
           <ProfileSwitchRow
             accessibilityLabel="Analytics consent"
-            detail="Share anonymous usage data to help us improve the app."
+            detail="It's anonymous and helps us improve the app."
             disabled={saving || analytics === null}
             isLast
-            label="Analytics"
+            label="Share usage data"
             value={analytics ?? false}
             onValueChange={(next) => void handleToggle(next)}
           />

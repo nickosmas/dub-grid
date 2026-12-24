@@ -2004,7 +2004,7 @@ function ShiftmateSegmentGroups({
                   )}
                   key={`${group.key}-${entry.employeeId}-${index}`}
                   entry={entry}
-                  groupFocusAreaName={null}
+                  groupFocusAreaName={group.matchedFocusArea}
                   groupTimeRange={group.timeRange}
                   isFirst={index === 0}
                   linkedEmployeeId={linkedEmployeeId}

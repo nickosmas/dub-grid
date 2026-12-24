@@ -59,6 +59,7 @@ import {
   buildRequestSearchSuggestions,
   compareBySoonestShift,
   describeClaimApproval,
+  describeOwnShiftRequest,
   describeShiftRequest,
   describeShiftRequestBanner,
   describeShiftRequestNoteRecipients,
@@ -558,13 +559,9 @@ export default function ShiftRequestBoard({
 
   // A row: the day of its soonest shift, who is on it, and what was asked,
   // with the shift spelled out so the row can be answered unopened.
-  function describeRow(req: ShiftRequest): ActiveRequestRow {
+  function describeRow(req: ShiftRequest, listedIn?: RequestSectionKey): ActiveRequestRow {
     const copy = describeShiftRequest(req, currentEmpId);
     const target = req.targetEmpId === currentEmpId ? "You" : req.targetName;
-    const who =
-      target == null
-        ? copy.title
-        : `${copy.title} ${req.type === "swap" ? "\u2194" : "\u2192"} ${target}`;
     const requesterParty = describeParty(req, "requester", "", req.requesterShiftLabel);
     const shift = requesterParty
       ? [requesterParty.shiftLabel, requesterParty.timeRange].filter(Boolean).join(", ")
@@ -581,7 +578,15 @@ export default function ShiftRequestBoard({
         : absence
           ? `${absence} call-off`
           : KIND_LABEL[req.type];
-    let what = `${kind} \u00b7 ${shift}`;
+    const who =
+      listedIn === "yours"
+        ? describeOwnShiftRequest(req, currentEmpId, absence)
+        : target == null
+          ? copy.title
+          : `${copy.title} ${req.type === "swap" ? "\u2194" : "\u2192"} ${target}`;
+    // Your requests leads with the kind, and every row of Open shifts is one.
+    let what =
+      listedIn === "yours" || listedIn === "open-shifts" ? shift : `${kind} \u00b7 ${shift}`;
     if (req.type === "swap") {
       const targetParty = describeParty(req, "target", "", req.targetShiftLabel ?? "");
       if (targetParty) {
@@ -1139,6 +1144,7 @@ export default function ShiftRequestBoard({
     const group: ActiveRequestGroup = {
       key,
       title: REQUEST_SECTION_TITLES[key],
+      section: key,
       count: hasMore ? all.length : null,
       requests: all.slice(0, previewOf(key)),
       action: hasMore
@@ -1177,7 +1183,14 @@ export default function ShiftRequestBoard({
     sectionShownRequests,
     sectionMatches,
     todayIso,
-  ).map(({ key, title, count, items }) => ({ key, title, count, requests: items, isPeriod: true }));
+  ).map(({ key, title, count, items }) => ({
+    key,
+    title,
+    section: section ?? undefined,
+    count,
+    requests: items,
+    isPeriod: true,
+  }));
   const renderRowActions = (req: ShiftRequest) =>
     renderActions(
       req,

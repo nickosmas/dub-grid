@@ -664,6 +664,15 @@ function publishedLine(input: HomeShiftCardInput<unknown, unknown>): string | nu
   return `Published ${day} at ${time}${name ? ` by ${name}` : ""}`;
 }
 
+/** Asked to take an open shift: straight to a manager, with no teammate on it. */
+export function isOpenShiftAsk(
+  request: Pick<HomeCardRequestInput, "type" | "status" | "targetName">,
+): boolean {
+  return (
+    request.type === "pickup" && request.status === "pending_approval" && request.targetName == null
+  );
+}
+
 export function describeRequest(request: HomeCardRequestInput): HomeCardRequest {
   const partner = request.targetName;
   const waitingOnManager = request.status === "pending_approval" || request.type === "calloff";
@@ -690,9 +699,11 @@ export function describeRequest(request: HomeCardRequestInput): HomeCardRequest 
   return {
     id: request.id,
     kind: "drop",
-    text: waitingOnManager
-      ? `${partner ?? "A teammate"} offered to take this shift.`
-      : "You offered this shift to your team.",
+    text: isOpenShiftAsk(request)
+      ? "You asked to pick up an open shift."
+      : waitingOnManager
+        ? `${partner ?? "A teammate"} offered to take this shift.`
+        : "You offered this shift to your team.",
     waiting: waitingOnManager ? "Waiting for a manager" : "Waiting for someone to pick it up",
   };
 }
