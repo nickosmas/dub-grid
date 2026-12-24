@@ -7,7 +7,7 @@ export function CompareSlider({ before, after }: { before: ReactNode; after: Rea
   const stageRef = useRef<HTMLDivElement>(null);
   const rangeRef = useRef<HTMLInputElement>(null);
 
-  // The stylesheet sets where the wipe starts, further along on a phone.
+  // The stylesheet sets where the wipe starts.
   useEffect(() => {
     if (!stageRef.current || !rangeRef.current) return;
     const wiped = Number(getComputedStyle(stageRef.current).getPropertyValue("--wiped"));
@@ -29,7 +29,7 @@ export function CompareSlider({ before, after }: { before: ReactNode; after: Rea
         min="0"
         max="100"
         step="0.5"
-        defaultValue="58"
+        defaultValue="36"
         aria-label="Drag to compare the spreadsheet with DubGrid"
         // Straight to the style: a render per pixel would redraw both schedules.
         onInput={(event) =>
