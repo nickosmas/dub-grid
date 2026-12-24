@@ -151,6 +151,12 @@ function sidewaysBy(targets: HTMLElement[]): { scroller: HTMLElement; by: number
   return null;
 }
 
+/** A phone's card would cover something pinned to the foot of the screen, which can't be scrolled clear. */
+export function sitsUnderCard(targets: HTMLElement[]): boolean {
+  const [first] = targets;
+  return first !== undefined && union(targets).top > window.innerHeight / 2 && isPinned(first);
+}
+
 /** Part of what a step points at is outside the page, under the card or cut off by its table. */
 export function isCutOff(targets: HTMLElement[], floor: number): boolean {
   const [first] = targets;

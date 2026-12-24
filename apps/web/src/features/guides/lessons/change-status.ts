@@ -36,7 +36,7 @@ export const changeStatusLesson: Lesson = {
       target: "status-confirm",
       side: "top",
       title: "This can take shifts off the schedule",
-      body: "The list above says what happens to their shifts and requests. Read it before you confirm.",
+      body: "Changes lists what happens to their shifts and requests. Read it before you confirm.",
       done: { leaves: ["status-choices"] },
     },
     {

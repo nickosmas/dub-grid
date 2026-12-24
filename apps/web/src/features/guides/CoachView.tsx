@@ -11,6 +11,7 @@ import {
   findTargets,
   isCutOff,
   measureTargets,
+  sitsUnderCard,
   type CoachStep,
   type TargetRect,
 } from "./coach-steps";
@@ -50,7 +51,7 @@ export function CoachView({
 }: CoachViewProps) {
   const isPhone = useMediaQuery(MOBILE);
   const cardRef = useRef<HTMLDivElement>(null);
-  const rect = useTargetRect(step, isPhone, cardRef);
+  const { rect, isUnderCard } = useTarget(step, isPhone, cardRef);
   const isShown = rect !== null || isShownWithoutTarget;
 
   const ring = useMemo(
@@ -74,7 +75,8 @@ export function CoachView({
     [ring],
   );
 
-  const placement = isPhone ? "sheet" : ring ? null : "centered";
+  const sheet = isUnderCard ? "top" : "sheet";
+  const placement = isPhone ? sheet : ring ? null : "centered";
 
   return (
     <>
@@ -163,42 +165,44 @@ export function CoachView({
  * Where the step's target is, brought into view and followed as the page
  * moves. On a phone the card covers the foot of the page, so it ends above it.
  */
-function useTargetRect(
+function useTarget(
   step: CoachStep | null,
   isPhone: boolean,
   cardRef: RefObject<HTMLDivElement | null>,
-): TargetRect | null {
+): { rect: TargetRect | null; isUnderCard: boolean } {
   const [rect, setRect] = useState<TargetRect | null>(null);
+  const [isUnderCard, setIsUnderCard] = useState(false);
 
   useEffect(() => {
     if (!step) return;
-    const floor = () =>
-      (isPhone && cardRef.current?.getBoundingClientRect().top) || window.innerHeight;
     let broughtAt = -Infinity;
     const openedAt = performance.now();
     const follow = () => {
       // Found again each time: the page can redraw this part of itself.
       const targets = findTargets(step);
-      const next = measureTargets(targets, floor());
+      const isUnder = isPhone && sitsUnderCard(targets);
+      const cardTop = isPhone && !isUnder && cardRef.current?.getBoundingClientRect().top;
+      const floor = cardTop || window.innerHeight;
+      const next = measureTargets(targets, floor);
       const now = performance.now();
       // A long schedule draws its last rows late and pushes the others down, so
       // one scroll as the step opens can come too early.
       const isDue = now - broughtAt > SCROLL_AGAIN_MS;
       const isFirst = broughtAt === -Infinity;
-      const isMissing =
-        next === null || (now - openedAt < SETTLING_MS && isCutOff(targets, floor()));
+      const isMissing = next === null || (now - openedAt < SETTLING_MS && isCutOff(targets, floor));
       if (targets.length > 0 && isDue && (isFirst || isMissing)) {
-        bringIntoView(targets, floor());
+        bringIntoView(targets, floor);
         broughtAt = now;
       }
       setRect((current) => (sameRect(current, next) ? current : next));
+      setIsUnderCard(isUnder);
       frame = requestAnimationFrame(follow);
     };
     let frame = requestAnimationFrame(follow);
     return () => cancelAnimationFrame(frame);
   }, [step?.id, step?.target, isPhone, cardRef]);
 
-  return rect;
+  return { rect, isUnderCard };
 }
 
 function sameRect(left: TargetRect | null, right: TargetRect | null): boolean {
