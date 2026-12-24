@@ -10,6 +10,7 @@ import type {
 import {
   monthChipHint,
   monthPersonPillHint,
+  monthPillLabel,
   buildMonthDay,
   buildMonthWeeks,
   formatCoverageCount,
@@ -260,11 +261,14 @@ describe("buildMonthDay", () => {
       {
         id: "o1",
         label: "Evening Shift",
-        areaName: "Skilled Nursing",
+        areaName: "",
         hours: "Tue 3:30 PM - Wed 12:00 AM",
         detail: "Called off by Cal Test",
       },
     ]);
+    // The area is said only when several are on screen.
+    const allAreas = buildMonthDay(input({}, { openShifts: [open] }));
+    expect(allAreas.openShifts[0].areaName).toBe("Skilled Nursing");
   });
 
   it("puts a person's note from another area on their first visible row once", () => {
@@ -354,5 +358,14 @@ describe("monthPersonPillHint", () => {
   it("names the shift behind a code", () => {
     expect(monthPersonPillHint({ label: "D", style }, false)).toBe("Day Shift");
     expect(monthPersonPillHint({ label: "Day Shift", style }, false)).toBeNull();
+  });
+});
+
+describe("monthPillLabel", () => {
+  it("leaves out the shift its heading names, keeping the job", () => {
+    expect(monthPillLabel("Day Shift", "Day Shift", true)).toBe("");
+    expect(monthPillLabel("Day Shift \u00b7 Supervisor", "Day Shift", true)).toBe("Supervisor");
+    expect(monthPillLabel("Day Shift Lead", "Day Shift", true)).toBe("Day Shift Lead");
+    expect(monthPillLabel("D", "Day Shift", false)).toBe("D");
   });
 });

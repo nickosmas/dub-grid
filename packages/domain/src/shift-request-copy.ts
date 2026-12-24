@@ -115,6 +115,30 @@ export function describeShiftRequest(
   return { title: requester, subtitle, requesterShiftLabel, targetShiftLabel };
 }
 
+/**
+ * A request in the reader's own list. The list already says whose it is, so
+ * it leads with what was asked and names only the other person.
+ */
+export function describeOwnShiftRequest(
+  request: ShiftRequestCopyInput,
+  viewerEmpId: string | null,
+  /** A call-off's absence in the organization's word. */
+  absenceName: string | null = null,
+): string {
+  const isAsker = viewerEmpId != null && request.requesterEmpId === viewerEmpId;
+  const other = isAsker ? request.targetName : request.requesterName;
+  if (request.type === "swap") return other ? `Swap with ${other}` : KIND_LABEL.swap;
+  if (request.type === "calloff") {
+    const absence = absenceName?.trim();
+    return absence ? `${absence} call-off` : KIND_LABEL.calloff;
+  }
+  const isOpenShift = request.parentRequestId != null || isOpenShiftVolunteer(request);
+  const pickup = isOpenShift ? "Open shift pickup" : KIND_LABEL.pickup;
+  if (!other) return pickup;
+  if (isAsker) return `${pickup} by ${other}`;
+  return isOpenShift ? pickup : `${pickup} from ${other}`;
+}
+
 export type ShiftRequestPillTone = "kind" | "pending" | "approved" | "closed";
 
 export type ShiftRequestPill = {

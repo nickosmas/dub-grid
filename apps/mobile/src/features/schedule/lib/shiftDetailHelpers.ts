@@ -44,6 +44,8 @@ export type ShiftmateSegmentGroup = {
   title: string;
   /** Under the title when the day's other half has the same name. */
   focusArea: string | null;
+  /** The area everyone listed works with you in, so no row repeats it. */
+  matchedFocusArea: string | null;
   timeRange: string | null;
   entries: ShiftmateSegmentMatch[];
 };
@@ -252,6 +254,7 @@ export function buildShiftmateSegmentGroups(
         ) &&
           sourceSegment.displayFocusAreaName?.trim()) ||
         null,
+      matchedFocusArea: getMobileScheduleEntrySegmentFocusAreaName(shiftEntry, sourceSegment),
       timeRange: getScheduleEntrySegmentTimeRange(sourceSegment),
       entries,
     };

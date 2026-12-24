@@ -1,5 +1,10 @@
 import type { AvatarPerson } from "@/components/ui/person-avatar";
-import { describeRequest, formatHomeDay, type HomeCardTone } from "./homeShiftCardModel";
+import {
+  describeRequest,
+  formatHomeDay,
+  isOpenShiftAsk,
+  type HomeCardTone,
+} from "./homeShiftCardModel";
 
 /** A shift the viewer can take, as the Home already finds them. */
 export interface HomeOpenShiftInput<Payload> {
@@ -129,7 +134,7 @@ export function buildHomeStaffLists<OpenPayload, AskPayload>(input: {
         kind: "mine" as const,
         key: request.id,
         dateKey: request.requesterShiftDate,
-        title: `${OWN_VERB[request.type]} ${formatHomeDay(request.requesterShiftDate)} · ${request.shiftLabel}`,
+        title: `${isOpenShiftAsk(request) ? "Pick up" : OWN_VERB[request.type]} ${formatHomeDay(request.requesterShiftDate)} · ${request.shiftLabel}`,
         // The pill already names the teammate while it waits on them.
         meta:
           toManager && request.type === "swap" && request.targetName

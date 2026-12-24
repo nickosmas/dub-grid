@@ -1180,7 +1180,7 @@ export default function UserDashboard(props: DashboardContentProps) {
   const periodWho =
     periodPeople.length > 0 ? (
       <HomeWhoIsWorkingRow
-        title={`Who's working ${periodLabel}`}
+        title={`${periodEndKeyForCard < todayKey ? "Who worked" : "Who's working"} ${periodLabel}`}
         people={periodPeople}
         href={`/schedule?date=${periodHoldsToday ? todayKey : periodStartKeyForCard}`}
       />
@@ -2219,7 +2219,7 @@ function buildAvailableShiftItems(input: {
             id: `pickup-${request.id}`,
             kind: "pickup" as const,
             request,
-            subtitle: formatRequestSubtitle(request, input.shiftById),
+            subtitle: request.requesterName,
             timeRange: formatRequestTimeRange(request),
             title: formatRequestShiftLabel(request, input.shiftById) || "Open shift",
           }));
@@ -2633,15 +2633,6 @@ function formatRequestShiftLabel(
     shiftAbbr: shift?.abbr ?? request.requesterSegments?.[0]?.shiftAbbr ?? null,
     shiftName: segment?.shiftName ?? shift?.name ?? null,
   });
-}
-
-function formatRequestSubtitle(
-  request: ShiftRequest,
-  shiftById: Map<number, { abbr?: string | null; name: string }>,
-): string {
-  return [request.requesterName, formatRequestShiftLabel(request, shiftById)]
-    .filter(Boolean)
-    .join(" · ");
 }
 
 function getAssignmentJobName(

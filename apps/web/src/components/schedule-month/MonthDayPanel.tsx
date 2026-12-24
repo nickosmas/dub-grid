@@ -10,6 +10,7 @@ import {
   formatCoverageCount,
   MONTH_PILL_MAX,
   monthPersonPillHint,
+  monthPillLabel,
   type MonthDay,
   type MonthPersonRow,
   type MonthShiftGroup,
@@ -65,12 +66,15 @@ function groupStatus(group: MonthShiftGroup): string {
 
 function PersonRow({
   row,
+  groupName,
   isNameMode,
   hasSearch,
   isDark,
   indicatorTypes,
 }: {
   row: MonthPersonRow;
+  /** The heading the row sits under, which already names its shift. */
+  groupName: string;
   isNameMode: boolean;
   hasSearch: boolean;
   isDark: boolean;
@@ -82,6 +86,7 @@ function PersonRow({
   );
   const dotsRoom =
     row.marks.length > 0 ? overlayNoteDotsWidth(row.marks.length, PANEL_NOTE_DOT_SIZE) : 0;
+  const label = monthPillLabel(row.label, groupName, isNameMode);
   const tag = row.request?.status ?? (row.draftKind ? DRAFT_TAG[row.draftKind] : null);
   const tone = row.request
     ? row.request.waitingOn === "manager"
@@ -97,9 +102,10 @@ function PersonRow({
       data-search-miss={(hasSearch && !row.isHighlighted) || undefined}
     >
       <PersonAvatar person={row.person} name={row.name} size={FACE_SIZE} />
-      <MaybeHint content={monthPersonPillHint(row, isNameMode)}>
+      <MaybeHint content={monthPersonPillHint({ ...row, label }, isNameMode)}>
         <span
           className="dg-month-person__pill"
+          data-bare={label === "" || undefined}
           data-deleted={row.draftKind === "deleted" || undefined}
           style={{
             background: colors.color,
@@ -110,7 +116,7 @@ function PersonRow({
             paddingRight: dotsRoom ? 6 + dotsRoom : undefined,
           }}
         >
-          {isNameMode ? pillText(row.label, MONTH_PILL_MAX) : row.label}
+          {isNameMode ? pillText(label, MONTH_PILL_MAX) : label}
           <NoteDots
             marks={row.marks}
             indicatorTypes={indicatorTypes}
@@ -243,6 +249,7 @@ export function MonthDayPanel({
                   <PersonRow
                     key={`${row.empId}-${index}`}
                     row={row}
+                    groupName={group.name}
                     isNameMode={isNameMode}
                     hasSearch={hasSearch}
                     isDark={isDark}
@@ -258,9 +265,6 @@ export function MonthDayPanel({
             <h3 className="dg-month-panel__heading">Open shifts</h3>
             {day.openShifts.map((shift) => (
               <div key={shift.id} className="dg-month-person">
-                <span className="dg-month-person__pill" data-open>
-                  Open
-                </span>
                 <span className="dg-month-person__name">
                   {[shift.label, shift.areaName, shift.hours].filter(Boolean).join(" · ")}
                 </span>

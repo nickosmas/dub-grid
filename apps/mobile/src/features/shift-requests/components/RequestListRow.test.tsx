@@ -1,4 +1,5 @@
 import type { MobileShiftRequest } from "@dubgrid/contracts";
+import type { RequestSectionKey } from "@dubgrid/domain";
 import { describe, expect, it } from "vitest";
 import { describeRequestListRow } from "./RequestListRow";
 
@@ -16,7 +17,7 @@ const row = (
   options: {
     isPast?: boolean;
     showsArea?: boolean;
-    showsState?: boolean;
+    section?: RequestSectionKey;
     needsYou?: boolean;
     absenceName?: string;
     linkedEmployeeId?: string;
@@ -73,7 +74,10 @@ describe("describeRequestListRow", () => {
   it("says where it stands unless it waits on the reader or its page says so", () => {
     const open = { type: "pickup", status: "open" } as const;
     expect(row(open, { needsYou: false }).state?.label).toBe("Open");
-    expect(row(open, { needsYou: false, showsState: false }).state).toBeNull();
+    expect(row(open, { needsYou: false, section: "open-shifts" })).toMatchObject({
+      detail: "Evening Shift \u00b7 Memory Care",
+      state: null,
+    });
     expect(row(open).state).toBeNull();
   });
 
@@ -98,5 +102,21 @@ describe("describeRequestListRow", () => {
 
   it("calls the reader You", () => {
     expect(row(swap, { linkedEmployeeId: "emp-owen" }).title).toBe("Jane Morgan \u2194 You");
+  });
+
+  it("leads your own requests with what was asked, never You", () => {
+    const yours = { linkedEmployeeId: "emp-jane", needsYou: false, section: "yours" } as const;
+    expect(row({}, { ...yours, absenceName: "Sick" })).toMatchObject({
+      title: "Sick call-off",
+      detail: "Evening Shift \u00b7 Memory Care",
+      state: { label: "Waiting for a manager" },
+    });
+    expect(row(swap, yours)).toMatchObject({
+      title: "Swap with Owen Lee",
+      detail: "Evening Shift for Day Shift, Wed, Dec 30",
+    });
+    expect(row(swap, { ...yours, linkedEmployeeId: "emp-owen" }).title).toBe(
+      "Swap with Jane Morgan",
+    );
   });
 });

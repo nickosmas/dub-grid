@@ -319,13 +319,15 @@ function describeRun(group: ActivityGroup<Entry>, viewer: ActivityViewer): Activ
   const runRows = group.members.map((member) => {
     const view = describeEntry(member, viewer);
     const line = view.line;
+    // A person's own page never repeats their name.
+    const target = viewer.subjectIsPage ? null : (member.targetLabel ?? null);
     return {
-      name: member.targetLabel ?? member.targetEmail ?? view.headline,
+      name: target ?? (viewer.subjectIsPage ? null : member.targetEmail) ?? view.headline,
       detail: line
         ? line.kind === "change"
           ? `${line.before} → ${line.after}`
           : line.text
-        : member.targetLabel
+        : target
           ? view.headline
           : null,
       tag: RUN_TAGS[member.action] ?? null,

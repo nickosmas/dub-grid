@@ -1268,7 +1268,7 @@ export default function RequestsScreen({
     const rowProps = {
       selected: split ? isShown(id) : highlightedRequestId === id,
       when: rowWhen(item),
-      showsState: section !== "open-shifts",
+      section,
       showsFace: hasFaces(section),
       showsArea: !lead,
       outcomePill: past,

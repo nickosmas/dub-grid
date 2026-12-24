@@ -32,6 +32,13 @@ export function getWeekHeading(range: MobileScheduleRange, todayDate: string): W
   return { title: relativeWeekTitle(offset), dates, isThisWeek: offset === 0 };
 }
 
+/** "Who's working next week", "Who worked last week": the row under a week with none of your shifts. */
+export function whoIsWorkingTitle(range: MobileScheduleRange, todayDate: string): string {
+  const { title } = getWeekHeading(range, todayDate);
+  const week = `${title.charAt(0).toLowerCase()}${title.slice(1)}`;
+  return `${range.endDate < todayDate ? "Who worked" : "Who's working"} ${week}`;
+}
+
 /** Which way today lies from the day, week or month on screen, named by its first date. */
 export function todayLies(shownDate: string, todayDate: string): "ahead" | "behind" {
   return shownDate < todayDate ? "ahead" : "behind";

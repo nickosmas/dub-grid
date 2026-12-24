@@ -5,12 +5,14 @@ import {
   describeShiftRequestDeclined,
   describeCancelAwaitingRecipientCaution,
   isAwaitingRecipient,
+  describeOwnShiftRequest,
   describeShiftRequest,
   shiftRequestViewerName,
   describeShiftRequestWaitingOn,
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
   describeShiftRequestSubmitted,
+  type ShiftRequestCopyInput,
 } from "./shift-request-copy";
 
 const swap = {
@@ -312,5 +314,44 @@ describe("describeClaimApproval", () => {
         impersonating: true,
       }),
     ).toBe("It's sent for approval.");
+  });
+});
+
+describe("describeOwnShiftRequest", () => {
+  const base = {
+    type: "pickup" as const,
+    status: "open" as const,
+    requesterEmpId: "me",
+    requesterName: "Jane Morgan",
+    targetEmpId: null,
+    targetName: null,
+  };
+  const owen = { targetEmpId: "emp-owen", targetName: "Owen Lee" };
+  const own = (overrides: Partial<ShiftRequestCopyInput>, absence?: string) =>
+    describeOwnShiftRequest({ ...base, ...overrides }, "me", absence);
+
+  it("leads with what the reader asked and names only the other person", () => {
+    expect(own({})).toBe("Pickup");
+    expect(own(owen)).toBe("Pickup by Owen Lee");
+    expect(own({ ...owen, type: "swap" })).toBe("Swap with Owen Lee");
+    expect(own({ type: "calloff" })).toBe("Call-off");
+    expect(own({ type: "calloff" }, "Sick")).toBe("Sick call-off");
+  });
+
+  it("tells an open shift the reader asked for from a shift they offered", () => {
+    expect(own({ status: "pending_approval" })).toBe("Open shift pickup");
+  });
+
+  it("names who asked when the reader is the one who took it", () => {
+    const asked = {
+      requesterEmpId: "emp-owen",
+      requesterName: "Owen Lee",
+      targetEmpId: "me",
+      targetName: "Jane Morgan",
+      status: "pending_approval" as const,
+    };
+    expect(own(asked)).toBe("Pickup from Owen Lee");
+    expect(own({ ...asked, type: "swap" })).toBe("Swap with Owen Lee");
+    expect(own({ ...asked, parentRequestId: "calloff" })).toBe("Open shift pickup");
   });
 });

@@ -147,6 +147,10 @@ async function openDetails(user: ReturnType<typeof userEvent.setup>, index = 0) 
   await user.click(screen.getAllByRole("button", { name: "Show details" })[index]);
 }
 
+function details() {
+  return within(document.querySelector<HTMLElement>('[id^="request-details-"]')!);
+}
+
 function section(name: string) {
   return within(screen.getByRole("region", { name }));
 }
@@ -177,7 +181,7 @@ describe("ShiftRequestBoard", () => {
 
     // The panel names the shift, with each job as its own pill, never the
     // grid abbreviation.
-    expect(screen.getByText("Day Shift")).toBeInTheDocument();
+    expect(details().getByText("Day Shift")).toBeInTheDocument();
     expect(screen.getByLabelText("Job Registered Nurse")).toHaveTextContent("Registered Nurse");
     expect(screen.queryByText(/D RN/)).not.toBeInTheDocument();
   });
@@ -188,7 +192,7 @@ describe("ShiftRequestBoard", () => {
     renderBoard({ openPickups: [request] });
     await openDetails(user);
 
-    expect(screen.getByText("Day")).toBeInTheDocument();
+    expect(details().getByText("Day")).toBeInTheDocument();
   });
 
   it("falls back to the abbreviated label when segments came back without names", async () => {
@@ -209,7 +213,7 @@ describe("ShiftRequestBoard", () => {
     renderBoard({ openPickups: [request] });
     await openDetails(user);
 
-    expect(screen.getByText("D · M")).toBeInTheDocument();
+    expect(details().getByText("D · M")).toBeInTheDocument();
     expect(screen.queryByText("?")).not.toBeInTheDocument();
   });
 
@@ -507,7 +511,8 @@ describe("ShiftRequestBoard", () => {
       "asked-of-me",
       "teammates",
     ]);
-    expect(section("Your requests").getByText("You → Bob Jones")).toBeInTheDocument();
+    expect(section("Your requests").getByText("Pickup by Bob Jones")).toBeInTheDocument();
+    expect(section("Your requests").queryByText(/^You\b/)).not.toBeInTheDocument();
   });
 
   it("never offers an approver Approve on their own request", () => {
