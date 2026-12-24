@@ -569,7 +569,18 @@ export default function ShiftRequestBoard({
     const shift = requesterParty
       ? [requesterParty.shiftLabel, requesterParty.timeRange].filter(Boolean).join(", ")
       : req.requesterShiftLabel;
-    const kind = req.parentRequestId != null ? "Open shift" : KIND_LABEL[req.type];
+    // A call-off leads with its absence, the way people say it: "Sick call-off"
+    // (owner, 2026-12-23).
+    const absence =
+      req.type === "calloff" && req.absenceTypeId != null
+        ? absenceTypeMap?.get(req.absenceTypeId)?.name?.trim() || null
+        : null;
+    const kind =
+      req.parentRequestId != null
+        ? "Open shift"
+        : absence
+          ? `${absence} call-off`
+          : KIND_LABEL[req.type];
     let what = `${kind} \u00b7 ${shift}`;
     if (req.type === "swap") {
       const targetParty = describeParty(req, "target", "", req.targetShiftLabel ?? "");
@@ -578,8 +589,6 @@ export default function ShiftRequestBoard({
       }
     }
     if (requesterParty?.focusAreaName) what += ` \u00b7 ${requesterParty.focusAreaName}`;
-    const absence = req.absenceTypeId == null ? null : absenceTypeMap?.get(req.absenceTypeId)?.name;
-    if (absence && req.type === "calloff") what += ` \u00b7 ${absence}`;
     const day = dayParts(soonestShiftDate(req));
     // What waits on someone else says on whom; what waits on you, or on
     // anyone to claim it, needs no such line.

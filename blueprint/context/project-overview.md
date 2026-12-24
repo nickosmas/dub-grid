@@ -665,7 +665,9 @@ one it names.
   of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
   its date column, since its answers are at the right. A near day always
   carries its date, in a heading, a row or a swap's other shift ("Tomorrow,
-  Dec 22", "Thu, Dec 24"; owner, 2026-12-23).
+  Dec 22", "Thu, Dec 24"; owner, 2026-12-23). A call-off's row leads with
+  its absence in the organization's word, "Sick call-off · Day Shift",
+  never trailing it after the area (owner, 2026-12-23).
 - Every request's asker's face is badged with its symbol, waiting or past
   (owner, 2026-12-23, extending 2026-12-22's past rows only): seen from the
   asker, arrow in for a shift taken, arrow out for one given away or offered,

@@ -6,7 +6,7 @@ import type { ShiftRequestHistoryPage } from "@/features/schedule/client/api";
 import type { ShiftRequestDraftCell } from "@dubgrid/domain";
 import type { NamedRequestWorkLimitPerson } from "@dubgrid/schedule-core";
 import ShiftRequestBoard from "@/components/ShiftRequestBoard";
-import type { ShiftRequest } from "@/types";
+import type { AbsenceType, ShiftRequest } from "@/types";
 
 const fetchShiftRequestDraftCells = vi.fn(
   async (..._args: unknown[]): Promise<ShiftRequestDraftCell[] | null> => [],
@@ -84,6 +84,7 @@ function renderBoard({
   isImpersonating = false,
   focusRequestId,
   initialTab,
+  absenceTypeMap,
 }: {
   openPickups?: ShiftRequest[];
   myRequests?: ShiftRequest[];
@@ -95,6 +96,7 @@ function renderBoard({
   isImpersonating?: boolean;
   focusRequestId?: string;
   initialTab?: "available" | "mine" | "approval" | "history";
+  absenceTypeMap?: Map<number, AbsenceType>;
 } = {}) {
   const onClaim = vi.fn();
   const onRespond = vi.fn();
@@ -121,6 +123,7 @@ function renderBoard({
       assignmentNameMap={new Map()}
       focusRequestId={focusRequestId}
       initialTab={initialTab}
+      absenceTypeMap={absenceTypeMap}
     />,
     {
       wrapper: ({ children }) => (
@@ -302,6 +305,25 @@ describe("ShiftRequestBoard", () => {
 
     expect(onRespond).toHaveBeenNthCalledWith(1, "swap-1", true);
     expect(onRespond).toHaveBeenNthCalledWith(2, "swap-1", false);
+  });
+
+  it("leads a call-off's row with its absence: Sick call-off", () => {
+    renderBoard({
+      pendingApproval: [
+        makeRequest({
+          id: "sick-1",
+          type: "calloff",
+          status: "pending_approval",
+          absenceTypeId: 7,
+        }),
+      ],
+      canApprove: true,
+      currentEmpId: "manager-1",
+      absenceTypeMap: new Map([[7, { id: 7, name: "Sick" } as AbsenceType]]),
+    });
+
+    expect(screen.getByText(/^Sick call-off · Day/)).toBeInTheDocument();
+    expect(screen.queryByText(/ · Sick$/)).toBeNull();
   });
 
   it("lets approvers approve or reject pending requests with a note", async () => {

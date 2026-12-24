@@ -49,20 +49,21 @@ const swap = {
 } as const;
 
 describe("describeRequestListRow", () => {
-  it("says who, then the kind, shift, area and a call-off's reason", () => {
+  it("says who, then the kind, led by a call-off's absence, the shift and area", () => {
     expect(row({}, { absenceName: "Sick" })).toMatchObject({
       title: "Jane Morgan",
-      detail: "Call-off \u00b7 Evening Shift \u00b7 Memory Care \u00b7 Sick",
+      detail: "Sick call-off \u00b7 Evening Shift \u00b7 Memory Care",
       state: null,
     });
     expect(row({}, { absenceName: "Sick", showsArea: false }).detail).toBe(
-      "Call-off \u00b7 Evening Shift \u00b7 Sick",
+      "Sick call-off \u00b7 Evening Shift",
     );
+    expect(row({}, { showsArea: false }).detail).toBe("Call-off \u00b7 Evening Shift");
   });
 
   it("names a past request's shift day, since its date is when it was answered", () => {
     expect(row({ status: "approved" }, { isPast: true, absenceName: "Sick" }).detail).toBe(
-      "Call-off \u00b7 Evening Shift, Thu, Dec 24 \u00b7 Sick",
+      "Sick call-off \u00b7 Evening Shift, Thu, Dec 24",
     );
     expect(row({ ...swap, status: "approved" }, { isPast: true }).detail).toBe(
       "Swap \u00b7 Evening Shift, Thu, Dec 24 for Day Shift, Wed, Dec 30",
