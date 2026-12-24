@@ -150,18 +150,23 @@ test("landing page pictures keep to the margins at every width", async ({ page }
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(apexURL);
+  // The page streams in, and a picture has no size until it is shown.
+  const pictures = page.locator(".landing-compare, .landing-window, .landing-phone");
+  await expect(pictures.last()).toBeVisible();
   for (const width of [320, 390, 600, 761, 768, 844, 1024, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 });
-    const spills = await page
-      .locator(".landing-compare, .landing-window, .landing-phone")
-      .evaluateAll(
-        (pictures) =>
-          pictures.filter((picture) => {
-            const { left, right } = picture.getBoundingClientRect();
-            return left < 19 || right > window.innerWidth - 19;
-          }).length,
-      );
-    expect(spills, `at ${width}px`).toBe(0);
+    await expect
+      .poll(
+        () =>
+          pictures.evaluateAll((elements) =>
+            elements
+              .map((element) => element.getBoundingClientRect())
+              .filter(({ left, right }) => left < 19 || right > window.innerWidth - 19)
+              .map(({ left, right }) => `${Math.round(left)} to ${Math.round(right)}`),
+          ),
+        { message: `at ${width}px` },
+      )
+      .toEqual([]);
   }
 });
 
