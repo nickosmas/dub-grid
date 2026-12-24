@@ -161,7 +161,9 @@ async function groupByOrganization(
     client
       .from("organizations")
       .select("id, name, slug, department_label, focus_area_label, role_label, certification_label")
-      .in("id", orgIds),
+      .in("id", orgIds)
+      // Their own Test Sandbox is practice, not somewhere they work.
+      .eq("workspace_kind", "real"),
     client.from("departments").select("id, org_id, name, type, sort_order").in("org_id", orgIds),
     client
       .from("focus_areas")

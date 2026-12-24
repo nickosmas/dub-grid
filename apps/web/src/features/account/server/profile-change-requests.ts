@@ -1,3 +1,4 @@
+import { isTestSandbox } from "./test-sandbox-account";
 import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
@@ -544,7 +545,8 @@ async function applyProfileUpdateRequest(input: {
 
   if (
     currentEmployee.userId &&
-    (changes.firstName !== undefined || changes.lastName !== undefined)
+    (changes.firstName !== undefined || changes.lastName !== undefined) &&
+    !(await isTestSandbox(input.serviceClient, request.orgId))
   ) {
     const { error: profileError } = await input.serviceClient
       .from("profiles")

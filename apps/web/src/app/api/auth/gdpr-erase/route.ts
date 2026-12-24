@@ -91,7 +91,8 @@ export async function POST(req: NextRequest) {
 
     const { data: memberships } = await serviceClient
       .from("organization_memberships")
-      .select("org_id, org_role")
+      .select("org_id, org_role, organizations!inner(workspace_kind)")
+      .eq("organizations.workspace_kind", "real")
       .eq("user_id", userId)
       .is("archived_at", null);
 

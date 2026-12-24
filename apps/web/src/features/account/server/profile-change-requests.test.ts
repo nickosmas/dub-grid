@@ -439,6 +439,9 @@ describe("resolveProfileChangeRequest", () => {
         if (table === "profiles") {
           return profileFrom();
         }
+        if (table === "organizations") {
+          return makeSelectMaybeSingleBuilder({ workspace_kind: "real" });
+        }
         if (table === "audit_log") {
           return { insert: auditInsert };
         }

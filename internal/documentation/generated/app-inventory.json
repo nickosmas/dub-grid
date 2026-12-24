@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:1a2975331f329510fbf6ad053508a67fa239aa3bb691c991d8f60ff788b70edf",
+  "sourceDigest": "sha256:f1e202ac6299a22878f3945c973defe8b6ade8bf0f292ae2f32216f0a4fbfdd3",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5871,6 +5871,16 @@
       "sha256": "b2449e4dcdc06f96c4660f5b4e90ccb98179a793be4fc3c38a463a446d3c4a07",
       "source": {
         "path": "supabase/migrations/175_shift_request_history.sql"
+      }
+    },
+    {
+      "id": "migration:176_sandbox_own_access.sql",
+      "version": "176",
+      "name": "sandbox_own_access",
+      "file": "176_sandbox_own_access.sql",
+      "sha256": "1906977fe0f3cf91cf7222e1aba94cba25f4b7f3a18909b8126dc35ce917504b",
+      "source": {
+        "path": "supabase/migrations/176_sandbox_own_access.sql"
       }
     }
   ],

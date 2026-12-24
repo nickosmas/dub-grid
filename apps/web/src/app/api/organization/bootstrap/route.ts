@@ -418,7 +418,10 @@ async function handleGET(req: NextRequest, timer: Timer) {
       ...(org.workspaceKind === "sandbox" ? { sandboxSourceRole } : {}),
       entryGate: {
         onboardingCompleted: Boolean(onboardingResult.data?.onboarding_completed_at),
-        adminOnboardingCompleted: (adminOnboardingResult.count ?? 0) > 0,
+        // A sandbox's only member is its owner, so a regular user's has no
+        // Super Admin to wait for: the source organization is already set up.
+        adminOnboardingCompleted:
+          org.workspaceKind === "sandbox" || (adminOnboardingResult.count ?? 0) > 0,
         billingLocked,
       },
       activeEmployeeCount: employeeCountResult.count ?? 0,
