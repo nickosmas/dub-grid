@@ -347,6 +347,7 @@ function toShiftRequest(row: RequestRow, mapping: Awaited<ReturnType<typeof load
       (row.absence_type_id as number | null) ??
       null,
     parent_request_id: (row.parent_request_id as string | null) ?? null,
+    volunteered: row.volunteered as boolean | undefined,
     admin_user_id: (row.admin_user_id as string | null) ?? null,
     admin_note: (row.admin_note as string | null) ?? null,
     expires_at: row.expires_at as string,
@@ -694,13 +695,16 @@ export async function POST(req: NextRequest) {
           requests: shown.map((row) => ({
             ...toShiftRequest(row, mapping),
             adminName: deciders.get(row.admin_user_id as string) ?? null,
-            history: (events.get(row.id as string) ?? []).map(({ kind, at, by, actorUserId }) => ({
-              kind,
-              at,
-              by,
-              // Only a manager's name can be hidden; the people on it are named already.
-              name: by === "manager" && actorUserId ? (deciders.get(actorUserId) ?? null) : null,
-            })),
+            history: (events.get(row.id as string) ?? []).map(
+              ({ kind, at, by, actorUserId, teammate }) => ({
+                kind,
+                at,
+                by,
+                // Only a manager's name can be hidden; the people on it are named already.
+                name: by === "manager" && actorUserId ? (deciders.get(actorUserId) ?? null) : null,
+                teammate,
+              }),
+            ),
           })),
           nextCursor,
           counts,

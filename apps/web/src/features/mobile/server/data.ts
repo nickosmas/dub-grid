@@ -2133,6 +2133,7 @@ function mapMobileShiftRequestRows(
       target_state: row.target_state ?? null,
       absence_type_id: row.absence_type_id ?? null,
       parent_request_id: row.parent_request_id ?? null,
+      volunteered: row.volunteered,
       admin_user_id: row.admin_user_id ?? null,
       admin_note: row.admin_note ?? null,
       expires_at: row.expires_at,

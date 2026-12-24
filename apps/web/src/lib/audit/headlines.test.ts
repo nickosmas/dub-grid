@@ -279,6 +279,13 @@ describe("request headlines name the request by who asked", () => {
     expect(row("shift_request.resolved", { type: "calloff", approved: false }, "user-sam")).toBe(
       "Rejected Maria Garcia's call-off request for Dec 15",
     );
+    expect(
+      row(
+        "shift_request.resolved",
+        { approved: false, claim: true, target_name: "Ana Diaz" },
+        "user-sam",
+      ),
+    ).toBe("Declined Ana Diaz's claim on Maria Garcia's shift for Dec 15");
     expect(row("shift_request.resolved", { approved: true, automatic: true }, "user-maria")).toBe(
       "Maria Garcia's pickup request for Dec 15 was approved automatically",
     );

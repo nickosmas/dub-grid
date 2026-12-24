@@ -756,12 +756,23 @@ export const mobileShiftSwapOptionsResponseSchema = z.object({
 
 /** One step a request took (175): who took it, by their part in it, and when. */
 export const mobileShiftRequestEventSchema = z.object({
-  kind: z.enum(["asked", "accepted", "declined", "approved", "rejected", "canceled", "expired"]),
+  kind: z.enum([
+    "asked",
+    "accepted",
+    "declined",
+    "claim_declined",
+    "approved",
+    "rejected",
+    "canceled",
+    "expired",
+  ]),
   at: z.string(),
   /** Null when nobody acted, as when it expired. */
   by: z.enum(["requester", "target", "manager"]).nullable(),
   /** A manager's name, where the reader may see it. */
   name: z.string().nullable(),
+  /** The teammate it named at that step (177); absent from older servers. */
+  teammate: z.object({ empId: z.guid(), name: z.string().nullable() }).nullable().optional(),
 });
 export type MobileShiftRequestEvent = z.infer<typeof mobileShiftRequestEventSchema>;
 
@@ -785,6 +796,8 @@ export const mobileShiftRequestSchema = z.object({
   targetPresentation: resolvedSchedulePresentationSchema.nullable().optional(),
   absenceTypeId: z.number().int().nullable(),
   parentRequestId: z.guid().nullable(),
+  // Whether it asked for an open shift (177); absent from older servers.
+  volunteered: z.boolean().optional(),
   adminUserId: z.guid().nullable(),
   adminNote: z.string().nullable(),
   // Who decided it, on History where the reader may see it; absent elsewhere and from older servers.

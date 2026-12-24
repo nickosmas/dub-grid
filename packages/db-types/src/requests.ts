@@ -17,6 +17,8 @@ export interface DbShiftRequest {
   target_shift_key?: string | null;
   absence_type_id: number | null;
   parent_request_id: string | null;
+  /** Whether it asked for an open shift (migration 177). */
+  volunteered?: boolean;
   admin_user_id: string | null;
   admin_note: string | null;
   expires_at: string;
