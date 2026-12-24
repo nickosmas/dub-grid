@@ -193,7 +193,7 @@ export function MoveEmailDialog({
                     <li key={step.title} className="flex gap-3">
                       <span
                         aria-hidden="true"
-                        className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--dg-color-control-active-hover)] text-[13px] font-semibold text-[var(--dg-color-text-primary)]"
+                        className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--dg-color-border)] text-[13px] font-semibold text-[var(--dg-color-text-primary)]"
                       >
                         {index + 1}
                       </span>
