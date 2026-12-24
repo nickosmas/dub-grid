@@ -79,13 +79,23 @@ describe("AuditLogView", () => {
     expect(within(dialog).queryByText("Stripe Event Type")).not.toBeInTheDocument();
     expect(within(dialog).queryByText("Customer Subscription Deleted")).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/No additional details/)).not.toBeInTheDocument();
-    // The platform-wide view names the organization in the header, before the time.
-    expect(dialog.querySelector(".dg-activity-details-meta")?.textContent).toMatch(
-      /^Acme Health · /,
-    );
+    // One organization's own log doesn't name it again.
+    expect(dialog.querySelector(".dg-activity-details-meta")).not.toHaveTextContent("Acme Health");
     expect(screen.queryByText("Billing sub_123")).not.toBeInTheDocument();
     expect(screen.queryByText("sub_123")).not.toBeInTheDocument();
     expect(screen.queryByText("billing.subscription_canceled")).not.toBeInTheDocument();
+  });
+
+  it("names the organization before the time in the platform-wide log", async () => {
+    const user = userEvent.setup();
+    renderAuditLogView({ orgId: undefined, title: "Audit log" });
+
+    await user.click(await screen.findByText("Canceled the subscription"));
+
+    const dialog = await screen.findByRole("dialog", { name: "Activity details" });
+    expect(dialog.querySelector(".dg-activity-details-meta")?.textContent).toMatch(
+      /^Acme Health · /,
+    );
   });
 
   it("asks only for the selected period, bounded by the organization's days", async () => {
