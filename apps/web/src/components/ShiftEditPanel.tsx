@@ -20,6 +20,7 @@ import {
   HIDDEN_ABSENCE_TYPE_ID,
   indefiniteArticle,
   type ShiftRequestResultLines,
+  withShiftWord,
 } from "@dubgrid/domain";
 import type { TimeRange } from "@/lib/schedule-logic";
 import {
@@ -2308,12 +2309,12 @@ export default function ShiftEditPanel({
       <ConfirmDialog
         title={
           pendingRequestConfirmation.kind === "pickup"
-            ? `Offer your ${selectedRequesterLabel} shift on ${formatDate(modal.date)} for pickup?`
+            ? `Offer your ${withShiftWord(selectedRequesterLabel)} on ${formatDate(modal.date)} for pickup?`
             : pendingRequestConfirmation.kind === "targeted_pickup"
-              ? `Request pickup of your ${selectedRequesterLabel} shift on ${formatDate(modal.date)}?`
+              ? `Request pickup of your ${withShiftWord(selectedRequesterLabel)} on ${formatDate(modal.date)}?`
               : pendingRequestConfirmation.kind === "calloff"
-                ? `Submit a call off for your ${selectedRequesterLabel} shift on ${formatDate(modal.date)}?`
-                : `Request a swap of your ${selectedRequesterLabel} shift on ${formatDate(modal.date)}?`
+                ? `Submit a call off for your ${withShiftWord(selectedRequesterLabel)} on ${formatDate(modal.date)}?`
+                : `Request a swap of your ${withShiftWord(selectedRequesterLabel)} on ${formatDate(modal.date)}?`
         }
         message={
           pendingRequestConfirmation.kind === "pickup"
@@ -2322,7 +2323,7 @@ export default function ShiftEditPanel({
               ? `The person you chose is asked to pick it up. Your absence for that shift is ${getAbsenceTypeDisplayName(pendingRequestConfirmation.absenceType)}.`
               : pendingRequestConfirmation.kind === "calloff"
                 ? `It's requested as ${indefiniteArticle(getAbsenceTypeDisplayName(pendingRequestConfirmation.absenceType))} ${getAbsenceTypeDisplayName(pendingRequestConfirmation.absenceType)} absence.`
-                : `In return you'd get the other person's ${pendingRequestConfirmation.targetShiftLabel || "selected"} shift on ${formatDate(new Date(`${pendingRequestConfirmation.targetShiftDate}T00:00:00`))}.`
+                : `In return you'd get the other person's ${withShiftWord(pendingRequestConfirmation.targetShiftLabel || "selected")} on ${formatDate(new Date(`${pendingRequestConfirmation.targetShiftDate}T00:00:00`))}.`
         }
         confirmLabel={
           pendingRequestConfirmation.kind === "pickup"
@@ -2782,58 +2783,61 @@ export default function ShiftEditPanel({
         }}
       >
         {!standalone && <div style={sectionLabel}>Swap</div>}
-        <div
-          style={{
-            padding: "12px 14px",
-            borderRadius: "var(--dg-radius-xl)",
-            border: "1px solid var(--dg-color-border)",
-            background: "var(--dg-color-bg-secondary)",
-            display: "flex",
-            flexDirection: "column",
-            gap: 4,
-          }}
-        >
+        {/* Once a teammate's shift is picked, "You give" below says it. */}
+        {selectedSwapTarget ? null : (
           <div
             style={{
-              fontSize: "var(--dg-type-field-title-size)",
-              fontWeight: "var(--dg-type-field-title-weight)",
-              color: "var(--dg-type-field-title-color)",
-              letterSpacing: "var(--dg-type-field-title-letter-spacing)",
-              lineHeight: "var(--dg-type-field-title-line-height)",
+              padding: "12px 14px",
+              borderRadius: "var(--dg-radius-xl)",
+              border: "1px solid var(--dg-color-border)",
+              background: "var(--dg-color-bg-secondary)",
+              display: "flex",
+              flexDirection: "column",
+              gap: 4,
             }}
           >
-            Your shift
-          </div>
-          <div
-            style={{
-              fontWeight: 700,
-              color: "var(--dg-color-text-primary)",
-              overflowWrap: "anywhere",
-            }}
-          >
-            {selectedRequesterLabel || "Current shift"}
-            <span
-              style={{
-                fontWeight: 500,
-                color: "var(--dg-color-text-secondary)",
-                marginLeft: 8,
-              }}
-            >
-              {requestShiftDate}
-            </span>
-          </div>
-          {requesterSwapTimeLabel || requesterSwapFocusAreaLabel ? (
             <div
               style={{
-                fontSize: "var(--dg-fs-caption)",
-                color: "var(--dg-color-text-secondary)",
-                marginTop: 4,
+                fontSize: "var(--dg-type-field-title-size)",
+                fontWeight: "var(--dg-type-field-title-weight)",
+                color: "var(--dg-type-field-title-color)",
+                letterSpacing: "var(--dg-type-field-title-letter-spacing)",
+                lineHeight: "var(--dg-type-field-title-line-height)",
               }}
             >
-              {[requesterSwapFocusAreaLabel, requesterSwapTimeLabel].filter(Boolean).join(" · ")}
+              Your shift
             </div>
-          ) : null}
-        </div>
+            <div
+              style={{
+                fontWeight: 700,
+                color: "var(--dg-color-text-primary)",
+                overflowWrap: "anywhere",
+              }}
+            >
+              {selectedRequesterLabel || "Current shift"}
+              <span
+                style={{
+                  fontWeight: 500,
+                  color: "var(--dg-color-text-secondary)",
+                  marginLeft: 8,
+                }}
+              >
+                {formatDisplayDate(requestShiftDate)}
+              </span>
+            </div>
+            {requesterSwapTimeLabel || requesterSwapFocusAreaLabel ? (
+              <div
+                style={{
+                  fontSize: "var(--dg-fs-caption)",
+                  color: "var(--dg-color-text-secondary)",
+                  marginTop: 4,
+                }}
+              >
+                {[requesterSwapFocusAreaLabel, requesterSwapTimeLabel].filter(Boolean).join(" · ")}
+              </div>
+            ) : null}
+          </div>
+        )}
 
         {selectedSwapTarget ? (
           <div
@@ -2876,7 +2880,7 @@ export default function ShiftEditPanel({
                     marginLeft: 8,
                   }}
                 >
-                  on {requestShiftDate}
+                  {formatDisplayDate(requestShiftDate)}
                 </span>
               </div>
               {requesterSwapTimeLabel || requesterSwapFocusAreaLabel ? (
@@ -2922,7 +2926,7 @@ export default function ShiftEditPanel({
                     marginLeft: 8,
                   }}
                 >
-                  on {activeSwapViewDate}
+                  {formatDisplayDate(activeSwapViewDate)}
                 </span>
               </div>
               <div
@@ -6019,7 +6023,7 @@ export default function ShiftEditPanel({
         })()}
       {confirmCancelActiveRequest && onCancelActiveRequest && (
         <ConfirmDialog
-          title={`Cancel your request for your ${selectedRequesterLabel} shift on ${formatDate(modal.date)}?`}
+          title={`Cancel your request for your ${withShiftWord(selectedRequesterLabel)} on ${formatDate(modal.date)}?`}
           message={cancelActiveRequestCopy.message}
           summary={
             cancelActiveRequestCopy.points ? { points: cancelActiveRequestCopy.points } : undefined

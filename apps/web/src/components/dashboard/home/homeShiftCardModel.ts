@@ -672,7 +672,7 @@ export function describeRequest(request: HomeCardRequestInput): HomeCardRequest 
       id: request.id,
       kind: "swap",
       text: waitingOnManager
-        ? `${partner ?? "Your teammate"} agreed to swap. A manager approves it next.`
+        ? `${partner ?? "Your teammate"} agreed to swap.`
         : `You asked ${partner ?? "a teammate"} to swap this shift.`,
       waiting: waitingOnManager
         ? "Waiting for a manager"
@@ -761,7 +761,6 @@ export function buildHomeShiftCard<Change, Note>(
       badge = card.badge;
     }
   }
-  if (request?.kind === "calloff") badge = { label: "Call-off waiting", tone: "amber" };
 
   return {
     ...card,

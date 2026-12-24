@@ -93,7 +93,7 @@ describe("NotificationsStep", () => {
     await renderStep();
 
     expect(screen.getByText(/^Your schedule for .+ changed$/)).toBeInTheDocument();
-    expect(screen.getByText("Request approved")).toBeInTheDocument();
+    expect(screen.getByText("Pickup request approved")).toBeInTheDocument();
     expect(screen.getByText("Schedule updated")).toBeInTheDocument();
   });
 

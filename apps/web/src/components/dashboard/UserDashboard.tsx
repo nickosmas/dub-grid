@@ -960,13 +960,16 @@ export default function UserDashboard(props: DashboardContentProps) {
   // itself never scrolls.
   const stackLayout = isMobile || isTablet;
 
-  // A teammate's swap or cover request for the card's day, answered on the card.
+  // Staff answer the period's asks in Needs you, above the card. Month has no
+  // list and a manager's holds only approvals, so there the card answers them.
+  const asksListedAbove = new Set(isMonth || team ? [] : coverRequests.map((ask) => ask.id));
   const cardAsks = currentEmpId
     ? shiftRequests.myRequests.filter(
         (request) =>
           request.status === "open" &&
           request.targetEmpId === currentEmpId &&
-          getRelevantRequestDateKey(request, currentEmpId) === cardDate,
+          getRelevantRequestDateKey(request, currentEmpId) === cardDate &&
+          !asksListedAbove.has(request.id),
       )
     : [];
   const cardAsk =

@@ -161,15 +161,12 @@ export function ManagementUserActionsSheet({
         !("remove" in input) && managementUser != null && input.orgRole !== managementUser.orgRole;
       pushToast({
         tone: "success",
-        title:
+        message:
           result.result === "access_removed"
             ? "Removed from administrative teams"
             : roleChanged
               ? "Access role updated"
               : "Administrative teams updated",
-        message: roleChanged
-          ? "Their access role was updated."
-          : "Their administrative teams were updated.",
       });
     },
   });
@@ -199,8 +196,8 @@ export function ManagementUserActionsSheet({
       await invalidateRoster();
       pushToast({
         tone: "success",
-        title: result.result === "invitation_revoked" ? "Invitation revoked" : "Invitation resent",
-        message: "Their invitation was updated.",
+        message:
+          result.result === "invitation_revoked" ? "Invitation revoked" : "Invitation resent",
       });
     },
   });

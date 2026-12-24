@@ -364,8 +364,8 @@ describe("StaffDetailPage", () => {
       const card = await screen.findByRole("region", { name: "Invitation" });
       expect(card).toHaveAttribute("data-invitation", "expired");
       expect(within(card).getByText(/^Invite expired /)).toBeInTheDocument();
-      await screen.findByText("Account", { selector: "dt" });
-      expect(accountFieldShowing("Invitation expired")).toBeDefined();
+      // The invite card and the access role say it, so Account doesn't.
+      expect(screen.queryByText("Account", { selector: "dt" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Send invitation" })).not.toBeInTheDocument();
       expect(within(card).queryByRole("button", { name: "Revoke" })).not.toBeInTheDocument();
 
@@ -385,8 +385,7 @@ describe("StaffDetailPage", () => {
       expect(within(card).getByText(/^The invite expires /)).toBeInTheDocument();
       expect(within(card).getByRole("button", { name: "Resend" })).toBeInTheDocument();
       expect(within(card).getByRole("button", { name: "Revoke" })).toBeInTheDocument();
-      await screen.findByText("Account", { selector: "dt" });
-      expect(accountFieldShowing("Invitation pending")).toBeDefined();
+      expect(screen.queryByText("Account", { selector: "dt" })).not.toBeInTheDocument();
     });
 
     it("offers Invite when there is no open invitation", async () => {

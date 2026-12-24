@@ -34,11 +34,8 @@ function getDetailLine(
     trialGraceEndsAt: string | null;
   } | null,
 ): string | null {
-  if (!status) return null;
-
-  if (status.state === "suspended") {
-    return "This organization isn't available right now. Contact support if you need help.";
-  }
+  // A suspended organization's message already says to contact us.
+  if (!status || status.state === "suspended") return null;
 
   if (status.state === "locked") {
     return "Billing needs attention before this organization can be used again.";

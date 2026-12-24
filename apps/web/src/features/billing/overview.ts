@@ -25,7 +25,7 @@ export type BillingIconKey =
 
 export type BillingVisual =
   | { kind: "ring"; value: number; total: number; unit: string; caption: string; tone: BillingTone }
-  | { kind: "icon"; icon: BillingIconKey; caption: string; tone: BillingStatTone };
+  | { kind: "icon"; icon: BillingIconKey; tone: BillingStatTone };
 
 export interface BillingTimelineStep {
   key: string;
@@ -158,7 +158,7 @@ function trialPending(summary: Summary, now: Date): Partial<BillingOverview> {
   return {
     title: "Your free trial hasn't started yet.",
     lead: "It begins the first time a Super Admin signs in. You won't be charged until you start a subscription.",
-    visual: { kind: "icon", icon: "pending", caption: "Trial not started", tone: "info" },
+    visual: { kind: "icon", icon: "pending", tone: "info" },
     timeline: [
       todayStep(now),
       { key: "starts", label: "Trial starts", when: "At first sign-in", state: "upcoming" },
@@ -287,7 +287,7 @@ function trialGrace(summary: Summary, now: Date): Partial<BillingOverview> {
             caption: "Left before your organization is locked",
             tone: "danger",
           }
-        : { kind: "icon", icon: "alarm", caption: "Trial ended", tone: "danger" },
+        : { kind: "icon", icon: "alarm", tone: "danger" },
     timeline: [
       ...(summary.trialStartedAt
         ? [
@@ -374,7 +374,7 @@ function active(summary: Summary, now: Date): Partial<BillingOverview> {
     return {
       title: "Your subscription is active.",
       lead: "Payments are collected automatically each month for your paid seats.",
-      visual: { kind: "icon", icon: "card", caption: "Subscription active", tone: "success" },
+      visual: { kind: "icon", icon: "card", tone: "success" },
       timeline: [],
       action: portalOrCheckout(summary, "Manage billing"),
     };
@@ -424,7 +424,7 @@ function paymentNeeded(summary: Summary, now: Date): Partial<BillingOverview> {
             caption: "Left to make the payment",
             tone: "danger",
           }
-        : { kind: "icon", icon: "card", caption: "Payment needed", tone: "danger" },
+        : { kind: "icon", icon: "card", tone: "danger" },
     timeline: [
       ...(failedAt
         ? [
@@ -459,7 +459,6 @@ function locked(summary: Summary, now: Date): Partial<BillingOverview> {
   const visual = {
     kind: "icon",
     icon: "locked",
-    caption: "Organization locked",
     tone: "danger",
   } as const;
 
@@ -570,7 +569,7 @@ function paused(summary: Summary, now: Date): Partial<BillingOverview> {
         ? "Your organization stays open, you won't be charged, and your trial days don't count down while it's paused."
         : "Your organization stays open, and you won't be charged while it's paused."
     } If you have questions, contact us.`,
-    visual: { kind: "icon", icon: "paused", caption: "Billing paused", tone: "info" },
+    visual: { kind: "icon", icon: "paused", tone: "info" },
     timeline: [
       ...(pausedAt
         ? [
@@ -598,7 +597,7 @@ function suspended(): Partial<BillingOverview> {
   return {
     title: "Your organization is suspended.",
     lead: "Contact us to find out why and what happens next.",
-    visual: { kind: "icon", icon: "suspended", caption: "Organization suspended", tone: "danger" },
+    visual: { kind: "icon", icon: "suspended", tone: "danger" },
     timeline: [],
     action: null,
   };
@@ -611,7 +610,7 @@ function needsAttention(
   return {
     title: "Your subscription needs attention.",
     lead: "Open the billing portal to see what's needed.",
-    visual: { kind: "icon", icon: "info", caption: status.label, tone: status.tone },
+    visual: { kind: "icon", icon: "info", tone: status.tone },
     timeline: [],
     action: portalOrCheckout(summary, "Manage billing"),
   };
@@ -653,7 +652,7 @@ export function describeBillingOverview(summary: Summary, now: Date = new Date()
     status: part.status ?? status,
     title: part.title ?? "",
     lead: part.lead ?? "",
-    visual: part.visual ?? { kind: "icon", icon: "info", caption: status.label, tone: status.tone },
+    visual: part.visual ?? { kind: "icon", icon: "info", tone: status.tone },
     timeline: part.timeline ?? [],
     action: part.action ?? null,
     pricingNote: !summary.hasStripeSubscription && summary.billingAccess.state !== "suspended",

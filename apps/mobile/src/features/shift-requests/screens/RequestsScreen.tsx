@@ -1949,12 +1949,7 @@ function OpenShiftDetail({
   const shifts = useMemo(() => new Set(key ? [key] : []), [key]);
   return (
     <View style={styles.detailPage}>
-      {titleInHeader ? null : (
-        <PaneTitle
-          eyebrow={formatScheduleDayLabel(openShift.date, now, timeZone)}
-          title="Open shift"
-        />
-      )}
+      {titleInHeader ? null : <PaneTitle title="Open shift" />}
       {card}
       <ShiftRoster date={openShift.date} now={now} shifts={shifts} timeZone={timeZone} />
     </View>

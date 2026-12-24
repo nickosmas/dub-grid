@@ -58,12 +58,12 @@ export function buildSampleNotifications(
   return [
     {
       title: `Your schedule for ${tomorrow} changed`,
-      body: `${tomorrow}: Day Shift · 7:00 AM - 3:30 PM (8.5 hrs) → Evening Shift · 3:30 PM - 11:00 PM (7.5 hrs)`,
+      body: "Now Evening Shift · 3:30 PM - 11:00 PM (7.5 hrs), was Day Shift · 7:00 AM - 3:30 PM (8.5 hrs)",
       when: "now",
     },
     {
-      title: "Request approved",
-      body: "Your pickup request has been approved.",
+      title: "Pickup request approved",
+      body: "The schedule now shows the change.",
       when: "20m ago",
     },
     approvesRequests
