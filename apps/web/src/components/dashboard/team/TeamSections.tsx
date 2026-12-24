@@ -23,6 +23,8 @@ import {
   formatLastPublished,
   hoursByWeek,
   periodWeekStarts,
+  describeRequestMeta,
+  describeSwapMeta,
   requestShiftName,
   teamSectionTitle,
 } from "./teamModel";
@@ -69,13 +71,20 @@ export default function TeamSections({
     const byId = new Map(props.employees.map((emp) => [emp.id, emp]));
     return (empId: string) => byId.get(empId) ?? { id: empId };
   }, [props.employees]);
-  const shiftNameOf = useCallback(
-    (request: ShiftRequest) => requestShiftName(request, props.assignmentNameMap, shiftLabelById),
-    [props.assignmentNameMap, shiftLabelById],
-  );
-  const areaNameOf = useCallback(
-    (id: number | null) => (id == null ? null : (areaNameById.get(id) ?? null)),
-    [areaNameById],
+  const requestMetaOf = useCallback(
+    (request: ShiftRequest) => {
+      const area =
+        request.requesterFocusAreaId == null
+          ? null
+          : (areaNameById.get(request.requesterFocusAreaId) ?? null);
+      const shiftNameOf = (party: "requester" | "target") =>
+        requestShiftName(request, props.assignmentNameMap, shiftLabelById, party);
+      return (
+        describeSwapMeta(request, shiftNameOf, area, todayKey) ??
+        describeRequestMeta(request.requesterShiftDate, shiftNameOf("requester"), area)
+      );
+    },
+    [areaNameById, props.assignmentNameMap, shiftLabelById, todayKey],
   );
   const hours = useMemo(
     () => hoursByWeek(props.currentHours, dateKeys),
@@ -115,8 +124,7 @@ export default function TeamSections({
         draftTotal={props.draftNewCount + props.draftModifiedCount + props.draftDeletedCount}
         orgId={org.id}
         currentEmpId={props.currentEmpId}
-        shiftNameOf={shiftNameOf}
-        areaNameOf={areaNameOf}
+        requestMetaOf={requestMetaOf}
         personOf={personOf}
         onResolve={canAnswer ? props.shiftRequests.resolve : undefined}
       />

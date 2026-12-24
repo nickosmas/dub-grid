@@ -668,6 +668,20 @@ one it names.
   Dec 22", "Thu, Dec 24"; owner, 2026-12-23). A call-off's row leads with
   its absence in the organization's word, "Sick call-off · Day Shift",
   never trailing it after the area (owner, 2026-12-23).
+- A row never repeats what its heading, tab or page already says, on web and
+  mobile (owner, 2026-12-24). In Your requests no row says "You": it leads with
+  what was asked and names only the other person ("Pickup", "Open shift
+  pickup", "Sick call-off", "Swap with Owen Lee"; `describeOwnShiftRequest`).
+  "You" stays in a list that mixes people, such as Past requests, where it
+  tells rows apart. Rows under Open shifts don't say they are open.
+- An alert about a request opens that request, waiting or past, on the web and
+  the phone (2026-12-24). A request that was turned down reads Declined
+  everywhere, never Rejected; the button stays Reject.
+- The open shift an approved call-off leaves is nobody's own request
+  (2026-12-24, `isOwnShiftRequest`): whoever called off never sees it under
+  Your requests, can't cancel it, and may decide a claim on it if they approve
+  requests. Declining a claim puts the shift back up, tells both people so, and
+  leaves no note on it for the next reader.
 - Every request's asker's face is badged with its symbol, waiting or past
   (owner, 2026-12-23, extending 2026-12-22's past rows only): seen from the
   asker, arrow in for a shift taken, arrow out for one given away or offered,

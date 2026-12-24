@@ -24,6 +24,7 @@ export type MobileShiftRequestsContext = {
   currentOrg: {
     id: string;
     timezone?: string | null;
+    openShiftVisibility?: { calloff: "hidden" | "matched" | "always" } | null;
   };
   permissions: {
     canEditShifts: boolean;
@@ -63,6 +64,7 @@ type FetchMobileShiftRequestHistory = (
     cursor?: MobileShiftRequestHistoryCursor | null;
     search?: string;
     outcome?: "approved" | "not_approved";
+    requestId?: string;
   },
 ) => Promise<MobileShiftRequestHistoryResponse>;
 
@@ -117,6 +119,7 @@ type ShiftRequestNotificationEvent =
       approved: boolean;
       adminNote?: string;
       autoApproved?: boolean;
+      previousTargetEmpId?: string | null;
     }
   | {
       action: "shift_request_cancelled";
@@ -390,14 +393,22 @@ export async function loadMobileShiftRequestsPayload<TEmployee extends MobileShi
       : Promise.resolve([]),
   ]);
 
-  const requests = employeeId
-    ? fetchedRequests.filter(
-        (request) =>
-          request.requesterEmpId === employeeId ||
-          request.targetEmpId === employeeId ||
-          request.requesterShiftDate <= requestRange.endDate,
-      )
-    : fetchedRequests;
+  // Settings can keep the shifts call-offs leave to whoever staffs the schedule.
+  const hidesCalloffShifts =
+    auth.currentOrg.openShiftVisibility?.calloff === "hidden" &&
+    !auth.permissions.canEditShifts &&
+    !auth.permissions.canManageEmployees;
+  const requests = fetchedRequests.filter((request) => {
+    if (hidesCalloffShifts && request.parentRequestId != null && request.status === "open") {
+      return false;
+    }
+    return (
+      !employeeId ||
+      request.requesterEmpId === employeeId ||
+      request.targetEmpId === employeeId ||
+      request.requesterShiftDate <= requestRange.endDate
+    );
+  });
 
   return {
     requests:
@@ -472,6 +483,7 @@ export async function loadMobileShiftRequestHistoryPayload<
     cursorId?: string;
     search?: string;
     outcome?: "approved" | "not_approved";
+    requestId?: string;
   },
   deps: {
     fetchLinkedEmployeeForUser: FetchLinkedEmployeeForUser<TEmployee>;
@@ -498,6 +510,7 @@ export async function loadMobileShiftRequestHistoryPayload<
     limit: input.limit ?? 25,
     ...(input.search ? { search: input.search } : {}),
     ...(input.outcome ? { outcome: input.outcome } : {}),
+    ...(input.requestId ? { requestId: input.requestId } : {}),
     ...(input.cursorCreatedAt && input.cursorId
       ? { cursor: { createdAt: input.cursorCreatedAt, id: input.cursorId } }
       : {}),
@@ -607,6 +620,14 @@ export async function updateMobileShiftRequest(
     }
 
     case "resolve": {
+      // Declining a claim clears who made it, so they are read first: they
+      // still have to hear about it.
+      const { data: before } = await auth.serviceClient
+        .from("shift_requests")
+        .select("target_emp_id")
+        .eq("id", requestId)
+        .eq("org_id", auth.currentOrg.id)
+        .maybeSingle();
       const { error } = await auth.userClient.rpc("resolve_shift_request", {
         p_request_id: requestId,
         p_approved: data.approved,
@@ -628,6 +649,7 @@ export async function updateMobileShiftRequest(
         requestId,
         requestType: (requestRow?.type as "pickup" | "swap" | "calloff" | undefined) ?? "pickup",
         approved: data.approved,
+        previousTargetEmpId: (before?.target_emp_id as string | null | undefined) ?? null,
         ...(data.note !== undefined ? { adminNote: data.note } : {}),
       });
       return { autoApproved: false };

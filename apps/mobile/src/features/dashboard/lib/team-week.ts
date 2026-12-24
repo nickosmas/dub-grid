@@ -106,13 +106,13 @@ export function formatShortHours(hours: number): string {
   return `${Math.round(hours * 10) / 10}h`;
 }
 
-/** "2 people went past 40 hours or 5 days this week.", or nothing when nobody did. */
+/** "2 people went past 40 hours or 5 days.", under a title that names the week; nothing when nobody did. */
 export function describeHoursNote(
   rows: readonly Pick<TeamHours, "totalHours" | "daysWorked">[],
 ): string | null {
   const past = rows.filter(isPastWeekLimit).length;
   if (past === 0) return null;
-  return `${past} ${past === 1 ? "person" : "people"} went past ${WEEK_HOURS_LIMIT} hours or ${WEEK_DAYS_LIMIT} days this week.`;
+  return `${past} ${past === 1 ? "person" : "people"} went past ${WEEK_HOURS_LIMIT} hours or ${WEEK_DAYS_LIMIT} days.`;
 }
 
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"] as const;

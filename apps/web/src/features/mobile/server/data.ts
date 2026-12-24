@@ -2134,7 +2134,8 @@ function mapMobileShiftRequestRows(
       absence_type_id: row.absence_type_id ?? null,
       parent_request_id: row.parent_request_id ?? null,
       admin_user_id: row.admin_user_id ?? null,
-      admin_note: row.admin_note ?? null,
+      // A declined claim leaves its private note on the shift it reopens.
+      admin_note: row.status === "open" ? null : (row.admin_note ?? null),
       expires_at: row.expires_at,
       resolved_at: row.resolved_at ?? null,
       created_at: row.created_at,
@@ -2345,7 +2346,7 @@ export async function fetchMobileShiftRequestHistory(
     loadMobileShiftRequestMappingContext(serviceClient, input.orgId),
     fetchMobileShiftRequestHistoryRowsData(serviceClient, { ...rowInput, search }),
     // The outcome switch's counts, read once with the first page.
-    rowInput.cursor
+    rowInput.cursor || rowInput.requestId
       ? null
       : countMobileShiftRequestHistory(serviceClient, {
           orgId: rowInput.orgId,

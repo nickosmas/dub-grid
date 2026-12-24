@@ -404,7 +404,11 @@ function openShiftRow(shift: GridOpenShift, input: MonthDayInput, date: Date): M
   return {
     id: shift.id,
     label: shift.assignmentFullName ?? shift.assignmentLabel,
-    areaName: input.focusAreas.find((area) => area.id === shift.focusAreaId)?.name ?? "",
+    // One area on screen is already named by its own choice.
+    areaName:
+      input.activeFocusArea == null
+        ? (input.focusAreas.find((area) => area.id === shift.focusAreaId)?.name ?? "")
+        : "",
     hours,
     detail,
   };
@@ -452,6 +456,14 @@ function attachNoteMarks(areas: MonthArea[], input: MonthDayInput, date: Date) {
 
 /** A side panel pill cuts a shift name at this many characters. */
 export const MONTH_PILL_MAX = 14;
+
+/** A side panel pill under its shift's heading: only what the heading leaves out, its job. */
+export function monthPillLabel(label: string, groupName: string, isNameMode: boolean): string {
+  if (!isNameMode) return label;
+  if (label === groupName) return "";
+  const prefix = `${groupName} \u00b7 `;
+  return label.startsWith(prefix) ? label.slice(prefix.length) : label;
+}
 
 /**
  * A side panel pill's hint: the name it cut short, or in code mode the name

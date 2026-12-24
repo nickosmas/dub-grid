@@ -22,6 +22,7 @@ import {
 } from "./openNotificationAction";
 
 const PERSON = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
+const REQUEST = "7a0c1d52-6a0b-4d1e-8f5e-2f6f0c9b1a77";
 
 describe("resolveNativeRoute", () => {
   it("sends request hrefs to the Requests tab on their section, whichever path the web uses", () => {
@@ -40,6 +41,13 @@ describe("resolveNativeRoute", () => {
     expect(resolveNativeRoute("/schedule?requests=bogus")).toEqual({
       pathname: "/(tabs)/requests",
     });
+  });
+
+  it("opens the request itself when the href names one", () => {
+    const page = { pathname: "/(tabs)/requests/[id]", params: { id: REQUEST } };
+    expect(resolveNativeRoute(`/schedule?requests=mine&requestId=${REQUEST}`)).toEqual(page);
+    expect(resolveNativeRoute(`/schedule?requests=approval&requestId=${REQUEST}`)).toEqual(page);
+    expect(resolveNativeRoute(`/requests?id=${REQUEST}&tab=approval`)).toEqual(page);
   });
 
   it("sends the schedule to the Schedule tab carrying its date", () => {
@@ -110,6 +118,15 @@ describe("openNotificationAction", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("puts the list under a request it opens, so Back leads somewhere", () => {
+    const page = { pathname: "/(tabs)/requests/[id]", params: { id: REQUEST } };
+    openNotificationAction(`/schedule?requests=mine&requestId=${REQUEST}`);
+    expect(push).toHaveBeenCalledWith(page, { withAnchor: true });
+
+    openNotificationAction(`/schedule?requests=mine&requestId=${REQUEST}`, "replace");
+    expect(replace).toHaveBeenCalledWith(page, { withAnchor: true });
+  });
+
   it("does nothing for a web-only href", () => {
     openNotificationAction("/settings?section=org-billing");
 
@@ -165,6 +182,15 @@ describe("resolveAlertNativeRoute", () => {
     expect(
       resolveAlertNativeRoute({ type: "schedule_note_published", metadata: {} }, "emp-1"),
     ).toEqual({ pathname: "/(tabs)/team" });
+  });
+
+  it("opens the request an alert is about", () => {
+    expect(
+      resolveAlertNativeRoute(
+        { type: "shift_request_approved", metadata: { requestId: REQUEST } },
+        "emp-1",
+      ),
+    ).toEqual({ pathname: "/(tabs)/requests/[id]", params: { id: REQUEST } });
   });
 
   it("leaves every other alert on its shared destination", () => {

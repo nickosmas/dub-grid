@@ -144,6 +144,7 @@ export function useShiftRequestActionFlow({
   const confirmationModal = (
     <ConfirmationModal
       body={confirmation?.feedback.message}
+      cancelLabel={confirmation?.feedback.dismissLabel}
       confirmLabel={confirmation?.feedback.confirmLabel ?? "Confirm"}
       confirmTone={confirmation?.feedback.confirmStyle === "destructive" ? "danger" : "primary"}
       onCancel={() => setConfirmation(null)}

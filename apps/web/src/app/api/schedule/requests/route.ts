@@ -9,6 +9,7 @@ import type { DbShiftRequest } from "@dubgrid/db-types";
 import { scheduleCellStateSchema } from "@dubgrid/contracts";
 import {
   maskCellStateAbsence,
+  normalizeOpenShiftVisibility,
   toShiftRequestDraftCell,
   type ShiftRequestDraftCellRow,
 } from "@dubgrid/domain";
@@ -44,6 +45,7 @@ import { loadRequestWorkLimits } from "@/features/schedule/server/request-work-l
 import { assertSafeFilterValue, fetchAllRows } from "@/lib/db/shared";
 import { apiErrorResponse } from "@/lib/error-handling";
 import logger from "@/lib/logger";
+import { canReviewEveryRequest, canSeeAllOpenShifts } from "@/lib/open-shift-visibility";
 import type { ShiftRequestStatus, ShiftRequestType } from "@/types";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import {
@@ -90,6 +92,8 @@ const requestSchema = z
       outcome: z.enum(DECIDED_STATUSES).optional(),
       type: shiftRequestTypeSchema.optional(),
       people: z.array(z.guid()).max(200).optional(),
+      /** One request, as an alert about it opens it. */
+      requestId: z.guid().optional(),
       /** Anything about a request: a person, a day, a kind, a shift. */
       search: z.string().trim().max(100).optional(),
       startDate: z.string().date().optional(),
@@ -243,16 +247,23 @@ function canReadRequests(permissions: AuthorizedOrgRequest["permissions"]): bool
  * kept it off screen.
  */
 async function resolveRequestScope(auth: ReaderAuth) {
-  const canReviewEveryRequest =
-    auth.permissions.isGridmaster ||
-    auth.permissions.isSuperAdmin ||
-    auth.permissions.canManageEmployees ||
-    auth.permissions.canApproveShiftRequests ||
-    auth.permissions.canEditShifts;
-  const actorEmployeeId = canReviewEveryRequest
+  const reviewsEveryRequest = canReviewEveryRequest(auth.permissions);
+  const actorEmployeeId = reviewsEveryRequest
     ? null
     : await fetchActorEmployeeId(auth.serviceClient, auth.actor.id, auth.orgId);
-  return { canReviewEveryRequest, actorEmployeeId };
+  return { canReviewEveryRequest: reviewsEveryRequest, actorEmployeeId };
+}
+
+/** Whether Settings hides the open shifts call-offs leave from this reader. */
+async function fetchHidesCalloffShifts(auth: ReaderAuth): Promise<boolean> {
+  if (canSeeAllOpenShifts(auth.permissions)) return false;
+  const { data, error } = await auth.serviceClient
+    .from("organizations")
+    .select("open_shift_visibility")
+    .eq("id", auth.orgId)
+    .maybeSingle();
+  if (error) throw error;
+  return normalizeOpenShiftVisibility(data?.open_shift_visibility).calloff === "hidden";
 }
 
 /**
@@ -348,7 +359,9 @@ function toShiftRequest(row: RequestRow, mapping: Awaited<ReturnType<typeof load
       null,
     parent_request_id: (row.parent_request_id as string | null) ?? null,
     admin_user_id: (row.admin_user_id as string | null) ?? null,
-    admin_note: (row.admin_note as string | null) ?? null,
+    // An open request's note is left from rejecting an earlier claim, and was
+    // only for whoever claimed it.
+    admin_note: row.status === "open" ? null : ((row.admin_note as string | null) ?? null),
     expires_at: row.expires_at as string,
     resolved_at: (row.resolved_at as string | null) ?? null,
     created_at: row.created_at as string,
@@ -494,7 +507,10 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        const { canReviewEveryRequest, actorEmployeeId } = await resolveRequestScope(auth);
+        const [{ canReviewEveryRequest, actorEmployeeId }, hidesCalloffShifts] = await Promise.all([
+          resolveRequestScope(auth),
+          fetchHidesCalloffShifts(auth),
+        ]);
 
         const buildQuery = () => {
           let query = orgDb(auth.serviceClient, auth.orgId)
@@ -513,6 +529,9 @@ export async function POST(req: NextRequest) {
               );
             }
             query = query.or(visibleClauses.join(","));
+          }
+          if (hidesCalloffShifts) {
+            query = query.or("parent_request_id.is.null,status.neq.open");
           }
 
           if (data.status?.length) {
@@ -601,6 +620,7 @@ export async function POST(req: NextRequest) {
             next = next.not("requester_emp_id", "in", hidden);
             next = next.or(`target_emp_id.is.null,target_emp_id.not.in.${hidden}`);
           }
+          if (data.requestId) next = next.eq("id", data.requestId);
           if (data.type) next = next.eq("type", data.type);
           if (data.people?.length) {
             const people = `(${data.people.join(",")})`;

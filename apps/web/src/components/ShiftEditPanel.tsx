@@ -23,6 +23,8 @@ import {
   withShiftWord,
 } from "@dubgrid/domain";
 import type { TimeRange } from "@/lib/schedule-logic";
+import { isRequestOnShift } from "@/lib/own-day-requests";
+import { REQUEST_NOTE_MAX_LENGTH } from "@/lib/shift-request-rows";
 import {
   EditModalState,
   AssignmentDefinition,
@@ -171,6 +173,13 @@ import {
   type ShiftDiffBorderKind,
 } from "@/lib/shift-diff-badges";
 
+export type OwnPanelRequest = Pick<
+  ShiftRequest,
+  "id" | "type" | "status" | "targetEmpId" | "requesterState"
+>;
+
+const NO_OWN_REQUESTS: readonly OwnPanelRequest[] = [];
+
 interface ShiftEditPanelProps {
   modal: EditModalState;
   currentShift: string | null;
@@ -315,14 +324,14 @@ interface ShiftEditPanelProps {
   } | null;
   /** True if this shift belongs to the currently logged-in employee. */
   isOwnShift?: boolean;
-  /** True if there's already an active request for this shift. */
-  hasActiveRequest?: boolean;
-  /** The viewer's own active request on this shift, for the cancel confirmation. */
-  activeRequest?: Pick<ShiftRequest, "type" | "status" | "targetEmpId"> | null;
-  /** Opens that request on the request board. */
-  onViewActiveRequest?: () => void;
-  /** Withdraws that request; omitted when the viewer can't. */
-  onCancelActiveRequest?: () => void | Promise<unknown>;
+  /** The viewer's own waiting requests about the shifts of this day. */
+  ownRequests?: readonly OwnPanelRequest[];
+  /** False while another request that day rules out one that brings an absence. */
+  canAskAbsence?: boolean;
+  /** Opens one of those requests on the request board. */
+  onViewOwnRequest?: (requestId: string) => void;
+  /** Withdraws one of them. */
+  onCancelOwnRequest?: (requestId: string) => void | Promise<unknown>;
   /** Callback to submit an offer-for-pickup request for this shift. */
   onMakeAvailable?: (options?: {
     targetEmpId?: string;
@@ -597,10 +606,10 @@ export default function ShiftEditPanel({
   auditInfo,
   isSelf = false,
   isOwnShift = false,
-  hasActiveRequest = false,
-  activeRequest = null,
-  onViewActiveRequest,
-  onCancelActiveRequest,
+  ownRequests = NO_OWN_REQUESTS,
+  canAskAbsence = true,
+  onViewOwnRequest,
+  onCancelOwnRequest,
   onMakeAvailable,
   onCallOff,
   employees = [],
@@ -705,9 +714,9 @@ export default function ShiftEditPanel({
     focusAreaLabel: string | null;
     targetSegmentIndex?: number;
   } | null>(null);
-  const [confirmCancelActiveRequest, setConfirmCancelActiveRequest] = useState(false);
-  const cancelActiveRequestCopy = activeRequest
-    ? describeCancelRequestConfirmation(activeRequest)
+  const [cancellingRequest, setCancellingRequest] = useState<OwnPanelRequest | null>(null);
+  const cancelRequestCopy = cancellingRequest
+    ? describeCancelRequestConfirmation(cancellingRequest)
     : {};
   const [pendingRequestConfirmation, setPendingRequestConfirmation] = useState<
     | { kind: "pickup"; requesterSegmentIndex?: number }
@@ -1747,11 +1756,25 @@ export default function ShiftEditPanel({
       Boolean(isShiftSegmentStarted?.(modal.empId, modal.date, segmentIndex)),
     [isShiftSegmentStarted, modal.date, modal.empId],
   );
+  const requestedSegmentIndexes = new Set(
+    requesterSegmentOptions
+      .filter((option) => ownRequests.some((request) => isRequestOnShift(request, option.segment)))
+      .map((option) => option.segmentIndex),
+  );
+  const isRequesterSegmentTaken = (segmentIndex: number): boolean =>
+    isRequesterSegmentStarted(segmentIndex) || requestedSegmentIndexes.has(segmentIndex);
+  const hasShiftToAskAbout =
+    requesterSegmentOptions.length > 0
+      ? requesterSegmentOptions.some((option) => !requestedSegmentIndexes.has(option.segmentIndex))
+      : ownRequests.length === 0;
   const firstRequestableRequesterSegmentIndex =
-    requesterSegmentOptions.find((option) => !isRequesterSegmentStarted(option.segmentIndex))
+    requesterSegmentOptions.find((option) => !isRequesterSegmentTaken(option.segmentIndex))
       ?.segmentIndex ?? 0;
+  const requesterSegmentIndex = isRequesterSegmentTaken(selectedRequesterSegmentIndex)
+    ? firstRequestableRequesterSegmentIndex
+    : selectedRequesterSegmentIndex;
   const requesterSegmentIndexForRequest =
-    requesterSegmentOptions.length > 1 ? selectedRequesterSegmentIndex : undefined;
+    requesterSegmentOptions.length > 1 ? requesterSegmentIndex : undefined;
 
   function resolveShiftPreview(
     codeId?: number | null,
@@ -1829,10 +1852,19 @@ export default function ShiftEditPanel({
     requesterSegmentOptions.length > 1
       ? getRequestSegmentLabel(
           currentSegments,
-          selectedRequesterSegmentIndex,
+          requesterSegmentIndex,
           requesterSwapShiftLabel || requesterShiftLabel || "assigned",
         )
       : requesterSwapShiftLabel || requesterShiftLabel || "assigned";
+
+  function requestShiftName(request: OwnPanelRequest): string {
+    const option = requesterSegmentOptions.find(({ segment }) =>
+      isRequestOnShift(request, segment),
+    );
+    return option && requesterSegmentOptions.length > 1
+      ? getRequestSegmentLabel(currentSegments, option.segmentIndex, requesterShiftLabel)
+      : selectedRequesterLabel;
+  }
 
   function getAssignmentDefinitionStyle(label: string, codeId?: number) {
     if (codeId != null) {
@@ -2380,6 +2412,8 @@ export default function ShiftEditPanel({
       lineHeight: 1.5,
     };
 
+    const canCallOff = Boolean(onCallOff) && canAskAbsence && activeAbsenceTypes.length > 0;
+
     return (
       <div
         style={{
@@ -2452,19 +2486,19 @@ export default function ShiftEditPanel({
             type="button"
             data-tour="edit-panel-coverage-calloff-btn"
             onClick={() => {
-              if (activeAbsenceTypes.length === 0) return;
+              if (!canCallOff) return;
               setShowPickupTargetOptions(false);
               setShowCoverageCalloffOptions(true);
             }}
-            disabled={!onCallOff || activeAbsenceTypes.length === 0}
+            disabled={!canCallOff}
             style={{
               ...choiceButtonBaseStyle,
               borderColor: "var(--dg-color-danger-border)",
               background: showCoverageCalloffOptions
                 ? "var(--dg-color-danger-bg)"
                 : "var(--dg-color-surface)",
-              cursor: onCallOff && activeAbsenceTypes.length > 0 ? "pointer" : "not-allowed",
-              opacity: onCallOff && activeAbsenceTypes.length > 0 ? 1 : 0.6,
+              cursor: canCallOff ? "pointer" : "not-allowed",
+              opacity: canCallOff ? 1 : 0.6,
             }}
           >
             {showCoverageCalloffOptions ? (
@@ -2499,8 +2533,9 @@ export default function ShiftEditPanel({
                 Call off
               </div>
               <div style={choiceBodyStyle}>
-                For a shift you can&apos;t work. Once it&apos;s approved, you&apos;re marked absent
-                and the shift opens for others to pick up.
+                {canAskAbsence
+                  ? "For a shift you can't work. Once it's approved, you're marked absent and the shift opens for others to pick up."
+                  : "You have another request waiting for this day. You can call off once it's decided or canceled."}
               </div>
             </div>
           </Button>
@@ -2534,133 +2569,138 @@ export default function ShiftEditPanel({
             >
               Offer to everyone
             </Button>
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 10,
-                ...(standalone ? { flex: 1, minHeight: 0 } : null),
-              }}
-            >
-              <div
-                style={{
-                  fontSize: "var(--dg-fs-label)",
-                  fontWeight: 700,
-                  color: "var(--dg-color-text-primary)",
-                }}
-              >
-                Request specific person
-              </div>
+            {canAskAbsence ? (
               <div
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: 6,
+                  gap: 10,
+                  ...(standalone ? { flex: 1, minHeight: 0 } : null),
                 }}
               >
-                <div style={choiceBodyStyle}>
-                  Only teammates with an absence on this date are shown.
+                <div
+                  style={{
+                    fontSize: "var(--dg-fs-label)",
+                    fontWeight: 700,
+                    color: "var(--dg-color-text-primary)",
+                  }}
+                >
+                  Request specific person
                 </div>
-              </div>
-              {targetedPickupTargets.length === 0 ? (
-                <EmptyState size="compact" title="No absent teammates are available on this date" />
-              ) : (
                 <div
                   style={{
                     display: "flex",
                     flexDirection: "column",
-                    border: "1px solid var(--dg-color-border)",
-                    borderRadius: "var(--dg-radius-xl)",
-                    overflow: "hidden",
-                    flex: 1,
-                    minHeight: 0,
-                    overflowY: "auto",
+                    gap: 6,
                   }}
                 >
-                  {targetedPickupTargets.map((target, index) => {
-                    const { employee } = target;
-
-                    return (
-                      <Button
-                        key={employee.id}
-                        type="button"
-                        onClick={() => {
-                          setPendingRequestConfirmation({
-                            kind: "targeted_pickup",
-                            targetEmpId: employee.id,
-                            targetName: `${employee.firstName} ${employee.lastName}`,
-                            requesterSegmentIndex: requesterSegmentIndexForRequest,
-                            absenceType:
-                              target.absenceType ??
-                              ({
-                                id: target.absenceTypeId,
-                                label: target.absenceTypeLabel,
-                                name: target.absenceTypeLabel,
-                                orgId: "",
-                                color: "",
-                                border: "",
-                                text: "",
-                                sortOrder: 0,
-                              } as AbsenceType),
-                          });
-                        }}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: 10,
-                          width: "100%",
-                          padding: "12px 14px",
-                          border: "none",
-                          borderBottom:
-                            index < targetedPickupTargets.length - 1
-                              ? "1px solid var(--dg-color-border)"
-                              : "none",
-                          background: "var(--dg-color-surface)",
-                          color: "var(--dg-color-text-primary)",
-                          fontFamily: "inherit",
-                          fontSize: "var(--dg-fs-body-sm)",
-                          cursor: "pointer",
-                          opacity: 1,
-                          textAlign: "left",
-                        }}
-                      >
-                        <span
-                          style={{
-                            alignItems: "center",
-                            display: "flex",
-                            fontWeight: 600,
-                            gap: 10,
-                            minWidth: 0,
-                          }}
-                        >
-                          <PersonAvatar
-                            person={employee}
-                            name={`${employee.firstName} ${employee.lastName}`}
-                            size={32}
-                          />
-                          {employee.firstName} {employee.lastName}
-                        </span>
-                        <span
-                          style={{
-                            color: "var(--dg-color-text-secondary)",
-                            fontSize: "var(--dg-fs-caption)",
-                            fontWeight: 600,
-                            textAlign: "right",
-                          }}
-                        >
-                          {target.absenceTypeLabel}
-                        </span>
-                      </Button>
-                    );
-                  })}
+                  <div style={choiceBodyStyle}>
+                    Only teammates with an absence on this date are shown.
+                  </div>
                 </div>
-              )}
-            </div>
+                {targetedPickupTargets.length === 0 ? (
+                  <EmptyState
+                    size="compact"
+                    title="No absent teammates are available on this date"
+                  />
+                ) : (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      border: "1px solid var(--dg-color-border)",
+                      borderRadius: "var(--dg-radius-xl)",
+                      overflow: "hidden",
+                      flex: 1,
+                      minHeight: 0,
+                      overflowY: "auto",
+                    }}
+                  >
+                    {targetedPickupTargets.map((target, index) => {
+                      const { employee } = target;
+
+                      return (
+                        <Button
+                          key={employee.id}
+                          type="button"
+                          onClick={() => {
+                            setPendingRequestConfirmation({
+                              kind: "targeted_pickup",
+                              targetEmpId: employee.id,
+                              targetName: `${employee.firstName} ${employee.lastName}`,
+                              requesterSegmentIndex: requesterSegmentIndexForRequest,
+                              absenceType:
+                                target.absenceType ??
+                                ({
+                                  id: target.absenceTypeId,
+                                  label: target.absenceTypeLabel,
+                                  name: target.absenceTypeLabel,
+                                  orgId: "",
+                                  color: "",
+                                  border: "",
+                                  text: "",
+                                  sortOrder: 0,
+                                } as AbsenceType),
+                            });
+                          }}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 10,
+                            width: "100%",
+                            padding: "12px 14px",
+                            border: "none",
+                            borderBottom:
+                              index < targetedPickupTargets.length - 1
+                                ? "1px solid var(--dg-color-border)"
+                                : "none",
+                            background: "var(--dg-color-surface)",
+                            color: "var(--dg-color-text-primary)",
+                            fontFamily: "inherit",
+                            fontSize: "var(--dg-fs-body-sm)",
+                            cursor: "pointer",
+                            opacity: 1,
+                            textAlign: "left",
+                          }}
+                        >
+                          <span
+                            style={{
+                              alignItems: "center",
+                              display: "flex",
+                              fontWeight: 600,
+                              gap: 10,
+                              minWidth: 0,
+                            }}
+                          >
+                            <PersonAvatar
+                              person={employee}
+                              name={`${employee.firstName} ${employee.lastName}`}
+                              size={32}
+                            />
+                            {employee.firstName} {employee.lastName}
+                          </span>
+                          <span
+                            style={{
+                              color: "var(--dg-color-text-secondary)",
+                              fontSize: "var(--dg-fs-caption)",
+                              fontWeight: 600,
+                              textAlign: "right",
+                            }}
+                          >
+                            {target.absenceTypeLabel}
+                          </span>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : null}
           </div>
         )}
 
-        {showCoverageCalloffOptions && onCallOff && activeAbsenceTypes.length > 0 && (
+        {showCoverageCalloffOptions && canCallOff && (
           <div
             style={{
               display: "flex",
@@ -3405,25 +3445,26 @@ export default function ShiftEditPanel({
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {requesterSegmentOptions.map((option) => {
                 const isStarted = isRequesterSegmentStarted(option.segmentIndex);
+                const isTaken = isRequesterSegmentTaken(option.segmentIndex);
 
                 return (
                   <Button
                     key={option.segmentIndex}
                     type="button"
-                    disabled={isStarted}
+                    disabled={isTaken}
                     onClick={() => setSelectedRequesterSegmentIndex(option.segmentIndex)}
-                    aria-pressed={selectedRequesterSegmentIndex === option.segmentIndex}
+                    aria-pressed={requesterSegmentIndex === option.segmentIndex}
                     style={{
                       width: "100%",
                       padding: "10px 12px",
                       borderRadius: "var(--dg-radius-lg)",
                       border: `1px solid ${
-                        selectedRequesterSegmentIndex === option.segmentIndex
+                        requesterSegmentIndex === option.segmentIndex
                           ? "var(--dg-color-brand)"
                           : "var(--dg-color-border)"
                       }`,
                       background:
-                        selectedRequesterSegmentIndex === option.segmentIndex
+                        requesterSegmentIndex === option.segmentIndex
                           ? "var(--dg-color-surface)"
                           : "transparent",
                       color: "var(--dg-color-text-primary)",
@@ -3435,8 +3476,8 @@ export default function ShiftEditPanel({
                       fontSize: "var(--dg-fs-body-sm)",
                       fontWeight: 700,
                       textAlign: "left",
-                      cursor: isStarted ? "not-allowed" : "pointer",
-                      opacity: isStarted ? 0.55 : 1,
+                      cursor: isTaken ? "not-allowed" : "pointer",
+                      opacity: isTaken ? 0.55 : 1,
                     }}
                   >
                     <span>
@@ -3446,9 +3487,9 @@ export default function ShiftEditPanel({
                         option.segmentIndex,
                         requesterShiftLabel || "assigned",
                       )}
-                      {isStarted ? " · In progress" : ""}
+                      {isStarted ? " · In progress" : isTaken ? " · Request waiting" : ""}
                     </span>
-                    {selectedRequesterSegmentIndex === option.segmentIndex ? (
+                    {requesterSegmentIndex === option.segmentIndex ? (
                       <span
                         style={{
                           flex: "0 0 auto",
@@ -5160,6 +5201,7 @@ export default function ShiftEditPanel({
                     <textarea
                       aria-label={card.notePlaceholder}
                       placeholder={card.notePlaceholder}
+                      maxLength={REQUEST_NOTE_MAX_LENGTH}
                       value={requestNotes[card.requestId] ?? ""}
                       onChange={(event) =>
                         setRequestNotes((notes) => ({
@@ -5616,7 +5658,7 @@ export default function ShiftEditPanel({
               {/* ── Shift Request Actions (employee self-service) ─────────── */}
               {isOwnShift &&
                 hasActiveShift &&
-                !hasActiveRequest &&
+                hasShiftToAskAbout &&
                 !hasEdits &&
                 (canRenderCoverage || canRenderSwap) && (
                   <div
@@ -5644,42 +5686,54 @@ export default function ShiftEditPanel({
                     {renderRequestControls({ standalone: false })}
                   </div>
                 )}
-              {isOwnShift && hasActiveRequest && requestCards.length === 0 && (
+              {isOwnShift && ownRequests.length > 0 && requestCards.length === 0 && (
                 <Banner tone="warning" icon={Hourglass} className="mt-4">
                   A request is already active for this shift
                 </Banner>
               )}
-              {isOwnShift && hasActiveRequest && (onViewActiveRequest || onCancelActiveRequest) && (
-                <div
-                  style={{
-                    marginTop: 8,
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: 8,
-                  }}
-                >
-                  {onViewActiveRequest && (
-                    <Button
-                      type="button"
-                      onClick={onViewActiveRequest}
-                      className="dg-btn dg-btn-secondary"
-                      style={{ gridColumn: onCancelActiveRequest ? undefined : "1 / -1" }}
-                    >
-                      View request
-                    </Button>
-                  )}
-                  {onCancelActiveRequest && (
-                    <Button
-                      type="button"
-                      onClick={() => setConfirmCancelActiveRequest(true)}
-                      className="dg-btn dg-btn-secondary"
-                      style={{ gridColumn: onViewActiveRequest ? undefined : "1 / -1" }}
-                    >
-                      Cancel request
-                    </Button>
-                  )}
-                </div>
-              )}
+              {isOwnShift &&
+                ownRequests.map((request) => (
+                  <div
+                    key={request.id}
+                    role="group"
+                    aria-label={`Your request for ${requestShiftName(request)}`}
+                    style={{ marginTop: 8 }}
+                  >
+                    {requesterSegmentOptions.length > 1 && (
+                      <div
+                        style={{
+                          marginBottom: 4,
+                          fontSize: "var(--dg-fs-caption)",
+                          color: "var(--dg-color-text-secondary)",
+                        }}
+                      >
+                        {requestShiftName(request)}
+                      </div>
+                    )}
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                      {onViewOwnRequest && (
+                        <Button
+                          type="button"
+                          onClick={() => onViewOwnRequest(request.id)}
+                          className="dg-btn dg-btn-secondary"
+                          style={{ gridColumn: onCancelOwnRequest ? undefined : "1 / -1" }}
+                        >
+                          View request
+                        </Button>
+                      )}
+                      {onCancelOwnRequest && (
+                        <Button
+                          type="button"
+                          onClick={() => setCancellingRequest(request)}
+                          className="dg-btn dg-btn-secondary"
+                          style={{ gridColumn: onViewOwnRequest ? undefined : "1 / -1" }}
+                        >
+                          Cancel request
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
               {isStale && (
                 <Banner tone="danger" icon={RefreshCw} className="mt-4">
                   This shift changed in another tab or by another editor. Close and reopen it before
@@ -6057,21 +6111,19 @@ export default function ShiftEditPanel({
             />
           );
         })()}
-      {confirmCancelActiveRequest && onCancelActiveRequest && (
+      {cancellingRequest && onCancelOwnRequest && (
         <ConfirmDialog
-          title={`Cancel your request for your ${withShiftWord(selectedRequesterLabel)} on ${formatDate(modal.date)}?`}
-          message={cancelActiveRequestCopy.message}
-          summary={
-            cancelActiveRequestCopy.points ? { points: cancelActiveRequestCopy.points } : undefined
-          }
+          title={`Cancel your request for your ${withShiftWord(requestShiftName(cancellingRequest))} on ${formatDate(modal.date)}?`}
+          message={cancelRequestCopy.message}
+          summary={cancelRequestCopy.points ? { points: cancelRequestCopy.points } : undefined}
           confirmLabel="Cancel request"
           variant="warning"
           onConfirm={async () => {
             // The hook resolves `false` on a failure it has already toasted.
-            const result = await onCancelActiveRequest();
-            if (result !== false) setConfirmCancelActiveRequest(false);
+            const result = await onCancelOwnRequest(cancellingRequest.id);
+            if (result !== false) setCancellingRequest(null);
           }}
-          onCancel={() => setConfirmCancelActiveRequest(false)}
+          onCancel={() => setCancellingRequest(null)}
         />
       )}
 

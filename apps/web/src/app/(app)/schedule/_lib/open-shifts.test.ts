@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildGridCalloffOpenShiftsFromRequests,
+  canClaimPickup,
   countPendingVolunteerRequestsForCoverageGap,
   hasPendingVolunteerRequestForCoverageGap,
   isEmployeeEligibleForOpenShift,
@@ -431,6 +432,33 @@ describe("buildGridCalloffOpenShiftsFromRequests", () => {
         ],
       }),
     ).toBe(false);
+  });
+});
+
+describe("canClaimPickup", () => {
+  const assignment = buildAssignmentDefinition();
+  const context = {
+    assignmentById: new Map([[assignment.id, assignment]]),
+    shiftCategories: [buildShiftCategory()],
+    jobs: [],
+    hasConflict: () => false,
+  };
+  const claimer = buildEmployee({ id: "emp-9", focusAreaIds: [11] });
+
+  it("offers a shift to someone qualified who is free", () => {
+    expect(canClaimPickup(buildShiftRequest(), claimer, context)).toBe(true);
+  });
+
+  it("offers nothing that would be refused", () => {
+    const refused = [
+      canClaimPickup(buildShiftRequest(), null, context),
+      canClaimPickup(buildShiftRequest(), { ...claimer, focusAreaIds: [99] }, context),
+      canClaimPickup(buildShiftRequest(), claimer, { ...context, hasConflict: () => true }),
+      // Their own, or the open shift their call-off left.
+      canClaimPickup(buildShiftRequest({ requesterEmpId: "emp-9" }), claimer, context),
+      canClaimPickup(buildShiftRequest({ targetEmpId: "emp-9" }), claimer, context),
+    ];
+    expect(refused).toEqual([false, false, false, false, false]);
   });
 });
 

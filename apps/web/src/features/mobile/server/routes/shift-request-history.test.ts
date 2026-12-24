@@ -149,6 +149,28 @@ describe("mobile shift-request history route", () => {
     );
   });
 
+  it("reads one request an alert names, still only among the reader's own", async () => {
+    requireMobileAuth.mockResolvedValue(makeAuth());
+    fetchLinkedEmployeeForUser.mockResolvedValue({ id: "emp-1" });
+
+    const { GET } = await import("./shift-request-history");
+    const named = await GET({
+      nextUrl: new URL(
+        `http://localhost/api/mobile/v1/shift-requests/history?requestId=${decided.id}&limit=1`,
+      ),
+    } as never);
+    expect(named.status).toBe(200);
+    expect(fetchMobileShiftRequestHistory).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({ requestId: decided.id, employeeId: "emp-1", limit: 1 }),
+    );
+
+    const malformed = await GET({
+      nextUrl: new URL("http://localhost/api/mobile/v1/shift-requests/history?requestId=1,or"),
+    } as never);
+    expect(malformed.status).toBe(400);
+  });
+
   it("passes the outcome picked, and refuses one it doesn't know", async () => {
     requireMobileAuth.mockResolvedValue(makeAuth({ canApproveShiftRequests: true }));
     fetchLinkedEmployeeForUser.mockResolvedValue(null);

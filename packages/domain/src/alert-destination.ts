@@ -31,7 +31,6 @@ export const ALERT_TYPES_WITHOUT_DESTINATION: ReadonlySet<string> = new Set([
 ]);
 
 const SCHEDULE = { href: "/schedule", label: "Open schedule" };
-const REQUESTS_MINE = { href: "/schedule?requests=mine", label: "Open requests" };
 const PEOPLE = { href: "/people", label: "Open people" };
 const PROFILE = { href: "/profile", label: "Open profile" };
 const SECURITY = { href: "/profile?section=security", label: "Open security" };
@@ -39,9 +38,6 @@ const SETTINGS = { href: "/settings", label: "Open settings" };
 const BILLING = { href: "/settings?section=org-billing", label: "Open billing" };
 
 const FIXED_DESTINATIONS: Record<string, AlertDestination> = {
-  shift_request_approved: REQUESTS_MINE,
-  shift_request_rejected: REQUESTS_MINE,
-  shift_request_expired: REQUESTS_MINE,
   recurring_shift_updated: SCHEDULE,
   shift_series_updated: SCHEDULE,
   recurring_schedules_applied: SCHEDULE,
@@ -99,6 +95,14 @@ function person(empId: string | null): AlertDestination {
   return empId && UUID.test(empId) ? { href: `/people/${empId}`, label: "Open person" } : PEOPLE;
 }
 
+/** The request itself, and the list that holds it for an alert without its id. */
+function requests(list: "mine" | "approval", requestId: string | null): AlertDestination {
+  const href = `/schedule?requests=${list}`;
+  return requestId && UUID.test(requestId)
+    ? { href: `${href}&requestId=${requestId}`, label: "Open request" }
+    : { href, label: "Open requests" };
+}
+
 export function resolveAlertDestination(alert: AlertLike): AlertDestination | null {
   const { type, metadata } = alert;
 
@@ -109,9 +113,14 @@ export function resolveAlertDestination(alert: AlertLike): AlertDestination | nu
 
   switch (type) {
     case "shift_request_new":
-      return text(metadata, "tab") === "approval"
-        ? { href: "/schedule?requests=approval", label: "Open requests" }
-        : REQUESTS_MINE;
+      return requests(
+        text(metadata, "tab") === "approval" ? "approval" : "mine",
+        text(metadata, "requestId"),
+      );
+    case "shift_request_approved":
+    case "shift_request_rejected":
+    case "shift_request_expired":
+      return requests("mine", text(metadata, "requestId"));
     case "schedule_published":
       return scheduleOn(text(metadata, "startDate"));
     case "shift_change":

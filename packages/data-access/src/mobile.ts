@@ -1439,14 +1439,18 @@ type MobileShiftRequestHistoryScope = {
   employeeId?: string;
   search?: RequestSearchFilter | null;
   outcome?: MobileShiftRequestHistoryOutcome;
+  /** Just this request, waiting or decided, for a link that names one. */
+  requestId?: string;
 };
 
 /** Past requests the reader may see, a lapsed one still waiting included. */
-/** Past requests the reader may see, a lapsed one still waiting included. */
-function historyOrFilters({ employeeId }: MobileShiftRequestHistoryScope): string[] {
-  const filters = [
-    `status.in.(${MOBILE_SHIFT_REQUEST_HISTORY_STATUSES.join(",")}),and(status.in.(open,pending_approval),expires_at.lte.${new Date().toISOString()})`,
-  ];
+function historyOrFilters({ employeeId, requestId }: MobileShiftRequestHistoryScope): string[] {
+  const filters: string[] = [];
+  if (!requestId) {
+    filters.push(
+      `status.in.(${MOBILE_SHIFT_REQUEST_HISTORY_STATUSES.join(",")}),and(status.in.(open,pending_approval),expires_at.lte.${new Date().toISOString()})`,
+    );
+  }
   if (employeeId) {
     assertSafeFilterValue(employeeId, "employeeId");
     filters.push(`requester_emp_id.eq.${employeeId},target_emp_id.eq.${employeeId}`);
@@ -1474,6 +1478,7 @@ export async function fetchMobileShiftRequestHistoryRows(
     .select(`${select}${input.search?.select ?? ""}` as "*")
     .eq("org_id", input.orgId);
   for (const filter of historyOrFilters(input)) query = query.or(filter);
+  if (input.requestId) query = query.eq("id", input.requestId);
   if (input.outcome === "approved") query = query.eq("status", "approved");
   if (input.outcome === "not_approved") query = query.neq("status", "approved");
   query = applyRequestSearch(query, input.search ?? null)

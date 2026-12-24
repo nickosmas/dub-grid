@@ -31,13 +31,17 @@ describe("describeRequestRowState", () => {
     const offered = { type: "pickup", targetEmpId: null, targetName: null } as const;
     expect(label(offered)).toBe("Open");
     expect(label({ ...offered, requesterEmpId: "emp-me" })).not.toBe("Open");
+    // The shift their own call-off left is open to others, not a request they made.
+    expect(label({ ...offered, requesterEmpId: "emp-me", parentRequestId: "calloff-1" })).toBe(
+      "Open",
+    );
   });
 
   it("gives only the outcome once decided, even if it once needed the viewer", () => {
     const state = (status: MobileShiftRequest["status"]) =>
       describeRequestRowState(request({ status }), { needsYou: true, employeeId: "emp-me" });
     expect(state("approved")).toEqual({ label: "Approved", tone: "success" });
-    expect(state("rejected")).toEqual({ label: "Rejected", tone: "muted" });
+    expect(state("rejected")).toEqual({ label: "Declined", tone: "muted" });
     expect(state("expired")).toEqual({ label: "Expired", tone: "muted" });
   });
 });

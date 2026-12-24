@@ -40,19 +40,21 @@ const ACTIVE_STAFF = [
   "33333333-3333-4333-8333-333333333333",
 ];
 
-/** A service client whose only table is the organization's active staff list. */
-/** Active staff whose account ids equal their staff ids; `internalIds` are internal accounts. */
+/** Active staff whose account ids equal their staff ids, and no waiting requests; `internalIds` are internal accounts. */
 function activeStaffClient(ids: string[], internalIds: string[] = []) {
   return {
     from: (table: string) => {
       let rows =
         table === "profiles"
           ? internalIds.map((id) => ({ id }))
-          : ids.map((id) => ({ id, user_id: id }));
+          : table === "employees"
+            ? ids.map((id) => ({ id, user_id: id }))
+            : [];
       const query = {
         select: () => query,
         eq: () => query,
         is: () => query,
+        in: () => query,
         or: (filter: string) => {
           const dropped = filter.match(/not\.in\.\((.*)\)$/)?.[1]?.split(",") ?? [];
           rows = rows.filter((row) => !dropped.includes(row.id));

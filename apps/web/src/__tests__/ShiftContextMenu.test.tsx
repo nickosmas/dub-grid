@@ -103,7 +103,7 @@ describe("ShiftContextMenu", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("says a request is active and opens it, instead of offering new ones", async () => {
+  it("says a request is active and opens it, with nothing new to ask", async () => {
     const user = userEvent.setup();
     const onViewRequest = vi.fn();
 
@@ -136,35 +136,20 @@ describe("ShiftContextMenu", () => {
 });
 
 describe("resolveShiftRequestMenuState", () => {
-  it("offers requests on the viewer's own requestable shift", () => {
-    expect(
-      resolveShiftRequestMenuState({ isOwnShift: true, canRequest: true, hasActiveRequest: false }),
-    ).toBe("request");
+  it("offers requests, and shows an active one, on the viewer's own shift", () => {
+    for (const input of [
+      { canRequest: true, hasActiveRequest: false },
+      { canRequest: false, hasActiveRequest: true },
+      // One shift of a double is asked about, and the other is free.
+      { canRequest: true, hasActiveRequest: true },
+    ]) {
+      expect(resolveShiftRequestMenuState({ isOwnShift: true, ...input })).toEqual(input);
+    }
   });
 
-  it("shows the active request, even once nothing new can be asked", () => {
+  it("offers nothing on someone else's shift", () => {
     expect(
-      resolveShiftRequestMenuState({ isOwnShift: true, canRequest: false, hasActiveRequest: true }),
-    ).toBe("active");
-    expect(
-      resolveShiftRequestMenuState({ isOwnShift: true, canRequest: true, hasActiveRequest: true }),
-    ).toBe("active");
-  });
-
-  it("offers nothing on someone else's shift or one that can't be requested", () => {
-    expect(
-      resolveShiftRequestMenuState({
-        isOwnShift: false,
-        canRequest: false,
-        hasActiveRequest: true,
-      }),
-    ).toBe("none");
-    expect(
-      resolveShiftRequestMenuState({
-        isOwnShift: true,
-        canRequest: false,
-        hasActiveRequest: false,
-      }),
-    ).toBe("none");
+      resolveShiftRequestMenuState({ isOwnShift: false, canRequest: true, hasActiveRequest: true }),
+    ).toEqual({ canRequest: false, hasActiveRequest: false });
   });
 });

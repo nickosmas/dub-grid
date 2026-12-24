@@ -14,7 +14,6 @@ import {
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { PersonAvatar } from "@/components/ui/person-avatar";
-import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import ProgressBar from "@/components/ProgressBar";
 import { extractErrorMessage } from "@/lib/error-handling";
 import { queryKeys } from "@/lib/query-keys";
@@ -61,20 +60,6 @@ const FIELD_LABELS: Record<string, string> = {
   focusAreaIds: "Schedule areas",
   roleIds: "Roles",
   departmentIds: "Departments",
-};
-
-const STATUS_LABELS: Record<ProfileChangeRequest["status"], string> = {
-  pending: "Pending",
-  approved: "Approved",
-  rejected: "Rejected",
-  cancelled: "Canceled",
-};
-
-const STATUS_TONES: Record<ProfileChangeRequest["status"], StatusPillTone> = {
-  pending: "warning",
-  approved: "success",
-  rejected: "danger",
-  cancelled: "neutral",
 };
 
 function formatDate(value: string | null): string {
@@ -398,9 +383,6 @@ export function ProfileChangeRequestQueue({
                   </div>
                 </div>
               </div>
-              <StatusPill tone={STATUS_TONES[request.status]} className="uppercase">
-                {STATUS_LABELS[request.status]}
-              </StatusPill>
             </div>
             <div className="dg-card-body flex flex-col gap-3">
               <div className="grid gap-3 rounded-[var(--dg-radius-md)] bg-[var(--dg-color-bg)] p-3 sm:grid-cols-3">
