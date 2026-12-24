@@ -244,7 +244,8 @@ export function ProfilePanel({
   // On a page it is a card like the lists around it (owner, 2026-12-23); in a
   // sheet, where nothing casts a shadow, the field fill draws it.
   const rows = Children.toArray(children);
-  const isField = (child: ReactNode) => isValidElement(child) && child.type === ProfileTextInput;
+  const isField = (child: ReactNode) =>
+    isValidElement(child) && (child.type === ProfileTextInput || child.type === ProfileLockedField);
   if (IS_NATIVE_LIST && rows.some(isField)) {
     return (
       <View style={[insideSheet ? styles.fieldSurface : styles.list, style]}>
@@ -411,8 +412,12 @@ export function ProfileNavRow({
   );
 }
 
+/** The word before a value in a row, such as From and To, so their values line up. */
+export const PROFILE_ROW_LABEL_WIDTH = 44;
+
 export function ProfileTextInput({
   label,
+  rowLabel,
   error,
   focused = false,
   trailingAccessory,
@@ -421,6 +426,8 @@ export function ProfileTextInput({
   ...inputProps
 }: TextInputProps & {
   label: string;
+  /** iOS: a short word before the value; elsewhere the label above names the field. */
+  rowLabel?: string;
   error?: string | null;
   focused?: boolean;
   trailingAccessory?: ReactNode;
@@ -466,6 +473,7 @@ export function ProfileTextInput({
             input
           ) : (
             <View style={styles.iosFieldRow}>
+              {rowLabel ? <Text style={styles.iosRowLabel}>{rowLabel}</Text> : null}
               {input}
               {trailingAccessory ? (
                 <View style={styles.inputAccessory}>{trailingAccessory}</View>
@@ -530,6 +538,40 @@ export function ProfileTextInput({
       )}
       {keyboardDoneAccessory}
       {error ? <Text style={[styles.errorText, styles.choiceGroupLabel]}>{error}</Text> : null}
+    </View>
+  );
+}
+
+/** A field that can't be changed here: gray with a lock, and tapping it says why. */
+export function ProfileLockedField({
+  label,
+  value,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  onPress: () => void;
+}) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  return (
+    <View style={IS_NATIVE_LIST ? null : styles.field}>
+      {IS_NATIVE_LIST ? null : <Text style={styles.fieldLabel}>{label}</Text>}
+      <Pressable
+        accessibilityLabel={`${label}, ${value}, locked`}
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => [
+          IS_NATIVE_LIST ? styles.iosFieldRow : [styles.inputShell, styles.lockedShell],
+          pressed && styles.lockedPressed,
+        ]}
+      >
+        <Text numberOfLines={1} style={styles.lockedValue}>
+          {value}
+        </Text>
+        <AppIcon color={mobileColors.textSubtle} name="lock" size={18} />
+      </Pressable>
     </View>
   );
 }
@@ -1360,6 +1402,24 @@ const createStyles = (
       gap: mobileSpace.md,
       minHeight: 52,
       paddingHorizontal: 16,
+    },
+    iosRowLabel: {
+      ...mobileText.body,
+      color: mobileColors.textSecondary,
+      width: PROFILE_ROW_LABEL_WIDTH,
+    },
+    lockedValue: {
+      ...mobileText.body,
+      color: mobileColors.textMuted,
+      flex: 1,
+      minWidth: 0,
+    },
+    lockedShell: {
+      gap: mobileSpace.md,
+      paddingHorizontal: mobileSpace.md,
+    },
+    lockedPressed: {
+      opacity: 0.6,
     },
     iosFieldInput: {
       ...mobileInputText("regular"),
