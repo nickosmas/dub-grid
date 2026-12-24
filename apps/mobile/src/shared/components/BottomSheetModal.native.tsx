@@ -197,7 +197,15 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
     gate,
   };
   const headerContent = header ?? (IS_IOS || lifted.primary ? <SheetHeader title="" /> : null);
-  const bodyPadding = [styles.body, !barFooter && { paddingBottom: bottomInset + mobileSpace.lg }];
+  // With nothing below it, the list runs on under the home indicator, as a
+  // system sheet's does, rather than stopping on a hard line above the
+  // system's bottom inset. The iOS keyboard covers the indicator and the sheet
+  // already stops above it, so the list then ends there too.
+  const underIndicator = barFooter || (IS_IOS && keyboardHeight > 0) ? 0 : bottomInset;
+  const bodyPadding = [
+    styles.body,
+    !barFooter && { paddingBottom: underIndicator + mobileSpace.lg },
+  ];
 
   return (
     <>
@@ -269,17 +277,23 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
                 {headerContent}
               </View>
               {scrollable ? (
+                // No keyboard insets: the system already ends the sheet's page
+                // above the keyboard, and adding them counted it twice, leaving
+                // a keyboard's height of blank space to scroll into.
                 <BottomSheetScrollView
-                  automaticallyAdjustKeyboardInsets
                   contentContainerStyle={bodyPadding}
                   keyboardShouldPersistTaps="handled"
-                  onContentSizeChange={(width, height) => measure("content", { width, height })}
-                  // With nothing below it, the list runs on under the home
-                  // indicator, as a system sheet's does, rather than stopping
-                  // on a hard line above the system's bottom inset.
+                  // The sheet's height always counts the indicator's room, so
+                  // the keyboard coming and going never resizes it.
+                  onContentSizeChange={(width, height) =>
+                    measure("content", {
+                      width,
+                      height: height + (barFooter ? 0 : bottomInset - underIndicator),
+                    })
+                  }
                   style={[
                     resizable ? styles.scrollFill : { maxHeight: scrollBodyMaxHeight },
-                    !barFooter && { marginBottom: -bottomInset },
+                    { marginBottom: -underIndicator },
                   ]}
                 >
                   {children}

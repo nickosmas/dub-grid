@@ -88,12 +88,12 @@
   placeholders clear AA. `apps/mobile/src/shared/theme/contrast.test.ts` holds
   the tokens to it; a new fill or ground joins that test.
 - A text field never casts a shadow, on web or mobile (owner, 2026-12-21). Its
-  fill draws it: on mobile `inputBackground`, alone or, in a sheet, as a group
-  of fields with `controlNeutralBorder` between them; on web
-  `--dg-color-field`. On a mobile page a group of fields (`ProfilePanel`) is a
-  card with a shadow, like the lists around it (owner, 2026-12-23). A web
-  focus ring is not a shadow. Text on the fill clears AA, so a warning in a
-  group of fields is `dangerText`, never `danger`.
+  fill draws it: on mobile `inputBackground`, on web `--dg-color-field`. A
+  group of fields on mobile (`ProfilePanel`) is a card like the lists around
+  it: with a shadow on a page (owner, 2026-12-23), white with a gray outline
+  in a sheet, never a gray fill (owner, 2026-12-24). A web focus ring is not a
+  shadow. Text on a fill clears AA, so a field's warning is `dangerText`,
+  never `danger`.
 - Nothing inside a sheet on mobile casts a shadow (owner, 2026-12-23). A card
   there that is chosen from, edited or holds rows is drawn by a gray outline,
   `mobileSheetCard`; a block that is only read (an example, a summary, a note)
