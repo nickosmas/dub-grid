@@ -33,7 +33,8 @@ const NEAR_DAYS = new Map([
 ]);
 
 /**
- * The end of a row's title line: its date, or under a heading that already
+ * The end of a row's title line: its date, Today and Tomorrow included
+ * ("Tomorrow, Dec 22"; owner, 2026-12-23), or under a heading that already
  * says Today or Tomorrow, the clock time that tells its rows apart.
  */
 export function formatRequestRowWhen(
@@ -43,8 +44,11 @@ export function formatRequestRowWhen(
   timeUnderHeading?: string | null,
 ): string | null {
   const near = NEAR_DAYS.get(requestPeriodOf(date, todayDate).key);
-  if (near) return timeUnderHeading === undefined ? near : timeUnderHeading;
-  return formatScheduleDateLabel(date, todayDate);
+  const label = formatScheduleDateLabel(date, todayDate);
+  if (!near) return label;
+  if (timeUnderHeading !== undefined) return timeUnderHeading;
+  // "Tue, Dec 22" without its weekday, which the near day replaces.
+  return `${near}, ${label.slice(label.indexOf(", ") + 2)}`;
 }
 
 /** When a past request was answered, as the day it falls on and its time. */

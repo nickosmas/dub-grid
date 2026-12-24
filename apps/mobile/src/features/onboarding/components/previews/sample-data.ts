@@ -1,4 +1,4 @@
-import type { MobileOpenShift, MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
+import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
 import {
   addDaysToIsoDate,
   buildScheduleWeekDays,
@@ -118,21 +118,6 @@ export const PREVIEW_SHIFTMATES: ReadonlyArray<readonly [id: string, name: strin
   ["preview-quinn", "Quinn Morales"],
   ["preview-ava", "Ava Nguyen"],
 ];
-
-export function buildPreviewOpenShift(today: string): MobileOpenShift {
-  return {
-    id: "preview-open-shift",
-    date: addDaysToIsoDate(today, 1),
-    focusAreaId: 2,
-    focusAreaName: "Skilled Nursing",
-    needed: 1,
-    urgency: null,
-    state: WORKED_DAY_SHIFT,
-    presentation: buildDayShiftPresentation(2, "Skilled Nursing"),
-    canVolunteer: true,
-    volunteerBlockReason: null,
-  };
-}
 
 const PREVIEW_ORG_ID = "00000000-0000-4000-8000-000000000001";
 const PREVIEW_TEAMMATE_ID = "00000000-0000-4000-8000-000000000002";
