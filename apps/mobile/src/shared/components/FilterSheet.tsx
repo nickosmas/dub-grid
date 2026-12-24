@@ -7,7 +7,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import { Text } from "./Text";
 import { BottomSheetModal, SheetHeader } from "./BottomSheetModal";
 import { Button } from "./Button";
@@ -23,7 +23,6 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
-  type MobileElevation,
 } from "../theme/tokens";
 import { useCardSurface } from "../theme/useCardSurface";
 
@@ -107,10 +106,10 @@ export function SelectionSection({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { cardColors, cardLift } = useCardSurface();
+  const cardSurface = useCardSurface();
   const styles = useMemo(
-    () => createStyles(cardColors, isDark, cardLift),
-    [cardColors, cardLift, isDark],
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
   );
   // Flattened here rather than pushed onto the ten call sites: sections mix a
   // literal first row ("All focus areas") with a mapped array, so only this
@@ -171,10 +170,10 @@ export function SelectionRow({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { cardColors, cardLift } = useCardSurface();
+  const cardSurface = useCardSurface();
   const styles = useMemo(
-    () => createStyles(cardColors, isDark, cardLift),
-    [cardColors, cardLift, isDark],
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
   );
 
   // Two boxes. The outer slot is full-bleed and owns the divider, so the list
@@ -249,7 +248,7 @@ export function FilterButton({
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean, cardLift: MobileElevation) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean, cardSurface: ViewStyle) =>
   StyleSheet.create({
     section: {
       gap: mobileSpace.md,
@@ -269,7 +268,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean, cardLift: Mob
       // Lifted off the white sheet by its shadow, as cards on the page are.
       borderColor: IS_NATIVE_LIST ? "transparent" : mobileColors.borderSubtle,
       overflow: "hidden",
-      ...cardLift,
+      ...cardSurface,
     },
     /** The full-bleed box a row occupies. Carries the divider and nothing else. */
     selectionSlot: {},

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import {
   SkeletonBlock,
   SkeletonCircle,
@@ -9,7 +9,6 @@ import {
 } from "../../../shared/components/skeleton";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
-  type MobileElevation,
   mobileRadii,
   mobileSpacing,
   type MobileColors,
@@ -40,10 +39,10 @@ export function PersonFormSkeleton({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { cardColors, cardLift } = useCardSurface();
+  const cardSurface = useCardSurface();
   const styles = useMemo(
-    () => createStyles(cardColors, isDark, cardLift),
-    [cardColors, cardLift, isDark],
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
   );
 
   return (
@@ -90,7 +89,7 @@ export function PersonFormSkeleton({
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean, cardLift: MobileElevation) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean, cardSurface: ViewStyle) =>
   StyleSheet.create({
     page: {
       gap: mobileSpacing.sectionGap,
@@ -112,7 +111,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean, cardLift: Mob
       borderWidth: 1,
       gap: mobileSpace.md,
       padding: 16,
-      ...cardLift,
+      ...cardSurface,
     },
     field: {
       gap: mobileSpace.sm,
@@ -127,7 +126,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean, cardLift: Mob
       borderRadius: mobileRadii.card,
       borderWidth: 1,
       overflow: "hidden",
-      ...cardLift,
+      ...cardSurface,
     },
     choiceRow: {
       alignItems: "center",

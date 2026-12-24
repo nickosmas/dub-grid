@@ -31,23 +31,23 @@ describe("white cards on the white page", () => {
     expect(cards.length).toBeGreaterThan(10);
 
     const bare = cards.filter(
-      ({ style }) => !/mobileElevation\(|\.\.\.cardLift|shadowOffset: drawn/.test(style),
+      ({ style }) => !/mobileElevation\(|\.\.\.cardSurface|shadowOffset: drawn/.test(style),
     );
     expect(bare).toEqual([]);
   });
 });
 
 describe("cards in a sheet", () => {
-  it("are filled, never lifted by a shadow (owner, 2026-12-23)", () => {
+  it("are outlined or filled, never lifted by a shadow (owner, 2026-12-23)", () => {
     const sheetCards = files.flatMap((file) => {
       const source = readFileSync(path.join(sourceRoot, file), "utf8");
       return (source.match(/\{[^{}]*\}/g) ?? [])
-        .filter((style) => /\.sheetCardBg\b/.test(style))
+        .filter((style) => /\.\.\.mobileSheet(Card|Note)\(/.test(style))
         .map((style) => ({ file, style }));
     });
     expect(sheetCards.length).toBeGreaterThan(5);
     expect(
-      sheetCards.filter(({ style }) => /mobileElevation\(|cardLift|shadow/i.test(style)),
+      sheetCards.filter(({ style }) => /mobileElevation\(|cardSurface|shadow/i.test(style)),
     ).toEqual([]);
   });
 });

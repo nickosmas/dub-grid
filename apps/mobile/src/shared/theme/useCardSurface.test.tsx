@@ -19,17 +19,19 @@ function read(insideSheet: boolean) {
 }
 
 describe("useCardSurface", () => {
-  it("lifts a white card by its shadow on a page", () => {
-    const { cardColors, cardLift } = read(false);
-    expect(cardColors.surface).toBe(mobileColors.surface);
-    expect(cardLift.boxShadow?.length).toBeGreaterThan(0);
+  it("lifts a card by its shadow on a page", () => {
+    const card = read(false);
+    expect(card.boxShadow?.length).toBeGreaterThan(0);
+    expect(card.borderWidth).toBeUndefined();
   });
 
-  it("draws a flat gray card in a sheet", () => {
-    const { cardColors, cardLift } = read(true);
-    expect(cardColors.surface).toBe(mobileColors.sheetCardBg);
-    expect(cardLift.boxShadow ?? []).toHaveLength(0);
-    expect(cardLift.shadowOpacity).toBe(0);
-    expect(cardLift.elevation).toBe(0);
+  it("outlines a white card in a sheet, with no shadow", () => {
+    const card = read(true);
+    expect(card.backgroundColor).toBe(mobileColors.surface);
+    expect(card.borderColor).toBe(mobileColors.border);
+    expect(card.borderWidth).toBe(1);
+    expect(card.boxShadow).toBeUndefined();
+    expect(card.shadowOpacity).toBeUndefined();
+    expect(card.elevation).toBeUndefined();
   });
 });

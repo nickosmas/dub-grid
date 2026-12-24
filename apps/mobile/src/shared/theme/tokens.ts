@@ -210,13 +210,6 @@ const MOBILE_LIGHT = {
    */
   surfaceSecondary: "#EEF1F5",
   inputBackground: "#EEF1F5",
-  /**
-   * A card in a sheet: a flat gray fill, since nothing in a sheet casts a
-   * shadow (owner, 2026-12-23), with a divider and a pressed row that show on it.
-   */
-  sheetCardBg: "#EEF1F5",
-  sheetCardDivider: "#D6DDE5",
-  sheetCardPressedBg: "#E3E3E8",
   // The same gray on white, in ink: over a halo that fades to the page, a solid
   // gray would match it somewhere and vanish.
   inputBackgroundOnHalo: "rgba(15,23,42,0.07)",
@@ -306,9 +299,6 @@ const MOBILE_DARK = {
    */
   surfaceSecondary: "#242426",
   inputBackground: "#242426",
-  sheetCardBg: "#121214",
-  sheetCardDivider: "#2A2A2F",
-  sheetCardPressedBg: darkShadcnTokens.sidebarAccent,
   inputBackgroundOnHalo: "rgba(255,255,255,0.1)",
   inputEdgeOnHalo: "transparent",
   surfaceMuted: "#242426",
@@ -560,6 +550,26 @@ export function mobileElevation(
   // A card lifts off the white page by shadow; on dark, a shadow can't show,
   // so the card's lighter fill parts it from the page.
   return getMobileElevation(level === "card" && isDark ? "flat" : level, isDark);
+}
+
+/**
+ * A card in a sheet that is chosen from, edited or holds rows: a gray outline
+ * draws it, never a shadow (owner, 2026-12-23).
+ */
+export function mobileSheetCard(mobileColors: MobileColors) {
+  return {
+    backgroundColor: mobileColors.surface,
+    borderColor: mobileColors.border,
+    borderWidth: 1,
+  } as const;
+}
+
+/**
+ * A block in a sheet that is only read, such as an example or a summary: a flat
+ * gray fill, so it doesn't look like something to tap (owner, 2026-12-23).
+ */
+export function mobileSheetNote(mobileColors: MobileColors) {
+  return { backgroundColor: mobileColors.inputBackground } as const;
 }
 
 /**

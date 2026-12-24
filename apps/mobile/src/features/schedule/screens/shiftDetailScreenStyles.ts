@@ -4,6 +4,7 @@ import {
   mobileElevationExtent,
   mobileRadii,
   mobileRadius,
+  mobileSheetCard,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
@@ -416,9 +417,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       gap: 12,
       padding: 16,
       borderRadius: mobileRadii.card,
-      borderWidth: 1,
-      borderColor: mobileColors.cardBorder,
-      backgroundColor: mobileColors.sheetCardBg,
+      ...mobileSheetCard(mobileColors),
     },
     actionSegmentPanel: {
       gap: mobileSpace.md,
@@ -435,13 +434,11 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       gap: mobileSpace.md,
     },
     swapSummaryCard: {
-      backgroundColor: mobileColors.sheetCardBg,
+      ...mobileSheetCard(mobileColors),
       borderRadius: mobileRadii.card,
       paddingHorizontal: mobileSpace.md,
       paddingVertical: 12,
       gap: mobileSpace.sm,
-      borderWidth: 1,
-      borderColor: mobileColors.cardBorder,
     },
     swapSummaryLabel: {
       // Sentence case, not all caps: a shouted label competes with the card
@@ -469,10 +466,8 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       gap: mobileSpace.md,
     },
     coverageOptionCard: {
-      backgroundColor: mobileColors.sheetCardBg,
+      ...mobileSheetCard(mobileColors),
       borderRadius: mobileRadii.card,
-      borderWidth: 1,
-      borderColor: mobileColors.cardBorder,
       padding: 16,
       gap: 8,
       position: "relative",
@@ -675,7 +670,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     swapOptionDivider: {
       height: StyleSheet.hairlineWidth,
       marginLeft: 16 + TEAMMATE_FACE_SIZE + mobileSpace.md,
-      backgroundColor: mobileColors.sheetCardDivider,
+      backgroundColor: mobileColors.borderSubtle,
     },
     everyoneFace: {
       width: TEAMMATE_FACE_SIZE,
@@ -683,7 +678,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       borderRadius: TEAMMATE_FACE_SIZE / 2,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: mobileColors.controlNeutralBg,
+      backgroundColor: mobileColors.surfaceMuted,
     },
     swapOptionRowActive: {
       backgroundColor: mobileColors.brandSoft,

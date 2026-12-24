@@ -17,6 +17,7 @@ import { Text } from "../../../shared/components/Text";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileRadii,
+  mobileSheetCard,
   mobileSpace,
   mobileTextWeighted,
   type MobileColors,
@@ -230,7 +231,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       gap: mobileSpace.xs,
       borderRadius: mobileRadii.card,
       borderCurve: "continuous",
-      backgroundColor: mobileColors.sheetCardBg,
+      ...mobileSheetCard(mobileColors),
       padding: mobileSpace.lg,
     },
     dayBody: {

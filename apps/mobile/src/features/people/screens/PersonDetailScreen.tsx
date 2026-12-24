@@ -106,6 +106,7 @@ import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesG
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
+  mobileSheetNote,
   mobileRadii,
   mobileText,
   mobileTextWeighted,
@@ -3069,7 +3070,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     modalInfoPanel: IS_NATIVE_LIST
       ? {
-          backgroundColor: mobileColors.sheetCardBg,
+          ...mobileSheetNote(mobileColors),
           borderRadius: mobileRadii.card,
           gap: 8,
           padding: 16,

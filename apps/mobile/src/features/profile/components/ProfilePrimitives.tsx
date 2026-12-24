@@ -43,7 +43,6 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
-  type MobileElevation,
   mobileSpace,
 } from "../../../shared/theme/tokens";
 import { useCardSurface } from "../../../shared/theme/useCardSurface";
@@ -229,11 +228,12 @@ export function ProfilePanel({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
+  const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { cardColors, cardLift } = useCardSurface();
+  const cardSurface = useCardSurface();
   const styles = useMemo(
-    () => createStyles(cardColors, isDark, cardLift),
-    [cardColors, cardLift, isDark],
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
   );
 
   // On iOS a panel holding fields is a grouped form: one field surface of
@@ -274,11 +274,12 @@ export function ProfileList({
   children: ReactNode;
   variant?: "framed" | "plain";
 }) {
+  const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { cardColors, cardLift } = useCardSurface();
+  const cardSurface = useCardSurface();
   const styles = useMemo(
-    () => createStyles(cardColors, isDark, cardLift),
-    [cardColors, cardLift, isDark],
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
   );
 
   return (
@@ -315,11 +316,7 @@ export function ProfileInfoRow({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { cardColors, cardLift } = useCardSurface();
-  const styles = useMemo(
-    () => createStyles(cardColors, isDark, cardLift),
-    [cardColors, cardLift, isDark],
-  );
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const rowStyle = [
     styles.row,
     IS_NATIVE_LIST && styles.rowNative,
@@ -378,11 +375,7 @@ export function ProfileNavRow({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { cardColors, cardLift } = useCardSurface();
-  const styles = useMemo(
-    () => createStyles(cardColors, isDark, cardLift),
-    [cardColors, cardLift, isDark],
-  );
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
 
   return (
     <PressableRow
@@ -578,10 +571,10 @@ export function ProfileChoiceGroup<TId extends string | number>({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { cardColors, cardLift } = useCardSurface();
+  const cardSurface = useCardSurface();
   const styles = useMemo(
-    () => createStyles(cardColors, isDark, cardLift),
-    [cardColors, cardLift, isDark],
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
   );
 
   return (
@@ -947,11 +940,7 @@ export function ProfileListAction({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { cardColors, cardLift } = useCardSurface();
-  const styles = useMemo(
-    () => createStyles(cardColors, isDark, cardLift),
-    [cardColors, cardLift, isDark],
-  );
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const color = tone === "danger" ? mobileColors.dangerText : mobileColors.brand;
 
   return (
@@ -1025,12 +1014,9 @@ export function ProfileSwitchRow({
   isLast?: boolean;
   onValueChange: (next: boolean) => void;
 }) {
+  const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { cardColors, cardLift } = useCardSurface();
-  const styles = useMemo(
-    () => createStyles(cardColors, isDark, cardLift),
-    [cardColors, cardLift, isDark],
-  );
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
 
   return (
     <View style={[styles.switchRow, !isLast && !IS_NATIVE_LIST && styles.rowDivider]}>
@@ -1088,7 +1074,7 @@ export function groupedCardEdge(mobileColors: MobileColors, isDark: boolean): Vi
 const createStyles = (
   mobileColors: MobileColors,
   isDark: boolean,
-  cardLift: MobileElevation = mobileElevation("card", isDark),
+  cardSurface: ViewStyle = mobileElevation("card", isDark),
 ) =>
   StyleSheet.create({
     hero: {
@@ -1232,8 +1218,8 @@ const createStyles = (
       borderRadius: mobileRadii.card,
       gap: mobileSpace.md,
       padding: 16,
-      ...cardLift,
       ...groupedCardEdge(mobileColors, isDark),
+      ...cardSurface,
     },
     // The clip sits on an inner view: iOS drops a view's own shadow when the
     // same view clips its children, so the shadow-casting list stays unclipped
@@ -1241,8 +1227,8 @@ const createStyles = (
     list: {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
-      ...cardLift,
       ...groupedCardEdge(mobileColors, isDark),
+      ...cardSurface,
     },
     // A text field's own surface: the field fill with no shadow, on a page,
     // a card or a sheet alike (owner, 2026-12-21).

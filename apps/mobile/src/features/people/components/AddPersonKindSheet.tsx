@@ -9,6 +9,7 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
+  mobileSheetCard,
   mobileSpace,
 } from "../../../shared/theme/tokens";
 import { ProfileIcon } from "../../profile/components/ProfilePrimitives";
@@ -95,10 +96,8 @@ function KindOption({
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     options: {
-      backgroundColor: mobileColors.sheetCardBg,
-      borderColor: IS_NATIVE_LIST ? "transparent" : mobileColors.sheetCardDivider,
+      ...mobileSheetCard(mobileColors),
       borderRadius: mobileRadii.card,
-      borderWidth: 1,
       overflow: "hidden",
     },
     option: {
@@ -109,7 +108,7 @@ const createStyles = (mobileColors: MobileColors) =>
       paddingVertical: mobileSpace.md,
     },
     optionDivider: {
-      borderBottomColor: mobileColors.sheetCardDivider,
+      borderBottomColor: mobileColors.borderSubtle,
       borderBottomWidth: StyleSheet.hairlineWidth,
     },
     optionCopy: {

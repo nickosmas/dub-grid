@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { formatReturnDate } from "@dubgrid/domain";
 import {
   addMonthsToIsoDate,
@@ -19,7 +19,6 @@ import {
   mobileSpace,
   mobileTextWeighted,
   type MobileColors,
-  type MobileElevation,
 } from "../../../shared/theme/tokens";
 import { useCardSurface } from "../../../shared/theme/useCardSurface";
 import { AppIcon } from "../../../shared/components/AppIcon";
@@ -45,10 +44,10 @@ export function ReturnDateCalendar({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { cardColors, cardLift } = useCardSurface();
+  const cardSurface = useCardSurface();
   const styles = useMemo(
-    () => createStyles(cardColors, isDark, cardLift),
-    [cardColors, cardLift, isDark],
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
   );
   const [month, setMonth] = useState(() => getScheduleMonthStartDate(value ?? minDate));
   const browseMonth = (direction: -1 | 1) => {
@@ -166,10 +165,10 @@ export function ReturnDateField({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const { cardColors, cardLift } = useCardSurface();
+  const cardSurface = useCardSurface();
   const styles = useMemo(
-    () => createStyles(cardColors, isDark, cardLift),
-    [cardColors, cardLift, isDark],
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
   );
   const [open, setOpen] = useState(initiallyOpen);
   const shown = value ? formatReturnDate(value, { weekday: true }) : emptyLabel;
@@ -298,7 +297,7 @@ export function ReturnDateField({
   );
 }
 
-function createStyles(mobileColors: MobileColors, isDark: boolean, cardLift: MobileElevation) {
+function createStyles(mobileColors: MobileColors, isDark: boolean, cardSurface: ViewStyle) {
   return StyleSheet.create({
     calendar: {
       gap: mobileSpace.xs,
@@ -388,7 +387,7 @@ function createStyles(mobileColors: MobileColors, isDark: boolean, cardLift: Mob
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
       overflow: "hidden",
-      ...cardLift,
+      ...cardSurface,
     },
     iosRow: {
       flexDirection: "row",

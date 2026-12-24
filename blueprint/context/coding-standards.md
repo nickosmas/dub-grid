@@ -93,8 +93,9 @@
   focus ring is not a shadow. Text on the fill clears AA, so a warning in a
   group of fields is `dangerText`, never `danger`.
 - Nothing inside a sheet on mobile casts a shadow (owner, 2026-12-23). A card
-  there is a flat gray fill in light mode, `sheetCardBg`, never a white card
-  lifted by a shadow; on a page cards keep their shadow.
+  there that is chosen from, edited or holds rows is drawn by a gray outline,
+  `mobileSheetCard`; a block that is only read (an example, a summary, a note)
+  is a flat gray fill, `mobileSheetNote`. On a page cards keep their shadow.
 - Nothing touches a card's edge (owner, 2026-12-16). Every card, table and
   list surface keeps clear space between its edge and whatever sits first
   and last inside it, on web and mobile: on mobile at least `mobileSpace.md`
