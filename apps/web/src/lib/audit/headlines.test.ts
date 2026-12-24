@@ -277,7 +277,7 @@ describe("request headlines name the request by who asked", () => {
       "Approved Maria Garcia's pickup request for Dec 15",
     );
     expect(row("shift_request.resolved", { type: "calloff", approved: false }, "user-sam")).toBe(
-      "Rejected Maria Garcia's call-off request for Dec 15",
+      "Declined Maria Garcia's call-off request for Dec 15",
     );
     expect(
       row(

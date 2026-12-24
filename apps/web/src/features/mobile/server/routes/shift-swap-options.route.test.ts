@@ -49,21 +49,27 @@ function workedEntry(employeeId: string, date: string) {
   };
 }
 
-function staffPool() {
+function tableOf(rows: unknown[]) {
   const query = {
     select: () => query,
     eq: () => query,
     is: () => query,
+    in: () => query,
     or: () => query,
     then: (resolve: (value: unknown) => unknown) =>
-      Promise.resolve({ data: [{ id: REQUESTER_ID }, { id: PARTNER_ID }], error: null }).then(
-        resolve,
-      ),
+      Promise.resolve({ data: rows, error: null }).then(resolve),
   };
-  return { from: () => query };
+  return query;
 }
 
-function authFor(org: Record<string, unknown>) {
+function serviceClient(waiting: unknown[]) {
+  return {
+    from: (table: string) =>
+      tableOf(table === "shift_requests" ? waiting : [{ id: REQUESTER_ID }, { id: PARTNER_ID }]),
+  };
+}
+
+function authFor(org: Record<string, unknown>, waiting: unknown[] = []) {
   return {
     currentOrg: { id: "org-1", ...org },
     user: { id: "user-1" },
@@ -74,7 +80,7 @@ function authFor(org: Record<string, unknown>) {
       canManageEmployees: false,
       level: 1,
     },
-    serviceClient: staffPool(),
+    serviceClient: serviceClient(waiting),
   };
 }
 
@@ -111,6 +117,20 @@ describe("GET shift swap options", () => {
       publishedByName: "Nic Kosmas",
       change: { previousPresentation: { label: "E", name: "Evening" } },
     });
+  });
+
+  it("leaves out a teammate already in a waiting request that day", async () => {
+    requireMobileAuth.mockResolvedValue(
+      authFor({}, [
+        {
+          requester_emp_id: "someone-else",
+          requester_shift_date: "2026-11-18",
+          target_emp_id: PARTNER_ID,
+          target_shift_date: "2026-11-17",
+        },
+      ]),
+    );
+    expect((await swapOptions()).body.entries).toEqual([]);
   });
 
   it("withholds them from staff when the organization hides them (F-206)", async () => {

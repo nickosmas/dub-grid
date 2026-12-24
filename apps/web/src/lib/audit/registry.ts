@@ -1354,7 +1354,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
         const claimer = d.text("target_name");
         return `Declined ${claimer ? `${claimer}'s` : "a"} claim on ${whose(d, ctx, "a team member", "this person's ")}shift${requestDate(d, ctx)}`;
       }
-      return `${approved ? "Approved" : "Rejected"} ${requestSubject(d, ctx)}`;
+      return `${approved ? "Approved" : "Declined"} ${requestSubject(d, ctx)}`;
     },
     details: (d) =>
       factRows([

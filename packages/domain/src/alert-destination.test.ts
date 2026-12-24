@@ -50,15 +50,29 @@ describe("resolveAlertDestination", () => {
     );
   });
 
-  it("sends resolved requests to the reader's own requests", () => {
+  it("opens the request itself when the alert names one", () => {
+    expect(
+      resolveAlertDestination({
+        type: "shift_request_new",
+        metadata: { tab: "approval", requestId: EMP_ID },
+      }),
+    ).toEqual({ href: `/schedule?requests=approval&requestId=${EMP_ID}`, label: "Open request" });
+    // An id that isn't one never reaches a link.
+    expect(
+      resolveAlertDestination({ type: "shift_request_new", metadata: { requestId: "x&y=1" } })
+        ?.href,
+    ).toBe("/schedule?requests=mine");
+  });
+
+  it("sends resolved requests to the request, among the reader's own", () => {
     for (const type of [
       "shift_request_approved",
       "shift_request_rejected",
       "shift_request_expired",
     ]) {
       expect(resolveAlertDestination({ type, metadata: { requestId: EMP_ID } })).toEqual({
-        href: "/schedule?requests=mine",
-        label: "Open requests",
+        href: `/schedule?requests=mine&requestId=${EMP_ID}`,
+        label: "Open request",
       });
     }
   });

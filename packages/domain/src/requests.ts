@@ -10,7 +10,7 @@ const SHIFT_REQUEST_STATUS_LABELS: Record<string, string> = {
   expired: "Expired",
   open: "Open",
   pending_approval: "Awaiting approval",
-  rejected: "Rejected",
+  rejected: "Declined",
 };
 
 /** Human label for a request status; an unknown token is title-cased rather than shown raw. */

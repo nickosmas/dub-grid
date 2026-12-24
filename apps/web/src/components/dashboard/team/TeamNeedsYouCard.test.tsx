@@ -29,8 +29,7 @@ function renderCard(onResolve: (id: string, approved: boolean, note?: string) =>
       draftTotal={0}
       orgId="org-1"
       currentEmpId={null}
-      shiftNameOf={() => "Morning"}
-      areaNameOf={() => null}
+      requestMetaOf={() => "Fri, Dec 18 · Day Shift"}
       personOf={(id) => ({ id })}
       onResolve={onResolve}
     />,

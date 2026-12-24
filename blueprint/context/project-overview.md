@@ -674,6 +674,14 @@ one it names.
   pickup", "Sick call-off", "Swap with Owen Lee"; `describeOwnShiftRequest`).
   "You" stays in a list that mixes people, such as Past requests, where it
   tells rows apart. Rows under Open shifts don't say they are open.
+- An alert about a request opens that request, waiting or past, on the web and
+  the phone (2026-12-24). A request that was turned down reads Declined
+  everywhere, never Rejected; the button stays Reject.
+- The open shift an approved call-off leaves is nobody's own request
+  (2026-12-24, `isOwnShiftRequest`): whoever called off never sees it under
+  Your requests, can't cancel it, and may decide a claim on it if they approve
+  requests. Declining a claim puts the shift back up, tells both people so, and
+  leaves no note on it for the next reader.
 - Every request's asker's face is badged with its symbol, waiting or past
   (owner, 2026-12-23, extending 2026-12-22's past rows only): seen from the
   asker, arrow in for a shift taken, arrow out for one given away or offered,
@@ -702,7 +710,9 @@ one it names.
 - Every step a request takes is recorded with who took it and when: asked,
   a teammate's yes or no, a manager's approval or no, canceled, expired
   (`shift_request_events`, migration 175, written by the request's own
-  trigger so every path counts). On the phone a past request opens as a short
+  trigger so every path counts). A manager's no to a claim is a step too, naming
+  whose claim it was, and every answer touches only the shift it is about, by
+  its lasting key (migration 177). On the phone a past request opens as a short
   receipt at the foot, not the waiting card: one sentence with its outcome
   pill, its shifts, each step with its date and time, and the decider's
   note; no buttons, no one else working, and it never pulls up (owner,
@@ -1226,7 +1236,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `176`.
+  checksum-locked through `177`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

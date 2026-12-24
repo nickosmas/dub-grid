@@ -96,11 +96,17 @@ function buildEntriesByEmployeeAndDate(entries: MobileScheduleEntry[]) {
   return byKey;
 }
 
+function personDayKey(employeeId: string, date: string): string {
+  return `${employeeId}:${date}`;
+}
+
 export function getSwapOptions(input: {
   requesterEntry: MobileScheduleEntry;
   entries: MobileScheduleEntry[];
   /** Past shifts of staff who have left stay on the schedule; they cannot take a swap. */
   activeEmployeeIds: ReadonlySet<string>;
+  /** Days someone already has a request waiting on, as `personDayKey`; the server refuses a second. */
+  waitingDays?: ReadonlySet<string>;
 }): MobileScheduleEntry[] {
   const entriesByEmployeeDate = buildEntriesByEmployeeAndDate(input.entries);
   const requesterRanges = getEntryTimeRanges(input.requesterEntry);
@@ -110,6 +116,7 @@ export function getSwapOptions(input: {
     if (
       entry.employeeId === input.requesterEntry.employeeId ||
       !input.activeEmployeeIds.has(entry.employeeId) ||
+      input.waitingDays?.has(personDayKey(entry.employeeId, entry.date)) ||
       !isWorkedShiftEntry(entry) ||
       !canWorkRequiredFocusAreas(
         input.requesterEntry.employeeFocusAreaIds,
@@ -168,6 +175,27 @@ export async function fetchActiveEmployeeIds(
   return new Set((data ?? []).map((row: { id: string }) => row.id));
 }
 
+/** Every person and day a waiting request already involves, whoever asked it. */
+async function fetchWaitingDays(
+  serviceClient: SupabaseClient,
+  orgId: string,
+): Promise<Set<string>> {
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("shift_requests", (rows) =>
+      rows.select("requester_emp_id, requester_shift_date, target_emp_id, target_shift_date"),
+    )
+    .in("status", ["open", "pending_approval"]);
+  if (error) throw error;
+  const days = new Set<string>();
+  for (const row of data ?? []) {
+    days.add(personDayKey(row.requester_emp_id, row.requester_shift_date));
+    if (row.target_emp_id && row.target_shift_date) {
+      days.add(personDayKey(row.target_emp_id, row.target_shift_date));
+    }
+  }
+  return days;
+}
+
 export async function GET(req: NextRequest) {
   const auth = await requireMobileAuth(req);
   if ("response" in auth) return auth.response;
@@ -204,7 +232,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const [entries, activeEmployeeIds] = await Promise.all([
+  const [entries, activeEmployeeIds, waitingDays] = await Promise.all([
     fetchMobileScheduleEntries(auth.serviceClient, {
       orgId: auth.currentOrg.id,
       ...range,
@@ -214,6 +242,7 @@ export async function GET(req: NextRequest) {
     fetchMobileHiddenPeople(auth).then((hiddenUserIds) =>
       fetchActiveEmployeeIds(auth.serviceClient, auth.currentOrg.id, hiddenUserIds),
     ),
+    fetchWaitingDays(auth.serviceClient, auth.currentOrg.id),
   ]);
   const requesterEntry =
     entries.find(
@@ -224,7 +253,7 @@ export async function GET(req: NextRequest) {
 
   const options =
     requesterEntry && isWorkedShiftEntry(requesterEntry)
-      ? getSwapOptions({ requesterEntry, entries, activeEmployeeIds })
+      ? getSwapOptions({ requesterEntry, entries, activeEmployeeIds, waitingDays })
       : [];
 
   return NextResponse.json(

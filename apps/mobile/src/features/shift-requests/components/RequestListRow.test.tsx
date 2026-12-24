@@ -81,6 +81,18 @@ describe("describeRequestListRow", () => {
     expect(row(open).state).toBeNull();
   });
 
+  it("calls a volunteer's shift, and one a call-off left, an open shift", () => {
+    expect(row({ type: "pickup" }).detail).toBe(
+      "Open shift \u00b7 Evening Shift \u00b7 Memory Care",
+    );
+    expect(row({ type: "pickup", status: "open", parentRequestId: "calloff-1" }).detail).toBe(
+      "Open shift \u00b7 Evening Shift \u00b7 Memory Care",
+    );
+    expect(row({ type: "pickup", status: "open" }).detail).toBe(
+      "Pickup \u00b7 Evening Shift \u00b7 Memory Care",
+    );
+  });
+
   it("names both people on a swap and the shift traded for", () => {
     expect(row(swap)).toMatchObject({
       title: "Jane Morgan \u2194 Owen Lee",

@@ -290,7 +290,7 @@ export function RequestActiveList({
                       <Hint content={hint(isOpen ? "Hide details" : "Show details")}>
                         <Button
                           type="button"
-                          aria-label={isOpen ? "Hide details" : "Show details"}
+                          aria-label={`${isOpen ? "Hide details" : "Show details"}: ${row.who}, ${row.summary}`}
                           aria-expanded={isOpen}
                           aria-controls={detailsId}
                           onClick={() => onToggle(request.id)}

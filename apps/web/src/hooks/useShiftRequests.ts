@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   describeShiftRequestDeclined,
   describeShiftRequestSubmitted,
+  isOwnShiftRequest,
   isRequestNeedingYou,
 } from "@dubgrid/domain";
 import { getIsoDateInTimeZone, resolveActiveShiftRequests } from "@dubgrid/schedule-core";
@@ -56,6 +57,8 @@ export interface ShiftRequestsOptions {
    * grid holds its own copy of the published days and reloads it here.
    */
   onScheduleChanged?: () => void;
+  /** A Gridmaster acting as someone approves nothing on the spot. */
+  impersonating?: boolean;
 }
 
 export interface ShiftRequestsData {
@@ -63,7 +66,7 @@ export interface ShiftRequestsData {
   allRequests: ShiftRequest[];
   /** All requests for the org (filtered by active statuses by default). */
   requests: ShiftRequest[];
-  /** Open pickup requests available for claiming. */
+  /** Open shifts anyone may claim; a cover asked of one person is in theirs. */
   openPickups: ShiftRequest[];
   /** Requests involving the current employee (as requester or target). */
   myRequests: ShiftRequest[];
@@ -143,6 +146,7 @@ export function useShiftRequests(
   const queryClient = useQueryClient();
   const [now, setNow] = useState(() => Date.now());
   const includeAllStatuses = options?.includeAllStatuses === true;
+  const impersonating = options?.impersonating === true;
   const onScheduleChangedRef = useRef(options?.onScheduleChanged);
   onScheduleChangedRef.current = options?.onScheduleChanged;
   const scheduleChanged = useCallback((published: boolean) => {
@@ -275,7 +279,15 @@ export function useShiftRequests(
     }
   }, [orgId, queryClient]);
 
-  // Available pickups include public pickup offers plus targeted pickups for me.
+  // A refusal usually means someone got there first, so the list is out of date.
+  const refused = useCallback(
+    async (err: unknown, fallback: string) => {
+      toast.error(errMsg(err, fallback));
+      await refetchAfterMutation();
+    },
+    [refetchAfterMutation],
+  );
+
   const openPickups = useMemo(
     () =>
       activeRequests.filter(
@@ -283,7 +295,7 @@ export function useShiftRequests(
           r.type === "pickup" &&
           r.status === "open" &&
           r.requesterEmpId !== currentEmpId &&
-          (r.targetEmpId == null || r.targetEmpId === currentEmpId),
+          r.targetEmpId == null,
       ),
     [activeRequests, currentEmpId],
   );
@@ -292,7 +304,7 @@ export function useShiftRequests(
     () =>
       currentEmpId
         ? activeRequests.filter(
-            (r) => r.requesterEmpId === currentEmpId || r.targetEmpId === currentEmpId,
+            (r) => isOwnShiftRequest(r, currentEmpId) || r.targetEmpId === currentEmpId,
           )
         : [],
     [activeRequests, currentEmpId],
@@ -315,11 +327,11 @@ export function useShiftRequests(
     (submission: Parameters<typeof describeShiftRequestSubmitted>[0], autoApproved: boolean) => {
       const copy = describeShiftRequestSubmitted(submission, {
         autoApproved,
-        viewerCanApprove: canApprove,
+        viewerCanApprove: canApprove && !impersonating,
       });
       toast.success(copy.title, { description: copy.message });
     },
-    [canApprove],
+    [canApprove, impersonating],
   );
 
   const create = useCallback(
@@ -354,11 +366,11 @@ export function useShiftRequests(
         scheduleChanged(autoApproved);
         return requestId;
       } catch (err: unknown) {
-        toast.error(errMsg(err, "We couldn't send your request. Try again."));
+        await refused(err, "We couldn't send your request. Try again.");
         return null;
       }
     },
-    [orgId, refetchAfterMutation, scheduleChanged, showSubmitted],
+    [orgId, refetchAfterMutation, refused, scheduleChanged, showSubmitted],
   );
 
   const claim = useCallback(
@@ -372,11 +384,11 @@ export function useShiftRequests(
         scheduleChanged(autoApproved);
         return true;
       } catch (err: unknown) {
-        toast.error(errMsg(err, "We couldn't claim that shift. Try again."));
+        await refused(err, "We couldn't claim that shift. Try again.");
         return false;
       }
     },
-    [orgId, refetchAfterMutation, scheduleChanged, showSubmitted],
+    [orgId, refetchAfterMutation, refused, scheduleChanged, showSubmitted],
   );
 
   const volunteer = useCallback(
@@ -401,11 +413,11 @@ export function useShiftRequests(
         scheduleChanged(autoApproved);
         return true;
       } catch (err: unknown) {
-        toast.error(errMsg(err, "We couldn't volunteer you for that shift. Try again."));
+        await refused(err, "We couldn't volunteer you for that shift. Try again.");
         return false;
       }
     },
-    [orgId, refetchAfterMutation, scheduleChanged, showSubmitted],
+    [orgId, refetchAfterMutation, refused, scheduleChanged, showSubmitted],
   );
 
   const respond = useCallback(
@@ -426,11 +438,11 @@ export function useShiftRequests(
         scheduleChanged(accept && autoApproved);
         return true;
       } catch (err: unknown) {
-        toast.error(errMsg(err, "We couldn't send your answer. Try again."));
+        await refused(err, "We couldn't send your answer. Try again.");
         return false;
       }
     },
-    [orgId, refetchAfterMutation, requests, scheduleChanged, showSubmitted],
+    [orgId, refetchAfterMutation, refused, requests, scheduleChanged, showSubmitted],
   );
 
   const resolve = useCallback(
@@ -438,17 +450,17 @@ export function useShiftRequests(
       if (!orgId) return false;
       try {
         await resolveShiftRequest(requestId, approved, note, orgId);
-        toast.success(approved ? "Request approved" : "Request rejected");
+        toast.success(approved ? "Request approved" : "Request declined");
         // Server route already dispatches shift_request_resolved.
         await refetchAfterMutation();
         scheduleChanged(approved);
         return true;
       } catch (err: unknown) {
-        toast.error(errMsg(err, "We couldn't update that request. Try again."));
+        await refused(err, "We couldn't update that request. Try again.");
         return false;
       }
     },
-    [orgId, refetchAfterMutation, scheduleChanged],
+    [orgId, refetchAfterMutation, refused, scheduleChanged],
   );
 
   const cancel = useCallback(
@@ -460,11 +472,11 @@ export function useShiftRequests(
         await refetchAfterMutation();
         return true;
       } catch (err: unknown) {
-        toast.error(errMsg(err, "We couldn't cancel that request. Try again."));
+        await refused(err, "We couldn't cancel that request. Try again.");
         return false;
       }
     },
-    [orgId, refetchAfterMutation],
+    [orgId, refetchAfterMutation, refused],
   );
 
   return {

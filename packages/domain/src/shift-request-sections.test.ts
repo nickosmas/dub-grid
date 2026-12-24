@@ -175,3 +175,32 @@ describe("counts and days", () => {
     expect([...counts]).toEqual([[1, 1]]);
   });
 });
+
+describe("an open shift an approved call-off left", () => {
+  const left = (overrides: Partial<Row> = {}) =>
+    req({ requesterEmpId: "mo", parentRequestId: "calloff-1", ...overrides });
+
+  it("is nobody's own, so an approver who called off decides a claim on it", () => {
+    const claimed = left({ status: "pending_approval", targetEmpId: "sue", targetName: "Sue" });
+    expect(isRequestNeedingYou(claimed, manager)).toBe(true);
+    const sections = splitRequestSections(
+      { visible: [claimed], mine: [claimed], openShifts: [], canSeeTeam: true },
+      manager,
+    );
+    expect(sections["needs-you"]).toEqual([claimed]);
+  });
+
+  it("is never listed as the caller-off's request or as one they can claim", () => {
+    const open = left();
+    const input = { visible: [open], mine: [open], openShifts: [open] };
+    const seenByManager = splitRequestSections({ ...input, canSeeTeam: true }, manager);
+    expect(seenByManager.yours).toEqual([]);
+    expect(seenByManager["open-shifts"]).toEqual([]);
+    expect(seenByManager.team).toEqual([open]);
+    const seenByStaff = splitRequestSections(
+      { ...input, canSeeTeam: false },
+      { employeeId: "mo", canApprove: false },
+    );
+    expect(Object.values(seenByStaff).flat()).toEqual([]);
+  });
+});

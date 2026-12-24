@@ -1085,8 +1085,8 @@ describe("dispatchNotificationEvent", () => {
       "requester-user",
       "org-1",
       "shift_request_rejected",
-      "Pickup request rejected",
-      expect.stringContaining("Your schedule stays as it was."),
+      "Claim on your shift declined",
+      "A manager declined the claim on your shift. It's open for pickup again.",
       expect.objectContaining({ requestId: "req-1" }),
       expect.anything(),
     );
@@ -1094,7 +1094,7 @@ describe("dispatchNotificationEvent", () => {
       "claimant-user",
       "org-1",
       "shift_request_rejected",
-      "Claim rejected",
+      "Claim declined",
       "The shift is open again.",
       expect.objectContaining({ requestId: "req-1", approved: false }),
       expect.anything(),
@@ -1104,7 +1104,7 @@ describe("dispatchNotificationEvent", () => {
   // Build plan 34: the swap partner is affected as directly as the requester.
   it.each([
     [true, "shift_request_approved", "Swap approved", "was approved"],
-    [false, "shift_request_rejected", "Swap rejected", "was rejected"],
+    [false, "shift_request_rejected", "Swap declined", "was declined"],
   ] as const)(
     "notifies the swap partner at final resolution (approved=%s)",
     async (approved, type, title, phrase) => {
@@ -1284,7 +1284,7 @@ describe("dispatchNotificationEvent", () => {
       "requester-user",
       "org-1",
       "shift_request_rejected",
-      "Pickup request rejected",
+      "Pickup request declined",
       expect.stringContaining("Your schedule stays as it was."),
       expect.anything(),
       expect.anything(),
@@ -1453,11 +1453,37 @@ describe("dispatchNotificationEvent", () => {
         "absent-user",
         "org-1",
         "shift_request_approved",
-        "Pickup request approved",
+        "Your shift was picked up",
         "Sam Lee picked up the shift you called off.",
         expect.objectContaining({ requestId: "request-1", approved: true }),
         expect.anything(),
       );
+    });
+
+    it("doesn't tell the absent person about a declined claim on that shift", async () => {
+      fromMock.mockImplementation((table: string) =>
+        table === "shift_requests"
+          ? makeShiftRequestBuilder({
+              status: "open",
+              type: "pickup",
+              parent_request_id: "calloff-1",
+              requester: { user_id: "absent-user", first_name: "Jane", last_name: "Doe" },
+              target: null,
+            })
+          : makeSingleRowBuilder({ user_id: "claimant-user" }),
+      );
+
+      await dispatchNotificationEvent("admin-user", {
+        action: "shift_request_resolved",
+        orgId: "org-1",
+        requestId: "request-1",
+        requestType: "pickup",
+        approved: false,
+        previousTargetEmpId: "claimant-emp",
+      });
+
+      expect(sendNotification).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(sendNotification).mock.calls[0]?.[0]).toBe("claimant-user");
     });
   });
 

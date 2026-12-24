@@ -212,6 +212,8 @@ export function fetchShiftRequestHistory(
     outcome?: ShiftRequestOutcome;
     type?: ShiftRequestType;
     people?: string[];
+    /** The one request an alert names. */
+    requestId?: string;
     /** Part of the name of anyone on the request. */
     search?: string;
     startDate?: string;

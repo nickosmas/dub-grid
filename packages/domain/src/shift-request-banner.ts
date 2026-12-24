@@ -1,5 +1,9 @@
 import type { ShiftRequestStatus } from "./requests";
-import { isOpenShiftVolunteer, type ShiftRequestCopyInput } from "./shift-request-copy";
+import {
+  isOpenShiftVolunteer,
+  isOwnShiftRequest,
+  type ShiftRequestCopyInput,
+} from "./shift-request-copy";
 import { readShiftRequestNote } from "./shift-request-note";
 
 /**
@@ -55,10 +59,16 @@ function isCoverRequest(request: ShiftRequestBannerInput): boolean {
   );
 }
 
-function glyphOf(request: ShiftRequestBannerInput): ShiftRequestBannerGlyph {
+/** Which way the shift moves for this reader: a shift they offered goes out. */
+function glyphOf(
+  request: ShiftRequestBannerInput,
+  viewer: ShiftRequestBannerViewer,
+): ShiftRequestBannerGlyph {
   if (request.type === "swap") return "arrows";
   if (request.type === "calloff") return "arrow_down";
-  return "arrow_in";
+  return isOwnShiftRequest(request, viewer.employeeId) && !isOpenShiftVolunteer(request)
+    ? "arrow_out"
+    : "arrow_in";
 }
 
 /**
@@ -84,8 +94,8 @@ function describeOpen(
   request: ShiftRequestBannerInput,
   viewer: ShiftRequestBannerViewer,
 ): ShiftRequestBanner {
-  const glyph = glyphOf(request);
-  const isRequester = viewer.employeeId != null && viewer.employeeId === request.requesterEmpId;
+  const glyph = glyphOf(request, viewer);
+  const isRequester = isOwnShiftRequest(request, viewer.employeeId);
   const isTarget = viewer.employeeId != null && viewer.employeeId === request.targetEmpId;
   const settles = settlesOnTheSpot(viewer);
 
@@ -115,6 +125,8 @@ function describeOpen(
     };
   }
 
+  // A claim on a called-off shift waits on a manager, whoever makes it.
+  const claimSettles = settles && request.parentRequestId == null;
   if (isRequester) {
     return {
       tone: "teammate",
@@ -127,11 +139,21 @@ function describeOpen(
       }`,
     };
   }
+  // Someone with no shifts of their own, or who called this one off, can't claim it.
+  const canClaim = viewer.employeeId != null && viewer.employeeId !== request.requesterEmpId;
+  if (!canClaim) {
+    return {
+      tone: "teammate",
+      glyph,
+      title: "Open for pickup",
+      line: "Anyone qualified and free that day can claim it. A manager approves the claim.",
+    };
+  }
   return {
     tone: "teammate",
     glyph,
     title: "Open for pickup",
-    line: settles
+    line: claimSettles
       ? "Claiming it puts it on your schedule at once, since you can approve requests."
       : "Claiming it sends it for approval.",
   };
@@ -141,23 +163,24 @@ function describePendingApproval(
   request: ShiftRequestBannerInput,
   viewer: ShiftRequestBannerViewer,
 ): ShiftRequestBanner {
-  const glyph = glyphOf(request);
-  const isRequester = viewer.employeeId != null && viewer.employeeId === request.requesterEmpId;
+  const glyph = glyphOf(request, viewer);
+  const isRequester = isOwnShiftRequest(request, viewer.employeeId);
   const isTarget = viewer.employeeId != null && viewer.employeeId === request.targetEmpId;
   const target = firstName(request.targetName);
 
-  if (viewer.canApprove && !isRequester && !isTarget) {
+  if (viewer.canApprove && !isRequester) {
+    const taker = isTarget ? "You" : target;
     let line: string;
     if (request.type === "swap") {
-      line = `${target} accepted. Approving publishes both shifts at once.`;
+      line = `${taker} accepted. Approving publishes both shifts at once.`;
     } else if (request.type === "calloff") {
       line = "Approving publishes the call-off at once.";
     } else if (isOpenShiftVolunteer(request)) {
       line = `Approving puts it on ${possessive(firstName(request.requesterName))} schedule at once.`;
     } else if (isCoverRequest(request)) {
-      line = `${target} accepted. Approving publishes the change at once.`;
+      line = `${taker} accepted. Approving publishes the change at once.`;
     } else {
-      line = `${target} claimed it. Approving publishes the change at once.`;
+      line = `${taker} claimed it. Approving publishes the change at once.`;
     }
     return { tone: "manager", glyph, title: "Waiting for you to decide", line };
   }
@@ -256,12 +279,12 @@ function describeNothingChanged(
   request: ShiftRequestBannerInput,
   viewer: ShiftRequestBannerViewer,
 ): ShiftRequestBanner {
-  const base = { tone: "none" as const, glyph: glyphOf(request), title: "Nothing changed" };
+  const base = { tone: "none" as const, glyph: glyphOf(request, viewer), title: "Nothing changed" };
   const kept = keptLine(request, viewer);
   const note = readShiftRequestNote(request.adminNote);
 
   if (request.status === "rejected") {
-    const by = request.adminName ? `Rejected by ${request.adminName}.` : "A manager rejected it.";
+    const by = request.adminName ? `Declined by ${request.adminName}.` : "A manager declined it.";
     return { ...base, line: `${by} ${kept}` };
   }
   if (request.status === "cancelled") {

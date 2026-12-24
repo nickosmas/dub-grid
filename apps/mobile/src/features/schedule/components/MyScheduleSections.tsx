@@ -99,7 +99,8 @@ function MentoredPill() {
 
 /** The page of the request still waiting on a shift. */
 function openRequest(id: string) {
-  router.push({ pathname: "/(tabs)/requests/[id]", params: { id } });
+  // The list goes under it, so the page has a way back.
+  router.push({ pathname: "/(tabs)/requests/[id]", params: { id } }, { withAnchor: true });
 }
 
 /**

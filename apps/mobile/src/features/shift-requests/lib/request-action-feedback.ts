@@ -26,14 +26,32 @@ export type MobileRequestActionSubject = {
   requesterShiftDate?: string;
   /** Set on the open pickup a call-off leaves behind. */
   parentRequestId?: string | null;
+  absenceTypeId?: number | null;
+  /** The teammate's side of a swap or a cover; a claim has none. */
+  targetState?: unknown;
   /** Absent when not checked; null when the check failed. */
   draftCells?: ShiftRequestDraftCell[] | null;
   /** Who approving would put over a work limit (60c); absent or null warns about nothing. */
   workLimits?: NamedRequestWorkLimitPerson[] | null;
 };
 
+/**
+ * Someone's claim on a shift offered to everyone. Declining it closes only the
+ * claim: the shift opens again for another person.
+ */
+export function isShiftClaim(request: MobileRequestActionSubject | null | undefined): boolean {
+  return (
+    request?.type === "pickup" &&
+    request.targetEmpId != null &&
+    request.targetState == null &&
+    request.absenceTypeId == null
+  );
+}
+
 export type MobileRequestActionFeedback = {
   confirmLabel: string;
+  /** The way back out, when "Cancel" would read as the action itself. */
+  dismissLabel?: string;
   confirmStyle?: "default" | "destructive";
   key: string;
   /** One to three sentences under the title: what confirming does. */
@@ -56,6 +74,22 @@ function approvalWarning(request: MobileRequestActionSubject | undefined): strin
     },
     request.draftCells,
   );
+}
+
+function firstNameOf(name: string | null | undefined): string | null {
+  return name?.trim().split(/\s+/)[0] || null;
+}
+
+function cancelMessage(request: MobileRequestActionSubject | undefined): string {
+  if (request && isAwaitingRecipient(request)) {
+    return `The other person hasn't responded to this ${request.type === "swap" ? "swap" : "pickup"} yet. Canceling withdraws it for both people and the schedule stays as it is.`;
+  }
+  // Someone already said yes, so they lose it too.
+  if (request?.status === "pending_approval" && request.targetEmpId != null) {
+    const who = firstNameOf(request.targetName) ?? "Your teammate";
+    return `${who} already ${isShiftClaim(request) ? "claimed it" : "accepted"}. Canceling withdraws it for both of you, and the schedule stays as it is.`;
+  }
+  return "It will no longer be available for review.";
 }
 
 export type MobileRequestActionSuccessToast = {
@@ -136,7 +170,10 @@ export function getMobileRequestActionFeedback({
       return {
         confirmLabel: "Approve",
         key,
-        message: "It goes on the schedule right away.",
+        message:
+          request?.type === "calloff"
+            ? `${firstNameOf(request.requesterName) ?? "They"} will come off the shift, and it will open for someone else.`
+            : "It goes on the schedule right away.",
         title: "Approve request?",
         warning: approvalWarning(request),
         workLimits: (request?.workLimits ?? []).map((person) =>
@@ -147,19 +184,17 @@ export function getMobileRequestActionFeedback({
       return {
         confirmLabel: "Reject",
         key,
-        message: "The original schedule will stay in place.",
-        title: "Reject request?",
+        message: isShiftClaim(request)
+          ? "The shift will open again for someone else."
+          : "The original schedule will stay in place.",
+        title: isShiftClaim(request) ? "Reject claim?" : "Reject request?",
       };
     case "cancel":
       return {
         confirmLabel: "Cancel request",
+        dismissLabel: "Keep request",
         key,
-        // Cancelling over the recipient's head is the one case that needs a
-        // caution: they were asked and have not answered yet.
-        message:
-          request && isAwaitingRecipient(request)
-            ? `The other person hasn't responded to this ${request.type === "swap" ? "swap" : "pickup"} yet. Cancelling withdraws it for both people and the schedule stays as it is.`
-            : "It will no longer be available for review.",
+        message: cancelMessage(request),
         title: "Cancel request?",
       };
     default:
@@ -171,11 +206,15 @@ export function getMobileRequestActionFeedback({
   }
 }
 
-/** `requestType` is the answered request's type, when the caller knows it. */
+/**
+ * `requestType` is the answered request's type, when the caller knows it, and
+ * `isClaim` whether it was a claim on an offered shift (`isShiftClaim`).
+ */
 export function getMobileRequestActionSuccessToast(
   body: MobileRequestActionBody,
   result?: { autoApproved?: boolean },
   requestType?: MobileRequestActionSubject["type"] | null,
+  isClaim = false,
 ): MobileRequestActionSuccessToast {
   const autoApproved = result?.autoApproved === true;
   const answeredType = requestType === "swap" || requestType === "pickup" ? requestType : null;
@@ -191,15 +230,25 @@ export function getMobileRequestActionSuccessToast(
     case "decline":
       return describeShiftRequestDeclined(answeredType);
     case "approve":
-      return {
-        title: "Request approved",
-        message: "It's on the schedule.",
-      };
+      return requestType === "calloff"
+        ? {
+            title: "Call-off approved",
+            message: "They're off the shift, and it's open for someone else.",
+          }
+        : {
+            title: "Request approved",
+            message: "It's on the schedule.",
+          };
     case "reject":
-      return {
-        title: "Request rejected",
-        message: "The schedule stays as it was.",
-      };
+      return isClaim
+        ? {
+            title: "Claim declined",
+            message: "The shift is open again.",
+          }
+        : {
+            title: "Request declined",
+            message: "The schedule stays as it was.",
+          };
     case "cancel":
       return {
         title: "Request canceled",
