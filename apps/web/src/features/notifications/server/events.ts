@@ -17,6 +17,12 @@ import {
 } from "@/lib/billing-policy";
 import { fetchShiftChangeResolvers } from "@/lib/server/schedule-context";
 import { requestEmailDetails, type RequestEmailFacts } from "./request-email";
+import {
+  autoCanceledAlerts,
+  autoCanceledReason,
+  expiredAlerts,
+  targetDecisionIntro,
+} from "./request-outcome";
 import { sendNotification } from "./sender";
 import type { NotificationType } from "@/types";
 import type { NotificationEmailDetail } from "@/emails/NotificationEmail";
@@ -328,6 +334,9 @@ async function getRequestInfo(
 
 type RequestInfo = Awaited<ReturnType<typeof getRequestInfo>>;
 
+/** A pickup with nobody named goes straight to a manager only when it asks for an open shift. */
+const VOLUNTEER_STATUSES = new Set(["pending_approval", "approved", "rejected"]);
+
 /**
  * Everything a request's email shows. Never throws: without the organization's
  * names the email still gives the dates, and the alert still goes out.
@@ -350,6 +359,10 @@ async function getRequestEmailFacts(
     requesterUserId: info.requesterUserId,
     targetName: info.hasTarget ? info.targetName : null,
     targetUserId: info.targetUserId,
+    openShift:
+      requestType === "pickup" &&
+      (info.parentRequestId != null ||
+        (!info.hasTarget && info.status != null && VOLUNTEER_STATUSES.has(info.status))),
     requesterDate: info.requesterDate,
     requesterState: info.requesterState,
     targetDate: info.targetDate,
@@ -803,6 +816,66 @@ async function notifyShiftRequestApprovers(input: {
   );
 }
 
+/**
+ * Tells the people whose requests an approval canceled. The database closes
+ * them in the approval's own transaction, so they share its answered time.
+ */
+async function notifyAutoCanceledRequests(
+  actorUserId: string,
+  orgId: string,
+  approvedRequestId: string,
+): Promise<void> {
+  const requestRows = () => orgDb(getServiceClient(), orgId);
+  const { data: approved } = await requestRows()
+    .query("shift_requests", (rows) => rows.select("resolved_at"))
+    .eq("id", approvedRequestId)
+    .maybeSingle();
+  if (!approved?.resolved_at) return;
+  const { data: canceled, error } = await requestRows()
+    .query("shift_requests", (rows) => rows.select("id, admin_note"))
+    .eq("status", "cancelled")
+    .eq("resolved_at", approved.resolved_at);
+  if (error) {
+    logger.error({ error, orgId }, "Failed to read the requests an approval canceled");
+    return;
+  }
+
+  for (const row of canceled ?? []) {
+    const reason = autoCanceledReason((row.admin_note as string | null) ?? null);
+    if (!reason) continue;
+    const requestId = row.id as string;
+    const info = await getRequestInfo(orgId, requestId);
+    const requestType = info.requestType ?? "pickup";
+    const alerts = autoCanceledAlerts({ ...info, requestType }, reason);
+    const facts = await getRequestEmailFacts(orgId, info, requestType);
+    const metadata = { requestId, requestType, action: "view_request", tab: "mine" } as const;
+    const { requesterUserId, targetUserId } = info;
+    // Whoever called off never asked for the open shift it left.
+    if (requesterUserId && requesterUserId !== actorUserId && info.parentRequestId == null) {
+      await sendNotification(
+        requesterUserId,
+        orgId,
+        "shift_request_rejected",
+        alerts.requester.title,
+        alerts.requester.message,
+        metadata,
+        { email: { details: requestEmailDetails(facts, { viewer: "requester" }) } },
+      );
+    }
+    if (targetUserId && targetUserId !== requesterUserId && targetUserId !== actorUserId) {
+      await sendNotification(
+        targetUserId,
+        orgId,
+        "shift_request_rejected",
+        alerts.target.title,
+        alerts.target.message,
+        metadata,
+        { email: { details: requestEmailDetails(facts, { viewer: "target" }) } },
+      );
+    }
+  }
+}
+
 export type NotificationDispatchResult = { success: true } | { success: false; error: string };
 
 /**
@@ -1001,31 +1074,45 @@ async function dispatchNotificationEventInternal(
       const requestType = requestInfo.requestType ?? event.requestType;
       const typeLabel = getShiftRequestTypeLabel(requestType);
       const { requesterUserId } = requestInfo;
+      const isCalloffShift = requestInfo.parentRequestId != null;
+      // A declined claim puts the shift back up for the next person.
+      const reopened = !event.approved && requestInfo.status === "open";
       const facts = await getRequestEmailFacts(event.orgId, requestInfo, requestType);
       const note = managerNoteOf(event.adminNote) ?? undefined;
-      if (requesterUserId && requesterUserId !== actorUserId) {
-        const status = event.approved ? "approved" : "rejected";
+      // Whoever called off hears only that someone took the shift they left.
+      if (
+        requesterUserId &&
+        requesterUserId !== actorUserId &&
+        !(isCalloffShift && !event.approved)
+      ) {
+        const status = event.approved ? "approved" : "declined";
         const type: NotificationType = event.approved
           ? "shift_request_approved"
           : "shift_request_rejected";
-        const noteText = managerNoteSuffix(event.adminNote);
+        const noteText = isCalloffShift ? "" : managerNoteSuffix(event.adminNote);
         // An auto-approved request reaches its requester only when the
         // other party's acceptance settled it, so say that rather than
         // quoting the requester their own name from the note.
-        const intro = event.autoApproved
-          ? requestType === "pickup" && requestInfo.parentRequestId != null
-            ? `${requestInfo.targetName} picked up the shift you called off.`
-            : `${requestInfo.targetName} accepted your ${typeLabel} request. It's approved and on the schedule.`
-          : event.approved
-            ? "The schedule now shows the change."
-            : "Your schedule stays as it was.";
+        const intro = isCalloffShift
+          ? `${requestInfo.targetName} picked up the shift you called off.`
+          : event.autoApproved
+            ? `${requestInfo.targetName} accepted your ${typeLabel} request. It's approved and on the schedule.`
+            : event.approved
+              ? "The schedule now shows the change."
+              : reopened
+                ? "A manager declined the claim on your shift. It's open for pickup again."
+                : "Your schedule stays as it was.";
         const message = event.autoApproved ? intro : `${intro}${noteText}`;
 
         await sendNotification(
           requesterUserId,
           event.orgId,
           type,
-          `${capitalize(typeLabel)} request ${status}`,
+          isCalloffShift
+            ? "Your shift was picked up"
+            : reopened
+              ? "Claim on your shift declined"
+              : `${capitalize(typeLabel)} request ${status}`,
           message,
           {
             requestId: event.requestId,
@@ -1039,7 +1126,7 @@ async function dispatchNotificationEventInternal(
               intro,
               details: requestEmailDetails(facts, {
                 viewer: "requester",
-                note: event.autoApproved ? undefined : note,
+                note: event.autoApproved || isCalloffShift ? undefined : note,
               }),
             },
           },
@@ -1053,12 +1140,9 @@ async function dispatchNotificationEventInternal(
       // so silence at the final one was a gap, not a boundary (build plan 34).
       const { targetUserId } = requestInfo;
       if (targetUserId && targetUserId !== requesterUserId && targetUserId !== actorUserId) {
-        const status = event.approved ? "approved" : "rejected";
+        const status = event.approved ? "approved" : "declined";
         const noteText = managerNoteSuffix(event.adminNote);
-        const intro =
-          requestType === "swap"
-            ? `The swap with ${requestInfo.requesterName} was ${status}.`
-            : `Your claim on ${requestInfo.requesterName}'s ${typeLabel} request was ${status}.`;
+        const intro = targetDecisionIntro({ ...requestInfo, requestType }, event.approved);
         await sendNotification(
           targetUserId,
           event.orgId,
@@ -1090,7 +1174,7 @@ async function dispatchNotificationEventInternal(
             claimantUserId,
             event.orgId,
             "shift_request_rejected" as NotificationType,
-            "Claim rejected",
+            "Claim declined",
             `The shift is open again.${noteText}`,
             {
               requestId: event.requestId,
@@ -1101,12 +1185,15 @@ async function dispatchNotificationEventInternal(
             },
             {
               email: {
-                intro: `Your claim on a ${typeLabel} request was rejected. The shift is open again.`,
+                intro: "Your claim was declined. The shift is open again.",
                 details: requestEmailDetails(facts, { viewer: "target", note }),
               },
             },
           );
         }
+      }
+      if (event.approved) {
+        await notifyAutoCanceledRequests(actorUserId, event.orgId, event.requestId);
       }
       return;
     }
@@ -1695,7 +1782,7 @@ async function dispatchNotificationEventInternal(
 
     case "shift_request_expired": {
       const requestInfo = await getRequestInfo(event.orgId, event.requestId);
-      const { requesterUserId, targetName, hasTarget, parentRequestId } = requestInfo;
+      const { requesterUserId, targetUserId, targetName, hasTarget } = requestInfo;
       // Dedupe — the cron may re-run; once a row exists for this request the
       // sweeper won't re-fire because it filters on status='expired' already,
       // but keep this guard so a transient SQL error mid-run can't double-fire.
@@ -1704,35 +1791,41 @@ async function dispatchNotificationEventInternal(
         metadataKey: "requestId",
         metadataValue: event.requestId,
       });
-      if (alreadySent || !requesterUserId) return;
-      const typeLabel = getShiftRequestTypeLabel(event.requestType);
-      // A call-off's open shift was never the absent person's own request.
-      const calloffMessage = hasTarget
-        ? `The shift you called off closed before ${targetName}'s pickup was approved.`
-        : "Nobody picked up the shift you called off before it closed.";
-      await sendNotification(
-        requesterUserId,
-        event.orgId,
-        "shift_request_expired" as NotificationType,
-        `${capitalize(typeLabel)} request expired`,
-        event.requestType === "pickup" && parentRequestId != null
-          ? calloffMessage
-          : "Nobody decided on it in time. Send a new one if you still need it.",
-        {
-          requestId: event.requestId,
-          requestType: event.requestType,
-          action: "view_request",
-          tab: "mine",
-        },
-        {
-          email: {
-            details: requestEmailDetails(
-              await getRequestEmailFacts(event.orgId, requestInfo, event.requestType),
-              { viewer: "requester" },
-            ),
-          },
-        },
-      );
+      if (alreadySent) return;
+      const alerts = expiredAlerts({
+        ...requestInfo,
+        requestType: event.requestType,
+        targetName: hasTarget ? targetName : null,
+      });
+      const facts = await getRequestEmailFacts(event.orgId, requestInfo, event.requestType);
+      const metadata = {
+        requestId: event.requestId,
+        requestType: event.requestType,
+        action: "view_request",
+        tab: "mine",
+      } as const;
+      if (requesterUserId) {
+        await sendNotification(
+          requesterUserId,
+          event.orgId,
+          "shift_request_expired" as NotificationType,
+          alerts.requester.title,
+          alerts.requester.message,
+          metadata,
+          { email: { details: requestEmailDetails(facts, { viewer: "requester" }) } },
+        );
+      }
+      if (alerts.target && targetUserId && targetUserId !== requesterUserId) {
+        await sendNotification(
+          targetUserId,
+          event.orgId,
+          "shift_request_expired" as NotificationType,
+          alerts.target.title,
+          alerts.target.message,
+          metadata,
+          { email: { details: requestEmailDetails(facts, { viewer: "target" }) } },
+        );
+      }
       return;
     }
 

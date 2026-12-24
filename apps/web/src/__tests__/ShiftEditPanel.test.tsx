@@ -12,7 +12,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import ShiftEditPanel from "@/components/ShiftEditPanel";
+import ShiftEditPanel, { type OwnPanelRequest } from "@/components/ShiftEditPanel";
 import { fetchRepeatOverwriteCount } from "@/features/schedule/client";
 import {
   activeNoteIds,
@@ -403,14 +403,10 @@ function renderRequestPanel(
     currentShift?: string;
     currentAssignmentIds?: number[];
     currentSegments?: ShiftJobSegment[];
-    hasActiveRequest?: boolean;
-    activeRequest?: {
-      type: "pickup" | "swap" | "calloff";
-      status: "open";
-      targetEmpId: string | null;
-    };
-    onViewActiveRequest?: MockFn;
-    onCancelActiveRequest?: MockFn;
+    ownRequests?: OwnPanelRequest[];
+    canAskAbsence?: boolean;
+    onViewOwnRequest?: MockFn;
+    onCancelOwnRequest?: MockFn;
   } = {},
 ) {
   const onMakeAvailable = overrides.onMakeAvailable ?? vi.fn();
@@ -436,10 +432,10 @@ function renderRequestPanel(
       focusAreas={focusAreas}
       certifications={certifications}
       isOwnShift
-      hasActiveRequest={overrides.hasActiveRequest}
-      activeRequest={overrides.activeRequest}
-      onViewActiveRequest={overrides.onViewActiveRequest}
-      onCancelActiveRequest={overrides.onCancelActiveRequest}
+      ownRequests={overrides.ownRequests}
+      canAskAbsence={overrides.canAskAbsence}
+      onViewOwnRequest={overrides.onViewOwnRequest}
+      onCancelOwnRequest={overrides.onCancelOwnRequest}
       onMakeAvailable={onMakeAvailable}
       onCallOff={onCallOff}
       employees={employees}
@@ -3208,29 +3204,120 @@ describe("ShiftEditPanel", () => {
   });
 
   describe("A request already active on the shift", () => {
+    const ownRequest = (overrides: Partial<OwnPanelRequest> = {}): OwnPanelRequest => ({
+      id: "request-1",
+      type: "pickup",
+      status: "open",
+      targetEmpId: null,
+      requesterState: {
+        kind: "worked",
+        segments: [{ shiftId: 10, jobId: 1, position: 0, isMentored: false }],
+        absenceTypeId: null,
+        customStartTime: null,
+        customEndTime: null,
+        seriesId: null,
+        fromRecurring: false,
+      },
+      ...overrides,
+    });
+    const double: ShiftJobSegment[] = [
+      {
+        shiftId: 10,
+        jobId: 1,
+        label: "D",
+        shiftName: "Day Shift",
+        startTime: "07:00",
+        endTime: "15:00",
+      },
+      {
+        shiftId: 11,
+        jobId: 1,
+        label: "E",
+        shiftName: "Evening Shift",
+        startTime: "15:00",
+        endTime: "23:00",
+      },
+    ];
+    const onEvening = () => {
+      const { requesterState } = ownRequest();
+      return ownRequest({
+        id: "request-2",
+        requesterState: {
+          ...requesterState,
+          segments: [{ shiftId: 11, jobId: 1, position: 0, isMentored: false }],
+        },
+      });
+    };
+
+    it("leaves a double's other shift to offer, and names the one asked about", async () => {
+      const user = userEvent.setup();
+      const { onMakeAvailable } = renderRequestPanel({
+        currentSegments: double,
+        ownRequests: [ownRequest()],
+        canAskAbsence: false,
+        onViewOwnRequest: vi.fn(),
+        onCancelOwnRequest: vi.fn(async () => true),
+      });
+
+      await user.click(screen.getByRole("button", { name: "Drop shift" }));
+      expect(
+        screen.getByRole("button", { name: /^Shift 1: Day Shift .* Request waiting$/ }),
+      ).toBeDisabled();
+      expect(screen.getByRole("button", { name: /^Shift 2: Evening Shift/ })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      // The day holds one absence, so nothing that brings one can be asked beside a request.
+      expect(screen.getByRole("button", { name: /^Call off/ })).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: /Offer for pickup/ }));
+      expect(screen.queryByText("Request specific person")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Offer to everyone" }));
+      const dialog = screen.getByRole("alertdialog", { name: /^Offer your Evening Shift/ });
+      await user.click(within(dialog).getByRole("button", { name: /^(Offer|Submit)/ }));
+      expect(onMakeAvailable).toHaveBeenCalledWith({ requesterSegmentIndex: 1 });
+    });
+
+    it("cancels the request on the shift it names, even the second of a double", async () => {
+      const user = userEvent.setup();
+      const onCancelOwnRequest = vi.fn(async () => true);
+      renderRequestPanel({
+        currentSegments: double,
+        ownRequests: [ownRequest(), onEvening()],
+        onCancelOwnRequest,
+      });
+
+      expect(screen.queryByRole("button", { name: "Drop shift" })).toBeNull();
+      const evening = screen.getByRole("group", { name: /^Your request for Evening Shift/ });
+      await user.click(within(evening).getByRole("button", { name: "Cancel request" }));
+      const dialog = screen.getByRole("alertdialog", {
+        name: /^Cancel your request for your Evening Shift/,
+      });
+      await user.click(within(dialog).getByRole("button", { name: "Cancel request" }));
+      expect(onCancelOwnRequest).toHaveBeenCalledWith("request-2");
+    });
+
     it("lets the requester view the request or cancel it after confirming", async () => {
       const user = userEvent.setup();
-      const onViewActiveRequest = vi.fn();
-      const onCancelActiveRequest = vi.fn(async () => true);
+      const onViewOwnRequest = vi.fn();
+      const onCancelOwnRequest = vi.fn(async () => true);
       renderRequestPanel({
-        hasActiveRequest: true,
-        activeRequest: { type: "pickup", status: "open", targetEmpId: null },
-        onViewActiveRequest,
-        onCancelActiveRequest,
+        ownRequests: [ownRequest()],
+        onViewOwnRequest,
+        onCancelOwnRequest,
       });
 
       expect(screen.getByText("A request is already active for this shift")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Drop shift" })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "View request" }));
-      expect(onViewActiveRequest).toHaveBeenCalledOnce();
+      expect(onViewOwnRequest).toHaveBeenCalledOnce();
 
       await user.click(screen.getByRole("button", { name: "Cancel request" }));
       const dialog = screen.getByRole("alertdialog", { name: /^Cancel your request for your / });
-      expect(onCancelActiveRequest).not.toHaveBeenCalled();
+      expect(onCancelOwnRequest).not.toHaveBeenCalled();
       await user.click(within(dialog).getByRole("button", { name: "Cancel request" }));
 
-      expect(onCancelActiveRequest).toHaveBeenCalledOnce();
+      expect(onCancelOwnRequest).toHaveBeenCalledOnce();
       await waitFor(() => {
         expect(
           screen.queryByRole("alertdialog", { name: /^Cancel your request/ }),
@@ -3241,10 +3328,9 @@ describe("ShiftEditPanel", () => {
     it("warns that a teammate hasn't answered yet before withdrawing it", async () => {
       const user = userEvent.setup();
       renderRequestPanel({
-        hasActiveRequest: true,
-        activeRequest: { type: "swap", status: "open", targetEmpId: "emp-2" },
-        onViewActiveRequest: vi.fn(),
-        onCancelActiveRequest: vi.fn(async () => true),
+        ownRequests: [ownRequest({ type: "swap", targetEmpId: "emp-2" })],
+        onViewOwnRequest: vi.fn(),
+        onCancelOwnRequest: vi.fn(async () => true),
       });
 
       await user.click(screen.getByRole("button", { name: "Cancel request" }));
@@ -3260,18 +3346,17 @@ describe("ShiftEditPanel", () => {
 
     it("keeps the dialog open when cancelling fails", async () => {
       const user = userEvent.setup();
-      const onCancelActiveRequest = vi.fn(async () => false);
+      const onCancelOwnRequest = vi.fn(async () => false);
       renderRequestPanel({
-        hasActiveRequest: true,
-        activeRequest: { type: "pickup", status: "open", targetEmpId: null },
-        onCancelActiveRequest,
+        ownRequests: [ownRequest()],
+        onCancelOwnRequest,
       });
 
       await user.click(screen.getByRole("button", { name: "Cancel request" }));
       const dialog = screen.getByRole("alertdialog", { name: /^Cancel your request/ });
       await user.click(within(dialog).getByRole("button", { name: "Cancel request" }));
 
-      expect(onCancelActiveRequest).toHaveBeenCalledOnce();
+      expect(onCancelOwnRequest).toHaveBeenCalledOnce();
       expect(screen.getByRole("alertdialog", { name: /^Cancel your request/ })).toBeInTheDocument();
     });
   });

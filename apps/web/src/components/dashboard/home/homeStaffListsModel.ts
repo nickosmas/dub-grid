@@ -1,3 +1,4 @@
+import { isOwnShiftRequest } from "@dubgrid/domain";
 import type { AvatarPerson } from "@/components/ui/person-avatar";
 import {
   describeRequest,
@@ -26,6 +27,8 @@ export interface HomeAskInput<Payload> {
   type: "pickup" | "swap" | "calloff";
   shiftLabel: string;
   time: string | null;
+  /** Both shifts of a swap, each with its day; a cover asks about just one. */
+  swap?: string | null;
   payload: Payload;
 }
 
@@ -37,7 +40,11 @@ export interface HomeOwnRequestInput {
   requesterEmpId: string;
   requesterShiftDate: string;
   targetName: string | null;
+  parentRequestId?: string | null;
+  absenceTypeId?: number | null;
   shiftLabel: string;
+  /** The shift a swap would give, with its day. */
+  swapFor?: string | null;
 }
 
 export type HomeListRow<Payload> =
@@ -84,6 +91,20 @@ const OWN_VERB: Record<HomeOwnRequestInput["type"], string> = {
   calloff: "Call off",
 };
 
+function ownVerb(request: HomeOwnRequestInput): string {
+  if (isOpenShiftAsk(request)) return "Pick up";
+  if (request.type === "pickup" && request.absenceTypeId != null) return "Ask to cover";
+  return OWN_VERB[request.type];
+}
+
+/** The other side of a swap; the pill already names the teammate while it waits on them. */
+function swapMeta(request: HomeOwnRequestInput, toManager: boolean): string {
+  if (request.type !== "swap") return "";
+  const partner = toManager ? request.targetName : null;
+  if (request.swapFor) return `For ${partner ? `${partner}'s` : "their"} ${request.swapFor}`;
+  return partner ? `With ${partner}` : "";
+}
+
 /**
  * The Home's lists: teammates' asks waiting on the viewer (Needs you, at the
  * top of the page), then under the shift card the shifts to take and the
@@ -118,14 +139,14 @@ export function buildHomeStaffLists<OpenPayload, AskPayload>(input: {
         ask.type === "swap"
           ? `${ask.requesterName} asks to swap`
           : `${ask.requesterName} asks you to cover`,
-      meta: [`${formatHomeDay(ask.dateKey)} · ${ask.shiftLabel}`, ask.time]
-        .filter(Boolean)
-        .join(" · "),
+      meta:
+        ask.swap ??
+        [`${formatHomeDay(ask.dateKey)} · ${ask.shiftLabel}`, ask.time].filter(Boolean).join(" · "),
       payload: ask.payload,
     }));
 
   const mine = input.own
-    .filter((request) => request.requesterEmpId === input.viewerId && ACTIVE.has(request.status))
+    .filter((request) => isOwnShiftRequest(request, input.viewerId) && ACTIVE.has(request.status))
     .sort((a, b) => a.requesterShiftDate.localeCompare(b.requesterShiftDate))
     .map((request) => {
       const described = describeRequest(request);
@@ -134,12 +155,8 @@ export function buildHomeStaffLists<OpenPayload, AskPayload>(input: {
         kind: "mine" as const,
         key: request.id,
         dateKey: request.requesterShiftDate,
-        title: `${isOpenShiftAsk(request) ? "Pick up" : OWN_VERB[request.type]} ${formatHomeDay(request.requesterShiftDate)} · ${request.shiftLabel}`,
-        // The pill already names the teammate while it waits on them.
-        meta:
-          toManager && request.type === "swap" && request.targetName
-            ? `With ${request.targetName}`
-            : "",
+        title: `${ownVerb(request)} ${formatHomeDay(request.requesterShiftDate)} · ${request.shiftLabel}`,
+        meta: swapMeta(request, toManager),
         pill: { label: described.waiting, tone: (toManager ? "amber" : "quiet") as HomeCardTone },
       };
     });

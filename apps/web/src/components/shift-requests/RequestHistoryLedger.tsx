@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { REQUEST_PAGE_SIZE, type RequestPeriodGroup } from "@dubgrid/domain";
 import { Button } from "@/components/Button";
+import { requestMomentParts } from "@/lib/shift-request-rows";
 import type { ShiftRequest } from "@/types";
 import { RequestPeriodBand } from "./RequestPeriodBand";
 
@@ -21,18 +22,14 @@ interface RequestHistoryLedgerProps {
   total: number | null;
   hasMore: boolean;
   loadingMore: boolean;
+  /** The last try for another page failed; the button tries it again. */
+  loadMoreFailed?: boolean;
   onLoadMore: () => void;
   /** "Show older", or "Show newer" when the oldest decisions come first. */
   loadMoreLabel: string;
+  /** The organization's, as the periods are grouped. */
+  timeZone: string;
   compact: boolean;
-}
-
-function decidedParts(request: ShiftRequest): { date: string; time: string } {
-  const at = new Date(request.resolvedAt ?? request.createdAt);
-  return {
-    date: at.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-    time: at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
-  };
 }
 
 /**
@@ -52,8 +49,10 @@ export function RequestHistoryLedger({
   total,
   hasMore,
   loadingMore,
+  loadMoreFailed = false,
   onLoadMore,
   loadMoreLabel,
+  timeZone,
   compact,
 }: RequestHistoryLedgerProps) {
   const columns = compact ? "64px 28px minmax(0, 1fr) 16px" : "64px 32px minmax(0, 1fr) auto 16px";
@@ -72,7 +71,7 @@ export function RequestHistoryLedger({
             {period.items.map((request) => {
               const isOpen = openId === request.id;
               const { title, summary } = describeRow(request);
-              const decided = decidedParts(request);
+              const decided = requestMomentParts(request.resolvedAt ?? request.createdAt, timeZone);
               const detailsId = `request-history-details-${request.id}`;
               return (
                 <li
@@ -205,6 +204,14 @@ export function RequestHistoryLedger({
             Showing {shownCount.toLocaleString("en-US")} of {total.toLocaleString("en-US")}
           </span>
         ) : null}
+        {hasMore && loadMoreFailed && !loadingMore ? (
+          <span
+            role="alert"
+            style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-primary)" }}
+          >
+            We couldn&apos;t load more requests.
+          </span>
+        ) : null}
         {hasMore ? (
           <Button
             type="button"
@@ -212,7 +219,7 @@ export function RequestHistoryLedger({
             loading={loadingMore}
             onClick={onLoadMore}
           >
-            {loadMoreLabel}
+            {loadMoreFailed && !loadingMore ? "Try again" : loadMoreLabel}
           </Button>
         ) : null}
       </div>

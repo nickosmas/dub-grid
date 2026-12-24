@@ -2856,7 +2856,7 @@ describe("report metrics", () => {
     expect(values).toMatchObject({
       Requests: "6",
       Approved: "1",
-      Rejected: "1",
+      Declined: "1",
       "Canceled or expired": "2",
       "Still open": "2",
       "Average time to resolution": "3.3 hours",

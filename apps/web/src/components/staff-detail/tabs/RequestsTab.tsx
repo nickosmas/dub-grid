@@ -106,7 +106,7 @@ export function RequestsTab({
           ariaLabel="Filter requests"
           options={[
             { value: "all", label: "All requests" },
-            { value: "waiting", label: "Waiting on you" },
+            { value: "waiting", label: "Waiting" },
             { value: "decided", label: "Decided or closed" },
           ]}
         />
@@ -135,7 +135,7 @@ export function RequestsTab({
                   {row.type} · {row.details}
                 </span>
                 <span className="text-[13px] text-[var(--dg-color-text-subtle)]">
-                  {row.waiting
+                  {row.needsViewer
                     ? row.secondary
                     : [
                         row.secondary,
@@ -145,11 +145,9 @@ export function RequestsTab({
                         .join(" · ")}
                 </span>
               </span>
-              {row.waiting ? (
+              {row.needsViewer ? (
                 <span className="flex items-center gap-2">
-                  {filter === "waiting" ? null : (
-                    <StatusPill tone="warning">Waiting on you</StatusPill>
-                  )}
+                  <StatusPill tone="warning">Waiting on you</StatusPill>
                   <Link href={row.reviewHref} className="dg-btn dg-btn-secondary dg-btn-sm">
                     Review
                   </Link>

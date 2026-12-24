@@ -895,6 +895,8 @@ export const mobileShiftRequestHistoryQuerySchema = z
     search: z.string().trim().max(100).optional(),
     /** Only approved requests, or only those that weren't. */
     outcome: z.enum(["approved", "not_approved"]).optional(),
+    /** Just this request, for an alert or a link that names one. */
+    requestId: z.guid().optional(),
   })
   .refine((query) => Boolean(query.cursorCreatedAt) === Boolean(query.cursorId), {
     message: "Both cursor fields are required",

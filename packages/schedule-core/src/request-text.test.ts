@@ -148,3 +148,18 @@ describe("describeRequestForViewer", () => {
     }
   });
 });
+
+describe("a call-off", () => {
+  it("is asked for while it waits, not already called off", () => {
+    expect(describeFor({ type: "calloff", status: "pending_approval" }, "laura")?.asked).toMatch(
+      /^Asked /,
+    );
+  });
+
+  it("never says whoever called off keeps the shift it left", () => {
+    const left = describeFor({ parentRequestId: "calloff-1" }, null);
+    expect(left?.status).toBe("Open for pickup · waiting for a teammate");
+    expect(left?.body).toMatch(/^Laura called off the /);
+    expect(left?.asked).toMatch(/^Opened /);
+  });
+});

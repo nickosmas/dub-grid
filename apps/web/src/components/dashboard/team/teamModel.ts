@@ -1,3 +1,4 @@
+import { describeSwapShifts, requestShiftHours } from "@/lib/shift-request-rows";
 import {
   MAX_DAYS_IN_A_WEEK,
   WEEKLY_OVERTIME_HOURS,
@@ -320,6 +321,30 @@ export function formatDayDate(dateKey: string): string {
   });
 }
 
+/** Both shifts of a swap, each with its own day, then the area; null for anything else. */
+export function describeSwapMeta(
+  request: ShiftRequest,
+  shiftNameOf: (party: "requester" | "target") => string,
+  area: string | null,
+  todayKey: string,
+): string | null {
+  if (request.type !== "swap" || !request.targetShiftDate) return null;
+  const shifts = describeSwapShifts(
+    {
+      shift: shiftNameOf("requester"),
+      time: requestShiftHours(request, "requester"),
+      date: request.requesterShiftDate,
+    },
+    {
+      shift: shiftNameOf("target"),
+      time: requestShiftHours(request, "target"),
+      date: request.targetShiftDate,
+    },
+    todayKey,
+  );
+  return [shifts, area?.trim()].filter(Boolean).join(" · ");
+}
+
 /** "Fri, Dec 18 · Night Shift · Memory Care": the day first, then the shift and its area. */
 export function describeRequestMeta(dateKey: string, shift: string, area: string | null): string {
   return [formatDayDate(dateKey), shift.trim(), area?.trim()].filter(Boolean).join(" · ");
@@ -334,10 +359,13 @@ export function requestShiftName(
   request: ShiftRequest,
   assignmentNameMap: Map<number, string>,
   shiftLabelById: ReadonlyMap<number, string>,
+  party: "requester" | "target" = "requester",
 ): string {
+  const asker = party === "requester";
+  const presentation = asker ? request.requesterPresentation : request.targetPresentation;
   const spelledOut = [
     ...new Set(
-      (request.requesterSegments ?? []).map((segment) => {
+      ((asker ? request.requesterSegments : request.targetSegments) ?? []).map((segment) => {
         const shift =
           (segment.shiftId != null ? shiftLabelById.get(segment.shiftId) : undefined) ??
           segment.shiftName?.trim();
@@ -350,7 +378,7 @@ export function requestShiftName(
   if (spelledOut.length > 0) return spelledOut.join(" + ");
   const names = [
     ...new Set(
-      (request.requesterPresentation?.segments ?? [])
+      (presentation?.segments ?? [])
         .map(
           (segment) =>
             (segment.shiftId != null ? shiftLabelById.get(segment.shiftId) : undefined) ??
@@ -361,10 +389,14 @@ export function requestShiftName(
   ];
   if (names.length > 0) return names.join(" + ");
   return (
-    request.requesterPresentation?.shiftName?.trim() ||
-    request.requesterPresentation?.label?.trim() ||
-    joinAssignmentNames(request.requesterAssignmentDefinitionIds, assignmentNameMap) ||
-    request.requesterShiftLabel
+    presentation?.shiftName?.trim() ||
+    presentation?.label?.trim() ||
+    joinAssignmentNames(
+      (asker ? request.requesterAssignmentDefinitionIds : request.targetAssignmentDefinitionIds) ??
+        [],
+      assignmentNameMap,
+    ) ||
+    (asker ? request.requesterShiftLabel : (request.targetShiftLabel ?? ""))
   );
 }
 

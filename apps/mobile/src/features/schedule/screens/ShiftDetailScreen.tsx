@@ -2,7 +2,8 @@ import { announceShiftRequestSent } from "../../notifications/lib/request-sent-s
 import {
   describePendingRequestBanner,
   findPendingRequestOn,
-  isRequestShift,
+  isInWaitingRequestOn,
+  newRequestRulesOn,
   type RequestShift,
 } from "../lib/pending-request-days";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -216,10 +217,7 @@ type ShiftDetailConfirmation = {
   onConfirm: () => void;
 } | null;
 const SWAP_SCHEDULE_LOOKAHEAD_DAYS = MAX_MOBILE_SCHEDULE_RANGE_DAYS;
-const ACTIVE_SHIFT_REQUEST_STATUSES = new Set<MobileShiftRequest["status"]>([
-  "open",
-  "pending_approval",
-]);
+const NO_REQUESTS: readonly MobileShiftRequest[] = [];
 
 export type ShiftDetailTarget = {
   employeeId: string;
@@ -480,41 +478,28 @@ export default function ShiftDetailScreen({
   );
   const shouldCheckExistingRequests = isOwnShift;
   const nextShift = useMyNextShift({ enabled: isOwnShift });
-  // Your waiting requests on this day: one per shift, so a double can have
-  // one on each (migration 157).
-  const activeShiftRequests = useMemo(() => {
-    if (!shouldCheckExistingRequests || !shiftEntry || !linkedEmployeeId) {
-      return [];
-    }
-
-    return (requestsQuery.data?.requests ?? []).filter(
-      (request) =>
-        request.requesterEmpId === linkedEmployeeId &&
-        request.requesterShiftDate === shiftEntry.date &&
-        ACTIVE_SHIFT_REQUEST_STATUSES.has(request.status),
-    );
-  }, [linkedEmployeeId, requestsQuery.data?.requests, shiftEntry, shouldCheckExistingRequests]);
-  const requestOnShift = (shift: RequestShift) =>
-    activeShiftRequests.find((request) =>
-      isRequestShift(request.requesterPresentation?.segments?.[0] ?? {}, shift),
-    ) ?? null;
-  // A call-off or a cover gives the day an absence and a day holds one, so
-  // while one waits the other shift can't have a request of its own.
-  const dayHasAbsenceRequest = activeShiftRequests.some((request) => request.absenceTypeId != null);
-  const requestableShiftCount = shiftEntry ? getActionSegmentOptions(shiftEntry).length : 0;
+  const loadedRequests = requestsQuery.data?.requests ?? NO_REQUESTS;
+  // The request on a shift, for whoever asked and the teammate a swap asks, as
+  // Home and Schedule mark it. A double can have one on each (migration 157).
+  const requestOnShift = (shift?: RequestShift) =>
+    shiftEntry
+      ? findPendingRequestOn(loadedRequests, shiftEntry.employeeId, shiftEntry.date, shift)
+      : null;
+  const pendingRequest = requestOnShift();
+  const newRequestRules = shiftEntry
+    ? newRequestRulesOn(loadedRequests, shiftEntry.employeeId, shiftEntry.date)
+    : { canAsk: true, canAskAbsence: true };
+  const requestableShifts = shiftEntry ? getActionSegmentOptions(shiftEntry) : [];
+  const everyShiftHasRequest =
+    requestableShifts.length > 1
+      ? requestableShifts.every((option) => requestOnShift(option.segment) != null)
+      : pendingRequest != null;
   const openShiftRequest = (requestId: string) =>
-    router.push({ pathname: "/(tabs)/requests/[id]", params: { id: requestId } });
-  const othersPendingRequest = useMemo(
-    () =>
-      shiftEntry == null
-        ? null
-        : findPendingRequestOn(
-            requestsQuery.data?.requests ?? [],
-            shiftEntry.employeeId,
-            shiftEntry.date,
-          ),
-    [requestsQuery.data?.requests, shiftEntry],
-  );
+    // The list goes under it, so the page has a way back.
+    router.push(
+      { pathname: "/(tabs)/requests/[id]", params: { id: requestId } },
+      { withAnchor: true },
+    );
   const isCheckingExistingRequests = shouldCheckExistingRequests && requestsQuery.isLoading;
   const showExistingRequestsSkeleton = useSkeletonGate(isCheckingExistingRequests);
   const showSwapOptionsSkeleton = useSkeletonGate(swapOptionsQuery.isLoading);
@@ -574,7 +559,9 @@ export default function ShiftDetailScreen({
         entry.employeeId === linkedEmployeeId ||
         !hasAnyRequestableScheduleEntrySegment(entry, timeZone) ||
         getScheduleEntryAbsenceTypeId(entry) != null ||
-        !hasScheduledWorkedAssignment(entry)
+        !hasScheduledWorkedAssignment(entry) ||
+        // The server refuses to ask someone already in a request that day.
+        isInWaitingRequestOn(loadedRequests, entry.employeeId, entry.date)
       ) {
         return false;
       }
@@ -619,6 +606,7 @@ export default function ShiftDetailScreen({
   }, [
     linkedEmployeeId,
     linkedEmployeeFocusAreaIds,
+    loadedRequests,
     scheduleEntries,
     shiftEntry,
     swapOptionsQuery.data?.entries,
@@ -711,7 +699,8 @@ export default function ShiftDetailScreen({
           entry.employeeId !== linkedEmployeeId &&
           entry.publishedAt != null &&
           getScheduleEntryAbsenceTypeId(entry) != null &&
-          canWorkRequiredFocusAreas(entry.employeeFocusAreaIds, requesterRequiredFocusAreaIds)
+          canWorkRequiredFocusAreas(entry.employeeFocusAreaIds, requesterRequiredFocusAreaIds) &&
+          !isInWaitingRequestOn(loadedRequests, entry.employeeId, entry.date)
         );
       })
       .sort((left, right) => {
@@ -729,7 +718,13 @@ export default function ShiftDetailScreen({
 
         return left.employeeName.localeCompare(right.employeeName);
       });
-  }, [employeeSeniorityById, linkedEmployeeId, shiftEntry, teamScheduleQuery.data?.entries]);
+  }, [
+    employeeSeniorityById,
+    linkedEmployeeId,
+    loadedRequests,
+    shiftEntry,
+    teamScheduleQuery.data?.entries,
+  ]);
   const selectedTargetedPickupEntry = selectedTargetedPickupEmployeeId
     ? (targetedPickupOptions.find(
         (entry) => entry.employeeId === selectedTargetedPickupEmployeeId,
@@ -747,9 +742,7 @@ export default function ShiftDetailScreen({
     timeZone,
     isCheckingExistingRequests,
     hasExistingRequestCheckError: hasShiftRequestCheckError,
-    hasActiveRequest:
-      dayHasAbsenceRequest ||
-      (activeShiftRequests.length > 0 && activeShiftRequests.length >= requestableShiftCount),
+    hasActiveRequest: !newRequestRules.canAsk || everyShiftHasRequest,
   });
   const canCreateRequestsForShift = requestAvailability.canDrop;
   const canCreateSwapForShift = requestAvailability.canSwap;
@@ -1237,7 +1230,7 @@ export default function ShiftDetailScreen({
                 tone="neutral"
               />
             ) : null}
-            {coverageRequestType !== "pickup" && activeShiftRequests.length === 0 ? (
+            {coverageRequestType !== "pickup" && newRequestRules.canAskAbsence ? (
               <CoverageOptionCard
                 active={coverageRequestType === "calloff"}
                 body="You're marked absent once approved, and the shift opens for pickup."
@@ -1274,8 +1267,8 @@ export default function ShiftDetailScreen({
                 selected={selectedTargetedPickupEmployeeId == null}
               />
               {/* A cover gives the day an absence, which can't join another
-                  shift's waiting request (migration 157). */}
-              {(activeShiftRequests.length === 0 ? targetedPickupOptions : []).map((entry) => (
+                  waiting request that day (migration 157). */}
+              {(newRequestRules.canAskAbsence ? targetedPickupOptions : []).map((entry) => (
                 <SelectionRow
                   detail={getPickupTargetDetailLabel(activeAbsenceTypes, entry)}
                   disabled={createRequestMutation.isPending}
@@ -1741,19 +1734,12 @@ export default function ShiftDetailScreen({
               </View>
             ) : null}
 
-            {/* Your request closes the card of the shift it is about; on a
-                double it sits in that shift's own section instead. */}
-            {!hasSplitShift && activeShiftRequests[0] ? (
+            {/* A request closes the card of the shift it is about; on a double
+                of your own it sits in that shift's own section instead. */}
+            {pendingRequest && !(isOwnShift && hasSplitShift) ? (
               <PendingRequestBanner
-                banner={describePendingRequestBanner(activeShiftRequests[0], linkedEmployeeId)}
-                onPress={() => openShiftRequest(activeShiftRequests[0].id)}
-              />
-            ) : null}
-            {/* Someone else's shift: the request waiting on it, as its people see it. */}
-            {!isOwnShift && othersPendingRequest ? (
-              <PendingRequestBanner
-                banner={describePendingRequestBanner(othersPendingRequest, linkedEmployeeId)}
-                onPress={() => openShiftRequest(othersPendingRequest.id)}
+                banner={describePendingRequestBanner(pendingRequest, linkedEmployeeId)}
+                onPress={() => openShiftRequest(pendingRequest.id)}
               />
             ) : null}
             {shiftEntry?.publishedAt && getScheduleEntryAbsenceTypeId(shiftEntry) == null ? (

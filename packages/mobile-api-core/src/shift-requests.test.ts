@@ -14,10 +14,13 @@ const EMP_ID = "22222222-2222-4222-8222-222222222222";
 
 function makeContext(rpcResult: unknown = { data: REQUEST_ID, error: null }) {
   const rpc = vi.fn(async () => rpcResult);
-  const single = vi.fn(async () => ({ data: { type: "swap" }, error: null }));
-  const serviceClient = {
-    from: vi.fn(() => ({ select: vi.fn(() => ({ eq: vi.fn(() => ({ single })) })) })),
-  } as unknown as SupabaseClient;
+  const row = {
+    select: vi.fn(() => row),
+    eq: vi.fn(() => row),
+    single: vi.fn(async () => ({ data: { type: "swap" }, error: null })),
+    maybeSingle: vi.fn(async () => ({ data: { target_emp_id: EMP_ID }, error: null })),
+  };
+  const serviceClient = { from: vi.fn(() => row) } as unknown as SupabaseClient;
   const auth: MobileShiftRequestsContext = {
     currentOrg: { id: "org-1" },
     permissions: {
@@ -164,6 +167,18 @@ describe("updateMobileShiftRequest", () => {
     ).resolves.toEqual({ autoApproved: false });
     expect(deps.settleShiftRequestAfterTransition).not.toHaveBeenCalled();
   });
+
+  it("remembers who had claimed the shift, since declining it clears them", async () => {
+    const { auth } = makeContext({ data: null, error: null });
+    const deps = makeDeps({ autoApproved: false, reason: "not_pending" });
+
+    await updateMobileShiftRequest(auth, REQUEST_ID, { action: "resolve", approved: false }, deps);
+
+    expect(deps.dispatchNotificationEvent).toHaveBeenCalledWith(
+      "actor-user",
+      expect.objectContaining({ approved: false, previousTargetEmpId: EMP_ID }),
+    );
+  });
 });
 
 describe("loadMobileShiftRequestsPayload", () => {
@@ -250,6 +265,37 @@ describe("loadMobileShiftRequestsPayload", () => {
     const scheduler = payloadFor({ canEditShifts: true }, { data: [], error: null }, loader);
     expect((await scheduler.load).requests[0]).not.toHaveProperty("workLimits");
     expect(loader).not.toHaveBeenCalled();
+  });
+
+  it("keeps the shifts call-offs leave from staff where Settings hides them, never an offer", async () => {
+    const offer = { id: PENDING_ID, status: "open", requesterEmpId: "a", parentRequestId: null };
+    const left = { ...offer, id: APPROVED_ID, parentRequestId: "calloff-1" };
+    const listFor = async (permissions: Partial<MobileShiftRequestsContext["permissions"]>) => {
+      const { auth } = makeContext({ data: [], error: null });
+      auth.permissions = { ...auth.permissions, ...permissions };
+      auth.currentOrg = { ...auth.currentOrg, openShiftVisibility: { calloff: "hidden" } };
+      const { requests } = await loadMobileShiftRequestsPayload(
+        auth,
+        {},
+        {
+          fetchLinkedEmployeeForUser: vi.fn(async () => ({ id: EMP_ID }) as never),
+          fetchMobileOpenShifts: vi.fn(async () => []),
+          fetchMobileScheduleEntries: vi.fn(async () => []),
+          fetchMobileShiftRequests: vi.fn(
+            async () =>
+              [offer, left].map((request) => ({
+                ...request,
+                requesterShiftDate: "2020-01-01",
+              })) as MobileShiftRequest[],
+          ),
+        },
+      );
+      return requests.map((request) => request.id);
+    };
+
+    expect(await listFor({})).toEqual([PENDING_ID]);
+    expect(await listFor({ canApproveShiftRequests: true })).toEqual([PENDING_ID]);
+    expect(await listFor({ canEditShifts: true })).toEqual([PENDING_ID, APPROVED_ID]);
   });
 
   it("marks a failed check as null so the warning still shows", async () => {

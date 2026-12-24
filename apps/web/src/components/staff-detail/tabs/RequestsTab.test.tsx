@@ -13,6 +13,7 @@ const SWAP: PersonRequestRow = {
   tone: "warning",
   decidedBy: null,
   waiting: true,
+  needsViewer: true,
   reviewHref: "/schedule?requests=approval",
 };
 const PICKUP: PersonRequestRow = {
@@ -26,6 +27,7 @@ const PICKUP: PersonRequestRow = {
   tone: "success",
   decidedBy: "Nic Kosmas",
   waiting: false,
+  needsViewer: false,
 };
 const RANGE = { startDate: "2026-01-01", endDate: "2026-03-31" };
 
@@ -58,6 +60,16 @@ describe("RequestsTab", () => {
       "/schedule?requests=approval",
     );
     expect(screen.getByText("Approved by Nic Kosmas")).toBeInTheDocument();
+  });
+
+  it("says who a request waits on when it isn't the viewer", () => {
+    renderTab([{ ...SWAP, needsViewer: false, state: "Waiting for Margaret to respond" }]);
+
+    expect(
+      screen.getByText("with Margaret Sullivan · Waiting for Margaret to respond"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Waiting on you")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Review" })).toBeNull();
   });
 
   it("filters from a dropdown, not segmented buttons", () => {

@@ -49,6 +49,20 @@ export function isOpenShiftVolunteer(
   );
 }
 
+/**
+ * The open shift an approved call-off leaves is filed under whoever called
+ * off, but it is nobody's own request: they never asked for it, so they can't
+ * withdraw it, and an approver among them may decide a claim on it.
+ */
+export function isOwnShiftRequest(
+  request: { requesterEmpId: string; parentRequestId?: string | null },
+  employeeId: string | null | undefined,
+): boolean {
+  return (
+    employeeId != null && request.requesterEmpId === employeeId && request.parentRequestId == null
+  );
+}
+
 /** The reader's own name on a request, when they asked or were asked. */
 export function shiftRequestViewerName(
   request: Pick<
@@ -92,9 +106,12 @@ export function describeShiftRequest(
   } else if (request.type === "calloff") {
     subtitle = "Asked to call off this shift";
   } else if (request.parentRequestId != null) {
+    const closed = request.status === "cancelled" || request.status === "expired";
     subtitle = target
       ? `Called off this shift, and ${target} claimed it`
-      : "Called off this shift, so it's open for pickup";
+      : closed
+        ? "Called off this shift, and nobody picked it up"
+        : "Called off this shift, so it's open for pickup";
   } else if (target && request.absenceTypeId === null && request.status !== "open") {
     // A claim moves the request on to a manager, so one still open waits on
     // the person it names and reads as an ask, as its status line says.
@@ -156,7 +173,7 @@ const KIND_LABEL: Record<ShiftRequestCopyInput["type"], string> = {
 const STATUS_LABEL: Record<Exclude<ShiftRequestStatus, "open">, string> = {
   pending_approval: "Pending approval",
   approved: "Approved",
-  rejected: "Rejected",
+  rejected: "Declined",
   cancelled: "Canceled",
   expired: "Expired",
 };

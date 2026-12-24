@@ -1047,6 +1047,8 @@ export function getShiftRequestHistory(
     /** Part of the name of anyone on the request. */
     search?: string;
     outcome?: "approved" | "not_approved";
+    /** Just this request, whatever its status or its date. */
+    requestId?: string;
   },
   signal?: AbortSignal,
 ) {
@@ -1057,6 +1059,7 @@ export function getShiftRequestHistory(
       outcome: query?.outcome,
       cursorCreatedAt: query?.cursorCreatedAt,
       cursorId: query?.cursorId,
+      requestId: query?.requestId,
     }),
     accessToken,
     { method: "GET", signal },

@@ -91,6 +91,43 @@ describe("buildHomeStaffLists", () => {
     expect(result.requests.map((row) => row.title)).toEqual(["Swap Fri, Dec 11 · Day Shift"]);
   });
 
+  it("gives both shifts of a swap, each with its day, and leaves out a call-off's open shift", () => {
+    const swap = "Night Shift on Sat, Dec 5 for your Day Shift on Thu, Dec 3";
+    const result = lists({
+      asks: [
+        {
+          key: "ask",
+          dateKey: "2026-12-03",
+          requesterName: "Jordan Lee",
+          requester: { id: "emp-jordan" },
+          type: "swap",
+          shiftLabel: "Night Shift",
+          time: null,
+          swap,
+          payload: "x",
+        },
+      ],
+      own: [
+        own({ swapFor: "Night Shift on Sat, Dec 5" }),
+        own({ id: "r2", status: "pending_approval", swapFor: "Night Shift on Sat, Dec 5" }),
+        own({ id: "left", type: "pickup", targetName: null, parentRequestId: "call-off" }),
+      ],
+    });
+    expect(result.asks[0].meta).toBe(swap);
+    expect(result.requests.map((row) => row.meta)).toEqual([
+      "For their Night Shift on Sat, Dec 5",
+      "For Dana K.'s Night Shift on Sat, Dec 5",
+    ]);
+  });
+
+  it("calls asking a teammate to cover what it is, not giving the shift away", () => {
+    const result = lists({ own: [own({ type: "pickup", absenceTypeId: 4 })] });
+    expect(result.requests[0]).toMatchObject({
+      title: expect.stringMatching(/^Ask to cover /),
+      pill: { label: "Waiting for Dana K." },
+    });
+  });
+
   it("says who each of your requests waits on", () => {
     const result = lists({
       own: [

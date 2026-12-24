@@ -12,7 +12,7 @@ interface ShiftContextMenuProps {
   canEdit: boolean;
   /** Show coverage/swap actions (employee viewing own published shift). */
   canRequest: boolean;
-  /** The viewer's own request is already active for this shift. */
+  /** A request already waits on this day. */
   hasActiveRequest: boolean;
   onCopy: () => void;
   onPaste: () => void;
@@ -24,21 +24,26 @@ interface ShiftContextMenuProps {
   onClose: () => void;
 }
 
-export type ShiftRequestMenuState = "request" | "active" | "none";
+export interface ShiftRequestMenuState {
+  canRequest: boolean;
+  hasActiveRequest: boolean;
+}
 
 /**
  * What the menu offers for requests on a cell: new requests on the viewer's
- * own requestable shift, or the request already on it. An active request
- * stays reachable after the shift starts, when nothing new can be asked.
+ * own requestable shift, and the request already on it. A double can have
+ * both. An active request stays reachable after the shift starts, when
+ * nothing new can be asked.
  */
 export function resolveShiftRequestMenuState(input: {
   isOwnShift: boolean;
   canRequest: boolean;
   hasActiveRequest: boolean;
 }): ShiftRequestMenuState {
-  if (!input.isOwnShift) return "none";
-  if (input.hasActiveRequest) return "active";
-  return input.canRequest ? "request" : "none";
+  return {
+    canRequest: input.isOwnShift && input.canRequest,
+    hasActiveRequest: input.isOwnShift && input.hasActiveRequest,
+  };
 }
 
 export default function ShiftContextMenu({
@@ -125,7 +130,7 @@ export default function ShiftContextMenu({
             )}
           </>
         )}
-        {canRequest && hasShift && !hasActiveRequest && (
+        {canRequest && hasShift && (
           <>
             {canEdit && <div className="dg-menu-divider" />}
             {onNeedCoverage && (

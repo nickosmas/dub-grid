@@ -10,6 +10,7 @@ import HomeStaffLists, { HomeNeedsYouList } from "./home/HomeStaffLists";
 import { HomeWhoIsWorkingRow } from "./home/HomeWhoIsWorking";
 import { homeDayWord, whoIsWorking } from "./home/homeWhoIsWorkingModel";
 import HomeMonthGrid from "./home/HomeMonthGrid";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import Modal from "@/components/Modal";
 import {
   buildHomeMonthLegend,
@@ -38,8 +39,15 @@ import {
 } from "./home/homeCardModel";
 import { Hint, MaybeHint } from "@/components/ui/hint";
 import { RequestFace } from "@/components/shift-requests/RequestFace";
+import { RequestsLoadError } from "@/components/shift-requests/RequestsLoadError";
 import { hint } from "@/components/ui/hint.types";
 import { buildRequestMarks } from "@/lib/request-marks";
+import {
+  describeSwapShifts,
+  describeSwapSide,
+  requestShiftHours,
+  type SwapSide,
+} from "@/lib/shift-request-rows";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMyCorrectedDates, fetchScheduleActorNames } from "@/features/schedule/client";
 import { queryKeys } from "@/lib/query-keys";
@@ -53,6 +61,7 @@ import { formatCompactRangeLabel } from "@/lib/period-presets";
 import {
   capitalizeFirst,
   DEFAULT_ORGANIZATION_LABELS,
+  describeClaimApproval,
   describeShiftRequestMark,
   formatHomeDateLine,
   pickHomeGreeting,
@@ -162,12 +171,21 @@ type DashboardScheduleItem = {
   dayNoteMarks: ScheduleNoteMark[];
 };
 
+interface HomeConfirmation {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  onConfirm: () => Promise<unknown>;
+}
+
 type AvailableShiftItem =
   | {
       date: Date;
       dateKey: string;
       id: string;
       kind: "pickup";
+      /** Shown under the organization's Always setting though the viewer works then. */
+      overlapsMine: boolean;
       request: ShiftRequest;
       subtitle: string;
       timeRange: string | null;
@@ -180,6 +198,7 @@ type AvailableShiftItem =
       id: string;
       kind: "coverage";
       openShift: DashboardContentProps["openShifts"][number];
+      overlapsMine: boolean;
       subtitle: string;
       timeRange: string | null;
       title: string;
@@ -516,7 +535,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       }
     }
     const waitingByDate = new Map<string, HomeWaitingMark[]>();
-    const marks = buildRequestMarks(shiftRequests.allRequests);
+    const marks = buildRequestMarks(shiftRequests.requests);
     const describeWouldGet = (state: {
       segments: Array<{ shiftId: number | null }>;
       customStartTime: string | null;
@@ -704,7 +723,11 @@ export default function UserDashboard(props: DashboardContentProps) {
         areaLabel: capitalizeFirst(
           singularLabelNoun(org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea),
         ),
-        requests: shiftRequests.myRequests,
+        requests: shiftRequests.myRequests.map((request) => ({
+          ...request,
+          shiftLabel: formatRequestShiftLabel(request, shiftById),
+          swapFor: describeSwapReturn(request, shiftById, todayKey),
+        })),
         outcome: cardOutcome
           ? {
               label: cardOutcome.label,
@@ -741,12 +764,14 @@ export default function UserDashboard(props: DashboardContentProps) {
       homeCardItems,
       nowMinutes,
       org.coverageRuleConfig,
+      shiftById,
       todayKey,
     ],
   );
   // Month (61f): the viewer's month in the shifts' own colors, and its legend.
   const isMonth = viewMode === "month";
   const [monthDayOpen, setMonthDayOpen] = useState(false);
+  const [confirming, setConfirming] = useState<HomeConfirmation | null>(null);
   const monthItems = useMemo<HomeMonthItem[]>(
     () =>
       myScheduleItems.map((item) => ({
@@ -839,6 +864,12 @@ export default function UserDashboard(props: DashboardContentProps) {
     startDate: periodStartKey,
     endDate: periodEndKey,
   });
+  const requestsLoadError = shiftRequests.error ? (
+    <RequestsLoadError
+      hasRequests={shiftRequests.requests.length > 0}
+      onRetry={shiftRequests.refetch}
+    />
+  ) : null;
   const teamOnly = team ? (
     <div
       data-testid="user-dashboard-team-only"
@@ -853,6 +884,7 @@ export default function UserDashboard(props: DashboardContentProps) {
         paddingBottom: 20,
       }}
     >
+      {requestsLoadError}
       {needsYou}
       {/* With no card, the period controls sit above the team. */}
       <div
@@ -960,6 +992,31 @@ export default function UserDashboard(props: DashboardContentProps) {
   // itself never scrolls.
   const stackLayout = isMobile || isTablet;
 
+  const renderAskActions = (request: ShiftRequest) => (
+    <>
+      <AsyncActionButton
+        label="Accept"
+        onClick={() =>
+          setConfirming({
+            title:
+              request.type === "swap"
+                ? `Accept the swap with ${request.requesterName}?`
+                : `Cover this shift for ${request.requesterName}?`,
+            message: describeAskShifts(request, shiftById, todayKey),
+            confirmLabel: "Accept",
+            onConfirm: () => shiftRequests.respond(request.id, currentEmpId, true),
+          })
+        }
+        variant="primary"
+      />
+      <AsyncActionButton
+        label="Decline"
+        onClick={() => shiftRequests.respond(request.id, currentEmpId, false)}
+        variant="secondary"
+      />
+    </>
+  );
+
   // Staff answer the period's asks in Needs you, above the card. Month has no
   // list and a manager's holds only approvals, so there the card answers them.
   const asksListedAbove = new Set(isMonth || team ? [] : coverRequests.map((ask) => ask.id));
@@ -1000,30 +1057,17 @@ export default function UserDashboard(props: DashboardContentProps) {
             />
             <div style={{ flex: "1 1 160px", minWidth: 0 }}>
               <div style={{ color: "var(--dg-color-text-primary)", fontSize: 14, fontWeight: 600 }}>
-                {request.type === "swap"
-                  ? `${request.requesterName} asks to swap`
-                  : `${request.requesterName} asks you to cover`}
+                {askTitle(request)}
               </div>
               <div
                 className="dg-tabular-nums"
                 style={{ color: "var(--dg-color-text-muted)", fontSize: 13 }}
               >
-                {[formatRequestShiftLabel(request, shiftById), formatRequestTimeRange(request)]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {describeAskShifts(request, shiftById, todayKey)}
               </div>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <AsyncActionButton
-                label="Accept"
-                onClick={() => shiftRequests.respond(request.id, currentEmpId, true)}
-                variant="primary"
-              />
-              <AsyncActionButton
-                label="Decline"
-                onClick={() => shiftRequests.respond(request.id, currentEmpId, false)}
-                variant="secondary"
-              />
+              {renderAskActions(request)}
             </div>
           </div>
         ))}
@@ -1052,20 +1096,6 @@ export default function UserDashboard(props: DashboardContentProps) {
     />
   );
 
-  const renderAskActions = (request: (typeof coverRequests)[number]) => (
-    <>
-      <AsyncActionButton
-        label="Accept"
-        onClick={() => shiftRequests.respond(request.id, currentEmpId, true)}
-        variant="primary"
-      />
-      <AsyncActionButton
-        label="Decline"
-        onClick={() => shiftRequests.respond(request.id, currentEmpId, false)}
-        variant="secondary"
-      />
-    </>
-  );
   const staffListsModel = buildHomeStaffLists({
     viewerId: currentEmpId,
     open: availableShiftItems.map((item) => ({
@@ -1085,6 +1115,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       type: request.type,
       shiftLabel: formatRequestShiftLabel(request, shiftById),
       time: formatRequestTimeRange(request),
+      swap: request.type === "swap" ? describeAskShifts(request, shiftById, todayKey) : null,
       payload: request,
     })),
     own: shiftRequests.myRequests.map((request) => ({
@@ -1094,7 +1125,10 @@ export default function UserDashboard(props: DashboardContentProps) {
       requesterEmpId: request.requesterEmpId,
       requesterShiftDate: request.requesterShiftDate,
       targetName: request.targetName,
+      parentRequestId: request.parentRequestId,
+      absenceTypeId: request.absenceTypeId,
       shiftLabel: formatRequestShiftLabel(request, shiftById),
+      swapFor: describeSwapReturn(request, shiftById, todayKey),
     })),
   });
   const staffLists = (
@@ -1108,20 +1142,39 @@ export default function UserDashboard(props: DashboardContentProps) {
             : null;
         return (
           <AsyncActionButton
-            disabled={item.kind === "coverage" && !volunteerInput}
-            disabledReason="This open shift has no job set, so it can't be claimed yet"
+            disabled={item.overlapsMine || (item.kind === "coverage" && !volunteerInput)}
+            disabledReason={
+              item.overlapsMine
+                ? "You already have a shift during that time"
+                : "This open shift has no job set, so it can't be claimed yet"
+            }
             label="Claim"
             onClick={() =>
-              item.kind === "pickup"
-                ? shiftRequests.claim(item.request.id, currentEmpId)
-                : volunteerInput
-                  ? shiftRequests.volunteer(
-                      currentEmpId,
-                      item.dateKey,
-                      volunteerInput,
-                      item.openShift.focusAreaId,
-                    )
-                  : Promise.resolve(false)
+              setConfirming({
+                title: `Claim ${item.title} on ${formatHomeDay(item.dateKey)}?`,
+                message: `${
+                  item.kind === "pickup" && item.request.parentRequestId != null
+                    ? "This shift was called off. "
+                    : ""
+                }${describeClaimApproval({
+                  viewerCanApprove: permissions.canApproveShiftRequests,
+                  posterApprovalCounts:
+                    item.kind === "pickup" && item.request.parentRequestId == null,
+                  impersonating: permissions.isImpersonating,
+                })}`,
+                confirmLabel: "Claim",
+                onConfirm: () =>
+                  item.kind === "pickup"
+                    ? shiftRequests.claim(item.request.id, currentEmpId)
+                    : volunteerInput
+                      ? shiftRequests.volunteer(
+                          currentEmpId,
+                          item.dateKey,
+                          volunteerInput,
+                          item.openShift.focusAreaId,
+                        )
+                      : Promise.resolve(false),
+              })
             }
             variant="secondary"
           />
@@ -1159,10 +1212,28 @@ export default function UserDashboard(props: DashboardContentProps) {
     </h2>
   );
   // What waits on you opens the Home: a manager's queue, or teammates' asks.
-  const needsYouFirst = team ? (
-    needsYou
-  ) : (
-    <HomeNeedsYouList asks={staffListsModel.asks} renderAskActions={renderAskActions} />
+  const needsYouFirst = (
+    <>
+      {requestsLoadError}
+      {team ? (
+        needsYou
+      ) : (
+        <HomeNeedsYouList asks={staffListsModel.asks} renderAskActions={renderAskActions} />
+      )}
+      {confirming ? (
+        <ConfirmDialog
+          title={confirming.title}
+          message={confirming.message}
+          confirmLabel={confirming.confirmLabel}
+          variant="info"
+          onConfirm={async () => {
+            await confirming.onConfirm();
+            setConfirming(null);
+          }}
+          onCancel={() => setConfirming(null)}
+        />
+      ) : null}
+    </>
   );
 
   const periodStartKeyForCard = periodDates[0] ? formatDateKey(periodDates[0]) : todayKey;
@@ -1188,7 +1259,7 @@ export default function UserDashboard(props: DashboardContentProps) {
   // A day with nothing of yours reads as the empty period does, filling the
   // height the lists leave, with who works it (owner, 2026-12-08).
   const dayWord = homeDayWord(cardDate, todayKey);
-  const dayEmpty = !isMonth && homeCard.kind === "empty" && !homeCard.request;
+  const dayEmpty = !isMonth && homeCard.kind === "empty" && homeCard.requests.length === 0;
   const dayPeople = dayEmpty ? whoIsWorking(homeCardItems, cardDate, cardDate, currentEmpId) : [];
   const dayEmptyState = dayEmpty ? (
     <EmptyState
@@ -2198,32 +2269,56 @@ function buildAvailableShiftItems(input: {
   const coverageGapVisibility = input.visibility?.coverageGap ?? "matched";
   const calloffVisibility = input.visibility?.calloff ?? "matched";
 
-  const pickupItems: AvailableShiftItem[] =
-    calloffVisibility === "hidden"
-      ? []
-      : input.openPickups
-          .filter(
-            (request) =>
-              isDateInCurrentOrFutureRange(
-                request.requesterShiftDate,
-                input.periodStartKey,
-                input.periodEndKey,
-                input.todayKey,
-              ) &&
-              !hasShiftRequestStarted(request, input.now, input.timeZone ?? null) &&
-              isEligible(request.requesterAssignmentDefinitionIds),
-          )
-          .map((request) => ({
-            date: new Date(`${request.requesterShiftDate}T00:00:00`),
-            dateKey: request.requesterShiftDate,
-            id: `pickup-${request.id}`,
-            kind: "pickup" as const,
-            request,
-            subtitle: request.requesterName,
-            timeRange: formatRequestTimeRange(request),
-            title: formatRequestShiftLabel(request, input.shiftById) || "Open shift",
-          }));
+  const pickupItems: AvailableShiftItem[] = input.openPickups.flatMap((request) => {
+    // The setting is about the open shifts call-offs leave, not ones teammates offer.
+    const visibility = request.parentRequestId != null ? calloffVisibility : "matched";
+    if (
+      visibility === "hidden" ||
+      !isDateInCurrentOrFutureRange(
+        request.requesterShiftDate,
+        input.periodStartKey,
+        input.periodEndKey,
+        input.todayKey,
+      ) ||
+      hasShiftRequestStarted(request, input.now, input.timeZone ?? null) ||
+      !isEligible(request.requesterAssignmentDefinitionIds)
+    ) {
+      return [];
+    }
+    const overlapsMine = overlapsMySchedule({
+      assignmentById: input.assignmentById,
+      currentEmpId,
+      currentPeriodShifts: input.currentPeriodShifts,
+      dateKey: request.requesterShiftDate,
+      ranges: requestTimeRanges(request, input.assignmentById),
+    });
+    if (overlapsMine && visibility !== "always") return [];
+    return [
+      {
+        date: new Date(`${request.requesterShiftDate}T00:00:00`),
+        dateKey: request.requesterShiftDate,
+        id: `pickup-${request.id}`,
+        kind: "pickup" as const,
+        overlapsMine,
+        request,
+        subtitle: request.requesterName,
+        timeRange: formatRequestTimeRange(request),
+        title: formatRequestShiftLabel(request, input.shiftById) || "Open shift",
+      },
+    ];
+  });
 
+  const coverageOverlapsMine = (openShift: DashboardContentProps["openShifts"][number]) =>
+    overlapsMySchedule({
+      assignmentById: input.assignmentById,
+      currentEmpId,
+      currentPeriodShifts: input.currentPeriodShifts,
+      dateKey: formatDateKey(openShift.date),
+      ranges: assignmentTimeRanges(
+        [openShift.preferredOpenAssignmentDefinitionId],
+        input.assignmentById,
+      ),
+    });
   const coverageItems: AvailableShiftItem[] =
     coverageGapVisibility === "hidden"
       ? []
@@ -2256,15 +2351,7 @@ function buildAvailableShiftItems(input: {
             if (!isEligible(candidateAssignmentIds)) {
               return false;
             }
-            if (coverageGapVisibility === "always") {
-              return true;
-            }
-            return !doesOpenShiftConflictWithMySchedule({
-              assignmentById: input.assignmentById,
-              currentEmpId,
-              currentPeriodShifts: input.currentPeriodShifts,
-              openShift,
-            });
+            return coverageGapVisibility === "always" || !coverageOverlapsMine(openShift);
           })
           .map((openShift) => {
             const assignment =
@@ -2276,6 +2363,7 @@ function buildAvailableShiftItems(input: {
               id: `coverage-${openShift.id}`,
               kind: "coverage" as const,
               openShift,
+              overlapsMine: coverageOverlapsMine(openShift),
               subtitle: [
                 openShift.focusAreaName,
                 openShift.needed === 1
@@ -2314,26 +2402,53 @@ function hasDashboardOpenShiftStarted(input: {
   });
 }
 
-function doesOpenShiftConflictWithMySchedule(input: {
+interface ShiftHours {
+  start: string;
+  end: string;
+}
+
+function assignmentTimeRanges(
+  assignmentIds: readonly number[],
+  assignmentById: Map<number, AssignmentDefinition>,
+): ShiftHours[] {
+  return assignmentIds.flatMap((id) => {
+    const assignment = assignmentById.get(id);
+    return assignment?.defaultStartTime && assignment.defaultEndTime
+      ? [{ start: assignment.defaultStartTime, end: assignment.defaultEndTime }]
+      : [];
+  });
+}
+
+function requestTimeRanges(
+  request: ShiftRequest,
+  assignmentById: Map<number, AssignmentDefinition>,
+): ShiftHours[] {
+  const { requesterCustomStartTime: start, requesterCustomEndTime: end } = request;
+  if (start && end) return [{ start, end }];
+  const segments = (request.requesterSegments ?? []).flatMap(({ startTime, endTime }) =>
+    startTime && endTime ? [{ start: startTime, end: endTime }] : [],
+  );
+  return segments.length > 0
+    ? segments
+    : assignmentTimeRanges(request.requesterAssignmentDefinitionIds, assignmentById);
+}
+
+/** Whether an open shift runs while the viewer already works that day. */
+function overlapsMySchedule(input: {
   assignmentById: Map<number, AssignmentDefinition>;
   currentEmpId: string;
   currentPeriodShifts: ShiftMap;
-  openShift: DashboardContentProps["openShifts"][number];
+  dateKey: string;
+  ranges: readonly ShiftHours[];
 }): boolean {
-  const dateKey = formatDateKey(input.openShift.date);
-  const entry = input.currentPeriodShifts[`${input.currentEmpId}_${dateKey}`];
+  const entry = input.currentPeriodShifts[`${input.currentEmpId}_${input.dateKey}`];
   if (!entry || entry.isDelete || entry.absenceTypeId != null) {
     return false;
   }
 
-  const openAssignment = input.assignmentById.get(
-    input.openShift.preferredOpenAssignmentDefinitionId,
-  );
-  const openStart = openAssignment?.defaultStartTime ?? null;
-  const openEnd = openAssignment?.defaultEndTime ?? null;
   const rawSegments = getWorkedSegments(entry);
 
-  if (!openStart || !openEnd) {
+  if (input.ranges.length === 0) {
     return rawSegments.length > 0;
   }
 
@@ -2351,7 +2466,11 @@ function doesOpenShiftConflictWithMySchedule(input: {
       assignment?.defaultEndTime ??
       null;
 
-    return Boolean(start && end && timeRangesOverlap(openStart, openEnd, start, end));
+    return Boolean(
+      start &&
+      end &&
+      input.ranges.some((open) => timeRangesOverlap(open.start, open.end, start, end)),
+    );
   });
 }
 
@@ -2499,7 +2618,7 @@ function AsyncActionButton({
   /** Why it can't be used, shown on hover while `disabled`. */
   disabledReason?: string;
   label: string;
-  onClick: () => Promise<unknown>;
+  onClick: () => Promise<unknown> | void;
   variant: "primary" | "secondary";
 }) {
   const [isRunning, setIsRunning] = useState(false);
@@ -2514,8 +2633,10 @@ function AsyncActionButton({
           if (isDisabled) {
             return;
           }
+          const running = onClick();
+          if (!running) return;
           setIsRunning(true);
-          void onClick().finally(() => setIsRunning(false));
+          void running.finally(() => setIsRunning(false));
         }}
         style={{
           height: 30,
@@ -2592,14 +2713,7 @@ function formatOpenShiftTitle(
 }
 
 function formatRequestTimeRange(request: ShiftRequest): string | null {
-  const start = getRequestStartTime(request);
-  const end =
-    request.requesterCustomEndTime ??
-    request.requesterPresentation?.segments?.[0]?.endTime ??
-    request.requesterSegments?.[0]?.endTime ??
-    null;
-
-  return start !== "99:99:99" && end ? `${formatTime12h(start)} - ${formatTime12h(end)}` : null;
+  return requestShiftHours(request, "requester");
 }
 
 function getRequestStartTime(request: ShiftRequest): string {
@@ -2614,25 +2728,71 @@ function getRequestStartTime(request: ShiftRequest): string {
 function formatRequestShiftLabel(
   request: ShiftRequest,
   shiftById: Map<number, { abbr?: string | null; name: string }>,
+  party: "requester" | "target" = "requester",
 ): string {
-  const segment =
-    request.requesterPresentation?.segments?.[0] ?? request.requesterSegments?.[0] ?? null;
+  const asker = party === "requester";
+  const presentation = asker ? request.requesterPresentation : request.targetPresentation;
+  const resolved = (asker ? request.requesterSegments : request.targetSegments)?.[0];
+  const segment = presentation?.segments?.[0] ?? resolved ?? null;
   const shiftId =
     segment?.shiftId ??
-    request.requesterShiftIds?.[0] ??
-    request.requesterState.segments?.[0]?.shiftId ??
+    (asker ? request.requesterShiftIds : request.targetShiftIds)?.[0] ??
+    (asker ? request.requesterState : request.targetState)?.segments?.[0]?.shiftId ??
     null;
   const shift = shiftId != null ? (shiftById.get(shiftId) ?? null) : null;
 
   return expandShiftDisplayLabel({
     // The abbreviation is what lets the raw label's job suffix expand to a
     // name; only the resolved segments carry it.
-    jobAbbr: request.requesterSegments?.[0]?.jobAbbr ?? null,
+    jobAbbr: resolved?.jobAbbr ?? null,
     jobName: segment?.jobName ?? null,
-    rawLabel: request.requesterShiftLabel,
-    shiftAbbr: shift?.abbr ?? request.requesterSegments?.[0]?.shiftAbbr ?? null,
+    rawLabel: (asker ? request.requesterShiftLabel : request.targetShiftLabel) ?? "",
+    shiftAbbr: shift?.abbr ?? resolved?.shiftAbbr ?? null,
     shiftName: segment?.shiftName ?? shift?.name ?? null,
   });
+}
+
+function swapSide(
+  request: ShiftRequest,
+  shiftById: Map<number, { abbr?: string | null; name: string }>,
+  party: "requester" | "target",
+): SwapSide {
+  return {
+    shift: formatRequestShiftLabel(request, shiftById, party),
+    time: requestShiftHours(request, party),
+    date:
+      party === "requester"
+        ? request.requesterShiftDate
+        : (request.targetShiftDate ?? request.requesterShiftDate),
+  };
+}
+
+function askTitle(request: ShiftRequest): string {
+  return request.type === "swap"
+    ? `${request.requesterName} asks to swap`
+    : `${request.requesterName} asks you to cover`;
+}
+
+/** What a teammate asks of the viewer: both shifts of a swap, or the one to cover. */
+function describeAskShifts(
+  request: ShiftRequest,
+  shiftById: Map<number, { abbr?: string | null; name: string }>,
+  todayKey: string,
+): string {
+  const theirs = swapSide(request, shiftById, "requester");
+  return request.type === "swap"
+    ? describeSwapShifts(theirs, swapSide(request, shiftById, "target"), todayKey, "asked")
+    : describeSwapSide(theirs, todayKey);
+}
+
+/** The shift one of the viewer's own swaps would give them, with its day. */
+function describeSwapReturn(
+  request: ShiftRequest,
+  shiftById: Map<number, { abbr?: string | null; name: string }>,
+  todayKey: string,
+): string | null {
+  if (request.type !== "swap" || !request.targetShiftDate) return null;
+  return describeSwapSide(swapSide(request, shiftById, "target"), todayKey);
 }
 
 function getAssignmentJobName(
