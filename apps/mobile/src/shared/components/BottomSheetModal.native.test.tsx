@@ -1,7 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createReactNativeModule, createSafeAreaContextModule } from "../../test/native";
+import {
+  createReactNativeModule,
+  createSafeAreaContextModule,
+  emitKeyboardEvent,
+} from "../../test/native";
 
 type NativeSheetProps = {
   enablePanDownToClose?: boolean;
@@ -11,7 +15,15 @@ type NativeSheetProps = {
   snapPoints?: (number | string)[];
 };
 
+type SheetListProps = {
+  automaticallyAdjustKeyboardInsets?: boolean;
+  contentContainerStyle?: unknown;
+  style?: unknown;
+};
+
 const nativeSheet = vi.hoisted(() => ({
+  bottomInset: 0,
+  list: null as SheetListProps | null,
   props: null as NativeSheetProps | null,
   indexes: [] as (number | undefined)[],
 }));
@@ -23,11 +35,15 @@ vi.mock("@expo/ui/community/bottom-sheet", () => ({
     return <div>{props.children}</div>;
   },
   BottomSheetView: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  BottomSheetScrollView: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  BottomSheetScrollView: (props: SheetListProps & { children: ReactNode }) => {
+    nativeSheet.list = props;
+    return <div>{props.children}</div>;
+  },
 }));
-vi.mock("react-native-safe-area-context", async () =>
-  createSafeAreaContextModule(await import("react")),
-);
+vi.mock("react-native-safe-area-context", async () => ({
+  ...createSafeAreaContextModule(await import("react")),
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: nativeSheet.bottomInset, left: 0 }),
+}));
 /** The native sheet, loaded fresh for one platform: it reads `Platform.OS` once. */
 async function loadSheet(platformOS: "ios" | "android") {
   vi.resetModules();
@@ -40,6 +56,7 @@ async function loadSheet(platformOS: "ios" | "android") {
 beforeEach(() => {
   nativeSheet.props = null;
   nativeSheet.indexes = [];
+  nativeSheet.bottomInset = 0;
 });
 
 describe("BottomSheetModal (native) with unsaved changes", () => {
@@ -242,5 +259,36 @@ describe("BottomSheetModal (native) opening for the first time", () => {
     );
 
     expect(nativeSheet.indexes).not.toContain(-1);
+  });
+});
+
+describe("BottomSheetModal (native) with the keyboard up", () => {
+  const flat = (style: unknown): Record<string, number> =>
+    Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+
+  it("ends its list where the sheet's page ends, with no blank space to scroll into", async () => {
+    nativeSheet.bottomInset = 34;
+    const { BottomSheetModal } = await loadSheet("ios");
+    render(
+      <BottomSheetModal scrollable visible onDismiss={vi.fn()}>
+        <span>Body</span>
+      </BottomSheetModal>,
+    );
+    const resting = flat(nativeSheet.list?.contentContainerStyle).paddingBottom;
+    const underIndicator = -flat(nativeSheet.list?.style).marginBottom;
+    expect(underIndicator).toBeGreaterThan(0);
+
+    act(() => emitKeyboardEvent("keyboardWillShow", { endCoordinates: { height: 336 } }));
+
+    // The system already shortens the page by the keyboard; adding its height
+    // to the list as well let the sheet scroll into a blank screen.
+    expect(nativeSheet.list?.automaticallyAdjustKeyboardInsets).toBeFalsy();
+    expect(flat(nativeSheet.list?.style).marginBottom).toBeCloseTo(0);
+    expect(flat(nativeSheet.list?.contentContainerStyle).paddingBottom).toBe(
+      resting - underIndicator,
+    );
+
+    act(() => emitKeyboardEvent("keyboardWillHide"));
+    expect(-flat(nativeSheet.list?.style).marginBottom).toBe(underIndicator);
   });
 });
