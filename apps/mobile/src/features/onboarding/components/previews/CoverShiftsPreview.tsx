@@ -1,6 +1,11 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import { describeShiftRequest, describeShiftRequestPill, soonestShiftDate } from "@dubgrid/domain";
+import {
+  REQUEST_SECTION_TITLES,
+  describeShiftRequest,
+  describeShiftRequestPill,
+  soonestShiftDate,
+} from "@dubgrid/domain";
 import { AppText } from "../../../../shared/components/AppText";
 import { getScreenGutter } from "../../../../shared/components/screen-layout";
 import { useSplitLayout } from "../../../../shared/layout/SplitView";
@@ -12,11 +17,7 @@ import { RequestListRow } from "../../../shift-requests/components/RequestListRo
 import { RequestTiles } from "../../../shift-requests/components/RequestTiles";
 import { lowerFirst } from "../../../shift-requests/components/RequestTicket";
 import { formatRequestRowWhen } from "../../../shift-requests/lib/request-shift-label";
-import {
-  RequestCard,
-  SOONEST_TITLES,
-  buildRequestActions,
-} from "../../../shift-requests/screens/RequestsScreen";
+import { RequestCard, buildRequestActions } from "../../../shift-requests/screens/RequestsScreen";
 import { createStyles as createRequestsStyles } from "../../../shift-requests/screens/requestsScreenStyles";
 import { DuoPane } from "./DuoHomePreview";
 import { OpenDuoFrame, PhoneFrame } from "./PreviewFrames";
@@ -63,7 +64,7 @@ export function CoverShiftsPreview() {
         ]}
         onOpen={() => undefined}
       />
-      <RequestListSection plain title={SOONEST_TITLES["needs-you"]}>
+      <RequestListSection plain title={REQUEST_SECTION_TITLES["needs-you"]}>
         <View style={requestsStyles.plainRows}>
           <RequestListRow
             absenceName={null}

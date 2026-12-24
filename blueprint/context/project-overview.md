@@ -647,7 +647,8 @@ one it names.
   whenever there is a request to find, waiting or past, on the web and the
   phone.
 - On the phone, requests are a tile for each section with its count, the
-  three soonest waiting on you with faces, then Past requests; a tile opens
+  three soonest waiting on you with faces under Needs you (otherwise the first
+  tile's soonest under its name; owner, 2026-12-23), then Past requests; a tile opens
   its section. Each tile's mark says what it holds, in the platform's own
   symbols on a colored disc: a tray with an arrow in for Needs you, an empty
   seat for Open shifts, a paper plane for Your requests, two people for Team

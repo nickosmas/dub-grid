@@ -206,15 +206,11 @@ const SECTION_ROUTES: Record<RequestSectionKey, string> = {
   team: "/(tabs)/requests/team",
 };
 
-/** Once there are many: the tiles' order, and whose soonest few lead the page. */
+/**
+ * The tiles' order, and whose soonest few lead the page, under that section's
+ * own name (owner, 2026-12-23).
+ */
 const TILE_ORDER: readonly RequestSectionKey[] = ["needs-you", "open-shifts", "yours", "team"];
-// Exported for the first-run tour's live preview of the page.
-export const SOONEST_TITLES: Record<RequestSectionKey, string> = {
-  "needs-you": "Soonest, waiting on you",
-  "open-shifts": "Soonest open shifts",
-  yours: "Your soonest requests",
-  team: "Soonest team requests",
-};
 const SOONEST_ROWS = 3;
 
 const isSectionView = (view: RequestsView): view is RequestSectionKey =>
@@ -1340,7 +1336,7 @@ export default function RequestsScreen({
         onOpen={(key) => router.push(SECTION_ROUTES[key] as "/(tabs)/requests/team")}
       />
       {soonestKey ? (
-        <RequestListSection plain title={SOONEST_TITLES[soonestKey]}>
+        <RequestListSection plain title={REQUEST_SECTION_TITLES[soonestKey]}>
           {rowList(
             sectionItems[soonestKey]
               .slice(0, SOONEST_ROWS)

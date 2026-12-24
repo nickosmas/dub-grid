@@ -159,7 +159,9 @@ describe("CoverShiftsPreview", () => {
     expect(
       screen.getByRole("button", { name: "Open shifts, 1", hidden: true }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Soonest, waiting on you")).toBeInTheDocument();
+    expect(
+      screen.getAllByText("Needs you").find((node) => node.getAttribute("role") === "header"),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /^Chloe Park \u2194 Sam Ortiz\./, hidden: true }),
     ).toBeInTheDocument();

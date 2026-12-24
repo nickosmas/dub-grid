@@ -129,6 +129,13 @@ beforeAll(async () => {
   RequestsScreen = (await import("./RequestsScreen")).default;
 });
 
+/** A section's heading on the page, beside the tile that carries the same name. */
+const sectionHeading = (name: string) => {
+  const heading = screen.getAllByText(name).find((node) => node.getAttribute("role") === "header");
+  if (!heading) throw new Error(`No heading named ${name}`);
+  return heading;
+};
+
 describe("RequestsScreen", () => {
   beforeEach(() => {
     vi.setSystemTime(new Date("2026-04-16T12:00:00.000Z"));
@@ -601,7 +608,7 @@ describe("RequestsScreen", () => {
 
     // One open shift is a tile with its count over its row, as many are.
     expect(screen.getByRole("button", { name: "Open shifts, 1" })).toBeInTheDocument();
-    expect(screen.getByText("Soonest open shifts")).toBeInTheDocument();
+    expect(sectionHeading("Open shifts")).toBeInTheDocument();
     // The row only reads; Claim waits in the sheet it opens.
     expect(screen.queryByRole("button", { name: "Claim" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Day Shift needs 1 person\./ }));
@@ -908,7 +915,7 @@ describe("RequestsScreen", () => {
     // A teammate's offer anyone can take is an open shift too: one tile for
     // all three, over its soonest rows in day order, with no day headings.
     expect(screen.getByRole("button", { name: "Open shifts, 3" })).toBeInTheDocument();
-    expect(screen.getByText("Soonest open shifts")).toBeInTheDocument();
+    expect(sectionHeading("Open shifts")).toBeInTheDocument();
     const mina = screen.getByRole("button", { name: /^Mina Diaz\./ });
     const ivy = screen.getByRole("button", { name: /^Ivy Stone\./ });
     const open = screen.getByRole("button", { name: /^Later Open Shift needs 1 person\./ });
@@ -1259,7 +1266,7 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     expect(screen.getByRole("button", { name: "Needs you, 1" })).toBeInTheDocument();
-    expect(screen.getByText("Soonest, waiting on you")).toBeInTheDocument();
+    expect(sectionHeading("Needs you")).toBeInTheDocument();
     expect(screen.queryByText("Nothing to approve")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Mina Diaz\./ }));
     expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
@@ -1717,7 +1724,7 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    expect(screen.getByText("Team requests")).toBeInTheDocument();
+    expect(sectionHeading("Team requests")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Mina Diaz\./ })).toBeInTheDocument();
     expect(screen.queryByText("Nothing needs you")).not.toBeInTheDocument();
   });
@@ -1999,7 +2006,7 @@ describe("RequestsScreen", () => {
       showWaiting();
       render(<RequestsScreen />);
 
-      expect(screen.getByText("Soonest, waiting on you")).toBeInTheDocument();
+      expect(sectionHeading("Needs you")).toBeInTheDocument();
       // Soonest shift first: the 17th's three oldest asks, with no buttons on them.
       expect(screen.getAllByText(/^Person \d\d$/).map((name) => name.textContent)).toEqual([
         "Person 00",
@@ -2034,7 +2041,7 @@ describe("RequestsScreen", () => {
 
       const pastRequests = screen.getByRole("button", { name: "Past requests" });
       // Over the page, not a row among the tiles and the soonest.
-      let overview = screen.getByText("Soonest, waiting on you").parentElement;
+      let overview = sectionHeading("Needs you").parentElement;
       while (
         overview &&
         !overview.contains(screen.getByRole("button", { name: "Needs you, 30" }))
@@ -2216,7 +2223,7 @@ describe("RequestsScreen", () => {
 
       expect(screen.queryByTestId("request-card")).toBeNull();
       expect(screen.getByRole("button", { name: "Needs you, 1" })).toBeInTheDocument();
-      expect(screen.getByText("Soonest, waiting on you")).toBeInTheDocument();
+      expect(sectionHeading("Needs you")).toBeInTheDocument();
       expect(screen.getAllByText(/^Person \d\d$/)).toHaveLength(1);
       // The row only reads: its answers are in the sheet it opens.
       expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
