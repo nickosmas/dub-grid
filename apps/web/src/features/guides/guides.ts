@@ -137,33 +137,33 @@ function scheduleLessons({
   if (!canEditShifts) {
     if (!isOnSchedule) return [];
     return [
-      guide("offer-shift", "How to offer a shift", "See what happens when you give one up."),
-      guide("swap-shift", "How to swap a shift", "See how a trade with a teammate works."),
-      guide("pick-up-shift", "How to pick up an open shift", "See how you ask for one."),
-      guide("call-off", "How to call off", "See what happens when you can’t work a shift."),
-      guide("answer-teammate", "How to answer a teammate", "See what saying yes to a swap does."),
+      guide("offer-shift", "How to offer a shift", "Give a shift to someone else."),
+      guide("swap-shift", "How to swap a shift", "Trade shifts with a teammate."),
+      guide("pick-up-shift", "How to pick up an open shift", "Claim a shift that needs staff."),
+      guide("call-off", "How to call off", "Let your manager know you can’t work."),
+      guide("answer-teammate", "How to answer a teammate", "Accept or decline a swap."),
     ];
   }
   const lessons = [
-    guide("auto-build", "How Auto-build works", "See how it fills short shifts."),
-    guide("change-day", "How to change someone’s day", "See what each day on the schedule offers."),
-    guide("fill-day", "How to fit more into a day", "Add a second shift, an absence or a note."),
+    guide("auto-build", "How Auto-build works", "Fill short shifts automatically."),
+    guide("change-day", "How to change someone’s day", "Add, change or remove a shift or absence."),
     guide(
-      "copy-shift",
-      "How to copy and move shifts",
-      "See the quick ways, and what they replace.",
+      "fill-day",
+      "How to fit more into a day",
+      "Add an absence and a schedule note beside a shift.",
     ),
-    guide("fill-week", "How to fill a week", "See how to start from a schedule you have."),
+    guide("copy-shift", "How to copy and move shifts", "Use the menu, shortcuts or drag and drop."),
+    guide("fill-week", "How to fill a week", "Copy shifts from the previous schedule."),
   ];
   if (canPublishSchedule) {
     lessons.push(
-      guide("publish-changes", "How publishing works", "See what staff can see, and when."),
-      guide("correct-day", "How to correct a past day", "See what a correction changes."),
+      guide("publish-changes", "How publishing works", "Share your changes with staff."),
+      guide("correct-day", "How to correct a past day", "Fix a mistake on a day that has passed."),
     );
   }
   if (canApproveShiftRequests) {
     lessons.push(
-      guide("answer-requests", "How to answer requests", "See what approving or declining does."),
+      guide("answer-requests", "How to answer requests", "Approve or reject what staff ask for."),
     );
   }
   return lessons;
@@ -172,21 +172,17 @@ function scheduleLessons({
 function scheduleTopic(person: Offered): GuideTopic {
   const tours = [
     person.canEditShifts
-      ? guide("schedule-tour", "Tour of the Schedule", "What everything on the page means.")
+      ? guide("schedule-tour", "Tour of the Schedule", "Learn your way around the schedule.")
       : guide(
           "schedule-tour",
           "Tour of your schedule",
-          "Where your shifts are and what the marks mean.",
+          "Find your shifts, open shifts and requests.",
         ),
-    guide(
-      "marks-tour",
-      "What the marks mean",
-      "Corners, dots, stripes and everything else a shift can carry.",
-    ),
+    guide("marks-tour", "What the marks mean", "Learn what the dots, corners and stripes show."),
     guide(
       "views-tour",
       "Ways to view the schedule",
-      "What Day, 1 Week, 2 Weeks and Month are for.",
+      "Switch between Day, 1 Week, 2 Weeks and Month.",
     ),
   ];
   return {
@@ -202,28 +198,32 @@ function scheduleTopic(person: Offered): GuideTopic {
 function peopleTopic(person: Offered): GuideTopic {
   const { canManageEmployees, canViewEmployeeDetails, canOpenSandbox, isInSandbox } = person;
   const tours = canManageEmployees
-    ? [guide("people-tour", "Tour of People", "Find, add and change the people you schedule.")]
+    ? [guide("people-tour", "Tour of People", "Find, add and update your staff.")]
     : [];
   if (canViewEmployeeDetails) {
     tours.push(
-      guide("person-tour", "Tour of a person’s page", "Status, details, access and history."),
+      guide(
+        "person-tour",
+        "Tour of a person’s page",
+        "See their status, details, access and history.",
+      ),
     );
   }
   if (canManageEmployees && !isInSandbox) {
     tours.push(
-      guide("invite-tour", "How to invite someone", "What they get, and what you choose."),
+      guide("invite-tour", "How to invite someone", "Give a staff member access to the app."),
     );
   }
   const lessons =
     canManageEmployees && canOpenSandbox
       ? [
-          guide("add-person", "How to add someone", "See what a new person needs."),
+          guide("add-person", "How to add someone", "Add a new staff member to your list."),
           ...(canViewEmployeeDetails
             ? [
                 guide(
                   "change-status",
                   "How to change someone’s status",
-                  "See what Away, Suspended and Offboarded do.",
+                  "Mark someone as away, suspended or offboarded.",
                 ),
               ]
             : []),
@@ -246,22 +246,22 @@ const tourTopic = (title: string, heading: string, tour: Guide): GuideTopic => (
 const homeTopic = tourTopic(
   "Dashboard",
   "Get to know the Dashboard",
-  guide("home-tour", "Tour of the Dashboard", "What shows here, and when it changes."),
+  guide("home-tour", "Tour of the Dashboard", "Learn your way around your home page."),
 );
 const reportsTopic = tourTopic(
   "Reports",
   "Get to know Reports",
-  guide("reports-tour", "Tour of Reports", "What a report counts, and what it leaves out."),
+  guide("reports-tour", "Tour of Reports", "Run, filter and export a report."),
 );
 const settingsTopic = tourTopic(
   "Settings",
   "Get to know Settings",
-  guide("settings-tour", "Tour of Settings", "What your settings change elsewhere in the app."),
+  guide("settings-tour", "Tour of Settings", "Set up the app for your organization."),
 );
 const profileTopic = tourTopic(
   "Profile",
   "Get to know your profile",
-  guide("profile-tour", "Tour of your profile", "Your details, your calendar and alerts."),
+  guide("profile-tour", "Tour of your profile", "Update your details, calendar and alerts."),
 );
 
 /** The guides that match what someone can do; none means Learn DubGrid isn't offered. */

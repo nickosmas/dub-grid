@@ -54,9 +54,7 @@ export function FirstDraftHint({ orgId }: { orgId: string }) {
         style={{ borderRadius: "var(--dg-radius-xl)" }}
       >
         <h2 className="dg-coach__title">Publish when you’re ready</h2>
-        <p className="dg-coach__body">
-          Only people who edit the schedule see these changes until then.
-        </p>
+        <p className="dg-coach__body">Staff can’t see your changes until you publish them.</p>
         <div className="dg-coach__actions">
           <Button type="button" className="dg-btn dg-btn-primary" onClick={dismiss}>
             Got it

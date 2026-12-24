@@ -133,7 +133,9 @@ describe("autoBuildLesson", () => {
 
     const reader = autoBuildLesson({ canPublish: false });
     expect(partCount(reader.steps, reader.steps.at(-1)!)).toBe("3 of 3 · Look them over");
-    expect(reader.recap.lines[1]).toBe("Staff see nothing until the schedule is published.");
+    expect(reader.recap.lines[1]).toBe(
+      "Staff can’t see the new shifts until the schedule is published.",
+    );
   });
 });
 

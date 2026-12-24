@@ -144,6 +144,7 @@ export function flatten([X, Y, W, H], rootSelector) {
       const css = boxStyle(pseudo);
       if (!isDrawn || pseudo.position !== "absolute" || !css.length) continue;
       if (!isNone(pseudo.clipPath)) css.push(`clip-path:${pseudo.clipPath}`);
+      if (!isNone(pseudo.transform)) css.push(`transform:${pseudo.transform}`);
       const l = box.l + parseFloat(style.borderLeftWidth) + (parseFloat(pseudo.left) || 0);
       const t = box.t + parseFloat(style.borderTopWidth) + (parseFloat(pseudo.top) || 0);
       const r = l + (parseFloat(pseudo.width) || 0);
@@ -193,7 +194,8 @@ export function flatten([X, Y, W, H], rootSelector) {
     if (style.display === "none") return;
     opacity *= Number(style.opacity);
     if (opacity < 0.02) return;
-    if (style.position !== "static" && style.zIndex !== "auto") z = [...z, Number(style.zIndex)];
+    // A positioned element is painted over the plain ones beside it, before or after.
+    if (style.position !== "static") z = [...z, Number(style.zIndex) || 0];
     const bounds = element.getBoundingClientRect();
     const box = { l: bounds.left, t: bounds.top, r: bounds.right, b: bounds.bottom };
     const seen = meet(clip, box);
@@ -223,9 +225,10 @@ export function flatten([X, Y, W, H], rootSelector) {
     }
   }
 
+  const PLAIN = -0.5;
   const layered = (a, b) => {
     for (let index = 0; index < Math.max(a.z.length, b.z.length); index++) {
-      const difference = (a.z[index] ?? 0) - (b.z[index] ?? 0);
+      const difference = (a.z[index] ?? PLAIN) - (b.z[index] ?? PLAIN);
       if (difference) return difference;
     }
     return a.order - b.order;

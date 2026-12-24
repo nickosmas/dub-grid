@@ -267,7 +267,7 @@ export default function ScheduleRules({
           />
         </div>
 
-        <div data-schedule-rule-row data-tour="settings-day-off" style={ruleRowStyle}>
+        <div data-schedule-rule-row style={ruleRowStyle}>
           <div>
             <label htmlFor="day-off-absence" style={ruleTitleStyle}>
               Day off absence

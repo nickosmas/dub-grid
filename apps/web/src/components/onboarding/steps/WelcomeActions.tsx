@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import { Button } from "@/components/Button";
 import { ButtonLoading } from "@/components/ButtonSpinner";
+import { preloadPictures } from "@/features/guides/GuidePictures";
 import { openGuideList } from "@/features/guides/guide-store";
 import { guidesFor } from "@/features/guides/guides";
 import { MOBILE, useMediaQuery, usePermissions } from "@/hooks";
@@ -21,6 +23,9 @@ export function WelcomeActions({ onComplete }: { onComplete: () => Promise<void>
       isInSandbox: false,
       isPhone,
     }).length > 0;
+  useEffect(() => {
+    if (canLearn) preloadPictures();
+  }, [canLearn]);
 
   return (
     <div className={canLearn ? "dg-onb-nav dg-onb-nav--pair" : "dg-onb-nav dg-onb-nav--end"}>

@@ -23,18 +23,18 @@ export function viewsTourSteps({
       target: "",
       finds: { mark: ".dg-view-picker" },
       side: "bottom",
-      title: "Each view answers a different question",
-      body: "Select Next to see what each one is best for.",
+      title: "Schedule views",
+      body: "You can look at the same schedule in several ways, from a single day to a whole month. Each view suits a different task. Click Next to see what each one is for.",
     },
     {
       id: "day",
       view: "day",
       target: "schedule-day",
       side: "bottom",
-      title: "Day answers who’s on right now",
+      title: "Day view",
       body: canEditShifts
-        ? "It goes hour by hour, so you also see who’s next. You can add open shifts here, and change everything else in the other views."
-        : "It goes hour by hour, so you also see who’s next.",
+        ? "Day shows one day as a timeline, so you can see who’s working at any hour and who comes on next. You can add open shifts here. To make other changes, use 1 Week."
+        : "Day shows one day as a timeline, so you can see who’s working at any hour and who comes on next.",
     },
     {
       id: "week",
@@ -42,10 +42,10 @@ export function viewsTourSteps({
       target: "schedule-row",
       maxTargets: 4,
       side: "bottom",
-      title: "1 Week gives each day the most room",
+      title: "1 Week view",
       body: canEditShifts
-        ? "It’s the easiest one to make changes in. Open any shift for its times, job and notes."
-        : "Open any shift for its times, job and notes.",
+        ? "1 Week shows seven days, with the most room for each one. That makes it the easiest view for editing the schedule. Click a day to add, change or remove a shift."
+        : "1 Week shows seven days, with the most room for each one. Click a shift to see its times, job and notes.",
     },
     hasTwoWeeks && {
       id: "twoWeeks",
@@ -53,12 +53,10 @@ export function viewsTourSteps({
       target: "schedule-row",
       maxTargets: 4,
       side: "bottom",
-      title: hasPayPeriod
-        ? "2 Weeks shows a whole pay period"
-        : "2 Weeks shows how days off spread out",
+      title: "2 Weeks view",
       body: hasPayPeriod
-        ? "If the days don’t all fit, scroll sideways to see the rest."
-        : "It’s the easiest way to spot someone working too many days in a row.",
+        ? "2 Weeks shows a full pay period, so you can check shifts and days off across all of it. If some days don’t fit on your screen, scroll sideways to see them."
+        : "2 Weeks shows two weeks together, so you can check how shifts and days off are spread out. If some days don’t fit on your screen, scroll sideways to see them.",
     },
     {
       id: "month",
@@ -66,40 +64,10 @@ export function viewsTourSteps({
       target: "schedule-month",
       finds: { mark: '[data-tour="schedule-month"][data-tour-filled]:not([data-past])' },
       side: "bottom",
-      title: "Month is for looking ahead",
-      body: `${monthWords(coded)} Open a day to see who’s working${
-        canEditShifts ? ", then Open this week to make changes" : ""
+      title: "Month view",
+      body: `Month shows how many people are on each shift every day, which helps you plan ahead. ${monthWords(coded)} Click a day to see who’s working${
+        canEditShifts ? ", then click Open this week to make changes" : ""
       }.`,
-    },
-    {
-      id: "period",
-      target: "schedule-period",
-      side: "bottom",
-      title: "Today brings you back from any date",
-      body: "The arrows move by the view you’re in: a day, a week, two weeks or a month.",
-    },
-    {
-      id: "areas",
-      target: "schedule-focus-filter",
-      side: "bottom",
-      title: "Hide the areas you don’t need",
-      body: "Choose one to see only its rows. All brings the rest back.",
-    },
-    {
-      id: "sort",
-      target: "",
-      finds: { mark: "[data-toolbar-sort]" },
-      side: "bottom",
-      title: "Seniority follows the order set in People",
-      body: "You can sort by name instead.",
-    },
-    {
-      id: "search",
-      target: "",
-      finds: { mark: '[data-toolbar-search], [aria-label="Search staff"]' },
-      side: "bottom",
-      title: "Search never hides anyone",
-      body: "It highlights the people who match, so you still see who works beside them.",
     },
   ];
   return steps.filter((step) => step !== false);

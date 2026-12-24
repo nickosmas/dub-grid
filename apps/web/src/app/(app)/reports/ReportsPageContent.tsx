@@ -856,6 +856,7 @@ function ReportsContent() {
                     .map((option) => option.label),
                 )}
                 title="People"
+                tourName="reports-people"
               >
                 <div style={targetListStyle}>
                   {visibleEmployeeOptions.length === 0 ? (
@@ -900,6 +901,7 @@ function ReportsContent() {
                     .map((option) => option.label),
                 )}
                 title="Shift categories"
+                tourName="reports-shifts"
               >
                 <div style={targetListStyle}>
                   {shiftCategoryOptions.length === 0 ? (
@@ -951,6 +953,7 @@ function ReportsContent() {
                     .map((option) => option.label),
                 )}
                 title="Jobs"
+                tourName="reports-jobs"
               >
                 <div style={targetListStyle}>
                   {jobOptions.length === 0 ? (
@@ -994,6 +997,7 @@ function ReportsContent() {
                     .map((option) => option.label),
                 )}
                 title="Schedule notes"
+                tourName="reports-notes"
               >
                 <div style={targetListStyle}>
                   {indicatorOptions.length === 0 ? (

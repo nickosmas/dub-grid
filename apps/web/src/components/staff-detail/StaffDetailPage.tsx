@@ -1380,6 +1380,15 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
               canManage={perms.canManageEmployees}
               canChangeAccess={canManageManagementAccess}
               hasAccount={employee.userId !== null}
+              isScheduled={employee.focusAreaIds.length > 0}
+              hasRequests={availableTabs.includes("requests")}
+              hasActivity={availableTabs.includes("activity")}
+              onView={(view) =>
+                router.replace(
+                  hrefForTab(availableTabs.find((tab) => view === `person-${tab}`) ?? "account"),
+                  { scroll: false },
+                )
+              }
             />
             <StaffPageHeader
               employee={employee}

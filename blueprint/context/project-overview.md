@@ -984,10 +984,15 @@ one it names.
   runs in the test sandbox. Otherwise it is a tour of the real schedule. Both
   teach how the app works rather than hand out tasks, and never point at
   something that isn't on screen.
-- A step never says what is apparent by looking ("Each row is a person"). It
-  tells people something the page doesn't: what a mark means, what happens
-  next, a limit or a shortcut. A step with nothing like that to say is left
-  out.
+- A tour introduces the page, then goes down everything on it in the page's own
+  order: every tab, and in Settings every section of the sidebar, never a
+  selection (owner, 2026-12-24).
+- A step introduces what it points at: titled with its name, then what it is
+  and how it works, in two or three plain sentences, as a trainer would. It
+  assumes the person doesn't know the feature, and still never says what is
+  apparent by looking ("Each row is a person"). It never opens with an edge
+  case and never calls a thing what it isn't, such as an absence a shift
+  (owner, 2026-12-24).
 - Any active member can use the test sandbox, with the access they have in the
   organization and their own place on its schedule. A change to that access
   ends the sandbox.

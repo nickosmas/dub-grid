@@ -6357,7 +6357,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   user-select: none;
 }
 .dg-guide-frame--stage {
-  height: 280px;
+  height: 300px;
   margin-bottom: 20px;
   border: 1px solid var(--dg-color-border);
   border-radius: var(--dg-radius-lg);

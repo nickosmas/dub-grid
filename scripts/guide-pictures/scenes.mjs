@@ -24,6 +24,9 @@ const ROWS = {
   "Susan Fletcher": "X|V|V|V|E|D|D",
 };
 
+/** The weeks before it too, for the month and for a day that has passed. */
+const WEEKS = ["2026-11-29", "2026-12-06", "2026-12-13", "2026-12-20", NEXT_WEEK];
+
 const minimumStaff = (id, preferredShiftId, minStaff) => ({
   id,
   orgId: ORG_ID,
@@ -121,7 +124,7 @@ const COVERAGE = [minimumStaff(1, DAY_SHIFT, 2), minimumStaff(2, EVENING_SHIFT, 
 
 /** A manager's Schedule, next week. */
 export function managerScene({ shiftDisplayMode = "code" } = {}) {
-  const cells = schedule(NEXT_WEEK, ROWS);
+  const cells = Object.assign({}, ...WEEKS.map((week) => schedule(week, ROWS)));
   return {
     staff: Object.keys(ROWS),
     shifts: () => cells,
@@ -240,10 +243,8 @@ export function askedScene(userId) {
 /** This week's shifts, for the regular user's own Home and Profile. */
 export function ownScene(userId) {
   const scene = staffScene(userId);
-  const cells = schedule("2026-12-20", ROWS);
   return {
     ...scene,
-    shifts: () => ({ ...cells, ...schedule(NEXT_WEEK, ROWS) }),
     answers: {
       ...scene.answers,
       "/api/account/self": {
