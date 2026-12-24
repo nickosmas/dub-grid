@@ -2826,6 +2826,8 @@ const SectionBlock = memo(function SectionBlock({
                           currentAbsenceTypeId != null
                             ? (absenceTypeMap?.get(currentAbsenceTypeId) ?? null)
                             : null;
+                        const holdsShift =
+                          Boolean(shiftLabel) && shiftLabel !== "OFF" && !cellAbsenceType;
                         const activeRequest = activeRequestForKey?.(emp.id, date) ?? null;
                         const activeRequestLabel = activeRequest
                           ? formatActiveRequestLabel(activeRequest)
@@ -3186,11 +3188,12 @@ const SectionBlock = memo(function SectionBlock({
                               isCurrentUser && !isPastDay
                                 ? wouldGetLabel
                                   ? "my-claim"
-                                  : shiftLabel && shiftLabel !== "OFF" && !cellAbsenceType
+                                  : holdsShift
                                     ? "my-shift"
                                     : undefined
                                 : undefined
                             }
+                            data-holds-shift={holdsShift ? "true" : undefined}
                             data-section-id={sectionId}
                             data-change-mark={marksPublishChange ? "true" : undefined}
                             data-draft={draftKind ?? undefined}

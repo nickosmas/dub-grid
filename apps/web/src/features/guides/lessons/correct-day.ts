@@ -1,7 +1,6 @@
 import type { Lesson } from "./lesson";
 
-const PAST_SHIFT =
-  '[role="gridcell"][data-emp-id][data-past][data-empty="false"]:not([data-absence-run])';
+const PAST_SHIFT = '[role="gridcell"][data-past][data-holds-shift]';
 
 export const correctDayLesson: Lesson = {
   steps: [
@@ -39,6 +38,8 @@ export const correctDayLesson: Lesson = {
       id: "save",
       part: "Save it",
       target: "correction-save",
+      finds: { mark: '[data-tour~="correction-save"]', within: ".dg-footer-bar" },
+      press: '[data-tour~="correction-save"]',
       side: "left",
       title: "This skips your draft",
       body: "It’s live as soon as you save, and staff aren’t alerted. A reason is kept with the day.",

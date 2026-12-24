@@ -32,6 +32,8 @@ const STEPS: LessonStep[] = [
     id: "save",
     part: DRAFT,
     target: "day-save",
+    finds: { mark: '[data-tour~="day-save"]', within: ".dg-footer-bar" },
+    press: '[data-tour~="day-save"]',
     side: "left",
     title: "Saving isn’t publishing",
     body: "Other schedulers see your change with your name on it. Staff don’t see it at all.",
