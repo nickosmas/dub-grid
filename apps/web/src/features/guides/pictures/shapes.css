@@ -8,11 +8,11 @@
   --shape-coral: #ee8c7f;
   --shape-empty: rgb(23 23 23 / 0.09);
   --shape-shade: rgb(0 0 0 / 0.16);
-  --shape-line: #8a94a6;
-  --shape-stripe-1: #f1f5f9;
-  --shape-stripe-2: #c3cddc;
+  --shape-line: #8c8c8c;
+  --shape-stripe-1: #ededed;
+  --shape-stripe-2: #c8c8c8;
   --shape-check: #15803d;
-  --shape-check-mark: #fff;
+  --shape-check-mark: var(--dg-color-text-inverse);
   height: 100%;
   background: var(--shape-ground);
 }
@@ -72,7 +72,7 @@
   stroke-dasharray: 0.1 9;
 }
 .dg-shapes__initials {
-  fill: #fff;
+  fill: var(--dg-color-text-inverse);
   font-weight: 600;
   text-anchor: middle;
 }

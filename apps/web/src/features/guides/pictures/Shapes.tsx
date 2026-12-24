@@ -128,7 +128,7 @@ const SwapMark = ({ x, y }: { x: number; y: number }) => (
     <path
       d={`M${x - 9} ${y - 5}h17m-5-5 5 5-5 5M${x + 9} ${y + 6}h-17m5-5-5 5 5 5`}
       fill="none"
-      stroke="#fff"
+      stroke="var(--dg-color-text-inverse)"
       strokeWidth={2.5}
       strokeLinecap="round"
       strokeLinejoin="round"
