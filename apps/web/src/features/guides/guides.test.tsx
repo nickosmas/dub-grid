@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { CoachMarks } from "./CoachMarks";
 import { CoachView } from "./CoachView";
-import { findTargets, isCutOff, measureTargets } from "./coach-steps";
+import { findTargets, isCutOff, measureTargets, sitsUnderCard } from "./coach-steps";
 import { guidesFor, pathOf } from "./guides";
 import { marksTourSteps } from "./marks-tour";
 import { personTourSteps } from "./person-tour";
@@ -179,6 +179,25 @@ describe("the app's header", () => {
     header.remove();
     dialog.remove();
     onPage.remove();
+  });
+});
+
+describe("sitsUnderCard", () => {
+  it("is something held at the foot of the screen, not what can scroll up", () => {
+    document.body.innerHTML = `<div style="position: fixed"><button></button></div><p></p>`;
+    const [button, line] = [document.querySelector("button")!, document.querySelector("p")!];
+    const at = (element: HTMLElement, top: number) =>
+      vi.spyOn(element, "getBoundingClientRect").mockReturnValue(new DOMRect(0, top, 300, 40));
+    at(button, window.innerHeight - 60);
+    at(line, window.innerHeight - 60);
+    expect([sitsUnderCard([button]), sitsUnderCard([line]), sitsUnderCard([])]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    at(button, 20);
+    expect(sitsUnderCard([button])).toBe(false);
+    document.body.innerHTML = "";
   });
 });
 
