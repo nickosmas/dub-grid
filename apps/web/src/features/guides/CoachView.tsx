@@ -9,6 +9,7 @@ import { StepPicture } from "./GuidePictures";
 import {
   bringIntoView,
   findTargets,
+  isCutOff,
   measureTargets,
   type CoachStep,
   type TargetRect,
@@ -17,6 +18,8 @@ import {
 const RING_GAP = 6;
 /** Long enough for a smooth scroll to end. */
 const SCROLL_AGAIN_MS = 900;
+/** After this, the page is the person’s to scroll. */
+const SETTLING_MS = 4_000;
 
 interface CoachViewProps {
   step: CoachStep;
@@ -167,6 +170,7 @@ function useTargetRect(
     const floor = () =>
       (isPhone && cardRef.current?.getBoundingClientRect().top) || window.innerHeight;
     let broughtAt = -Infinity;
+    const openedAt = performance.now();
     const follow = () => {
       // Found again each time: the page can redraw this part of itself.
       const targets = findTargets(step);
@@ -174,8 +178,11 @@ function useTargetRect(
       const now = performance.now();
       // A long schedule draws its last rows late and pushes the others down, so
       // one scroll as the step opens can come too early.
+      const isDue = now - broughtAt > SCROLL_AGAIN_MS;
       const isFirst = broughtAt === -Infinity;
-      if (targets.length > 0 && (isFirst || (next === null && now - broughtAt > SCROLL_AGAIN_MS))) {
+      const isMissing =
+        next === null || (now - openedAt < SETTLING_MS && isCutOff(targets, floor()));
+      if (targets.length > 0 && isDue && (isFirst || isMissing)) {
         bringIntoView(targets, floor());
         broughtAt = now;
       }

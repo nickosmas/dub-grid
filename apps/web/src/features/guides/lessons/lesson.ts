@@ -27,10 +27,15 @@ export interface Lesson {
 
 /** Does a step for the person: presses what they would. */
 export function pressFor(step: LessonStep) {
-  const pressed = step.press
-    ? document.querySelector<HTMLElement>(step.press)
-    : findTargets(step)[0];
-  pressed?.click();
+  const targets = findTargets(step);
+  const { press } = step;
+  if (!press) {
+    targets[0]?.click();
+    return;
+  }
+  // What the ring holds comes first, so Show me never answers from outside it.
+  const held = targets.flatMap((target) => target.querySelector<HTMLElement>(press) ?? []);
+  (held[0] ?? document.querySelector<HTMLElement>(press))?.click();
 }
 
 const elementOf = (target: string) =>
