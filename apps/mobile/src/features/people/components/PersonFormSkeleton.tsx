@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import {
   SkeletonBlock,
   SkeletonCircle,
@@ -9,13 +9,13 @@ import {
 } from "../../../shared/components/skeleton";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
-  mobileElevation,
   mobileRadii,
   mobileSpacing,
   type MobileColors,
   mobileSpace,
   mobileListRow,
 } from "../../../shared/theme/tokens";
+import { useCardSurface } from "../../../shared/theme/useCardSurface";
 
 /** `ProfileTextInput`'s field height. */
 const INPUT_HEIGHT = 48;
@@ -39,7 +39,11 @@ export function PersonFormSkeleton({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
 
   return (
     <SkeletonGroup style={styles.page}>
@@ -85,7 +89,7 @@ export function PersonFormSkeleton({
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean, cardSurface: ViewStyle) =>
   StyleSheet.create({
     page: {
       gap: mobileSpacing.sectionGap,
@@ -107,7 +111,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderWidth: 1,
       gap: mobileSpace.md,
       padding: 16,
-      ...mobileElevation("card", isDark),
+      ...cardSurface,
     },
     field: {
       gap: mobileSpace.sm,
@@ -122,7 +126,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderRadius: mobileRadii.card,
       borderWidth: 1,
       overflow: "hidden",
-      ...mobileElevation("card", isDark),
+      ...cardSurface,
     },
     choiceRow: {
       alignItems: "center",

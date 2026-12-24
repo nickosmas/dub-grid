@@ -28,7 +28,7 @@ import { ConfirmationModal } from "../../../shared/components/ConfirmationModal"
 import { InlineError } from "../../../shared/components/InlineError";
 import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesGuard";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { mobileSpace } from "../../../shared/theme/tokens";
+import { mobileSheetCard, mobileSpace } from "../../../shared/theme/tokens";
 
 const CELL_WIDTH = 76;
 
@@ -163,7 +163,7 @@ function PermissionGroup({
           marginTop: mobileSpace.lg,
           marginBottom: mobileSpace.sm,
         },
-        card: { backgroundColor: mobileColors.surface, borderRadius: 14, overflow: "hidden" },
+        card: { ...mobileSheetCard(mobileColors), borderRadius: 14, overflow: "hidden" },
         row: {
           flexDirection: "row",
           alignItems: "center",

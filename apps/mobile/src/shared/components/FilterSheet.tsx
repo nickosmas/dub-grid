@@ -7,7 +7,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import { Text } from "./Text";
 import { BottomSheetModal, SheetHeader } from "./BottomSheetModal";
 import { Button } from "./Button";
@@ -23,8 +23,8 @@ import {
   mobileText,
   mobileTextWeighted,
   type MobileColors,
-  mobileElevation,
 } from "../theme/tokens";
+import { useCardSurface } from "../theme/useCardSurface";
 
 /** How far a row's surface is inset inside its slot. Matches the org picker. */
 const SELECTION_ROW_INSET = 6;
@@ -106,7 +106,11 @@ export function SelectionSection({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
   // Flattened here rather than pushed onto the ten call sites: sections mix a
   // literal first row ("All focus areas") with a mapped array, so only this
   // component can see which row is last and which sits next to a selected one.
@@ -166,7 +170,11 @@ export function SelectionRow({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
 
   // Two boxes. The outer slot is full-bleed and owns the divider, so the list
   // keeps its flush grouped look; the inner box is the inset, rounded,
@@ -240,7 +248,7 @@ export function FilterButton({
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean, cardSurface: ViewStyle) =>
   StyleSheet.create({
     section: {
       gap: mobileSpace.md,
@@ -260,7 +268,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       // Lifted off the white sheet by its shadow, as cards on the page are.
       borderColor: IS_NATIVE_LIST ? "transparent" : mobileColors.borderSubtle,
       overflow: "hidden",
-      ...mobileElevation("card", isDark),
+      ...cardSurface,
     },
     /** The full-bleed box a row occupies. Carries the divider and nothing else. */
     selectionSlot: {},
