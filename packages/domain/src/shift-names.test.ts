@@ -4,6 +4,7 @@ import {
   sharedShiftFocusAreasById,
   shiftDisplayName,
   shiftDisplayNamesById,
+  withShiftWord,
 } from "./shift-names";
 
 const AREAS = new Map([
@@ -80,5 +81,13 @@ describe("sharedShiftFocusArea", () => {
       [10, "Skilled Nursing"],
       [11, "Supported Care"],
     ]);
+  });
+});
+
+describe("withShiftWord", () => {
+  it("adds the word only when the label lacks it", () => {
+    expect(withShiftWord("Night")).toBe("Night shift");
+    expect(withShiftWord("Day Shift")).toBe("Day Shift");
+    expect(withShiftWord("Day Shift · Supervisor")).toBe("Day Shift · Supervisor");
   });
 });

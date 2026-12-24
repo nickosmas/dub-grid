@@ -24,6 +24,7 @@ import {
   DEFAULT_ORGANIZATION_LABELS,
   formatShiftRequestNote,
   shiftRequestViewerName,
+  withShiftWord,
 } from "@dubgrid/domain";
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import {
@@ -1052,8 +1053,8 @@ export default function ShiftDetailScreen({
     setPendingConfirmation({
       title: "Submit this call-off?",
       body: canApproveShiftRequests
-        ? `You'll be marked ${absenceTypeLabel} for your ${shiftLabel} shift on ${shiftDateLabel}. You can approve requests, so it goes on the schedule right away.`
-        : `If it's approved, you'll be marked ${absenceTypeLabel} for your ${shiftLabel} shift on ${shiftDateLabel}.`,
+        ? `You'll be marked ${absenceTypeLabel} for your ${withShiftWord(shiftLabel)} on ${shiftDateLabel}. You can approve requests, so it goes on the schedule right away.`
+        : `If it's approved, you'll be marked ${absenceTypeLabel} for your ${withShiftWord(shiftLabel)} on ${shiftDateLabel}.`,
       confirmLabel: "Call off",
       confirmTone: "danger",
       onConfirm: () =>
