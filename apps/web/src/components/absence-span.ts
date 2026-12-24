@@ -161,6 +161,13 @@ export function effectiveRange(shift: AbsenceBaseShift): ClockRange {
   };
 }
 
+/** The hour halfway through a shift, past midnight included. */
+export function middleHourOf(shift: AbsenceBaseShift): number {
+  const { start, end } = effectiveRange(shift);
+  const [from, to] = [Number.parseInt(start, 10), Number.parseInt(end, 10)];
+  return Math.floor(from + (to > from ? to - from : to - from + 24) / 2) % 24;
+}
+
 /** Clears a custom time pair that matches the scheduled times, so it reads as unchanged. */
 function tidy(shift: AbsenceBaseShift): AbsenceBaseShift {
   const start = shift.customStart ?? shift.scheduled.start;

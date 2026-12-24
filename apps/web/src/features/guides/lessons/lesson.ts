@@ -16,6 +16,10 @@ export interface LessonStep extends CoachStep {
   fills?: { values: Record<string, string>; ready: string };
   /** What Show me presses, as a selector, when it isn't the target itself. */
   press?: string;
+  /** What Show me does, when it takes more than one press. */
+  show?: () => void;
+  /** Show me right-clicks what it points at instead of pressing it. */
+  pressAs?: "contextmenu";
   /** Words for what the page turned out to hold, read as the step opens. */
   words?: () => Pick<CoachStep, "title" | "body">;
   /** Closes what the step before opened, so Back can go there. */
@@ -34,6 +38,10 @@ const setValue = Object.getOwnPropertyDescriptor(
 
 /** Does a step for the person: types or presses what they would. */
 export function pressFor(step: LessonStep) {
+  if (step.show) {
+    step.show();
+    return;
+  }
   if (step.fills) {
     for (const [selector, value] of Object.entries(step.fills.values)) {
       const input = document.querySelector<HTMLInputElement>(selector);
@@ -45,6 +53,10 @@ export function pressFor(step: LessonStep) {
     return;
   }
   const targets = findTargets(step);
+  if (step.pressAs) {
+    targets[0]?.dispatchEvent(new MouseEvent(step.pressAs, { bubbles: true, cancelable: true }));
+    return;
+  }
   const { press } = step;
   if (!press) {
     targets[0]?.click();
