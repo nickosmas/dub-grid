@@ -147,6 +147,7 @@ export function RequestActiveList({
                   <li
                     key={request.id}
                     data-request-id={request.id}
+                    data-tour="request-waiting"
                     aria-current={focusId === request.id ? "true" : undefined}
                     style={{
                       borderBottom: "1px solid var(--dg-color-border-subtle)",

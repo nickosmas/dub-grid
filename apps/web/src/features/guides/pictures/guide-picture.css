@@ -43,7 +43,7 @@
 }
 .dg-stage-tour__ring {
   position: absolute;
-  top: 428px;
+  top: var(--row-top);
   left: 18px;
   width: 666px;
   height: 52px;
@@ -79,18 +79,173 @@
   }
   38%,
   58% {
-    top: 247px;
+    top: var(--open-top);
     left: 18px;
     width: 666px;
-    height: 76px;
+    height: var(--open-height);
   }
   70%,
   100% {
-    top: 428px;
+    top: var(--row-top);
     left: 18px;
     width: 666px;
     height: 52px;
   }
+}
+
+/* The empty days fill, then the open shifts are gone and the rows move up. */
+.dg-stage-build {
+  transform: scale(0.8) translateY(-192px);
+}
+.dg-stage-build__staffed,
+.dg-stage-build__day {
+  position: absolute;
+  left: 0;
+}
+.dg-stage-build__staffed {
+  overflow: hidden;
+  animation: dg-appear 0.35s 2.9s both;
+}
+.dg-stage-build__short {
+  opacity: 0;
+  animation: dg-appear 0.35s 2.9s reverse both;
+}
+.dg-stage-build__rows {
+  animation: dg-stage-build-rise 0.5s 3s cubic-bezier(0.3, 0, 0.1, 1) both;
+}
+.dg-stage-build__day {
+  animation: dg-stage-build-day 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes dg-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dg-stage-build-rise {
+  from {
+    transform: none;
+  }
+}
+@keyframes dg-stage-build-day {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+/* A day is opened, and its panel slides in. */
+.dg-stage-day {
+  transform: scale(0.8) translateY(-192px);
+}
+.dg-stage-day__ring {
+  position: absolute;
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px var(--dg-color-border-focus);
+  animation: dg-appear 0.3s 0.3s both;
+}
+.dg-stage-day__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+  animation: dg-appear 0.3s 1.1s both;
+}
+.dg-stage-day__panel {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 384px;
+  height: 272px;
+  overflow: hidden;
+  border-radius: 10px 10px 0 0;
+  background: var(--dg-color-surface);
+  animation: dg-stage-day-panel 0.45s 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.dg-stage-day__screen {
+  transform: scale(0.8) translateY(var(--to, 0));
+  animation: dg-stage-day-scroll 0.9s 2.7s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.dg-stage-day__panel--day {
+  --to: -245px;
+}
+/* A question opens in the middle of the page. */
+.dg-stage-day__panel--claim {
+  top: 60px;
+  right: 104px;
+  height: 152px;
+  border-radius: 10px;
+  animation-name: dg-stage-day-ask;
+}
+@keyframes dg-stage-day-ask {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes dg-stage-day-panel {
+  from {
+    transform: translateX(110%);
+  }
+}
+@keyframes dg-stage-day-scroll {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+/* The first request is approved and the others move up. */
+.dg-stage-requests {
+  transform: scale(0.779) translateY(12px);
+}
+.dg-stage-requests__approve {
+  transform-origin: 659px 75px;
+}
+.dg-stage-requests__row-0 {
+  opacity: 0;
+  animation: dg-appear 0.3s 2s reverse both;
+}
+.dg-stage-requests__row-0 .dg-stage-requests__approve {
+  animation: dg-stage-requests-press 0.4s 1.5s;
+}
+.dg-stage-requests__row-1,
+.dg-stage-requests__row-2 {
+  transform: translateY(-63px);
+  animation: dg-stage-requests-rise 0.45s 2.15s cubic-bezier(0.3, 0, 0.1, 1) both;
+}
+@keyframes dg-stage-requests-press {
+  50% {
+    transform: scale(0.93);
+  }
+}
+@keyframes dg-stage-requests-rise {
+  from {
+    transform: none;
+  }
+}
+
+.dg-recap {
+  position: absolute;
+  width: 592px;
+  height: 280px;
+  transform: scale(0.8);
+  transform-origin: 0 0;
+}
+.dg-recap * {
+  animation: none !important;
+}
+.dg-recap-check {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--dg-color-success);
+  color: var(--dg-color-surface);
 }
 
 .dg-flask {
@@ -123,7 +278,6 @@
 }
 .dg-flask__shift {
   position: absolute;
-  width: 99px;
   height: 44px;
   overflow: hidden;
   border-radius: 8px;

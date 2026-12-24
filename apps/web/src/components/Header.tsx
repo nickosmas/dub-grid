@@ -160,6 +160,7 @@ export default function Header({ orgName }: HeaderProps) {
     role,
     canViewSchedule,
     canEditShifts,
+    canApproveShiftRequests,
     canViewStaff,
     canAccessSettings,
     canViewReports,
@@ -179,7 +180,6 @@ export default function Header({ orgName }: HeaderProps) {
   // scheduled focus area) only get Schedule + People — see DashboardPageContent
   // for the matching redirect if they land on /dashboard directly.
   const isManagementOnlyUser = role === "user" && isManagementUser && !isOnSchedule;
-  const learnGroups = isImpersonating ? [] : guidesFor({ canViewSchedule, canEditShifts });
   const { listOpen: guideListOpen } = useGuideState();
   const isMobile = useMediaQuery(MOBILE);
   const isTablet = useMediaQuery(TABLET);
@@ -243,6 +243,16 @@ export default function Header({ orgName }: HeaderProps) {
   });
   const isInSandbox = sandboxBootstrapQuery.data?.org?.workspaceKind === "sandbox";
   const canOpenSandbox = Boolean(authUser) && !isImpersonating && !isUserViewActive && !isInSandbox;
+  const learnGroups = isImpersonating
+    ? []
+    : guidesFor({
+        canViewSchedule,
+        canEditShifts,
+        canApproveShiftRequests,
+        isOnSchedule,
+        canOpenSandbox: canOpenSandbox || isInSandbox,
+        isPhone: isMobile,
+      });
 
   // Hydrate cached name from sessionStorage after mount
   useEffect(() => {
@@ -326,7 +336,9 @@ export default function Header({ orgName }: HeaderProps) {
   }, [signOut]);
 
   const learnDialog =
-    guideListOpen && learnGroups.length > 0 ? <LearnDubGridDialog groups={learnGroups} /> : null;
+    guideListOpen && learnGroups.length > 0 ? (
+      <LearnDubGridDialog groups={learnGroups} orgId={orgId} isInSandbox={isInSandbox} />
+    ) : null;
 
   const logoutConfirmDialog = logoutConfirmOpen ? (
     isInSandbox ? (

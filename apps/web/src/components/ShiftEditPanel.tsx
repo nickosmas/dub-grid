@@ -149,6 +149,7 @@ import {
 import { isMeaningfulPublishChange } from "@/components/schedule-grid/cellChangeBadges";
 import { formatPublishedMetadata } from "@/components/schedule-grid/gridHelpers";
 import { PublishedLine } from "@/components/shift-panel/PublishedLine";
+import type { DayKind } from "@/features/guides/lessons/change-day";
 import { RequestDot } from "@/components/schedule-grid/badges";
 import {
   cellStateToChangeDay,
@@ -385,6 +386,12 @@ interface ShiftEditPanelProps {
   /** Removes every day of `absenceRun` as one draft change. */
   onRemoveAbsenceRun?: () => void;
 }
+
+const SHORT_DAY = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
 
 function formatTimeRangeLabel(range: TimeRange): string {
   return `${fmt12h(range.start)} - ${fmt12h(range.end)}`;
@@ -741,6 +748,7 @@ export default function ShiftEditPanel({
     (at) => !at.archivedAt && at.id !== HIDDEN_ABSENCE_TYPE_ID,
   );
   const requestShiftDate = formatDateKey(modal.date);
+  const requestShiftDay = SHORT_DAY.format(modal.date);
   const requestOnlyMode = modal.requestMode ?? null;
   const canRenderCoverage = Boolean(onMakeAvailable || onCallOff);
   const canRenderSwap = Boolean(
@@ -2333,6 +2341,7 @@ export default function ShiftEditPanel({
                 ? "Submit call off"
                 : "Request swap"
         }
+        confirmTourTarget="request-confirm"
         variant={pendingRequestConfirmation.kind === "calloff" ? "danger" : "info"}
         isLoading={isSubmittingRequestConfirmation}
         onConfirm={() => confirmPendingRequest()}
@@ -2519,6 +2528,7 @@ export default function ShiftEditPanel({
           >
             <Button
               type="button"
+              data-tour="offer-everyone"
               className="dg-btn dg-btn-primary"
               onClick={() =>
                 setPendingRequestConfirmation({
@@ -2819,7 +2829,7 @@ export default function ShiftEditPanel({
                 marginLeft: 8,
               }}
             >
-              {requestShiftDate}
+              {requestShiftDay}
             </span>
           </div>
           {requesterSwapTimeLabel || requesterSwapFocusAreaLabel ? (
@@ -2876,7 +2886,7 @@ export default function ShiftEditPanel({
                     marginLeft: 8,
                   }}
                 >
-                  on {requestShiftDate}
+                  on {requestShiftDay}
                 </span>
               </div>
               {requesterSwapTimeLabel || requesterSwapFocusAreaLabel ? (
@@ -2922,7 +2932,7 @@ export default function ShiftEditPanel({
                     marginLeft: 8,
                   }}
                 >
-                  on {activeSwapViewDate}
+                  on {SHORT_DAY.format(new Date(`${activeSwapViewDate}T00:00:00`))}
                 </span>
               </div>
               <div
@@ -2960,7 +2970,12 @@ export default function ShiftEditPanel({
               >
                 Back
               </Button>
-              <Button type="button" className="dg-btn dg-btn-primary" onClick={handleSubmitSwap}>
+              <Button
+                type="button"
+                data-tour="swap-submit"
+                className="dg-btn dg-btn-primary"
+                onClick={handleSubmitSwap}
+              >
                 Request swap
               </Button>
             </div>
@@ -3222,6 +3237,7 @@ export default function ShiftEditPanel({
                       <Button
                         key={`${employee.id}-${targetOption.segmentIndex ?? "shift"}`}
                         type="button"
+                        data-tour="swap-teammate"
                         onClick={() =>
                           handleSelectSwapEmployee(employee, targetOption.segmentIndex)
                         }
@@ -4575,6 +4591,15 @@ export default function ShiftEditPanel({
     absenceTypes.length > 0 &&
     (!seriesId || seriesScope === "this");
 
+  /** What a lesson says about the day that was opened. */
+  function describeDay(): DayKind {
+    if (pastDay) return correction ? "passed" : "passed-locked";
+    if (isAbsence) return "absence";
+    if (!hasActiveShift) return "empty";
+    return canAddShift && canAddRestOfDayAbsence ? "shift" : "full";
+  }
+  const dayKind = describeDay();
+
   function removeWholeCell() {
     onSelect(null, seriesId ? seriesScope : undefined);
     if (onCustomTimeChange) onCustomTimeChange(null, null);
@@ -5037,6 +5062,8 @@ export default function ShiftEditPanel({
         className={`dg-panel${closing ? " closing" : ""}`}
         role="dialog"
         aria-modal="true"
+        data-tour={closing ? undefined : "day-panel"}
+        data-day={dayKind}
         aria-label={
           correctingDay
             ? "Correct this day"
@@ -5095,7 +5122,9 @@ export default function ShiftEditPanel({
               )}
             </div>
           </div>
-          {!isMobile && <CloseButton size="lg" onClick={close} aria-label="Close" />}
+          {!isMobile && (
+            <CloseButton size="lg" onClick={close} aria-label="Close" data-tour="day-panel-close" />
+          )}
         </div>
 
         {/* Scrollable content */}

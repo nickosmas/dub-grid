@@ -1033,6 +1033,7 @@ export default function ShiftRequestBoard({
       primaryActions.push(
         <Button
           key="approve"
+          data-tour="request-approve"
           className="dg-btn dg-btn-primary"
           disabled={hasRunningAction}
           onClick={async () => {
@@ -1195,6 +1196,7 @@ export default function ShiftRequestBoard({
       {pendingConfirmation && (
         <ConfirmDialog
           confirmLabel={pendingConfirmation.confirmLabel}
+          confirmTourTarget="request-confirm"
           isLoading={runningConfirmationKey === pendingConfirmation.key}
           message={pendingConfirmation.message}
           summary={

@@ -5868,6 +5868,10 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   font-size: var(--dg-fs-title);
   line-height: 1.6;
 }
+.dg-onb-hero .dg-onb-nav {
+  justify-content: center;
+  margin-inline: auto;
+}
 .dg-onb-hero-action {
   width: 100%;
   max-width: 320px;
@@ -6203,6 +6207,11 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   display: grid;
   gap: 20px;
 }
+/* The scroller would cut the rows' highlight off where the text starts. */
+.dg-modal-scroll-region:has(.dg-guide-list) {
+  padding-inline: 16px;
+  margin-inline: -16px;
+}
 .dg-guide-list__heading {
   margin: 0 0 4px;
   font-size: var(--dg-fs-label);
@@ -6353,6 +6362,9 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   border-bottom: 1px solid var(--dg-color-border);
   border-radius: var(--dg-radius-xl) var(--dg-radius-xl) 0 0;
 }
+.dg-guide-frame--recap {
+  height: 190px;
+}
 .dg-guide-frame--sandbox {
   height: 190px;
   background: color-mix(in srgb, var(--dg-color-text-primary) 6%, var(--dg-color-surface));
@@ -6367,4 +6379,12 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   .dg-guide-frame--stage {
     height: 154px;
   }
+}
+/* A lesson leaves what its step points at usable, and nothing else. */
+.dg-coach-layer[data-live] {
+  pointer-events: none;
+}
+.dg-coach-block {
+  position: absolute;
+  pointer-events: auto;
 }

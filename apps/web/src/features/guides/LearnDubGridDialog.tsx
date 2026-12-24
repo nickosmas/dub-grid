@@ -1,18 +1,47 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import Modal from "@/components/Modal";
+import { fetchOnboardingStatus } from "@/features/onboarding/client/api";
 import { GuideStage } from "./GuidePictures";
 import { closeGuides, startGuide } from "./guide-store";
-import type { GuideGroup, GuideId } from "./guides";
+import { isLesson, type GuideGroup, type GuideId, type LessonId } from "./guides";
+import { StartLesson } from "./lessons/StartLesson";
 
 /** The tours and lessons this person can take. */
-export function LearnDubGridDialog({ groups }: { groups: GuideGroup[] }) {
+export function LearnDubGridDialog({
+  groups,
+  orgId,
+  isInSandbox,
+}: {
+  groups: GuideGroup[];
+  orgId: string | null;
+  isInSandbox: boolean;
+}) {
   const router = useRouter();
   const [shown, setShown] = useState<GuideId | undefined>(groups[0]?.guides[0]?.id);
+  const [lesson, setLesson] = useState<LessonId | null>(null);
+  const { data: seen } = useQuery({
+    queryKey: ["guides-seen", orgId],
+    queryFn: () => fetchOnboardingStatus(orgId!),
+    enabled: orgId !== null && !isInSandbox,
+    select: (status) => status.tooltipToursCompleted,
+  });
+
+  if (lesson) {
+    return (
+      <StartLesson
+        lesson={lesson}
+        orgId={orgId}
+        isInSandbox={isInSandbox}
+        knowsSandbox={Boolean(seen?.sandbox)}
+      />
+    );
+  }
 
   return (
     <Modal title="Learn DubGrid" onClose={closeGuides} style={{ maxWidth: 640 }}>
@@ -29,6 +58,10 @@ export function LearnDubGridDialog({ groups }: { groups: GuideGroup[] }) {
                 onPointerEnter={() => setShown(guide.id)}
                 onFocus={() => setShown(guide.id)}
                 onClick={() => {
+                  if (isLesson(guide.id)) {
+                    setLesson(guide.id);
+                    return;
+                  }
                   startGuide(guide.id);
                   router.push(guide.path);
                 }}

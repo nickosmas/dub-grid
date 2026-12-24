@@ -33,7 +33,7 @@ const gridOf = (element: HTMLElement) => element.closest<HTMLElement>('[role="gr
  * sit beside blank rows.
  */
 export function findTargets(step: CoachStep): HTMLElement[] {
-  const drawn = [...document.querySelectorAll<HTMLElement>(`[data-tour="${step.target}"]`)].filter(
+  const drawn = [...document.querySelectorAll<HTMLElement>(`[data-tour~="${step.target}"]`)].filter(
     (element) => {
       const { width, height } = element.getBoundingClientRect();
       return width > 0 && height > 0;

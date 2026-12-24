@@ -843,6 +843,7 @@ export default function Toolbar({
           </span>
           <Hint content={hint(nextLabel)} side="bottom">
             <Button
+              data-tour="schedule-next"
               onClick={onNext}
               className="dg-btn dg-btn-secondary"
               style={{
@@ -1048,6 +1049,7 @@ export default function Toolbar({
           </span>
           <Hint content={hint(nextLabel)} side="bottom">
             <Button
+              data-tour="schedule-next"
               onClick={onNext}
               className="dg-btn dg-btn-secondary"
               style={{
@@ -1325,6 +1327,7 @@ export default function Toolbar({
           {onCoverageToggle && (
             <Hint content={hint(builderButtonHint(builderStatus ?? null))} side="bottom">
               <Button
+                data-tour="schedule-builder"
                 onClick={onCoverageToggle}
                 aria-label={
                   builderStatus || actionsCompact ? builderButtonName(builderStatus) : undefined

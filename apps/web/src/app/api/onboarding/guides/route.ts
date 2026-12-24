@@ -23,7 +23,17 @@ export async function POST(req: NextRequest) {
     const orgAuth = await requireOrgPermissions(req, parsed.data.orgId, () => true);
     if ("response" in orgAuth) return orgAuth.response;
 
-    const memberships = orgDb(orgAuth.serviceClient, orgAuth.orgId);
+    // A sandbox is thrown away, so what was learned there is kept in the
+    // organization it was made from.
+    const { data: org, error: orgError } = await orgAuth.serviceClient
+      .from("organizations")
+      .select("sandbox_source_org_id")
+      .eq("id", orgAuth.orgId)
+      .maybeSingle();
+    if (orgError) throw orgError;
+    const keptIn = (org?.sandbox_source_org_id as string | null | undefined) ?? orgAuth.orgId;
+
+    const memberships = orgDb(orgAuth.serviceClient, keptIn);
     const { data: membership, error: readError } = await memberships
       .query("organization_memberships", (rows) => rows.select("tooltip_tours_completed"))
       .eq("user_id", orgAuth.actor.id)

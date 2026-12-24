@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { GuideId } from "./guides";
+import type { GuideId, LessonId } from "./guides";
+import { useShowsShiftNames } from "./useShowsShiftNames";
 
 export type StepPictureId = "period" | "rows" | "open-shifts" | "requests";
 
@@ -15,28 +16,45 @@ const Flask = dynamic(() => import("./pictures/GuidePicture").then((m) => m.Flas
   ssr: false,
 });
 
+const Recap = dynamic(() => import("./pictures/GuidePicture").then((m) => m.Recap), {
+  ssr: false,
+});
+
 /** Plays what a guide is about, once each time it is chosen. */
 export function GuideStage({ guide }: { guide: GuideId }) {
+  const hasNames = useShowsShiftNames();
   return (
     <div className="dg-guide-frame dg-guide-frame--stage" aria-hidden="true">
-      <Stage key={guide} guide={guide} />
+      <Stage key={guide} guide={guide} hasNames={hasNames} />
     </div>
   );
 }
 
 export function StepPicture({ picture }: { picture: StepPictureId }) {
+  const hasNames = useShowsShiftNames();
   return (
     <div className="dg-guide-frame dg-guide-frame--step" aria-hidden="true">
-      <Step picture={picture} />
+      <Step picture={picture} hasNames={hasNames} />
+    </div>
+  );
+}
+
+/** How a lesson left things, checked off. */
+export function RecapPicture({ lesson }: { lesson: LessonId }) {
+  const hasNames = useShowsShiftNames();
+  return (
+    <div className="dg-guide-frame dg-guide-frame--recap" aria-hidden="true">
+      <Recap lesson={lesson} hasNames={hasNames} />
     </div>
   );
 }
 
 /** A flask holding shifts, for entering the test sandbox. */
 export function SandboxPicture() {
+  const hasNames = useShowsShiftNames();
   return (
     <div className="dg-guide-frame dg-guide-frame--sandbox" aria-hidden="true">
-      <Flask />
+      <Flask hasNames={hasNames} />
     </div>
   );
 }

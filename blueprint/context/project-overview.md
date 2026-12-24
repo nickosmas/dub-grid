@@ -1004,8 +1004,9 @@ one it names.
   organization, its schedule editors' drafts, the person, Gridmasters), one
   message per statement with no row data; nothing is published to Postgres
   Changes (2026-11-14, migrations 140 and 141).
-- Public documentation covers customer behavior only. Gridmaster tooling, Test
-  Sandbox, feature flags, migrations, environment variables, and internal HTTP
+- Public documentation covers customer behavior only. Gridmaster tooling,
+  how the test sandbox works (Learn DubGrid says only that lessons run there),
+  feature flags, migrations, environment variables, and internal HTTP
   endpoints remain internal.
 
 ## Data model

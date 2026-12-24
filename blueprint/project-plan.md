@@ -163,8 +163,8 @@ Shipped capabilities and active roadmap (see `build-plan.md` for status):
 - Documentation truth and drift prevention: public documentation and the
   living engineering references describe the current `dev` through
   source-derived inventories and a machine-checked accuracy manifest, with
-  customer behavior only in public guides; Gridmaster tooling, Test Sandbox,
-  feature flags, migrations, environment variables, and internal HTTP
+  customer behavior only in public guides; Gridmaster tooling, how
+  the test sandbox works, feature flags, migrations, environment variables, and internal HTTP
   endpoints stay internal, and future drift fails verification.
 - Staff statuses: every person is Active, Away, Suspended or Archived, and
   any status change can be set for a later date: leave booked ahead that

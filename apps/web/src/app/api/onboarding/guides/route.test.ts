@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requireOrgPermissions = vi.fn();
 const maybeSingle = vi.fn();
+const readOrganization = vi.fn();
 const update = vi.fn();
 const filters: string[][] = [];
 vi.mock("@/app/api/shared/permissions", () => ({
@@ -30,6 +31,7 @@ describe("POST /api/onboarding/guides", () => {
       data: { tooltip_tours_completed: { earlier: "2026-12-01T00:00:00.000Z" } },
       error: null,
     });
+    readOrganization.mockResolvedValue({ data: { sandbox_source_org_id: null }, error: null });
     const rows = {
       eq: (column: string, value: string) => {
         filters.push([column, value]);
@@ -42,7 +44,12 @@ describe("POST /api/onboarding/guides", () => {
     requireOrgPermissions.mockResolvedValue({
       actor: { id: "user-1" },
       orgId: EFFECTIVE_ORG_ID,
-      serviceClient: { from: () => ({ select: () => rows, update }) },
+      serviceClient: {
+        from: (table: string) =>
+          table === "organizations"
+            ? { select: () => ({ eq: () => ({ maybeSingle: readOrganization }) }) }
+            : { select: () => rows, update },
+      },
     });
   });
 
@@ -60,6 +67,15 @@ describe("POST /api/onboarding/guides", () => {
       ["user_id", "user-1"],
       ["org_id", EFFECTIVE_ORG_ID],
       ["user_id", "user-1"],
+    ]);
+  });
+
+  it("keeps what was learned in a sandbox in the organization it came from", async () => {
+    readOrganization.mockResolvedValue({ data: { sandbox_source_org_id: ORG_ID }, error: null });
+    expect((await post({ orgId: ORG_ID, guide: "auto-build" })).status).toBe(200);
+    expect(filters.filter(([column]) => column === "org_id")).toEqual([
+      ["org_id", ORG_ID],
+      ["org_id", ORG_ID],
     ]);
   });
 

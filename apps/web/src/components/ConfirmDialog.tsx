@@ -68,6 +68,8 @@ interface ConfirmDialogProps {
   maxWidth?: number;
   wrapActions?: boolean;
   confirmDisabled?: boolean;
+  /** Names the confirm button for a guide to point at. */
+  confirmTourTarget?: string;
   secondaryConfirmDisabled?: boolean;
   /**
    * The dialog holds typed input (a reason, dates, a form): Cancel and Escape
@@ -101,6 +103,7 @@ export default function ConfirmDialog({
   maxWidth = 480,
   wrapActions = false,
   confirmDisabled = false,
+  confirmTourTarget,
   secondaryConfirmDisabled = false,
   hasUnsavedChanges = false,
   unsavedSave,
@@ -176,6 +179,7 @@ export default function ConfirmDialog({
         </Button>
       )}
       <Button
+        data-tour={confirmTourTarget}
         className={confirmClass}
         style={confirmButtonStyle}
         onClick={confirm.run}

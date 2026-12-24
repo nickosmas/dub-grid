@@ -159,6 +159,24 @@ describe("POST /api/schedule/actor-names", () => {
     expect(serviceFrom).not.toHaveBeenCalled();
   });
 
+  it("names a Test Sandbox's publisher from the organization it copies, and nobody else", async () => {
+    const SOURCE_ORG_ID = "66666666-6666-4666-8666-666666666666";
+    enqueue("organization_memberships", { data: [] }, { data: [{ user_id: SAME_ORG_USER_ID }] });
+    enqueue("organizations", { data: { sandbox_source_org_id: SOURCE_ORG_ID } });
+    enqueue("profiles", {
+      data: [{ id: SAME_ORG_USER_ID, first_name: "Ada", last_name: "Lovelace" }],
+    });
+    enqueue("employees", { data: [] });
+
+    const response = await POST(makeRequest([SAME_ORG_USER_ID, OTHER_ORG_USER_ID]));
+
+    await expect(response.json()).resolves.toEqual({
+      names: { [SAME_ORG_USER_ID]: "Ada Lovelace" },
+    });
+    expect(orgIdCalls).toContain(SOURCE_ORG_ID);
+    expect(inCalls.get("profiles")).toEqual([[SAME_ORG_USER_ID]]);
+  });
+
   it("uses the Test Sandbox id returned by the shared guard for every org-scoped read", async () => {
     const SANDBOX_ORG_ID = "55555555-5555-4555-8555-555555555555";
     requireOrgPermissions.mockResolvedValueOnce({

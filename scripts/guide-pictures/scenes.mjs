@@ -2,12 +2,14 @@ import {
   cell,
   DAY_SHIFT,
   EVENING_SHIFT,
+  organization,
   ORG_ID,
   people,
   schedule,
   SKILLED_NURSING,
   STAFF_JOB,
 } from "../landing-pictures/web/willow-creek.mjs";
+import { VIEWER } from "../landing-pictures/web/session.mjs";
 
 export const NEXT_WEEK = "2026-12-27";
 const CREATED = "2026-12-22T18:00:00Z";
@@ -115,20 +117,45 @@ function saveDraft(cells, sent) {
   return { success: true };
 }
 
+const COVERAGE = [minimumStaff(1, DAY_SHIFT, 2), minimumStaff(2, EVENING_SHIFT, 2)];
+
 /** A manager's Schedule, next week. */
-export function managerScene() {
+export function managerScene({ shiftDisplayMode = "code" } = {}) {
   const cells = schedule(NEXT_WEEK, ROWS);
   return {
     staff: Object.keys(ROWS),
     shifts: () => cells,
-    coverage: [minimumStaff(1, DAY_SHIFT, 2), minimumStaff(2, EVENING_SHIFT, 2)],
     answers: {
+      "/organization/bootstrap": {
+        ...organization,
+        org: { ...organization.org, shiftDisplayMode },
+        coverageRequirements: COVERAGE,
+      },
       // The first match answers, from the last one here up.
       ":fetchShiftRequests": { requests: requests() },
       ":fetchShiftRequestHistory": { requests: [], nextCursor: null, counts: null },
       ":fetchShiftRequestDraftCells": { cells: [] },
       ":fetchShiftRequestWorkLimits": { people: [], limits: [] },
       "manage:upsertShifts": (sent) => saveDraft(cells, sent),
+    },
+  };
+}
+
+/** The same week where the organization shows shifts by name instead of code. */
+export const namesScene = () => managerScene({ shiftDisplayMode: "name" });
+
+/** The same week for a regular user, with no request of theirs waiting. */
+export function staffScene(userId) {
+  const scene = managerScene();
+  const employees = scene.staff.map((name) =>
+    name === VIEWER ? { ...people[name], userId } : people[name],
+  );
+  return {
+    ...scene,
+    answers: {
+      ...scene.answers,
+      ":fetchShiftRequests": { requests: [] },
+      "manage:fetchEmployees": { employees },
     },
   };
 }

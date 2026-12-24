@@ -12,6 +12,10 @@ app's own screens, taken with invented people at a fixed date.
 
 The first two are generated and must not be edited by hand.
 
+The schedule is taken twice, by code (`schedule`, `built`) and by full name
+(`scheduleNames`, `builtNames`). A preview shows the one that matches the
+organization's Settings.
+
 ## Refreshing them
 
 When a screen shown here changes in the app, take the pictures again. With the

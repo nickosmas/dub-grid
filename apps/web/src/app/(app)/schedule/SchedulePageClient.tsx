@@ -370,6 +370,9 @@ import Modal from "@/components/Modal";
 import CustomSelect from "@/components/CustomSelect";
 import DayTimeline from "./_components/DayTimeline";
 import { FirstDraftHint } from "@/features/guides/FirstDraftHint";
+import { isLessonStarting } from "@/features/guides/guide-store";
+import { ScheduleLesson } from "@/features/guides/lessons/ScheduleLesson";
+import { codedShift } from "@/features/guides/schedule-tour";
 import { ScheduleTour } from "@/features/guides/ScheduleTour";
 import AddOpenShiftsDialog, { type AddOpenShiftOption } from "./_components/AddOpenShiftsDialog";
 import type { DayTimelineOpenShiftTarget } from "./_lib/day-timeline";
@@ -975,7 +978,10 @@ function SchedulerContent({
   const editSessionDraftRef = useRef<EditSessionDraft | null>(null);
   editSessionDraftRef.current = editSessionDraft;
   const isApplyingEditSessionRef = useRef(false);
-  const [preferredSpan, setPreferredSpan] = useState<1 | 2 | "month">(2);
+  const [preferredSpan, setPreferredSpan] = useState<1 | 2 | "month">(() =>
+    // Lessons are worded for a week.
+    isLessonStarting() ? 1 : 2,
+  );
   // Day (item 64a) is a view of the week holding the day, so every reader of
   // the span keeps working; the span chosen before comes back on leaving it.
   // Phones already show a day view, so Day is off there.
@@ -11154,6 +11160,7 @@ function SchedulerContent({
               <ConfirmDialog
                 icon={CalendarPlus}
                 confirmLabel="Claim"
+                confirmTourTarget="request-confirm"
                 isLoading={isCoverageGapVolunteerPending}
                 // The volunteer posts a coverage gap's request themselves.
                 message={`${longDayLabel(pendingCoverageGapVolunteer.date)}. ${describeClaimApproval(
@@ -11210,6 +11217,7 @@ function SchedulerContent({
                   },
                 )}`}
                 confirmLabel="Claim"
+                confirmTourTarget="request-confirm"
                 variant="info"
                 isLoading={isClaimShiftPending}
                 // Async so the dialog's latch holds for the whole request:
@@ -11900,6 +11908,7 @@ function SchedulerContent({
               maxWidth={560}
               wrapActions
               confirmLabel="Publish"
+              confirmTourTarget="publish-confirm"
               variant={
                 allCoverageGaps.length > 0 || publishWorkLimits.length > 0 ? "warning" : "info"
               }
@@ -12024,7 +12033,12 @@ function SchedulerContent({
               }
               hasEntries={hasVisibleScheduleEntries}
               requestsWaiting={shiftRequests.badgeCount}
+              canEditShifts={canEditShifts}
+              coded={org.shiftDisplayMode === "name" ? null : codedShift(shiftCategories)}
             />
+          )}
+          {org?.workspaceKind === "sandbox" && !isLoading && (
+            <ScheduleLesson orgId={org.id} canPublish={canPublishSchedule} />
           )}
         </>
       )}

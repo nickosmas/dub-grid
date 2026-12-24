@@ -1,15 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { BrandLoadingScreen } from "@/components/BrandLoadingScreen";
 import { formatClientErrorMessage } from "@/lib/client-facing";
+import * as Sentry from "@/lib/sentry";
 import { Banner } from "@/components/ui/Banner";
 import { SandboxPicture } from "@/features/guides/GuidePictures";
-import { setUserViewActive } from "@/hooks";
+import { recordGuideFinished } from "@/features/onboarding/client/api";
+import { reopenPage } from "@/features/test-sandbox/client";
+import type { LessonId } from "@/features/guides/guides";
 import { SANDBOX_OPEN_ELSEWHERE_CODE } from "@/lib/sandbox-cookie";
 
 interface CreateSandboxDialogProps {
+  /** Starts once the sandbox opens. */
+  lesson?: LessonId;
+  /** Goes straight in, for someone who has read what the sandbox is. */
+  enterNow?: boolean;
+  /** Where opening it is remembered, so the next lesson skips the introduction. */
+  orgId?: string | null;
   onClose: () => void;
 }
 
@@ -27,8 +36,13 @@ function formatStartedAt(startedAt: unknown): string | null {
   );
 }
 
-export default function CreateSandboxDialog({ onClose }: CreateSandboxDialogProps) {
-  const [isLoading, setIsLoading] = useState(false);
+export default function CreateSandboxDialog({
+  lesson,
+  enterNow = false,
+  orgId = null,
+  onClose,
+}: CreateSandboxDialogProps) {
+  const [isLoading, setIsLoading] = useState(enterNow);
   const [error, setError] = useState<string | null>(null);
   // Set when the server found a sandbox open in another session. Nothing has
   // been deleted yet; the person decides whether to replace it.
@@ -37,6 +51,11 @@ export default function CreateSandboxDialog({ onClose }: CreateSandboxDialogProp
   async function enter(replaceExisting: boolean) {
     setIsLoading(true);
     setError(null);
+    // Awaited because the page is about to be left; a failure only means the
+    // introduction shows again.
+    if (orgId && !enterNow) {
+      await recordGuideFinished(orgId, "sandbox").catch(Sentry.captureException);
+    }
     try {
       const response = await fetch("/api/test-sandbox", {
         method: "POST",
@@ -58,24 +77,20 @@ export default function CreateSandboxDialog({ onClose }: CreateSandboxDialogProp
         setIsLoading(false);
         return;
       }
-      // User view is a per-tab flag that survives the reload below. Start the
-      // sandbox as yourself, not as a preview someone switched on earlier.
-      setUserViewActive(false);
-      // The sandbox cookie was set by the server response. Hard-reload the
-      // same page (URL unchanged, so it doesn't feel like a logout) to
-      // guarantee every view resets to the sandbox org: the reloaded page's
-      // first bootstrap fetch sees the cookie and returns the sandbox org, so
-      // the grid and any form-local state can't keep showing real-org data.
-      // This mirrors the exit/reset flow in SandboxBanner — a soft
-      // queryClient.clear() + invalidate left stale values in components whose
-      // state lives outside React Query (and still showed real-org schedule
-      // data until the AppShell remounted).
-      window.location.reload();
+      reopenPage(lesson);
     } catch {
       setError("We couldn't reach the server. Try again in a moment.");
       setIsLoading(false);
     }
   }
+
+  const hasEntered = useRef(false);
+  const enterOnce = useEffectEvent(() => {
+    if (!enterNow || hasEntered.current) return;
+    hasEntered.current = true;
+    void enter(false);
+  });
+  useEffect(() => enterOnce(), []);
 
   const errorBanner = error ? (
     <Banner tone="danger" role="alert" className="mt-2">

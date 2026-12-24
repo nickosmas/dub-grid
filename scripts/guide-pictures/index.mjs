@@ -19,51 +19,58 @@ const origin = `http://calmhaven.localhost:${process.env.PORT || 3000}`;
 
 async function captureTheme(browser, session, theme) {
   const pictures = {};
-  for (const { scene, size, run } of Object.values(SCREENS)) {
-    const [width, height] = size;
-    const { context, page } = await openScene(browser, {
-      theme,
-      width,
-      height,
-      session,
-      scene: scene(),
-    });
-    page.setDefaultTimeout(20_000);
-    const take = async (name, { crop, root = "body", marks = {} }) => {
-      await tidy(page);
-      await page.waitForTimeout(250);
-      const pieces = await page.evaluate(
-        ([source, area, selector]) => new Function(`return ${source}`)()(area, selector),
-        [flatten.toString(), crop, root],
-      );
-      if (shots) {
-        const [x, y, w, h] = crop;
-        await page.screenshot({
-          path: path.join(shots, `${name}-${theme}.png`),
-          clip: { x, y, width: w, height: Math.min(h, height - y) },
-        });
-      }
+  // One after another: a dev server can't serve more than a page per theme at once.
+  for (const screens of Object.values(SCREENS)) {
+    Object.assign(pictures, await captureScreens(browser, session, theme, screens));
+  }
+  return pictures;
+}
+
+async function captureScreens(browser, session, theme, { scene, size, run }) {
+  const pictures = {};
+  const [width, height] = size;
+  const { context, page } = await openScene(browser, {
+    theme,
+    width,
+    height,
+    session,
+    scene: scene(session.userId),
+  });
+  page.setDefaultTimeout(20_000);
+  const take = async (name, { crop, root = "body", marks = {} }) => {
+    await tidy(page);
+    await page.waitForTimeout(250);
+    const pieces = await page.evaluate(
+      ([source, area, selector]) => new Function(`return ${source}`)()(area, selector),
+      [flatten.toString(), crop, root],
+    );
+    if (shots) {
       const [x, y, w, h] = crop;
-      const offset = ([left, top, ...rest]) => [left - x, top - y, ...rest];
-      pictures[name] = {
-        width: w,
-        height: h,
-        marks: Object.fromEntries(
-          Object.entries(marks).map(([mark, box]) => [mark, offset(box).map(Math.round)]),
-        ),
-        pieces,
-      };
-    };
-    try {
-      await run({ page, origin, take });
-    } catch (error) {
-      if (shots) {
-        await page.screenshot({ path: path.join(shots, `failed-${theme}.png`) });
-      }
-      throw error;
-    } finally {
-      await context.close();
+      await page.screenshot({
+        path: path.join(shots, `${name}-${theme}.png`),
+        clip: { x, y, width: w, height: Math.min(h, height - y) },
+      });
     }
+    const [x, y, w, h] = crop;
+    const offset = ([left, top, ...rest]) => [left - x, top - y, ...rest];
+    pictures[name] = {
+      width: w,
+      height: h,
+      marks: Object.fromEntries(
+        Object.entries(marks).map(([mark, box]) => [mark, offset(box).map(Math.round)]),
+      ),
+      pieces,
+    };
+  };
+  try {
+    await run({ page, origin, take });
+  } catch (error) {
+    if (shots) {
+      await page.screenshot({ path: path.join(shots, `failed-${scene.name}-${theme}.png`) });
+    }
+    throw error;
+  } finally {
+    await context.close();
   }
   return pictures;
 }

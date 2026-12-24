@@ -1,28 +1,75 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import { CoachMarks } from "./CoachMarks";
+import { CoachView } from "./CoachView";
 import { findTargets } from "./coach-steps";
 import { guidesFor } from "./guides";
-import { scheduleTourSteps, type ScheduleTourFacts } from "./schedule-tour";
+import { codedShift, scheduleTourSteps, type ScheduleTourFacts } from "./schedule-tour";
 
-const facts: ScheduleTourFacts = { view: "week", hasEntries: true, requestsWaiting: 2 };
+const facts: ScheduleTourFacts = {
+  view: "week",
+  hasEntries: true,
+  requestsWaiting: 2,
+  canEditShifts: true,
+  coded: null,
+};
 const step = (id: string, overrides: Partial<ScheduleTourFacts> = {}) =>
   scheduleTourSteps({ ...facts, ...overrides }).find((candidate) => candidate.id === id)!;
 
 describe("guidesFor", () => {
-  it("offers the tour to people who edit the schedule", () => {
-    const groups = guidesFor({ canViewSchedule: true, canEditShifts: true });
-    expect(groups.flatMap((group) => group.guides.map((guide) => guide.id))).toEqual([
-      "schedule-tour",
-    ]);
+  const scheduler = {
+    canViewSchedule: true,
+    canEditShifts: true,
+    canApproveShiftRequests: true,
+    isOnSchedule: true,
+    canOpenSandbox: true,
+    isPhone: false,
+  };
+  const idsFor = (person: Partial<typeof scheduler>) =>
+    guidesFor({ ...scheduler, ...person }).flatMap((group) => group.guides.map(({ id }) => id));
+
+  it("offers people who edit the schedule its tour and lessons", () => {
+    expect(idsFor({})).toEqual(["schedule-tour", "auto-build", "change-day", "answer-requests"]);
   });
 
-  it("offers nothing to someone it wasn't written for", () => {
-    expect(guidesFor({ canViewSchedule: true, canEditShifts: false })).toEqual([]);
+  it("offers only what can be done here", () => {
+    expect(idsFor({ canOpenSandbox: false })).toEqual(["schedule-tour"]);
+    expect(idsFor({ isPhone: true })).not.toContain("auto-build");
+    expect(idsFor({ canApproveShiftRequests: false })).not.toContain("answer-requests");
+  });
+
+  it("offers staff lessons about their own shifts", () => {
+    expect(idsFor({ canEditShifts: false })).toEqual([
+      "schedule-tour",
+      "offer-shift",
+      "swap-shift",
+      "pick-up-shift",
+    ]);
+    expect(idsFor({ canEditShifts: false, isOnSchedule: false })).toEqual(["schedule-tour"]);
+    expect(idsFor({ canViewSchedule: false })).toEqual([]);
   });
 });
 
 describe("scheduleTourSteps", () => {
+  it("explains a code where the Schedule shows codes, and names no code where it doesn't", () => {
+    const coded = codedShift([
+      { name: "Office", abbr: "Office" },
+      { name: "Day Shift", abbr: "D" },
+    ]);
+    expect(step("layout", { coded }).body).toContain("shown by code: D is Day Shift.");
+    expect(step("own-row", { coded, canEditShifts: false }).body).toContain("D is Day Shift.");
+    expect(step("layout").body).toMatch(/^Solid blocks are shifts\. /);
+    expect(step("own-row", { canEditShifts: false }).body).not.toContain("code");
+    expect(
+      codedShift([
+        { name: "Office", abbr: "office" },
+        { name: "Night", abbr: null },
+      ]),
+    ).toBeNull();
+  });
+
   it("names the period on screen", () => {
     expect(step("period").title).toBe("This is the week you’re looking at");
     expect(step("period", { view: "twoWeeks" }).title).toBe(
@@ -58,6 +105,14 @@ describe("scheduleTourSteps", () => {
   });
 });
 
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider
+    client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}
+  >
+    {children}
+  </QueryClientProvider>
+);
+
 describe("CoachMarks", () => {
   beforeEach(() => {
     window.scrollBy = vi.fn();
@@ -82,6 +137,7 @@ describe("CoachMarks", () => {
           onEnd={onEnd}
         />
       </>,
+      { wrapper },
     );
     return { onDone, onEnd };
   }
@@ -122,12 +178,36 @@ describe("CoachMarks", () => {
         <div role="grid">{[0, 1].map((id) => row(id, false))}</div>
         <div role="grid">{[2, 3, 4, 5, 6, 7, 8].map((id) => row(id, id >= 6))}</div>
       </>,
+      { wrapper },
     );
     expect(findTargets(step("layout")).map((element) => element.dataset.testid)).toEqual([
       "row-6",
       "row-7",
       "row-8",
     ]);
+  });
+
+  it("scrolls to what it points at once the page has drawn it", async () => {
+    render(
+      <CoachView
+        step={step("requests", { requestsWaiting: 0 })}
+        count="1 of 1"
+        onEnd={vi.fn()}
+        actions={null}
+        actionRef={{ current: null }}
+        isShownWithoutTarget={false}
+      />,
+      { wrapper },
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+    expect(window.scrollBy).not.toHaveBeenCalled();
+
+    const late = document.createElement("div");
+    late.dataset.tour = "schedule-requests";
+    late.getBoundingClientRect = () => new DOMRect(100, 1700, 160, 50);
+    document.body.append(late);
+    await waitFor(() => expect(window.scrollBy).toHaveBeenCalled());
+    late.remove();
   });
 
   it("ends when there is nothing to point at", async () => {

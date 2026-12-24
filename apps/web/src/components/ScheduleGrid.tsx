@@ -2257,6 +2257,9 @@ const SectionBlock = memo(function SectionBlock({
                         return (
                           <Hint key={os.id} content={openShiftHintLines.map(hint)} side="top">
                             <Button
+                              data-tour={
+                                viewerAction === "volunteer" ? "open-shift-claim" : undefined
+                              }
                               className="dg-open-shift-btn"
                               onClick={() => onClaimOpenShift?.(os)}
                               aria-label={openShiftHint}
@@ -2541,7 +2544,7 @@ const SectionBlock = memo(function SectionBlock({
                   <div
                     role="row"
                     className="dg-row-enter"
-                    data-tour="schedule-row"
+                    data-tour={isCurrentUser ? "schedule-row my-row" : "schedule-row"}
                     data-tour-filled={rowShiftLabels.some(Boolean) || undefined}
                     data-search-highlight={
                       hasHighlightedSearch && isHighlighted ? "true" : undefined
@@ -3179,6 +3182,15 @@ const SectionBlock = memo(function SectionBlock({
                             tabIndex={isDayInteractive || isBulkSelectable ? 0 : -1}
                             data-emp-id={emp.id}
                             data-date-key={dateKey}
+                            data-tour={
+                              isCurrentUser && !isPastDay
+                                ? wouldGetLabel
+                                  ? "my-claim"
+                                  : shiftLabel && shiftLabel !== "OFF" && !cellAbsenceType
+                                    ? "my-shift"
+                                    : undefined
+                                : undefined
+                            }
                             data-section-id={sectionId}
                             data-change-mark={marksPublishChange ? "true" : undefined}
                             data-interactive={isDayInteractive ? "true" : "false"}
