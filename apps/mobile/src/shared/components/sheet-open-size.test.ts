@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sheetOpenSize, type SheetOpenSizeInput } from "./sheet-open-size";
+import { isSheetMeasurement, sheetOpenSize, type SheetOpenSizeInput } from "./sheet-open-size";
 
 const base: SheetOpenSizeInput = {
   isIos: true,
@@ -126,5 +126,20 @@ describe("sheetOpenSize", () => {
         sizes: { ...base.sizes, content: 2000 },
       }),
     ).toMatchObject({ resizable: false });
+  });
+});
+
+describe("isSheetMeasurement", () => {
+  // Measured on the open iPhone Duo: 951 points wide, its form sheet 653.
+  it("skips a part laid out at the window's width, before a wide sheet has a size", () => {
+    expect(isSheetMeasurement({ wide: true, windowWidth: 951, width: 951 })).toBe(false);
+  });
+
+  it("takes a part laid out at the sheet's own width", () => {
+    expect(isSheetMeasurement({ wide: true, windowWidth: 951, width: 653 })).toBe(true);
+  });
+
+  it("takes a phone's, whose sheet is as wide as the window", () => {
+    expect(isSheetMeasurement({ wide: false, windowWidth: 402, width: 402 })).toBe(true);
   });
 });
