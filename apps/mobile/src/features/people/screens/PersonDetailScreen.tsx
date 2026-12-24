@@ -583,7 +583,7 @@ export default function PersonDetailScreen({
       pushToast(
         result.focusAreaShiftsNotCleared
           ? { tone: "warning", title: "Person saved", message: result.focusAreaShiftsNotCleared }
-          : { tone: "success", title: "Person saved", message: "Staff details were updated." },
+          : { tone: "success", message: "Person saved" },
       );
     },
   });
@@ -638,7 +638,7 @@ export default function PersonDetailScreen({
           lastDay: variables.lastDay ?? null,
           plannedStatus: variables.fromPlannedStatus,
         }).done,
-        message: "Staff status was updated.",
+        message: getFullName(result.person),
       });
     },
   });
@@ -704,7 +704,7 @@ export default function PersonDetailScreen({
       const message =
         result.result === "account_linked"
           ? "Existing app access was linked to this staff profile."
-          : "Staff access was updated.";
+          : getFullName(result.person);
       pushToast({
         tone: "success",
         title,

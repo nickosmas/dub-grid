@@ -707,9 +707,9 @@ describe("StaffDetailPage", () => {
     expect(screen.queryByRole("button", { name: "Actions" })).not.toBeInTheDocument();
     expect(screen.getByText("Edit details form")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit details" })).not.toBeInTheDocument();
-    // The invite card beside the status says where it stands; the Access card names the state.
+    // The invite card beside the status says where it stands, so Account doesn't repeat it.
     expect(screen.getByText(/^Invited .+, hasn't joined$/)).toBeInTheDocument();
-    expect(screen.getAllByText("Invitation pending")).toHaveLength(1);
+    expect(screen.queryByText("Invitation pending")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Resend" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Change staff status" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit profile" })).not.toBeInTheDocument();
@@ -1064,7 +1064,10 @@ describe("StaffDetailPage", () => {
     expect(screen.queryByRole("button", { name: "Edit details" })).not.toBeInTheDocument();
     const workCard = notes.closest("section");
     expect(workCard).not.toBeNull();
-    expect(within(workCard as HTMLElement).getByText("Focus Areas")).toBeInTheDocument();
+    expect(within(workCard as HTMLElement).queryByText("Edit details form")).toBeNull();
+    // The header shows focus areas and roles, so the summary doesn't repeat them.
+    expect(within(workCard as HTMLElement).queryByText("Focus Areas")).toBeNull();
+    expect(within(workCard as HTMLElement).getByText(/^Certification/)).toBeInTheDocument();
   });
 
   it.each([

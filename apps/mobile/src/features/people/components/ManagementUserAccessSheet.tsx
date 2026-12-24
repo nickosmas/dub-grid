@@ -195,7 +195,6 @@ export function ManagementUserAccessSheet({
             name: department.name,
             disabled: isPending,
           }))}
-          label={ADMINISTRATIVE_TEAM_LABELS.plural}
           selectedIds={draft.managementDepartmentIds}
           onToggle={(id) =>
             setDraft((current) => ({

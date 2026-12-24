@@ -130,7 +130,11 @@ export function buildHomeStaffLists<OpenPayload, AskPayload>(input: {
         key: request.id,
         dateKey: request.requesterShiftDate,
         title: `${OWN_VERB[request.type]} ${formatHomeDay(request.requesterShiftDate)} · ${request.shiftLabel}`,
-        meta: request.type === "swap" && request.targetName ? `With ${request.targetName}` : "",
+        // The pill already names the teammate while it waits on them.
+        meta:
+          toManager && request.type === "swap" && request.targetName
+            ? `With ${request.targetName}`
+            : "",
         pill: { label: described.waiting, tone: (toManager ? "amber" : "quiet") as HomeCardTone },
       };
     });

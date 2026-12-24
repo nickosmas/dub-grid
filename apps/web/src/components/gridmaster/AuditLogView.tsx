@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { formatDate } from "@dubgrid/schedule-core";
 import {
   fetchAuditLogDayCounts,
   fetchGridmasterFullAuditLog,
@@ -194,7 +195,7 @@ export default function AuditLogView({
     if (!entry) return null;
     const dateKey = entry.createdAt.slice(0, 10);
     return {
-      label: `the latest activity, ${dateKey}`,
+      label: `the latest activity, ${formatDate(dateKey, { month: "short", day: "numeric", year: "numeric" })}`,
       onJump: () => {
         period.jumpTo(dateKey);
         restart();

@@ -3597,15 +3597,18 @@ describe("ShiftEditPanel", () => {
 
       await user.click(teammateRow);
       expect(screen.getByText("You get")).toBeInTheDocument();
-      expect(screen.getAllByText("Day Shift · Supervisor").length).toBeGreaterThan(0);
-      expect(screen.getAllByText("North · 7:00 AM - 3:00 PM").length).toBeGreaterThan(0);
+      // The shift you give shows once: "You give" replaces "Your shift".
+      expect(screen.queryByText("Your shift")).not.toBeInTheDocument();
+      expect(screen.getAllByText("North · 7:00 AM - 3:00 PM")).toHaveLength(1);
+      expect(screen.getByText("Mon, May 4")).toBeInTheDocument();
+      expect(screen.getByText("Tue, May 5")).toBeInTheDocument();
       expect(screen.getByText("South · 3:00 PM - 11:00 PM")).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "Request swap" }));
 
       expect(onSubmitSwap).not.toHaveBeenCalled();
       const dialog = screen.getByRole("alertdialog", {
-        name: /^Request a swap of your /,
+        name: "Request a swap of your Day Shift · Supervisor on 5/4?",
       });
       await user.click(within(dialog).getByRole("button", { name: "Request swap" }));
 

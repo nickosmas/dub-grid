@@ -3013,7 +3013,9 @@ describe("PersonDetailScreen", () => {
         focusAreaShifts: "keep",
       });
       await waitFor(() =>
-        expect(pushToast).toHaveBeenCalledWith(expect.objectContaining({ title: "Person saved" })),
+        expect(pushToast).toHaveBeenCalledWith(
+          expect.objectContaining({ message: "Person saved" }),
+        ),
       );
     });
 
