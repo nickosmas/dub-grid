@@ -9,10 +9,15 @@ const CLAIMS = ["open", "waiting", "done"];
 const STATES = TRADES.flatMap((trade) => CLAIMS.map((claim) => `${trade}-${claim}`));
 /** The Requests page as each phone shows it in every state. */
 export const STAFF_PAGES = STATES.map((state) => `staff-${state}`);
-export const MANAGER_PAGES = ["asked", "done"].flatMap((swap) =>
-  STATES.map((state) => `manager-${swap}-${state}`),
-);
-const CARDS = ["card-swap", "card-trade", "card-claim"];
+export const MANAGER_PAGES = STATES.map((state) => `manager-${state}`);
+const CARDS = [
+  "card-trade",
+  "card-claim",
+  "card-mine-trade",
+  "card-mine-traded",
+  "card-mine-claim",
+  "card-mine-claimed",
+];
 /** How many past requests each phone lists; each opens its receipt. */
 export const RECEIPTS = { staff: 3, manager: 5 };
 const PAST = Object.entries(RECEIPTS).flatMap(([phone, count]) => [
@@ -22,18 +27,19 @@ const PAST = Object.entries(RECEIPTS).flatMap(([phone, count]) => [
 
 /** The buttons that work on the page, by where they are and how their words start. */
 const ACTIONS = [
-  ["staff-asked-", { Accept: "tradeAccept", Decline: "tradeDecline" }],
-  [/^staff-\w+-open$/, { Claim: "claim" }],
-  [/^staff-\w+-waiting$/, { "Cancel request": "claimCancel" }],
-  ["manager-asked-", { "Barbara Trent": "openSwap" }],
-  [/^manager-\w+-waiting-/, { "Chloe Park": "openTrade" }],
-  [/^manager-\w+-\w+-waiting$/, { "Ava Nguyen": "openClaim" }],
+  [/^staff-(asked-\w+|waiting-(waiting|done))$/, { "Chloe Park": "openMyTrade" }],
+  [/^staff-(waiting|done)-open$/, { "Evening Shift": "openMyClaim" }],
+  [/^staff-(waiting|done)-waiting$/, { "You.": "openMyClaim" }],
+  [/^card-mine-trade$/, { Accept: "tradeAccept", Decline: "tradeDecline" }],
+  [/^card-mine-claim$/, { Claim: "claim" }],
+  ["card-mine-claimed", { "Cancel request": "claimCancel" }],
+  [/^manager-waiting-/, { "Chloe Park": "openTrade" }],
+  [/^manager-\w+-waiting$/, { "Ava Nguyen": "openClaim" }],
   [/^staff-\w+-(open|waiting|done)$/, { "Past requests": "openPast-staff" }],
-  [/^manager-\w+-\w+-\w+$/, { "Past requests": "openPast-manager" }],
+  [/^manager-\w+-(open|waiting|done)$/, { "Past requests": "openPast-manager" }],
   ["staff-past", { "Back to Requests": "closePast-staff" }],
   ["manager-past", { "Back to Requests": "closePast-manager" }],
-  ["card-swap", { Approve: "swapAnswer", Reject: "swapAnswer" }],
-  ["card-trade", { Approve: "tradeAnswer", Reject: "tradeAnswer" }],
+  ["card-trade", { Approve: "tradeApprove", Reject: "tradeReject" }],
   ["card-claim", { Approve: "claimApprove", Reject: "claimReject" }],
 ];
 const actionsOn = (name) =>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { DubGridLockup } from "@/components/Logo";
@@ -74,6 +75,31 @@ function Phone({ children }: { children: ReactNode }) {
       <div className="landing-phone-screen">{children}</div>
     </div>
   );
+}
+
+/** What each phone is told when the other one answers, in the app's own words. */
+const STAFF_NOTES = {
+  "swap-approved": ["Swap approved", "The swap with Chloe Park was approved."],
+  "swap-rejected": ["Swap rejected", "The swap with Chloe Park was rejected."],
+  "claim-approved": ["Pickup request approved", "The schedule now shows the change."],
+  "claim-rejected": ["Pickup request rejected", "Your schedule stays as it was."],
+};
+const MANAGER_NOTES = {
+  "swap-asked": ["Swap request to approve", "Ava Nguyen accepted Chloe Park's swap request."],
+  "claim-asked": ["Pickup request to approve", "Ava Nguyen sent a pickup request."],
+};
+
+/** Notifications wait hidden, and LandingDemo shows the one a press sends. */
+function PhoneNotes({ notes }: { notes: Record<string, string[]> }) {
+  return Object.entries(notes).map(([note, [title, body]]) => (
+    <div key={note} aria-hidden="true" className="landing-note" data-if={`note=${note}`} hidden>
+      <Image src="/app-icon.png" alt="" width={40} height={40} unoptimized />
+      <span>
+        <strong>{title}</strong>
+        {body}
+      </span>
+    </div>
+  ));
 }
 
 function SectionIntro({ title, children }: { title: string; children: ReactNode }) {
@@ -183,9 +209,11 @@ export default function RootPage() {
             >
               <Phone>
                 <LandingPicture name="phone" html={pictures.staff} />
+                <PhoneNotes notes={STAFF_NOTES} />
               </Phone>
               <Phone>
                 <LandingPicture name="phone" html={pictures.mgr} />
+                <PhoneNotes notes={MANAGER_NOTES} />
               </Phone>
             </LandingDemo>
           </section>

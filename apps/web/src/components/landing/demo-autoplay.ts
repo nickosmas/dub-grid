@@ -1,17 +1,23 @@
 /** What each demo presses on its own, as the buttons' `data-do`. */
 export const DEMO_STEPS = {
   builder: ["b=ready", "b=draft", "b=pub"],
-  // Ends on Chloe Park's request, open for the visitor to answer.
+  // Each request goes from Ava Nguyen's phone to the manager's and back. The
+  // swap goes first: while it waits on her, the app lists it over the open shift.
   requests: [
-    "swap=done&card=none",
-    "claim=waiting",
-    "card=claim",
-    "claim=done&card=none",
-    "trade=waiting",
+    "mine=trade",
+    "trade=waiting&mine=&note=swap-asked",
     "card=trade",
+    "trade=done&card=&mine=&note=swap-approved",
+    "mine=claim",
+    "claim=waiting&mine=&note=claim-asked",
+    "card=claim",
+    "claim=done&card=&mine=&note=claim-approved",
   ],
   permission: ["perm=y"],
 } as const;
+
+/** What each Requests phone shows as a still: a request open, with its answer. */
+export const REQUEST_STILLS = ["mine=trade", "trade=waiting&card=trade"] as const;
 
 /**
  * The earliest step left whose button can be pressed now. Stacked phones show
@@ -30,10 +36,10 @@ export function findNextPress(
   return null;
 }
 
-/** Wholly on screen with nothing over it, such as an open card or the cookie banner. */
+/** Its middle on screen with nothing over it, such as an open card or the cookie banner. */
 export function isWithinReach(button: HTMLElement): boolean {
   const { top, bottom, left, width } = button.getBoundingClientRect();
-  if (width === 0 || top < 0 || bottom > window.innerHeight) return false;
+  if (width === 0) return false;
   const onTop = document.elementFromPoint(left + width / 2, (top + bottom) / 2);
   return onTop !== null && button.contains(onTop);
 }

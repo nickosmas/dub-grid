@@ -26,6 +26,7 @@ import { RequestSheet } from "../../../apps/mobile/src/features/shift-requests/c
 import { REQUEST_SEARCH_PLACEHOLDER } from "../../../apps/mobile/src/features/shift-requests/lib/request-search-placeholder";
 import RequestsScreen, {
   buildRequestActions,
+  buildVolunteerAction,
 } from "../../../apps/mobile/src/features/shift-requests/screens/RequestsScreen";
 import {
   BottomSheetModal,
@@ -61,7 +62,6 @@ const uuid = (number) => `00000000-0000-4000-8000-0000000000${number}`;
 const PEOPLE = {
   ava: { id: uuid(11), name: "Ava Nguyen", color: 5 },
   chloe: { id: uuid(12), name: "Chloe Park", color: 12 },
-  barbara: { id: uuid(13), name: "Barbara Trent", color: 18 },
   timothy: { id: uuid(14), name: "Timothy Walsh", color: 3 },
   kevin: { id: uuid(15), name: "Kevin Donovan", color: 4 },
   janet: { id: uuid(16), name: "Janet Morrison", color: 9 },
@@ -153,10 +153,6 @@ const claim = inSkilledNursing(
   "2027-01-15",
   SHIFTS.evening,
 );
-const managerSwap = {
-  ...inSkilledNursing(21, "swap", "pending_approval", PEOPLE.barbara, "2027-01-18", SHIFTS.day),
-  ...tradedFor(PEOPLE.timothy, "2027-01-19", SHIFTS.evening, "Skilled Nursing"),
-};
 /** Swaps that wait on a teammate first, so the manager only sees them. */
 const teamSwaps = [
   [24, PEOPLE.grace, "2027-01-16", PEOPLE.peter, "2027-01-17"],
@@ -279,11 +275,9 @@ function SignedIn({ as, requests = [], openShifts = [], children }) {
     pageParams: [null],
   });
   client.setQueryData(mobileQueryKeys.mySchedule(TOKEN, range), { entries: [] });
-  for (const date of [TODAY, "2027-01-18"]) {
-    client.setQueryData(mobileQueryKeys.schedule(TOKEN, "team", getScheduleRangeForDate(date)), {
-      entries: teamSchedule,
-    });
-  }
+  client.setQueryData(mobileQueryKeys.schedule(TOKEN, "team", getScheduleRangeForDate(TODAY)), {
+    entries: teamSchedule,
+  });
   return (
     <Session.Provider value={{ accessToken: TOKEN, bootstrap: as }}>
       <QueryClientProvider client={client}>
@@ -402,7 +396,6 @@ const SEARCH = isDark
   : { fill: "#EDEDED", icon: "#101012", text: "#858589" };
 const TITLE_TOP = 133;
 const SEARCH_TOP = TITLE_TOP + 54;
-const PLAIN_TOP = TITLE_TOP + 49;
 const SEARCHED_TOP = SEARCH_TOP + 54;
 
 function PageTitle({ top, children }) {
@@ -449,18 +442,20 @@ function SearchField({ top }) {
 }
 
 /** Requests with an empty place, filled by the page as each state is pressed. */
-function RequestsFrame({ id, hasSearch = false, children }) {
+function RequestsFrame({ id }) {
   return (
     <View dataSet={{ captureKeepsHeight: "" }} nativeID={id} style={SCREEN}>
       <div style={{ height: 8 }} />
       <StatusBar color={colors.textPrimary} invertIcons={!isDark} />
       <PageTitle top={TITLE_TOP}>Requests</PageTitle>
-      {hasSearch ? <SearchField top={SEARCH_TOP} /> : null}
-      <div style={{ position: "absolute", top: hasSearch ? SEARCHED_TOP : PLAIN_TOP, left: 0 }}>
+      <SearchField top={SEARCH_TOP} />
+      <div style={{ position: "absolute", top: SEARCHED_TOP, left: 0 }}>
         <View nativeID={`${id}-page`} style={{ width: 9, height: 9 }} />
       </div>
       <TabBar selected="requests" />
-      {children}
+      <div style={{ position: "absolute", top: 0, left: 0 }}>
+        <View nativeID={`${id}-card`} style={{ width: 9, height: 9 }} />
+      </div>
     </View>
   );
 }
@@ -545,27 +540,26 @@ const StaffPages = () =>
       key={state}
       openShifts={openShifts}
       requests={requests}
-      top={PLAIN_TOP}
+      top={SEARCHED_TOP}
     />
   ));
 
 const ManagerPages = () =>
-  ["asked", "done"].flatMap((swap) =>
-    eachState((state, requests, openShifts) => (
-      <RequestsPage
-        as={MANAGER}
-        id={`manager-${swap}-${state}`}
-        key={`${swap}-${state}`}
-        openShifts={[...openShifts, ...otherOpenShifts]}
-        requests={[...requests, ...(swap === "asked" ? [managerSwap] : []), ...teamSwaps]}
-        top={SEARCHED_TOP}
-      />
-    )),
-  );
+  eachState((state, requests, openShifts) => (
+    <RequestsPage
+      as={MANAGER}
+      id={`manager-${state}`}
+      key={state}
+      openShifts={[...openShifts, ...otherOpenShifts]}
+      requests={[...requests, ...teamSwaps]}
+      top={SEARCHED_TOP}
+    />
+  ));
 
 /** The card a request opens as, over the dimmed page. */
-function RequestCardSheet({ id, of, as = MANAGER, closes = "closeCard" }) {
+function RequestCardSheet({ id, of, openShift, as = MANAGER, closes = "closeCard" }) {
   const linkedEmployeeId = as === MANAGER ? null : as.linkedEmployee.id;
+  const context = { linkedEmployeeId, onAction: noop, pendingAction: null };
   return (
     <SignedIn as={as}>
       <View nativeID={id} style={{ width: SCREEN.width, height: SCREEN.height }}>
@@ -576,13 +570,12 @@ function RequestCardSheet({ id, of, as = MANAGER, closes = "closeCard" }) {
         <div style={{ position: "absolute", right: 8, bottom: 8, left: 8 }}>
           <RequestSheet
             absenceName={null}
-            actions={buildRequestActions(of, {
-              canApprove: as === MANAGER,
-              linkedEmployeeId,
-              onAction: noop,
-              pendingAction: null,
-            })}
-            item={{ kind: "request", request: of }}
+            actions={
+              openShift
+                ? [buildVolunteerAction(openShift, context)]
+                : buildRequestActions(of, { ...context, canApprove: as === MANAGER })
+            }
+            item={openShift ? { kind: "open_shift", openShift } : { kind: "request", request: of }}
             linkedEmployeeId={linkedEmployeeId}
             now={NOW}
             onDismiss={noop}
@@ -609,11 +602,9 @@ const scheduleEntry = (date, shift, person) => ({
   publishedByName: null,
   indicators: [],
 });
-/** Who else works the days the manager's requests touch. */
+/** Who else works the days Ava's requests touch. */
 const teamSchedule = [
   ["2027-01-15", SHIFTS.evening, PEOPLE.janet, PEOPLE.marcus],
-  ["2027-01-18", SHIFTS.day, PEOPLE.janet, PEOPLE.grace, PEOPLE.chloe],
-  ["2027-01-19", SHIFTS.evening, PEOPLE.kevin, PEOPLE.peter],
   ["2027-01-13", SHIFTS.evening, PEOPLE.janet, PEOPLE.kevin],
   ["2027-01-14", SHIFTS.day, PEOPLE.grace, PEOPLE.marcus],
 ].flatMap(([date, shift, ...people]) =>
@@ -628,8 +619,9 @@ function Home() {
   const weekDays = buildScheduleWeekDays(range, TODAY, TIME_ZONE);
   const items = buildUpcomingMeScheduleItems({
     entries: [
+      scheduleEntry("2027-01-10", SHIFTS.day),
+      scheduleEntry("2027-01-11", SHIFTS.day),
       scheduleEntry("2027-01-12", SHIFTS.day),
-      scheduleEntry("2027-01-13", SHIFTS.evening),
       scheduleEntry("2027-01-14", SHIFTS.day),
       scheduleEntry("2027-01-16", SHIFTS.evening),
     ],
@@ -648,13 +640,13 @@ function Home() {
           <HomeGlassHeader
             firstName="Ava"
             greeting="Good morning,"
-            hours={32}
+            hours={40}
             onNextWeek={noop}
             onPreviousWeek={noop}
             onToday={noop}
             ownsStatusBar={false}
             range={range}
-            shiftCount={4}
+            shiftCount={5}
             todayDate={TODAY}
             unreadCount={0}
           />
@@ -746,14 +738,18 @@ createRoot(document.getElementById("root")).render(
   <ThemeScope theme={isDark ? "dark" : "light"}>
     <style>{PILL_GLASS}</style>
     <RequestsFrame id="staff" />
-    <RequestsFrame hasSearch id="manager">
-      <div style={{ position: "absolute", top: 0, left: 0 }}>
-        <View nativeID="manager-card" style={{ width: 9, height: 9 }} />
-      </div>
-    </RequestsFrame>
+    <RequestCardSheet as={AVA} closes="closeMine" id="card-mine-trade" of={trade("open")} />
+    <RequestCardSheet
+      as={AVA}
+      closes="closeMine"
+      id="card-mine-traded"
+      of={trade("pending_approval")}
+    />
+    <RequestCardSheet as={AVA} closes="closeMine" id="card-mine-claim" openShift={claimable} />
+    <RequestCardSheet as={AVA} closes="closeMine" id="card-mine-claimed" of={claim} />
+    <RequestsFrame id="manager" />
     <StaffPages />
     <ManagerPages />
-    <RequestCardSheet id="card-swap" of={managerSwap} />
     <RequestCardSheet id="card-claim" of={claim} />
     <RequestCardSheet id="card-trade" of={trade("pending_approval")} />
     {Object.entries({ staff: AVA, manager: MANAGER }).flatMap(([phone, as]) => [
