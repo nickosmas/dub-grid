@@ -553,6 +553,26 @@ export function mobileElevation(
 }
 
 /**
+ * A card in a sheet that is chosen from, edited or holds rows: a gray outline
+ * draws it, never a shadow (owner, 2026-12-23).
+ */
+export function mobileSheetCard(mobileColors: MobileColors) {
+  return {
+    backgroundColor: mobileColors.surface,
+    borderColor: mobileColors.border,
+    borderWidth: 1,
+  } as const;
+}
+
+/**
+ * A block in a sheet that is only read, such as an example or a summary: a flat
+ * gray fill, so it doesn't look like something to tap (owner, 2026-12-23).
+ */
+export function mobileSheetNote(mobileColors: MobileColors) {
+  return { backgroundColor: mobileColors.inputBackground } as const;
+}
+
+/**
  * The room a clipping parent must leave around a view at `level`, or the
  * shadow is cut flat at the parent's bounds (a ScrollView's edge, an
  * `overflow: hidden` wrapper).

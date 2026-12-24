@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { formatReturnDate } from "@dubgrid/domain";
 import {
   addMonthsToIsoDate,
@@ -19,8 +19,8 @@ import {
   mobileSpace,
   mobileTextWeighted,
   type MobileColors,
-  mobileElevation,
 } from "../../../shared/theme/tokens";
+import { useCardSurface } from "../../../shared/theme/useCardSurface";
 import { AppIcon } from "../../../shared/components/AppIcon";
 
 export const RETURN_DATE_HINT = "Leave it empty to mark them active yourself.";
@@ -44,7 +44,11 @@ export function ReturnDateCalendar({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
   const [month, setMonth] = useState(() => getScheduleMonthStartDate(value ?? minDate));
   const browseMonth = (direction: -1 | 1) => {
     hapticSelection();
@@ -161,7 +165,11 @@ export function ReturnDateField({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
   const [open, setOpen] = useState(initiallyOpen);
   const shown = value ? formatReturnDate(value, { weekday: true }) : emptyLabel;
   const accessibilityLabel = value ? `${label}, ${shown}` : `${label}, none`;
@@ -289,7 +297,7 @@ export function ReturnDateField({
   );
 }
 
-function createStyles(mobileColors: MobileColors, isDark: boolean) {
+function createStyles(mobileColors: MobileColors, isDark: boolean, cardSurface: ViewStyle) {
   return StyleSheet.create({
     calendar: {
       gap: mobileSpace.xs,
@@ -379,7 +387,7 @@ function createStyles(mobileColors: MobileColors, isDark: boolean) {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
       overflow: "hidden",
-      ...mobileElevation("card", isDark),
+      ...cardSurface,
     },
     iosRow: {
       flexDirection: "row",
