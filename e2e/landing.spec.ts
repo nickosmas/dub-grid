@@ -67,21 +67,20 @@ async function expectWorkingDemos(page: Page) {
 
   // Answering on the staff member's phone reaches the manager's.
   const phones = page.getByRole("group", { name: /^Requests on a staff/ });
-  await phones.getByRole("button", { name: "Claim" }).click();
-  await expect(phones.getByText("Ava Nguyen sent a pickup request.")).toBeAttached();
-  await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0);
-  // The staff phone's fullest state still fits: nothing sits under Past requests.
-  const lastButton = await phones.getByRole("button", { name: "Cancel request" }).boundingBox();
-  const pill = await phones.getByRole("button", { name: "Past requests" }).first().boundingBox();
-  expect(lastButton!.y + lastButton!.height).toBeLessThan(pill!.y);
-  await phones.getByRole("button", { name: "Open Ava Nguyen's request" }).click();
-  await phones.getByRole("button", { name: "Approve" }).click();
-  await expect(phones.getByRole("button", { name: "Open Ava Nguyen's request" })).toHaveCount(0);
-  await expect(phones.locator(".landing-note:visible")).toContainText("Pickup request approved");
+  await phones.getByRole("button", { name: "Open Chloe Park's request" }).click();
   await phones.getByRole("button", { name: "Accept" }).click();
   await expect(phones.getByRole("button", { name: "Accept" })).toHaveCount(0);
   await phones.getByRole("button", { name: "Open Chloe Park's request" }).click();
   await phones.getByRole("button", { name: "Approve" }).click();
+  await expect(phones.locator(".landing-note:visible")).toContainText("Swap approved");
+  await phones.getByRole("button", { name: "Open the Evening Shift" }).click();
+  await phones.getByRole("button", { name: "Claim" }).click();
+  await expect(phones.getByText("Ava Nguyen sent a pickup request.")).toBeAttached();
+  await expect(phones.getByRole("button", { name: "Claim" })).toHaveCount(0);
+  await phones.getByRole("button", { name: "Open Ava Nguyen's request" }).last().click();
+  await phones.getByRole("button", { name: "Approve" }).click();
+  await expect(phones.getByRole("button", { name: "Open Ava Nguyen's request" })).toHaveCount(0);
+  await expect(phones.locator(".landing-note:visible")).toContainText("Pickup request approved");
   await expect(phones.getByText("Nothing needs you")).toBeVisible();
 
   // Past requests opens on each phone, and a past request as its receipt.

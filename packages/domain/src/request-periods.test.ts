@@ -8,14 +8,14 @@ const titleOf = (date: string, today = TODAY) => requestPeriodOf(date, today).ti
 
 describe("requestPeriodOf", () => {
   it.each([
-    ["2026-12-21", "Today"],
-    ["2026-12-22", "Tomorrow"],
+    ["2026-12-21", "Today, Dec 21"],
+    ["2026-12-22", "Tomorrow, Dec 22"],
     ["2026-12-23", "Later this week"],
     ["2026-12-26", "Later this week"],
     ["2026-12-27", "Next week"],
     ["2027-01-02", "Next week"],
     ["2027-01-03", "January 2027"],
-    ["2026-12-20", "Yesterday"],
+    ["2026-12-20", "Yesterday, Dec 20"],
     ["2026-12-19", "Last week"],
     ["2026-12-13", "Last week"],
     ["2026-12-12", "December"],
@@ -27,8 +27,8 @@ describe("requestPeriodOf", () => {
 
   it("names the rest of the week behind, and tomorrow before next week", () => {
     expect(titleOf("2026-12-22", "2026-12-24")).toBe("Earlier this week");
-    expect(titleOf("2026-12-27", "2026-12-26")).toBe("Tomorrow");
-    expect(titleOf("2026-12-19", "2026-12-20")).toBe("Yesterday");
+    expect(titleOf("2026-12-27", "2026-12-26")).toBe("Tomorrow, Dec 27");
+    expect(titleOf("2026-12-19", "2026-12-20")).toBe("Yesterday, Dec 19");
   });
 });
 
@@ -50,7 +50,7 @@ describe("groupWaitingByPeriod", () => {
         group.items.map((row) => row.id),
       ]),
     ).toEqual([
-      ["Today", 1, ["a"]],
+      ["Today, Dec 21", 1, ["a"]],
       ["Later this week", 3, ["b", "c"]],
     ]);
   });
@@ -68,8 +68,8 @@ describe("groupPastByPeriod", () => {
   it("counts each section once all of it has loaded", () => {
     const days = ["2026-12-21", "2026-12-20", "2026-12-18", "2026-12-14", "2026-12-02"];
     expect(group(days, false)).toEqual([
-      ["Today", 1, 1],
-      ["Yesterday", 1, 1],
+      ["Today, Dec 21", 1, 1],
+      ["Yesterday, Dec 20", 1, 1],
       ["Last week", 2, 2],
       ["December", 1, 1],
     ]);

@@ -26,6 +26,7 @@ import { RequestSheet } from "../../../apps/mobile/src/features/shift-requests/c
 import { REQUEST_SEARCH_PLACEHOLDER } from "../../../apps/mobile/src/features/shift-requests/lib/request-search-placeholder";
 import RequestsScreen, {
   buildRequestActions,
+  buildVolunteerAction,
 } from "../../../apps/mobile/src/features/shift-requests/screens/RequestsScreen";
 import {
   BottomSheetModal,
@@ -395,10 +396,7 @@ const SEARCH = isDark
   : { fill: "#EDEDED", icon: "#101012", text: "#858589" };
 const TITLE_TOP = 133;
 const SEARCH_TOP = TITLE_TOP + 54;
-const PLAIN_TOP = TITLE_TOP + 49;
 const SEARCHED_TOP = SEARCH_TOP + 54;
-// iOS's bar once a page is scrolled, its title small and centered.
-const BAR = { top: 62, height: 44 };
 
 function PageTitle({ top, children }) {
   return (
@@ -444,18 +442,20 @@ function SearchField({ top }) {
 }
 
 /** Requests with an empty place, filled by the page as each state is pressed. */
-function RequestsFrame({ id, hasSearch = false, children }) {
+function RequestsFrame({ id }) {
   return (
     <View dataSet={{ captureKeepsHeight: "" }} nativeID={id} style={SCREEN}>
       <div style={{ height: 8 }} />
       <StatusBar color={colors.textPrimary} invertIcons={!isDark} />
       <PageTitle top={TITLE_TOP}>Requests</PageTitle>
-      {hasSearch ? <SearchField top={SEARCH_TOP} /> : null}
-      <div style={{ position: "absolute", top: hasSearch ? SEARCHED_TOP : PLAIN_TOP, left: 0 }}>
+      <SearchField top={SEARCH_TOP} />
+      <div style={{ position: "absolute", top: SEARCHED_TOP, left: 0 }}>
         <View nativeID={`${id}-page`} style={{ width: 9, height: 9 }} />
       </div>
       <TabBar selected="requests" />
-      {children}
+      <div style={{ position: "absolute", top: 0, left: 0 }}>
+        <View nativeID={`${id}-card`} style={{ width: 9, height: 9 }} />
+      </div>
     </View>
   );
 }
@@ -518,38 +518,6 @@ function RequestsPage({ id, top, ...session }) {
   );
 }
 
-/**
- * The same page scrolled to its end, as the app shows it: it covers the large
- * title with its own small one.
- */
-function ScrolledRequestsPage({ id, top, ...session }) {
-  return (
-    <SignedIn {...session}>
-      {/* Room above, so its picture is taken clear of the page before it. */}
-      <View style={{ paddingTop: top - BAR.top }}>
-        <View
-          nativeID={id}
-          style={{
-            width: SCREEN.width,
-            height: SCREEN.height - BAR.top,
-            marginTop: BAR.top - top,
-            backgroundColor: SCREEN.backgroundColor,
-          }}
-        >
-          <View style={{ height: BAR.height, alignItems: "center", justifyContent: "center" }}>
-            <Text
-              style={{ fontFamily: "Inter_600SemiBold", fontSize: 17, color: colors.textPrimary }}
-            >
-              Requests
-            </Text>
-          </View>
-          <RequestsScreen />
-        </View>
-      </View>
-    </SignedIn>
-  );
-}
-
 // Every state the two phones' buttons reach; compose.mjs shows one at a time.
 const TRADES = { asked: [trade("open")], waiting: [trade("pending_approval")], done: [] };
 const CLAIMS = {
@@ -564,24 +532,17 @@ const eachState = (render) =>
     ),
   );
 
-// A swap to answer over your own claim is taller than the phone, so the button
-// at its end would sit under Past requests.
-const TOO_TALL = "asked-waiting";
-
 const StaffPages = () =>
-  eachState((state, requests, openShifts) => {
-    const Page = state === TOO_TALL ? ScrolledRequestsPage : RequestsPage;
-    return (
-      <Page
-        as={AVA}
-        id={`staff-${state}`}
-        key={state}
-        openShifts={openShifts}
-        requests={requests}
-        top={PLAIN_TOP}
-      />
-    );
-  });
+  eachState((state, requests, openShifts) => (
+    <RequestsPage
+      as={AVA}
+      id={`staff-${state}`}
+      key={state}
+      openShifts={openShifts}
+      requests={requests}
+      top={SEARCHED_TOP}
+    />
+  ));
 
 const ManagerPages = () =>
   eachState((state, requests, openShifts) => (
@@ -596,8 +557,9 @@ const ManagerPages = () =>
   ));
 
 /** The card a request opens as, over the dimmed page. */
-function RequestCardSheet({ id, of, as = MANAGER, closes = "closeCard" }) {
+function RequestCardSheet({ id, of, openShift, as = MANAGER, closes = "closeCard" }) {
   const linkedEmployeeId = as === MANAGER ? null : as.linkedEmployee.id;
+  const context = { linkedEmployeeId, onAction: noop, pendingAction: null };
   return (
     <SignedIn as={as}>
       <View nativeID={id} style={{ width: SCREEN.width, height: SCREEN.height }}>
@@ -608,13 +570,12 @@ function RequestCardSheet({ id, of, as = MANAGER, closes = "closeCard" }) {
         <div style={{ position: "absolute", right: 8, bottom: 8, left: 8 }}>
           <RequestSheet
             absenceName={null}
-            actions={buildRequestActions(of, {
-              canApprove: as === MANAGER,
-              linkedEmployeeId,
-              onAction: noop,
-              pendingAction: null,
-            })}
-            item={{ kind: "request", request: of }}
+            actions={
+              openShift
+                ? [buildVolunteerAction(openShift, context)]
+                : buildRequestActions(of, { ...context, canApprove: as === MANAGER })
+            }
+            item={openShift ? { kind: "open_shift", openShift } : { kind: "request", request: of }}
             linkedEmployeeId={linkedEmployeeId}
             now={NOW}
             onDismiss={noop}
@@ -777,11 +738,16 @@ createRoot(document.getElementById("root")).render(
   <ThemeScope theme={isDark ? "dark" : "light"}>
     <style>{PILL_GLASS}</style>
     <RequestsFrame id="staff" />
-    <RequestsFrame hasSearch id="manager">
-      <div style={{ position: "absolute", top: 0, left: 0 }}>
-        <View nativeID="manager-card" style={{ width: 9, height: 9 }} />
-      </div>
-    </RequestsFrame>
+    <RequestCardSheet as={AVA} closes="closeMine" id="card-mine-trade" of={trade("open")} />
+    <RequestCardSheet
+      as={AVA}
+      closes="closeMine"
+      id="card-mine-traded"
+      of={trade("pending_approval")}
+    />
+    <RequestCardSheet as={AVA} closes="closeMine" id="card-mine-claim" openShift={claimable} />
+    <RequestCardSheet as={AVA} closes="closeMine" id="card-mine-claimed" of={claim} />
+    <RequestsFrame id="manager" />
     <StaffPages />
     <ManagerPages />
     <RequestCardSheet id="card-claim" of={claim} />

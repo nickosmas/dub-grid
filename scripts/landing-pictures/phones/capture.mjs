@@ -10,7 +10,14 @@ const STATES = TRADES.flatMap((trade) => CLAIMS.map((claim) => `${trade}-${claim
 /** The Requests page as each phone shows it in every state. */
 export const STAFF_PAGES = STATES.map((state) => `staff-${state}`);
 export const MANAGER_PAGES = STATES.map((state) => `manager-${state}`);
-const CARDS = ["card-trade", "card-claim"];
+const CARDS = [
+  "card-trade",
+  "card-claim",
+  "card-mine-trade",
+  "card-mine-traded",
+  "card-mine-claim",
+  "card-mine-claimed",
+];
 /** How many past requests each phone lists; each opens its receipt. */
 export const RECEIPTS = { staff: 3, manager: 5 };
 const PAST = Object.entries(RECEIPTS).flatMap(([phone, count]) => [
@@ -20,9 +27,12 @@ const PAST = Object.entries(RECEIPTS).flatMap(([phone, count]) => [
 
 /** The buttons that work on the page, by where they are and how their words start. */
 const ACTIONS = [
-  ["staff-asked-", { Accept: "tradeAccept", Decline: "tradeDecline" }],
-  [/^staff-\w+-open$/, { Claim: "claim" }],
-  [/^staff-\w+-waiting$/, { "Cancel request": "claimCancel" }],
+  [/^staff-(asked-\w+|waiting-(waiting|done))$/, { "Chloe Park": "openMyTrade" }],
+  [/^staff-(waiting|done)-open$/, { "Evening Shift": "openMyClaim" }],
+  [/^staff-(waiting|done)-waiting$/, { "You.": "openMyClaim" }],
+  [/^card-mine-trade$/, { Accept: "tradeAccept", Decline: "tradeDecline" }],
+  [/^card-mine-claim$/, { Claim: "claim" }],
+  ["card-mine-claimed", { "Cancel request": "claimCancel" }],
   [/^manager-waiting-/, { "Chloe Park": "openTrade" }],
   [/^manager-\w+-waiting$/, { "Ava Nguyen": "openClaim" }],
   [/^staff-\w+-(open|waiting|done)$/, { "Past requests": "openPast-staff" }],

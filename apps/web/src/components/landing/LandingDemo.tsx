@@ -6,14 +6,14 @@ import { DEMO_STEPS } from "./demo-autoplay";
 import { applyDemoAction, matchesDemoCondition, type DemoState } from "./landing-demo-state";
 
 const ANNOUNCEMENTS: Record<string, string> = {
-  "trade=waiting&note=swap-asked": "Swap accepted. It's waiting for a manager.",
-  "trade=done&note=": "Swap declined.",
-  "trade=done&card=&note=swap-approved": "Swap approved. Ava Nguyen is notified.",
-  "trade=done&card=&note=swap-rejected": "Swap rejected. Ava Nguyen is notified.",
-  "claim=waiting&note=claim-asked": "Shift claimed. It's waiting for a manager.",
-  "claim=&note=": "Request canceled.",
-  "claim=done&card=&note=claim-approved": "Request approved. Ava Nguyen is notified.",
-  "claim=&card=&note=claim-rejected": "Request rejected. Ava Nguyen is notified.",
+  "trade=waiting&mine=&note=swap-asked": "Swap accepted. It's waiting for a manager.",
+  "trade=done&mine=&note=": "Swap declined.",
+  "trade=done&card=&mine=&note=swap-approved": "Swap approved. Ava Nguyen is notified.",
+  "trade=done&card=&mine=&note=swap-rejected": "Swap rejected. Ava Nguyen is notified.",
+  "claim=waiting&mine=&note=claim-asked": "Shift claimed. It's waiting for a manager.",
+  "claim=&mine=&note=": "Request canceled.",
+  "claim=done&card=&mine=&note=claim-approved": "Request approved. Ava Nguyen is notified.",
+  "claim=&card=&mine=&note=claim-rejected": "Request rejected. Ava Nguyen is notified.",
   "perm=y": "Publish schedule is on.",
   "perm=": "Publish schedule is off.",
 };

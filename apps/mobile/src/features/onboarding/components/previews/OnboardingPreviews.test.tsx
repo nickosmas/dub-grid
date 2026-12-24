@@ -5,7 +5,10 @@ import { createReactNativeModule, createScreenModule } from "../../../../test/na
 // The previews import the Home and Requests screen modules for their cards,
 // so the screens' own dependencies are stubbed the way their tests stub them.
 // None of these is called: the previews render the cards, not the screens.
-vi.mock("react-native", async () => createReactNativeModule(await import("react")));
+// Every View measures wide enough for the Duo's frame to draw what it holds.
+vi.mock("react-native", async () =>
+  createReactNativeModule(await import("react"), { layoutWidth: 1000 }),
+);
 
 vi.mock("@tanstack/react-query", () => ({
   onlineManager: {
@@ -147,18 +150,31 @@ describe("TeamPreview", () => {
 });
 
 describe("CoverShiftsPreview", () => {
-  it("shows the Requests page a manager has, in a phone", () => {
+  it("shows the Requests page a manager has, in a phone: two tiles over the swap's row", () => {
     render(<CoverShiftsPreview />);
 
     expect(screen.getByTestId("preview-requests-phone")).toBeInTheDocument();
     expect(screen.getByText("Requests")).toBeInTheDocument();
-    expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
-    expect(screen.getByText("Skilled Nursing · 1 needed")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Needs you, 1", hidden: true })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Open shifts, 1", hidden: true }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText("Needs you").find((node) => node.getAttribute("role") === "header"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Chloe Park \u2194 Sam Ortiz\./, hidden: true }),
+    ).toBeInTheDocument();
+    // A row only reads: its answers wait in the sheet it opens.
+    expect(screen.queryByRole("button", { name: "Approve", hidden: true })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Accept", hidden: true })).toBeNull();
   });
 
-  it("asks the manager to approve a swap both sides agreed to", () => {
+  it("opens the swap beside the list on the open iPhone Duo, for the manager to approve", () => {
+    device.split = { tall: false };
     render(<CoverShiftsPreview />);
 
+    expect(screen.getByRole("button", { name: "Needs you, 1", hidden: true })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Approve", hidden: true })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reject", hidden: true })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept", hidden: true })).not.toBeInTheDocument();

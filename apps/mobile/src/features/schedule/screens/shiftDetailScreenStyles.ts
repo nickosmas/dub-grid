@@ -4,6 +4,7 @@ import {
   mobileElevationExtent,
   mobileRadii,
   mobileRadius,
+  mobileSheetCard,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
@@ -416,10 +417,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       gap: 12,
       padding: 16,
       borderRadius: mobileRadii.card,
-      borderWidth: 1,
-      borderColor: mobileColors.cardBorder,
-      backgroundColor: mobileColors.surface,
-      ...mobileElevation("card", isDark),
+      ...mobileSheetCard(mobileColors),
     },
     actionSegmentPanel: {
       gap: mobileSpace.md,
@@ -435,17 +433,12 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     swapSummaryList: {
       gap: mobileSpace.md,
     },
-    // White on the sheet's grouped gray, as every card in a sheet is; the
-    // secondary gray sat 1.01:1 against it and the card all but vanished.
     swapSummaryCard: {
-      backgroundColor: mobileColors.surface,
+      ...mobileSheetCard(mobileColors),
       borderRadius: mobileRadii.card,
       paddingHorizontal: mobileSpace.md,
       paddingVertical: 12,
       gap: mobileSpace.sm,
-      borderWidth: 1,
-      borderColor: mobileColors.cardBorder,
-      ...mobileElevation("card", isDark),
     },
     swapSummaryLabel: {
       // Sentence case, not all caps: a shouted label competes with the card
@@ -473,14 +466,11 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       gap: mobileSpace.md,
     },
     coverageOptionCard: {
-      backgroundColor: mobileColors.surface,
+      ...mobileSheetCard(mobileColors),
       borderRadius: mobileRadii.card,
-      borderWidth: 1,
-      borderColor: mobileColors.cardBorder,
       padding: 16,
       gap: 8,
       position: "relative",
-      ...mobileElevation("card", isDark),
     },
     coverageOptionCardDanger: {
       borderColor: mobileColors.dangerBorder,

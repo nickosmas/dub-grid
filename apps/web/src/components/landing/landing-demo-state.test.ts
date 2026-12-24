@@ -50,6 +50,8 @@ describe("landing captures", () => {
           const state = { trade, claim, card };
           expect(shownIn("staff", state)).toHaveLength(2);
           expect(shownIn("mgr", state)).toHaveLength(card === "" ? 2 : 3);
+          const open = shownIn("staff", { trade, claim, mine: card });
+          expect(open.length).toBeLessThanOrEqual(3);
         }
       }
     }
@@ -102,7 +104,7 @@ describe("landing captures", () => {
   it("play one stacked phone, then the other once it scrolls in", () => {
     const on = (phone: string) => (button: HTMLElement) => button.closest(`#${phone}`) !== null;
     const { played, left, play } = playRequests(on("staff"), DEMO_STEPS.requests);
-    expect(played).toEqual([DEMO_STEPS.requests[0], DEMO_STEPS.requests[3]]);
+    expect(played).toEqual([0, 1, 4, 5].map((step) => DEMO_STEPS.requests[step]));
     expect(play(on("mgr"), left)).toEqual([]);
   });
 

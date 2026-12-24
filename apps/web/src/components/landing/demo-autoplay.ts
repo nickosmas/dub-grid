@@ -2,14 +2,16 @@
 export const DEMO_STEPS = {
   builder: ["b=ready", "b=draft", "b=pub"],
   // Each request goes from Ava Nguyen's phone to the manager's and back. The
-  // swap goes first, so her phone always fits what it holds.
+  // swap goes first: while it waits on her, the app lists it over the open shift.
   requests: [
-    "trade=waiting&note=swap-asked",
+    "mine=trade",
+    "trade=waiting&mine=&note=swap-asked",
     "card=trade",
-    "trade=done&card=&note=swap-approved",
-    "claim=waiting&note=claim-asked",
+    "trade=done&card=&mine=&note=swap-approved",
+    "mine=claim",
+    "claim=waiting&mine=&note=claim-asked",
     "card=claim",
-    "claim=done&card=&note=claim-approved",
+    "claim=done&card=&mine=&note=claim-approved",
   ],
   permission: ["perm=y"],
 } as const;

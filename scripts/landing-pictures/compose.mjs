@@ -9,17 +9,21 @@ import { BUILDER_STAGES, INHERITED } from "./shared.mjs";
 /** What pressing each button in a picture sets, as landing-demo-state.ts reads it. */
 const PRESSES = {
   // `note` is the notification the press sends to the other phone.
-  tradeAccept: "trade=waiting&note=swap-asked",
-  tradeDecline: "trade=done&note=",
-  tradeApprove: "trade=done&card=&note=swap-approved",
-  tradeReject: "trade=done&card=&note=swap-rejected",
-  claim: "claim=waiting&note=claim-asked",
-  claimCancel: "claim=&note=",
-  claimApprove: "claim=done&card=&note=claim-approved",
-  claimReject: "claim=&card=&note=claim-rejected",
+  tradeAccept: "trade=waiting&mine=&note=swap-asked",
+  tradeDecline: "trade=done&mine=&note=",
+  tradeApprove: "trade=done&card=&mine=&note=swap-approved",
+  tradeReject: "trade=done&card=&mine=&note=swap-rejected",
+  claim: "claim=waiting&mine=&note=claim-asked",
+  claimCancel: "claim=&mine=&note=",
+  claimApprove: "claim=done&card=&mine=&note=claim-approved",
+  claimReject: "claim=&card=&mine=&note=claim-rejected",
   openTrade: "card=trade",
   openClaim: "card=claim",
   closeCard: "card=",
+  // The card open on Ava Nguyen's own phone.
+  openMyTrade: "mine=trade",
+  openMyClaim: "mine=claim",
+  closeMine: "mine=",
   // Each phone keeps its own place in Past requests.
   ...Object.fromEntries(
     Object.entries(RECEIPTS).flatMap(([phone, count]) => [
@@ -41,8 +45,11 @@ const PRESSES = {
 /** Names for the buttons whose own words don't say what they do. */
 const LABELS = {
   openTrade: "Open Chloe Park's request",
+  openMyTrade: "Open Chloe Park's request",
+  openMyClaim: "Open the Evening Shift",
   openClaim: "Open Ava Nguyen's request",
   closeCard: "Close request",
+  closeMine: "Close request",
   ...Object.fromEntries(
     Object.keys(RECEIPTS).flatMap((phone) => [
       [`closePast-${phone}`, "Back to Requests"],
@@ -468,7 +475,15 @@ function buildPictures(read) {
   };
   pictures.staff = withPast(
     "staff",
-    requestsPhone("staff", { "staff-page": pagesOf(STAFF_PAGES, ["trade", "claim"]) }),
+    requestsPhone("staff", {
+      "staff-page": pagesOf(STAFF_PAGES, ["trade", "claim"]),
+      "staff-card": [
+        ...when("mine=trade&trade=", card("card-mine-trade"), false),
+        ...when("mine=trade&trade=waiting", card("card-mine-traded"), false),
+        ...when("mine=claim&claim=", card("card-mine-claim"), false),
+        ...when("mine=claim&claim=waiting", card("card-mine-claimed"), false),
+      ],
+    }),
   );
   pictures.mgr = withPast(
     "manager",

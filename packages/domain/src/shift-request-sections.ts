@@ -22,23 +22,16 @@ export const REQUEST_SECTION_TITLES: Record<RequestSectionKey, string> = {
   team: "Team requests",
 };
 
-/** How many of each section the page shows before See all, once there are many. */
+/**
+ * How many of each section the page shows before See all. Every count reads
+ * the same way, a single request included (owner, 2026-12-23).
+ */
 export const REQUEST_SECTION_PREVIEW: Record<RequestSectionKey, number> = {
   "needs-you": 5,
   yours: 5,
   "open-shifts": 3,
   team: 3,
 };
-
-/** Up to this many in all, the page shows every request plainly (owner, 2026-12-21). */
-const FEW_REQUESTS = 4;
-
-/** Enough on the page to need the search, counts and See all, and rows on a phone. */
-export function hasManyRequests(
-  sections: Readonly<Record<RequestSectionKey, readonly unknown[]>>,
-): boolean {
-  return REQUEST_SECTION_ORDER.reduce((all, key) => all + sections[key].length, 0) > FEW_REQUESTS;
-}
 
 /** How many a See all page adds each time. */
 export const REQUEST_PAGE_SIZE = 25;
