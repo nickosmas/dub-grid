@@ -48,7 +48,7 @@ export function peopleTourSteps({
     {
       id: "group",
       target: "",
-      finds: { mark: '[aria-label="Group"]' },
+      finds: { mark: ".dg-people-group" },
       side: "bottom",
       title: "Choose a group",
       body: "Your directory has two groups. On Schedule is everyone who works shifts. The other is for people who use the app without working shifts. Switch between them here.",

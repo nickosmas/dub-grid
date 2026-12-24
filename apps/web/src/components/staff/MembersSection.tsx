@@ -1171,7 +1171,7 @@ export function MembersSection({
             >
               {canSeeManagementUsers && managementDepts.length > 0 && (
                 <CustomSelect
-                  ariaLabel="Group"
+                  className="dg-people-group"
                   value={showManagement ? "management" : "schedule"}
                   options={[
                     {
