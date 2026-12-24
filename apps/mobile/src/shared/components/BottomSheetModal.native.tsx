@@ -27,7 +27,7 @@ import { AppText } from "./AppText";
 import { ChromeIconButton } from "./ChromeIconButton";
 import { ICON_CONTROL_SIZE } from "./icon-control-style";
 import { liftSheetActions, type ButtonProps, type LiftedActions } from "./sheet-bar-actions";
-import { sheetOpenSize, type SheetSizes } from "./sheet-open-size";
+import { isSheetMeasurement, sheetOpenSize, type SheetSizes } from "./sheet-open-size";
 import { BarAction } from "./SheetBarAction";
 import {
   BottomSheetModal as DrawnBottomSheetModal,
@@ -78,8 +78,8 @@ const IS_IOS = Platform.OS === "ios";
 const WIDE_SHEET_MIN_WIDTH = 744;
 /** iOS 26 floats a sheet that isn't full height above the screen's foot. */
 const IOS_FLOATING_SHEETS = IS_IOS && Number.parseInt(String(Platform.Version), 10) >= 26;
-/** How far the closed iPhone Duo's floating sheet stands in from each side (measured on iOS 27). */
-const DUO_CLOSED_SHEET_INSET = 8;
+/** How far the iPhone Duo's floating sheet stands in from each side (measured on iOS 27). */
+const DUO_SHEET_INSET = 8;
 
 type SheetClose = {
   onClose: () => void;
@@ -114,11 +114,12 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
   const mobileColors = useMobileColors();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const wide = windowWidth >= WIDE_SHEET_MIN_WIDTH;
-  // The closed Duo is wider than an iPad mini, but its sheet floats like a
-  // phone's, and it lays the page out at the screen's width from its own
-  // leading edge: the trailing side ran 16 points past the sheet, cutting off
-  // the bar's action. Its page is the sheet's own width.
-  const duoClosed = useHingeStatus() === "closed";
+  // Closed or held tall, the Duo's sheet floats like a phone's, but it lays the
+  // page out at the screen's width from its own leading edge: the trailing side
+  // ran 16 points past the sheet, cutting off the bar's action. Its page is the
+  // sheet's own width.
+  const hinge = useHingeStatus();
+  const duoFloating = hinge === "closed" || (hinge !== "unknown" && !wide);
   const keyboardHeight = useKeyboardHeight();
   const { bottom: bottomInset, top: topInset } = useSafeAreaInsets();
   const scrollBodyMaxHeight =
@@ -130,8 +131,9 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
   const visibleRef = useRef(props.visible);
   visibleRef.current = props.visible;
   const [sizes, setSizes] = useState<SheetSizes>({ header: 0, content: 0, footer: 0 });
-  const measure = (part: keyof SheetSizes, value: number) => {
-    const rounded = Math.ceil(value);
+  const measure = (part: keyof SheetSizes, size: { width: number; height: number }) => {
+    if (!isSheetMeasurement({ wide, windowWidth, width: size.width })) return;
+    const rounded = Math.ceil(size.height);
     setSizes((current) => (current[part] === rounded ? current : { ...current, [part]: rounded }));
   };
   const androidResizableRef = useRef<boolean | null>(null);
@@ -203,18 +205,18 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
         <MeasureFirst onTimeout={() => setMeasureTimedOut(true)} width={windowWidth}>
           <InsideSheetContext.Provider value>
             <SheetCloseContext.Provider value={closeValue}>
-              <View onLayout={(event) => measure("header", event.nativeEvent.layout.height)}>
+              <View onLayout={(event) => measure("header", event.nativeEvent.layout)}>
                 {headerContent}
               </View>
               <View
-                onLayout={(event) => measure("content", event.nativeEvent.layout.height)}
+                onLayout={(event) => measure("content", event.nativeEvent.layout)}
                 style={bodyPadding}
               >
                 {children}
               </View>
               {barFooter ? (
                 <View
-                  onLayout={(event) => measure("footer", event.nativeEvent.layout.height)}
+                  onLayout={(event) => measure("footer", event.nativeEvent.layout)}
                   style={styles.footer}
                 >
                   {barFooter}
@@ -254,14 +256,14 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
               style={[
                 styles.sheet,
                 gate && { paddingBottom: 0 },
-                duoClosed
-                  ? { width: windowWidth - 2 * DUO_CLOSED_SHEET_INSET }
+                duoFloating
+                  ? { width: windowWidth - 2 * DUO_SHEET_INSET }
                   : !wide && !resizable && { width: windowWidth },
                 resizable && styles.sheetFill,
               ]}
             >
               <View
-                onLayout={(event) => measure("header", event.nativeEvent.layout.height)}
+                onLayout={(event) => measure("header", event.nativeEvent.layout)}
                 style={styles.measured}
               >
                 {headerContent}
@@ -271,7 +273,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
                   automaticallyAdjustKeyboardInsets
                   contentContainerStyle={bodyPadding}
                   keyboardShouldPersistTaps="handled"
-                  onContentSizeChange={(_width, height) => measure("content", height)}
+                  onContentSizeChange={(width, height) => measure("content", { width, height })}
                   // With nothing below it, the list runs on under the home
                   // indicator, as a system sheet's does, rather than stopping
                   // on a hard line above the system's bottom inset.
@@ -284,7 +286,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
                 </BottomSheetScrollView>
               ) : (
                 <View
-                  onLayout={(event) => measure("content", event.nativeEvent.layout.height)}
+                  onLayout={(event) => measure("content", event.nativeEvent.layout)}
                   style={[styles.body, styles.measured]}
                 >
                   {children}
@@ -292,7 +294,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
               )}
               {barFooter ? (
                 <View
-                  onLayout={(event) => measure("footer", event.nativeEvent.layout.height)}
+                  onLayout={(event) => measure("footer", event.nativeEvent.layout)}
                   style={[
                     styles.footer,
                     styles.measured,
