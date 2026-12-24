@@ -5,9 +5,12 @@ import { DEMO_STEPS, findNextPress, REQUEST_STILLS } from "./demo-autoplay";
 import { applyDemoAction, matchesDemoCondition } from "./landing-demo-state";
 
 const captures = path.resolve(__dirname, "captures");
+const builderStages: { frames: string[]; html: string } = JSON.parse(
+  readFileSync(path.join(captures, "builder-stages.json"), "utf8"),
+);
 const pictures: Record<string, string> = {
   ...JSON.parse(readFileSync(path.join(captures, "pictures.json"), "utf8")),
-  ...JSON.parse(readFileSync(path.join(captures, "builder-stages.json"), "utf8")),
+  stages: builderStages.html,
 };
 
 describe("landing demo state", () => {
@@ -124,15 +127,43 @@ describe("landing captures", () => {
     expect(answersIn("mgr", REQUEST_STILLS[1])).toContain(DEMO_STEPS.requests[3]);
   });
 
+  /** The Builder's picture with only one frame's pieces showing. */
+  const builderAt = (frame: string) => {
+    const picture = document.createElement("div");
+    picture.innerHTML = pictures.stages;
+    const number = String(builderStages.frames.indexOf(frame));
+    for (const piece of picture.querySelectorAll<HTMLElement>("[data-frames]")) {
+      piece.hidden = !piece.dataset.frames?.split(" ").includes(number);
+    }
+    return picture;
+  };
+
   it("have every button the Builder and permission demos press", () => {
-    const stages = ["build", "build-ready", "build-draft"];
-    DEMO_STEPS.builder.forEach((step, index) => {
-      expect(pictures[stages[index]]).toContain(`data-do="${step}"`);
-      expect(pictures[stages[index].replace("build", "build-m")]).toContain(`data-do="${step}"`);
+    const [first, ...later] = DEMO_STEPS.builder;
+    expect(pictures.build).toContain(`data-do="${first}"`);
+    ["ready", "built", "draft", "review"].forEach((frame, index) => {
+      const next = findNextPress(builderAt(frame), [later[index]!], isShown);
+      expect(next?.step, frame).toBe(later[index]);
     });
     for (const name of ["perm", "perm-m"]) {
       expect(pictures[name]).toContain(`data-do="${DEMO_STEPS.permission[0]}"`);
     }
+  });
+
+  it("fill an empty period, a little more in every planning frame", () => {
+    const placed = builderStages.frames
+      .filter((frame) => frame.startsWith("plan"))
+      .map((frame) => {
+        const shown = [...builderAt(frame).querySelectorAll("*")]
+          .filter((element) => element.closest("[hidden]") === null)
+          .flatMap((element) => [...element.childNodes])
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => node.textContent)
+          .join("");
+        return Number(/(\d+) shifts? placed so far/.exec(shown)?.[1] ?? 0);
+      });
+    expect(placed.length).toBeGreaterThan(5);
+    expect(placed).toEqual([...new Set(placed)].sort((one, other) => one - other));
   });
 
   it("have nothing that scrolls", () => {
