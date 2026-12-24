@@ -645,6 +645,66 @@ describe("RequestsScreen", () => {
     );
   });
 
+  it("lists a claim waiting on a manager once, with your requests", () => {
+    const state = {
+      kind: "worked",
+      focusAreaId: 2,
+      segments: [{ shiftId: 1, jobId: 20, position: 0 }],
+      customStartTime: null,
+      customEndTime: null,
+    };
+    const presentation = {
+      label: "Day Shift",
+      focusAreaId: 2,
+      startTime: "07:00:00",
+      endTime: "15:00:00",
+      segments: [],
+    };
+    const bootstrap = useBootstrap();
+    useBootstrap.mockReturnValue({
+      ...bootstrap,
+      data: {
+        ...bootstrap.data,
+        effectiveRole: "user",
+        permissions: { canEditShifts: false, canApproveShiftRequests: false },
+      },
+    } as never);
+    useQuery.mockReturnValue({
+      data: {
+        requests: [
+          {
+            id: "claim-1",
+            requesterName: "Alex Kim",
+            requesterEmpId: "emp-1",
+            requesterShiftDate: "2026-04-19",
+            requesterShiftLabel: "Day",
+            requesterState: state,
+            requesterPresentation: presentation,
+            status: "pending_approval",
+            type: "pickup",
+            targetEmpId: null,
+            parentRequestId: null,
+            createdAt: "2026-04-15T16:00:00.000Z",
+          },
+        ],
+        openShifts: [
+          { id: "gap-1", date: "2026-04-19", focusAreaId: 2, needed: 1, state, presentation },
+        ],
+        entries: [],
+      },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<RequestsScreen />);
+
+    expect(screen.getByText("Your requests")).toBeInTheDocument();
+    expect(screen.getAllByText("Pending approval")).toHaveLength(1);
+    expect(screen.queryByText("Open shifts")).not.toBeInTheDocument();
+  });
+
   it("opens an open shift from anywhere on its card, while Claim only claims", () => {
     const openShift = {
       id: "coverage-gap-1",
