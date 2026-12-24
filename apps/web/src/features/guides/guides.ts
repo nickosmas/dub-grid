@@ -9,6 +9,9 @@ export const GUIDE_IDS = [
   "invite-tour",
   "auto-build",
   "change-day",
+  "fill-day",
+  "copy-shift",
+  "fill-week",
   "publish-changes",
   "correct-day",
   "answer-requests",
@@ -23,9 +26,22 @@ export type GuideId = (typeof GUIDE_IDS)[number];
 /** A tour points things out on the real schedule; a lesson is done in the sandbox. */
 export type TourId = Extract<GuideId, `${string}-tour`>;
 export type LessonId = Exclude<GuideId, TourId>;
-/** Next week has the sandbox's empty days, and none of your own shifts there has started. */
-export const opensOnNextWeek = (lesson: LessonId) =>
-  ["publish-changes", "offer-shift", "swap-shift", "pick-up-shift"].includes(lesson);
+/**
+ * Next week has the sandbox's empty days, and none of your own shifts there has
+ * started. The one after it holds nothing yet.
+ */
+export function weeksAhead(lesson: LessonId): number {
+  if (lesson === "fill-week") return 2;
+  const isNextWeek = [
+    "fill-day",
+    "copy-shift",
+    "publish-changes",
+    "offer-shift",
+    "swap-shift",
+    "pick-up-shift",
+  ].includes(lesson);
+  return isNextWeek ? 1 : 0;
+}
 /** A Sunday's own week has no past day in it. */
 export const opensOnYesterday = (lesson: LessonId) => lesson === "correct-day";
 /** Guides about one person start on the list, which opens someone for them. */
@@ -116,6 +132,20 @@ function scheduleLessons({
   }
   lessons.push(
     guide("change-day", "How to change someone’s day", "See what each day on the schedule offers."),
+    guide("fill-day", "How to fit more into a day", "Add a second shift, an absence or a note."),
+  );
+  // A phone has no right-click or drag.
+  if (!isPhone) {
+    lessons.push(
+      guide(
+        "copy-shift",
+        "How to copy and move shifts",
+        "See the quick ways, and what they replace.",
+      ),
+    );
+  }
+  lessons.push(
+    guide("fill-week", "How to fill a week", "See how to start from a schedule you have."),
   );
   if (canPublishSchedule) {
     lessons.push(

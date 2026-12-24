@@ -87,6 +87,7 @@ export default function ShiftContextMenu({
           <>
             <MaybeHint content={hasShift ? null : "Nothing to copy on this day"} side="right">
               <MenuItem
+                data-tour="shift-copy"
                 disabled={!hasShift}
                 onClick={() => {
                   onCopy();
@@ -98,6 +99,7 @@ export default function ShiftContextMenu({
             </MaybeHint>
             <MaybeHint content={hasClipboard ? null : "Copy a shift first"} side="right">
               <MenuItem
+                data-tour={hasClipboard ? "shift-paste" : undefined}
                 disabled={!hasClipboard}
                 onClick={() => {
                   onPaste();

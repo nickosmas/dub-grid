@@ -11983,6 +11983,7 @@ function SchedulerContent({
                 } will be skipped: ${description}.`;
               })()}
               confirmLabel="Import"
+              confirmTourTarget="import-confirm"
               variant="info"
               isLoading={isImportingPrevious}
               onConfirm={handleImportPrevious}
@@ -12064,7 +12065,12 @@ function SchedulerContent({
             />
           )}
           {org?.workspaceKind === "sandbox" && !isLoading && (
-            <ScheduleLesson orgId={org.id} canPublish={canPublishSchedule} isPhone={isMobile} />
+            <ScheduleLesson
+              orgId={org.id}
+              canPublish={canPublishSchedule}
+              canAddNotes={canEditNotes && indicatorTypes.length > 0}
+              isPhone={isMobile}
+            />
           )}
         </>
       )}

@@ -71,6 +71,7 @@ import {
   absenceSideOf,
   clockSpanMinutes,
   effectiveRange,
+  middleHourOf,
   planAbsenceCell,
   type AbsenceBase,
   type AbsenceSide,
@@ -4194,7 +4195,7 @@ export default function ShiftEditPanel({
   function renderNoteToggles(focusAreaId: number, shift: ScheduleNoteShift | null) {
     const activeIds = getActiveIndicatorIds ? getActiveIndicatorIds(focusAreaId, shift) : [];
     return (
-      <div>
+      <div data-tour="schedule-notes">
         <div style={sectionLabel}>Schedule notes</div>
         <div
           role="group"
@@ -4483,6 +4484,8 @@ export default function ShiftEditPanel({
           </MaybeHint>
         </div>
         <div
+          data-tour={editable && absenceSession ? "absence-times" : undefined}
+          data-mid-shift={absenceSession ? middleHourOf(absenceSession.base.shifts[0]!) : undefined}
           style={{
             padding: "10px 6px 4px",
             background: "var(--dg-color-surface)",
@@ -4653,9 +4656,15 @@ export default function ShiftEditPanel({
     );
   }
 
-  function renderAddButton(label: string, onClick: () => void, spanBoth: boolean) {
+  function renderAddButton(
+    label: string,
+    onClick: () => void,
+    spanBoth: boolean,
+    tourTarget?: string,
+  ) {
     return (
       <Button
+        data-tour={tourTarget}
         onClick={onClick}
         className="dg-btn dg-btn-ghost"
         style={{
@@ -5598,6 +5607,7 @@ export default function ShiftEditPanel({
                         setShowPicker(true);
                       },
                       !canAddShift,
+                      "add-absence",
                     )}
                 </div>
               )}

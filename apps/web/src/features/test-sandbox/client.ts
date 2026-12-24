@@ -1,7 +1,7 @@
 "use client";
 
 import { keepLesson } from "@/features/guides/guide-store";
-import { opensOnNextWeek, opensOnYesterday, pathOf, type LessonId } from "@/features/guides/guides";
+import { opensOnYesterday, pathOf, weeksAhead, type LessonId } from "@/features/guides/guides";
 import { setUserViewActive } from "@/hooks";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { formatDateKey } from "@/lib/utils";
@@ -14,7 +14,8 @@ const FALLBACK = {
 /** The date a lesson's schedule opens on, when it isn't this week. */
 function openingDate(lesson: LessonId): string | null {
   const date = new Date();
-  if (opensOnNextWeek(lesson)) date.setDate(date.getDate() + 7 - date.getDay());
+  const weeks = weeksAhead(lesson);
+  if (weeks > 0) date.setDate(date.getDate() + weeks * 7 - date.getDay());
   else if (opensOnYesterday(lesson)) date.setDate(date.getDate() - 1);
   else return null;
   return formatDateKey(date);

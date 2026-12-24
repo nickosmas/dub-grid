@@ -82,6 +82,9 @@ describe("guidesFor", () => {
       "views-tour",
       "auto-build",
       "change-day",
+      "fill-day",
+      "copy-shift",
+      "fill-week",
       "publish-changes",
       "correct-day",
       "answer-requests",
@@ -91,6 +94,7 @@ describe("guidesFor", () => {
   it("offers only what can be done here", () => {
     expect(idsFor({ canOpenSandbox: false })).toEqual(TOURS);
     expect(idsFor({ isPhone: true })).not.toContain("auto-build");
+    expect(idsFor({ isPhone: true })).not.toContain("copy-shift");
     expect(idsFor({ canPublishSchedule: false })).not.toContain("correct-day");
     expect(idsFor({ canApproveShiftRequests: false })).not.toContain("answer-requests");
   });
@@ -201,6 +205,20 @@ describe("sitsUnderCard", () => {
     ]);
     at(button, 20);
     expect(sitsUnderCard([button])).toBe(false);
+    document.body.innerHTML = "";
+  });
+
+  it("is a schedule whose pinned headings leave it only the foot of the screen", () => {
+    document.body.innerHTML = `<div role="grid"><div class="dg-grid-sticky-group"></div><button></button></div>`;
+    const [headings, day] = [
+      document.querySelector<HTMLElement>(".dg-grid-sticky-group")!,
+      document.querySelector("button")!,
+    ];
+    vi.spyOn(headings, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 50));
+    headings.style.top = `${window.innerHeight - 300}px`;
+    expect(sitsUnderCard([day])).toBe(true);
+    headings.style.top = "100px";
+    expect(sitsUnderCard([day])).toBe(false);
     document.body.innerHTML = "";
   });
 });

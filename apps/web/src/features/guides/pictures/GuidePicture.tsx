@@ -267,6 +267,13 @@ const STAGES: Record<PicturedGuide, (schedule: Schedule) => ReactNode> = {
   "change-day": (schedule) => (
     <DayStage schedule={schedule} panel="day" box={schedule.marks.emptyDay} />
   ),
+  "fill-day": (schedule) => (
+    <DayStage schedule={schedule} panel="day" box={boxOfDay(schedule.marks, 1, 1)} />
+  ),
+  "copy-shift": (schedule) => (
+    <DayStage schedule={schedule} panel="day" box={boxOfDay(schedule.marks, 2, 2)} />
+  ),
+  "fill-week": (schedule) => <AutoBuildStage schedule={schedule} />,
   "publish-changes": (schedule) => <AutoBuildStage schedule={schedule} />,
   "correct-day": (schedule) => (
     <DayStage schedule={schedule} panel="day" box={boxOfDay(schedule.marks, 1, 0)} />

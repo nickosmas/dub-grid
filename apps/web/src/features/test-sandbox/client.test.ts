@@ -27,11 +27,13 @@ it("opens a lesson on the week that has what it needs", () => {
   openAt("/people");
   reopenPage("correct-day");
   reopenPage("publish-changes");
+  reopenPage("fill-week");
   reopenPage("change-day");
   vi.useRealTimers();
   expect(assign.mock.calls).toEqual([
     ["/schedule?date=2026-12-26"],
     ["/schedule?date=2027-01-03"],
+    ["/schedule?date=2027-01-10"],
     ["/schedule"],
   ]);
 });

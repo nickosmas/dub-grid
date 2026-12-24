@@ -3194,6 +3194,9 @@ const SectionBlock = memo(function SectionBlock({
                                 : undefined
                             }
                             data-holds-shift={holdsShift ? "true" : undefined}
+                            data-holds-partial-absence={
+                              restOfDayAbsenceTypeId != null ? "true" : undefined
+                            }
                             data-section-id={sectionId}
                             data-change-mark={marksPublishChange ? "true" : undefined}
                             data-draft={draftKind ?? undefined}

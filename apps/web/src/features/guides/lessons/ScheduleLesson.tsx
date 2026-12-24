@@ -6,15 +6,20 @@ import { changeDayLesson } from "./change-day";
 import { correctDayLesson } from "./correct-day";
 import { PageLesson } from "./PageLesson";
 import { publishChangesLesson } from "./publish-changes";
+import { copyShiftLesson } from "./copy-shift";
+import { fillDayLesson } from "./fill-day";
+import { fillWeekLesson } from "./fill-week";
 import { offerShiftLesson, pickUpShiftLesson, swapShiftLesson } from "./your-shifts";
 
 export function ScheduleLesson({
   orgId,
   canPublish,
+  canAddNotes,
   isPhone,
 }: {
   orgId: string;
   canPublish: boolean;
+  canAddNotes: boolean;
   isPhone: boolean;
 }) {
   return (
@@ -23,6 +28,9 @@ export function ScheduleLesson({
       lessons={{
         "auto-build": () => autoBuildLesson({ canPublish }),
         "change-day": () => changeDayLesson,
+        "fill-day": () => fillDayLesson({ canAddNotes }),
+        "copy-shift": () => copyShiftLesson,
+        "fill-week": () => fillWeekLesson,
         "publish-changes": () => publishChangesLesson({ isPhone }),
         "correct-day": () => correctDayLesson,
         "answer-requests": () => answerRequestsLesson,

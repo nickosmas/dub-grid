@@ -71,7 +71,8 @@ export function LessonSteps({ steps, onDone, onEnd }: LessonStepsProps) {
         lastSeen = performance.now();
         setIsStuck(false);
       } else if (performance.now() - lastSeen > patience) {
-        if (done || fills) setIsStuck(true);
+        // Something typed can be saved before Next is pressed.
+        if (done) setIsStuck(true);
         else goOn();
       }
     }, CHECK_MS);
