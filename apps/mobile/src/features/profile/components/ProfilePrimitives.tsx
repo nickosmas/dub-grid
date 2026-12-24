@@ -30,7 +30,7 @@ import { SelectionCheckbox } from "../../../shared/components/SelectionCheckbox"
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
-import { useIsInsideSheet, useIsMeasuringSheet } from "../../../shared/components/BottomSheetModal";
+import { useIsMeasuringSheet } from "../../../shared/components/BottomSheetModal";
 import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
@@ -45,6 +45,7 @@ import {
   type MobileColors,
   mobileSpace,
 } from "../../../shared/theme/tokens";
+import { useCardSurface } from "../../../shared/theme/useCardSurface";
 import { AppIcon } from "../../../shared/components/AppIcon";
 import type { AppIconName } from "../../../shared/components/app-icons";
 import { isProviderLogo, ProviderLogo, type ProviderLogoName } from "./ProviderLogo";
@@ -229,8 +230,11 @@ export function ProfilePanel({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const insideSheet = useIsInsideSheet();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
 
   // On iOS a panel holding fields is a grouped form: one field surface of
   // rows, each a label and its value, with separators only between them.
@@ -257,9 +261,7 @@ export function ProfilePanel({
     );
   }
 
-  return (
-    <View style={[styles.panel, insideSheet ? styles.flatInSheet : null, style]}>{children}</View>
-  );
+  return <View style={[styles.panel, style]}>{children}</View>;
 }
 
 /** Set by a panel of fields, whose card and separators the rows sit in. */
@@ -274,16 +276,14 @@ export function ProfileList({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const insideSheet = useIsInsideSheet();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
 
   return (
-    <View
-      style={[
-        variant === "plain" ? styles.listPlain : styles.list,
-        insideSheet ? styles.flatInSheet : null,
-      ]}
-    >
+    <View style={variant === "plain" ? styles.listPlain : styles.list}>
       <View style={variant === "plain" ? null : styles.listClip}>{children}</View>
     </View>
   );
@@ -571,11 +571,11 @@ export function ProfileChoiceGroup<TId extends string | number>({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  // The same flattening `ProfileList` does: a sheet is one flat surface, and
-  // a shadow on a list inside it was both against the rule and clipped by
-  // the sheet's own scroll edges.
-  const insideSheet = useIsInsideSheet();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
 
   return (
     <View style={styles.choiceGroup}>
@@ -590,7 +590,7 @@ export function ProfileChoiceGroup<TId extends string | number>({
           {label}
         </Text>
       ) : null}
-      <View style={[styles.list, insideSheet ? styles.flatInSheet : null]}>
+      <View style={styles.list}>
         <View style={styles.listClip}>
           {items.map((item, index) => {
             const selected = selectedIds.includes(item.id);
@@ -1071,7 +1071,11 @@ export function groupedCardEdge(mobileColors: MobileColors, isDark: boolean): Vi
   };
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (
+  mobileColors: MobileColors,
+  isDark: boolean,
+  cardSurface: ViewStyle = mobileElevation("card", isDark),
+) =>
   StyleSheet.create({
     hero: {
       gap: mobileSpace.md,
@@ -1209,15 +1213,13 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingHorizontal: mobileSpace.lg,
       marginTop: -4,
     },
-    // A sheet is white like the page, so a card in one keeps its shadow.
-    flatInSheet: {},
     panel: {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
       gap: mobileSpace.md,
       padding: 16,
-      ...mobileElevation("card", isDark),
       ...groupedCardEdge(mobileColors, isDark),
+      ...cardSurface,
     },
     // The clip sits on an inner view: iOS drops a view's own shadow when the
     // same view clips its children, so the shadow-casting list stays unclipped
@@ -1225,8 +1227,8 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     list: {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
-      ...mobileElevation("card", isDark),
       ...groupedCardEdge(mobileColors, isDark),
+      ...cardSurface,
     },
     // A text field's own surface: the field fill with no shadow, on a page,
     // a card or a sheet alike (owner, 2026-12-21).

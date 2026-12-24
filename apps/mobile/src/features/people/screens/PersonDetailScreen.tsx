@@ -106,6 +106,7 @@ import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesG
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
+  mobileSheetNote,
   mobileRadii,
   mobileText,
   mobileTextWeighted,
@@ -3067,22 +3068,15 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileText.body,
       color: mobileColors.textSecondary,
     },
-    // A card of text on a phone's sheet, lifted off the white sheet by shadow.
     modalInfoPanel: IS_NATIVE_LIST
       ? {
-          backgroundColor: mobileColors.surface,
+          ...mobileSheetNote(mobileColors),
           borderRadius: mobileRadii.card,
           gap: 8,
           padding: 16,
-          ...mobileElevation("card", isDark),
         }
       : {
           backgroundColor: mobileColors.surfaceSecondary,
-          // A hairline, not `cardBorder`. Cards on the page are drawn by their
-          // shadow, which is why `cardBorder` is transparent in light mode - but a
-          // card inside a sheet is deliberately flat (see `flatInSheet`), so with
-          // no shadow to draw it there was no edge at all in light mode. Dark is
-          // unchanged: `cardBorder` already resolves to this token there.
           borderColor: mobileColors.borderSubtle,
           borderRadius: mobileRadii.card,
           borderWidth: 1,

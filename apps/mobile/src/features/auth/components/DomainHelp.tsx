@@ -9,18 +9,18 @@ import { Text } from "../../../shared/components/Text";
 import { ActionButtons } from "../../../shared/components/ActionButtons";
 import { requestDomainReminder } from "../../../shared/lib/api";
 import { getInlineErrorMessageOrToast } from "../../../shared/lib/errors";
-import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
   MAX_FONT_SCALE,
   mobileListRow,
   mobileRadii,
   mobileRadius,
+  mobileSheetNote,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
   type MobileColors,
-  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { AuthField } from "./AuthField";
 
@@ -88,8 +88,7 @@ function PlaceIcon({ name, color, size }: { name: PlaceIconName; color: string; 
  */
 function DomainPlaces() {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (
     <View style={styles.help}>
@@ -168,8 +167,7 @@ export function DomainHelpSheet({
   onDismiss: () => void;
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const { pushToast } = useToast();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -289,7 +287,7 @@ export function DomainHelpSheet({
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     help: {
       paddingTop: mobileSpace.sm,
@@ -300,8 +298,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       padding: mobileSpace.xl,
       paddingBottom: mobileSpace.lg,
       borderRadius: mobileRadii.card,
-      backgroundColor: mobileColors.surface,
-      ...mobileElevation("card", isDark),
+      ...mobileSheetNote(mobileColors),
     },
     address: {
       flexDirection: "row",
@@ -310,7 +307,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       minHeight: 40,
       paddingHorizontal: mobileSpace.lg,
       borderRadius: mobileRadii.pill,
-      backgroundColor: mobileColors.surfaceSecondary,
+      backgroundColor: mobileColors.surface,
     },
     addressText: {
       flexDirection: "row",
