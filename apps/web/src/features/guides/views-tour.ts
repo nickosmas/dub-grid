@@ -1,9 +1,9 @@
 import type { CoachStep } from "./coach-steps";
-import type { ScheduleTourFacts } from "./schedule-tour";
+import { monthWords, type ScheduleTourFacts } from "./schedule-tour";
 
 export type ScheduleView = ScheduleTourFacts["view"];
 
-export interface ViewsTourFacts extends Pick<ScheduleTourFacts, "canEditShifts"> {
+export interface ViewsTourFacts extends Pick<ScheduleTourFacts, "canEditShifts" | "coded"> {
   /** The window is wide enough to show two weeks at once. */
   hasTwoWeeks: boolean;
   /** Two-week periods line up with the organization's pay period. */
@@ -15,6 +15,7 @@ export function viewsTourSteps({
   canEditShifts,
   hasTwoWeeks,
   hasPayPeriod,
+  coded,
 }: ViewsTourFacts): CoachStep[] {
   const steps: Array<CoachStep | false> = [
     {
@@ -43,8 +44,8 @@ export function viewsTourSteps({
       side: "bottom",
       title: "1 Week gives each day the most room",
       body: canEditShifts
-        ? "Use it to change shifts, and to read full names, times and notes."
-        : "Use it to read full names, times and notes.",
+        ? "It’s the easiest one to make changes in. Open any shift for its times, job and notes."
+        : "Open any shift for its times, job and notes.",
     },
     hasTwoWeeks && {
       id: "twoWeeks",
@@ -56,7 +57,7 @@ export function viewsTourSteps({
         ? "2 Weeks shows a whole pay period"
         : "2 Weeks shows how days off spread out",
       body: hasPayPeriod
-        ? "All of someone’s shifts for that pay are on one screen."
+        ? "If the days don’t all fit, scroll sideways to see the rest."
         : "It’s the easiest way to spot someone working too many days in a row.",
     },
     {
@@ -66,9 +67,9 @@ export function viewsTourSteps({
       finds: { mark: '[data-tour="schedule-month"][data-tour-filled]:not([data-past])' },
       side: "bottom",
       title: "Month is for looking ahead",
-      body: canEditShifts
-        ? "It counts who works each day. Open a day to see them, then Open this week to make changes."
-        : "It counts who works each day. Open one to see them.",
+      body: `${monthWords(coded)} Open a day to see who’s working${
+        canEditShifts ? ", then Open this week to make changes" : ""
+      }.`,
     },
     {
       id: "period",

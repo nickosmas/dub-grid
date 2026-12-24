@@ -1513,7 +1513,7 @@
       DubGrid, then answers one problem a section with the app's own screens,
       in light and dark, some of them working (owner, 2026-12-22). No
       migration.
-- [ ] 68. **Tours and lessons on web** - people learn DubGrid by using it: a
+- [x] 68. **Tours and lessons on web** - people learn DubGrid by using it: a
       tour of the real schedule, and hands-on lessons in the test sandbox,
       where publishing and mistakes affect nothing. Everyone can use both,
       regular users included (owner, 2026-12-23). Design: "Web product tour"
@@ -1559,3 +1559,6 @@
         off, answering a teammate, alerts and calendar, asking to correct
         their details.
   - [x] 68l. **Reports and Settings** - tours for the people who use them.
+  - [x] 68m. **Lesson pictures that act out the idea** - color and shape only,
+        for every lesson's ending and the sandbox's first window; Learn DubGrid
+        on a computer only (owner, 2026-12-24).

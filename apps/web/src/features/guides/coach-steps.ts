@@ -22,9 +22,9 @@ export interface CoachStep {
   side: "top" | "bottom" | "left" | "right";
   title: string;
   body: string;
-  /** What the step is about, drawn at the top of its card. Left out on a phone. */
+  /** What the step is about, drawn at the top of its card. */
   picture?: StepPictureId;
-  /** Marks to draw at the top of its card, on a phone too. */
+  /** Marks to draw at the top of its card. */
   marks?: MarkCard;
   /** Points at the first of these instead, by selector, or at what holds it, when there is one. */
   finds?: { mark: string; within?: string };
@@ -45,13 +45,13 @@ const VIEWPORT_MARGIN = 8;
 const SCROLL_GAP = 12;
 /** What a card without a picture takes, with the space around it. */
 const CARD_WIDTH = 390;
-export const CARD_HEIGHT = 250;
-/** The least of a table that is worth showing above a card. */
-const STRIP_HEIGHT = 80;
+const CARD_HEIGHT = 250;
 /** Room a card needs above or below what it points at. */
 const CARD_ROOM = 370;
 
-const gridOf = (element: HTMLElement) => element.closest<HTMLElement>('[role="grid"]');
+/** The table an element is in, with headings that may stay pinned over it. */
+const gridOf = (element: HTMLElement) =>
+  element.closest<HTMLElement>('[role="grid"], [data-tour-table]');
 
 function isDrawn(element: HTMLElement): boolean {
   const { width, height } = element.getBoundingClientRect();
@@ -80,7 +80,6 @@ export function findTargets(step: CoachStep): HTMLElement[] {
   const rows = drawn.filter((element) => gridOf(element) === gridOf(lead));
   let best = rows.slice(0, count);
   let bestFilled = 0;
-  // Starting on a filled row, since a phone may have room for only the first.
   for (const [start, row] of rows.entries()) {
     if (!isFilled(row)) continue;
     const neighbors = rows.slice(start, start + count);
@@ -92,17 +91,25 @@ export function findTargets(step: CoachStep): HTMLElement[] {
 
 /** Where the page starts to show, under the banners and header that stay pinned over it. */
 function appTop(element: HTMLElement): number {
-  const top = document.querySelector<HTMLElement>("[data-app-top]");
-  const isOverPage = element.closest('[role="dialog"]') !== null;
-  return !top || top.contains(element) || isOverPage ? 0 : top.getBoundingClientRect().bottom;
+  if (element.closest('[role="dialog"]')) return 0;
+  const header = document.querySelector<HTMLElement>("[data-app-top]");
+  const below = !header || header.contains(element) ? 0 : header.getBoundingClientRect().bottom;
+  // The page's own controls, which only what scrolls goes under.
+  const controls = document.querySelector<HTMLElement>("[data-page-top]");
+  return controls && !isPinned(element) ? Math.max(below, stuckBottom(controls)) : below;
+}
+
+/** Where something pinned ends once the page has scrolled it into place. */
+function stuckBottom(element: HTMLElement): number {
+  const top = Number.parseFloat(getComputedStyle(element).top) || 0;
+  return top + element.getBoundingClientRect().height;
 }
 
 /** Where an element can show, under the app's header or its own table's pinned headings. */
 function pinnedBottom(element: HTMLElement): number {
   const headings = gridOf(element)?.querySelector<HTMLElement>(".dg-grid-sticky-group");
   if (!headings || headings.contains(element)) return appTop(element);
-  const top = Number.parseFloat(getComputedStyle(headings).top) || 0;
-  return top + headings.getBoundingClientRect().height;
+  return stuckBottom(headings);
 }
 
 function union(targets: HTMLElement[]) {
@@ -115,11 +122,8 @@ function union(targets: HTMLElement[]) {
   };
 }
 
-/** The part of a step's targets that shows, above `floor` and clear of pinned headings. */
-export function measureTargets(
-  targets: HTMLElement[],
-  floor = window.innerHeight,
-): TargetRect | null {
+/** The part of a step's targets that shows, clear of pinned headings. */
+export function measureTargets(targets: HTMLElement[]): TargetRect | null {
   const [first] = targets;
   if (!first) return null;
   const box = union(targets);
@@ -128,9 +132,9 @@ export function measureTargets(
   const right = Math.min(box.right, frame?.right ?? Infinity, window.innerWidth - VIEWPORT_MARGIN);
   const top = Math.max(box.top, pinnedBottom(first), VIEWPORT_MARGIN);
   const hasRoomBeside = left > CARD_WIDTH || window.innerWidth - right > CARD_WIDTH;
-  const hasRoomElsewhere = floor < window.innerHeight || hasRoomBeside || top > CARD_HEIGHT;
+  const hasRoomElsewhere = hasRoomBeside || top > CARD_HEIGHT;
   // Of something too big to leave the card room, only the top is pointed at.
-  const lowest = floor - (hasRoomElsewhere ? VIEWPORT_MARGIN : CARD_HEIGHT);
+  const lowest = window.innerHeight - (hasRoomElsewhere ? VIEWPORT_MARGIN : CARD_HEIGHT);
   const bottom = Math.min(box.bottom, lowest);
   if (right <= left || bottom <= top) return null;
   return { left, top, width: right - left, height: bottom - top };
@@ -161,23 +165,13 @@ function sidewaysBy(targets: HTMLElement[]): { scroller: HTMLElement; by: number
   return null;
 }
 
-/**
- * A phone's card, at the foot of the screen, would cover this for good: it is
- * held there itself, or it scrolls in a strip no taller than the card.
- */
-export function sitsUnderCard(targets: HTMLElement[]): boolean {
-  const [first] = targets;
-  if (!first) return false;
-  if (isPinned(first)) return union(targets).top > window.innerHeight / 2;
-  return pinnedBottom(first) > window.innerHeight - CARD_HEIGHT - STRIP_HEIGHT;
-}
-
-/** Part of what a step points at is outside the page, under the card or cut off by its table. */
-export function isCutOff(targets: HTMLElement[], floor: number): boolean {
+/** Part of what a step points at is outside the page or cut off by its table. */
+export function isCutOff(targets: HTMLElement[]): boolean {
   const [first] = targets;
   if (!first || isPinned(first)) return false;
   const box = union(targets);
-  return box.top < pinnedBottom(first) || box.bottom > floor || sidewaysBy(targets) !== null;
+  const isInPage = box.top >= pinnedBottom(first) && box.bottom <= window.innerHeight;
+  return !isInPage || sidewaysBy(targets) !== null;
 }
 
 /** What scrolls to show an element: a part of the page with its own scrolling, or null for the page. */
@@ -194,16 +188,16 @@ function scrollerOf(element: HTMLElement): HTMLElement | null {
 }
 
 /** Scrolls the page only when the targets, or room for the card, aren't in view. */
-export function bringIntoView(targets: HTMLElement[], floor = window.innerHeight) {
+export function bringIntoView(targets: HTMLElement[]) {
   const [first] = targets;
   if (!first || isPinned(first)) return;
   const sideways = sidewaysBy(targets);
   sideways?.scroller.scrollBy({ left: sideways.by });
   const box = union(targets);
   const ceiling = Math.max(pinnedBottom(first), VIEWPORT_MARGIN);
-  const hasCardRoom =
-    floor < window.innerHeight || box.top >= CARD_ROOM || floor - box.bottom >= CARD_ROOM;
-  if (box.top >= ceiling && box.bottom <= floor && hasCardRoom) return;
+  const below = window.innerHeight - box.bottom;
+  const hasCardRoom = box.top >= CARD_ROOM || below >= CARD_ROOM;
+  if (box.top >= ceiling && below >= 0 && hasCardRoom) return;
   const scroller = scrollerOf(first);
   const start = Math.max(ceiling, scroller?.getBoundingClientRect().top ?? 0);
   (scroller ?? window).scrollBy({

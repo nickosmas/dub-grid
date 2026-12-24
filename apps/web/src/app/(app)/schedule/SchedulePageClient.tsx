@@ -10283,6 +10283,7 @@ function SchedulerContent({
         <>
           <div
             ref={stickyChromeRef}
+            data-page-top=""
             className="no-print"
             style={{
               position: "sticky",
@@ -12056,7 +12057,8 @@ function SchedulerContent({
               requestsWaiting={shiftRequests.badgeCount}
               canEditShifts={canEditShifts}
               canFillRecurring={canApplyRecurringSchedule}
-              coded={org.shiftDisplayMode === "name" ? null : codedShift(shiftCategories)}
+              hasNames={org.shiftDisplayMode === "name"}
+              coded={codedShift(shiftCategories)}
               hasTwoWeeks={!shouldAutoUseOneWeek}
               hasPayPeriod={Boolean(payPeriodStartDate)}
               onView={showTourView}
@@ -12069,7 +12071,6 @@ function SchedulerContent({
               orgId={org.id}
               canPublish={canPublishSchedule}
               canAddNotes={canEditNotes && indicatorTypes.length > 0}
-              isPhone={isMobile}
             />
           )}
         </>

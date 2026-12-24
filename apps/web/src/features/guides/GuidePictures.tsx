@@ -13,13 +13,8 @@ const Stage = dynamic(() => import("./pictures/GuidePicture").then((m) => m.Stag
   ssr: false,
 });
 const Step = dynamic(() => import("./pictures/GuidePicture").then((m) => m.Step), { ssr: false });
-const Flask = dynamic(() => import("./pictures/GuidePicture").then((m) => m.Flask), {
-  ssr: false,
-});
-
-const Recap = dynamic(() => import("./pictures/GuidePicture").then((m) => m.Recap), {
-  ssr: false,
-});
+const Jar = dynamic(() => import("./pictures/Shapes").then((m) => m.Jar), { ssr: false });
+const Recap = dynamic(() => import("./pictures/Shapes").then((m) => m.Recap), { ssr: false });
 
 const MarkSamples = dynamic(() => import("./pictures/MarkSamples").then((m) => m.MarkSamples), {
   ssr: false,
@@ -62,22 +57,20 @@ export function StepPicture({ picture }: { picture: StepPictureId }) {
   );
 }
 
-/** How a lesson left things, checked off. */
+/** What a lesson was about, acted out once in color and shape. */
 export function RecapPicture({ lesson }: { lesson: LessonId }) {
-  const hasNames = useShowsShiftNames();
   return (
-    <div className="dg-guide-frame dg-guide-frame--recap" aria-hidden="true">
-      <Recap lesson={lesson} hasNames={hasNames} />
+    <div className="dg-guide-frame dg-guide-frame--shapes" aria-hidden="true">
+      <Recap lesson={lesson} />
     </div>
   );
 }
 
-/** A flask holding shifts, for entering the test sandbox. */
+/** Shifts in a jar, for entering the test sandbox. */
 export function SandboxPicture() {
-  const hasNames = useShowsShiftNames();
   return (
-    <div className="dg-guide-frame dg-guide-frame--sandbox" aria-hidden="true">
-      <Flask hasNames={hasNames} />
+    <div className="dg-guide-frame dg-guide-frame--shapes" aria-hidden="true">
+      <Jar />
     </div>
   );
 }

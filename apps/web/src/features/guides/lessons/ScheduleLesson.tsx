@@ -21,12 +21,10 @@ export function ScheduleLesson({
   orgId,
   canPublish,
   canAddNotes,
-  isPhone,
 }: {
   orgId: string;
   canPublish: boolean;
   canAddNotes: boolean;
-  isPhone: boolean;
 }) {
   return (
     <PageLesson
@@ -37,7 +35,7 @@ export function ScheduleLesson({
         "fill-day": () => fillDayLesson({ canAddNotes }),
         "copy-shift": () => copyShiftLesson,
         "fill-week": () => fillWeekLesson,
-        "publish-changes": () => publishChangesLesson({ isPhone }),
+        "publish-changes": publishChangesLesson,
         "correct-day": () => correctDayLesson,
         "answer-requests": () => answerRequestsLesson,
         "offer-shift": () => offerShiftLesson,

@@ -128,8 +128,3 @@
   margin: 0 auto;
   padding: 7px 16px;
 }
-@media (max-width: 767px) {
-  .dg-stage-marks .dg-mark-samples:nth-child(3) {
-    display: none;
-  }
-}

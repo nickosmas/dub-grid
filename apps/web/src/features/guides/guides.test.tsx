@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { CoachMarks } from "./CoachMarks";
 import { CoachView } from "./CoachView";
-import { findTargets, isCutOff, measureTargets, sitsUnderCard } from "./coach-steps";
+import { findTargets, isCutOff, measureTargets } from "./coach-steps";
 import { guidesFor, pathOf } from "./guides";
 import { marksTourSteps } from "./marks-tour";
 import { personTourSteps } from "./person-tour";
@@ -19,6 +19,7 @@ const facts: ScheduleTourFacts = {
   requestsWaiting: 2,
   canEditShifts: true,
   canFillRecurring: true,
+  hasNames: false,
   coded: null,
 };
 const step = (id: string, overrides: Partial<ScheduleTourFacts> = {}) =>
@@ -116,8 +117,7 @@ describe("guidesFor", () => {
 
   it("offers only what can be done here", () => {
     expect(idsFor({ canOpenSandbox: false })).toEqual(TOURS);
-    expect(idsFor({ isPhone: true })).not.toContain("auto-build");
-    expect(idsFor({ isPhone: true })).not.toContain("copy-shift");
+    expect(allIdsFor({ isPhone: true })).toEqual([]);
     expect(idsFor({ canPublishSchedule: false })).not.toContain("correct-day");
     expect(idsFor({ canApproveShiftRequests: false })).not.toContain("answer-requests");
   });
@@ -202,7 +202,12 @@ describe("settingsTourSteps", () => {
 
 describe("viewsTourSteps", () => {
   it("skips 2 Weeks where the window can't show it", () => {
-    const facts = { canEditShifts: true, hasTwoWeeks: true, hasPayPeriod: true };
+    const facts = {
+      canEditShifts: true,
+      hasTwoWeeks: true,
+      hasPayPeriod: true,
+      coded: null,
+    };
     const viewsOf = (hasTwoWeeks: boolean) =>
       viewsTourSteps({ ...facts, hasTwoWeeks }).flatMap(({ view }) => view ?? []);
     expect(viewsOf(true)).toEqual(["day", "week", "twoWeeks", "month"]);
@@ -214,7 +219,7 @@ describe("measureTargets", () => {
   const measure = (rect: DOMRect) => {
     const element = document.createElement("div");
     vi.spyOn(element, "getBoundingClientRect").mockReturnValue(rect);
-    return measureTargets([element], 768);
+    return measureTargets([element]);
   };
 
   it("points at the top of something too big to leave the card room", () => {
@@ -236,49 +241,29 @@ describe("the app's header", () => {
       vi.spyOn(element, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 30, 300, 40));
     dialog.append(inDialog);
     document.body.append(header, dialog, onPage);
-    expect(isCutOff([onPage], 800)).toBe(true);
-    expect(isCutOff([inDialog], 800)).toBe(false);
+    expect(isCutOff([onPage])).toBe(true);
+    expect(isCutOff([inDialog])).toBe(false);
+
+    const controls = document.createElement("div");
+    controls.dataset.pageTop = "";
+    controls.style.top = "56px";
+    vi.spyOn(controls, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 56, 390, 400));
+    document.body.append(controls);
+    const day = document.createElement("button");
+    const place = vi.spyOn(day, "getBoundingClientRect");
+    document.body.append(day);
+    place.mockReturnValue(new DOMRect(200, 420, 60, 60));
+    expect(isCutOff([day])).toBe(true);
+    place.mockReturnValue(new DOMRect(200, 460, 60, 60));
+    expect(isCutOff([day])).toBe(false);
     header.remove();
     dialog.remove();
     onPage.remove();
   });
 });
 
-describe("sitsUnderCard", () => {
-  it("is something held at the foot of the screen, not what can scroll up", () => {
-    document.body.innerHTML = `<div style="position: fixed"><button></button></div><p></p>`;
-    const [button, line] = [document.querySelector("button")!, document.querySelector("p")!];
-    const at = (element: HTMLElement, top: number) =>
-      vi.spyOn(element, "getBoundingClientRect").mockReturnValue(new DOMRect(0, top, 300, 40));
-    at(button, window.innerHeight - 60);
-    at(line, window.innerHeight - 60);
-    expect([sitsUnderCard([button]), sitsUnderCard([line]), sitsUnderCard([])]).toEqual([
-      true,
-      false,
-      false,
-    ]);
-    at(button, 20);
-    expect(sitsUnderCard([button])).toBe(false);
-    document.body.innerHTML = "";
-  });
-
-  it("is a schedule whose pinned headings leave it only the foot of the screen", () => {
-    document.body.innerHTML = `<div role="grid"><div class="dg-grid-sticky-group"></div><button></button></div>`;
-    const [headings, day] = [
-      document.querySelector<HTMLElement>(".dg-grid-sticky-group")!,
-      document.querySelector("button")!,
-    ];
-    vi.spyOn(headings, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 50));
-    headings.style.top = `${window.innerHeight - 300}px`;
-    expect(sitsUnderCard([day])).toBe(true);
-    headings.style.top = "100px";
-    expect(sitsUnderCard([day])).toBe(false);
-    document.body.innerHTML = "";
-  });
-});
-
 describe("isCutOff", () => {
-  it("sees a day under the card, or past the edge of a table that scrolls sideways", () => {
+  it("sees a day past the foot of the page, or past the edge of a table that scrolls sideways", () => {
     document.body.innerHTML = `<div id="table" style="overflow-x: auto"><button>D</button></div>`;
     const [table, day] = [document.getElementById("table")!, document.querySelector("button")!];
     const box = (element: HTMLElement, rect: DOMRect) =>
@@ -288,10 +273,11 @@ describe("isCutOff", () => {
     box(table, new DOMRect(0, 0, 360, 600));
 
     box(day, new DOMRect(200, 300, 70, 50));
-    expect(isCutOff([day], 640)).toBe(false);
-    expect(isCutOff([day], 320)).toBe(true);
+    expect(isCutOff([day])).toBe(false);
+    box(day, new DOMRect(200, window.innerHeight - 20, 70, 50));
+    expect(isCutOff([day])).toBe(true);
     box(day, new DOMRect(330, 300, 70, 50));
-    expect(isCutOff([day], 640)).toBe(true);
+    expect(isCutOff([day])).toBe(true);
     document.body.innerHTML = "";
   });
 });
@@ -306,6 +292,10 @@ describe("scheduleTourSteps", () => {
     expect(step("own-row", { coded, canEditShifts: false }).body).toContain("D is Day Shift.");
     expect(step("layout").body).toMatch(/^Open any of them/);
     expect(step("own-row", { canEditShifts: false }).body).not.toContain(" is Day");
+    expect(step("layout", { coded, hasNames: true }).body).toMatch(/^Open any of them/);
+    expect(step("layout", { view: "month", coded, hasNames: true }).body).toBe(
+      "D 3 means 3 people are on Day Shift.",
+    );
     expect(
       codedShift([
         { name: "Office", abbr: "office" },
