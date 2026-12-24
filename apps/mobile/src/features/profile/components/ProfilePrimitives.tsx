@@ -45,7 +45,6 @@ import {
   type MobileColors,
   mobileSpace,
 } from "../../../shared/theme/tokens";
-import { useIsInsideSheet } from "../../../shared/layout/insideSheet";
 import { useCardSurface } from "../../../shared/theme/useCardSurface";
 import { AppIcon } from "../../../shared/components/AppIcon";
 import type { AppIconName } from "../../../shared/components/app-icons";
@@ -232,7 +231,6 @@ export function ProfilePanel({
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const cardSurface = useCardSurface();
-  const insideSheet = useIsInsideSheet();
   const styles = useMemo(
     () => createStyles(mobileColors, isDark, cardSurface),
     [cardSurface, isDark, mobileColors],
@@ -241,22 +239,20 @@ export function ProfilePanel({
   // On iOS a panel holding fields is a grouped form: one field surface of
   // rows, each a label and its value, with separators only between them.
   // Anything else in it, such as password hints, is a padded row of its own.
-  // On a page it is a card like the lists around it (owner, 2026-12-23); in a
-  // sheet, where nothing casts a shadow, the field fill draws it.
+  // It is a card like the lists around it (owner, 2026-12-23), drawn by a gray
+  // outline in a sheet (owner, 2026-12-24).
   const rows = Children.toArray(children);
   const isField = (child: ReactNode) =>
     isValidElement(child) && (child.type === ProfileTextInput || child.type === ProfileLockedField);
   if (IS_NATIVE_LIST && rows.some(isField)) {
     return (
-      <View style={[insideSheet ? styles.fieldSurface : styles.list, style]}>
+      <View style={[styles.list, style]}>
         <View style={styles.listClip}>
           <FormRowContext.Provider value>
             {rows.map((row, index) => (
               <View key={(row as ReactElement).key ?? index}>
                 {isField(row) ? row : <View style={styles.formExtraRow}>{row}</View>}
-                {index < rows.length - 1 ? (
-                  <View style={[styles.insetDivider, insideSheet && styles.fieldDivider]} />
-                ) : null}
+                {index < rows.length - 1 ? <View style={styles.insetDivider} /> : null}
               </View>
             ))}
           </FormRowContext.Provider>
@@ -1275,15 +1271,11 @@ const createStyles = (
       ...groupedCardEdge(mobileColors, isDark),
       ...cardSurface,
     },
-    // A text field's own surface: the field fill with no shadow, on a page,
-    // a card or a sheet alike (owner, 2026-12-21).
+    // A lone text field's own surface: the field fill with no shadow, on a
+    // page, a card or a sheet alike (owner, 2026-12-21).
     fieldSurface: {
       backgroundColor: mobileColors.inputBackground,
       borderRadius: mobileRadii.card,
-    },
-    // A separator drawn on the field fill, where \`borderSubtle\` vanishes.
-    fieldDivider: {
-      backgroundColor: mobileColors.controlNeutralBorder,
     },
     listClip: {
       overflow: "hidden",

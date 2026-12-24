@@ -721,8 +721,8 @@ sweeps in phase. It is off entirely under reduce motion.
   light page is white, so the card's shadow is its only edge there; a card
   style that skips `mobileElevation("card", isDark)` vanishes into the page.
 - **Nothing in a sheet casts a shadow** (owner, 2026-12-23). A card there
-  that is chosen from, edited or holds rows is drawn by a gray outline,
-  `mobileSheetCard(mobileColors)`; a block that is only read (an example, a
+  that is chosen from, edited or holds rows, a group of text fields included,
+  is drawn by a gray outline, `mobileSheetCard(mobileColors)`; a block that is only read (an example, a
   summary, a note) is a flat gray fill, `mobileSheetNote(mobileColors)`.
   A card used on both pages and sheets spreads `useCardSurface()`; a component
   that renders the sheet itself is outside it, so it calls `mobileSheetCard`
