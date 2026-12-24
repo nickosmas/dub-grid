@@ -261,7 +261,7 @@ function availabilityRangesOverlap(
 
 function isPendingVolunteerRequest(
   request: MobileShiftRequest,
-  linkedEmployeeId?: string | null,
+  linkedEmployeeId: string | null,
 ): boolean {
   if (
     request.type !== "pickup" ||
@@ -272,7 +272,7 @@ function isPendingVolunteerRequest(
     return false;
   }
 
-  return linkedEmployeeId == null || request.requesterEmpId === linkedEmployeeId;
+  return linkedEmployeeId != null && request.requesterEmpId === linkedEmployeeId;
 }
 
 function requestMatchesOpenShift(request: MobileShiftRequest, openShift: MobileOpenShift): boolean {
@@ -356,47 +356,47 @@ export function buildAvailableOpenShiftFeed(input: {
   // set (a scheduler/admin viewing every open shift), it always wins.
   const coverageGapVisibility = input.coverageGapVisibility ?? "matched";
   const calloffVisibility = input.calloffVisibility ?? "matched";
+  // Your own claims waiting on a manager. Each hides the shift it asks for and
+  // is listed with your requests, never here as well.
   const pendingVolunteerRequests = input.requests.filter(
     (request) =>
       isPendingVolunteerRequest(request, input.linkedEmployeeId) &&
       !hasShiftRequestStarted(request, now, input.timeZone),
   );
-  const openShiftRequests = input.requests
-    .filter((request) => {
-      // Only a shift offered to everyone can be taken from here: never your
-      // own, even when you see every open shift, and never a pickup asked of
-      // one teammate, which waits on their answer.
-      if (
-        request.type !== "pickup" ||
-        request.status !== "open" ||
-        request.targetEmpId != null ||
-        request.requesterEmpId === input.linkedEmployeeId
-      ) {
-        return false;
-      }
+  const openShiftRequests = input.requests.filter((request) => {
+    // Only a shift offered to everyone can be taken from here: never your
+    // own, even when you see every open shift, and never a pickup asked of
+    // one teammate, which waits on their answer.
+    if (
+      request.type !== "pickup" ||
+      request.status !== "open" ||
+      request.targetEmpId != null ||
+      request.requesterEmpId === input.linkedEmployeeId
+    ) {
+      return false;
+    }
 
-      if (hasShiftRequestStarted(request, now, input.timeZone)) {
-        return false;
-      }
+    if (hasShiftRequestStarted(request, now, input.timeZone)) {
+      return false;
+    }
 
-      if (!showAll && calloffVisibility === "hidden") {
-        return false;
-      }
+    if (!showAll && calloffVisibility === "hidden") {
+      return false;
+    }
 
-      if (showAll || calloffVisibility === "always") {
-        return true;
-      }
+    if (showAll || calloffVisibility === "always") {
+      return true;
+    }
 
-      return !availabilityRangesOverlap(
-        scheduleRangesByDate.get(request.requesterShiftDate) ?? [],
-        getRequestAvailabilityTimeRanges(request),
-      );
-    })
-    .concat(pendingVolunteerRequests);
+    return !availabilityRangesOverlap(
+      scheduleRangesByDate.get(request.requesterShiftDate) ?? [],
+      getRequestAvailabilityTimeRanges(request),
+    );
+  });
   const openShifts = input.openShifts.flatMap((openShift) => {
-    const hasOwnPendingVolunteer =
-      input.linkedEmployeeId != null &&
-      pendingVolunteerRequests.some((request) => requestMatchesOpenShift(request, openShift));
+    const hasOwnPendingVolunteer = pendingVolunteerRequests.some((request) =>
+      requestMatchesOpenShift(request, openShift),
+    );
 
     if (hasOwnPendingVolunteer) {
       return [];

@@ -736,6 +736,7 @@
   box-sizing: content-box;
 }
 .landing-phone-screen {
+  position: relative;
   overflow: hidden;
   height: 956px;
   background: var(--dg-color-on-brand-surface);
@@ -780,6 +781,10 @@
 .landing-demo {
   position: relative;
 }
+/* A picture's popups keep the app's own stacking, which would cover the tap. */
+.landing-demo > div {
+  isolation: isolate;
+}
 .landing-demo-control {
   display: flex;
   margin: 16px auto 0;
@@ -801,8 +806,131 @@
   animation: landing-tap-in 260ms ease-out;
   transition: transform 160ms ease-out;
 }
+/* A notification as the iPhone drops it over the app, then takes it away. */
+.landing-note {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 26px;
+  color: var(--dg-color-text-primary);
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+  background: var(--dg-color-surface);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.26);
+  pointer-events: none;
+  animation: landing-note 4.6s ease-out both;
+}
+.dark .landing-note {
+  background: var(--dg-color-surface-footer);
+}
+.landing-note[hidden] {
+  display: none;
+}
+.landing-note strong {
+  display: block;
+  font-weight: 600;
+}
+.landing-note img {
+  border-radius: 10px;
+}
+@keyframes landing-note {
+  0% {
+    transform: translateY(-140%);
+  }
+  9%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-140%);
+  }
+}
+@keyframes landing-note-still {
+  0%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-note {
+    animation-name: landing-note-still;
+  }
+}
 .landing-tap[data-down] {
   transform: scale(0.72);
+}
+.landing-tap svg {
+  display: none;
+}
+/* A web screen is clicked with a mouse. On a phone it is tapped, like the app. */
+@media (min-width: 761px) {
+  .landing-tap[data-pointer="mouse"] {
+    width: 0;
+    height: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+    animation: landing-mouse-in 700ms cubic-bezier(0.3, 0, 0.2, 1);
+    transition:
+      left 700ms cubic-bezier(0.3, 0, 0.2, 1),
+      top 700ms cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  .landing-tap svg {
+    position: absolute;
+    top: -2.4px;
+    left: -2.4px;
+    display: block;
+    max-width: none;
+    overflow: visible;
+    fill: #16181d;
+    stroke: var(--dg-color-on-brand-surface);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+    transform-origin: 2.4px 2.4px;
+    transition: transform 120ms ease-out;
+  }
+  .landing-tap[data-down] svg {
+    transform: scale(0.84);
+  }
+  .landing-tap .landing-click-marks {
+    fill: none;
+    stroke: var(--dg-color-on-brand-surface);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    opacity: 0;
+  }
+  .landing-tap[data-down] .landing-click-marks {
+    animation: landing-mouse-click 320ms ease-out;
+  }
+}
+@keyframes landing-mouse-in {
+  from {
+    opacity: 0;
+    transform: translate(140px, 110px);
+  }
+}
+@keyframes landing-mouse-click {
+  0%,
+  70% {
+    opacity: 1;
+  }
 }
 @keyframes landing-tap-in {
   from {
@@ -899,6 +1027,15 @@ html:not(.dark) .landing-dark {
   }
   .landing-nav-links {
     display: none;
+  }
+}
+/* A tablet held upright: the two phones shrink to stay side by side. */
+@media (max-width: 960px) {
+  .landing-phone {
+    zoom: 0.66;
+  }
+  .landing-phones {
+    gap: 32px;
   }
 }
 @media (max-width: 760px) {
