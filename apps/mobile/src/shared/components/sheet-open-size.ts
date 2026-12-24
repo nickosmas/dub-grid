@@ -8,6 +8,21 @@ const UNMEASURED_OPEN_SHARE = 0.7;
 export const FULL_SHEET_TOP_GAP = 10;
 export type SheetSizes = { header: number; content: number; footer: number };
 
+/**
+ * Whether a part was measured inside the sheet. On a wide screen the parts can
+ * be laid out before the sheet has a size, at the window's width and with no
+ * height: the title measured 0, the sheet shrank to fit it, and nothing in a
+ * strip that short could measure any taller again. A form sheet is always
+ * narrower than its window, so the width tells the two apart.
+ */
+export function isSheetMeasurement(input: {
+  wide: boolean;
+  windowWidth: number;
+  width: number;
+}): boolean {
+  return !input.wide || input.width < input.windowWidth;
+}
+
 export type SheetOpenSizeInput = {
   isIos: boolean;
   /** iOS 26 floats a sheet that isn't full height above the screen's foot. */
