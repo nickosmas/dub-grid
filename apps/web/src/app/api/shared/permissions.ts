@@ -442,11 +442,17 @@ export async function requireOrgPermissions(
     if (!sb || sb.userId !== auth.user.id || sb.sessionId !== auth.sessionId) {
       return { response: sandboxEndedResponse(req.nextUrl.protocol) };
     }
-    const ownedSandbox = await findUsableSandbox(serviceClient, {
-      sandboxOrgId: sb.sandboxOrgId,
-      userId: auth.user.id,
-      sessionId: auth.sessionId as string,
-    });
+    let ownedSandbox: Awaited<ReturnType<typeof findUsableSandbox>>;
+    try {
+      ownedSandbox = await findUsableSandbox(serviceClient, {
+        sandboxOrgId: sb.sandboxOrgId,
+        userId: auth.user.id,
+        sessionId: auth.sessionId as string,
+      });
+    } catch (error) {
+      logger.error({ error, orgId }, "requireOrgPermissions: sandbox read failed");
+      return { response: unavailableResponse() };
+    }
     if (ownedSandbox) {
       const { data: profile } = await serviceClient
         .from("profiles")

@@ -1,5 +1,8 @@
 import { fetchInternalUserIds } from "@dubgrid/data-access";
+import { buildPermissionContext } from "@dubgrid/authz";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { orgDb } from "@/lib/db/org-db";
+import type { SandboxAccess } from "@/lib/sandbox-access";
 
 const MAX_SLUG_ATTEMPTS = 5;
 
@@ -19,6 +22,38 @@ function randomSandboxSlug(): string {
   return `sandbox-${stamp}${random}`;
 }
 
+/**
+ * What a teammate's record carries into the sandbox of someone who can't see
+ * contact details. A list of what is kept, so a private column added later
+ * stays out until someone decides otherwise.
+ */
+const COLLEAGUE_FIELDS = new Set([
+  "employee_number",
+  "first_name",
+  "last_name",
+  "seniority",
+  "certification_id",
+  "role_ids",
+  "focus_area_ids",
+  "employment_type",
+  "status",
+  "department_ids",
+  "dept_admin_ids",
+  "away_until",
+  "away_absence_type_id",
+  "first_day",
+  "avatar_color",
+]);
+
+const NO_PLANNED_STATUS = {
+  planned_status: null,
+  planned_from: null,
+  planned_until: null,
+  planned_absence_type_id: null,
+  planned_note: null,
+  planned_by: null,
+};
+
 interface Remapping {
   col: string;
   map: Map<number, number>;
@@ -31,10 +66,19 @@ interface Remapping {
   required?: boolean;
 }
 
+interface CloneOptions {
+  skipRow?: (row: Record<string, unknown>) => boolean;
+  /** Turns a row ready to insert into what the sandbox gets. Every row needs the same keys. */
+  shapeRow?: (
+    row: Record<string, unknown>,
+    source: Record<string, unknown>,
+  ) => Record<string, unknown>;
+}
+
 /**
  * Read every non-archived row of `table` belonging to `sourceOrgId`,
- * remap any FK columns through the supplied id maps, strip user-linkage
- * columns, and insert into `sandboxOrgId`. Returns a map of source row
+ * remap any FK columns through the supplied id maps, strip audit columns,
+ * and insert into `sandboxOrgId`. Returns a map of source row
  * id → new row id so downstream tables can resolve their own FK refs.
  */
 async function cloneOrgTable(
@@ -43,8 +87,7 @@ async function cloneOrgTable(
   sourceOrgId: string,
   sandboxOrgId: string,
   remappings: Remapping[] = [],
-  extraStripFields: string[] = [],
-  skipRow: (row: Record<string, unknown>) => boolean = () => false,
+  options: CloneOptions = {},
 ): Promise<Map<number, number>> {
   const { data: rows, error } = await svc.from(table).select("*").eq("org_id", sourceOrgId);
   if (error) throw error;
@@ -57,17 +100,16 @@ async function cloneOrgTable(
     (row) =>
       row.archived_at == null &&
       row.status !== "removed" &&
-      !skipRow(row) &&
+      !options.skipRow?.(row) &&
       remappings.every((r) => !r.required || (row[r.col] != null && r.map.has(Number(row[r.col])))),
   );
   if (liveRows.length === 0) return new Map();
   liveRows.sort((a, b) => Number(a.id) - Number(b.id));
 
-  const stripAll = new Set([...STRIP_FIELDS, ...extraStripFields]);
   const newRows = liveRows.map((row) => {
     const out: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(row)) {
-      if (stripAll.has(key)) continue;
+      if (STRIP_FIELDS.has(key)) continue;
       out[key] = value;
     }
     for (const r of remappings) {
@@ -83,7 +125,7 @@ async function cloneOrgTable(
       }
     }
     out.org_id = sandboxOrgId;
-    return out;
+    return options.shapeRow?.(out, row) ?? out;
   });
 
   const { data: inserted, error: insErr } = await svc.from(table).insert(newRows).select("id");
@@ -108,6 +150,7 @@ async function cloneOrgIntoSandbox(
   svc: SupabaseClient,
   sourceOrgId: string,
   sandboxOrgId: string,
+  owner: { userId: string; access: SandboxAccess },
 ): Promise<void> {
   // Phase 1 — truly independent tables (only FK is org_id)
   const [departmentMap, absenceMap] = await Promise.all([
@@ -115,6 +158,10 @@ async function cloneOrgIntoSandbox(
     cloneOrgTable(svc, "absence_types", sourceOrgId, sandboxOrgId),
     cloneOrgTable(svc, "indicator_types", sourceOrgId, sandboxOrgId),
   ]);
+
+  // The owner joins with the access they really have. Before their staff
+  // record, as in any organization; after departments, which it names.
+  await addOwnerMembership(svc, sourceOrgId, sandboxOrgId, owner, departmentMap);
 
   // Phase 2 — depend on departments. Certifications and roles carry
   // department_ids referencing the source organization's departments, so
@@ -166,9 +213,9 @@ async function cloneOrgIntoSandbox(
     ]),
   ]);
 
-  // Phase 5 — employees. Strip user_id so the cloned employees are
-  // detached from any auth user (they're test data, not linked to real
-  // accounts). version is server-managed so let the default kick in.
+  // Phase 5 — employees. Everyone but the owner is detached from their
+  // account: they're test data, and nothing here may reach them. The owner
+  // keeps theirs, so they have their own shifts and requests to practice with.
   // Internal (QA) accounts stay out: once user_id is stripped, nothing could
   // hide them from the sandbox the way the real organization does.
   const internalUserIds = new Set(await fetchInternalUserIds(svc));
@@ -186,9 +233,75 @@ async function cloneOrgIntoSandbox(
       { col: "dept_admin_ids", map: departmentMap, isArray: true },
       { col: "role_ids", map: roleMap, isArray: true },
     ],
-    ["user_id", "version"],
-    (row) => typeof row.user_id === "string" && internalUserIds.has(row.user_id),
+    {
+      skipRow: (row) =>
+        typeof row.user_id === "string" &&
+        row.user_id !== owner.userId &&
+        internalUserIds.has(row.user_id),
+      shapeRow: (row, source) =>
+        shapeEmployee(row, {
+          isOwner: source.user_id === owner.userId,
+          showsPrivateDetails: canSeePrivateDetails(owner.access),
+        }),
+    },
   );
+}
+
+/** The same answer People gives: who sees a teammate's contact details in the organization itself. */
+function canSeePrivateDetails(access: SandboxAccess): boolean {
+  const permissions = buildPermissionContext(access.orgRole, null, access.adminPermissions);
+  return permissions.isSuperAdmin || permissions.canViewEmployeeDetails;
+}
+
+function shapeEmployee(
+  row: Record<string, unknown>,
+  viewer: { isOwner: boolean; showsPrivateDetails: boolean },
+): Record<string, unknown> {
+  // version is server-managed, so its default kicks in.
+  const { version: _version, user_id: userId, ...details } = row;
+  if (viewer.isOwner && viewer.showsPrivateDetails) {
+    // A last day planned for them would otherwise lock them out of their own copy.
+    return { ...details, ...NO_PLANNED_STATUS, user_id: userId };
+  }
+  const kept = viewer.showsPrivateDetails
+    ? details
+    : {
+        ...Object.fromEntries(Object.entries(details).filter(([key]) => COLLEAGUE_FIELDS.has(key))),
+        org_id: details.org_id,
+        email: viewer.isOwner ? details.email : "",
+        phone: viewer.isOwner ? details.phone : "",
+      };
+  return { ...kept, user_id: viewer.isOwner ? userId : null };
+}
+
+async function addOwnerMembership(
+  svc: SupabaseClient,
+  sourceOrgId: string,
+  sandboxOrgId: string,
+  owner: { userId: string; access: SandboxAccess },
+  departmentMap: Map<number, number>,
+): Promise<void> {
+  const { data: source, error: sourceError } = await orgDb(svc, sourceOrgId)
+    .query("organization_memberships", (rows) => rows.select("department_ids, dept_admin_ids"))
+    .eq("user_id", owner.userId)
+    .is("archived_at", null)
+    .maybeSingle();
+  if (sourceError) throw sourceError;
+
+  const mapIds = (ids: unknown) =>
+    ((ids as number[] | null | undefined) ?? [])
+      .map((id) => departmentMap.get(id))
+      .filter((id): id is number => id != null);
+  const { error } = await svc.from("organization_memberships").insert({
+    user_id: owner.userId,
+    org_id: sandboxOrgId,
+    org_role: owner.access.orgRole,
+    admin_permissions: owner.access.adminPermissions,
+    department_ids: mapIds(source?.department_ids),
+    dept_admin_ids: mapIds(source?.dept_admin_ids),
+    onboarding_completed_at: new Date().toISOString(),
+  });
+  if (error) throw error;
 }
 
 /**
@@ -255,8 +368,10 @@ export async function createSandboxForUser(input: {
   actor: User;
   sessionId: string;
   sourceOrgId: string;
+  /** From `getTestSandboxAccess`: what the actor may do in the source organization. */
+  access: SandboxAccess;
 }): Promise<{ id: string; slug: string }> {
-  const { serviceClient, actor, sessionId, sourceOrgId } = input;
+  const { serviceClient, actor, sessionId, sourceOrgId, access } = input;
 
   // Copy as much of the source org row as we can so the sandbox feels
   // identical to the real organization. Anything Stripe-, suspension-, or
@@ -264,7 +379,7 @@ export async function createSandboxForUser(input: {
   const { data: sourceOrg, error: sourceErr } = await serviceClient
     .from("organizations")
     .select(
-      "name, address, address_line_1, address_line_2, address_city, address_state, address_postal_code, address_country, phone, employee_count, logo_url, app_name, meta_description, theme_config, landing_page_config, focus_area_label, certification_label, role_label, department_label, shift_display_mode, show_shift_detail_hover_cards, staff_see_shift_changes, staff_see_publisher, staff_see_absence_names, timezone, pay_period_start_date, data_retention_days, enforce_conflict_prevention, default_shift_enabled, coverage_rule_config, feature_overrides",
+      "name, address, address_line_1, address_line_2, address_city, address_state, address_postal_code, address_country, phone, employee_count, logo_url, app_name, meta_description, theme_config, landing_page_config, focus_area_label, certification_label, role_label, department_label, shift_display_mode, show_shift_detail_hover_cards, use_compact_role_certification_labels, open_shift_visibility, staff_see_shift_changes, staff_see_publisher, staff_see_absence_names, timezone, pay_period_start_date, data_retention_days, enforce_conflict_prevention, default_shift_enabled, coverage_rule_config, feature_overrides",
     )
     .eq("id", sourceOrgId)
     .maybeSingle();
@@ -291,6 +406,11 @@ export async function createSandboxForUser(input: {
         department_label: sourceOrg?.department_label ?? null,
         shift_display_mode: sourceOrg?.shift_display_mode ?? "code",
         show_shift_detail_hover_cards: sourceOrg?.show_shift_detail_hover_cards ?? true,
+        use_compact_role_certification_labels:
+          sourceOrg?.use_compact_role_certification_labels ?? false,
+        ...(sourceOrg?.open_shift_visibility
+          ? { open_shift_visibility: sourceOrg.open_shift_visibility }
+          : {}),
         staff_see_shift_changes: sourceOrg?.staff_see_shift_changes ?? true,
         staff_see_publisher: sourceOrg?.staff_see_publisher ?? true,
         staff_see_absence_names: sourceOrg?.staff_see_absence_names ?? true,
@@ -355,18 +475,11 @@ export async function createSandboxForUser(input: {
   }
 
   try {
-    // Add the actor as super_admin so RLS lets them touch the sandbox
-    // like any organization they belong to.
-    const { error: membershipErr } = await serviceClient.from("organization_memberships").insert({
-      user_id: actor.id,
-      org_id: createdOrgId,
-      org_role: "super_admin",
-      onboarding_completed_at: new Date().toISOString(),
+    // Clone the source org's structural config and people, the actor among them.
+    await cloneOrgIntoSandbox(serviceClient, sourceOrgId, createdOrgId, {
+      userId: actor.id,
+      access,
     });
-    if (membershipErr) throw membershipErr;
-
-    // Clone the source org's structural config and people.
-    await cloneOrgIntoSandbox(serviceClient, sourceOrgId, createdOrgId);
   } catch (err) {
     // Best-effort cleanup — if any step after the org insert fails, drop
     // the half-built sandbox so the user isn't left with a broken row.

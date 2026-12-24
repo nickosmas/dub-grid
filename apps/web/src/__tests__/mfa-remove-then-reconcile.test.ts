@@ -28,6 +28,7 @@ vi.mock("next/server", async (importOriginal) => ({
   after: (task: () => unknown) => after(task),
 }));
 vi.mock("@/lib/api-auth", () => ({
+  forbidIfSandboxCookie: () => null,
   requireLiveAuthenticatedSession: async () => identity(),
   requireSensitiveActionAuth: async () => identity(),
   requireAuthenticatedUserWithClaims: async () => identity(),

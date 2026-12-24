@@ -1513,3 +1513,25 @@
       DubGrid, then answers one problem a section with the app's own screens,
       in light and dark, some of them working (owner, 2026-12-22). No
       migration.
+- [ ] 68. **Tours and lessons on web** - people learn DubGrid by using it: a
+      tour of the real schedule, and hands-on lessons in the test sandbox,
+      where publishing and mistakes affect nothing. Everyone can use both,
+      regular users included (owner, 2026-12-23). Design: "Web product tour"
+      canvas (https://claude.ai/artifact/RZtCBn4LekTWY9Yxox61ho).
+  - [x] 68a. **Test sandbox for everyone** - any active member can enter, with
+        the access they really have and their own place on the schedule; a
+        teammate's private details are left out for anyone who can't see them;
+        nothing done there reaches a phone, an inbox, a calendar or an
+        account; one plain promise replaces the explanations. Migration 176.
+  - [ ] 68b. **A sandbox worth practicing in** - it opens with a schedule: a
+        published period, some shifts short, and a request waiting.
+  - [ ] 68c. **Tour of the Schedule** - the tour engine that knows what is on
+        screen, the tour itself, Learn DubGrid in the menu and at the end of
+        the welcome, and what each person has finished.
+  - [ ] 68d. **Lessons, and How Auto-build works** - the lesson engine with
+        parts, Show me and a recap; the entry dialog the first time only; it
+        asks before starting over a sandbox someone has changed.
+  - [ ] 68e. **How to change someone's day and How to offer a shift**.
+  - [ ] 68f. **The remaining lessons** - answering requests, swapping, picking
+        up an open shift, and the tour for regular users, each drawn and
+        approved first; public documentation for tours and lessons.

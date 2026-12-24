@@ -6,7 +6,12 @@ import { describe, expect, it, vi } from "vitest";
 const from = vi.fn();
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({ from }) }));
 
-import { employeeForSelf, fetchSelfWorkProfileSnapshot, recordSelfMfaOff } from "./profile";
+import {
+  employeeForSelf,
+  fetchSelfWorkProfileSnapshot,
+  recordSelfMfaOff,
+  updateSelfProfileDetails,
+} from "./profile";
 
 function tableBuilder(result: { data: unknown; error: null }) {
   const builder: Record<string, unknown> = {};
@@ -130,5 +135,33 @@ describe("recordSelfMfaOff", () => {
 
     await expect(recordSelfMfaOff("user-1")).rejects.toThrow("read failed");
     expect(updates).toEqual([]);
+  });
+});
+
+describe("updateSelfProfileDetails", () => {
+  function renameIn(workspaceKind: string) {
+    const renamed: string[] = [];
+    from.mockImplementation((table: string) => {
+      const builder = tableBuilder({
+        data: table === "organizations" ? { workspace_kind: workspaceKind } : null,
+        error: null,
+      });
+      builder.update = vi.fn(() => {
+        renamed.push(table);
+        return { eq: () => Promise.resolve({ error: null }) };
+      });
+      return builder;
+    });
+    return updateSelfProfileDetails({
+      userId: "user-1",
+      firstName: "Practice",
+      lastName: "Name",
+      orgId: "org-1",
+    }).then(() => renamed);
+  }
+
+  it("renames the account from an organization, never from a test sandbox", async () => {
+    await expect(renameIn("real")).resolves.toEqual(["profiles"]);
+    await expect(renameIn("sandbox")).resolves.toEqual([]);
   });
 });

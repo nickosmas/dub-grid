@@ -72,8 +72,19 @@ export async function GET(req: NextRequest) {
       serviceClient.from("notification_preferences").select("*").eq("user_id", userId),
     ]);
 
+    // A Test Sandbox's rows are practice, not the person's data.
+    const { data: sandboxes, error: sandboxError } = await serviceClient
+      .from("organizations")
+      .select("id")
+      .eq("workspace_kind", "sandbox")
+      .eq("sandbox_owner_user_id", userId);
+    if (sandboxError) throw sandboxError;
+    const sandboxIds = new Set((sandboxes ?? []).map((row) => row.id as string));
+    const memberships = (membershipsResult.data ?? []).filter((row) => !sandboxIds.has(row.org_id));
+    const employees = (employeesResult.data ?? []).filter((row) => !sandboxIds.has(row.org_id));
+
     // Fetch canonical schedule cells for linked employees.
-    const employeeIds = (employeesResult.data ?? []).map((e: { id: string }) => e.id);
+    const employeeIds = employees.map((e: { id: string }) => e.id);
     let scheduleCells: unknown[] = [];
     if (employeeIds.length > 0) {
       const { data: scheduleCellData, error: scheduleCellError } = await serviceClient
@@ -103,8 +114,8 @@ export async function GET(req: NextRequest) {
       user_id: userId,
       email: user.email,
       profile: profileResult.data ?? null,
-      organization_memberships: membershipsResult.data ?? [],
-      employees: employeesResult.data ?? [],
+      organization_memberships: memberships,
+      employees,
       schedule_cells: scheduleCells,
       audit_log: auditResult.data ?? [],
       cookie_consents: consentsResult.data ?? [],

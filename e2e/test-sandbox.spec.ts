@@ -7,7 +7,7 @@ import { clearBlockingOverlays, loginAsQaSuperAdmin } from "./helpers/auth";
 // Serial: a person has one sandbox at a time.
 test.describe.configure({ mode: "serial" });
 
-const banner = (page: Page) => page.getByRole("status", { name: "You're in sandbox mode" });
+const banner = (page: Page) => page.getByRole("status", { name: "You're in the test sandbox" });
 
 async function enterSandbox(page: Page) {
   await clearBlockingOverlays(page);

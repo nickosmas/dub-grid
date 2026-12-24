@@ -37,7 +37,7 @@ export async function PATCH(req: NextRequest) {
 
     const serviceClient = getServiceClient();
     // auth.claims is already sandbox-rewritten by requireAuthenticatedUserWithClaims
-    // (org_id -> sandbox org, org_role -> "super_admin") — derive from it directly
+    // (org_id -> sandbox org, org_role -> their role in it) — derive from it directly
     // rather than re-decoding the raw access token, which would ignore sandbox mode.
     const claimOrgId = typeof auth.claims.org_id === "string" ? auth.claims.org_id : null;
     const claimOrgRole = (auth.claims.org_role as string) || "user";

@@ -31,6 +31,7 @@ import { getEditorDismissLabel } from "@/components/ui/editor-action-labels";
 import { useOwnContactCheck } from "@/components/account/useOwnContactCheck";
 import { UnsavedChangesBar, UnsavedChangesScope } from "@/components/ui/UnsavedChangesBar";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
+import { useIsInSandbox } from "@/hooks";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import {
   cancelOwnProfileChangeRequest,
@@ -186,6 +187,7 @@ export function ProfilePanel({
   showAccessRole = true,
 }: ProfilePanelProps) {
   const stepUp = useStepUpAction();
+  const isInSandbox = useIsInSandbox();
   const firstName = profile?.first_name?.trim() || null;
   const lastName = profile?.last_name?.trim() || null;
   const displayName =
@@ -788,12 +790,16 @@ export function ProfilePanel({
                   aria-label="Email"
                   type="email"
                   value={editEmail}
+                  disabled={isInSandbox}
                   onChange={(e) => {
                     accountDraftTouchedRef.current = true;
                     setEditEmail(e.target.value);
                   }}
                   className="dg-input"
                 />
+                {isInSandbox && (
+                  <p className="dg-card-description mt-1">Exit the sandbox to change this.</p>
+                )}
                 {emailError && <p className="dg-form-error">{emailError}</p>}
                 {!emailError && contactCheck.emailTaken && (
                   <p className="dg-form-error" role="alert">

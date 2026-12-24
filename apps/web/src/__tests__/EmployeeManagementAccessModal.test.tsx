@@ -362,7 +362,7 @@ describe("EmployeeManagementAccessEditor", () => {
 
     await user.click(screen.getByRole("button", { name: "Leadership" }));
 
-    expect(screen.getByText(/isn't available in sandbox mode/i)).toBeInTheDocument();
+    expect(screen.getByText(/isn't available in the test sandbox/i)).toBeInTheDocument();
     expect(createOrganizationInvitationMock).not.toHaveBeenCalled();
   });
 

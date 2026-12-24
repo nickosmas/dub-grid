@@ -14,6 +14,9 @@ vi.mock("@/components/AuthProvider", () => ({
   useAuth: () => authState,
 }));
 
+const useIsInSandbox = vi.hoisted(() => vi.fn(() => false));
+vi.mock("@/hooks", () => ({ useIsInSandbox }));
+
 vi.mock("@/features/account/client", () => ({
   fetchNotificationPreferences: (...args: unknown[]) => mockFetchNotificationPreferences(...args),
   saveNotificationPreferences: (...args: unknown[]) => mockSaveNotificationPreferences(...args),
@@ -152,5 +155,14 @@ describe("NotificationPreferences", () => {
     await screen.findByText("Product updates");
     expect(screen.queryByText("Schedule changes")).not.toBeInTheDocument();
     expect(screen.queryByText("Billing and payments")).not.toBeInTheDocument();
+  });
+
+  it("holds every switch in the test sandbox, where they'd change the real account", async () => {
+    useIsInSandbox.mockReturnValueOnce(true).mockReturnValueOnce(true);
+    render(<NotificationsPanel isGridmaster={false} isSuperAdmin={true} />);
+
+    await screen.findByText("Product updates");
+    expect(screen.getByText("Exit the sandbox to change these.")).toBeInTheDocument();
+    for (const control of screen.getAllByRole("switch")) expect(control).toBeDisabled();
   });
 });

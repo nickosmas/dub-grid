@@ -1,6 +1,10 @@
 import { NextRequest } from "next/server";
 import { createMfaLifecycleHandler } from "@/features/account/server/mfa-lifecycle";
-import { requireLiveAuthenticatedSession, requireSensitiveActionAuth } from "@/lib/api-auth";
+import {
+  forbidIfSandboxCookie,
+  requireLiveAuthenticatedSession,
+  requireSensitiveActionAuth,
+} from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 
 const adapt = (gate: typeof requireLiveAuthenticatedSession) => async (req: NextRequest) => {
@@ -15,5 +19,5 @@ const handle = createMfaLifecycleHandler({
 
 export async function POST(req: NextRequest) {
   const csrf = validateCsrfOrigin(req);
-  return csrf ?? handle(req);
+  return csrf ?? forbidIfSandboxCookie(req) ?? handle(req);
 }
