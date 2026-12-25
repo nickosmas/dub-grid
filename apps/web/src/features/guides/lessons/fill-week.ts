@@ -12,7 +12,8 @@ export const fillWeekLesson: Lesson = {
       target: "toolbar-tools-btn",
       side: "bottom",
       title: "Open More tools",
-      body: "Instead of adding shifts one at a time, you can fill a week from a schedule you already have. Click More tools to see the options.",
+      body: "Instead of adding shifts one at a time, you can fill a week from a schedule you already have.",
+      act: "Click More tools.",
       done: { appears: "toolbar-import" },
     },
     {
@@ -21,7 +22,8 @@ export const fillWeekLesson: Lesson = {
       target: "toolbar-import",
       side: "left",
       title: "Import the previous schedule",
-      body: "This copies the shifts from the week before into the week you’re looking at. Click Import Previous Schedule.",
+      body: "This copies the shifts from the week before into the week you’re looking at.",
+      act: "Click Import Previous Schedule.",
       done: { appears: "import-confirm" },
     },
     {
@@ -30,7 +32,8 @@ export const fillWeekLesson: Lesson = {
       target: "import-confirm",
       side: "bottom",
       title: "Confirm the import",
-      body: "Only empty days are filled, so anything already scheduled stays as it is. Staff who are no longer active or qualified are skipped. Click Import.",
+      body: "Only empty days are filled, so anything already scheduled stays as it is. Staff who are no longer active or qualified are skipped.",
+      act: "Click Import.",
       done: { leaves: ["import-confirm"] },
     },
     {

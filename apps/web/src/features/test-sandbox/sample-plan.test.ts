@@ -238,6 +238,12 @@ describe("missingSetup", () => {
     expect(withSetup([day], [job(5)])).toBe(null);
   });
 
+  it("asks for a job when the only one is hidden on the grid, so the shift picker has none", () => {
+    expect(withSetup([day], [job(5, { showOnGrid: false })])).toBe("job");
+    const shiftOnly = job(5, { showOnGrid: false, systemKey: "default_shift_job" });
+    expect(withSetup([day], [shiftOnly])).toBe(null);
+  });
+
   it("needs only a job somebody could do when the owner isn't on the schedule", () => {
     const nurse = job(6, { requiredCertificationIds: [9], eligibleRoleIds: [3] });
     expect(withSetup([day], [nurse], [])).toBe(null);

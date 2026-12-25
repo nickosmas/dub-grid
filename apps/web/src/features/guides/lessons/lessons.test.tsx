@@ -1,11 +1,32 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addPersonLesson } from "./add-person";
 import { autoBuildLesson } from "./auto-build";
+import { answerRequestsLesson } from "./answer-requests";
+import { changeDayLesson } from "./change-day";
+import { changeStatusLesson } from "./change-status";
 import { copyShiftLesson } from "./copy-shift";
+import { correctDayLesson } from "./correct-day";
 import { fillDayLesson } from "./fill-day";
-import { canUse, isStepDone, partCount, pressFor, type LessonStep } from "./lesson";
+import { fillWeekLesson } from "./fill-week";
+import {
+  canUse,
+  clickNamed,
+  findUsed,
+  isStepDone,
+  partCount,
+  pressFor,
+  type LessonStep,
+} from "./lesson";
 import { LessonSteps } from "./LessonSteps";
+import { publishChangesLesson } from "./publish-changes";
+import {
+  answerTeammateLesson,
+  callOffLesson,
+  offerShiftLesson,
+  pickUpShiftLesson,
+  swapShiftLesson,
+} from "./your-shifts";
 
 const point = (name: string, text = "") => {
   const element = document.createElement("button");
@@ -31,6 +52,39 @@ it("teaches schedule notes only to someone who can add them", () => {
   const idsOf = (canAddNotes: boolean) => fillDayLesson({ canAddNotes }).steps.map(({ id }) => id);
   expect(idsOf(true)).toContain("note");
   expect(idsOf(false)).not.toContain("note");
+});
+
+describe("what each step says", () => {
+  const steps = [
+    addPersonLesson({ hasAddMenu: true, areaNoun: "area" }),
+    answerRequestsLesson,
+    answerTeammateLesson,
+    autoBuildLesson({ canPublish: true }),
+    callOffLesson,
+    changeDayLesson,
+    changeStatusLesson,
+    copyShiftLesson,
+    correctDayLesson,
+    fillDayLesson({ canAddNotes: true }),
+    fillWeekLesson,
+    offerShiftLesson,
+    pickUpShiftLesson,
+    publishChangesLesson(),
+    swapShiftLesson,
+  ].flatMap((lesson) => lesson.steps);
+
+  it("says what to do on its own line wherever there is something to do", () => {
+    const isDoable = (step: LessonStep) => Boolean(step.done || step.fills || step.isOptional);
+    expect(steps.filter((step) => isDoable(step) !== Boolean(step.act))).toEqual([]);
+    expect(steps.filter(({ body }) => /(^|[.,] )(right-)?click /i.test(body))).toEqual([]);
+  });
+
+  it("names a button whose label changes by what it says now", () => {
+    const button = point("confirm", "Publish 3 changes");
+    expect(clickNamed("confirm")).toBe("Click Publish 3 changes.");
+    button.remove();
+    expect(clickNamed("confirm")).toBe("Click this button.");
+  });
 });
 
 describe("isStepDone", () => {
@@ -81,6 +135,19 @@ describe("pressFor", () => {
     pressFor({ ...step, target: "row" });
     pressFor({ ...step, target: "gone" });
     expect(pressed.mock.calls).toEqual([[ringed], [outside]]);
+  });
+});
+
+describe("findUsed", () => {
+  it("is the first field to type in, or what the step presses", () => {
+    const row = point("row");
+    row.innerHTML = '<input data-field="first-name" /><i class="day"></i>';
+    const step = { id: "", part: "", target: "row", side: "bottom", title: "", body: "" } as const;
+    const fills = { values: { "[data-field='first-name']": "Jamie" }, ready: "save" };
+    expect(findUsed({ ...step, fills })).toBe(row.firstChild);
+    expect(findUsed({ ...step, press: ".day" })).toBe(row.lastChild);
+    expect(findUsed({ ...step, press: [".filled", ".day"] })).toBe(row.lastChild);
+    expect(findUsed(step)).toBe(row);
   });
 });
 
@@ -148,6 +215,7 @@ describe("LessonSteps", () => {
       side: "bottom",
       title: "Open the panel",
       body: "",
+      act: "Click Open.",
       done: { appears: "panel" },
     },
     { id: "read", part: "Read it", target: "panel", side: "left", title: "The panel", body: "" },
@@ -160,21 +228,70 @@ describe("LessonSteps", () => {
     return { onDone, onEnd };
   }
 
-  it.each(["the person", "Show me"])("goes on once %s has done the step", async (who) => {
+  const HELP = { name: "Do this step for me" };
+
+  it("waits for the person to do the step, ready for a keyboard", async () => {
     const opener = point("opener");
     opener.addEventListener("click", () => point("panel"));
     const { onDone } = renderLesson();
 
     expect(await screen.findByText("1 of 2 · Open it")).toBeInTheDocument();
+    expect(screen.getByText("Click Open.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
-    if (who === "Show me") fireEvent.click(screen.getByRole("button", { name: "Show me" }));
-    else fireEvent.click(opener);
+    expect(screen.queryByRole("button", HELP)).not.toBeInTheDocument();
+    await waitFor(() => expect(opener).toHaveFocus());
+    expect(opener).toHaveAccessibleDescription(/Click Open\./);
+    fireEvent.click(opener);
 
     expect(await screen.findByText("2 of 2 · Read it")).toBeInTheDocument();
+    expect(opener).not.toHaveAttribute("aria-describedby");
     // What was done can't be undone by going back.
     expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));
     expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  const CLOCK = {
+    toFake: ["setInterval", "clearInterval", "performance"],
+  } satisfies Parameters<typeof vi.useFakeTimers>[0];
+
+  it("offers to do a step only once someone has been on it a while", async () => {
+    vi.useFakeTimers(CLOCK);
+    point("opener").addEventListener("click", () => point("panel"));
+    renderLesson();
+    act(() => void vi.advanceTimersByTime(14_000));
+    expect(screen.queryByRole("button", HELP)).not.toBeInTheDocument();
+    act(() => void vi.advanceTimersByTime(2_000));
+    fireEvent.click(await screen.findByRole("button", HELP));
+    act(() => void vi.advanceTimersByTime(300));
+    expect(await screen.findByText("2 of 2 · Read it")).toBeInTheDocument();
+    expect(screen.queryByRole("button", HELP)).not.toBeInTheDocument();
+  });
+
+  it("opens Next once they have typed, and never calls typing stuck", async () => {
+    vi.useFakeTimers(CLOCK);
+    point("row");
+    const save = point("save") as HTMLButtonElement;
+    save.disabled = true;
+    const typed: LessonStep = {
+      id: "name",
+      part: "Name them",
+      target: "row",
+      side: "bottom",
+      title: "Enter their name",
+      body: "",
+      act: "Type a name.",
+      fills: { values: {}, ready: "save" },
+    };
+    render(<LessonSteps steps={[typed, STEPS[1]!]} onDone={vi.fn()} onEnd={vi.fn()} />);
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(await screen.findByRole("button", { name: "Next" })).toBeDisabled();
+    fireEvent.input(document.body);
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(screen.queryByRole("button", HELP)).not.toBeInTheDocument();
+    save.disabled = false;
+    act(() => void vi.advanceTimersByTime(300));
+    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
   });
 
   it("ends on Escape without closing what the page has open", async () => {
@@ -189,7 +306,7 @@ describe("LessonSteps", () => {
   });
 
   it("says so when what it needs isn't on the page", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
+    vi.useFakeTimers(CLOCK);
     renderLesson();
     expect(screen.queryByRole("button", { name: "End lesson" })).not.toBeInTheDocument();
     vi.advanceTimersByTime(6_000);

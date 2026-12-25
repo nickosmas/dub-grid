@@ -6281,12 +6281,60 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   --dg-coach-dim: rgba(0, 0, 0, 0.62);
 }
 /* One shadow draws the ring, the next dims everything outside it. */
+/* A list that clips its rows: their focus outline follows its corners. */
+.dg-choice-list > button {
+  outline-offset: -2px;
+}
+.dg-choice-list > button:first-child {
+  border-top-left-radius: calc(var(--dg-radius-xl) - 1px);
+  border-top-right-radius: calc(var(--dg-radius-xl) - 1px);
+}
+.dg-choice-list > button:last-child {
+  border-bottom-left-radius: calc(var(--dg-radius-xl) - 1px);
+  border-bottom-right-radius: calc(var(--dg-radius-xl) - 1px);
+}
+/* The ring already outlines it. */
+[data-coach-used="ringed"]:focus-visible {
+  outline: none;
+}
+.dg-grid-cell[data-coach-used="ringed"]:focus-visible .dg-grid-cell__chrome::after {
+  box-shadow: none;
+}
+/* The card explains it, and its hint would open over the card. */
+body:has([data-coach-used][data-popup-open]) [data-slot="tooltip-content"] {
+  display: none;
+}
 .dg-coach-ring {
   position: absolute;
   border-radius: var(--dg-radius-lg);
   box-shadow:
     0 0 0 2px var(--dg-color-border-focus),
     0 0 0 200vmax var(--dg-coach-dim);
+}
+/* What the person uses calls for it three times, then rests. */
+.dg-coach-layer[data-live] .dg-coach-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--dg-color-border-focus);
+  opacity: 0;
+  animation: dg-coach-pulse 1.5s ease-out 0.3s 3;
+}
+@keyframes dg-coach-pulse {
+  from {
+    opacity: 0.7;
+    box-shadow: 0 0 0 2px var(--dg-color-border-focus);
+  }
+  to {
+    opacity: 0;
+    box-shadow: 0 0 0 14px var(--dg-color-border-focus);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-coach-layer[data-live] .dg-coach-ring::after {
+    animation: none;
+  }
 }
 .dg-coach {
   box-sizing: border-box;
@@ -6347,6 +6395,37 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   line-height: 1.5;
   color: var(--dg-color-text-muted);
   text-wrap: pretty;
+}
+.dg-coach__act {
+  margin: 8px 0 0;
+  font-size: var(--dg-fs-body-sm);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--dg-color-text-primary);
+  text-wrap: pretty;
+}
+.dg-coach__quiet {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+}
+.dg-coach__link {
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--dg-radius-sm);
+  background: transparent;
+  font-size: var(--dg-fs-body-sm);
+  font-weight: 500;
+  color: var(--dg-color-link);
+  cursor: pointer;
+}
+.dg-coach__link:hover {
+  text-decoration: underline;
+}
+.dg-coach__link:focus-visible {
+  outline: 2px solid var(--dg-color-border-focus);
 }
 .dg-coach__actions {
   display: grid;

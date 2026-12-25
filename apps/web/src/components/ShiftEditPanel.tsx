@@ -91,6 +91,7 @@ import {
 } from "@/components/shift-requests/approval-draft-warning";
 import RepeatForm, { type RepeatFormHandle } from "./RepeatForm";
 import { ButtonLoading } from "./ButtonSpinner";
+import { ListRowsSkeleton } from "./LoadingSkeletons";
 import { useMediaQuery, MOBILE } from "@/hooks";
 import { useSlideoverClose } from "@/hooks/useSlideoverClose";
 import { EDITOR_ACTION_LABELS } from "@/components/ui/editor-action-labels";
@@ -358,6 +359,8 @@ interface ShiftEditPanelProps {
   isShiftStarted?: (empId: string, date: Date) => boolean;
   /** True when a waiting request already touches that day, so the server would refuse a swap for it. */
   hasWaitingRequest?: (empId: string, date: Date) => boolean;
+  /** Until that is known, the list could offer a shift the server would refuse. */
+  isSwapListLoading?: boolean;
   /** True when a specific chronological segment is already in progress or in the past. */
   isShiftSegmentStarted?: (empId: string, date: Date, segmentIndex: number) => boolean;
   /** Returns time ranges used to detect swap conflicts. */
@@ -621,6 +624,7 @@ export default function ShiftEditPanel({
   availableSwapDates,
   isShiftStarted,
   hasWaitingRequest,
+  isSwapListLoading = false,
   isShiftSegmentStarted,
   getShiftTimeRanges,
   getShiftFocusAreaIds,
@@ -2610,6 +2614,7 @@ export default function ShiftEditPanel({
                   />
                 ) : (
                   <div
+                    className="dg-choice-list"
                     style={{
                       display: "flex",
                       flexDirection: "column",
@@ -3217,7 +3222,7 @@ export default function ShiftEditPanel({
                         }}
                       >
                         <User aria-hidden="true" focusable="false" size={11} strokeWidth={2.4} />
-                        {count}
+                        {isSwapListLoading ? "-" : count}
                       </span>
                     </Button>
                   </Hint>
@@ -3225,7 +3230,9 @@ export default function ShiftEditPanel({
               })}
             </div>
 
-            {eligibleSwapEmployees.length === 0 ? (
+            {isSwapListLoading ? (
+              <ListRowsSkeleton rows={3} label="Loading eligible teammates" />
+            ) : eligibleSwapEmployees.length === 0 ? (
               <EmptyState
                 size="compact"
                 title="No eligible employees on this date"
@@ -3233,6 +3240,7 @@ export default function ShiftEditPanel({
               />
             ) : (
               <div
+                className="dg-choice-list"
                 style={{
                   display: "flex",
                   flexDirection: "column",

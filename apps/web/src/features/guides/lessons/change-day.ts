@@ -7,15 +7,15 @@ export type DayKind = "empty" | "shift" | "full" | "absence" | "passed" | "passe
 const WORDS: Record<DayKind, Pick<CoachStep, "title" | "body">> = {
   empty: {
     title: "Add a shift or absence",
-    body: "Choose a shift or an absence, then save it. Staff won’t see it until you publish.",
+    body: "This is where you choose a shift or an absence and save it. Staff won’t see it until you publish.",
   },
   shift: {
     title: "Change this day",
-    body: "Add another shift or an absence, set custom times, or remove what’s here. Staff won’t see your changes until you publish.",
+    body: "You can add another shift or an absence, set custom times, or remove what’s here. Staff won’t see your changes until you publish.",
   },
   full: {
     title: "Change this day",
-    body: "Set custom times, or remove what’s here. Staff won’t see your changes until you publish.",
+    body: "You can set custom times, or remove what’s here. Staff won’t see your changes until you publish.",
   },
   absence: {
     title: "Change this absence",
@@ -23,7 +23,7 @@ const WORDS: Record<DayKind, Pick<CoachStep, "title" | "body">> = {
   },
   passed: {
     title: "Correct a past day",
-    body: "To fix a past day, click Correct this day. Staff see the correction right away.",
+    body: "Correct this day is how you fix a day that has passed. Staff see the correction right away.",
   },
   "passed-locked": {
     title: "View a past day",
@@ -43,11 +43,15 @@ export const changeDayLesson: Lesson = {
       part: "Open a day",
       target: "schedule-row",
       maxTargets: 5,
-      press:
+      // Late in the week, no day ahead may hold a shift.
+      press: [
         '[data-tour~="schedule-row"] [role="gridcell"][data-empty="false"]:not([data-past]):not([data-absence-run])',
+        '[data-tour~="schedule-row"] [role="gridcell"]:not([data-past])',
+      ],
       side: "bottom",
       title: "Open a day",
-      body: "You edit someone’s shifts and absences from a panel for that day. Click any day in these rows to open it.",
+      body: "You edit someone’s shifts and absences from a panel for that day.",
+      act: "Click any day in these rows.",
       done: { appears: "day-panel" },
     },
     {

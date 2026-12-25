@@ -1565,3 +1565,6 @@
   - [x] 68n. **Every example always works** - the sandbox adds what a lesson
         needs (practice teammates, a basic setup, the person at work) and hides
         a lesson it can't set up (owner, 2026-12-25).
+  - [x] 68o. **Lessons are learned by doing** - each step says what to do and
+        waits for the person to do it; Show me is gone, and help is offered only
+        to someone who is stuck (owner, 2026-12-25).

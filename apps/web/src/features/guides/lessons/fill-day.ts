@@ -1,4 +1,4 @@
-import type { Lesson, LessonStep } from "./lesson";
+import { panelFoot, type Lesson, type LessonStep } from "./lesson";
 
 const OPEN = "Open a day";
 const ABSENCE = "Add an absence";
@@ -36,7 +36,9 @@ const NOTE_STEP: LessonStep = {
   target: "schedule-notes",
   side: "left",
   title: "Add a schedule note",
-  body: "Schedule notes are labels your organization uses to mark a shift. Choose one to add it to this shift. Staff see it once you publish.",
+  body: "Schedule notes are labels your organization uses to mark a shift. Staff see a note once you publish.",
+  act: "Turn on a note if you like, then click Next.",
+  isOptional: true,
 };
 
 export const fillDayLesson = ({ canAddNotes }: { canAddNotes: boolean }): Lesson => ({
@@ -48,7 +50,8 @@ export const fillDayLesson = ({ canAddNotes }: { canAddNotes: boolean }): Lesson
       finds: { mark: '[role="gridcell"][data-holds-shift]:not([data-past])' },
       side: "bottom",
       title: "Open a day",
-      body: "A day can have up to two shifts and an absence. We’ll add an absence to a day that already has a shift. Click this day to open it.",
+      body: "A day can have up to two shifts and an absence. We’ll add an absence to a day that already has a shift.",
+      act: "Click this day.",
       done: { appears: "add-absence" },
     },
     {
@@ -57,7 +60,8 @@ export const fillDayLesson = ({ canAddNotes }: { canAddNotes: boolean }): Lesson
       target: "add-absence",
       side: "left",
       title: "Add an absence",
-      body: "An absence can cover just part of a shift, such as when someone leaves early or arrives late. Click Add an absence.",
+      body: "An absence can cover just part of a shift, such as when someone leaves early or arrives late.",
+      act: "Click Add an absence.",
       done: { appears: "shift-picker" },
       undo: "day-panel-close",
     },
@@ -68,7 +72,8 @@ export const fillDayLesson = ({ canAddNotes }: { canAddNotes: boolean }): Lesson
       press: 'button:not(:disabled):not([aria-disabled="true"])',
       side: "left",
       title: "Choose the reason",
-      body: "Pick the reason they’ll miss part of the shift. The shift itself stays on the schedule.",
+      body: "The reason shows on the schedule next to the shift, which stays where it is.",
+      act: "Choose the reason they’ll miss part of the shift.",
       done: { appears: "absence-times" },
     },
     {
@@ -76,22 +81,25 @@ export const fillDayLesson = ({ canAddNotes }: { canAddNotes: boolean }): Lesson
       part: ABSENCE,
       // The whole panel, so the lists it opens can be used.
       target: "day-panel",
+      press: `${TIMES} button`,
       show: chooseTime,
       fills: { values: {}, ready: "day-save" },
       side: "left",
       title: "Set the time",
-      body: "Choose whether they left early or arrived late, then set the time. Their hours are reduced to match.",
+      body: "Their hours are reduced to match the time they miss.",
+      act: "Choose whether they left early or arrived late, then set the time.",
     },
     ...(canAddNotes ? [NOTE_STEP] : []),
     {
       id: "save",
       part: SAVE,
       target: "day-save",
-      finds: { mark: '[data-tour~="day-save"]', within: ".dg-footer-bar" },
+      finds: panelFoot("day-save"),
       press: '[data-tour~="day-save"]',
       side: "left",
       title: "Save the day",
-      body: "Click Save to add everything you changed on this day to your draft. Staff won’t see it until you publish.",
+      body: "Saving adds everything you changed on this day to your draft. Staff won’t see it until you publish.",
+      act: "Click Save.",
       done: { leaves: ["day-save"] },
     },
     {

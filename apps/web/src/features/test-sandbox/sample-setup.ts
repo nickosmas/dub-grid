@@ -79,7 +79,8 @@ export async function addMissingSetup(
         setup.jobs.map(({ name }) => name),
       ),
       abbr: "STA",
-      show_on_grid: false,
+      // A job hidden on the grid isn't offered by the shift picker.
+      show_on_grid: true,
       sort_order: setup.jobs.length,
     });
     if (error) throw error;

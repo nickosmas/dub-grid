@@ -19,7 +19,8 @@ export const copyShiftLesson: Lesson = {
       pressAs: "contextmenu",
       side: "bottom",
       title: "Open the shift menu",
-      body: "Right-clicking a day gives you quick actions, so you don’t have to open the full panel. Right-click this shift.",
+      body: "Right-clicking a day gives you quick actions, so you don’t have to open the full panel.",
+      act: "Right-click this shift.",
       done: { appears: "shift-copy" },
     },
     {
@@ -28,7 +29,8 @@ export const copyShiftLesson: Lesson = {
       target: "shift-copy",
       side: "right",
       title: "Copy the shift",
-      body: "Click Copy, and you can paste the shift on other days or for other people. The shortcut is ⌘C, or Ctrl+C on Windows, while you hover over a shift.",
+      body: "Once it’s copied, you can paste the shift on other days or for other people. The shortcut is ⌘C, or Ctrl+C on Windows, while you hover over a shift.",
+      act: "Click Copy.",
       done: { leaves: ["shift-copy"] },
     },
     {
@@ -39,7 +41,8 @@ export const copyShiftLesson: Lesson = {
       pressAs: "contextmenu",
       side: "bottom",
       title: "Choose where to paste it",
-      body: "You can paste onto any day, for anyone who’s qualified to work the shift. Right-click this empty day.",
+      body: "You can paste onto any day, for anyone who’s qualified to work the shift.",
+      act: "Right-click this empty day.",
       done: { appears: "shift-paste" },
     },
     {
@@ -48,7 +51,8 @@ export const copyShiftLesson: Lesson = {
       target: "shift-paste",
       side: "right",
       title: "Paste the shift",
-      body: "Click Paste. If the day already had a shift, you’d be asked before it’s replaced. The shortcut is ⌘V, or Ctrl+V on Windows.",
+      body: "If the day already had a shift, you’d be asked before it’s replaced. The shortcut is ⌘V, or Ctrl+V on Windows.",
+      act: "Click Paste.",
       done: { leaves: ["shift-paste"] },
     },
     {
