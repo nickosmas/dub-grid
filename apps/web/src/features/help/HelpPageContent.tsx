@@ -109,7 +109,9 @@ function PageList({
   onOpen: OpenHelp;
 }) {
   const currentRef = useRef<HTMLAnchorElement>(null);
-  useEffect(() => currentRef.current?.scrollIntoView?.({ block: "nearest" }), [current]);
+  useEffect(() => {
+    currentRef.current?.scrollIntoView({ block: "nearest" });
+  }, [current]);
   const link = (href: string, label: string, isCurrent: boolean) => (
     <a
       key={href}
