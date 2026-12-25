@@ -17,7 +17,8 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const line: CSSProperties = {
   fontSize: 12,
   lineHeight: "15px",
-  overflow: "hidden",
+  minWidth: 0,
+  overflowX: "clip",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
 };
@@ -48,7 +49,9 @@ function MonthCard({
     >
       <div style={{ ...line, alignItems: "center", display: "flex", fontWeight: 600, gap: 4 }}>
         <TruncationHint content={card.title}>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{card.title}</span>
+          <span style={{ minWidth: 0, overflowX: "clip", textOverflow: "ellipsis" }}>
+            {card.title}
+          </span>
         </TruncationHint>
       </div>
       {card.time ? (

@@ -98,7 +98,7 @@ export default function StaffMultiSelect({
             borderColor: open ? "var(--dg-color-border-focus)" : "var(--dg-color-border)",
           }}
         >
-          <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span style={{ flex: 1, minWidth: 0, overflowX: "clip", textOverflow: "ellipsis" }}>
             {label}
           </span>
           <ChevronDown

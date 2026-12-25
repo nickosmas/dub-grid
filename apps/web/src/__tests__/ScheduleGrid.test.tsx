@@ -6135,7 +6135,7 @@ describe("ScheduleGrid", () => {
     expect(authorPillIcon?.querySelector("svg")).not.toBeNull();
     expect(authorBody?.style.display).toBe("inline-flex");
     expect(authorBody?.style.maxWidth).toBe("100%");
-    expect(authorText.style.overflow).toBe("hidden");
+    expect(authorText.style.overflowX).toBe("clip");
     expect(authorText.style.textOverflow).toBe("ellipsis");
     expect(authorText.style.whiteSpace).toBe("nowrap");
   });
@@ -6255,7 +6255,7 @@ describe("ScheduleGrid", () => {
     expect(dayLabel.style.textAlign).toBe("center");
     expect(dayLabel.style.width).toBe("100%");
     expect(dayLabel.style.overflowWrap).toBe("normal");
-    expect(dayLabel.style.overflow).toBe("hidden");
+    expect(dayLabel.style.overflowX).toBe("clip");
     expect(dayLabel.style.lineHeight).toBe("1.2");
     expect(dayLabel.getAttribute("style")).not.toContain("line-clamp");
     expect(nightLabel.hasAttribute("data-pill-fit")).toBe(true);

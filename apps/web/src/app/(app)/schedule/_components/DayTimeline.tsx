@@ -346,7 +346,7 @@ function NameCell({
               fontWeight: 500,
               color: "var(--dg-color-text-primary)",
               whiteSpace: "nowrap",
-              overflow: "hidden",
+              overflowX: "clip",
               textOverflow: "ellipsis",
             }}
           >

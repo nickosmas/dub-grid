@@ -4750,7 +4750,14 @@ export default function ShiftEditPanel({
           <line x1="5" y1="12" x2="19" y2="12" />
         </svg>
         <TruncationHint content={label}>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <span
+            style={{
+              minWidth: 0,
+              overflowX: "clip",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
             {label}
           </span>
         </TruncationHint>

@@ -123,8 +123,10 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     input: {
       ...mobileInputText("regular"),
+      // Fills the row: iOS clips typed text to the field's own padded area, and
+      // one sized to its line has no room for an accent.
+      alignSelf: "stretch",
       fontSize: mobileText.input.fontSize,
-      lineHeight: mobileText.input.lineHeight,
       color: mobileColors.textPrimary,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md,
@@ -140,7 +142,6 @@ const createStyles = (mobileColors: MobileColors) =>
       flex: 1,
       textAlign: "center",
       fontSize: mobileText.display.fontSize,
-      lineHeight: mobileText.display.lineHeight,
       letterSpacing: 10,
     },
     suffix: {

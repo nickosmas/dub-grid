@@ -117,7 +117,7 @@ describe("gridFitLine", () => {
       display: "block",
       width: "100%",
       whiteSpace: "nowrap",
-      overflow: "hidden",
+      overflowX: "clip",
       fontSize: "calc(var(--dg-fs-title) * var(--dg-grid-fit-scale, 1))",
     });
   });

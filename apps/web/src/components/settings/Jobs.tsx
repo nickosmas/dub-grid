@@ -339,7 +339,9 @@ function ShiftPreviewPill({
               ? {
                   fontSize: "var(--dg-fs-body)",
                   fontWeight: 600,
-                  lineHeight: 1.15,
+                  lineHeight: 1.2,
+                  paddingTop: "0.1em",
+                  marginTop: "-0.1em",
                   maxWidth: "100%",
                   overflow: "hidden",
                   overflowWrap: "break-word" as const,
@@ -353,7 +355,8 @@ function ShiftPreviewPill({
                   fontWeight: 600,
                   lineHeight: 1.2,
                   maxWidth: "100%",
-                  overflow: "hidden",
+                  minWidth: 0,
+                  overflowX: "clip",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap" as const,
                 }

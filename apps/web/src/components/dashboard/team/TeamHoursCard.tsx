@@ -301,7 +301,7 @@ function HoursTable({
                   fontSize: 14,
                   fontWeight: 600,
                   minWidth: 0,
-                  overflow: "hidden",
+                  overflowX: "clip",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
                 }}

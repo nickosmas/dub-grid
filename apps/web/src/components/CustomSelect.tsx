@@ -159,7 +159,7 @@ export default function CustomSelect<T extends string | number>({
           style={{
             flex: centerLabel ? "0 1 auto" : 1,
             minWidth: 0,
-            overflow: "hidden",
+            overflowX: "clip",
             textOverflow: "ellipsis",
           }}
         >

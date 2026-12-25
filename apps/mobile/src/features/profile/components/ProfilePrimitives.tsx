@@ -1419,6 +1419,8 @@ const createStyles = (
       color: mobileColors.textPrimary,
     },
     iosFieldValue: {
+      // Fills the row, as in `AuthField`, so typed accents aren't clipped.
+      alignSelf: "stretch",
       flex: 1,
       minWidth: 0,
       paddingVertical: mobileSpace.md,

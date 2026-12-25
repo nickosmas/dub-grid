@@ -18,7 +18,7 @@ describe("pill overflow contract", () => {
       /\.dg-pill-action\s*\{[^}]*max-inline-size:\s*100%[^}]*min-inline-size:\s*0[^}]*overflow:\s*hidden[^}]*white-space:\s*nowrap/,
     );
     expect(css).toMatch(
-      /\.dg-pill-action-label\s*\{[^}]*min-inline-size:\s*0[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/,
+      /\.dg-pill-action-label\s*\{[^}]*min-inline-size:\s*0[^}]*overflow-x:\s*clip[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/,
     );
   });
 });

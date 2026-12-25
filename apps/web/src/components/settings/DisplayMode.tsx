@@ -148,6 +148,8 @@ function DisplayModePreviewPill({
                   fontSize: "var(--dg-fs-caption)",
                   fontWeight: 600,
                   lineHeight: 1.2,
+                  paddingTop: "0.1em",
+                  marginTop: "-0.1em",
                   maxWidth: "100%",
                   overflow: "hidden",
                   overflowWrap: "break-word" as const,
@@ -160,7 +162,8 @@ function DisplayModePreviewPill({
                   fontWeight: 600,
                   lineHeight: 1.2,
                   maxWidth: "100%",
-                  overflow: "hidden",
+                  minWidth: 0,
+                  overflowX: "clip",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
                 }
@@ -177,7 +180,8 @@ function DisplayModePreviewPill({
               fontWeight: 700,
               lineHeight: 1.3,
               maxWidth: "100%",
-              overflow: "hidden",
+              minWidth: 0,
+              overflowX: "clip",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
               opacity: 0.78,
@@ -296,7 +300,8 @@ export function DisplayModeSample({
               color: "var(--dg-color-text-secondary)",
               lineHeight: "var(--dg-lh-tight)",
               whiteSpace: "nowrap",
-              overflow: "hidden",
+              minWidth: 0,
+              overflowX: "clip",
               textOverflow: "ellipsis",
             }}
           >

@@ -438,7 +438,7 @@ export default function Header({ orgName }: HeaderProps) {
                       fontSize: "var(--dg-fs-label)",
                       fontWeight: 500,
                       whiteSpace: "nowrap",
-                      overflow: "hidden",
+                      overflowX: "clip",
                       textOverflow: "ellipsis",
                       minWidth: 0,
                     }}
@@ -563,7 +563,8 @@ export default function Header({ orgName }: HeaderProps) {
                       fontSize: "var(--dg-fs-label)",
                       fontWeight: 500,
                       whiteSpace: "nowrap",
-                      overflow: "hidden",
+                      minWidth: 0,
+                      overflowX: "clip",
                       textOverflow: "ellipsis",
                       // The width a centered nav leaves on this side, so a long name shows whole.
                       maxWidth: isTablet ? 112 : "clamp(200px, 50vw - 500px, 420px)",
@@ -730,7 +731,8 @@ export default function Header({ orgName }: HeaderProps) {
                           fontWeight: 600,
                           color: "var(--dg-color-text-primary)",
                           lineHeight: 1.2,
-                          overflow: "hidden",
+                          minWidth: 0,
+                          overflowX: "clip",
                           textOverflow: "ellipsis",
                           whiteSpace: "nowrap",
                         }}
@@ -742,7 +744,8 @@ export default function Header({ orgName }: HeaderProps) {
                           fontSize: "var(--dg-fs-footnote)",
                           color: "var(--dg-color-text-muted)",
                           lineHeight: 1.2,
-                          overflow: "hidden",
+                          minWidth: 0,
+                          overflowX: "clip",
                           textOverflow: "ellipsis",
                           whiteSpace: "nowrap",
                         }}
