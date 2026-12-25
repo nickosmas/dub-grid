@@ -340,7 +340,7 @@ export function AdminHomeScreen() {
   );
   const calmSky = useCalmSky({
     scene: skyLook?.scene ?? "other",
-    holiday: Boolean(skyLook?.accent),
+    holiday: skyLook?.accent,
     seasonDate: skyLook?.seasonDate,
     now,
     timeZone,
@@ -744,11 +744,7 @@ export function AdminHomeScreen() {
       onScroll={skyLook ? onCalmPageMoved : undefined}
       pageBackground={
         inSplit ? undefined : calmLook ? (
-          <CalmHomeGround
-            accent={calmLook.accent}
-            isVeiled={isCalmTeam || openCalm != null}
-            sky={calmSky}
-          />
+          <CalmHomeGround isVeiled={isCalmTeam || openCalm != null} sky={calmSky} />
         ) : (
           glassWash
         )
@@ -851,7 +847,7 @@ export function AdminHomeScreen() {
         <DuoHomeLayout
           background={
             monthView ? undefined : calm ? (
-              <CalmHomeGround accent={calm.accent} isVeiled={isCalmTeam} sky={calmSky} wide />
+              <CalmHomeGround isVeiled={isCalmTeam} sky={calmSky} wide />
             ) : homeDayCalm ? (
               <CalmHomeGround sky={calmSky} wide />
             ) : (

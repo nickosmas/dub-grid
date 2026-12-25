@@ -1,4 +1,6 @@
-import { picture, type PictureSeason, type PictureTime } from "../art/scenery";
+import type { SceneHoliday } from "../art/holiday-skies";
+import { holidayPicture } from "../art/holiday-scenes";
+import { picture, type DrawnPicture, type PictureSeason, type PictureTime } from "../art/scenery";
 import { SCENE_HEIGHT, SCENE_WIDTH, WIDE_VIEW, type CalmScene } from "./scene";
 
 export type CalmPicture = {
@@ -7,7 +9,7 @@ export type CalmPicture = {
   /** What lies behind the words at the top. */
   top: readonly string[] | string;
   name: string;
-  /** A warm place, where no snow falls, the holiday's own included. */
+  /** A warm place, where no snow falls. */
   warm: boolean;
   /** Outdoors, where the highest thing going on in the sky begins. */
   focus: number | null;
@@ -20,9 +22,7 @@ export type CalmPicture = {
 const MOTION = / (?:class|style)="[^"]*"/g;
 
 /**
- * The `deal`-th picture for a kind of day, at this season and hour. `bare`
- * leaves out what is going on in it (a plane, a walk), for a holiday's own
- * touch to fill the sky instead. `moonAge` puts that night's moon in the sky.
+ * The `deal`-th picture for a kind of day, at this season and hour. `moonAge` puts that night's moon in the sky.
  * `wide` runs it on past both edges (`WIDE_VIEW`), for the open iPhone Duo.
  */
 export function calmPicture(
@@ -30,7 +30,6 @@ export function calmPicture(
   season: PictureSeason,
   time: PictureTime,
   deal: number,
-  bare = false,
   moonAge?: number,
   skyFloor?: number,
   wide = false,
@@ -40,11 +39,24 @@ export function calmPicture(
     season,
     time,
     Math.max(0, Math.floor(deal)),
-    bare,
+    false,
     moonAge,
     skyFloor,
     wide,
   );
+  return framed(drawn, wide);
+}
+
+/** A holiday's own scene at this hour, in the calm picture's frame (`holidayPicture`). */
+export function calmHolidayPicture(
+  holiday: SceneHoliday,
+  time: PictureTime,
+  options: { moonAge?: number; skyFloor?: number; wide?: boolean; year?: number } = {},
+): CalmPicture {
+  return framed(holidayPicture(holiday, time, options), options.wide === true);
+}
+
+function framed(drawn: DrawnPicture, wide: boolean): CalmPicture {
   return {
     markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${wide ? WIDE_VIEW : `0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}`}">${drawn.svg.replace(MOTION, "")}</svg>`,
     top: drawn.top,
@@ -53,27 +65,4 @@ export function calmPicture(
     focus: drawn.focus ?? null,
     disc: drawn.disc ?? null,
   };
-}
-
-// How many deals on to look for an outdoor picture before keeping the room.
-const OUTDOOR_SEARCH = 12;
-
-/**
- * The first deal from `deal` on that is outdoors: a holiday's touch fills the
- * sky, and a room has none, so on a holiday the picture is never a room
- * (owner, 2026-12-20).
- */
-export function outdoorDeal(
-  scene: CalmScene,
-  season: PictureSeason,
-  time: PictureTime,
-  deal: number,
-  moon: number,
-): number {
-  for (let step = 0; step < OUTDOOR_SEARCH; step += 1) {
-    if (typeof calmPicture(scene, season, time, deal + step, false, moon).top !== "string") {
-      return deal + step;
-    }
-  }
-  return deal;
 }

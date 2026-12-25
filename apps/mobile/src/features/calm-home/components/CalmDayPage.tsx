@@ -72,6 +72,7 @@ function useCalmDayLook({ date, day, timeZone }: CalmDayPageProps) {
   const firstName = useFirstName();
   const sky = useCalmSky({
     scene: day.scene,
+    holiday: day.accent,
     seasonDate: date,
     now,
     timeZone,
