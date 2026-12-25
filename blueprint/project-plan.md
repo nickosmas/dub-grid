@@ -20,7 +20,7 @@ concurrently.
 - **Staff** - view their schedule, submit shift requests (pickup, swap,
   call-off), see facility alerts and notifications, on web and mobile.
 - **Managers / Admins** - build and publish schedules, manage people and
-  focus areas, review and approve requests, run reports, configure org
+  schedule areas, review and approve requests, run reports, configure org
   settings. A configurable set of 25 admin permissions controls what an
   Admin can do within their organization.
 - **Super Admins** - full control within one organization, including
@@ -43,7 +43,7 @@ Shipped capabilities and active roadmap (see `build-plan.md` for status):
   workflow, recurring shifts
 - Real-time collaboration via Supabase Realtime (editor presence and an
   optimistic version check; advisory cell locks were tried and removed)
-- Staff / people management: lifecycle, focus areas, certifications
+- Staff / people management: lifecycle, schedule areas, certifications
   (certifications are clinical credentials for nursing staff only; support
   staff carry no certification)
 - Shift requests: pickup, swap, call-off, with approval workflow and
@@ -91,7 +91,7 @@ Shipped capabilities and active roadmap (see `build-plan.md` for status):
   render role names as plain table text and keep the compact Roles table's columns
   content-aware rather than unnecessarily wide.
 - Scheduler open-shift staffing: when a scheduler clicks an open shift in the
-  web schedule, show active staff who meet its focus-area, role, and
+  web schedule, show active staff who meet its schedule-area, role, and
   certification requirements and have no absence or overlapping shift that
   day. Let the scheduler assign a selected person through the normal
   draft/publish workflow, while regular staff keep the existing volunteer flow.
@@ -175,7 +175,7 @@ Shipped capabilities and active roadmap (see `build-plan.md` for status):
   shifts. Schedule changes from a status go through the
   draft and publish with the period, and staff are told only their state
   and its date. Recurring schedules pause while someone is away until a
-  date, losing a focus area asks what to do with upcoming shifts there,
+  date, losing a schedule area asks what to do with upcoming shifts there,
   nobody who can't sign in gets push or schedule email, and archiving
   leaves the same record whoever does it.
 - Absence runs in the grid: a whole-day absence on days in a row reads as
@@ -208,7 +208,7 @@ Shipped capabilities and active roadmap (see `build-plan.md` for status):
   history with Show older. An alert stays short: a list in it names three
   and how many more, and the email keeps every item.
 - Day on the Schedule (owner, 2026-12-06): a timeline of who works a day
-  across every focus area, for everyone who can see the Schedule; read only
+  across every schedule area, for everyone who can see the Schedule; read only
   except that schedulers add open shifts to the draft; managers reach it
   from Home. Web only.
 - Changes per shift (owner, 2026-12-07): a published or approved change
@@ -240,7 +240,7 @@ runtime evidence.
   (25-key JSONB)
 - Organization memberships (per-tenant role assignment)
 - Per-membership onboarding completion and onboarding-tour state
-- Employees / staff records, focus areas, certifications, employment
+- Employees / staff records, schedule areas, certifications, employment
   status (Active, Away, Archived), suspended access, return date, a
   planned status change with its dates, first day
 - Schedules: recurring shifts, published schedule entries, draft state,
@@ -251,7 +251,7 @@ runtime evidence.
   changes are recorded per shift, with the day's before and after kept
   beside them
 - Shift requests (pickup/swap/call-off) and their approval/status events
-- Open shifts a scheduler adds for a day and focus area (shift, job), draft
+- Open shifts a scheduler adds for a day and schedule area (shift, job), draft
   until published, beside the ones call-offs and coverage gaps leave
 - Absence types (`absence_types`)
 - Coverage and reporting aggregates
@@ -330,8 +330,8 @@ does.
   (owner, 2026-12-01).
 - Neutral grays carry a deliberate tint: light-mode grays are slate
   (blue-tinted), dark-mode grays are zinc; any new gray must match
-- Terminology is customizable per organization (e.g. "Wings" can be
-  relabeled "Focus Areas", "Skill Levels" to "Certifications") - always
+- Terminology is customizable per organization (e.g. "Schedule Areas"
+  can be relabeled "Wings", "Skill Levels" to "Certifications") - always
   read labels through the org's terminology config, never hardcode the
   default English term in UI copy
 - "Organization" in copy, `org`/`organization` in code; "subdomain" for

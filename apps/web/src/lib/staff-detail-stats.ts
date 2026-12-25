@@ -257,7 +257,7 @@ export function generateEmployeeCSV(
   const faNames = focusAreas
     .filter((fa) => employee.focusAreaIds.includes(fa.id))
     .map((fa) => fa.name);
-  lines.push(`Focus Areas,${esc(faNames.join(", ") || "None")}`);
+  lines.push(`Schedule Areas,${esc(faNames.join(", ") || "None")}`);
   lines.push("");
 
   // ── Weekly Hours section

@@ -471,7 +471,7 @@ stay. Every automatic approval alerts everyone who can approve requests.
 | `replace_pending_invitation_access` | Replace a live invitation's access level atomically (old token stops working)               | Admin+                |
 | `accept_invitation`                 | Accept and consume an invitation token (row-locked, single use, recipient email must match) | Authenticated invitee |
 | `update_mobile_employee_with_audit` | Mobile employee update plus audit row in one transaction (migration 009)                    | Admin+                |
-| `remove_focus_area_from_employees`  | Bulk-remove a focus area from staff                                                         | Admin+                |
+| `remove_focus_area_from_employees`  | Bulk-remove a schedule area from staff                                                      | Admin+                |
 
 ### Gridmaster Queries
 

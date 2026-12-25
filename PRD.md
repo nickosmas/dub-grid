@@ -25,7 +25,7 @@
 
 Care facilities typically manage employee scheduling across multiple wings or departments, often using manually maintained spreadsheets — horizontal grids covering dozens of employees across multiple shift types and sections.
 
-DubGrid is a multi-tenant scheduling platform that replaces spreadsheet-based scheduling. Each tenant (organization) can configure its own focus areas (wings/sections), shifts, jobs, staff roster, and scheduling conventions. The application delivers a modern, polished user experience with real-time collaboration, draft/publish workflows, and a comprehensive role-based access control system.
+DubGrid is a multi-tenant scheduling platform that replaces spreadsheet-based scheduling. Each tenant (organization) can configure its own schedule areas (wings/sections), shifts, jobs, staff roster, and scheduling conventions. The application delivers a modern, polished user experience with real-time collaboration, draft/publish workflows, and a comprehensive role-based access control system.
 
 DubGrid ships as a **monorepo** with two product surfaces — a Next.js web application (`apps/web`) and an Expo / React Native mobile application (`apps/mobile`) — sharing platform-neutral logic through a set of internal `packages/*`. The platform integrates with a number of third-party services for billing, email, analytics, error monitoring, caching, and push notifications.
 
@@ -120,14 +120,14 @@ Many care facilities manage employee scheduling through manually maintained spre
 DubGrid supports multiple organizations via subdomain-based routing, each with their own configurable structure:
 
 - **Organizations** — Each tenant is an independent organization with its own data, staff, settings, and subdomain (e.g., `acme.dubgrid.com`). The `organizations.workspace_kind` column flags an org as `real` or `sandbox` (the sole place "workspace" survives in code; see §7.6, FR-67).
-- **Departments** — A two-type model: `scheduled` departments group focus areas, while `management` departments group operations staff. Focus areas are children of departments. (Departments do not grant permissions; permissions are per-person.)
-- **Focus Areas** — Each organization defines its own schedule sections (e.g., nursing wings, departments, shift groups). The label "Focus Areas" is customizable per org.
+- **Departments** — A two-type model: `scheduled` departments group schedule areas, while `management` departments group operations staff. Schedule areas are children of departments. (Departments do not grant permissions; permissions are per-person.)
+- **Schedule Areas** — Each organization defines its own schedule sections (e.g., nursing wings, departments, shift groups). The label "Schedule Areas" is customizable per org.
 - **Schedule Definitions** — Organizations configure shifts and jobs, with derived labels, colors, and timing metadata used throughout the schedule
 - **Shift Categories** — Tally buckets with optional time windows for grouping shift counts
-- **Staff Roster** — Each organization maintains its own employee roster with designations, certifications, roles, and focus area assignments
+- **Staff Roster** — Each organization maintains its own employee roster with designations, certifications, roles, and schedule area assignments
 - **Certifications** — Customizable skill levels per organization (label is configurable)
 - **Organization Roles** — Custom display roles per organization (label is configurable)
-- **Coverage Requirements** — Minimum staffing rules per focus area, preferred shift/job, and day of week
+- **Coverage Requirements** — Minimum staffing rules per schedule area, preferred shift/job, and day of week
 
 ### 3.3 Customizable Terminology
 
@@ -135,7 +135,7 @@ Organizations can customize the following labels in their settings:
 
 | Default Term   | DB Field                            | Purpose                   |
 | -------------- | ----------------------------------- | ------------------------- |
-| Focus Areas    | `organizations.focus_area_label`    | Schedule sections / wings |
+| Schedule Areas | `organizations.focus_area_label`    | Schedule sections / wings |
 | Certifications | `organizations.certification_label` | Staff skill levels        |
 | Roles          | `organizations.role_label`          | Staff display roles       |
 
@@ -171,8 +171,8 @@ Admins receive a configurable set of permissions stored as JSONB in `organizatio
 | 9   | Staff     | `canViewStaff`                  | Always on   | View staff roster (always true for all users)                              |
 | 10  | Staff     | `canViewEmployeeDetails`        | Yes         | View individual employee detail records                                    |
 | 11  | Staff     | `canManageEmployees`            | Yes         | Add, edit, bench, activate, terminate employees                            |
-| 12  | Config    | `canViewFocusAreas`             | Yes         | View focus areas / wings                                                   |
-| 13  | Config    | `canManageFocusAreas`           | Yes         | Manage focus areas / wings                                                 |
+| 12  | Config    | `canViewFocusAreas`             | Yes         | View schedule areas / wings                                                |
+| 13  | Config    | `canManageFocusAreas`           | Yes         | Manage schedule areas / wings                                              |
 | 14  | Config    | `canViewScheduleDefinitions`    | Yes         | View shift and job definitions                                             |
 | 15  | Config    | `canManageScheduleDefinitions`  | Yes         | Manage shift and job definitions                                           |
 | 16  | Config    | `canViewIndicatorTypes`         | Yes         | View note/indicator type definitions                                       |
@@ -263,23 +263,23 @@ Status: ✅ = Implemented, 🔨 = Partially Implemented, ❌ = Not Yet Implement
 
 ### 7.1 Schedule Management
 
-| ID    | Feature               | Priority | Status | Description                                                                                                                                                         |
-| ----- | --------------------- | -------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| FR-01 | Schedule Grid         | Must     | ✅     | 1-week, 2-week, and month view. Staff rows × date columns with schedule cells. Toggle between views via toolbar.                                                    |
-| FR-02 | Focus Area Sections   | Must     | ✅     | Configurable sections with color-coded headers. Filter by focus area in toolbar. Each org defines its own sections.                                                 |
-| FR-03 | Schedule Cell Editing | Must     | ✅     | Click cell to open shift edit panel. Select from the org's configured shifts and jobs. Supports custom times per entry.                                             |
-| FR-04 | Cross-Wing Staff      | Must     | ✅     | Employees can be assigned to multiple focus areas. Grid displays assignments per focus area with filtering.                                                         |
-| FR-05 | Shift Count Row       | Must     | ✅     | Auto-calculated tally rows per section. Assignments are grouped by shift category; counts appear at the bottom of each focus area section.                          |
-| FR-06 | Seniority Sorting     | Must     | ✅     | Staff rows sortable by seniority within focus areas.                                                                                                                |
-| FR-07 | Staff Designations    | Must     | ✅     | Each employee stores certifications and roles. Displayed in staff view and grid name column.                                                                        |
-| FR-08 | Skills / Role Tags    | Must     | ✅     | Certifications and roles are configurable per org. Employees tagged with multiple certifications and roles.                                                         |
-| FR-11 | Print Layout          | Must     | ✅     | Print-optimized view with customizable options. Select focus areas and date range. Landscape format with legend.                                                    |
-| FR-12 | Schedule Legend       | Must     | ✅     | Legend displaying all derived schedule labels with colors. Included in print view via PrintLegend component.                                                        |
-| FR-13 | Staff Management      | Must     | ✅     | Full CRUD: add (bulk import), edit, bench, activate, terminate employees. Status tracking with timestamps and notes.                                                |
-| FR-14 | Date Navigation       | Must     | ✅     | Back/Today/Forward buttons in toolbar. Steps by active view span. Month view calendar navigation.                                                                   |
-| FR-15 | Focus Area Filter     | Must     | ✅     | Filter schedule view by focus area: All or any individual section. Staff search within filtered view.                                                               |
-| FR-16 | Print Date Header     | Must     | ✅     | Printed schedules include organization name, print date, and schedule date range.                                                                                   |
-| FR-17 | Schedule Export       | Could    | ✅     | Export the schedule to PDF and CSV (`/api/export`) and to iCalendar (`.ics`) feed (`/api/calendar`). Reports export available via `/api/reports/operations/export`. |
+| ID    | Feature                | Priority | Status | Description                                                                                                                                                         |
+| ----- | ---------------------- | -------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-01 | Schedule Grid          | Must     | ✅     | 1-week, 2-week, and month view. Staff rows × date columns with schedule cells. Toggle between views via toolbar.                                                    |
+| FR-02 | Schedule Area Sections | Must     | ✅     | Configurable sections with color-coded headers. Filter by schedule area in toolbar. Each org defines its own sections.                                              |
+| FR-03 | Schedule Cell Editing  | Must     | ✅     | Click cell to open shift edit panel. Select from the org's configured shifts and jobs. Supports custom times per entry.                                             |
+| FR-04 | Cross-Wing Staff       | Must     | ✅     | Employees can be assigned to multiple schedule areas. Grid displays assignments per schedule area with filtering.                                                   |
+| FR-05 | Shift Count Row        | Must     | ✅     | Auto-calculated tally rows per section. Assignments are grouped by shift category; counts appear at the bottom of each schedule area section.                       |
+| FR-06 | Seniority Sorting      | Must     | ✅     | Staff rows sortable by seniority within schedule areas.                                                                                                             |
+| FR-07 | Staff Designations     | Must     | ✅     | Each employee stores certifications and roles. Displayed in staff view and grid name column.                                                                        |
+| FR-08 | Skills / Role Tags     | Must     | ✅     | Certifications and roles are configurable per org. Employees tagged with multiple certifications and roles.                                                         |
+| FR-11 | Print Layout           | Must     | ✅     | Print-optimized view with customizable options. Select schedule areas and date range. Landscape format with legend.                                                 |
+| FR-12 | Schedule Legend        | Must     | ✅     | Legend displaying all derived schedule labels with colors. Included in print view via PrintLegend component.                                                        |
+| FR-13 | Staff Management       | Must     | ✅     | Full CRUD: add (bulk import), edit, bench, activate, terminate employees. Status tracking with timestamps and notes.                                                |
+| FR-14 | Date Navigation        | Must     | ✅     | Back/Today/Forward buttons in toolbar. Steps by active view span. Month view calendar navigation.                                                                   |
+| FR-15 | Schedule Area Filter   | Must     | ✅     | Filter schedule view by schedule area: All or any individual section. Staff search within filtered view.                                                            |
+| FR-16 | Print Date Header      | Must     | ✅     | Printed schedules include organization name, print date, and schedule date range.                                                                                   |
+| FR-17 | Schedule Export        | Could    | ✅     | Export the schedule to PDF and CSV (`/api/export`) and to iCalendar (`.ics`) feed (`/api/calendar`). Reports export available via `/api/reports/operations/export`. |
 
 ### 7.2 Draft/Publish Workflow
 
@@ -300,9 +300,9 @@ Status: ✅ = Implemented, 🔨 = Partially Implemented, ❌ = Not Yet Implement
 
 ### 7.4 Notes & Indicators
 
-| ID    | Feature     | Priority | Status | Description                                                                                                       |
-| ----- | ----------- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
-| FR-19 | Shift Notes | Could    | ✅     | Schedule notes/indicators per cell with focus area scoping. Configurable indicator types. Draft/published status. |
+| ID    | Feature     | Priority | Status | Description                                                                                                          |
+| ----- | ----------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------------- |
+| FR-19 | Shift Notes | Could    | ✅     | Schedule notes/indicators per cell with schedule area scoping. Configurable indicator types. Draft/published status. |
 
 ### 7.5 Real-Time Collaboration
 
@@ -350,7 +350,7 @@ SETUP steps group legacy settings panels onto single wizard screens via `steps/C
 | ID    | Feature             | Priority | Status | Description                                                                                     |
 | ----- | ------------------- | -------- | ------ | ----------------------------------------------------------------------------------------------- |
 | FR-31 | Dashboard Overview  | Should   | ✅     | Main dashboard with KPI stat cards (total hours, active employees, open shifts, coverage rate). |
-| FR-32 | Coverage by Section | Should   | ✅     | Donut chart showing coverage status breakdown per focus area.                                   |
+| FR-32 | Coverage by Section | Should   | ✅     | Donut chart showing coverage status breakdown per schedule area.                                |
 | FR-33 | Open Shifts Card    | Should   | ✅     | Card listing uncovered/open shifts that need attention.                                         |
 | FR-34 | Staff Hours Card    | Should   | ✅     | Total hours across the schedule period (period-history trends were tried and removed).          |
 | FR-35 | Shift Breakdown     | Should   | ✅     | Shift code distribution chart showing how shifts are allocated.                                 |
@@ -359,12 +359,12 @@ SETUP steps group legacy settings panels onto single wizard screens via `steps/C
 
 ### 7.9 Staff Detail Page
 
-| ID    | Feature               | Priority | Status   | Description                                                                             |
-| ----- | --------------------- | -------- | -------- | --------------------------------------------------------------------------------------- |
-| FR-38 | Staff Detail Overview | Should   | ✅       | Full employee profile page with personal info, certifications, focus areas, and status. |
-| FR-39 | Staff Schedule Tab    | Should   | ✅       | Historical schedule view for an individual employee with date range filtering.          |
-| FR-40 | Staff Activity Tab    | Should   | ✅       | Employee activity timeline showing status changes, role changes, and events.            |
-| FR-41 | Staff Reports Tab     | Should   | Deferred | Not currently surfaced in the active staff detail experience.                           |
+| ID    | Feature               | Priority | Status   | Description                                                                                |
+| ----- | --------------------- | -------- | -------- | ------------------------------------------------------------------------------------------ |
+| FR-38 | Staff Detail Overview | Should   | ✅       | Full employee profile page with personal info, certifications, schedule areas, and status. |
+| FR-39 | Staff Schedule Tab    | Should   | ✅       | Historical schedule view for an individual employee with date range filtering.             |
+| FR-40 | Staff Activity Tab    | Should   | ✅       | Employee activity timeline showing status changes, role changes, and events.               |
+| FR-41 | Staff Reports Tab     | Should   | Deferred | Not currently surfaced in the active staff detail experience.                              |
 
 ### 7.10 Shift Requests
 
@@ -377,10 +377,10 @@ SETUP steps group legacy settings panels onto single wizard screens via `steps/C
 
 ### 7.11 Coverage & Staffing
 
-| ID    | Feature               | Priority | Status | Description                                                                           |
-| ----- | --------------------- | -------- | ------ | ------------------------------------------------------------------------------------- |
-| FR-45 | Coverage Requirements | Should   | ✅     | Define minimum staffing levels per focus area, preferred shift/job, and day of week.  |
-| FR-46 | Coverage Status       | Should   | ✅     | Visual coverage panel showing actual vs. required staffing with met/unmet indicators. |
+| ID    | Feature               | Priority | Status | Description                                                                             |
+| ----- | --------------------- | -------- | ------ | --------------------------------------------------------------------------------------- |
+| FR-45 | Coverage Requirements | Should   | ✅     | Define minimum staffing levels per schedule area, preferred shift/job, and day of week. |
+| FR-46 | Coverage Status       | Should   | ✅     | Visual coverage panel showing actual vs. required staffing with met/unmet indicators.   |
 
 ### 7.12 Gridmaster Portal
 
@@ -420,13 +420,13 @@ The Expo / React Native mobile app (`apps/mobile`) is a first-class product surf
 | `organizations`                                                             | id, name, slug, address fields, phone, timezone, employee_count, focus_area_label, certification_label, role_label, department_label, shift_display_mode, pay_period_start_date, data_retention_days, suspended_at, archived_at, stripe and trial fields, `workspace_kind` ('real'\|'sandbox', default 'real'), `sandbox_source_org_id` (FK orgs), `sandbox_owner_user_id` (FK auth.users; one active sandbox per user) |
 | `profiles`                                                                  | id (FK auth.users), org_id, platform_role (enum), version, role_locked, mfa_enabled, terms_accepted_at, terms_version, first_name, last_name, last_sign_in_at, deactivated_at, scheduled_deletion_at                                                                                                                                                                                                                    |
 | `organization_memberships`                                                  | user_id, org_id, org_role (enum), admin_permissions (JSONB, 25 keys), department_ids[], dept_admin_ids[], phone, archived_at, joined_at, `onboarding_completed_at`, `tooltip_tours_completed`, `schedule_last_viewed_at`                                                                                                                                                                                                |
-| `departments`                                                               | id, org_id, name, abbr, `type` (`scheduled` \| `management`), permissions (JSONB — management depts only); two-type model, focus areas are children of departments                                                                                                                                                                                                                                                      |
+| `departments`                                                               | id, org_id, name, abbr, `type` (`scheduled` \| `management`), permissions (JSONB — management depts only); two-type model, schedule areas are children of departments                                                                                                                                                                                                                                                   |
 | `employees`                                                                 | id, org_id, first_name, last_name, status (active/benched/terminated), certification_id (FK), role_ids[], focus_area_ids[], department_ids[], phone, email, seniority, user_id (FK auth.users, nullable)                                                                                                                                                                                                                |
 | `schedule_cells`                                                            | id, emp_id, date, org_id, version (optimistic lock), series_id, from_recurring, focus_area_id                                                                                                                                                                                                                                                                                                                           |
 | `schedule_cell_snapshots`                                                   | id, cell_id, snapshot_kind (draft/published), state_kind (worked/absence/deleted), absence_type_id, custom_start_time, custom_end_time                                                                                                                                                                                                                                                                                  |
 | `schedule_cell_segments`                                                    | id, snapshot_id, position, shift_id, job_id                                                                                                                                                                                                                                                                                                                                                                             |
 | `focus_areas`                                                               | id, org_id, department_id (FK), name, color_bg, color_text, sort_order, break_minutes                                                                                                                                                                                                                                                                                                                                   |
-| `assignments (derived)`                                                     | label, name, colors, default timing, shift/category linkage, focus area linkage, required_certification_ids[]                                                                                                                                                                                                                                                                                                           |
+| `assignments (derived)`                                                     | label, name, colors, default timing, shift/category linkage, schedule area linkage, required_certification_ids[]                                                                                                                                                                                                                                                                                                        |
 | `shift_categories`                                                          | id, org_id, name, color, start_time, end_time, sort_order, focus_area_id, break_minutes                                                                                                                                                                                                                                                                                                                                 |
 | `schedule_notes`                                                            | id, org_id, emp_id, date, indicator_type_id, status (published/draft/draft_deleted), focus_area_id                                                                                                                                                                                                                                                                                                                      |
 | `indicator_types`                                                           | id, org_id, name, color, sort_order                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -700,11 +700,11 @@ The mobile app talks only to `apps/web` `/api/mobile/v1/*` for data, and to Supa
 
 - Three view modes: 1-week, 2-week (default), and month view
 - Columns represent dates; rows represent staff members
-- Sections are color-coded by focus area
+- Sections are color-coded by schedule area
 - Click a cell to open the shift edit panel with all valid codes
 - Drag-and-drop shift cells between employees and dates (via @dnd-kit)
 - Draft shifts are visually distinct from published shifts
-- Staff search/highlight within the active focus area filter
+- Staff search/highlight within the active schedule area filter
 - Today's date column is highlighted
 - Real-time presence avatars and a non-blocking "being edited" marker per cell
 
@@ -738,14 +738,14 @@ The mobile app talks only to `apps/web` `/api/mobile/v1/*` for data, and to Supa
 - Full-page employee profile view at `/people/[id]`
 - Header: avatar, name, status badge, certifications
 - Tabs: Overview, Schedule, Activity
-- Overview: personal info, focus areas, roles, certifications
+- Overview: personal info, schedule areas, roles, certifications
 - Schedule: historical shift view with date range picker
 - Activity: status change timeline, events
 
 ### 10.6 Print View
 
 - Landscape orientation with customizable options
-- Select which focus areas and date range to include
+- Select which schedule areas and date range to include
 - Header: organization name, printed date, schedule date range
 - Legend with all schedule labels and their colors
 - Optimized font sizing for legibility
@@ -754,7 +754,7 @@ The mobile app talks only to `apps/web` `/api/mobile/v1/*` for data, and to Supa
 
 - Date range navigator: back / today / forward (steps by active view span)
 - View toggle: 1W / 2W / Month
-- Focus area filter: All or any configured section
+- Schedule area filter: All or any configured section
 - Staff search within active filter
 - Apply Recurring Schedule button (permission-gated)
 - Print button
@@ -765,8 +765,8 @@ The mobile app talks only to `apps/web` `/api/mobile/v1/*` for data, and to Supa
 The `/settings` route hosts the organization configuration panels, grouped by `?section=`:
 
 - **General** - Organization Details (name, address, phone, employee count, timezone) and Labels (custom terminology)
-- **Staff designations** - Departments (two-type model, focus areas as children), Roles, Certifications
-- **Scheduling** - Schedule Display (preview kept fully visible and selectable at supported widths and zoom levels), Schedule Rules (conflict prevention, default shift), Shifts, Jobs, Absence Types, Coverage (minimum staffing per focus area, shift/job, and day), Indicators
+- **Staff designations** - Departments (two-type model, schedule areas as children), Roles, Certifications
+- **Scheduling** - Schedule Display (preview kept fully visible and selectable at supported widths and zoom levels), Schedule Rules (conflict prevention, default shift), Shifts, Jobs, Absence Types, Coverage (minimum staffing per schedule area, shift/job, and day), Indicators
 - **Billing** - Subscription (Stripe, seats)
 - **Audit** - Activity Log (date-navigated, per-period stats)
 - **Danger Zone** - Delete Organization (behind fresh sensitive-action auth)
@@ -844,7 +844,7 @@ Server-side data access flows through the `apps/web/src/lib/db/*` barrel; mobile
 | Feature                     | Priority | Notes                                                                                                                                                                                                                                               |
 | --------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Production migration safety | Must     | The final release gate (build-plan item 37): inventory and reconcile the linked production ledger, rehearse on a production-shaped branch, apply only reviewed forward migrations. Runbook in `internal/operations/production-migration-safety.md`. |
-| Wing-Scoped User View       | Could    | Staff-role users see only their assigned focus area's schedule                                                                                                                                                                                      |
+| Wing-Scoped User View       | Could    | Staff-role users see only their assigned schedule area's schedule                                                                                                                                                                                   |
 | Role-mandated MFA           | Could    | Enforcement is account-based today; a hard AAL2 gate on `/settings` and `/gridmaster` for privileged roles is a deliberate future decision                                                                                                          |
 | Persistent account lockout  | Could    | Login is rate-limited per email, IP, and globally; there is no lockout with an email-based unlock                                                                                                                                                   |
 | IP Allowlisting             | Could    | Restrict gridmaster access to trusted IPs                                                                                                                                                                                                           |
@@ -868,7 +868,7 @@ These items were open questions in previous PRD versions and have been resolved 
 | Multi-user editing?        | Real-time sync via Supabase Realtime, editor presence markers, and optimistic locking on `schedule_cells` (version column). Advisory cell locks were tried and removed.            |
 | Historical schedules?      | Past schedule periods are persisted and viewable by navigating date ranges.                                                                                                        |
 | FTE-weighted counts?       | Not yet implemented. Design decision pending.                                                                                                                                      |
-| Cross-staff counting?      | Employees belong to multiple focus areas. Shift entries are per-employee per-date.                                                                                                 |
+| Cross-staff counting?      | Employees belong to multiple schedule areas. Shift entries are per-employee per-date.                                                                                              |
 | Authentication & RBAC?     | Fully implemented. Four-tier role hierarchy with granular admin permissions. JWT-based claims.                                                                                     |
 | Dashboard analytics?       | Implemented with stat cards, charts, coverage tracking, and expandable detail views.                                                                                               |
 | Staff detail views?        | Implemented with tabs: Overview, Schedule, Activity.                                                                                                                               |

@@ -2862,7 +2862,7 @@ async function main() {
   );
 
   console.log(
-    `    ✓ 4 focus areas, 6 certs, 8 roles, 17 schedule labels, ${calmHavenJobs.totalJobCount} jobs, 28 employees, shifts seeded`,
+    `    ✓ 4 schedule areas, 6 certs, 8 roles, 17 schedule labels, ${calmHavenJobs.totalJobCount} jobs, 28 employees, shifts seeded`,
   );
 
   // ── Arden Wood (7th tenant) — Calm Haven config + PDF-derived roster ──────

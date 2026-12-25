@@ -121,7 +121,7 @@ export function getDisqualificationReasons(
   const reasons: string[] = [];
   if (assignment.focusAreaId && !emp.focusAreaIds.includes(assignment.focusAreaId)) {
     const name =
-      focusAreaNames?.get(assignment.focusAreaId) ?? `focus area #${assignment.focusAreaId}`;
+      focusAreaNames?.get(assignment.focusAreaId) ?? `schedule area #${assignment.focusAreaId}`;
     reasons.push(`not assigned to ${name}`);
   }
   if (assignment.requiredCertificationIds?.length) {

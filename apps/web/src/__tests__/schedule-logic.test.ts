@@ -193,7 +193,7 @@ describe("getDisqualificationReasons", () => {
     const emp = makeEmployee({ focusAreaIds: [1] });
     const code = makeAssignmentDefinition({ focusAreaId: 2 });
     const reasons = getDisqualificationReasons(emp, code);
-    expect(reasons).toEqual(["not assigned to focus area #2"]);
+    expect(reasons).toEqual(["not assigned to schedule area #2"]);
   });
 
   it("returns certification reason with name from map", () => {
