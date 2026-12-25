@@ -16,7 +16,7 @@ export interface ReviewChange {
 
 interface ChangeReviewModalProps {
   title: string;
-  description: string;
+  description?: string;
   changes: ReviewChange[];
   saving?: boolean;
   confirmLabel?: string;
@@ -71,16 +71,18 @@ export default function ChangeReviewModal({
       }
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <p
-          style={{
-            margin: 0,
-            fontSize: "var(--dg-fs-label)",
-            color: "var(--dg-color-text-secondary)",
-            lineHeight: 1.5,
-          }}
-        >
-          {description}
-        </p>
+        {description && (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "var(--dg-fs-label)",
+              color: "var(--dg-color-text-secondary)",
+              lineHeight: 1.5,
+            }}
+          >
+            {description}
+          </p>
+        )}
 
         {hasSensitiveChanges ? (
           <Banner tone="warning" icon={ShieldAlert}>

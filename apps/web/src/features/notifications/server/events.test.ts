@@ -1413,7 +1413,7 @@ describe("dispatchNotificationEvent", () => {
         autoApproved: true,
       });
 
-      expect(sendNotification).toHaveBeenCalledTimes(1);
+      expect(sendNotification).toHaveBeenCalledTimes(2);
       expect(sendNotification).toHaveBeenCalledWith(
         "approver-user",
         "org-1",
@@ -1422,6 +1422,72 @@ describe("dispatchNotificationEvent", () => {
         "Sam Lee accepted your swap request. It's approved and on the schedule.",
         expect.objectContaining({ requestId: "request-1", approved: true }),
         expect.anything(),
+      );
+    });
+
+    it("tells every other approver about an approval none of them made", async () => {
+      mockSettledSwap();
+
+      await dispatchNotificationEvent("recipient-user", {
+        action: "shift_request_resolved",
+        orgId: "org-1",
+        requestId: "request-1",
+        requestType: "swap",
+        approved: true,
+        adminNote: "Auto-approved: pickups and swaps need no approval",
+        autoApproved: true,
+      });
+
+      expect(sendNotification).toHaveBeenCalledWith(
+        "super-admin-user",
+        "org-1",
+        "shift_request_approved",
+        "Swap approved automatically",
+        "Jane Doe and Sam Lee swapped shifts. It's on the schedule, so you don't need to do anything.",
+        expect.objectContaining({ requestId: "request-1", action: "view_request" }),
+        expect.anything(),
+      );
+    });
+
+    it("sends approvers nothing more when one of them decided", async () => {
+      mockSettledSwap();
+
+      await dispatchNotificationEvent("another-approver", {
+        action: "shift_request_resolved",
+        orgId: "org-1",
+        requestId: "request-1",
+        requestType: "swap",
+        approved: true,
+      });
+
+      expect(vi.mocked(sendNotification).mock.calls.map(([userId]) => userId)).not.toContain(
+        "super-admin-user",
+      );
+    });
+
+    it("says why a claim is theirs where approval isn't required", async () => {
+      fromMock.mockImplementation((table: string) => {
+        if (table === "shift_requests") {
+          return makeShiftRequestBuilder({
+            status: "pending_approval",
+            type: "pickup",
+            requester: { user_id: "requester-user", first_name: "Jane", last_name: "Doe" },
+            target: { user_id: "claimant-user", first_name: "Sam", last_name: "Lee" },
+          });
+        }
+        return makeMembershipBuilder({ superAdmins: [{ user_id: "super-admin-user" }] });
+      });
+
+      await dispatchNotificationEvent("claimant-user", {
+        action: "shift_request_claimed",
+        orgId: "org-1",
+        requestId: "request-1",
+        requestType: "pickup",
+        approvalReason: "work_limits",
+      });
+
+      expect(vi.mocked(sendNotification).mock.calls[0]?.[4]).toBe(
+        "Sam Lee offered to pick up Jane Doe's shift. It needs your approval because someone would pass 5 days or 40 hours of work.",
       );
     });
 

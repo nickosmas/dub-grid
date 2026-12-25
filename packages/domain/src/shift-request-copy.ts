@@ -270,15 +270,28 @@ export type ShiftRequestSubmittedCopy = {
   message: string;
 };
 
+/** Why a request still waits for a manager where approval isn't required. */
+export type ShiftRequestWaitReason = "work_limits";
+
+/** What still sends a pickup or swap to a manager where approval isn't required. */
+const UNLESS_APPROVAL =
+  "unless a manager needs to approve it, such as when someone would pass 40 hours in a week";
+
 /**
  * The toast after a request is sent, claimed or accepted. `autoApproved`
- * means an approver was party to it, so the schedule already changed and
- * nothing waits on a manager. `viewerCanApprove` covers the requests that
- * still wait on their recipient: once they accept, the approval is theirs.
+ * means the schedule already changed and nothing waits on a manager.
+ * `viewerCanApprove` covers the requests that still wait on their recipient:
+ * once they accept, the approval is theirs. `approvalRequired` is the
+ * organization's own rule for pickups and swaps.
  */
 export function describeShiftRequestSubmitted(
   submission: ShiftRequestSubmission,
-  options: { autoApproved: boolean; viewerCanApprove?: boolean },
+  options: {
+    autoApproved: boolean;
+    viewerCanApprove?: boolean;
+    approvalRequired?: boolean;
+    waitingBecause?: ShiftRequestWaitReason | null;
+  },
 ): ShiftRequestSubmittedCopy {
   if (options.autoApproved) {
     return describeAutoApproved(submission);
@@ -295,16 +308,30 @@ export function describeShiftRequestSubmitted(
           title: `${kind} request sent`,
           message: options.viewerCanApprove
             ? "It's approved once they accept."
-            : "If they accept, a manager decides next.",
+            : options.approvalRequired === false
+              ? `If they accept, it goes on the schedule right away, ${UNLESS_APPROVAL}.`
+              : "If they accept, a manager decides next.",
         };
       }
       return options.viewerCanApprove
         ? { title: "Shift posted for pickup", message: "A claim on it is approved right away." }
         : { title: "Request sent", message: "Your shift is posted for pickup." };
     case "claimed":
-      return { title: "Claim request sent", message: "Your shift is pending approval." };
+      return {
+        title: "Claim request sent",
+        message:
+          options.waitingBecause === "work_limits"
+            ? "It takes you past 5 days or 40 hours of work, so a manager decides next."
+            : "Your shift is pending approval.",
+      };
     case "accepted":
-      return { title: "Request accepted", message: "A manager decides next." };
+      return {
+        title: "Request accepted",
+        message:
+          options.waitingBecause === "work_limits"
+            ? "It takes one of you past 5 days or 40 hours of work, so a manager decides next."
+            : "A manager decides next.",
+      };
   }
 }
 
@@ -354,13 +381,35 @@ export function describeClaimApproval(input: {
   /** True for an ordinary pickup, whose poster's approval also counts. */
   posterApprovalCounts: boolean;
   impersonating?: boolean;
+  /** False where the organization lets pickups go on the schedule by themselves. */
+  approvalRequired?: boolean;
 }): string {
   if (input.impersonating) return "It's sent for approval.";
   if (input.viewerCanApprove) {
     return "You can approve requests, so it goes on the schedule right away.";
   }
+  if (input.approvalRequired === false) {
+    return `It goes on your schedule right away, ${UNLESS_APPROVAL}.`;
+  }
   if (input.posterApprovalCounts) {
     return "It goes on the schedule once it's approved, right away if whoever posted it can approve requests.";
   }
   return "It's sent for approval.";
+}
+
+/** What accepting a swap or a cover does, said before the recipient confirms. */
+export function describeAcceptApproval(input: {
+  viewerCanApprove: boolean;
+  impersonating?: boolean;
+  approvalRequired?: boolean;
+}): string {
+  if (!input.impersonating) {
+    if (input.viewerCanApprove) {
+      return "You can approve requests, so it goes on the schedule right away.";
+    }
+    if (input.approvalRequired === false) {
+      return `It goes on the schedule right away, ${UNLESS_APPROVAL}.`;
+    }
+  }
+  return "If approval is needed, a manager decides next.";
 }

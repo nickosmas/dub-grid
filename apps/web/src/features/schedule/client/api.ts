@@ -20,7 +20,7 @@ import type {
   ShiftRequestType,
   SeriesFrequency,
 } from "@/types";
-import type { ShiftRequestDraftCell } from "@dubgrid/domain";
+import type { ShiftRequestDraftCell, ShiftRequestWaitReason } from "@dubgrid/domain";
 import type {
   CoverageJobPreference,
   CoverageShiftPreference,
@@ -233,6 +233,20 @@ export function fetchShiftRequestHistory(
   });
 }
 
+export interface ShiftRequestActionResult {
+  /** It went on the schedule at once; otherwise it waits for a manager or a teammate. */
+  autoApproved: boolean;
+  /** Why it waits for a manager where approval isn't required. */
+  waitingBecause: ShiftRequestWaitReason | null;
+}
+
+function toActionResult(data: Partial<ShiftRequestActionResult>): ShiftRequestActionResult {
+  return {
+    autoApproved: data.autoApproved === true,
+    waitingBecause: data.waitingBecause ?? null,
+  };
+}
+
 export function createShiftRequest(
   orgId: string,
   type: ShiftRequestType,
@@ -243,8 +257,8 @@ export function createShiftRequest(
   absenceTypeId?: number,
   requesterSegmentIndex?: number,
   targetSegmentIndex?: number,
-): Promise<{ requestId: string; autoApproved: boolean }> {
-  return requestScheduleAction<{ requestId: string; autoApproved?: boolean }>({
+): Promise<ShiftRequestActionResult & { requestId: string }> {
+  return requestScheduleAction<Partial<ShiftRequestActionResult> & { requestId: string }>({
     action: "createShiftRequest",
     orgId,
     type,
@@ -255,20 +269,20 @@ export function createShiftRequest(
     absenceTypeId,
     requesterSegmentIndex,
     targetSegmentIndex,
-  }).then((data) => ({ requestId: data.requestId, autoApproved: data.autoApproved === true }));
+  }).then((data) => ({ requestId: data.requestId, ...toActionResult(data) }));
 }
 
 export function claimShiftRequest(
   requestId: string,
   claimerEmpId: string,
   orgId: string,
-): Promise<{ autoApproved: boolean }> {
-  return requestScheduleAction<{ success: true; autoApproved?: boolean }>({
+): Promise<ShiftRequestActionResult> {
+  return requestScheduleAction<Partial<ShiftRequestActionResult>>({
     action: "claimShiftRequest",
     orgId,
     requestId,
     claimerEmpId,
-  }).then((data) => ({ autoApproved: data.autoApproved === true }));
+  }).then(toActionResult);
 }
 
 export function volunteerForOpenShift(
@@ -277,15 +291,15 @@ export function volunteerForOpenShift(
   shiftDate: string,
   input: ScheduleCellInput,
   focusAreaId: number,
-): Promise<{ requestId: string; autoApproved: boolean }> {
-  return requestScheduleAction<{ requestId: string; autoApproved?: boolean }>({
+): Promise<ShiftRequestActionResult & { requestId: string }> {
+  return requestScheduleAction<Partial<ShiftRequestActionResult> & { requestId: string }>({
     action: "volunteerForOpenShift",
     orgId,
     empId,
     shiftDate,
     input,
     focusAreaId,
-  }).then((data) => ({ requestId: data.requestId, autoApproved: data.autoApproved === true }));
+  }).then((data) => ({ requestId: data.requestId, ...toActionResult(data) }));
 }
 
 export function respondToShiftRequest(
@@ -293,14 +307,14 @@ export function respondToShiftRequest(
   empId: string,
   accept: boolean,
   orgId: string,
-): Promise<{ autoApproved: boolean }> {
-  return requestScheduleAction<{ success: true; autoApproved?: boolean }>({
+): Promise<ShiftRequestActionResult> {
+  return requestScheduleAction<Partial<ShiftRequestActionResult>>({
     action: "respondToShiftRequest",
     orgId,
     requestId,
     empId,
     accept,
-  }).then((data) => ({ autoApproved: data.autoApproved === true }));
+  }).then(toActionResult);
 }
 
 export function resolveShiftRequest(

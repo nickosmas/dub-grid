@@ -433,7 +433,11 @@ export default function ShiftDetailScreen({
         tone: "success",
         ...describeShiftRequestSubmitted(
           { action: "created", type: variables.type, targeted: variables.targetEmpId != null },
-          { autoApproved: data.autoApproved, viewerCanApprove: canApproveShiftRequests },
+          {
+            autoApproved: data.autoApproved,
+            viewerCanApprove: canApproveShiftRequests,
+            approvalRequired: bootstrapQuery.data?.currentOrg.requestsNeedApproval,
+          },
         ),
       });
       setRequestMode(null);

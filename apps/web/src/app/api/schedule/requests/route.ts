@@ -14,10 +14,6 @@ import {
   type ShiftRequestDraftCellRow,
 } from "@dubgrid/domain";
 import {
-  settleShiftRequestAfterTransition,
-  type ShiftRequestSettlement,
-} from "@dubgrid/data-access";
-import {
   fetchHiddenStaffIds,
   requireOrgPermissions,
   resolveEffectiveOrgId,
@@ -41,6 +37,11 @@ import {
   type NotificationEvent,
 } from "@/features/notifications/server";
 import { rowToShiftRequest } from "@/lib/db/mappers";
+import {
+  settleShiftRequest,
+  waitReasonForStaff,
+  type ShiftRequestOutcome,
+} from "@/features/schedule/server/settle-shift-request";
 import { loadRequestWorkLimits } from "@/features/schedule/server/request-work-limits";
 import { assertSafeFilterValue, fetchAllRows } from "@/lib/db/shared";
 import { apiErrorResponse } from "@/lib/error-handling";
@@ -431,10 +432,18 @@ type EmployeeActionAuth = Exclude<
   { response: NextResponse }
 >;
 
+/** Tells approvers why this one is theirs where approval isn't required. */
+function approvalReasonOf(outcome: ShiftRequestOutcome) {
+  return !outcome.autoApproved &&
+    (outcome.reason === "work_limits" || outcome.reason === "unpublished_changes")
+    ? { approvalReason: outcome.reason }
+    : {};
+}
+
 /**
- * After a request enters pending_approval: an approver who is party to it
- * settles it right away, otherwise the ordinary approver notifications go
- * out. A gridmaster impersonating a member never settles anything. The
+ * After a request enters pending_approval: it settles right away when an
+ * approver is party to it or the organization doesn't require approval,
+ * otherwise the ordinary approver notifications go out. A gridmaster impersonating a member never settles anything. The
  * settlement is awaited because the response reports it; the alert it picks
  * is sent after the response.
  */
@@ -443,11 +452,13 @@ async function settleOrNotify(
   requestId: string,
   requestType: ShiftRequestType,
   transitionEvent: NotificationEvent & { orgId: string },
-): Promise<ShiftRequestSettlement> {
-  const settlement = await settleShiftRequestAfterTransition({
+): Promise<ShiftRequestOutcome> {
+  const settlement = await settleShiftRequest({
     userClient: auth.userClient,
     serviceClient: auth.serviceClient,
     requestId,
+    orgId: auth.orgId,
+    impersonating: auth.permissions.isGridmaster,
   });
 
   if (settlement.autoApproved) {
@@ -469,7 +480,10 @@ async function settleOrNotify(
       "Shift request auto-approval failed; left in the approval queue",
     );
   }
-  dispatchNotificationEventAfterResponse(auth.actor.id, transitionEvent);
+  dispatchNotificationEventAfterResponse(auth.actor.id, {
+    ...transitionEvent,
+    ...approvalReasonOf(settlement),
+  });
   return settlement;
 }
 
@@ -763,6 +777,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           requestId: requestId as string,
           autoApproved: settlement.autoApproved,
+          waitingBecause: waitReasonForStaff(settlement),
         });
       }
 
@@ -787,7 +802,11 @@ export async function POST(req: NextRequest) {
           requestType: "pickup",
         });
 
-        return NextResponse.json({ success: true, autoApproved: settlement.autoApproved });
+        return NextResponse.json({
+          success: true,
+          autoApproved: settlement.autoApproved,
+          waitingBecause: waitReasonForStaff(settlement),
+        });
       }
 
       case "volunteerForOpenShift": {
@@ -828,6 +847,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           requestId: requestId as string,
           autoApproved: settlement.autoApproved,
+          waitingBecause: waitReasonForStaff(settlement),
         });
       }
 
@@ -861,7 +881,11 @@ export async function POST(req: NextRequest) {
         // A declined request never reaches the queue; only an acceptance can settle.
         const settlement = await settleOrNotify(auth, data.requestId, "swap", respondedEvent);
 
-        return NextResponse.json({ success: true, autoApproved: settlement.autoApproved });
+        return NextResponse.json({
+          success: true,
+          autoApproved: settlement.autoApproved,
+          waitingBecause: waitReasonForStaff(settlement),
+        });
       }
 
       case "resolveShiftRequest": {

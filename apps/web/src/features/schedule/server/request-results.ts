@@ -65,7 +65,8 @@ export function approvalOf(
   request: EmbeddedRequest,
   viewerUserId: string | null | undefined,
 ): ShiftRequestApproval | null {
-  if (!approvedBy) return null;
+  // Nobody approved it: the organization doesn't require approval (179).
+  if (!approvedBy) return "automatic";
   const parties = [one(request.requester)?.user_id, one(request.target)?.user_id];
   if (parties.includes(approvedBy)) return "automatic";
   return viewerUserId && approvedBy === viewerUserId ? "you" : null;

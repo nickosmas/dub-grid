@@ -38,7 +38,7 @@ function makeContext(rpcResult: unknown = { data: REQUEST_ID, error: null }) {
 function makeDeps(settlement: MobileShiftRequestSettlement) {
   return {
     dispatchNotificationEvent: vi.fn(async () => undefined),
-    settleShiftRequestAfterTransition: vi.fn(async () => settlement),
+    settleShiftRequest: vi.fn(async () => settlement),
   };
 }
 
@@ -63,10 +63,11 @@ describe("createMobileShiftRequest", () => {
     );
 
     expect(result).toEqual({ requestId: REQUEST_ID, autoApproved: true });
-    expect(deps.settleShiftRequestAfterTransition).toHaveBeenCalledWith({
+    expect(deps.settleShiftRequest).toHaveBeenCalledWith({
       userClient: auth.userClient,
       serviceClient: auth.serviceClient,
       requestId: REQUEST_ID,
+      orgId: "org-1",
     });
     expect(deps.dispatchNotificationEvent).toHaveBeenCalledTimes(1);
     expect(deps.dispatchNotificationEvent).toHaveBeenCalledWith("actor-user", {
@@ -121,6 +122,32 @@ describe("updateMobileShiftRequest", () => {
     );
   });
 
+  it("says a claim waits because of work limits, and tells approvers why", async () => {
+    const { auth } = makeContext({ data: null, error: null });
+    const deps = makeDeps({ autoApproved: false, reason: "work_limits" });
+
+    await expect(
+      updateMobileShiftRequest(auth, REQUEST_ID, { action: "claim", claimerEmpId: EMP_ID }, deps),
+    ).resolves.toEqual({ autoApproved: false, waitingBecause: "work_limits" });
+    expect(deps.dispatchNotificationEvent).toHaveBeenCalledWith(
+      "actor-user",
+      expect.objectContaining({ action: "shift_request_claimed", approvalReason: "work_limits" }),
+    );
+  });
+
+  it("tells only approvers that a day has unpublished changes", async () => {
+    const { auth } = makeContext({ data: null, error: null });
+    const deps = makeDeps({ autoApproved: false, reason: "unpublished_changes" });
+
+    await expect(
+      updateMobileShiftRequest(auth, REQUEST_ID, { action: "claim", claimerEmpId: EMP_ID }, deps),
+    ).resolves.toEqual({ autoApproved: false });
+    expect(deps.dispatchNotificationEvent).toHaveBeenCalledWith(
+      "actor-user",
+      expect.objectContaining({ approvalReason: "unpublished_changes" }),
+    );
+  });
+
   it("never tries to settle a declined response", async () => {
     const { auth } = makeContext({ data: null, error: null });
     const deps = makeDeps({ autoApproved: false, reason: "not_pending" });
@@ -133,7 +160,7 @@ describe("updateMobileShiftRequest", () => {
         deps,
       ),
     ).resolves.toEqual({ autoApproved: false });
-    expect(deps.settleShiftRequestAfterTransition).not.toHaveBeenCalled();
+    expect(deps.settleShiftRequest).not.toHaveBeenCalled();
     expect(deps.dispatchNotificationEvent).toHaveBeenCalledWith(
       "actor-user",
       expect.objectContaining({ action: "shift_request_responded", accepted: false }),
@@ -165,7 +192,7 @@ describe("updateMobileShiftRequest", () => {
     await expect(
       updateMobileShiftRequest(auth, REQUEST_ID, { action: "resolve", approved: true }, deps),
     ).resolves.toEqual({ autoApproved: false });
-    expect(deps.settleShiftRequestAfterTransition).not.toHaveBeenCalled();
+    expect(deps.settleShiftRequest).not.toHaveBeenCalled();
   });
 
   it("remembers who had claimed the shift, since declining it clears them", async () => {

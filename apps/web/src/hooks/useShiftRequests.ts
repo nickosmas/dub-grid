@@ -18,6 +18,7 @@ import {
   resolveShiftRequest,
   respondToShiftRequest,
   volunteerForOpenShift,
+  type ShiftRequestActionResult,
 } from "@/features/schedule/client";
 import type {
   ScheduleCellInput,
@@ -62,6 +63,8 @@ export interface ShiftRequestsOptions {
   onScheduleChanged?: () => void;
   /** A Gridmaster acting as someone approves nothing on the spot. */
   impersonating?: boolean;
+  /** False where the organization lets pickups and swaps go on the schedule by themselves. */
+  approvalRequired?: boolean;
 }
 
 export interface ShiftRequestsData {
@@ -150,6 +153,7 @@ export function useShiftRequests(
   const [now, setNow] = useState(() => Date.now());
   const includeAllStatuses = options?.includeAllStatuses === true;
   const impersonating = options?.impersonating === true;
+  const approvalRequired = options?.approvalRequired !== false;
   const onScheduleChangedRef = useRef(options?.onScheduleChanged);
   onScheduleChangedRef.current = options?.onScheduleChanged;
   const scheduleChanged = useCallback((published: boolean) => {
@@ -327,14 +331,18 @@ export function useShiftRequests(
   );
 
   const showSubmitted = useCallback(
-    (submission: Parameters<typeof describeShiftRequestSubmitted>[0], autoApproved: boolean) => {
+    (
+      submission: Parameters<typeof describeShiftRequestSubmitted>[0],
+      result: ShiftRequestActionResult,
+    ) => {
       const copy = describeShiftRequestSubmitted(submission, {
-        autoApproved,
+        ...result,
         viewerCanApprove: canApprove && !impersonating,
+        approvalRequired: approvalRequired || impersonating,
       });
       toast.success(copy.title, { description: copy.message });
     },
-    [canApprove, impersonating],
+    [approvalRequired, canApprove, impersonating],
   );
 
   const create = useCallback(
@@ -350,7 +358,7 @@ export function useShiftRequests(
     ): Promise<string | null> => {
       if (!orgId) return null;
       try {
-        const { requestId, autoApproved } = await createShiftRequest(
+        const { requestId, ...result } = await createShiftRequest(
           orgId,
           type,
           requesterEmpId,
@@ -361,12 +369,12 @@ export function useShiftRequests(
           requesterSegmentIndex,
           targetSegmentIndex,
         );
-        showSubmitted({ action: "created", type, targeted: targetEmpId != null }, autoApproved);
+        showSubmitted({ action: "created", type, targeted: targetEmpId != null }, result);
         // The server route already dispatches shift_request_created via
         // dispatchNotificationEvent; queuing it again here double-sent every
         // request's notification.
         await refetchAfterMutation();
-        scheduleChanged(autoApproved);
+        scheduleChanged(result.autoApproved);
         return requestId;
       } catch (err: unknown) {
         await refused(err, "We couldn't send your request. Try again.");
@@ -380,11 +388,11 @@ export function useShiftRequests(
     async (requestId: string, claimerEmpId: string): Promise<boolean> => {
       if (!orgId) return false;
       try {
-        const { autoApproved } = await claimShiftRequest(requestId, claimerEmpId, orgId);
-        showSubmitted({ action: "claimed" }, autoApproved);
+        const result = await claimShiftRequest(requestId, claimerEmpId, orgId);
+        showSubmitted({ action: "claimed" }, result);
         // Server route already dispatches shift_request_claimed.
         await refetchAfterMutation();
-        scheduleChanged(autoApproved);
+        scheduleChanged(result.autoApproved);
         return true;
       } catch (err: unknown) {
         await refused(err, "We couldn't claim that shift. Try again.");
@@ -403,17 +411,11 @@ export function useShiftRequests(
     ): Promise<boolean> => {
       if (!orgId) return false;
       try {
-        const { autoApproved } = await volunteerForOpenShift(
-          orgId,
-          empId,
-          shiftDate,
-          input,
-          focusAreaId,
-        );
-        showSubmitted({ action: "claimed" }, autoApproved);
+        const result = await volunteerForOpenShift(orgId, empId, shiftDate, input, focusAreaId);
+        showSubmitted({ action: "claimed" }, result);
         // Server route already dispatches shift_request_created.
         await refetchAfterMutation();
-        scheduleChanged(autoApproved);
+        scheduleChanged(result.autoApproved);
         return true;
       } catch (err: unknown) {
         await refused(err, "We couldn't volunteer you for that shift. Try again.");
@@ -430,15 +432,15 @@ export function useShiftRequests(
         const requestType = requests.find((request) => request.id === requestId)?.type;
         const answeredType =
           requestType === "swap" || requestType === "pickup" ? requestType : null;
-        const { autoApproved } = await respondToShiftRequest(requestId, empId, accept, orgId);
+        const result = await respondToShiftRequest(requestId, empId, accept, orgId);
         if (accept) {
-          showSubmitted({ action: "accepted", type: answeredType }, autoApproved);
+          showSubmitted({ action: "accepted", type: answeredType }, result);
         } else {
           const copy = describeShiftRequestDeclined(answeredType);
           toast.success(copy.title, { description: copy.message });
         }
         await refetchAfterMutation();
-        scheduleChanged(accept && autoApproved);
+        scheduleChanged(accept && result.autoApproved);
         return true;
       } catch (err: unknown) {
         await refused(err, "We couldn't send your answer. Try again.");

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  describeAcceptApproval,
   describeAwaitingRecipient,
   describeClaimApproval,
   describeShiftRequestDeclined,
@@ -356,5 +357,34 @@ describe("describeOwnShiftRequest", () => {
     expect(own(asked)).toBe("Pickup from Owen Lee");
     expect(own({ ...asked, type: "swap" })).toBe("Swap with Owen Lee");
     expect(own({ ...asked, parentRequestId: "calloff" })).toBe("Open shift pickup");
+  });
+});
+
+describe("where approval isn't required", () => {
+  const free = { viewerCanApprove: false, approvalRequired: false };
+
+  it("says claiming and accepting change the schedule right away, and when they don't", () => {
+    expect(describeClaimApproval({ ...free, posterApprovalCounts: true })).toBe(
+      "It goes on your schedule right away, unless a manager needs to approve it, such as when someone would pass 40 hours in a week.",
+    );
+    expect(describeAcceptApproval(free)).toBe(
+      "It goes on the schedule right away, unless a manager needs to approve it, such as when someone would pass 40 hours in a week.",
+    );
+    expect(describeAcceptApproval({ ...free, impersonating: true })).toBe(
+      "If approval is needed, a manager decides next.",
+    );
+    expect(describeAcceptApproval({ viewerCanApprove: false })).toBe(
+      "If approval is needed, a manager decides next.",
+    );
+  });
+
+  it("says why a claim or an answer still waits", () => {
+    const waits = { autoApproved: false, waitingBecause: "work_limits" as const };
+    expect(describeShiftRequestSubmitted({ action: "claimed" }, waits).message).toBe(
+      "It takes you past 5 days or 40 hours of work, so a manager decides next.",
+    );
+    expect(describeShiftRequestSubmitted({ action: "accepted", type: "swap" }, waits).message).toBe(
+      "It takes one of you past 5 days or 40 hours of work, so a manager decides next.",
+    );
   });
 });

@@ -97,7 +97,10 @@ function stepTitle(
     case "claim_declined":
       return by(`${target === "You" ? "Your" : possessive(target)} claim declined`);
     case "approved":
-      return event.by === "requester" ? "Automatically approved" : by("Approved");
+      // Nobody approved it when the organization doesn't require approval.
+      return event.by === "requester" || event.by === null
+        ? "Automatically approved"
+        : by("Approved");
     case "rejected":
       return by("Declined");
     case "canceled":

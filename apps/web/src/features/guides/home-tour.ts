@@ -3,10 +3,18 @@ import type { CoachStep } from "./coach-steps";
 export interface HomeTourFacts {
   /** They approve requests; without it, only teammates' questions wait for them. */
   canApprove: boolean;
+  /** A manager approves pickups and swaps here. */
+  approvalRequired: boolean;
 }
 
+/** What claiming an open shift does, by the organization's own rule. */
+export const claimWords = (approvalRequired: boolean) =>
+  approvalRequired
+    ? "Claim one to ask for it, and it’s added to your schedule once your claim is approved."
+    : "Claim one and it’s added to your schedule right away, unless a manager needs to approve it.";
+
 /** The Dashboard from top to bottom, then the header, for anyone. A step about something that isn't there now is left out. */
-export function homeTourSteps({ canApprove }: HomeTourFacts): CoachStep[] {
+export function homeTourSteps({ canApprove, approvalRequired }: HomeTourFacts): CoachStep[] {
   return [
     {
       id: "intro",
@@ -25,7 +33,9 @@ export function homeTourSteps({ canApprove }: HomeTourFacts): CoachStep[] {
       title: "Needs you",
       body: canApprove
         ? "When staff ask to pick up, swap or call off a shift, their request appears here until it’s answered. You can answer it without leaving the Dashboard. Approving a request updates the published schedule right away."
-        : "When a teammate asks you to swap or take a shift, their request appears here. If you accept, it still needs approval, and your shifts stay the same until then.",
+        : approvalRequired
+          ? "When a teammate asks you to swap or take a shift, their request appears here. If you accept, it still needs approval, and your shifts stay the same until then."
+          : "When a teammate asks you to swap or take a shift, their request appears here. If you accept, the change goes on the schedule right away, unless a manager needs to approve it.",
     },
     {
       id: "changes",
@@ -68,7 +78,7 @@ export function homeTourSteps({ canApprove }: HomeTourFacts): CoachStep[] {
       target: "home-open-shifts",
       side: "top",
       title: "Open shifts",
-      body: "An open shift is one that still needs someone. The ones listed here are shifts you can work. Claim one to ask for it, and it’s added to your schedule once your claim is approved.",
+      body: `An open shift is one that still needs someone. The ones listed here are shifts you can work. ${claimWords(approvalRequired)}`,
     },
     {
       id: "your-requests",

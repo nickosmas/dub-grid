@@ -351,3 +351,21 @@ describe("describeShiftRequestBanner for an approver who accepted", () => {
     });
   });
 });
+
+describe("describeShiftRequestBanner where approval isn't required", () => {
+  const free = (employeeId: string | null) => ({ ...staff(employeeId), approvalRequired: false });
+
+  it("never says a manager decides on what goes ahead by itself", () => {
+    for (const [request, viewer] of [
+      [swap, free(TIMOTHY)],
+      [swap, free(BARBARA)],
+      [swap, { ...approver(DANA), approvalRequired: false }],
+      [offer, free(BARBARA)],
+      [offer, free(DANA)],
+    ] as const) {
+      const { line } = describeShiftRequestBanner(request, viewer);
+      expect(line).toContain("right away, unless a manager needs to approve it.");
+      expect(line).not.toMatch(/manager (decides|approves)/);
+    }
+  });
+});

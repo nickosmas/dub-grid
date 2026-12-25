@@ -76,6 +76,8 @@ type SheetProps = {
   actions: ReadonlyArray<RequestCardAction>;
   linkedEmployeeId: string | null;
   viewerCanApprove: boolean;
+  /** False where the organization lets pickups and swaps go on the schedule by themselves. */
+  approvalRequired?: boolean;
   absenceName: string | null;
   now: Date;
   timeZone: string | null | undefined;
@@ -114,6 +116,7 @@ function OpenRequestSheet({
   actions,
   linkedEmployeeId,
   viewerCanApprove,
+  approvalRequired,
   absenceName,
   now,
   timeZone,
@@ -185,6 +188,7 @@ function OpenRequestSheet({
               linkedEmployeeId={linkedEmployeeId}
               request={item.request}
               viewerCanApprove={viewerCanApprove}
+              approvalRequired={approvalRequired}
             />
           ) : (
             <OpenShiftSummary day={day} openShift={item.openShift} />
@@ -228,6 +232,7 @@ function RequestSummary({
   request,
   linkedEmployeeId,
   viewerCanApprove,
+  approvalRequired,
   absenceName,
   answerable,
   day,
@@ -235,6 +240,8 @@ function RequestSummary({
   request: MobileShiftRequest;
   linkedEmployeeId: string | null;
   viewerCanApprove: boolean;
+  /** False where the organization lets pickups and swaps go on the schedule by themselves. */
+  approvalRequired?: boolean;
   absenceName: string | null;
   answerable: boolean;
   day: (date: string) => string;
@@ -273,6 +280,7 @@ function RequestSummary({
           banner={describeShiftRequestBanner(request, {
             employeeId: linkedEmployeeId,
             canApprove: viewerCanApprove,
+            approvalRequired,
           })}
         />
       )}

@@ -64,6 +64,10 @@ export default function ScheduleRules({
   const [enforceConflictPrevention, setEnforceConflictPrevention] = useState(
     organization.enforceConflictPrevention,
   );
+  const organizationRequestsNeedApproval = organization.requestsNeedApproval ?? true;
+  const [requestsNeedApproval, setRequestsNeedApproval] = useState(
+    organizationRequestsNeedApproval,
+  );
   const [payPeriodStartDate, setPayPeriodStartDate] = useState(
     organization.payPeriodStartDate ?? "",
   );
@@ -85,6 +89,7 @@ export default function ScheduleRules({
 
   const resetForm = useCallback(() => {
     setEnforceConflictPrevention(organization.enforceConflictPrevention);
+    setRequestsNeedApproval(organizationRequestsNeedApproval);
     setPayPeriodStartDate(organization.payPeriodStartDate ?? "");
     setMentoredCoverageCreditPercent(organizationMentoredCredit);
     setDayOffChoice(organizationDayOff);
@@ -94,6 +99,7 @@ export default function ScheduleRules({
     organizationMentoredCredit,
     organizationDayOff,
     organization.enforceConflictPrevention,
+    organizationRequestsNeedApproval,
     organization.payPeriodStartDate,
     organizationCoverageGapVisibility,
     organizationCalloffVisibility,
@@ -105,6 +111,7 @@ export default function ScheduleRules({
 
   const hasEdits =
     enforceConflictPrevention !== organization.enforceConflictPrevention ||
+    requestsNeedApproval !== organizationRequestsNeedApproval ||
     payPeriodStartDate !== (organization.payPeriodStartDate ?? "") ||
     mentoredCoverageCreditPercent !== organizationMentoredCredit ||
     dayOffChoice !== organizationDayOff ||
@@ -125,6 +132,7 @@ export default function ScheduleRules({
           orgId: organization.id,
           expectedUpdatedAt: organization.updatedAt,
           enforceConflictPrevention,
+          requestsNeedApproval,
           payPeriodStartDate: payPeriodStartDate || null,
           coverageRuleConfig: {
             ...(organization.coverageRuleConfig ?? {}),
@@ -140,6 +148,7 @@ export default function ScheduleRules({
       onOrganizationSave(result.organization);
       if (result.status === "changed_elsewhere") {
         setEnforceConflictPrevention(result.organization.enforceConflictPrevention);
+        setRequestsNeedApproval(result.organization.requestsNeedApproval ?? true);
         setPayPeriodStartDate(result.organization.payPeriodStartDate ?? "");
         setMentoredCoverageCreditPercent(
           result.organization.coverageRuleConfig?.mentoredCoverageCreditPercent ?? 100,
@@ -172,6 +181,7 @@ export default function ScheduleRules({
     enforceConflictPrevention,
     mentoredCoverageCreditPercent,
     onOrganizationSave,
+    requestsNeedApproval,
     organization.coverageRuleConfig,
     organization.id,
     organizationMentoredCredit,
@@ -222,6 +232,33 @@ export default function ScheduleRules({
               checked={enforceConflictPrevention}
               onChange={setEnforceConflictPrevention}
               ariaLabel="Block overlapping shifts"
+            />
+          </div>
+        </div>
+
+        <div
+          data-schedule-rule-row
+          style={{
+            ...ruleRowStyle,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 16,
+          }}
+        >
+          <div>
+            <div style={ruleTitleStyle}>Require approval for pickups and swaps</div>
+            <div style={ruleDescriptionStyle}>
+              {requestsNeedApproval
+                ? "A manager approves each one before the schedule changes."
+                : "The schedule changes as soon as a teammate claims a shift or accepts a request, and everyone who approves requests gets an alert. Call-offs, days with unpublished changes, and anyone passing 5 days or 40 hours of work still need approval."}
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+            <Switch
+              checked={requestsNeedApproval}
+              onChange={setRequestsNeedApproval}
+              ariaLabel="Require approval for pickups and swaps"
             />
           </div>
         </div>
@@ -329,7 +366,11 @@ export default function ScheduleRules({
         {confirmOpen && (
           <ConfirmDialog
             title="Save schedule rules?"
-            message="They apply to your whole organization."
+            message={
+              organizationRequestsNeedApproval && !requestsNeedApproval
+                ? "New pickups and swaps will change the schedule without approval. Requests already waiting for approval still need an answer."
+                : undefined
+            }
             confirmLabel="Save"
             variant="info"
             isLoading={saving}

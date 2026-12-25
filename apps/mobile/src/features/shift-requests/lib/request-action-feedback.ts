@@ -1,4 +1,5 @@
 import {
+  describeAcceptApproval,
   describeApprovalDraftWarning,
   describeClaimApproval,
   describeShiftRequestDeclined,
@@ -6,6 +7,7 @@ import {
   isAwaitingRecipient,
   SHIFT_REQUEST_DECLINE_MESSAGE,
   type ShiftRequestDraftCell,
+  type ShiftRequestWaitReason,
 } from "@dubgrid/domain";
 import type { NamedRequestWorkLimitPerson } from "@dubgrid/schedule-core";
 
@@ -121,6 +123,7 @@ export function getMobileRequestActionFeedback({
   body,
   request,
   viewerCanApprove = false,
+  approvalRequired = true,
   viewerEmpId = null,
 }: {
   requestId: string;
@@ -128,6 +131,8 @@ export function getMobileRequestActionFeedback({
   request?: MobileRequestActionSubject;
   /** An approver's own claim is approved on the spot, so the confirm says so. */
   viewerCanApprove?: boolean;
+  /** False where the organization lets pickups and swaps go on the schedule by themselves. */
+  approvalRequired?: boolean;
   /** The viewer's own employee, who reads "you" in an approval's warning. */
   viewerEmpId?: string | null;
 }): MobileRequestActionFeedback {
@@ -139,7 +144,11 @@ export function getMobileRequestActionFeedback({
         confirmLabel: "Claim",
         key,
         // The volunteer posts a coverage gap's request themselves.
-        message: describeClaimApproval({ viewerCanApprove, posterApprovalCounts: false }),
+        message: describeClaimApproval({
+          viewerCanApprove,
+          posterApprovalCounts: false,
+          approvalRequired,
+        }),
         title: "Claim this shift?",
       };
     case "claim":
@@ -149,6 +158,7 @@ export function getMobileRequestActionFeedback({
         message: describeClaimApproval({
           viewerCanApprove,
           posterApprovalCounts: request?.parentRequestId == null,
+          approvalRequired,
         }),
         title: "Claim this shift?",
       };
@@ -156,7 +166,7 @@ export function getMobileRequestActionFeedback({
       return {
         confirmLabel: "Accept",
         key,
-        message: "If approval is needed, a manager decides next.",
+        message: describeAcceptApproval({ viewerCanApprove, approvalRequired }),
         title: "Accept request?",
       };
     case "decline":
@@ -212,21 +222,21 @@ export function getMobileRequestActionFeedback({
  */
 export function getMobileRequestActionSuccessToast(
   body: MobileRequestActionBody,
-  result?: { autoApproved?: boolean },
+  result?: { autoApproved?: boolean; waitingBecause?: ShiftRequestWaitReason | null },
   requestType?: MobileRequestActionSubject["type"] | null,
   isClaim = false,
 ): MobileRequestActionSuccessToast {
-  const autoApproved = result?.autoApproved === true;
+  const outcome = {
+    autoApproved: result?.autoApproved === true,
+    waitingBecause: result?.waitingBecause,
+  };
   const answeredType = requestType === "swap" || requestType === "pickup" ? requestType : null;
   switch (getActionVariant(body)) {
     case "volunteer_open_shift":
     case "claim":
-      return describeShiftRequestSubmitted({ action: "claimed" }, { autoApproved });
+      return describeShiftRequestSubmitted({ action: "claimed" }, outcome);
     case "accept":
-      return describeShiftRequestSubmitted(
-        { action: "accepted", type: answeredType },
-        { autoApproved },
-      );
+      return describeShiftRequestSubmitted({ action: "accepted", type: answeredType }, outcome);
     case "decline":
       return describeShiftRequestDeclined(answeredType);
     case "approve":

@@ -2503,6 +2503,7 @@ export function mapOrganizationToMobileConfig(org: Organization) {
       department: org.departmentLabel,
     },
     openShiftVisibility: org.openShiftVisibility ?? DEFAULT_OPEN_SHIFT_VISIBILITY,
+    requestsNeedApproval: org.requestsNeedApproval ?? true,
     featureFlags: org.featureOverrides ?? {},
   };
 }

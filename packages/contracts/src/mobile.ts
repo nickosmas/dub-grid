@@ -178,6 +178,8 @@ export const mobileOrgConfigSchema = z.object({
       calloff: z.enum(["hidden", "matched", "always"]),
     })
     .default({ coverageGap: "matched", calloff: "matched" }),
+  /** False where pickups and swaps go on the schedule without a manager approving them. */
+  requestsNeedApproval: z.boolean().default(true),
   featureFlags: z.record(z.string(), z.boolean()),
 });
 
@@ -1115,11 +1117,15 @@ export const mobileCreateShiftRequestBodySchema = z
     }
   });
 
+/** Why a request waits for a manager where approval isn't required; unknown reasons read as none. */
+const shiftRequestWaitReasonSchema = z.enum(["work_limits"]).nullable().catch(null).default(null);
+
 export const mobileCreateShiftRequestResponseSchema = z.object({
   requestId: z.guid(),
   // Settled on the spot because an approver was party to it. Defaulted so
   // an older server's response still parses as "pending".
   autoApproved: z.boolean().default(false),
+  waitingBecause: shiftRequestWaitReasonSchema,
 });
 
 export const mobileUpdateShiftRequestBodySchema = z.discriminatedUnion("action", [
@@ -1154,6 +1160,7 @@ export const mobileUpdateShiftRequestBodySchema = z.discriminatedUnion("action",
 export const mobileUpdateShiftRequestResponseSchema = z.object({
   success: z.literal(true),
   autoApproved: z.boolean().default(false),
+  waitingBecause: shiftRequestWaitReasonSchema,
 });
 
 export const mobilePersonSchema = z.object({

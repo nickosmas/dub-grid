@@ -23,6 +23,7 @@ export type OrganizationSettingsKey =
   | "staffSeeShiftChanges"
   | "staffSeePublisher"
   | "staffSeeAbsenceNames"
+  | "requestsNeedApproval"
   | "enforceConflictPrevention"
   | "defaultShiftEnabled"
   | "coverageRuleConfig"
@@ -123,6 +124,11 @@ const FIELD_DESCRIPTORS: Record<OrganizationSettingsKey, FieldDescriptor> = {
     sensitive: false,
     format: (value) => (value ? "Shown" : "Hidden"),
   },
+  requestsNeedApproval: {
+    label: "Approval for Pickups and Swaps",
+    sensitive: true,
+    format: (value) => (value ? "Required" : "Not required"),
+  },
   payPeriodStartDate: {
     label: "Pay Period Start date",
     sensitive: true,
@@ -197,6 +203,7 @@ export function pickOrganizationSettings(organization: Organization): Organizati
     staffSeeShiftChanges: organization.staffSeeShiftChanges ?? true,
     staffSeePublisher: organization.staffSeePublisher ?? true,
     staffSeeAbsenceNames: organization.staffSeeAbsenceNames ?? true,
+    requestsNeedApproval: organization.requestsNeedApproval ?? true,
     enforceConflictPrevention: organization.enforceConflictPrevention,
     defaultShiftEnabled: organization.defaultShiftEnabled,
     coverageRuleConfig: organization.coverageRuleConfig ?? { mentoredCoverageCreditPercent: 100 },

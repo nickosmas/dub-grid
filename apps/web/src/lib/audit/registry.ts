@@ -574,6 +574,11 @@ const ORG_SETTINGS: Record<
     label: "Staff see absence names",
     format: "shown",
   },
+  requestsNeedApproval: {
+    section: "Schedule Rules",
+    label: "Approval for pickups and swaps",
+    format: "onOff",
+  },
   enforceConflictPrevention: {
     section: "Schedule Rules",
     label: "Conflict prevention",

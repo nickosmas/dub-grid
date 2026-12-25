@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:b19a80a6cf98b971a23c866918c0b9411bf9ded9a7708a4738fc91eb46f6fa23",
+  "sourceDigest": "sha256:8ec22004e7a6ccc9d9fce50b47da2981d6ed4cca9013df2fc0569e9bdf853c0d",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5910,6 +5910,16 @@
       "sha256": "d662a0aaa3ea481f70f1203aaeaaa82331013f47d28143f79d5da6f4d4711f64",
       "source": {
         "path": "supabase/migrations/178_requests_run_until_their_shift.sql"
+      }
+    },
+    {
+      "id": "migration:179_requests_without_approval.sql",
+      "version": "179",
+      "name": "requests_without_approval",
+      "file": "179_requests_without_approval.sql",
+      "sha256": "752d1b5797c19dce1239da76e16102a5566d1982761b617edeee7b5c41cb1b82",
+      "source": {
+        "path": "supabase/migrations/179_requests_without_approval.sql"
       }
     }
   ],
