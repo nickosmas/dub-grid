@@ -57,9 +57,9 @@ async function expectWorkingSwitch(page: Page) {
 
 /** Where a demo can't be followed whole, it is a still with nothing to press. */
 async function expectStills(page: Page) {
-  const builder = page.getByRole("img", { name: /^The week’s schedule in DubGrid/ });
+  const builder = page.getByRole("img", { name: /^Two weeks in DubGrid/ });
   await builder.scrollIntoViewIfNeeded();
-  await expect(builder.locator('[data-do="b=ready"]:visible')).toHaveCount(0);
+  await expect(builder.locator('[data-do="b=plan"]:visible')).toHaveCount(0);
   const phones = page.getByRole("img", { name: /^Requests in the DubGrid app/ });
   await expect(phones.locator('[data-do^="trade=waiting"]:visible')).toHaveText(/^Accept/);
   await expect(phones.locator('[data-do*="note=swap-approved"]:visible')).toHaveText(/^Approve/);
@@ -81,7 +81,10 @@ async function expectWorkingDemos(page: Page) {
   await builder.scrollIntoViewIfNeeded();
   await builder.getByRole("button", { name: "Build schedule" }).click();
   await builder.getByRole("button", { name: "Apply" }).click();
+  await builder.getByRole("button", { name: "Done" }).click();
   await builder.getByRole("button", { name: "Publish" }).click();
+  // The app asks first, over the banner's own Publish button.
+  await builder.getByRole("button", { name: "Publish" }).last().click();
   await expect(builder.getByRole("status")).toHaveText("Schedule published.");
 
   // Answering on the staff member's phone reaches the manager's.
@@ -100,7 +103,8 @@ async function expectWorkingDemos(page: Page) {
   await phones.getByRole("button", { name: "Approve" }).click();
   await expect(phones.getByRole("button", { name: "Open Ava Nguyen's request" })).toHaveCount(0);
   await expect(phones.locator(".landing-note:visible")).toContainText("Pickup request approved");
-  await expect(phones.getByText("Nothing needs you")).toBeVisible();
+  // With everything answered, both phones end with an empty list.
+  await expect(phones.getByText("Nothing needs you").filter({ visible: true })).toHaveCount(2);
 
   // Past requests opens on each phone, and a past request as its receipt.
   await phones.getByRole("button", { name: "Past requests" }).last().click();
@@ -193,7 +197,7 @@ test("landing page demos play as they scroll in and stop for the visitor", async
     return dot.contains(hit);
   });
   expect(isOnTop).toBe(true);
-  // Three presses, each aimed and then left up to read, take about nine seconds.
+  // Five presses, each aimed and then left up to read, take about fifteen seconds.
   await expect(page.getByRole("button", { name: "Replay demo" })).toBeVisible({ timeout: 30_000 });
 
   const phones = page.getByRole("group", { name: /^Requests on a staff/ });

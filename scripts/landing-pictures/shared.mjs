@@ -1,5 +1,5 @@
-/** The Schedule Builder's stages, in the order the landing page steps through them. */
-export const BUILDER_STAGES = ["idle", "ready", "draft", "pub"];
+/** Auto-build's later stages, after the frames it plans in, as the page steps through them. */
+export const BUILDER_STAGES = ["ready", "built", "draft", "review", "pub"];
 
 /** Properties a child takes from its parent, so they are recorded only where they change. */
 export const INHERITED =

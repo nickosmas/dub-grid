@@ -144,7 +144,11 @@ export async function openScene(browser, { theme, width, height, session, scene 
   await context.addInitScript((value) => localStorage.setItem("theme", value), theme);
 
   const answers = Object.entries({
-    "/api/onboarding": { completed: true, completedAt: NOW, tooltipToursCompleted: {} },
+    "/api/onboarding": {
+      completed: true,
+      completedAt: NOW,
+      tooltipToursCompleted: { "first-draft": NOW },
+    },
     ...session.answers,
     ...defaultAnswers({ shifts: () => ({}), staff: [], needs: [], coverage: [], ...scene }),
     ...scene.answers,
@@ -187,7 +191,7 @@ export async function tidy(page) {
     document.activeElement?.blur();
     document
       .querySelectorAll("nextjs-portal,[data-sonner-toaster]")
-      .forEach((element) => element.remove());
+      .forEach((element) => element.style.setProperty("display", "none", "important"));
 
     const buttons = [...document.querySelectorAll("button")];
     let consent = buttons.find((button) => button.textContent.includes("Essential only"));

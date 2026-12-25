@@ -340,6 +340,9 @@ describe("describeOwnShiftRequest", () => {
 
   it("tells an open shift the reader asked for from a shift they offered", () => {
     expect(own({ status: "pending_approval" })).toBe("Open shift pickup");
+    // Once canceled or expired, only the recorded mark tells them apart.
+    expect(own({ status: "expired", volunteered: true })).toBe("Open shift pickup");
+    expect(own({ status: "expired", volunteered: false })).toBe("Pickup");
   });
 
   it("names who asked when the reader is the one who took it", () => {

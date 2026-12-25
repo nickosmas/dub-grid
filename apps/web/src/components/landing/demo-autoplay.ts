@@ -1,6 +1,6 @@
 /** What each demo presses on its own, as the buttons' `data-do`. */
 export const DEMO_STEPS = {
-  builder: ["b=ready", "b=draft", "b=pub"],
+  builder: ["b=plan", "b=built", "b=draft", "b=review", "b=pub"],
   // Each request goes from Ava Nguyen's phone to the manager's and back. The
   // swap goes first: while it waits on her, the app lists it over the open shift.
   requests: [
