@@ -1056,6 +1056,9 @@ one it names.
   acts out what the lesson was about once, quickly, and holds. Shifts are
   solid: in the sandbox's jar none passes through the glass (owner,
   2026-12-24, direction 4 on the canvas).
+- The introduction to Practice Mode shows only until someone has been in once,
+  from the account menu or a lesson; after that it opens at once (owner,
+  2026-12-25).
 - What people are told is one promise: "Nothing you do there affects your real
   schedule." Nothing explains how it works. The words are "Practice Mode",
   "Start practicing", "Reset Practice Mode", "Exit Practice Mode", "Keep
