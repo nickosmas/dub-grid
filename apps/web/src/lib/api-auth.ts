@@ -89,6 +89,10 @@ export function createAnonClient() {
   });
 }
 
+function sessionUnconfirmedResponse(): NextResponse {
+  return NextResponse.json({ error: API_ERRORS.SESSION_UNCONFIRMED }, { status: 503 });
+}
+
 function expiredSessionResponse(): NextResponse {
   return NextResponse.json({ error: "Your session expired. Sign in again." }, { status: 401 });
 }
@@ -171,7 +175,12 @@ async function verifyRequestToken(
 
   if (!accessToken) return { response: expiredSessionResponse() };
 
-  const verified = await verifyAccessToken(accessToken);
+  let verified: VerifiedToken | null;
+  try {
+    verified = await verifyAccessToken(accessToken);
+  } catch {
+    return { response: sessionUnconfirmedResponse() };
+  }
   if (!verified) return { response: expiredSessionResponse() };
   return { session, accessToken, verified };
 }

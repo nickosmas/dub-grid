@@ -136,7 +136,7 @@ export function createMfaLifecycleHandler(options: {
             }
             session = refreshed.data.session;
           }
-          const verified = await verifyAccessToken(session.access_token);
+          const verified = await verifyAccessToken(session.access_token).catch(() => null);
           if (
             !verified ||
             verified.userId !== auth.user.id ||

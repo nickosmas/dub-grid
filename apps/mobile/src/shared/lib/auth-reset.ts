@@ -82,15 +82,18 @@ export async function handleRejectedMobileToken(rejectedToken: string): Promise<
     ]);
     // Known to hold no session: a teardown already finished, and a request
     // that outlived it must not run another, which reset a login form the
-    // person had started (41d1). A lookup that timed out proves nothing.
-    // A lookup that failed (a refresh Supabase could not complete) keeps the
-    // session in storage but reports none, so only a clean answer counts.
+    // person had started (41d1). A lookup that failed (a refresh Supabase
+    // could not complete) keeps the session in storage but reports none, so
+    // only a clean answer counts.
     if (result && !result.error && !result.data.session) return;
+    // Timed out: most likely a refresh waiting on a slow server, which proves
+    // nothing. A token that is really refused is refused again next time.
+    if (!result) return;
     // The refresh couldn't reach Supabase: the session is still stored and
     // will refresh once it can, so a bad connection never signs anyone out.
     // By name: the UI layers may not import supabase-js values directly.
-    if (result?.error?.name === "AuthRetryableFetchError") return;
-    liveToken = result?.data.session?.access_token ?? null;
+    if (result.error?.name === "AuthRetryableFetchError") return;
+    liveToken = result.data.session?.access_token ?? null;
   } catch {
     liveToken = null;
   }

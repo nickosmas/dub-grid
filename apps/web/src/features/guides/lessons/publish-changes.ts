@@ -13,8 +13,8 @@ const STEPS: LessonStep[] = [
     target: "schedule-row",
     finds: { mark: FREE_DAY },
     side: "bottom",
-    title: "You can try things out in private",
-    body: "Staff keep seeing the published schedule while you work. Open this empty day to add a shift.",
+    title: "Make a change",
+    body: "Changes start as a draft, which staff can’t see. To make one, click this empty day and add a shift.",
     done: { appears: "day-panel" },
   },
   {
@@ -23,8 +23,8 @@ const STEPS: LessonStep[] = [
     target: "day-panel",
     press: '[data-tour="shift-picker"] [role="group"] button:not(:disabled)',
     side: "left",
-    title: "Only work they’re qualified for can be chosen",
-    body: "Pick any shift.",
+    title: "Choose a shift",
+    body: "Pick any shift. You can only choose shifts this person is qualified to work.",
     done: { appears: "day-save" },
     undo: "day-panel-close",
   },
@@ -35,8 +35,8 @@ const STEPS: LessonStep[] = [
     finds: { mark: '[data-tour~="day-save"]', within: ".dg-footer-bar" },
     press: '[data-tour~="day-save"]',
     side: "left",
-    title: "Saving isn’t publishing",
-    body: "Other schedulers see your change with your name on it. Staff don’t see it at all.",
+    title: "Save your change",
+    body: "Click Save to add the shift to your draft. Other people who edit the schedule can see it, but staff can’t.",
     done: { appears: "draft-banner" },
   },
   {
@@ -44,16 +44,16 @@ const STEPS: LessonStep[] = [
     part: PUBLISH,
     target: "draft-banner-discard",
     side: "bottom",
-    title: "Discard only undoes drafts",
-    body: "You choose between your own and everyone’s. What’s already published stays.",
+    title: "Discard a draft",
+    body: "If you change your mind, Discard removes draft changes. Anything you’ve already published stays. Click Next to continue.",
   },
   {
     id: "publish",
     part: PUBLISH,
     target: "draft-banner-publish",
     side: "bottom",
-    title: "Everyone’s drafts go out together",
-    body: "Publishing covers the dates on screen, including changes other schedulers made. Choose Publish.",
+    title: "Publish your changes",
+    body: "Publishing shares every draft change for the dates on screen, including changes made by other schedulers. Click Publish to continue.",
     done: { appears: "publish-confirm" },
   },
   {
@@ -61,8 +61,8 @@ const STEPS: LessonStep[] = [
     part: PUBLISH,
     target: "publish-confirm",
     side: "bottom",
-    title: "Problems are listed before you publish",
-    body: "Short shifts and overtime show here, but they don’t stop you. Nobody is alerted from the sandbox, so go ahead.",
+    title: "Confirm and publish",
+    body: "Problems such as short shifts and overtime are listed here. They’re warnings, so you can still publish. Nobody is alerted from the sandbox.",
     done: { leaves: ["publish-confirm", "draft-banner-publish"] },
   },
   {
@@ -70,8 +70,8 @@ const STEPS: LessonStep[] = [
     part: LOOK_BACK,
     target: "highlight-changes",
     side: "bottom",
-    title: "You can still see what you changed",
-    body: "The dashed outline is gone, since staff see it now. Highlight Changes marks what the publish put out.",
+    title: "See what you published",
+    body: "After you publish, you can check what went out. Click Highlight Changes to mark each shift that changed.",
     done: { appears: "hide-changes" },
   },
   {
@@ -79,8 +79,8 @@ const STEPS: LessonStep[] = [
     part: LOOK_BACK,
     target: "publish-history",
     side: "bottom",
-    title: "Every publish is kept",
-    body: "View History shows who published, when, and what changed for each person.",
+    title: "View past publishes",
+    body: "Every publish is saved. Click View History at any time to see who published, when, and what changed for each person.",
   },
 ];
 
@@ -89,8 +89,8 @@ export const publishChangesLesson = (): Lesson => ({
   recap: {
     title: "That’s how publishing works",
     lines: [
-      "Changes stay private until you publish the dates on screen.",
-      "Afterwards, Highlight Changes and Publish History show what went out.",
+      "Staff see your changes once you publish them.",
+      "Use Highlight Changes and View History to see what was published.",
     ],
   },
 });

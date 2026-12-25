@@ -3,14 +3,22 @@ import type { StepPictureId } from "./GuidePictures";
 import type { MarkCard } from "./marks-tour";
 import type { ScheduleView } from "./views-tour";
 
-/** What a page can show for a step: a view of the Schedule, the People list or its Add window, or a tab of Profile. */
+/** What a page can show for a step: a view of the Schedule, the People list or its Add window, or a tab of Profile or of a person's page. */
 export type PageView =
   | ScheduleView
   | "people"
+  | "people-requests"
+  | "people-recurring"
   | "add-staff"
   | "profile-account"
   | "profile-schedule"
   | "profile-alerts"
+  | "profile-security"
+  | "profile-privacy"
+  | "person-account"
+  | "person-schedule"
+  | "person-requests"
+  | "person-activity"
   | `settings-${SectionId}`;
 
 export interface CoachStep {

@@ -44,6 +44,7 @@ import { hint } from "@/components/ui/hint.types";
 import CreateSandboxDialog from "@/components/test-sandbox/CreateSandboxDialog";
 import { LearnDubGridDialog } from "@/features/guides/LearnDubGridDialog";
 import { guidesFor } from "@/features/guides/guides";
+import { preloadPictures } from "@/features/guides/GuidePictures";
 import { openGuideList, useGuideState } from "@/features/guides/guide-store";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { exitSandbox } from "@/features/account/client";
@@ -236,6 +237,9 @@ export default function Header({ orgName }: HeaderProps) {
   const [sandboxDialogOpen, setSandboxDialogOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [exitingForLogout, setExitingForLogout] = useState(false);
+  useEffect(() => {
+    if (menuOpen) preloadPictures();
+  }, [menuOpen]);
   const menuRef = useRef<HTMLDivElement>(null);
   const accountTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -657,6 +661,7 @@ export default function Header({ orgName }: HeaderProps) {
               <Button
                 onClick={() => setMenuOpen((o) => !o)}
                 ref={accountTriggerRef}
+                onPointerEnter={preloadPictures}
                 aria-label="Account menu"
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}

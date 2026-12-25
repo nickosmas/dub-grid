@@ -15,16 +15,16 @@ export function inviteTourSteps({ canChooseRole, lifetime }: InviteTourFacts): C
       view: "people",
       target: "people-add",
       side: "bottom",
-      title: "Anyone on the list can be invited too",
-      body: "Do that from their own page. For someone new, start here with Add.",
+      title: "Add and invite someone",
+      body: "You can add a new staff member and invite them to the app at the same time, starting with this button. If someone is already on your list, open their page and invite them from there.",
     },
     {
       id: "email",
       view: "add-staff",
       target: "add-staff-email",
       side: "bottom",
-      title: "No email, no invitation",
-      body: "They can still be scheduled without one, and you can invite them later.",
+      title: "Email address",
+      body: "The invitation is sent to this address, and it becomes the email for their account. It’s optional. You can add and schedule someone without an email, then invite them later.",
     },
     {
       id: "option",
@@ -32,18 +32,18 @@ export function inviteTourSteps({ canChooseRole, lifetime }: InviteTourFacts): C
       target: "add-staff-email",
       side: "bottom",
       picture: "invite",
-      title: "You can add them now and invite them later",
+      title: "Invite to the app",
       body: canChooseRole
-        ? "This appears once you type an email. Untick it and nothing is sent. Access role is what they’ll be able to do in the app."
-        : "This appears once you type an email. Untick it and nothing is sent. Everyone you invite joins as a User.",
+        ? "This option appears once you enter an email. Leave it checked to send an invitation, or uncheck it to only add the person. The access role sets what they’ll be able to do in the app."
+        : "This option appears once you enter an email. Leave it checked to send an invitation, or uncheck it to only add the person. They’ll join as a User, who can view the schedule and make requests.",
     },
     {
       id: "send",
       view: "add-staff",
       target: "add-staff-submit",
       side: "top",
-      title: `The invitation works for ${lifetime}`,
-      body: "It goes out as you add them. They choose a password from the link in it.",
+      title: "Send the invitation",
+      body: `This button adds the person and sends their invitation. The email has a link for joining the app and choosing a password. The link works for ${lifetime}.`,
     },
     {
       id: "follow",
@@ -51,8 +51,8 @@ export function inviteTourSteps({ canChooseRole, lifetime }: InviteTourFacts): C
       target: "staff-row",
       maxTargets: 3,
       side: "bottom",
-      title: "Check here if someone hasn’t joined",
-      body: "Their page shows the invitation until they accept. You can resend it or revoke it there.",
+      title: "Follow up on an invitation",
+      body: "Until someone joins, their invitation appears on their page. Click their name to open it. From there you can resend an invitation that expired, or revoke one you don’t want used.",
     },
   ];
 }

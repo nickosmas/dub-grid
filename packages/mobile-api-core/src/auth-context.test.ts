@@ -326,6 +326,21 @@ describe("resolveMobileAuthContext decisions", () => {
     expect(deps.fetchMemberships).not.toHaveBeenCalled();
   });
 
+  // The phone signs the person out on a 401, so only a real "no" may be one.
+  it.each([
+    ["never answered", { name: "AuthRetryableFetchError", status: 0 }, 503],
+    ["timed out", { name: "AuthRetryableFetchError", status: 504 }, 503],
+    ["is rate limiting", { name: "AuthApiError", status: 429 }, 503],
+    ["refused our own API key", { name: "AuthApiError", status: 401 }, 503],
+    ["sent something unreadable", { name: "AuthUnknownError" }, 503],
+    ["says the session is gone", { name: "AuthSessionMissingError", status: 400 }, 401],
+    ["says the user is gone", { name: "AuthApiError", status: 403 }, 401],
+  ])("when Auth %s", async (_case, error, status) => {
+    const { input, service } = buildInput({});
+    service.getUser.mockResolvedValue({ data: { user: null }, error } as never);
+    expect((await refusal(resolveMobileAuthContext(input))).status).toBe(status);
+  });
+
   it("refuses when Auth names a different user than the verified token", async () => {
     const { input, service } = buildInput({});
     service.getUser.mockResolvedValue({

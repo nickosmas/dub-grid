@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
-import { extractMobileBearerToken } from "@dubgrid/mobile-api-core";
+import { extractMobileBearerToken, isAuthUserRefusal } from "@dubgrid/mobile-api-core";
 import { isSessionRevoked } from "@/lib/auth/revocation";
 import {
   BULK_SIGN_OUT_FAILURE_MESSAGE,
@@ -9,7 +9,7 @@ import {
   revokeBulkSessions,
   revokeLocalSession,
 } from "@/lib/auth/session-sign-out";
-import { verifyAccessToken } from "@/lib/auth/verify-token";
+import { verifyAccessToken, type VerifiedToken } from "@/lib/auth/verify-token";
 import { getServiceClient } from "@/lib/supabase-service";
 import { requireMobileSensitiveActionAuth } from "../auth";
 
@@ -26,6 +26,10 @@ function expired() {
   return NextResponse.json({ error: "Sign in again to manage your devices." }, { status: 401 });
 }
 
+function unconfirmed() {
+  return NextResponse.json({ error: API_ERRORS.SESSION_UNCONFIRMED }, { status: 503 });
+}
+
 /**
  * A recovery session is new and may not name an organization yet, so the full
  * mobile context (which requires one) would refuse it. Its fresh OTP proof is
@@ -36,11 +40,17 @@ async function requireRecoveryCaller(
 ): Promise<BulkCaller | { response: NextResponse }> {
   const accessToken = extractMobileBearerToken(req.headers.get("authorization"));
   if (!accessToken) return { response: expired() };
-  const verified = await verifyAccessToken(accessToken);
+  let verified: VerifiedToken | null;
+  try {
+    verified = await verifyAccessToken(accessToken);
+  } catch {
+    return { response: unconfirmed() };
+  }
   if (!verified?.sessionId) return { response: expired() };
   if (await isSessionRevoked(verified)) return { response: expired() };
 
   const { data, error } = await getServiceClient().auth.getUser(accessToken);
+  if (error && !isAuthUserRefusal(error)) return { response: unconfirmed() };
   if (error || data.user?.id !== verified.userId) return { response: expired() };
   if (!hasFreshRecoveryProof(verified.claims)) {
     return { response: NextResponse.json({ error: API_ERRORS.FORBIDDEN }, { status: 403 }) };

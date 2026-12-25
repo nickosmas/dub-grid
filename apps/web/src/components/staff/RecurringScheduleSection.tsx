@@ -1284,6 +1284,7 @@ export function RecurringScheduleSection({
 
       <div>
         <h1
+          data-tour="people-recurring-title"
           style={{
             margin: 0,
             fontSize: "var(--dg-type-page-title-size)",

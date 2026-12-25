@@ -35,8 +35,8 @@ const NOTE_STEP: LessonStep = {
   part: NOTE,
   target: "schedule-notes",
   side: "left",
-  title: "A schedule note belongs to one shift",
-  body: "With two shifts, each has its own. Staff see the note once you publish.",
+  title: "Add a schedule note",
+  body: "Schedule notes are labels your organization uses to mark a shift. Choose one to add it to this shift. Staff see it once you publish.",
 };
 
 export const fillDayLesson = ({ canAddNotes }: { canAddNotes: boolean }): Lesson => ({
@@ -47,8 +47,8 @@ export const fillDayLesson = ({ canAddNotes }: { canAddNotes: boolean }): Lesson
       target: "schedule-row",
       finds: { mark: '[role="gridcell"][data-holds-shift]:not([data-past])' },
       side: "bottom",
-      title: "A day can hold more than one shift",
-      body: "It has room for two shifts and an absence. Open this day.",
+      title: "Open a day",
+      body: "A day can have up to two shifts and an absence. We’ll add an absence to a day that already has a shift. Click this day to open it.",
       done: { appears: "add-absence" },
     },
     {
@@ -56,8 +56,8 @@ export const fillDayLesson = ({ canAddNotes }: { canAddNotes: boolean }): Lesson
       part: ABSENCE,
       target: "add-absence",
       side: "left",
-      title: "An absence can cover part of a shift",
-      body: "Use it when someone leaves early or arrives late. Choose Add an absence.",
+      title: "Add an absence",
+      body: "An absence can cover just part of a shift, such as when someone leaves early or arrives late. Click Add an absence.",
       done: { appears: "shift-picker" },
       undo: "day-panel-close",
     },
@@ -67,8 +67,8 @@ export const fillDayLesson = ({ canAddNotes }: { canAddNotes: boolean }): Lesson
       target: "shift-picker",
       press: 'button:not(:disabled):not([aria-disabled="true"])',
       side: "left",
-      title: "The shift stays on the schedule",
-      body: "Only the time they miss comes off it. Choose any absence.",
+      title: "Choose the reason",
+      body: "Pick the reason they’ll miss part of the shift. The shift itself stays on the schedule.",
       done: { appears: "absence-times" },
     },
     {
@@ -79,8 +79,8 @@ export const fillDayLesson = ({ canAddNotes }: { canAddNotes: boolean }): Lesson
       show: chooseTime,
       fills: { values: {}, ready: "day-save" },
       side: "left",
-      title: "Their hours follow the time you set",
-      body: "Say whether they left early or arrived late, and when. The absence itself adds no hours.",
+      title: "Set the time",
+      body: "Choose whether they left early or arrived late, then set the time. Their hours are reduced to match.",
     },
     ...(canAddNotes ? [NOTE_STEP] : []),
     {
@@ -90,8 +90,8 @@ export const fillDayLesson = ({ canAddNotes }: { canAddNotes: boolean }): Lesson
       finds: { mark: '[data-tour~="day-save"]', within: ".dg-footer-bar" },
       press: '[data-tour~="day-save"]',
       side: "left",
-      title: "The whole day saves together",
-      body: "It joins your draft, so staff see nothing yet.",
+      title: "Save the day",
+      body: "Click Save to add everything you changed on this day to your draft. Staff won’t see it until you publish.",
       done: { leaves: ["day-save"] },
     },
     {
@@ -100,15 +100,15 @@ export const fillDayLesson = ({ canAddNotes }: { canAddNotes: boolean }): Lesson
       target: "schedule-row",
       finds: { mark: '[role="gridcell"][data-holds-partial-absence]' },
       side: "bottom",
-      title: "The order shows when they were away",
-      body: "The absence comes after the shift when they left early, and before it when they arrived late.",
+      title: "Check the day",
+      body: "The shift and the absence now appear together. The absence comes after the shift if they left early, or before it if they arrived late.",
     },
   ],
   recap: {
     title: "That’s how to fit more into a day",
     lines: [
-      "A day holds up to two shifts and an absence.",
-      "An absence beside a shift takes off only the time they missed.",
+      "A day can have up to two shifts and an absence.",
+      "An absence next to a shift covers only the time they missed.",
     ],
   },
 });

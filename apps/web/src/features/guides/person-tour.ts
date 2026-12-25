@@ -6,63 +6,113 @@ export interface PersonTourFacts {
   canChangeAccess: boolean;
   /** The person can sign in; before that they have an invitation and no access. */
   hasAccount: boolean;
+  isScheduled: boolean;
+  hasRequests: boolean;
+  hasActivity: boolean;
 }
 
 const accessWords = ({ canChangeAccess, hasAccount }: PersonTourFacts) => {
   const change = canChangeAccess
-    ? "An Admin has the permissions you choose. A Super Admin can do everything, billing included."
-    : "An Admin has chosen permissions. Only a Super Admin can change this.";
+    ? "An Admin has the permissions you choose. A Super Admin can do everything, including billing."
+    : "An Admin has extra permissions. Only a Super Admin can change this.";
   const where = hasAccount ? "" : " It shows here once they accept an invitation.";
-  return `A User sees the schedule and makes requests. ${change}${where}`;
+  return `An access role controls what someone can do in the app. A User can view the schedule and make requests. ${change}${where}`;
 };
 
-/** A person's page: where they stand, what is stored, and what they can do in the app. */
+/** A person's page from top to bottom, one tab after another. */
 export function personTourSteps(facts: PersonTourFacts): CoachStep[] {
-  const { canManage, hasAccount } = facts;
+  const { canManage, hasAccount, hasRequests, hasActivity, isScheduled } = facts;
   const steps: Array<CoachStep | false> = [
     {
-      id: "status",
-      target: "person-status",
+      id: "intro",
+      target: "",
+      isAlwaysShown: true,
       side: "bottom",
-      title: "You can plan time away before it starts",
-      body: canManage
-        ? "Set the date someone goes away, is suspended or leaves, and their status changes by itself that day."
-        : "When someone has time away coming up, its dates show here first.",
-    },
-    !hasAccount && {
-      id: "invitation",
-      target: "person-invitation",
-      side: "bottom",
-      title: "Invitations run out",
-      body: "If they miss it, resend it here. Revoke it, and the link they have stops working.",
-    },
-    {
-      id: "tabs",
-      target: "person-tabs",
-      side: "bottom",
-      title: "Activity shows who changed what, and when",
-      body: "Schedule adds up their hours. Requests shows what they asked for and the answer.",
-    },
-    canManage && {
-      id: "details",
-      target: "person-details",
-      side: "top",
-      title: "These details affect the schedule",
-      body: "They decide which shifts someone qualifies for and where they show on it.",
-    },
-    {
-      id: "access",
-      target: "person-access",
-      side: "top",
-      title: "A role decides what they can do in the app",
-      body: accessWords(facts),
+      title: "Staff profile",
+      body: "Everything stored about one person is on this page: their status, details, shifts, requests and history.",
     },
     {
       id: "pager",
       target: "person-pager",
       side: "bottom",
-      title: "Check everyone without going back",
-      body: "The arrows follow the order of the People list.",
+      title: "Move between staff",
+      body: "Use these arrows to go to the previous or next person without returning to the staff list. They follow the same order as the list.",
+    },
+    {
+      id: "status",
+      target: "person-status",
+      side: "bottom",
+      title: "Staff status",
+      body: canManage
+        ? "Status controls whether someone can be scheduled and whether they can sign in. You can mark them away, suspended or offboarded, either now or from a date you choose."
+        : "Status controls whether someone can be scheduled and whether they can sign in. If they have time away coming up, the dates appear here.",
+    },
+    !hasAccount && {
+      id: "invitation",
+      target: "person-invitation",
+      side: "bottom",
+      title: "App invitation",
+      body: "This card is about this person’s access to the app. Send them an invitation here, or check on one you’ve already sent. You can resend it if it has expired, or revoke it so the link stops working.",
+    },
+    {
+      id: "tabs",
+      target: "",
+      finds: { mark: '[data-tour="person-tabs"] [role="tablist"]' },
+      side: "bottom",
+      title: "Tabs",
+      body: "The rest of the page is organized into tabs. We’ll open each one.",
+    },
+    canManage && {
+      id: "details",
+      view: "person-account",
+      target: "person-details",
+      side: "top",
+      title: "Staff details",
+      body: "These are the person’s contact and work details. They determine which jobs the person qualifies for and where they appear on the schedule, so keep them up to date.",
+    },
+    {
+      id: "access",
+      view: "person-account",
+      target: "person-access",
+      side: "top",
+      title: "Access role",
+      body: accessWords(facts),
+    },
+    isScheduled && {
+      id: "period",
+      view: "person-schedule",
+      target: "",
+      finds: { mark: '[role="group"][aria-label="Period"]' },
+      side: "bottom",
+      title: "Period",
+      body: "Every tab after Account shows one period at a time. Use the arrows to move back or forward, or choose your own dates.",
+    },
+    isScheduled && {
+      id: "schedule",
+      view: "person-schedule",
+      target: "",
+      finds: { mark: "#person-panel-schedule" },
+      side: "top",
+      title: "Schedule tab",
+      body: "This tab shows the person’s published shifts, hours and absences for the period, along with any shifts that repeat for them each week.",
+    },
+    hasRequests && {
+      id: "requests",
+      view: "person-requests",
+      target: "",
+      finds: { mark: "#person-panel-requests" },
+      side: "top",
+      title: "Requests tab",
+      body: "This tab lists the pickups, swaps and call-offs this person has been part of, and what was decided for each one.",
+    },
+    hasActivity && {
+      id: "activity",
+      view: "person-activity",
+      target: "",
+      finds: { mark: "#person-panel-activity" },
+      side: "top",
+      title: "Activity tab",
+      body: "This tab is the history of changes to this person’s record and schedule, with who made each change and when.",
     },
   ];
   return steps.filter((step) => step !== false);

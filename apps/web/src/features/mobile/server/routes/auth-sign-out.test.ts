@@ -155,6 +155,41 @@ describe("POST mobile sign-out", () => {
     expect(revokeAllUserSessions).not.toHaveBeenCalled();
   });
 
+  it("still succeeds locally when the token can't be checked", async () => {
+    verifyAccessToken.mockRejectedValueOnce(new Error("keys unreachable"));
+
+    const response = await POST(request({ scope: "local" }));
+
+    expect(response.status).toBe(200);
+    expect(revokeSession).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "the token can't be checked",
+      () => verifyAccessToken.mockRejectedValueOnce(new Error("down")),
+      503,
+    ],
+    [
+      "Auth timed out",
+      () => getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 504 } }),
+      503,
+    ],
+    [
+      "Auth says the user is gone",
+      () => getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 403 } }),
+      401,
+    ],
+  ])("revokes nothing on a recovery when %s", async (_case, arrange, status) => {
+    arrange();
+
+    const response = await POST(request({ scope: "global", reason: "password_recovery" }));
+
+    expect(response.status).toBe(status);
+    expect(providerSignOut).not.toHaveBeenCalled();
+    expect(revokeAllUserSessions).not.toHaveBeenCalled();
+  });
+
   it("refuses a revoked recovery session", async () => {
     isSessionRevoked.mockResolvedValueOnce(true);
 
