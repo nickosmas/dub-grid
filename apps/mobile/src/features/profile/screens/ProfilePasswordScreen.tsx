@@ -37,7 +37,7 @@ import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesG
 import { getSupabaseClient } from "../../../shared/lib/supabase";
 import { mayHavePasswordUpdateCommitted } from "@dubgrid/client-errors";
 import { settleMobileAuthAction } from "../../auth/lib/request-deadline";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useMobileColors, useSheetColors } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
   mobileSpace,
@@ -149,6 +149,7 @@ function PasswordVisibilityToggle({
  */
 export default function ProfilePasswordScreen() {
   const mobileColors = useMobileColors();
+  const sheetColors = useSheetColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const accessToken = useAccessToken();
   const { pushToast } = useToast();
@@ -546,7 +547,9 @@ export default function ProfilePasswordScreen() {
       >
         {confirmError ? (
           <View style={styles.confirmErrorBlock}>
-            <Text style={styles.confirmErrorTitle}>Couldn't change password</Text>
+            <Text style={[styles.confirmErrorTitle, { color: sheetColors.dangerText }]}>
+              Couldn't change password
+            </Text>
             <InlineError message={confirmError} />
           </View>
         ) : null}

@@ -14,6 +14,7 @@ import {
   mobileHomeGlass,
   mobileSheetCard,
   mobileSheetNote,
+  raisedDarkMobileColors,
 } from "./tokens";
 import { createHeroSurfaceStyles } from "../../features/schedule/screens/scheduleScreenStyles";
 
@@ -369,6 +370,7 @@ describe("colors stay visible where they sit", () => {
   for (const [theme, colors, fillFloor] of [
     ["light", mobileColors, 1.1],
     ["dark", darkMobileColors, 1.2],
+    ["dark sheet", raisedDarkMobileColors, 1.2],
   ] as const) {
     it.each(FILLS)(`shows ${theme} %s on the card`, (fill) => {
       expect(contrastRatio(colors[fill], colors.surface)).toBeGreaterThanOrEqual(fillFloor);
@@ -382,7 +384,7 @@ describe("colors stay visible where they sit", () => {
     it(`shows ${theme} soft tints and outlines inside a gray panel`, () => {
       for (const fill of ["successSoft", "warningSoft", "dangerSoft", "brandSoft"] as const) {
         expect(contrastRatio(colors[fill], colors.surfaceSecondary), fill).toBeGreaterThanOrEqual(
-          theme === "dark" ? 1.1 : 1.0,
+          theme === "light" ? 1.0 : 1.1,
         );
       }
       expect(contrastRatio(colors.border, colors.surfaceSecondary)).toBeGreaterThanOrEqual(1.2);
@@ -421,6 +423,7 @@ describe("cards in a sheet", () => {
   for (const [theme, colors] of [
     ["light", mobileColors],
     ["dark", darkMobileColors],
+    ["dark sheet", raisedDarkMobileColors],
   ] as const) {
     it(`outlines the ${theme} card on the sheet`, () => {
       const card = mobileSheetCard(colors);
@@ -440,10 +443,33 @@ describe("cards in a sheet", () => {
   }
 });
 
+describe("a sheet in the dark theme", () => {
+  it("stands out from the black page and holds its cards a step up", () => {
+    const { background, surface } = raisedDarkMobileColors;
+    expect(contrastRatio(background, darkMobileColors.background)).toBeGreaterThanOrEqual(1.2);
+    expect(contrastRatio(surface, background)).toBeGreaterThanOrEqual(1.2);
+  });
+
+  it("reads quiet and colored words on its cards and fields", () => {
+    const colors = raisedDarkMobileColors;
+    for (const text of ["textMuted", "textSubtle", "placeholderText"] as const) {
+      for (const ground of [colors.background, colors.surface, colors.inputBackground]) {
+        expect(contrastRatio(colors[text], ground), text).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+    }
+    for (const text of ["brandText", "dangerText", "successText", "warningText"] as const) {
+      for (const ground of [colors.background, colors.surface]) {
+        expect(contrastRatio(colors[text], ground), text).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+    }
+  });
+});
+
 describe("today in red", () => {
   for (const [theme, colors] of [
     ["light", mobileColors],
     ["dark", darkMobileColors],
+    ["dark sheet", raisedDarkMobileColors],
   ] as const) {
     it(`reads ${theme} today's red date on the card, the page and a gray panel at 3:1`, () => {
       for (const ground of [colors.surface, colors.background, colors.surfaceSecondary]) {

@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { AppSwitch } from "../../../shared/components/AppSwitch";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useSheetColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileText,
   mobileTextWeighted,
@@ -60,7 +60,7 @@ export function NotificationCategorySheet({
   onDismiss: () => void;
   onToggle: (categoryKey: string, channel: NotificationChannel) => void;
 }) {
-  const mobileColors = useMobileColors();
+  const mobileColors = useSheetColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (

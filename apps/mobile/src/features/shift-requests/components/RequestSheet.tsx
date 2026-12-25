@@ -255,7 +255,7 @@ function RequestSummary({
         >
           <RequestMarkBadge
             faceSize={ASKER_FACE_SIZE}
-            ground={mobileColors.surface}
+            ground={mobileColors.background}
             mark={describeShiftRequestMark(request)}
           />
         </PersonAvatar>
@@ -368,7 +368,7 @@ export function PastRequestReceipt({
         >
           <RequestMarkBadge
             faceSize={RECEIPT_FACE_SIZE}
-            ground={mobileColors.surface}
+            ground={mobileColors.background}
             mark={describeShiftRequestMark(request)}
           />
         </PersonAvatar>
@@ -598,7 +598,7 @@ function WorkingRow({
         >
           <AvatarStack
             fold={progress ? { progress, distance: STACK_WIDTH } : undefined}
-            ground={mobileColors.surface}
+            ground={mobileColors.background}
             people={people.map((person) => ({
               id: person.employeeId,
               initials: getNameInitials(person.name),

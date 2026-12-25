@@ -412,7 +412,7 @@ function createStyles(mobileColors: MobileColors, isDark: boolean, cardSurface: 
       flex: 0,
     },
     iosValueOpen: {
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
     iosCalendar: {
       borderTopColor: mobileColors.borderSubtle,
@@ -434,7 +434,7 @@ function createStyles(mobileColors: MobileColors, isDark: boolean, cardSurface: 
     },
     iosClearLabel: {
       ...mobileTextWeighted("body", "regular"),
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
     // The group's footer: inset to the rows' text, at the system's footnote size.
     iosHint: {

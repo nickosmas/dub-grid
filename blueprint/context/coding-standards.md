@@ -98,6 +98,11 @@
   there that is chosen from, edited or holds rows is drawn by a gray outline,
   `mobileSheetCard`; a block that is only read (an example, a summary, a note)
   is a flat gray fill, `mobileSheetNote`. On a page cards keep their shadow.
+- In the dark theme a sheet is a step lighter than the page, and what is in it
+  a step lighter again (owner, 2026-12-24): a shadow can't show on black.
+  `useMobileColors` gives the raised colors beneath a sheet by itself; a
+  component that renders a sheet and also styles what is in it reads
+  `useSheetColors`. Blue words are `brandText`, blue fills `brand`.
 - Nothing touches a card's edge (owner, 2026-12-16). Every card, table and
   list surface keeps clear space between its edge and whatever sits first
   and last inside it, on web and mobile: on mobile at least `mobileSpace.md`
