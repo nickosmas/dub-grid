@@ -273,12 +273,6 @@ describe("request headlines name the request by who asked", () => {
     expect(row("shift_request.responded", { type: "swap", accept: false }, "user-owen")).toBe(
       "Declined Maria Garcia's swap request for Dec 15",
     );
-    expect(row("shift_request.withdrawn", { type: "swap" }, "user-owen")).toBe(
-      "Backed out of Maria Garcia's swap request for Dec 15",
-    );
-    expect(row("shift_request.withdrawn", { claim: true }, "user-owen")).toBe(
-      "Backed out of claiming Maria Garcia's shift for Dec 15",
-    );
     expect(row("shift_request.resolved", { approved: true }, "user-sam")).toBe(
       "Approved Maria Garcia's pickup request for Dec 15",
     );

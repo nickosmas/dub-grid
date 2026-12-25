@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  describeShiftRequestBackOut,
   describeShiftRequestDeclined,
   describeShiftRequestSubmitted,
   isOwnShiftRequest,
@@ -19,7 +18,6 @@ import {
   resolveShiftRequest,
   respondToShiftRequest,
   volunteerForOpenShift,
-  withdrawShiftRequestAnswer,
 } from "@/features/schedule/client";
 import type {
   ScheduleCellInput,
@@ -99,8 +97,6 @@ export interface ShiftRequestsData {
   claim: (requestId: string, claimerEmpId: string) => Promise<boolean>;
   /** Accept or decline a swap proposal. */
   respond: (requestId: string, empId: string, accept: boolean) => Promise<boolean>;
-  /** Take back a claim or an acceptance a manager hasn't decided yet. */
-  backOut: (requestId: string, empId: string) => Promise<boolean>;
   /** Admin: approve or decline a pending request. */
   resolve: (requestId: string, approved: boolean, note?: string) => Promise<boolean>;
   /** Volunteer for a coverage-gap open shift. */
@@ -452,28 +448,6 @@ export function useShiftRequests(
     [orgId, refetchAfterMutation, refused, requests, scheduleChanged, showSubmitted],
   );
 
-  const backOut = useCallback(
-    async (requestId: string, empId: string): Promise<boolean> => {
-      if (!orgId) return false;
-      try {
-        const request = requests.find((candidate) => candidate.id === requestId);
-        await withdrawShiftRequestAnswer(requestId, empId, orgId);
-        if (request) {
-          const { done } = describeShiftRequestBackOut(request);
-          toast.success(done.title, { description: done.message });
-        } else {
-          toast.success("You backed out");
-        }
-        await refetchAfterMutation();
-        return true;
-      } catch (err: unknown) {
-        await refused(err, "We couldn't take back your answer. Try again.");
-        return false;
-      }
-    },
-    [orgId, refetchAfterMutation, refused, requests],
-  );
-
   const resolve = useCallback(
     async (requestId: string, approved: boolean, note?: string): Promise<boolean> => {
       if (!orgId) return false;
@@ -522,7 +496,6 @@ export function useShiftRequests(
     claim,
     volunteer,
     respond,
-    backOut,
     resolve,
     cancel,
   };

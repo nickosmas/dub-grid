@@ -146,17 +146,6 @@ describe("describeShiftRequestHistory", () => {
     ]);
   });
 
-  it("says who took back their yes, whoever holds the shift now", () => {
-    const event: ShiftRequestEventInput = {
-      ...step("withdrawn", "2026-12-14T19:00:00Z", "target"),
-      teammate: { empId: "emp-ana", name: "Ana Diaz" },
-    };
-    const title = (viewer: string | null) =>
-      describeShiftRequestHistory(SWAP, [event], viewer, TZ).map((each) => each.title);
-    expect(title(null)).toEqual(["Ana Diaz backed out"]);
-    expect(title("emp-ana")).toEqual(["You backed out"]);
-  });
-
   it("names who canceled by their part in it", () => {
     const titles = describeShiftRequestHistory(
       SWAP,

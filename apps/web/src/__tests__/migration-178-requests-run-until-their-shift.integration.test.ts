@@ -2,9 +2,8 @@
 
 /**
  * Migration 178: a request runs until its shift starts, however far ahead it
- * was asked, and someone who claimed a shift or accepted a request can back
- * out until a manager approves. Each case runs 178 from its file inside
- * BEGIN/ROLLBACK against the seeded local database.
+ * was asked. Each case runs 178 from its file inside BEGIN/ROLLBACK against
+ * the seeded local database.
  *
  * Skipped when the local Postgres is unreachable (CI without Supabase).
  */
@@ -51,7 +50,6 @@ interface Fixture {
   dayShiftId: number;
   eveningShiftId: number;
   jobId: number;
-  sickId: number;
   callOffTypeId: number;
   date: string;
   otherDate: string;
@@ -137,7 +135,6 @@ async function loadFixture(): Promise<Fixture> {
     dayShiftId: Number(pairs[0].day_id),
     eveningShiftId: Number(pairs[0].evening_id),
     jobId: Number(pairs[0].job_id),
-    sickId: Number(absences[0].id),
     callOffTypeId: Number(absences[1].id),
     // Far enough out that no seeded publish or request can collide.
     date: "2031-05-12",
@@ -251,77 +248,6 @@ async function createRequest(fx: Fixture, actor: Member, spec: RequestSpec): Pro
   }
 }
 
-async function claim(fx: Fixture, claimer: Member, requestId: string): Promise<void> {
-  await asUser(claimer, fx.orgId);
-  try {
-    await db.query(`SELECT public.claim_shift_request($1, $2)`, [requestId, claimer.empId]);
-  } finally {
-    await asSuperuser();
-  }
-}
-
-async function respond(fx: Fixture, actor: Member, requestId: string): Promise<void> {
-  await asUser(actor, fx.orgId);
-  try {
-    await db.query(`SELECT public.respond_to_shift_request($1, $2, true)`, [
-      requestId,
-      actor.empId,
-    ]);
-  } finally {
-    await asSuperuser();
-  }
-}
-
-async function decide(
-  fx: Fixture,
-  requestId: string,
-  approved: boolean,
-  note: string | null = null,
-): Promise<void> {
-  await asUser(fx.superAdmin, fx.orgId);
-  try {
-    await db.query(`SELECT public.resolve_shift_request($1, $2, $3)`, [requestId, approved, note]);
-  } finally {
-    await asSuperuser();
-  }
-}
-
-async function requestRow(id: string) {
-  const { rows } = await db.query<{
-    status: string;
-    admin_note: string | null;
-    admin_user_id: string | null;
-    target_emp_id: string | null;
-  }>(
-    `SELECT status, admin_note, admin_user_id, target_emp_id
-       FROM public.shift_requests WHERE id = $1`,
-    [id],
-  );
-  return rows[0];
-}
-
-async function steps(id: string) {
-  const { rows } = await db.query<{
-    kind: string;
-    role: string | null;
-    actor: string | null;
-    target: string | null;
-  }>(
-    `SELECT kind, actor_role AS role, actor_user_id AS actor, target_emp_id AS target
-       FROM public.shift_request_events WHERE shift_request_id = $1 ORDER BY id`,
-    [id],
-  );
-  return rows;
-}
-
-async function leftBy(calloffId: string): Promise<string> {
-  const { rows } = await db.query<{ id: string }>(
-    `SELECT id FROM public.shift_requests WHERE parent_request_id = $1`,
-    [calloffId],
-  );
-  return rows[0].id;
-}
-
 /** The peer works a Day and an Evening shift on the day. */
 async function publishDouble(fx: Fixture): Promise<void> {
   await publishCell(fx, fx.peer.empId, fx.date, [fx.dayShiftId, fx.eveningShiftId], null);
@@ -335,36 +261,6 @@ async function inTransaction(body: (fx: Fixture) => Promise<void>): Promise<void
   } finally {
     await db.query("ROLLBACK");
   }
-}
-
-async function backOut(fx: Fixture, actor: Member, requestId: string, empId = actor.empId) {
-  await asUser(actor, fx.orgId);
-  try {
-    await db.query(`SELECT public.withdraw_shift_request_answer($1, $2)`, [requestId, empId]);
-  } finally {
-    await asSuperuser();
-  }
-}
-
-/** The refusal, without ending the transaction the case runs in. */
-async function refusal(run: () => Promise<void>): Promise<string | null> {
-  await db.query("SAVEPOINT refused");
-  try {
-    await run();
-    return null;
-  } catch (error) {
-    await db.query("ROLLBACK TO SAVEPOINT refused");
-    return (error as Error).message;
-  }
-}
-
-async function logged(id: string): Promise<{ action: string; actor: string | null }[]> {
-  const { rows } = await db.query<{ action: string; actor: string | null }>(
-    `SELECT action, actor_id AS actor FROM public.audit_log
-      WHERE resource_type = 'shift_request' AND resource_id = $1 ORDER BY id`,
-    [id],
-  );
-  return rows;
 }
 
 async function expiry(id: string): Promise<number> {
@@ -467,103 +363,6 @@ describe.skipIf(!reachable)("178 a request runs until its shift starts", () => {
       expect(await expiry(ids[0])).toBe(await moment(fx, fx.date, null));
       expect(await expiry(ids[1])).toBe(before[1]);
       expect(await expiry(ids[2])).toBe(before[2]);
-    });
-  });
-});
-
-describe.skipIf(!reachable)("178 backing out of a yes", () => {
-  it("puts a claimed shift back up, records who, and lets it be claimed again", async () => {
-    await inTransaction(async (fx) => {
-      await publishDouble(fx);
-      const id = await createRequest(fx, fx.peer, { type: "pickup", shiftId: fx.eveningShiftId });
-      const until = await expiry(id);
-      await claim(fx, fx.approver, id);
-      await backOut(fx, fx.approver, id);
-
-      expect(await requestRow(id)).toMatchObject({
-        status: "open",
-        target_emp_id: null,
-        admin_user_id: null,
-      });
-      expect(await expiry(id)).toBe(until);
-      expect((await steps(id)).at(-1)).toEqual({
-        kind: "withdrawn",
-        role: "target",
-        actor: fx.approver.userId,
-        target: fx.approver.empId,
-      });
-      expect((await logged(id)).at(-1)).toEqual({
-        action: "shift_request.withdrawn",
-        actor: fx.approver.userId,
-      });
-
-      await claim(fx, fx.approver, id);
-      expect((await requestRow(id)).status).toBe("pending_approval");
-    });
-  });
-
-  it.each(["swap", "cover"] as const)("closes a %s, and moves no shift", async (kind) => {
-    await inTransaction(async (fx) => {
-      await publishDouble(fx);
-      await publishCell(fx, fx.approver.empId, fx.otherDate, [fx.dayShiftId], null);
-      if (kind === "cover") await publishCell(fx, fx.approver.empId, fx.date, [], fx.sickId);
-      const id = await createRequest(
-        fx,
-        fx.peer,
-        kind === "swap"
-          ? {
-              type: "swap",
-              shiftId: fx.eveningShiftId,
-              targetEmpId: fx.approver.empId,
-              targetShiftId: fx.dayShiftId,
-            }
-          : { type: "pickup", shiftId: fx.eveningShiftId, targetEmpId: fx.approver.empId },
-      );
-      await respond(fx, fx.approver, id);
-      await backOut(fx, fx.approver, id);
-
-      expect((await requestRow(id)).status).toBe("cancelled");
-      expect((await steps(id)).map((step) => step.kind)).toEqual([
-        "asked",
-        "accepted",
-        "withdrawn",
-      ]);
-      expect((await logged(id)).at(-1)?.action).toBe("shift_request.withdrawn");
-      expect((await readCell(fx, fx.peer.empId, fx.date))?.shiftIds).toHaveLength(2);
-      expect((await readCell(fx, fx.approver.empId, fx.otherDate))?.shiftIds).toEqual([
-        fx.dayShiftId,
-      ]);
-    });
-  });
-
-  it("still reads the asker's own cancel as a cancel", async () => {
-    await inTransaction(async (fx) => {
-      await publishDouble(fx);
-      const id = await createRequest(fx, fx.peer, { type: "pickup", shiftId: fx.eveningShiftId });
-      await claim(fx, fx.approver, id);
-      await asUser(fx.peer, fx.orgId);
-      await db.query(`SELECT public.cancel_shift_request($1, $2, NULL)`, [id, fx.peer.empId]);
-      await asSuperuser();
-      expect((await steps(id)).at(-1)).toMatchObject({ kind: "canceled", role: "requester" });
-    });
-  });
-
-  it("refuses anyone else, a request nobody accepted, and one already approved", async () => {
-    await inTransaction(async (fx) => {
-      await publishDouble(fx);
-      const id = await createRequest(fx, fx.peer, { type: "pickup", shiftId: fx.eveningShiftId });
-      const onlyThem = /only the person who accepted/;
-      expect(await refusal(() => backOut(fx, fx.approver, id))).toMatch(onlyThem);
-
-      await claim(fx, fx.approver, id);
-      expect(await refusal(() => backOut(fx, fx.peer, id))).toMatch(onlyThem);
-      // Not even someone who manages requests, on the claimer's behalf.
-      expect(await refusal(() => backOut(fx, fx.superAdmin, id, fx.approver.empId))).toMatch(
-        onlyThem,
-      );
-
-      await decide(fx, id, true);
-      expect(await refusal(() => backOut(fx, fx.approver, id))).toMatch(/not pending approval/);
     });
   });
 });

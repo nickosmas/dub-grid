@@ -112,12 +112,6 @@ type ShiftRequestNotificationEvent =
       accepted: boolean;
     }
   | {
-      action: "shift_request_withdrawn";
-      orgId: string;
-      requestId: string;
-      withdrawnEmpId: string;
-    }
-  | {
       action: "shift_request_resolved";
       orgId: string;
       requestId: string;
@@ -623,24 +617,6 @@ export async function updateMobileShiftRequest(
       }
 
       return settleOrNotify(auth, requestId, requestType, respondedEvent, deps);
-    }
-
-    case "withdraw": {
-      const { error } = await auth.userClient.rpc("withdraw_shift_request_answer", {
-        p_request_id: requestId,
-        p_emp_id: data.empId,
-      });
-      if (error) {
-        throw error;
-      }
-
-      await deps.dispatchNotificationEvent(auth.user.id, {
-        action: "shift_request_withdrawn",
-        orgId: auth.currentOrg.id,
-        requestId,
-        withdrawnEmpId: data.empId,
-      });
-      return { autoApproved: false };
     }
 
     case "resolve": {

@@ -71,7 +71,6 @@ const expectedAuthenticatedSecurityDefiners = [
   "update_series_all_shifts",
   "upsert_recurring_shift",
   "volunteer_for_open_shift",
-  "withdraw_shift_request_answer",
   "write_schedule_cell_snapshot",
   "write_schedule_cell_snapshot_with_keys",
 ].sort();

@@ -716,37 +716,6 @@ describe("POST /api/schedule/requests", () => {
       );
     });
 
-    it("takes back an answer as the person who gave it, and says who backed out", async () => {
-      const { rpc } = mockActorContext({});
-
-      const response = await POST(
-        new NextRequest("http://localhost/api/schedule/requests", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            action: "withdrawShiftRequestAnswer",
-            orgId: ORG_ID,
-            requestId: REQUEST_ID,
-            empId: MY_EMP_ID,
-          }),
-        }),
-      );
-
-      await expect(response.json()).resolves.toEqual({ success: true });
-      expect(rpc).toHaveBeenCalledWith("withdraw_shift_request_answer", {
-        p_request_id: REQUEST_ID,
-        p_emp_id: MY_EMP_ID,
-      });
-      expect(settleShiftRequestAfterTransition).not.toHaveBeenCalled();
-      await runAfterResponse();
-      expect(dispatchNotificationEvent).toHaveBeenCalledWith("actor-user", {
-        action: "shift_request_withdrawn",
-        orgId: ORG_ID,
-        requestId: REQUEST_ID,
-        withdrawnEmpId: MY_EMP_ID,
-      });
-    });
-
     it("does not try to settle a declined swap", async () => {
       mockActorContext({});
 

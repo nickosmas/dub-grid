@@ -688,10 +688,9 @@ one it names.
   until the earlier of its two shifts (owner, 2026-12-24, migration 178,
   replacing the 72-hour limit). A row counts the time left only in its last
   three days.
-- Whoever claimed a shift or accepted a request can back out until a manager
-  approves it, never after (owner, 2026-12-24, migration 178). A claimed shift
-  goes back up for others; a swap or a cover closes as Canceled. The asker is
-  alerted, except for a call-off's open shift.
+- A yes is final: whoever claimed a shift or accepted a request can't back
+  out, in fairness to the person who asked. Every claim and acceptance is
+  confirmed first (owner, 2026-12-24).
 - The open shift an approved call-off leaves is nobody's own request
   (2026-12-24, `isOwnShiftRequest`): whoever called off never sees it under
   Your requests, can't cancel it, and may decide a claim on it if they approve
@@ -723,7 +722,7 @@ one it names.
   iPhone Duo keeps its right pane. Design: "Requests, many and few" boards,
   phone option B (https://claude.ai/artifact/UuQp1vaXSfLRK31vTCXxig).
 - Every step a request takes is recorded with who took it and when: asked,
-  a teammate's yes, no or backing out, a manager's approval or no, canceled, expired
+  a teammate's yes or no, a manager's approval or no, canceled, expired
   (`shift_request_events`, migration 175, written by the request's own
   trigger so every path counts). A manager's no to a claim is a step too, naming
   whose claim it was, and every answer touches only the shift it is about, by

@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  canBackOutOfShiftRequest,
-  describeShiftRequestBackOut,
   describeAwaitingRecipient,
   describeClaimApproval,
   describeShiftRequestDeclined,
@@ -358,40 +356,5 @@ describe("describeOwnShiftRequest", () => {
     expect(own(asked)).toBe("Pickup from Owen Lee");
     expect(own({ ...asked, type: "swap" })).toBe("Swap with Owen Lee");
     expect(own({ ...asked, parentRequestId: "calloff" })).toBe("Open shift pickup");
-  });
-});
-
-describe("canBackOutOfShiftRequest", () => {
-  it("is only for the person who said yes, while a manager decides", () => {
-    const waiting = { ...swap, status: "pending_approval" as const };
-    expect(canBackOutOfShiftRequest(waiting, "emp-2")).toBe(true);
-    expect(canBackOutOfShiftRequest(waiting, "emp-1")).toBe(false);
-    expect(canBackOutOfShiftRequest(waiting, null)).toBe(false);
-    expect(canBackOutOfShiftRequest({ ...waiting, targetEmpId: null }, null)).toBe(false);
-    for (const status of ["open", "approved", "rejected", "cancelled", "expired"] as const) {
-      expect(canBackOutOfShiftRequest({ ...swap, status }, "emp-2")).toBe(false);
-    }
-  });
-});
-
-describe("describeShiftRequestBackOut", () => {
-  const pickup = { type: "pickup" as const, requesterName: "Laura Marshall" };
-
-  it("reopens a claimed shift, and closes a swap or a cover", () => {
-    expect(describeShiftRequestBackOut(pickup).message).toBe(
-      "The shift opens again for someone else. We'll let Laura know.",
-    );
-    expect(describeShiftRequestBackOut({ ...pickup, absenceTypeId: 3 }).message).toBe(
-      "The request closes, and Laura keeps the shift. We'll let Laura know.",
-    );
-    expect(describeShiftRequestBackOut(swap).message).toBe(
-      "The swap closes, and you both keep your shifts. We'll let Laura know.",
-    );
-  });
-
-  it("promises no word to whoever called the shift off", () => {
-    expect(describeShiftRequestBackOut({ ...pickup, parentRequestId: "calloff-1" }).message).toBe(
-      "The shift opens again for someone else.",
-    );
   });
 });

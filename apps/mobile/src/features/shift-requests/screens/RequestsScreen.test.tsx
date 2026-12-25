@@ -2570,21 +2570,6 @@ describe("RequestsScreen", () => {
       expect(screen.queryByRole("button", { name: "Cancel request" })).toBeNull();
     });
 
-    it("lets the claimer back out while a manager decides, and nobody else", async () => {
-      asRegularUser();
-      serve([claimed({ requesterEmpId: "someone-else", targetEmpId: "emp-1" })]);
-      const mutate = vi.fn();
-      useMutation.mockReturnValue({ error: null, isPending: false, mutate });
-      const waiting = openPage();
-      fireEvent.click(screen.getByRole("button", { name: "Back out" }));
-      expect(screen.getByText("Back out of this pickup?")).toBeInTheDocument();
-      waiting.unmount();
-
-      serve([claimed()]);
-      openPage();
-      expect(screen.queryByRole("button", { name: "Back out" })).toBeNull();
-    });
-
     it("opens the shift again when a claim on it is declined", async () => {
       const mutate = vi.fn();
       useMutation.mockReturnValue({ error: null, isPending: false, mutate });

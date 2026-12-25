@@ -11738,10 +11738,6 @@ function SchedulerContent({
                 if (!currentEmpId) return;
                 return shiftRequests.respond(id, currentEmpId, accept);
               }}
-              onBackOut={(id) => {
-                if (!currentEmpId) return;
-                return shiftRequests.backOut(id, currentEmpId);
-              }}
               onResolve={(id, approved, note) => shiftRequests.resolve(id, approved, note)}
               onCancel={(id, requesterEmpId, note) =>
                 shiftRequests.cancel(id, requesterEmpId, note)

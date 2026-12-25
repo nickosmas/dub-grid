@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   autoCanceledAlerts,
   autoCanceledReason,
-  backedOutAlert,
   expiredAlerts,
   targetDecisionIntro,
 } from "./request-outcome";
@@ -25,26 +24,6 @@ describe("targetDecisionIntro", () => {
     expect(targetDecisionIntro({ ...pickup, requestType: "swap" }, false)).toBe(
       "The swap with Dana Ortiz was declined.",
     );
-  });
-});
-
-describe("backedOutAlert", () => {
-  const alert = (requestType: "pickup" | "swap", reopened: boolean) =>
-    backedOutAlert({ name: "Nico Reyes", requestType, reopened });
-
-  it("says who backed out and where the shift stands", () => {
-    expect(alert("pickup", true)).toEqual({
-      title: "Your shift is open again",
-      message: "Nico Reyes backed out of picking up your shift. Someone else can claim it.",
-    });
-    expect(alert("pickup", false)).toEqual({
-      title: "Pickup canceled",
-      message: "Nico Reyes backed out of picking up your shift. You still have it.",
-    });
-    expect(alert("swap", false)).toEqual({
-      title: "Swap canceled",
-      message: "Nico Reyes backed out of your swap. Your schedule stays as it was.",
-    });
   });
 });
 

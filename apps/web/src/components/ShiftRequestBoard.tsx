@@ -64,8 +64,6 @@ import {
   formatTimeLeft,
 } from "@/lib/shift-request-rows";
 import {
-  canBackOutOfShiftRequest,
-  describeShiftRequestBackOut,
   buildRequestSearchSuggestions,
   compareBySoonestShift,
   describeClaimApproval,
@@ -144,8 +142,6 @@ interface ShiftRequestBoardProps {
   canClaimRequest?: (request: ShiftRequest) => boolean;
   onClaim: (requestId: string) => void | Promise<unknown>;
   onRespond: (requestId: string, accept: boolean) => void | Promise<unknown>;
-  /** Takes back the viewer's claim or acceptance while a manager decides. */
-  onBackOut: (requestId: string) => void | Promise<unknown>;
   onResolve: (requestId: string, approved: boolean, note?: string) => void | Promise<unknown>;
   /**
    * `requesterEmpId` is whose request it is: the RPC checks it, whoever
@@ -185,15 +181,7 @@ const KIND_LABEL: Record<ShiftRequestType, string> = {
 
 // The row's answer; the note, and withdrawing someone else's request with one,
 // wait in the opened details.
-const ROW_ACTION_KEYS = new Set([
-  "claim",
-  "accept",
-  "decline",
-  "reject",
-  "approve",
-  "cancel",
-  "back-out",
-]);
+const ROW_ACTION_KEYS = new Set(["claim", "accept", "decline", "reject", "approve", "cancel"]);
 
 const REQUEST_DETAILS_WIDTH = 480;
 
@@ -274,7 +262,6 @@ export default function ShiftRequestBoard({
   canClaimRequest,
   onClaim,
   onRespond,
-  onBackOut,
   onResolve,
   onCancel,
   onClose,
@@ -1087,75 +1074,45 @@ export default function ShiftRequestBoard({
       );
     }
 
-    // Back out: the viewer said yes, and a manager hasn't decided.
-    const canBackOut = canBackOutOfShiftRequest(req, currentEmpId);
-    if (canBackOut) {
-      const copy = describeShiftRequestBackOut(req);
+    // Approve / Decline: a request waiting for a manager. Nobody decides their
+    // own, as in Needs you, and the open shift a call-off left is nobody's.
+    if (canApprove && req.status === "pending_approval" && !isOwnRequest) {
+      const note = resolveNotes[req.id]?.trim() || undefined;
+      actions.push(renderNoteField(req));
       actions.push(
         <Button
-          key="back-out"
-          aria-label={`Back out of ${whose} request for ${requestLabel}`}
+          key="reject"
+          aria-label={actionLabel("Decline")}
           className="dg-btn dg-btn-secondary"
           disabled={hasRunningAction}
           onClick={() =>
             setPendingConfirmation({
-              confirmLabel: "Back out",
-              key: `back-out:${req.id}`,
-              message: copy.message,
-              onConfirm: () => onBackOut(req.id),
-              title: copy.title,
+              confirmLabel: "Decline",
+              key: `reject:${req.id}`,
+              message: (
+                <>
+                  <div>The original schedule stays in place.</div>
+                  {note ? (
+                    <div>
+                      Your note: <em>{note}</em>
+                    </div>
+                  ) : null}
+                </>
+              ),
+              onConfirm: async () => {
+                const done = await onResolve(req.id, false, note);
+                if (done !== false) clearNote(req.id);
+                return done;
+              },
+              title: requestTitle("Decline"),
               variant: "warning",
             })
           }
           style={{ fontSize: "var(--dg-fs-caption)", padding: "7px 14px" }}
         >
-          Back out
+          Decline
         </Button>,
       );
-    }
-
-    // Approve / Decline: a request waiting for a manager. Nobody decides their
-    // own, as in Needs you, and the open shift a call-off left is nobody's.
-    // Declining what they said yes to is backing out, so only that is offered.
-    if (canApprove && req.status === "pending_approval" && !isOwnRequest) {
-      const note = resolveNotes[req.id]?.trim() || undefined;
-      actions.push(renderNoteField(req));
-      if (!canBackOut) {
-        actions.push(
-          <Button
-            key="reject"
-            aria-label={actionLabel("Decline")}
-            className="dg-btn dg-btn-secondary"
-            disabled={hasRunningAction}
-            onClick={() =>
-              setPendingConfirmation({
-                confirmLabel: "Decline",
-                key: `reject:${req.id}`,
-                message: (
-                  <>
-                    <div>The original schedule stays in place.</div>
-                    {note ? (
-                      <div>
-                        Your note: <em>{note}</em>
-                      </div>
-                    ) : null}
-                  </>
-                ),
-                onConfirm: async () => {
-                  const done = await onResolve(req.id, false, note);
-                  if (done !== false) clearNote(req.id);
-                  return done;
-                },
-                title: requestTitle("Decline"),
-                variant: "warning",
-              })
-            }
-            style={{ fontSize: "var(--dg-fs-caption)", padding: "7px 14px" }}
-          >
-            Decline
-          </Button>,
-        );
-      }
       primaryActions.push(
         <Button
           key="approve"

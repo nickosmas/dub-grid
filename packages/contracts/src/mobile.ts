@@ -754,21 +754,18 @@ export const mobileShiftSwapOptionsResponseSchema = z.object({
   entries: z.array(mobileScheduleEntrySchema),
 });
 
-const SHIFT_REQUEST_EVENT_KINDS = [
-  "asked",
-  "accepted",
-  "declined",
-  "claim_declined",
-  "withdrawn",
-  "approved",
-  "rejected",
-  "canceled",
-  "expired",
-] as const;
-
 /** One step a request took (175): who took it, by their part in it, and when. */
 export const mobileShiftRequestEventSchema = z.object({
-  kind: z.enum(SHIFT_REQUEST_EVENT_KINDS),
+  kind: z.enum([
+    "asked",
+    "accepted",
+    "declined",
+    "claim_declined",
+    "approved",
+    "rejected",
+    "canceled",
+    "expired",
+  ]),
   at: z.string(),
   /** Null when nobody acted, as when it expired. */
   by: z.enum(["requester", "target", "manager"]).nullable(),
@@ -777,15 +774,6 @@ export const mobileShiftRequestEventSchema = z.object({
   /** The teammate it named at that step (177); absent from older servers. */
   teammate: z.object({ empId: z.guid(), name: z.string().nullable() }).nullable().optional(),
 });
-/**
- * A server newer than the app may record a kind of step it doesn't know. The
- * request still has to open, so only that step is left out.
- */
-function dropUnknownShiftRequestEvents(history: unknown): unknown {
-  if (!Array.isArray(history)) return history;
-  const known: readonly unknown[] = SHIFT_REQUEST_EVENT_KINDS;
-  return history.filter((event: { kind?: unknown } | null) => known.includes(event?.kind));
-}
 export type MobileShiftRequestEvent = z.infer<typeof mobileShiftRequestEventSchema>;
 
 export const mobileShiftRequestSchema = z.object({
@@ -815,9 +803,7 @@ export const mobileShiftRequestSchema = z.object({
   // Who decided it, on History where the reader may see it; absent elsewhere and from older servers.
   adminName: z.string().nullable().optional(),
   // Each step it took, oldest first, on History; absent elsewhere and from older servers.
-  history: z
-    .preprocess(dropUnknownShiftRequestEvents, z.array(mobileShiftRequestEventSchema))
-    .optional(),
+  history: z.array(mobileShiftRequestEventSchema).optional(),
   expiresAt: z.string(),
   resolvedAt: z.string().nullable(),
   createdAt: z.string(),
@@ -1145,11 +1131,6 @@ export const mobileUpdateShiftRequestBodySchema = z.discriminatedUnion("action",
     action: z.literal("respond"),
     empId: z.guid(),
     accept: z.boolean(),
-  }),
-  // Takes back a claim or an acceptance no manager has decided yet (178).
-  z.object({
-    action: z.literal("withdraw"),
-    empId: z.guid(),
   }),
   z.object({
     action: z.literal("resolve"),

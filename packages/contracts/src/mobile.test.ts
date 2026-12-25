@@ -124,14 +124,6 @@ describe("mobile contracts", () => {
     });
   });
 
-  it("leaves out a request step a newer server records, and keeps the rest", () => {
-    const history = mobileShiftRequestSchema.shape.history;
-    const asked = { kind: "asked", at: "2026-12-14T17:12:00Z", by: "requester", name: null };
-    expect(history.parse([asked, { ...asked, kind: "something_new" }])).toEqual([asked]);
-    expect(history.parse(undefined)).toBeUndefined();
-    expect(history.safeParse([{ kind: "asked" }]).success).toBe(false);
-  });
-
   it("requires complete bounded cursors for mobile shift-request history", () => {
     expect(mobileShiftRequestHistoryQuerySchema.parse({ limit: "25" })).toEqual({ limit: 25 });
     expect(mobileShiftRequestHistoryQuerySchema.parse({ outcome: "not_approved" })).toEqual({

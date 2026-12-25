@@ -140,26 +140,6 @@ describe("updateMobileShiftRequest", () => {
     );
   });
 
-  it("takes back a yes and tells whoever asked", async () => {
-    const { auth, rpc } = makeContext({ data: null, error: null });
-    const deps = makeDeps({ autoApproved: false, reason: "not_pending" });
-
-    await expect(
-      updateMobileShiftRequest(auth, REQUEST_ID, { action: "withdraw", empId: EMP_ID }, deps),
-    ).resolves.toEqual({ autoApproved: false });
-    expect(rpc).toHaveBeenCalledWith("withdraw_shift_request_answer", {
-      p_request_id: REQUEST_ID,
-      p_emp_id: EMP_ID,
-    });
-    expect(deps.settleShiftRequestAfterTransition).not.toHaveBeenCalled();
-    expect(deps.dispatchNotificationEvent).toHaveBeenCalledWith("actor-user", {
-      action: "shift_request_withdrawn",
-      orgId: "org-1",
-      requestId: REQUEST_ID,
-      withdrawnEmpId: EMP_ID,
-    });
-  });
-
   it("settles an accepted response with the request's real type", async () => {
     const { auth } = makeContext({ data: null, error: null });
     const deps = makeDeps({ autoApproved: true, approverUserId: "u", adminNote: "n" });

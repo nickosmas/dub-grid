@@ -303,20 +303,6 @@ export function respondToShiftRequest(
   }).then((data) => ({ autoApproved: data.autoApproved === true }));
 }
 
-/** Takes back a claim or an acceptance no manager has decided yet. */
-export function withdrawShiftRequestAnswer(
-  requestId: string,
-  empId: string,
-  orgId: string,
-): Promise<void> {
-  return requestScheduleAction<{ success: true }>({
-    action: "withdrawShiftRequestAnswer",
-    orgId,
-    requestId,
-    empId,
-  }).then(() => undefined);
-}
-
 export function resolveShiftRequest(
   requestId: string,
   approved: boolean,

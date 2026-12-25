@@ -29,7 +29,6 @@ export type AuditAction =
   | "shift_request.created"
   | "shift_request.claimed"
   | "shift_request.responded"
-  | "shift_request.withdrawn"
   | "shift_request.resolved"
   | "shift_request.canceled"
   | "shift_request.expired"

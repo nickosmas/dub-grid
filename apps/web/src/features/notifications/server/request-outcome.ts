@@ -33,28 +33,6 @@ export function targetDecisionIntro(facts: RequestOutcomeFacts, approved: boolea
   return `Your pickup of ${shift} was ${outcome}.`;
 }
 
-/** The asker's alert when the teammate who said yes takes it back. */
-export function backedOutAlert(facts: {
-  name: string;
-  requestType: RequestType;
-  /** A claimed shift opens again for others; a swap or a cover closes. */
-  reopened: boolean;
-}): OutcomeAlert {
-  const { name, requestType, reopened } = facts;
-  if (requestType === "swap") {
-    return {
-      title: "Swap canceled",
-      message: `${name} backed out of your swap. Your schedule stays as it was.`,
-    };
-  }
-  return {
-    title: reopened ? "Your shift is open again" : "Pickup canceled",
-    message: reopened
-      ? `${name} backed out of picking up your shift. Someone else can claim it.`
-      : `${name} backed out of picking up your shift. You still have it.`,
-  };
-}
-
 /** The asker's and the teammate's alerts when time ran out. */
 export function expiredAlerts(facts: RequestOutcomeFacts & { targetName: string | null }): {
   requester: OutcomeAlert;
