@@ -15,6 +15,7 @@ import {
   checkPublicDocumentation,
   checkSchedulingCapabilityTargets,
   computePageFingerprint,
+  HELP_ACCESS_FILE,
 } from "../../../../scripts/documentation/check";
 import {
   REQUIRED_SCHEDULING_CAPABILITY_IDS,
@@ -42,6 +43,10 @@ function write(root: string, relativePath: string, contents: string): void {
   const file = path.join(root, relativePath);
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, contents);
+}
+
+function writeHelpPages(root: string, files: string[]): void {
+  write(root, HELP_ACCESS_FILE, files.map((file) => `{ file: "${file}", allows: x },\n`).join(""));
 }
 
 function inventory(
@@ -124,8 +129,7 @@ afterEach(() => {
 describe("documentation contract", () => {
   it("reports navigation, orphan, frontmatter, local-link, and anchor drift independently", () => {
     const root = fixture();
-    write(root, "docs/docs.json", JSON.stringify({ navigation: { pages: ["guide", "missing"] } }));
-    write(root, "docs/index.mdx", "---\ntitle: Home\ndescription: Home.\n---\n");
+    writeHelpPages(root, ["guide", "missing"]);
     write(root, "docs/guide.mdx", "# Guide\n[bad](/absent)\n[anchor](#absent)\n");
     write(root, "docs/orphan.mdx", "---\ntitle: Orphan\ndescription: Orphan.\n---\n");
     const rules = checkPublicDocumentation(root, inventory(), manifest([])).map(
@@ -142,8 +146,7 @@ describe("documentation contract", () => {
 
   it("treats a directory as a broken link target instead of reading it", () => {
     const root = fixture();
-    write(root, "docs/docs.json", JSON.stringify({ navigation: { pages: ["guide"] } }));
-    write(root, "docs/index.mdx", "---\ntitle: Home\ndescription: Home.\n---\n");
+    writeHelpPages(root, ["guide"]);
     write(root, "docs/features/placeholder.txt", "");
     write(
       root,
@@ -315,26 +318,9 @@ describe("documentation contract", () => {
     ]);
   });
 
-  it("follows nested navigation groups", () => {
-    const root = fixture();
-    write(
-      root,
-      "docs/docs.json",
-      JSON.stringify({
-        navigation: {
-          tabs: [{ groups: [{ pages: ["guide", { group: "More", pages: ["deep/page"] }] }] }],
-        },
-      }),
-    );
-    write(root, "docs/index.mdx", "---\ntitle: Home\ndescription: Home.\n---\n");
-    write(root, "docs/guide.mdx", "---\ntitle: Guide\ndescription: Guide.\n---\n");
-    write(root, "docs/deep/page.mdx", "---\ntitle: Deep\ndescription: Deep.\n---\n");
-    expect(checkPublicDocumentation(root, inventory(), manifest([]))).toEqual([]);
-  });
-
   it("reports a verified page with missing evidence instead of crashing", () => {
     const root = fixture();
-    write(root, "docs/docs.json", JSON.stringify({ navigation: { pages: ["guide"] } }));
+    writeHelpPages(root, ["guide"]);
     write(root, "docs/guide.mdx", "---\ntitle: Guide\ndescription: Guide.\n---\n");
     write(root, "source.ts", "export const value = 1;\n");
     const verified = page({ sourceReview: "verified" });
@@ -446,7 +432,7 @@ describe("documentation contract", () => {
 
   it("rejects a scheduling target with a missing heading or navigation entry", () => {
     const root = fixture();
-    write(root, "docs/docs.json", JSON.stringify({ navigation: { pages: [] } }));
+    writeHelpPages(root, []);
     write(root, "docs/guide.mdx", "# Guide\n");
     const coverage = schedulingCoverage();
     coverage.capabilities = [

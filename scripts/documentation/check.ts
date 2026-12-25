@@ -74,14 +74,13 @@ function walk(directory: string, predicate: (file: string) => boolean): string[]
   return files.sort();
 }
 
-function navTargets(value: unknown): string[] {
-  if (Array.isArray(value)) return value.flatMap(navTargets);
-  if (!value || typeof value !== "object") return [];
-  const record = value as Record<string, unknown>;
-  const direct = Array.isArray(record.pages)
-    ? record.pages.filter((item): item is string => typeof item === "string")
-    : [];
-  return [...direct, ...Object.values(record).flatMap(navTargets)];
+/** Help's own list of pages, which says who may read each one. */
+export const HELP_ACCESS_FILE = "apps/web/src/features/help/server/access.ts";
+
+function helpPages(repoRoot: string): string[] {
+  const source = readFileSync(path.join(repoRoot, HELP_ACCESS_FILE), "utf8");
+  const pages = [...source.matchAll(/\bfile: "([^"]+)"/g)].map((match) => match[1]);
+  return [...new Set(pages)].sort();
 }
 
 function frontmatter(content: string): { title?: string; description?: string } | null {
@@ -315,9 +314,7 @@ export function checkPublicDocumentation(
   manifest: AccuracyManifest,
 ): DocumentationDiagnostic[] {
   const diagnostics: DocumentationDiagnostic[] = [];
-  const docsConfigPath = path.join(repoRoot, "docs/docs.json");
-  const docsConfig = JSON.parse(readFileSync(docsConfigPath, "utf8")) as unknown;
-  const targets = [...new Set(navTargets(docsConfig))].sort();
+  const targets = helpPages(repoRoot);
   const currentMdx = walk(path.join(repoRoot, "docs"), (file) => file.endsWith(".mdx"));
   const relativeMdx = currentMdx.map((file) => path.relative(repoRoot, file));
 
@@ -326,18 +323,16 @@ export function checkPublicDocumentation(
       diagnostics.push(
         diagnostic(
           "navigation-target",
-          "docs/docs.json",
-          `navigation target does not exist: ${target}`,
+          HELP_ACCESS_FILE,
+          `Help lists a page that does not exist: ${target}`,
         ),
       );
     }
   }
   for (const file of relativeMdx) {
     const target = file.replace(/^docs\//, "").replace(/\.mdx$/, "");
-    if (target !== "index" && !targets.includes(target)) {
-      diagnostics.push(
-        diagnostic("orphan-page", file, "page is not reachable from Mintlify navigation"),
-      );
+    if (!targets.includes(target)) {
+      diagnostics.push(diagnostic("orphan-page", file, "page is not listed in Help"));
     }
     const content = readFileSync(path.join(repoRoot, file), "utf8");
     const metadata = frontmatter(content);
@@ -379,10 +374,7 @@ export function checkSchedulingCapabilityTargets(
   coverage: SchedulingCapabilityCoverage,
 ): DocumentationDiagnostic[] {
   const diagnostics: DocumentationDiagnostic[] = [];
-  const docsConfig = JSON.parse(
-    readFileSync(path.join(repoRoot, "docs/docs.json"), "utf8"),
-  ) as unknown;
-  const targets = new Set(navTargets(docsConfig));
+  const targets = new Set(helpPages(repoRoot));
   for (const capability of coverage.capabilities) {
     const documentation = capability.documentation;
     if (!documentation?.file || !documentation.anchor?.trim()) continue;
@@ -398,12 +390,12 @@ export function checkSchedulingCapabilityTargets(
       );
     }
     const pageTarget = documentation.file.replace(/^docs\//, "").replace(/\.mdx$/, "");
-    if (pageTarget !== "index" && !targets.has(pageTarget)) {
+    if (!targets.has(pageTarget)) {
       diagnostics.push(
         diagnostic(
           "scheduling-coverage-navigation",
           "internal/documentation/scheduling-capability-coverage.json",
-          `${capability.id} target is not reachable from Mintlify navigation: ${documentation.file}`,
+          `${capability.id} target is not listed in Help: ${documentation.file}`,
         ),
       );
     }

@@ -1232,7 +1232,7 @@ one it names.
 - **Infrastructure services** - Upstash rate limiting, Stripe, Resend, Sentry,
   PostHog, and Vercel Analytics.
 - **Testing** - Vitest, Testing Library, and Playwright.
-- **Documentation** - Mintlify, with a source-derived inventory, an accuracy
+- **Documentation** - help pages in `docs/`, read by Help in the app, with a source-derived inventory, an accuracy
   manifest whose pages carry evidence fingerprints, and `docs:check`,
   `docs:fingerprint`, and `docs:verify`.
 
@@ -1305,8 +1305,9 @@ Main mobile surfaces:
   platform UI.
 - **Native boundary:** the repository contains an Expo application, but the plan
   does not claim signed builds, store distribution, or released native versions.
-- **Documentation boundary:** Mintlify publishes `docs/`; public pages are
-  verified against source before release. Production, provider, and
+- **Documentation boundary:** the pages in `docs/` are shown only in Help, to
+  people signed in, and are verified against source before release. No public
+  site publishes them. Production, provider, and
   native-release claims require separately dated evidence.
 
 ## Open questions

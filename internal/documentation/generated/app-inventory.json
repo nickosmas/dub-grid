@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:c813c001e1de03a283779f359bf1b980dcfc3dfe16ff51d8506945123fc0f982",
+  "sourceDigest": "sha256:036bbf2d2905c0eee31140ec530dc0fb536615e61231a6265cd00dd2d8d7156c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -9500,31 +9500,11 @@
       }
     },
     {
-      "id": "script:root:docs:links",
-      "package": "root",
-      "workspacePath": ".",
-      "name": "docs:links",
-      "command": "cd docs && npx --yes -p mint@4.2.942 -p openapi-types@12.1.3 mint broken-links",
-      "source": {
-        "path": "package.json"
-      }
-    },
-    {
-      "id": "script:root:docs:validate",
-      "package": "root",
-      "workspacePath": ".",
-      "name": "docs:validate",
-      "command": "cd docs && npx --yes -p mint@4.2.942 -p openapi-types@12.1.3 mint validate",
-      "source": {
-        "path": "package.json"
-      }
-    },
-    {
       "id": "script:root:docs:verify",
       "package": "root",
       "workspacePath": ".",
       "name": "docs:verify",
-      "command": "npm run docs:check:closed && npm run docs:validate && npm run docs:links",
+      "command": "npm run docs:check:closed",
       "source": {
         "path": "package.json"
       }
@@ -10014,20 +9994,6 @@
       "id": "command:root:docs:inventory",
       "scriptId": "script:root:docs:inventory",
       "invocation": "npm run docs:inventory",
-      "audience": "developer",
-      "status": "supported"
-    },
-    {
-      "id": "command:root:docs:links",
-      "scriptId": "script:root:docs:links",
-      "invocation": "npm run docs:links",
-      "audience": "developer",
-      "status": "supported"
-    },
-    {
-      "id": "command:root:docs:validate",
-      "scriptId": "script:root:docs:validate",
-      "invocation": "npm run docs:validate",
       "audience": "developer",
       "status": "supported"
     },

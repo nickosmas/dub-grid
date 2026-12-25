@@ -76,7 +76,7 @@ const nextConfig: NextConfig = {
     turbopackFileSystemCacheForDev: false,
   },
   // The help pages are read from the repository's docs folder at request time.
-  outputFileTracingIncludes: { "/api/help": ["../../docs/docs.json", "../../docs/**/*.mdx"] },
+  outputFileTracingIncludes: { "/api/help": ["../../docs/**/*.mdx"] },
   images: {
     remotePatterns: [
       {

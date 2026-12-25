@@ -11,6 +11,7 @@ const EXCLUSION_REASONS = [
   "framework-only",
   "legacy-redirect",
   "platform-boundary",
+  "marketing",
 ] as const;
 const CLIENT_ROLES = ["staff", "admin", "super-admin"] as const;
 const CLIENT_PLATFORMS = ["web", "ios", "android"] as const;
@@ -194,7 +195,7 @@ export function isInsideRepository(repoRoot: string, file: string): boolean {
   return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
 }
 
-/** The Mintlify route a page file serves: `docs/a/index.mdx` is `/a`. */
+/** The route a page file is linked by: `docs/a/index.mdx` is `/a`. */
 export function publicRouteForFile(file: string): string {
   const route = file
     .replace(/^docs\//, "")

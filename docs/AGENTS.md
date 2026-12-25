@@ -1,25 +1,23 @@
 # Documentation project instructions
 
-Customer-facing DubGrid documentation, published by Mintlify from this folder.
+DubGrid's help pages, shown at `/help` to people signed in to an organization.
+They are never published anywhere the public can read them.
 Engineering reference, runbooks, and operational material live in `internal/`
 and are never published.
 
 ## About this project
 
 - Pages are MDX files with YAML frontmatter
-- Configuration lives in `docs.json`
-- Run `npx -p mint@4.2.942 -p openapi-types@12.1.3 mint dev` from this folder
-  to preview locally. Keep the version in step with the root `docs:*` scripts;
-  `openapi-types` works around a dependency Mint's bundle omits.
-- Mintlify deploys from `main`, so a page ships when a release PR merges
+- Preview them with `npm run dev`, signed in, at `/help`
+- A page ships when a release PR merges into `main`
 
 ## The Help page in the app
 
 People read these pages at `/help`, signed in to their organization. Who sees
 a page, or a section of one, is set in
 `apps/web/src/features/help/server/access.ts`, which follows the permission
-that opens that part of the app. A new page must be added there and to
-`docs.json`, and a renamed heading that has a rule must be renamed there too.
+that opens that part of the app. A new page must be added there, and a renamed
+heading that has a rule must be renamed there too.
 The app reads headings, paragraphs, lists, tables, `<Note>`, `<Steps>` and
 `<kbd>`; its test fails on anything else.
 
@@ -33,10 +31,8 @@ Run documentation checks from the repository root:
   check.
 - `npm run docs:check:closed` performs the same check and rejects a planned,
   pending, or otherwise unverified manifest entry.
-- `npm run docs:validate` runs Mintlify configuration and MDX validation.
-- `npm run docs:links` runs Mintlify's broken-link check.
-- `npm run docs:verify` runs the strict contract, Mintlify validation, and
-  broken-link checks in release order. It never regenerates the inventory.
+- `npm run docs:verify` is the strict check a push and CI run. It never
+  regenerates the inventory.
 
 Do not edit generated files under `internal/documentation/generated/` by hand.
 Do not present a pending or planned manifest entry as verified current truth.
@@ -89,7 +85,7 @@ knowledge of the codebase.
 
 ## Accuracy
 
-This folder was seeded by Mintlify's one-time scan of the codebase, which
+These pages began as a one-time automated scan of the codebase, which
 produced some confident but wrong statements. Verify behavior against the app
 or the source before documenting it, and treat an existing page as a draft
 rather than a reference.

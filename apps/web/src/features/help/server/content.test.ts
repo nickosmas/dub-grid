@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import { buildPermissionContext } from "@dubgrid/authz";
 import { describe, expect, it } from "vitest";
@@ -10,19 +10,10 @@ import { HELP_GROUPS } from "./access";
 import { helpFor, readHelpSource, slugOf } from "./content";
 
 const files = HELP_GROUPS.flatMap((group) => group.pages.map((page) => page.file));
-const docs = JSON.parse(
-  readFileSync(path.join(process.cwd(), "../../docs/docs.json"), "utf8"),
-) as unknown;
-
-function navigationPages(node: unknown): string[] {
-  if (Array.isArray(node)) return node.flatMap(navigationPages);
-  if (typeof node !== "object" || node === null) return [];
-  return Object.entries(node).flatMap(([key, value]) =>
-    key === "pages" && Array.isArray(value)
-      ? value.flatMap((page) => (typeof page === "string" ? [page] : navigationPages(page)))
-      : navigationPages(value),
-  );
-}
+const DOCS = path.join(process.cwd(), "../../docs");
+const pagesOnDisk = readdirSync(DOCS, { recursive: true, encoding: "utf8" })
+  .filter((file) => file.endsWith(".mdx"))
+  .map((file) => file.replace(/\.mdx$/, ""));
 
 const help = (role: string, granted?: Partial<AdminPermissions>) =>
   helpFor(buildPermissionContext(role, "org-1", (granted as AdminPermissions) ?? null));
@@ -49,7 +40,7 @@ const nothing = Object.fromEntries(
 
 describe("the help pages", () => {
   it("lists every page the documentation has, once", () => {
-    expect([...files].sort()).toEqual(navigationPages(docs).sort());
+    expect([...files].sort()).toEqual([...pagesOnDisk].sort());
     expect(new Set(files.map(slugOf)).size).toBe(files.length);
   });
 

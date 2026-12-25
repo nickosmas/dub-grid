@@ -45,63 +45,6 @@
   },
   "pages": [
     {
-      "id": "home",
-      "file": "docs/index.mdx",
-      "publicRoute": "/",
-      "deliveryOwner": "40b",
-      "lifecycle": "published",
-      "sourceReview": "verified",
-      "audiences": [
-        "prospect",
-        "customer"
-      ],
-      "platforms": {
-        "web": "required",
-        "ios": "not-applicable",
-        "android": "not-applicable"
-      },
-      "surfaceIds": [
-        "web:/",
-        "web:/request-demo"
-      ],
-      "sections": [
-        {
-          "id": "overview",
-          "claims": [
-            "demo request starts an organization",
-            "invitation link lasts 72 hours and only the newest works",
-            "first sign-in runs the setup guide",
-            "invites come from setup or People",
-            "drafts until publish; recurring shifts; presence; pickup, swap and call-off requests"
-          ],
-          "sourceFiles": [
-            "apps/web/src/app/request-demo/page.tsx",
-            "apps/web/src/components/Toolbar.tsx",
-            "apps/web/src/components/DraftBanner.tsx",
-            "apps/web/src/hooks/useSchedulePresence.ts",
-            "apps/web/src/app/(app)/schedule/SchedulePageClient.tsx",
-            "packages/domain/src/requests.ts",
-            "packages/domain/src/org-roles.ts",
-            "packages/domain/src/invitation-lifetime.ts",
-            "apps/web/src/emails/InviteEmail.tsx",
-            "apps/web/src/components/Header.tsx",
-            "apps/web/src/components/onboarding/OnboardingWizard.tsx",
-            "apps/web/src/components/onboarding/steps/IdentityStep.tsx",
-            "apps/web/src/components/onboarding/steps/StructureStep.tsx",
-            "apps/web/src/components/onboarding/steps/ScheduleStep.tsx",
-            "apps/web/src/components/onboarding/steps/InviteTeamStep.tsx"
-          ],
-          "testFiles": [
-            "apps/web/src/emails/InviteEmail.test.tsx",
-            "apps/web/src/__tests__/DraftBanner.test.tsx"
-          ],
-          "runtimeScenarios": [],
-          "exclusions": []
-        }
-      ],
-      "evidenceFingerprint": "sha256:bfab8a37303b9ac33d428328e9ed1a110e2b0f107add271f2d85e8ba247f53f1"
-    },
-    {
       "id": "introduction",
       "file": "docs/introduction.mdx",
       "publicRoute": "/introduction",
@@ -187,7 +130,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ca5570fc424f7c28e17b3b1b9dfff00a0ef55866e4df75ce0278807dfa32f873"
+      "evidenceFingerprint": "sha256:4d7c21902f7e23b1d544cf20bfe55264c17a6cd1e51fe8db9a9f530e9439854e"
     },
     {
       "id": "quickstart",
@@ -2302,6 +2245,22 @@
       "rationale": "Expo Router fallback implementation is not a customer workflow.",
       "sourceFiles": [
         "apps/mobile/app/+not-found.tsx"
+      ]
+    },
+    {
+      "surfaceId": "web:/",
+      "reasonCode": "marketing",
+      "rationale": "The public landing page is for visitors. Help is for people already signed in.",
+      "sourceFiles": [
+        "apps/web/src/app/page.tsx"
+      ]
+    },
+    {
+      "surfaceId": "web:/request-demo",
+      "reasonCode": "marketing",
+      "rationale": "The public demo request form is for visitors. Help is for people already signed in.",
+      "sourceFiles": [
+        "apps/web/src/app/request-demo/page.tsx"
       ]
     }
   ],

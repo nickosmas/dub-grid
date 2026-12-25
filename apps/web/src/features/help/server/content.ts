@@ -18,7 +18,7 @@ interface HelpSource {
  */
 const DOCS_DIR = ["../../docs", "docs"]
   .map((folder) => path.join(/* turbopackIgnore: true */ process.cwd(), folder))
-  .find((folder) => existsSync(path.join(folder, "docs.json")));
+  .find((folder) => existsSync(path.join(folder, "introduction.mdx")));
 
 export const slugOf = (file: string) => file.slice(file.lastIndexOf("/") + 1);
 

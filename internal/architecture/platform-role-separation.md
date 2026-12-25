@@ -59,7 +59,7 @@ Is this caller a Gridmaster?
   operations dashboards inside Gridmaster.
 - Giving service-role credentials to a browser or mobile application.
 - Silently mapping existing Gridmasters to a powerful new role.
-- Publishing any Gridmaster capability in customer Mintlify documentation.
+- Publishing any Gridmaster capability in customer documentation.
 
 ## 4. Starting point and constraints
 
