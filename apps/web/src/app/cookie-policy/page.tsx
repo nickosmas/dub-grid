@@ -207,8 +207,8 @@ export default function CookiePolicyPage() {
                     <code>dubgrid-sandbox</code>
                   </td>
                   <td style={tableCell}>
-                    Marks an administrator&apos;s test-sandbox session so demo data stays separate
-                    from live data. Only set when sandbox mode is active.
+                    Marks a Practice Mode session so practice data stays separate from live data.
+                    Only set while Practice Mode is on.
                   </td>
                   <td style={tableCell}>Session</td>
                 </tr>

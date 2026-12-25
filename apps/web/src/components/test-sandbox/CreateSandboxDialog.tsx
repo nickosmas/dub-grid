@@ -73,7 +73,7 @@ export default function CreateSandboxDialog({
       }
       if (!response.ok) {
         setError(
-          formatClientErrorMessage(body?.error, "We couldn't open the test sandbox. Try again."),
+          formatClientErrorMessage(body?.error, "We couldn't open Practice Mode. Try again."),
         );
         setIsLoading(false);
         return;
@@ -103,22 +103,24 @@ export default function CreateSandboxDialog({
   // Cloning the organization takes a while and ends in a reload, so the
   // dialog gives way to a full-screen Climb until then; an error brings it back.
   if (isLoading) {
-    return <BrandLoadingScreen animation="climb" revealAfterMs={0} label="Entering sandbox" />;
+    return (
+      <BrandLoadingScreen animation="climb" revealAfterMs={0} label="Starting Practice Mode" />
+    );
   }
 
   if (openElsewhere) {
     return (
       <ConfirmDialog
-        title="Replace your other sandbox?"
+        title="Start Practice Mode here instead?"
         message={
           <div>
             <p style={{ margin: "0 0 12px 0" }}>
-              You already have a sandbox open in another window or device
+              You already have Practice Mode open in another window or device
               {openElsewhere.startedAt ? `, started ${openElsewhere.startedAt}` : ""}. You can only
-              have one at a time.
+              have it open in one place.
             </p>
             <p style={{ margin: "0 0 12px 0" }}>
-              Starting one here closes that one and discards its changes. Your real schedule
+              Starting it here closes it there and discards those changes. Your real schedule
               isn&rsquo;t affected either way.
             </p>
             {errorBanner}
@@ -137,14 +139,14 @@ export default function CreateSandboxDialog({
   return (
     <ConfirmDialog
       picture={<SandboxPicture />}
-      title="Try it in the test sandbox"
+      title="Try it in Practice Mode"
       message={
         <div>
           <p style={{ margin: 0 }}>Nothing you do there affects your real schedule.</p>
           {errorBanner}
         </div>
       }
-      confirmLabel="Enter sandbox"
+      confirmLabel="Start practicing"
       cancelLabel="Cancel"
       variant="info"
       isLoading={isLoading}

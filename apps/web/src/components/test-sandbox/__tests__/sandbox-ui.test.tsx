@@ -55,9 +55,9 @@ describe("CreateSandboxDialog", () => {
         <CreateSandboxDialog onClose={vi.fn()} />
       </QueryClientProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Enter sandbox" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start practicing" }));
 
-    await screen.findByText("Replace your other sandbox?");
+    await screen.findByText("Start Practice Mode here instead?");
     expect(reload).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Start here instead" }));

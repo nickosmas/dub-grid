@@ -66,7 +66,7 @@ const STEPS: LessonStep[] = [
     target: "publish-confirm",
     side: "bottom",
     title: "Confirm and publish",
-    body: "Problems such as short shifts and overtime are listed here. They’re warnings, so you can still publish. Nobody is alerted from the sandbox.",
+    body: "Problems such as short shifts and overtime are listed here. They’re warnings, so you can still publish. Nobody is alerted in Practice Mode.",
     act: "Click this button.",
     words: () => ({ act: clickNamed("publish-confirm") }),
     done: { leaves: ["publish-confirm", "draft-banner-publish"] },

@@ -197,7 +197,7 @@ export async function POST(req: NextRequest) {
     }
     if (targetOrg?.workspace_kind === "sandbox") {
       return NextResponse.json(
-        { error: "Sandbox organizations aren't managed here." },
+        { error: "Practice Mode organizations aren't managed here." },
         { status: 400 },
       );
     }

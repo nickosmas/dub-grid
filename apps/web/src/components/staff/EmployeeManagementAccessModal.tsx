@@ -465,7 +465,7 @@ export const EmployeeManagementAccessEditor = forwardRef<
 
       {isInSandbox && (
         <Banner tone="info" icon={FlaskConical}>
-          Changing administrative teams isn't available in the test sandbox. Exit the sandbox to
+          Changing administrative teams isn't available in Practice Mode. Exit Practice Mode to
           update your real organization.
         </Banner>
       )}

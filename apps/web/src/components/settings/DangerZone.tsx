@@ -128,7 +128,7 @@ export default function DangerZone({ organization }: DangerZoneProps) {
             disabled={isInSandbox}
             title={
               isInSandbox
-                ? "Deleting the organization isn't available in the test sandbox."
+                ? "Deleting the organization isn't available in Practice Mode."
                 : undefined
             }
           >

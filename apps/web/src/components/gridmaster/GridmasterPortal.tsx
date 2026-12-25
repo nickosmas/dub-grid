@@ -1151,7 +1151,7 @@ export default function GridmasterPortal() {
                 ) : (
                   <EmptyState
                     title="This organization is no longer available"
-                    description="It was deleted, or it is a Test Sandbox that only its owner can open. Its activity stays in the audit log."
+                    description="It was deleted, or it is someone's Practice Mode copy, which only they can open. Its activity stays in the audit log."
                     action={
                       <Button
                         className="dg-btn dg-btn-secondary"

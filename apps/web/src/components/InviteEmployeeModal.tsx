@@ -546,7 +546,7 @@ export default function InviteEmployeeModal({
           {/* Sandbox notice */}
           {isInSandbox && (
             <Banner tone="info" icon={FlaskConical}>
-              Sending invitations isn&apos;t available in the test sandbox. Exit the sandbox to
+              Sending invitations isn&apos;t available in Practice Mode. Exit Practice Mode to
               invite people to your real organization.
             </Banner>
           )}

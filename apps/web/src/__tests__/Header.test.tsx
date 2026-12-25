@@ -394,11 +394,11 @@ describe("Header test sandbox entry", () => {
     renderHeader(<Header />, { inSandbox: false });
 
     await user.click(screen.getByRole("button", { name: /account menu/i }));
-    await user.click(screen.getByRole("button", { name: "Test sandbox" }));
+    await user.click(screen.getByRole("button", { name: "Practice Mode" }));
 
-    expect(
-      screen.getByRole("alertdialog", { name: "Try it in the test sandbox" }),
-    ).toHaveTextContent("Nothing you do there affects your real schedule.");
+    expect(screen.getByRole("alertdialog", { name: "Try it in Practice Mode" })).toHaveTextContent(
+      "Nothing you do there affects your real schedule.",
+    );
   });
 });
 
@@ -418,7 +418,7 @@ describe("Header sign out in the test sandbox", () => {
 
     expect(mockSignOut).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog", { name: /sign out/i })).toBeInTheDocument();
-    expect(screen.queryByText(/sign out and discard your sandbox/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/sign out and exit practice mode/i)).not.toBeInTheDocument();
   });
 
   it("signs out directly when not in sandbox, on confirm", async () => {
@@ -458,7 +458,7 @@ describe("Header sign out in the test sandbox", () => {
 
     expect(mockSignOut).not.toHaveBeenCalled();
     expect(vi.mocked(exitSandbox)).not.toHaveBeenCalled();
-    expect(screen.getByText(/sign out and discard your sandbox/i)).toBeInTheDocument();
+    expect(screen.getByText(/sign out and exit practice mode/i)).toBeInTheDocument();
   });
 
   it("destroys the sandbox, then signs out, on confirm", async () => {

@@ -40,7 +40,7 @@ export const answerRequestsLesson: Lesson = {
       target: "request-confirm",
       side: "bottom",
       title: "Confirm your answer",
-      body: "Staff are normally told your answer, but nobody is alerted from the sandbox.",
+      body: "Staff are normally told your answer, but nobody is alerted in Practice Mode.",
       act: "Click this button.",
       words: () => ({ act: clickNamed("request-confirm") }),
       done: { leaves: ["request-confirm"] },
