@@ -36,7 +36,7 @@ async function probeDb(): Promise<boolean> {
 
 const reachable = await probeDb();
 
-/** Migration 178 dropped the 72-hour default that 157 worked against. */
+/** Migration 178 replaced the 72-hour default that 157 worked against. */
 const DEFAULT_72_HOURS = `ALTER TABLE public.shift_requests
   ALTER COLUMN expires_at SET DEFAULT now() + INTERVAL '72 hours'`;
 

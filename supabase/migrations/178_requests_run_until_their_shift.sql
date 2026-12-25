@@ -36,8 +36,8 @@ LANGUAGE PLPGSQL SECURITY DEFINER
 SET search_path = 'public'
 AS $$
 BEGIN
-  -- LEAST skips a NULL: an expiry nobody set, and the other shift of a
-  -- request that isn't a swap. The table requires expiry after creation.
+  -- LEAST skips a NULL: the other shift of a request that isn't a swap. The
+  -- table requires expiry after creation.
   NEW.expires_at := GREATEST(
     LEAST(
       NEW.expires_at,
@@ -54,7 +54,8 @@ $$;
 REVOKE ALL ON FUNCTION public.shift_request_expires_at_shift_start()
   FROM PUBLIC, anon, authenticated;
 
-ALTER TABLE public.shift_requests ALTER COLUMN expires_at DROP DEFAULT;
+-- No limit of its own: the trigger brings it down to the shift.
+ALTER TABLE public.shift_requests ALTER COLUMN expires_at SET DEFAULT 'infinity';
 
 -- Requests still waiting run until their shift too. One already out of time
 -- stays that way for the sweeper to close.
