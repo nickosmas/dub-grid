@@ -63,7 +63,9 @@
   outline: 3px solid #2563eb;
   outline-offset: 3px;
 }
-.landing-page :is(.landing-nav, .landing-hero, .landing-band-brand) :focus-visible {
+.landing-page
+  :is(.landing-nav, .landing-hero, .landing-band-brand, .landing-ending)
+  :focus-visible {
   outline-color: var(--dg-color-on-brand-surface);
 }
 
@@ -136,7 +138,7 @@
 }
 .landing-closing {
   font-size: clamp(46px, 8vw, 112px);
-  line-height: 0.94;
+  line-height: 1.08;
 }
 .landing-lead {
   max-width: 36em;
@@ -1346,13 +1348,62 @@ html:not(.dark) .landing-dark {
   line-height: 1.6;
   color: var(--landing-muted);
 }
+/* The hero's colors the other way up, so the page ends as it began. */
+.landing-ending {
+  --ending-fade: 340px;
+  --ending-schedule: 1442px;
+  --ending-footer: 80px;
+  --ending-quiet: 46% 31% at 50% 59%;
+  --dg-color-text-label: rgba(255, 255, 255, 0.8);
+  --dg-color-text-primary: var(--dg-color-on-brand-text);
+
+  position: relative;
+  isolation: isolate;
+  color: var(--dg-color-on-brand-text);
+  background: linear-gradient(
+    180deg,
+    var(--dg-color-on-brand-surface) 0%,
+    #eef4ff calc(var(--ending-fade) * 0.2),
+    #cfe0fd calc(var(--ending-fade) * 0.45),
+    #8fb4f7 calc(var(--ending-fade) * 0.72),
+    #4a83ef var(--ending-fade),
+    #17429f calc(100% - 170px),
+    #0b2d75 100%
+  );
+}
+.dark .landing-ending {
+  background: linear-gradient(180deg, #050609 0%, #071535 32%, #0b2d75 62%, #1d3aa0 100%);
+}
+/* Two weeks with the weekends free, faintest behind the words. */
+.landing-ending::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url("../components/landing/ending-schedule.svg") center bottom /
+    var(--ending-schedule) auto;
+  mask-image:
+    linear-gradient(
+      180deg,
+      transparent 20%,
+      #000 52%,
+      #000 calc(100% - var(--ending-footer) - 125px),
+      transparent calc(100% - var(--ending-footer))
+    ),
+    radial-gradient(var(--ending-quiet), rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.16) 62%, #000 125%);
+  mask-composite: intersect;
+}
 .landing-cta {
-  flex-flow: row wrap;
-  align-items: flex-end;
-  justify-content: space-between;
+  align-items: center;
   gap: 40px;
-  padding-top: 128px;
-  padding-bottom: 120px;
+  padding-top: 300px;
+  padding-bottom: 104px;
+  text-align: center;
+}
+.landing-cta .landing-btn-white.dg-btn {
+  min-height: 48px;
+  padding: 0 32px;
+  font-size: 16px;
 }
 .landing-footer {
   flex-flow: row wrap;
@@ -1460,9 +1511,20 @@ html:not(.dark) .landing-dark {
       calc(134px * var(--landing-scale)) calc(60px * var(--landing-scale))
       repeat(14, calc(90px * var(--landing-scale)));
   }
+  .landing-ending {
+    --ending-fade: 260px;
+    /* One week across, not two. */
+    --ending-schedule: 200%;
+    --ending-footer: 185px;
+    --ending-quiet: 62% 26% at 50% 45%;
+  }
+  .landing-ending::before {
+    background-position: left bottom;
+  }
   .landing-cta {
-    padding-top: 96px;
-    padding-bottom: 88px;
+    gap: 32px;
+    padding-top: 230px;
+    padding-bottom: 80px;
   }
 }
 /* A still shows only the permissions, as tall as they need (use-is-still.ts). */

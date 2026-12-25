@@ -17,6 +17,7 @@ const SECTIONS = [
   "No more “who moved my shift?”",
   "And nobody emails the file around.",
   "Moving off the spreadsheet.",
+  "Ready when you are.",
 ];
 
 // Every screen shown is the app's own, drawn in markup.
@@ -33,7 +34,7 @@ async function expectWholePage(page: Page) {
   await expect(
     page.getByRole("heading", { level: 1, name: "Ditch the spreadsheet." }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Request a demo" })).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "Get a demo" })).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Theme:/ })).toBeVisible();
   for (const name of SECTIONS) {
