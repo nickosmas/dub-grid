@@ -220,6 +220,7 @@ export interface MobileShiftRequestQueryRow {
   target_state: ScheduleCellState | null;
   absence_type_id: number | null;
   parent_request_id: string | null;
+  volunteered?: boolean;
   admin_user_id: string | null;
   admin_note: string | null;
   expires_at: string;

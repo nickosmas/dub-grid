@@ -256,6 +256,8 @@ export interface ShiftRequestEventRow {
   at: string;
   by: "requester" | "target" | "manager" | null;
   actorUserId: string | null;
+  /** The teammate the request named at that step. */
+  teammate: { empId: string; name: string | null } | null;
 }
 
 /** Each request's recorded steps (migration 175), oldest first. */
@@ -268,21 +270,33 @@ export async function fetchShiftRequestEvents(
   if (requestIds.length === 0) return events;
   const { data, error } = await orgDb(serviceClient, orgId)
     .query("shift_request_events", (rows) =>
-      rows.select("shift_request_id, kind, actor_role, actor_user_id, at"),
+      rows.select("shift_request_id, kind, actor_role, actor_user_id, target_emp_id, at"),
     )
     .in("shift_request_id", [...requestIds])
     .order("at")
     .order("id");
   if (error) throw error;
-  for (const row of (data ?? []) as {
+  const rows = (data ?? []) as {
     shift_request_id: string;
     kind: ShiftRequestEventKind;
     actor_role: ShiftRequestEventRow["by"];
     actor_user_id: string | null;
+    target_emp_id: string | null;
     at: string;
-  }[]) {
+  }[];
+  const teammates = [...new Set(rows.flatMap((row) => row.target_emp_id ?? []))];
+  const names = (await namesById(serviceClient, orgId, teammates, [])).employees;
+  for (const row of rows) {
     const list = events.get(row.shift_request_id) ?? [];
-    list.push({ kind: row.kind, at: row.at, by: row.actor_role, actorUserId: row.actor_user_id });
+    list.push({
+      kind: row.kind,
+      at: row.at,
+      by: row.actor_role,
+      actorUserId: row.actor_user_id,
+      teammate: row.target_emp_id
+        ? { empId: row.target_emp_id, name: names.get(row.target_emp_id) ?? null }
+        : null,
+    });
     events.set(row.shift_request_id, list);
   }
   return events;
