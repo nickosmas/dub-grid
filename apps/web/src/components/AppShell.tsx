@@ -38,6 +38,7 @@ const APP_ROUTES = [
   "/settings",
   "/alerts",
   "/profile",
+  "/help",
 ];
 
 function isAppRoute(pathname: string): boolean {

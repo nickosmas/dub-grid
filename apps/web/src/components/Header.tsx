@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown, Compass, User, LogOut } from "lucide-react";
+import { ChevronDown, CircleHelp, Compass, User, LogOut } from "lucide-react";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -785,6 +785,17 @@ export default function Header({ orgName }: HeaderProps) {
                   <User size={13} />
                   Profile
                 </Button>
+                <div className="dg-menu-divider" />
+                <Button
+                  className="dg-menu-item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    router.push("/help");
+                  }}
+                >
+                  <CircleHelp size={13} />
+                  Help
+                </Button>
                 {learnTopics.length > 0 && (
                   <Button
                     className="dg-menu-item"
@@ -798,33 +809,30 @@ export default function Header({ orgName }: HeaderProps) {
                   </Button>
                 )}
                 {canOpenSandbox && (
-                  <>
-                    <div className="dg-menu-divider" />
-                    <Button
-                      type="button"
-                      className="dg-menu-item"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setSandboxDialogOpen(true);
-                      }}
+                  <Button
+                    type="button"
+                    className="dg-menu-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setSandboxDialogOpen(true);
+                    }}
+                  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                     >
-                      <svg
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <line x1="9" y1="3" x2="15" y2="3" />
-                        <path d="M10 3v6.5L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9.5V3" />
-                        <line x1="7" y1="14" x2="17" y2="14" />
-                      </svg>
-                      Practice Mode
-                    </Button>
-                  </>
+                      <line x1="9" y1="3" x2="15" y2="3" />
+                      <path d="M10 3v6.5L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9.5V3" />
+                      <line x1="7" y1="14" x2="17" y2="14" />
+                    </svg>
+                    Practice Mode
+                  </Button>
                 )}
                 {actualLevel >= 2 && !isImpersonating && (
                   <>

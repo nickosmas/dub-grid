@@ -75,6 +75,8 @@ const nextConfig: NextConfig = {
     // eliminating the ENOENT 500s. Re-evaluate in a future Next.js release.
     turbopackFileSystemCacheForDev: false,
   },
+  // The help pages are read from the repository's docs folder at request time.
+  outputFileTracingIncludes: { "/api/help": ["../../docs/docs.json", "../../docs/**/*.mdx"] },
   images: {
     remotePatterns: [
       {
