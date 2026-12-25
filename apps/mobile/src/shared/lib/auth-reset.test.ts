@@ -230,6 +230,23 @@ describe("auth-reset", () => {
       expect(routerReplace).not.toHaveBeenCalled();
     });
 
+    it("keeps the session when a slow refresh holds up the lookup", async () => {
+      vi.useFakeTimers();
+      try {
+        getSession.mockImplementation(() => new Promise(() => {}));
+
+        const handled = handleRejectedMobileToken("token-123");
+        await vi.advanceTimersByTimeAsync(5_000);
+        await handled;
+
+        expect(signOut).not.toHaveBeenCalled();
+        expect(queryClientClear).not.toHaveBeenCalled();
+        expect(routerReplace).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("tears down when the rejected token is the live one", async () => {
       getSession.mockResolvedValue({ data: { session: { access_token: "token-123" } } });
 

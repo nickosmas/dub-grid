@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { StepPictureId } from "../GuidePictures";
 import type { GuideId } from "../guides";
 import "./guide-picture.css";
@@ -12,7 +12,56 @@ interface Picture {
   height: number;
   groups: Record<string, string>;
 }
-const PICTURES: Record<keyof typeof pictures, Picture> = pictures;
+type PictureName = keyof typeof pictures;
+const PICTURES: Record<PictureName, Picture> = pictures;
+const boxesOf = (name: PictureName) =>
+  pictures[name].marks as unknown as Partial<Record<string, Box>>;
+
+/** How wide the schedule's pictures are. */
+const SCHEDULE_WIDTH = pictures.schedule.width;
+const FRAME_WIDTH = 612;
+const FRAME_HEIGHT = 258;
+
+/** The part of each screen that shows, as wide as it needs and in the frame's shape. */
+const REGIONS = {
+  home: [6, 58, 1076, 609],
+  settings: inFrameShape(0, 0, 1100),
+  reports: inFrameShape(0, 14, pictures.reports.width),
+  profile: inFrameShape(0, 276, 1024),
+  person: inFrameShape(0, 8, 1024),
+  people: inFrameShape(0, 0, pictures.people.width),
+  dayView: inFrameShape(10, 140, 940),
+  monthView: inFrameShape(10, 131, 940),
+  requests: [0, 0, 760, 246],
+  asked: [0, 0, 760, 322],
+} satisfies Record<string, Box>;
+
+/** These end where they are cut; the others go on past the picture, and fade there. */
+const WHOLE_PAGES: readonly string[] = ["home", "asked"];
+
+function inFrameShape(left: number, top: number, width: number): Box {
+  return [left, top, width, (width * FRAME_HEIGHT) / FRAME_WIDTH];
+}
+
+/** What opens over a page, by guide. */
+const OPENS = {
+  day: { of: "day", region: [0, 0, 480, 348] },
+  absence: { of: "shiftDay", region: [0, 0, 480, 476], point: "addAbsence" },
+  past: { of: "pastDay", region: [0, 0, 480, 368], point: "correct" },
+  offer: { of: "offer", region: [0, 0, 480, 394] },
+  trade: { of: "trade", region: [0, 0, 480, 434] },
+  callOff: { of: "callOff", region: [0, 226, 480, 319] },
+  claim: { of: "claim", region: [0, 0, 480, 190] },
+  copy: { of: "shiftMenu", region: whole("shiftMenu"), point: "copy" },
+  import: { of: "toolsMenu", region: whole("toolsMenu"), point: "import" },
+  addStaff: { of: "addStaff", region: [0, 0, 976, 500] },
+  invite: { of: "invite", region: [0, 27, 360, 94], point: "box" },
+  status: { of: "status", region: [0, 0, 540, 308] },
+} as const satisfies Record<string, { of: PictureName; region: Box; point?: string }>;
+
+function whole(name: PictureName): Box {
+  return [0, 0, pictures[name].width, pictures[name].height];
+}
 
 /** A schedule before and after a build, by code or by full name. */
 const SCHEDULES = {
@@ -20,13 +69,18 @@ const SCHEDULES = {
   names: { short: "scheduleNames", built: "builtNames" },
 } as const;
 
-const RING_GAP = 5;
-
 type Box = [left: number, top: number, width: number, height: number];
+
+/** Clear space around what a ring points out. */
+const RING_GAP = 5;
+/** Where a picture may stand in its frame: the same clear space on every side. */
+const FRAME: Box = [20, 20, FRAME_WIDTH, FRAME_HEIGHT];
+const STEP_FRAME: Box = [12, 12, 336, 124];
+
 interface Schedule {
   short: Picture;
   built: Picture;
-  marks: Record<"openShifts" | "openShift" | "row" | "day" | "emptyDay", Box>;
+  marks: Record<"period" | "head" | "openShifts" | "openShift" | "row" | "day" | "emptyDay", Box>;
   /** Every shift staffed, the open shifts take less room and the rows move up. */
   rowsUp: number;
 }
@@ -56,24 +110,83 @@ const Pieces = ({ html }: { html: string }) => (
   <div className="dg-picture__pieces" dangerouslySetInnerHTML={{ __html: html }} />
 );
 
-function Drawing({
-  of: { width, height, groups },
-  className,
+const Drawing = ({ of: { groups } }: { of: Picture }) =>
+  Object.entries(groups).map(([name, html]) => <Pieces key={name} html={html} />);
+
+/** One whole part of a screen, as large as its place allows and centered there. */
+function Shot({
+  region: [left, top, width, height],
+  fades = "",
+  frame: [frameLeft, frameTop, frameWidth, frameHeight] = FRAME,
+  className = "",
   children,
 }: {
-  of: Picture;
-  className: string;
-  children?: ReactNode;
+  region: Box;
+  /** Where the screen goes on past the picture. */
+  fades?: "" | "down" | "right-down";
+  frame?: Box;
+  className?: string;
+  children: ReactNode;
 }) {
+  const scale = Math.min(1, frameWidth / width, frameHeight / height);
   return (
-    <div className={`dg-picture ${className}`} style={{ width, height }}>
-      {Object.entries(groups).map(([name, html]) => (
-        <Pieces key={name} html={html} />
-      ))}
-      {children}
+    <div
+      className={`dg-shot ${className}`}
+      style={{
+        left: frameLeft + (frameWidth - width * scale) / 2,
+        top: frameTop + (frameHeight - height * scale) / 2,
+        width: width * scale,
+        height: height * scale,
+      }}
+    >
+      <div
+        className="dg-picture"
+        style={{ transform: `scale(${scale}) translate(${-left}px, ${-top}px)` }}
+      >
+        {children}
+      </div>
+      {fades ? <div className={`dg-shot__fade dg-shot__fade--${fades}`} /> : null}
     </div>
   );
 }
+
+/** Points something out: the last one stays, and those before it pass. */
+function Rings({ boxes, start = 0.4 }: { boxes: Box[]; start?: number }) {
+  return boxes.map(([left, top, width, height], index) => (
+    <div
+      key={index}
+      className={`dg-shot__ring${index < boxes.length - 1 ? " dg-shot__ring--passing" : ""}`}
+      style={{
+        left: left - RING_GAP,
+        top: top - RING_GAP,
+        width: width + RING_GAP * 2,
+        height: height + RING_GAP * 2,
+        animationDelay: `${start + index * 1.8}s`,
+      }}
+    />
+  ));
+}
+
+/** Clear space around the schedule's table. */
+const GRID_MARGIN = 12;
+
+/** The schedule's own table, from its name down, as far as its picture goes. */
+const gridRegion = ({ marks: { head } }: Schedule): Box => {
+  const left = head[0] - GRID_MARGIN;
+  const width = Math.min(head[2] + GRID_MARGIN * 2, SCHEDULE_WIDTH - left);
+  return inFrameShape(left, head[1] - GRID_MARGIN / 2, width);
+};
+
+/** By full name, a week is wider than its picture. */
+const gridFades = ({ marks: { day } }: Schedule) =>
+  day[0] + day[2] * 7 > SCHEDULE_WIDTH ? "right-down" : "down";
+
+/** The schedule's table as a picture of its own. */
+const GridShot = ({ schedule, children }: { schedule: Schedule; children: ReactNode }) => (
+  <Shot region={gridRegion(schedule)} fades={gridFades(schedule)}>
+    {children}
+  </Shot>
+);
 
 const withoutTop = (html: string | undefined) => html?.replace(/top:[-\d.]+px/g, "");
 
@@ -91,18 +204,19 @@ const addedDays = ({ short, built }: Schedule) =>
 
 function AutoBuildStage({ schedule }: { schedule: Schedule }) {
   const { short, built, marks, rowsUp } = schedule;
-  const { width, height } = short;
   const { page = "", open = "", ...rows } = short.groups;
+  const { width } = short;
   const [, openTop] = marks.openShifts;
+  const rowTop = marks.row[1] - rowsUp;
   return (
-    <div className="dg-picture dg-stage-build" style={{ width, height }}>
+    <GridShot schedule={schedule}>
       <Pieces html={page} />
       <div className="dg-stage-build__short">
         <Pieces html={open} />
       </div>
       <div
         className="dg-stage-build__staffed"
-        style={{ top: openTop, width, height: marks.row[1] - rowsUp - openTop }}
+        style={{ top: openTop, width, height: rowTop - openTop }}
       >
         <div className="dg-picture" style={{ top: -openTop }}>
           <Pieces html={built.groups.page ?? ""} />
@@ -121,7 +235,7 @@ function AutoBuildStage({ schedule }: { schedule: Schedule }) {
               style={{
                 top: rowsUp,
                 width,
-                height,
+                height: short.height,
                 transformOrigin: `${left + dayWidth / 2}px ${top - rowsUp + dayHeight / 2}px`,
                 animationDelay: `${0.7 + 0.16 * day + 0.22 * person}s`,
               }}
@@ -131,33 +245,82 @@ function AutoBuildStage({ schedule }: { schedule: Schedule }) {
           );
         })}
       </div>
-    </div>
+    </GridShot>
   );
 }
 
-/** Something on the schedule is opened, and what it offers slides in. */
+/** Something opens over a page: a panel at its side, a menu, or a window in its middle. */
+function Opens({ what, as }: { what: keyof typeof OPENS; as: "panel" | "menu" | "window" }) {
+  const { of, region, ...rest } = OPENS[what];
+  const point = "point" in rest ? boxesOf(of)[rest.point] : undefined;
+  const [left, top, width, height] = FRAME;
+  const wide = Math.min(width, (region[2] * height) / region[3]);
+  return (
+    <>
+      {as === "menu" ? null : <div className="dg-shot-scrim" />}
+      <Shot
+        region={region}
+        frame={as === "panel" ? [left + width - wide, top, wide, height] : FRAME}
+        className={`dg-shot--${as}`}
+        fades={what === "callOff" ? "down" : ""}
+      >
+        <Drawing of={PICTURES[of]} />
+        <Rings boxes={point ? [as === "menu" ? inset(point, 0) : point] : []} start={2} />
+      </Shot>
+    </>
+  );
+}
+
+/** Something on the schedule is chosen, and what it offers opens. */
 function DayStage({
   schedule,
-  panel,
-  box: [left, top, width, height],
+  box,
+  opens,
+  as = "panel",
 }: {
   schedule: Schedule;
-  panel: "day" | "offer" | "trade" | "claim" | "callOff";
-  box: Box;
+  /** What is chosen, where that is on the part that shows. */
+  box?: Box;
+  opens: keyof typeof OPENS;
+  as?: "panel" | "menu" | "window";
 }) {
   return (
     <>
-      <Drawing of={schedule.short} className="dg-stage-day">
-        <div
-          className="dg-stage-day__ring"
-          style={{ left: left + 1, top: top + 1, width: width - 2, height: height - 2 }}
-        />
-      </Drawing>
-      <div className="dg-stage-day__scrim" />
-      <div className={`dg-stage-day__panel dg-stage-day__panel--${panel}`}>
-        <Drawing of={PICTURES[panel]} className="dg-stage-day__screen" />
-      </div>
+      <GridShot schedule={schedule}>
+        <Drawing of={schedule.short} />
+        <Rings boxes={box ? [inset(box)] : []} />
+      </GridShot>
+      <Opens what={opens} as={as} />
     </>
+  );
+}
+
+/** A ring drawn just inside a box, so its neighbors stay clear. */
+const inset = ([left, top, width, height]: Box, by = 1): Box => [
+  left + RING_GAP + by,
+  top + RING_GAP + by,
+  width - 2 * (RING_GAP + by),
+  height - 2 * (RING_GAP + by),
+];
+
+/** The built week under its banner, and Publish is pointed out. */
+function PublishStage({ schedule }: { schedule: Schedule }) {
+  const banner = PICTURES.draftBanner;
+  const { publish } = boxesOf("draftBanner");
+  const [left, top, width] = gridRegion(schedule);
+  const bannerTop = top - banner.height;
+  return (
+    <Shot region={inFrameShape(left, bannerTop - GRID_MARGIN, width)} fades="down">
+      <Drawing of={schedule.built} />
+      <div
+        className="dg-stage-publish__banner"
+        style={{ left, top: 0, width, height: bannerTop + banner.height }}
+      />
+      <div className="dg-picture" style={{ left: left + GRID_MARGIN, top: bannerTop }}>
+        <Drawing of={banner} />
+        <Rings boxes={publish ? [publish] : []} start={0.8} />
+      </div>
+    </Shot>
   );
 }
 
@@ -165,7 +328,7 @@ function DayStage({
 function RequestsStage() {
   const { groups } = PICTURES.requests;
   return (
-    <div className="dg-picture dg-stage-requests" style={{ width: 760, height: 330 }}>
+    <Shot region={REGIONS.requests}>
       <Pieces html={groups.page ?? ""} />
       {[0, 1, 2].map((index) => (
         <div key={index} className={`dg-stage-requests__row-${index}`}>
@@ -175,100 +338,70 @@ function RequestsStage() {
           </div>
         </div>
       ))}
-    </div>
+    </Shot>
   );
 }
 
-/** The ring goes from the week to the open shifts to a row. */
-function TourStage({ schedule: { short, marks } }: { schedule: Schedule }) {
-  const [, openTop, , openHeight] = marks.openShifts;
-  const [, rowTop] = boxOfDay(marks, 2, 0);
+/** From the dates to the open shifts to a person's week, as the tour goes. */
+function TourStage({ schedule }: { schedule: Schedule }) {
+  const { short, marks } = schedule;
+  const [left] = marks.head;
+  const width = Math.min(marks.head[2], SCHEDULE_WIDTH - left * 2);
+  const across = ([, top, , height]: Box) => inset([left, top, width, height], 0);
   return (
-    <Drawing of={short} className="dg-stage-tour">
-      <div
-        className="dg-stage-tour__ring"
-        style={
-          {
-            "--open-top": `${openTop}px`,
-            "--open-height": `${openHeight}px`,
-            "--row-top": `${rowTop}px`,
-          } as CSSProperties
-        }
-      />
-    </Drawing>
+    <GridShot schedule={schedule}>
+      <Drawing of={short} />
+      <Rings boxes={[marks.head, marks.openShifts, boxOfDay(marks, 1, 0)].map(across)} />
+    </GridShot>
   );
 }
 
 /** The week turns into one of its days, then into the month around it. */
-function ViewsStage({ schedule }: { schedule: Schedule }) {
-  return (
-    <>
-      <Drawing of={schedule.built} className="dg-stage-views" />
-      <Drawing of={PICTURES.dayView} className="dg-stage-views dg-stage-views--day" />
-      <Drawing of={PICTURES.monthView} className="dg-stage-views dg-stage-views--month" />
-    </>
-  );
-}
-
-/** A teammate's request waits, and its answer is pointed out. */
-function AskedStage() {
-  const { groups, width, height } = PICTURES.asked;
-  const [left, top, wide, high] = pictures.asked.marks.accept as Box;
-  return (
-    <div className="dg-picture dg-stage-asked" style={{ width, height }}>
-      <Pieces html={groups.page ?? ""} />
-      <div
-        className="dg-stage-people__ring"
-        style={{
-          left: left - RING_GAP,
-          top: top - RING_GAP,
-          width: wide + RING_GAP * 2,
-          height: high + RING_GAP * 2,
-          animationDelay: "0.8s",
-        }}
-      />
+const ViewsStage = ({ schedule }: { schedule: Schedule }) => (
+  <>
+    <GridShot schedule={schedule}>
+      <Drawing of={schedule.built} />
+    </GridShot>
+    <div className="dg-stage-views__next">
+      <Shot region={REGIONS.dayView} fades="down">
+        <Drawing of={PICTURES.dayView} />
+      </Shot>
     </div>
-  );
-}
+    <div className="dg-stage-views__next">
+      <Shot region={REGIONS.monthView} fades="down">
+        <Drawing of={PICTURES.monthView} />
+      </Shot>
+    </div>
+  </>
+);
 
 /** A page: each thing is pointed out in turn, then a window may open. */
-function PageStage<Page extends "people" | "person" | "home" | "profile" | "reports" | "settings">({
+function PageStage({
   page,
   points,
-  window,
+  opens,
 }: {
-  page: Page;
-  points: Array<keyof (typeof pictures)[Page]["marks"]>;
-  window?: "addStaff" | "status";
+  page: "people" | "person" | "home" | "profile" | "reports" | "settings" | "asked";
+  points: string[];
+  opens?: keyof typeof OPENS;
 }) {
-  const marks = pictures[page].marks as unknown as Record<PropertyKey, Box>;
+  const region = REGIONS[page];
+  const boxes = points.flatMap((point) => {
+    const box = boxesOf(page)[point];
+    if (!box) return [];
+    // A row can run on past the page, where the list scrolls.
+    const [left, top, width, height] = box;
+    const end = region[0] + region[2] - RING_GAP * 2;
+    return [[left, top, Math.min(width, end - left), height] satisfies Box];
+  });
   return (
-    <Drawing of={PICTURES[page]} className={`dg-stage-people dg-stage-people--${page}`}>
-      {points.map((point, index) => {
-        const [left, top, width, height] = marks[point]!;
-        return (
-          <div
-            key={String(point)}
-            className={`dg-stage-people__ring${index < points.length - 1 ? " dg-stage-people__ring--passing" : ""}`}
-            style={{
-              left: left - RING_GAP,
-              top: top - RING_GAP,
-              width: Math.min(width, PICTURES[page].width - left - RING_GAP * 2) + RING_GAP * 2,
-              height: height + RING_GAP * 2,
-              animationDelay: `${0.4 + index * 1.8}s`,
-            }}
-          />
-        );
-      })}
-      {window ? (
-        <>
-          <div className="dg-stage-people__scrim" />
-          <div className={`dg-stage-people__window dg-stage-people__window--${window}`}>
-            <Drawing of={PICTURES[window]} className="dg-stage-people__screen" />
-          </div>
-        </>
-      ) : null}
-    </Drawing>
+    <>
+      <Shot region={region} fades={WHOLE_PAGES.includes(page) ? "" : "down"}>
+        <Drawing of={PICTURES[page]} />
+        <Rings boxes={boxes} />
+      </Shot>
+      {opens ? <Opens what={opens} as="window" /> : null}
+    </>
   );
 }
 
@@ -278,44 +411,44 @@ export type PicturedGuide = Exclude<GuideId, "marks-tour">;
 const STAGES: Record<PicturedGuide, (schedule: Schedule) => ReactNode> = {
   "home-tour": () => <PageStage page="home" points={["week", "shift"]} />,
   "reports-tour": () => <PageStage page="reports" points={["filters", "export"]} />,
-  "settings-tour": () => <PageStage page="settings" points={["staffSee"]} />,
+  "settings-tour": () => <PageStage page="settings" points={["title"]} />,
   "profile-tour": () => <PageStage page="profile" points={["tabs", "email"]} />,
-  "call-off": (schedule) => (
-    <DayStage schedule={schedule} panel="callOff" box={boxOfDay(schedule.marks, 0, 1)} />
-  ),
-  "answer-teammate": () => <AskedStage />,
+  "people-tour": () => <PageStage page="people" points={["tabs", "add", "row"]} />,
+  "person-tour": () => <PageStage page="person" points={["pager", "status", "tabs"]} />,
   "schedule-tour": (schedule) => <TourStage schedule={schedule} />,
   "views-tour": (schedule) => <ViewsStage schedule={schedule} />,
-  "people-tour": () => <PageStage page="people" points={["tabs", "row", "add"]} />,
-  "person-tour": () => <PageStage page="person" points={["status", "tabs", "pager"]} />,
-  "invite-tour": () => <PageStage page="people" points={["add"]} window="addStaff" />,
-  "add-person": () => <PageStage page="people" points={["add"]} window="addStaff" />,
-  "change-status": () => <PageStage page="person" points={["status"]} window="status" />,
+  "invite-tour": () => <PageStage page="people" points={["add"]} opens="invite" />,
+  "add-person": () => <PageStage page="people" points={["add"]} opens="addStaff" />,
+  "change-status": () => <PageStage page="person" points={["status"]} opens="status" />,
+  "answer-teammate": () => <PageStage page="asked" points={["accept"]} />,
+  "answer-requests": () => <RequestsStage />,
   "auto-build": (schedule) => <AutoBuildStage schedule={schedule} />,
+  "publish-changes": (schedule) => <PublishStage schedule={schedule} />,
+  "fill-week": (schedule) => <DayStage schedule={schedule} opens="import" as="menu" />,
   "change-day": (schedule) => (
-    <DayStage schedule={schedule} panel="day" box={schedule.marks.emptyDay} />
+    <DayStage schedule={schedule} box={schedule.marks.emptyDay} opens="day" />
   ),
   "fill-day": (schedule) => (
-    <DayStage schedule={schedule} panel="day" box={boxOfDay(schedule.marks, 1, 1)} />
+    <DayStage schedule={schedule} box={boxOfDay(schedule.marks, 3, 1)} opens="absence" />
   ),
   "copy-shift": (schedule) => (
-    <DayStage schedule={schedule} panel="day" box={boxOfDay(schedule.marks, 2, 2)} />
+    <DayStage schedule={schedule} box={boxOfDay(schedule.marks, 3, 1)} opens="copy" as="menu" />
   ),
-  "fill-week": (schedule) => <AutoBuildStage schedule={schedule} />,
-  "publish-changes": (schedule) => <AutoBuildStage schedule={schedule} />,
   "correct-day": (schedule) => (
-    <DayStage schedule={schedule} panel="day" box={boxOfDay(schedule.marks, 1, 0)} />
+    <DayStage schedule={schedule} box={boxOfDay(schedule.marks, 3, 1)} opens="past" />
   ),
-  "answer-requests": () => <RequestsStage />,
   // The viewer's row is the first, and they work the second day.
   "offer-shift": (schedule) => (
-    <DayStage schedule={schedule} panel="offer" box={boxOfDay(schedule.marks, 0, 1)} />
+    <DayStage schedule={schedule} box={boxOfDay(schedule.marks, 0, 1)} opens="offer" />
   ),
   "swap-shift": (schedule) => (
-    <DayStage schedule={schedule} panel="trade" box={boxOfDay(schedule.marks, 0, 1)} />
+    <DayStage schedule={schedule} box={boxOfDay(schedule.marks, 0, 1)} opens="trade" />
+  ),
+  "call-off": (schedule) => (
+    <DayStage schedule={schedule} box={boxOfDay(schedule.marks, 0, 1)} opens="callOff" />
   ),
   "pick-up-shift": (schedule) => (
-    <DayStage schedule={schedule} panel="claim" box={schedule.marks.openShift} />
+    <DayStage schedule={schedule} box={schedule.marks.openShift} opens="claim" as="window" />
   ),
 };
 
@@ -327,13 +460,25 @@ interface HasNames {
 export const Stage = ({ guide, hasNames }: HasNames & { guide: PicturedGuide }) =>
   STAGES[guide](scheduleFor(hasNames));
 
-export const Step = ({ picture, hasNames }: HasNames & { picture: StepPictureId }) => (
-  <Drawing
-    of={
-      picture === "requests" || picture === "invite"
-        ? PICTURES[picture]
-        : scheduleFor(hasNames).short
-    }
-    className={`dg-step-${picture}`}
-  />
-);
+/** The start of the open shifts, under their days. */
+function openShiftsRegion({ head, openShifts, day }: Schedule["marks"]): Box {
+  const days = day[2] > 120 ? 1 : 2;
+  return [head[0], head[1], day[0] - head[0] + day[2] * days, head[3] + openShifts[3]];
+}
+
+export function Step({ picture, hasNames }: HasNames & { picture: StepPictureId }) {
+  const { short, marks } = scheduleFor(hasNames);
+  if (picture === "open-shifts") {
+    return (
+      <Shot region={openShiftsRegion(marks)} frame={STEP_FRAME}>
+        <Drawing of={short} />
+      </Shot>
+    );
+  }
+  const region: Box = picture === "requests" ? [12, 8, 385, 162] : boxesOf("invite").box!;
+  return (
+    <Shot region={region} frame={STEP_FRAME}>
+      <Drawing of={PICTURES[picture]} />
+    </Shot>
+  );
+}

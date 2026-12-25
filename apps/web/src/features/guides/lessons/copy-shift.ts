@@ -18,8 +18,8 @@ export const copyShiftLesson: Lesson = {
       finds: { mark: inRowWith(FREE_DAY, SHIFT) },
       pressAs: "contextmenu",
       side: "bottom",
-      title: "Right-click a day for more",
-      body: "You can copy, paste or clear it without opening it. Right-click this shift.",
+      title: "Open the shift menu",
+      body: "Right-clicking a day gives you quick actions, so you don’t have to open the full panel. Right-click this shift.",
       done: { appears: "shift-copy" },
     },
     {
@@ -27,8 +27,8 @@ export const copyShiftLesson: Lesson = {
       part: COPY,
       target: "shift-copy",
       side: "right",
-      title: "There’s a shortcut for this",
-      body: "Point at a shift and press ⌘C, or Ctrl+C on Windows. Choose Copy this time.",
+      title: "Copy the shift",
+      body: "Click Copy, and you can paste the shift on other days or for other people. The shortcut is ⌘C, or Ctrl+C on Windows, while you hover over a shift.",
       done: { leaves: ["shift-copy"] },
     },
     {
@@ -38,8 +38,8 @@ export const copyShiftLesson: Lesson = {
       finds: { mark: inRowWith(SHIFT, FREE_DAY) },
       pressAs: "contextmenu",
       side: "bottom",
-      title: "You can paste it more than once",
-      body: "It goes on any day, for anyone qualified to work it. Right-click this empty day.",
+      title: "Choose where to paste it",
+      body: "You can paste onto any day, for anyone who’s qualified to work the shift. Right-click this empty day.",
       done: { appears: "shift-paste" },
     },
     {
@@ -47,8 +47,8 @@ export const copyShiftLesson: Lesson = {
       part: PASTE,
       target: "shift-paste",
       side: "right",
-      title: "Pasting asks before it replaces a shift",
-      body: "This day is empty, so it won’t. The shortcut is ⌘V, or Ctrl+V on Windows. Choose Paste.",
+      title: "Paste the shift",
+      body: "Click Paste. If the day already had a shift, you’d be asked before it’s replaced. The shortcut is ⌘V, or Ctrl+V on Windows.",
       done: { leaves: ["shift-paste"] },
     },
     {
@@ -57,15 +57,15 @@ export const copyShiftLesson: Lesson = {
       target: "schedule-row",
       finds: { mark: SHIFT },
       side: "bottom",
-      title: "Dragging replaces without asking",
-      body: "Drag a shift to move it, or hold Shift as you drag to copy it. Dropped on a day that has a shift, it takes its place.",
+      title: "Move a shift by dragging it",
+      body: "You can also drag a shift to another day to move it, or hold Shift while you drag to copy it. If that day already has a shift, it’s replaced without asking.",
     },
   ],
   recap: {
     title: "That’s how to copy and move shifts",
     lines: [
-      "Copy and paste asks before it replaces a shift. Dragging doesn’t.",
-      "Schedule notes stay behind, so add them again if you need them.",
+      "Right-click to copy and paste a shift, or drag it to move it.",
+      "Schedule notes aren’t copied, so add them again if you need them.",
     ],
   },
 };

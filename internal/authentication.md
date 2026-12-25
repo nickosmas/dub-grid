@@ -425,6 +425,13 @@ Instead, `lib/api-auth.ts`'s `authenticateRequest` does two things:
    There is **no** fallback to an unverified `decodeJwt` — middleware has one because
    RLS is the real boundary for page navigation, but a route handler acts on these
    claims.
+
+   A token that was checked and refused answers 401. One that could not be checked
+   (keys unreachable or timed out) makes `verifyAccessToken` throw
+   `TokenVerificationUnavailableError`, and routes answer 503: nobody is admitted
+   either way, but the mobile app signs the person out on a 401. The mobile context's
+   `getUser` call follows the same rule through `isAuthUserRefusal`.
+
 2. **Check revocation.** `lib/auth/revocation.ts` reads two Redis markers:
 
    | Key                                                       | Written on                 | Invalidates  |

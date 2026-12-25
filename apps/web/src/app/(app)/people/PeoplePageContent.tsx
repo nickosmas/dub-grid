@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
-import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
+import { DEFAULT_ORGANIZATION_LABELS, pluralLabelNoun, singularLabelNoun } from "@dubgrid/domain";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import StaffView from "@/components/StaffView";
@@ -301,6 +301,10 @@ function PeopleContent() {
               areaNoun={singularLabelNoun(
                 org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea,
               )}
+              certificationsLabel={pluralLabelNoun(
+                org.certificationLabel || DEFAULT_ORGANIZATION_LABELS.certification,
+              )}
+              canViewRecurring={canViewRecurringShifts}
               onAddOpen={setShowAddModal}
             />
           )}

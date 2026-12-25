@@ -50,6 +50,11 @@ export const API_ERRORS = {
    * named the mechanism and left the reader with nothing to do.
    */
   SERVICE_UNAVAILABLE: "We can't do that right now. Try again in a moment.",
+  /**
+   * The 503 for a session nobody could check, such as when Supabase is slow.
+   * Never a 401: the phone signs the person out on one.
+   */
+  SESSION_UNCONFIRMED: "We couldn't confirm you're signed in. Try again in a moment.",
   RATE_LIMITED: "Too many tries in a short time. Wait a minute and try again.",
   // Generic fallback — used by CLIENT_FRIENDLY_ERROR_PATTERNS' catch-all regex
   // for any forbidden/unauthorized error that isn't one of the specific

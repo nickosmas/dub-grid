@@ -7,18 +7,22 @@ import { useShowsShiftNames } from "./useShowsShiftNames";
 
 export type StepPictureId = "open-shifts" | "requests" | "invite";
 
-// The pictures are the app's own screens as markup, so they load when first
-// shown. Each frame keeps its height meanwhile, and nothing moves.
-const Stage = dynamic(() => import("./pictures/GuidePicture").then((m) => m.Stage), {
-  ssr: false,
-});
-const Step = dynamic(() => import("./pictures/GuidePicture").then((m) => m.Step), { ssr: false });
+// The pictures are the app's own screens as markup, so they load when
+// first needed. Each frame keeps its height meanwhile, and nothing moves.
+const loadPictures = () => import("./pictures/GuidePicture");
+const loadMarks = () => import("./pictures/MarkSamples");
+const Stage = dynamic(() => loadPictures().then((m) => m.Stage), { ssr: false });
+const Step = dynamic(() => loadPictures().then((m) => m.Step), { ssr: false });
 const Jar = dynamic(() => import("./pictures/Shapes").then((m) => m.Jar), { ssr: false });
 const Recap = dynamic(() => import("./pictures/Shapes").then((m) => m.Recap), { ssr: false });
 
-const MarkSamples = dynamic(() => import("./pictures/MarkSamples").then((m) => m.MarkSamples), {
-  ssr: false,
-});
+const MarkSamples = dynamic(() => loadMarks().then((m) => m.MarkSamples), { ssr: false });
+
+/** Fetches what Learn DubGrid shows, for a moment before someone can open it. */
+export function preloadPictures() {
+  // A preview is decoration: one that can't load leaves its frame empty.
+  void Promise.allSettled([loadPictures(), loadMarks()]);
+}
 
 /** What each mark a step names looks like, drawn on this organization's own shifts. */
 export function MarkPicture(card: MarkCard) {

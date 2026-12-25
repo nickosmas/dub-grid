@@ -12098,7 +12098,7 @@ function SchedulerContent({
               hasEntries={hasVisibleScheduleEntries}
               requestsWaiting={shiftRequests.badgeCount}
               canEditShifts={canEditShifts}
-              canFillRecurring={canApplyRecurringSchedule}
+              canPrint={featureFlags.printing}
               hasNames={org.shiftDisplayMode === "name"}
               coded={codedShift(shiftCategories)}
               hasTwoWeeks={!shouldAutoUseOneWeek}

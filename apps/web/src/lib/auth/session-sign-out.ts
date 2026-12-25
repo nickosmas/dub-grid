@@ -121,7 +121,7 @@ export async function revokeLocalSession(
   hostRefusal: { orgSlug: string } | null = null,
 ): Promise<void> {
   if (!accessToken) return;
-  const verified = await verifyAccessToken(accessToken);
+  const verified = await verifyAccessToken(accessToken).catch(() => null);
   if (!verified?.sessionId) return;
   if (hostRefusal) {
     await recordHostOrganizationRefusal(verified.userId, verified.sessionId, hostRefusal.orgSlug);

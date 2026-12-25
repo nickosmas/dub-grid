@@ -11,8 +11,8 @@ const STEPS: LessonStep[] = [
     part: GAPS,
     target: "schedule-next",
     side: "bottom",
-    title: "Next week isn’t finished",
-    body: "Open it to see where people are missing.",
+    title: "Go to next week",
+    body: "Auto-build works on the dates you’re looking at. Click the arrow to open next week, which still has shifts to fill.",
     done: { changes: "schedule-period" },
   },
   {
@@ -20,16 +20,16 @@ const STEPS: LessonStep[] = [
     part: GAPS,
     target: "schedule-open-shifts",
     side: "bottom",
-    title: "These shifts still need people",
-    body: "A card goes away once enough people are scheduled.",
+    title: "Find the open shifts",
+    body: "These shifts don’t have enough people yet, and the number shows how many are needed. You could fill them one at a time, but Auto-build can do it for you.",
   },
   {
     id: "builder",
     part: GAPS,
     target: "schedule-builder",
     side: "bottom",
-    title: "You don’t have to count them yourself",
-    body: "Schedule Builder compares who’s scheduled with how many people each shift needs. Open it to see.",
+    title: "Open Schedule Builder",
+    body: "Schedule Builder checks your staffing for these dates, and it’s where you run Auto-build. Click it to open it.",
     done: { appears: "build-start" },
   },
   {
@@ -37,16 +37,16 @@ const STEPS: LessonStep[] = [
     part: GAPS,
     target: "build-matrix",
     side: "left",
-    title: "1/2 means one scheduled, two needed",
-    body: "Red is short. Gray is fully staffed.",
+    title: "Check your staffing",
+    body: "This compares who’s scheduled with how many people you need. 1/2 means one person is scheduled and two are needed. Shifts in red are short.",
   },
   {
     id: "build",
     part: SUGGESTIONS,
     target: "build-start",
     side: "left",
-    title: "Auto-build never moves anyone already scheduled",
-    body: "It only fills gaps, with staff who are qualified and free. Build this week to try it.",
+    title: "Build the schedule",
+    body: "Auto-build fills short shifts with staff who are qualified and free. It never moves anyone you’ve already scheduled. Click Build schedule to try it.",
     done: { appears: "build-result" },
   },
   {
@@ -54,16 +54,16 @@ const STEPS: LessonStep[] = [
     part: SUGGESTIONS,
     target: "build-result",
     side: "left",
-    title: "Nothing has changed yet",
-    body: "The first number is now, the second is after. When nobody fits a shift, it stays open.",
+    title: "Review the results",
+    body: "This shows your staffing now and after the build. If nobody is qualified and free for a shift, it stays open. Nothing changes until you apply it.",
   },
   {
     id: "apply",
     part: REVIEW,
     target: "build-apply",
     side: "left",
-    title: "Staff won’t see these shifts yet",
-    body: "They go in your draft, which stays private until you publish. Apply them.",
+    title: "Apply the schedule",
+    body: "Click Apply to add the new shifts to your draft. Only people who edit the schedule can see a draft, so you can still make changes before staff see it.",
     done: { appears: "build-report" },
   },
   {
@@ -71,8 +71,8 @@ const STEPS: LessonStep[] = [
     part: REVIEW,
     target: "build-done",
     side: "left",
-    title: "See why each person was chosen",
-    body: "The report also says which shifts are still short, and why. Choose Done once you’ve read it.",
+    title: "Read the report",
+    body: "The report explains why each person was chosen, and lists any shifts that are still short. When you’ve read it, click Done.",
     done: { leaves: ["build-report"] },
   },
   {
@@ -81,8 +81,8 @@ const STEPS: LessonStep[] = [
     target: "schedule-row",
     maxTargets: 5,
     side: "top",
-    title: "A dashed outline means not published",
-    body: "You can still open any of these days and change them.",
+    title: "Check the new shifts",
+    body: "The new shifts have a dashed outline because they aren’t published yet. You can click any of them to change or remove it.",
   },
 ];
 
@@ -92,8 +92,8 @@ const PUBLISH_STEPS: LessonStep[] = [
     part: SHARE,
     target: "draft-banner-publish",
     side: "bottom",
-    title: "Staff see the schedule once you publish",
-    body: "Publish this week to see what happens.",
+    title: "Publish the schedule",
+    body: "Publishing shares your draft with staff. Click Publish to review what will go out.",
     done: { appears: "publish-confirm" },
   },
   {
@@ -101,8 +101,8 @@ const PUBLISH_STEPS: LessonStep[] = [
     part: SHARE,
     target: "publish-confirm",
     side: "bottom",
-    title: "This is what staff are about to see",
-    body: "Check it before you go on. In the sandbox nobody is alerted, so go ahead.",
+    title: "Confirm and publish",
+    body: "Review the changes, then confirm to publish them. Nobody is alerted from the sandbox.",
     done: { leaves: ["publish-confirm", "draft-banner-publish"] },
   },
 ];
@@ -113,10 +113,10 @@ export const autoBuildLesson = ({ canPublish }: { canPublish: boolean }): Lesson
   recap: {
     title: "That’s how Auto-build works",
     lines: [
-      "It finds people for your short shifts, and you decide what to keep.",
+      "Auto-build fills your short shifts with qualified staff.",
       canPublish
-        ? "Staff see nothing until you publish."
-        : "Staff see nothing until the schedule is published.",
+        ? "Staff can’t see the new shifts until you publish."
+        : "Staff can’t see the new shifts until the schedule is published.",
     ],
   },
 });

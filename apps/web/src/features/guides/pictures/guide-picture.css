@@ -22,91 +22,101 @@
   display: block;
 }
 
-.dg-step-open-shifts {
-  transform: scale(1.1) translate(-253px, -192px);
+/* A part of a screen, drawn as a sheet of its own. */
+.dg-shot {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--dg-color-bg);
+  box-shadow:
+    0 0 0 1px var(--dg-color-border),
+    0 6px 20px rgb(0 0 0 / 0.1);
 }
-.dg-step-requests {
-  transform: scale(0.77) translate(-14px, -35px);
+/* The screen goes on past the picture. */
+.dg-shot__fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--dg-color-bg), transparent 26px);
 }
-
-/* One week, then a day in it, then its month, each laid over the one before. */
-.dg-stage-views {
-  transform: scale(0.72);
+.dg-shot__fade--right-down {
+  background:
+    linear-gradient(to top, var(--dg-color-bg), transparent 26px),
+    linear-gradient(to left, var(--dg-color-bg), transparent 48px);
 }
-.dg-stage-views--day {
-  animation: dg-stage-views 0.5s 1.6s ease-out both;
+.dg-shot__ring {
+  position: absolute;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px var(--dg-color-border-focus);
+  animation: dg-appear 0.3s both;
 }
-.dg-stage-views--month {
-  animation: dg-stage-views 0.5s 4s ease-out both;
+.dg-shot__ring--passing {
+  opacity: 0;
+  animation: dg-shot-pass 1.8s;
 }
-@keyframes dg-stage-views {
+@keyframes dg-shot-pass {
+  15%,
+  85% {
+    opacity: 1;
+  }
+}
+@keyframes dg-appear {
   from {
     opacity: 0;
   }
-}
-
-/* From the toolbar down to the grid, the ring from the week to the open
-   shifts to a row. */
-.dg-stage-tour {
-  transform: scale(0.86) translateY(-186px);
-  animation: dg-stage-tour 7s 0.3s cubic-bezier(0.45, 0, 0.2, 1) both;
-}
-.dg-stage-tour__ring {
-  position: absolute;
-  top: var(--row-top);
-  left: 18px;
-  width: 666px;
-  height: 52px;
-  border-radius: 10px;
-  box-shadow: 0 0 0 3px var(--dg-color-border-focus);
-  animation: dg-stage-tour-ring 7s 0.3s cubic-bezier(0.45, 0, 0.2, 1) both;
-}
-@keyframes dg-stage-tour {
-  0%,
-  24% {
-    transform: scale(0.86);
-  }
-  38%,
-  100% {
-    transform: scale(0.86) translateY(-186px);
-  }
-}
-@keyframes dg-stage-tour-ring {
-  0% {
-    top: 11px;
-    left: 13px;
-    width: 164px;
-    height: 44px;
-    opacity: 0;
-  }
-  6%,
-  24% {
-    top: 11px;
-    left: 13px;
-    width: 164px;
-    height: 44px;
+  to {
     opacity: 1;
   }
-  38%,
-  58% {
-    top: var(--open-top);
-    left: 18px;
-    width: 666px;
-    height: var(--open-height);
+}
+
+/* What opens over it. */
+.dg-shot-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+  animation: dg-appear 0.3s 1.1s both;
+}
+.dg-shot--panel {
+  animation: dg-shot-slide 0.45s 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.dg-shot--window,
+.dg-shot--menu {
+  animation: dg-shot-open 0.3s 1.1s ease-out both;
+}
+.dg-shot--menu {
+  box-shadow:
+    0 0 0 1px var(--dg-color-border),
+    0 12px 32px rgb(0 0 0 / 0.28);
+}
+@keyframes dg-shot-slide {
+  from {
+    transform: translateX(110%);
   }
-  70%,
-  100% {
-    top: var(--row-top);
-    left: 18px;
-    width: 666px;
-    height: 52px;
+}
+@keyframes dg-shot-open {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
   }
+}
+
+/* The page behind the banner, over the toolbar it stands on. */
+.dg-stage-publish__banner {
+  position: absolute;
+  background: var(--dg-color-bg);
+}
+
+/* One week, then a day in it, then its month, each laid over the one before. */
+.dg-stage-views__next {
+  position: absolute;
+  inset: 0;
+  background: var(--dg-color-bg);
+  animation: dg-appear 0.5s 1.6s ease-out both;
+}
+.dg-stage-views__next + .dg-stage-views__next {
+  animation-delay: 4s;
 }
 
 /* The empty days fill, then the open shifts are gone and the rows move up. */
-.dg-stage-build {
-  transform: scale(0.8) translateY(-192px);
-}
 .dg-stage-build__staffed,
 .dg-stage-build__day {
   position: absolute;
@@ -126,14 +136,6 @@
 .dg-stage-build__day {
   animation: dg-stage-build-day 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
-@keyframes dg-appear {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 @keyframes dg-stage-build-rise {
   from {
     transform: none;
@@ -146,72 +148,7 @@
   }
 }
 
-/* A day is opened, and its panel slides in. */
-.dg-stage-day {
-  transform: scale(0.8) translateY(-192px);
-}
-.dg-stage-day__ring {
-  position: absolute;
-  border-radius: 6px;
-  box-shadow: 0 0 0 3px var(--dg-color-border-focus);
-  animation: dg-appear 0.3s 0.3s both;
-}
-.dg-stage-day__scrim {
-  position: absolute;
-  inset: 0;
-  background: rgb(0 0 0 / 0.45);
-  animation: dg-appear 0.3s 1.1s both;
-}
-.dg-stage-day__panel {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 384px;
-  height: 272px;
-  overflow: hidden;
-  border-radius: 10px 10px 0 0;
-  background: var(--dg-color-surface);
-  animation: dg-stage-day-panel 0.45s 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.dg-stage-day__screen {
-  transform: scale(0.8) translateY(var(--to, 0));
-  animation: dg-stage-day-scroll 0.9s 2.7s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-.dg-stage-day__panel--day {
-  --to: -245px;
-}
-/* A question opens in the middle of the page. */
-.dg-stage-day__panel--claim {
-  top: 60px;
-  right: 104px;
-  height: 152px;
-  border-radius: 10px;
-  animation-name: dg-stage-day-ask;
-}
-@keyframes dg-stage-day-ask {
-  from {
-    opacity: 0;
-    transform: scale(0.94);
-  }
-}
-@keyframes dg-stage-day-panel {
-  from {
-    transform: translateX(110%);
-  }
-}
-@keyframes dg-stage-day-scroll {
-  from {
-    transform: scale(0.8);
-  }
-}
-
 /* The first request is approved and the others move up. */
-.dg-stage-requests {
-  transform: scale(0.779) translateY(12px);
-}
-.dg-stage-asked {
-  transform: scale(0.75) translateY(-24px);
-}
 .dg-stage-requests__approve {
   transform-origin: 659px 75px;
 }
@@ -235,60 +172,6 @@
 @keyframes dg-stage-requests-rise {
   from {
     transform: none;
-  }
-}
-
-/* A page about people, what is pointed out on it, and the window that opens. */
-.dg-stage-people--people {
-  transform: scale(0.59);
-}
-.dg-stage-people--person,
-.dg-stage-people--home,
-.dg-stage-people--profile,
-.dg-stage-people--reports,
-.dg-stage-people--settings {
-  transform: scale(0.562);
-}
-.dg-stage-people__ring {
-  position: absolute;
-  border-radius: 12px;
-  box-shadow: 0 0 0 4px var(--dg-color-border-focus);
-  animation: dg-appear 0.3s both;
-}
-.dg-stage-people__ring--passing {
-  opacity: 0;
-  animation: dg-stage-people-pass 1.8s;
-}
-.dg-stage-people__scrim {
-  position: absolute;
-  inset: 0;
-  background: rgb(0 0 0 / 0.45);
-  animation: dg-appear 0.3s 1.3s both;
-}
-.dg-stage-people__window {
-  position: absolute;
-  top: 24px;
-  height: 600px;
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--dg-color-surface);
-  animation: dg-stage-day-ask 0.3s 1.3s ease-out both;
-}
-.dg-stage-people__window--addStaff {
-  left: 72px;
-  width: 830px;
-}
-.dg-stage-people__window--status {
-  left: 282px;
-  width: 460px;
-}
-.dg-stage-people__screen {
-  transform: scale(0.8504);
-}
-@keyframes dg-stage-people-pass {
-  15%,
-  85% {
-    opacity: 1;
   }
 }
 

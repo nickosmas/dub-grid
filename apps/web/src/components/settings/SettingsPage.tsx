@@ -326,6 +326,7 @@ export default function SettingsPage({
           "settings-tour": () =>
             settingsTourSteps({
               sections: allItems.map(({ id }) => id),
+              areasLabel: pluralLabelNoun(focusAreaLabel),
               rolesLabel: pluralLabelNoun(roleLabel),
               certificationsLabel: pluralLabelNoun(certificationLabel),
             }),
