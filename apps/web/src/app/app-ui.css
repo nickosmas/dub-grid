@@ -940,8 +940,14 @@
   align-items: end;
   padding-bottom: 2px;
 }
-.dg-cc-week-start {
-  margin-left: 7px;
+/* The space between the weeks is a track of its own, so every day keeps one width. */
+.dg-cc-matrix--two-weeks .dg-cc-row {
+  grid-template-columns:
+    var(--dg-cc-label-w) repeat(7, minmax(34px, 1fr))
+    4px repeat(7, minmax(34px, 1fr));
+}
+.dg-cc-matrix--two-weeks .dg-cc-week-start {
+  grid-column-start: 10;
 }
 .dg-cc-label {
   position: sticky;

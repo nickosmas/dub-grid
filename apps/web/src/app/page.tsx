@@ -93,9 +93,12 @@ const MANAGER_NOTES = {
 function PhoneNotes({ notes }: { notes: Record<string, string[]> }) {
   return Object.entries(notes).map(([note, [title, body]]) => (
     <div key={note} aria-hidden="true" className="landing-note" data-if={`note=${note}`} hidden>
-      <Image src="/app-icon.png" alt="" width={40} height={40} unoptimized />
+      <Image src="/app-icon.png" alt="" width={38} height={38} loading="eager" unoptimized />
       <span>
-        <strong>{title}</strong>
+        <span className="landing-note-title">
+          <strong>{title}</strong>
+          <span>now</span>
+        </span>
         {body}
       </span>
     </div>
