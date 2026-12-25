@@ -711,7 +711,7 @@ export function ProfilePanel({
             className="flex flex-col gap-4"
           >
             {canEditProfileDirectly ? (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2" data-tour="profile-name">
                 <div>
                   <label className="dg-label">First name</label>
                   <input
@@ -740,7 +740,7 @@ export function ProfilePanel({
                 </div>
               </div>
             ) : (
-              <div data-tour="profile-name-change">
+              <div data-tour="profile-name">
                 <span className="dg-label">Name</span>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[14px] text-[var(--dg-color-text-primary)]">
@@ -846,29 +846,31 @@ export function ProfilePanel({
 
       {canEditProfileDirectly && employee ? (
         <UnsavedChangesScope>
-          <AccountCard title="Work">
-            <EditEmployeePanel
-              flushHorizontal
-              ref={workEditorRef}
-              employee={employee}
-              focusAreas={focusAreas}
-              certifications={certifications}
-              certificationLabel={certificationLabel}
-              roles={roles}
-              roleLabel={roleLabel}
-              focusAreaLabel={focusAreaLabel}
-              isManagementUser={showManagementAccess}
-              hideIdentityFields
-              hideActions
-              persistent
-              onDirtyChange={setWorkHasChanges}
-              onSaveBlockedChange={setWorkSaveBlocked}
-              onSave={async (updatedEmployee) => {
-                await saveStaffRecord(updatedEmployee);
-              }}
-              onCancel={() => undefined}
-            />
-          </AccountCard>
+          <div data-tour="profile-work-editor">
+            <AccountCard title="Work">
+              <EditEmployeePanel
+                flushHorizontal
+                ref={workEditorRef}
+                employee={employee}
+                focusAreas={focusAreas}
+                certifications={certifications}
+                certificationLabel={certificationLabel}
+                roles={roles}
+                roleLabel={roleLabel}
+                focusAreaLabel={focusAreaLabel}
+                isManagementUser={showManagementAccess}
+                hideIdentityFields
+                hideActions
+                persistent
+                onDirtyChange={setWorkHasChanges}
+                onSaveBlockedChange={setWorkSaveBlocked}
+                onSave={async (updatedEmployee) => {
+                  await saveStaffRecord(updatedEmployee);
+                }}
+                onCancel={() => undefined}
+              />
+            </AccountCard>
+          </div>
           <UnsavedChangesBar
             dirty={workHasChanges}
             saveDisabled={workSaveBlocked}

@@ -1171,6 +1171,7 @@ export function MembersSection({
             >
               {canSeeManagementUsers && managementDepts.length > 0 && (
                 <CustomSelect
+                  className="dg-people-group"
                   value={showManagement ? "management" : "schedule"}
                   options={[
                     {
@@ -1462,6 +1463,7 @@ export function MembersSection({
                   }
                 >
                   <Button
+                    data-tour="people-export"
                     onClick={() => setExportConfirm(true)}
                     className="dg-btn dg-btn-secondary"
                     disabled={!hasExportableStaffRows || !featureFlags.csvExport}

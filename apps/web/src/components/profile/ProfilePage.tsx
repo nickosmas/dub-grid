@@ -232,7 +232,11 @@ export function ProfilePage() {
           orgId={orgId}
           tours={{
             "profile-tour": () =>
-              profileTourSteps({ isOnSchedule, canChangeOwnName: canEditProfileDirectly }),
+              profileTourSteps({
+                hasRecord: Boolean(employee),
+                isOnSchedule,
+                canChangeOwnName: canEditProfileDirectly,
+              }),
           }}
           onView={(view) => openTab(tabs.find((tab) => view === `profile-${tab}`) ?? tabs[0])}
         />
@@ -349,18 +353,20 @@ export function ProfilePage() {
                   showAccessRole={!recordAccessRole}
                 />
                 {employee ? (
-                  <WorkAndRecordCard
-                    employee={employee}
-                    orgRole={recordAccessRole}
-                    work={
-                      !canEditProfileDirectly && isOnSchedule
-                        ? {
-                            certifications,
-                            certificationLabel: org?.certificationLabel,
-                          }
-                        : null
-                    }
-                  />
+                  <div data-tour="profile-work">
+                    <WorkAndRecordCard
+                      employee={employee}
+                      orgRole={recordAccessRole}
+                      work={
+                        !canEditProfileDirectly && isOnSchedule
+                          ? {
+                              certifications,
+                              certificationLabel: org?.certificationLabel,
+                            }
+                          : null
+                      }
+                    />
+                  </div>
                 ) : null}
               </div>
             )}

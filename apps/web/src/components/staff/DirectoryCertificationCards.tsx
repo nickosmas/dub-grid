@@ -81,7 +81,10 @@ export function DirectoryCertificationCards({
     );
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-3">
+    <div
+      data-tour="people-certifications"
+      className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-3"
+    >
       {/* "Certified staff" describes the person, not the credential, so this
           copy holds however an org renames its certification label — someone
           holding a "License" or a "Skill Level" is still certified. */}

@@ -13,6 +13,17 @@ import {
 const FIRST_NAME = "Diane Patterson";
 const EMPTY_DAY = '[aria-label^="Thomas Crawford, Mon 28"]';
 const PAGE_WIDTH = 1024;
+/** As narrow as the week still fits, so its shifts read in a small picture. */
+const SCHEDULE_WIDTH = 960;
+/** Wide enough for a whole week of full names, so its columns stay put once it is built. */
+const NAMES_WIDTH = 1500;
+/** Home stands its week beside the shift, and Settings its sidebar, only on a wider page. */
+const WIDE_WIDTH = 1100;
+const WIDE_HEIGHT = 730;
+const SHIFT_DAY = '[aria-label^="Diane Patterson, Mon 28"]';
+const PAST_DAY = '[aria-label^="Diane Patterson, Mon 21"]';
+const PAGE_MARGIN = 17;
+const PAST_DAY_HEIGHT = 380;
 const TOOLBAR_GAP = 14;
 
 const boxOf = async (page, selector) => {
@@ -24,6 +35,8 @@ const boxOf = async (page, selector) => {
 async function openNextWeek(page) {
   await page.getByText(FIRST_NAME).first().waitFor({ timeout: 60_000 });
   await page.waitForTimeout(1_000);
+  // A wide window opens on two weeks.
+  await chooseView(page, "1 Week");
   await page.getByRole("button", { name: "Go to next period" }).click();
   await page.waitForTimeout(1_200);
 }
@@ -53,6 +66,8 @@ async function takeSchedule(page, take, name) {
   const marks = {
     period: await boxOf(page, '[data-tour="schedule-period"]'),
     requests: await boxOf(page, '[data-tour="schedule-requests"]'),
+    tools: await boxOf(page, '[data-tour="toolbar-tools-btn"]'),
+    head: await boxOf(page, ".dg-grid-sticky-group"),
     row: await boxOf(page, '[data-piece="row-0"]'),
     emptyDay: await boxOf(page, EMPTY_DAY),
     day: await boxOf(page, '[data-piece="day-0-0"]'),
@@ -61,7 +76,7 @@ async function takeSchedule(page, take, name) {
     marks.openShifts = await boxOf(page, '[data-tour="schedule-open-shifts"]');
     marks.openShift = await boxOf(page, ".dg-open-shift-btn");
   }
-  await take(name, { crop: [0, top - TOOLBAR_GAP, PAGE_WIDTH, 700], marks });
+  await take(name, { crop: [0, top - TOOLBAR_GAP, SCHEDULE_WIDTH, 700], marks });
 }
 
 const DIALOG = '[data-capture-dialog=""]';
@@ -118,6 +133,70 @@ async function takeDay(page, take) {
   await page.waitForTimeout(600);
 }
 
+/** One thing on its own, such as a menu. */
+async function takeAlone(page, take, name, element, marks = {}) {
+  await element.evaluate((found) => {
+    found.dataset.captureAlone = "";
+  });
+  const root = '[data-capture-alone=""]';
+  await take(name, { crop: await boxOf(page, root), root, marks });
+  await element.evaluate((found) => {
+    delete found.dataset.captureAlone;
+  });
+}
+
+/** What each schedule lesson opens: a shift, its menu, More tools and a past day. */
+async function takeOpened(page, take) {
+  await page.locator(SHIFT_DAY).first().click();
+  await page.locator('[data-tour="add-absence"]').waitFor();
+  await take("shiftDay", {
+    ...(await panelCrop(page)),
+    marks: { addAbsence: await boxOf(page, '[data-tour="add-absence"]') },
+  });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(600);
+
+  await page.locator(SHIFT_DAY).first().click({ button: "right" });
+  await page.locator('[data-tour="shift-copy"]').waitFor();
+  await page.waitForTimeout(400);
+  await takeAlone(
+    page,
+    take,
+    "shiftMenu",
+    page.locator('[role="menu"]').filter({ has: page.locator('[data-tour="shift-copy"]') }),
+    { copy: await boxOf(page, '[data-tour="shift-copy"]') },
+  );
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+
+  await press(page, "toolbar-tools-btn");
+  await page.waitForTimeout(400);
+  const menu = page.locator(".dg-menu").filter({ hasText: "Import Previous Schedule" }).last();
+  await takeAlone(page, take, "toolsMenu", menu, {
+    import: await boxOf(page, '[data-tour="toolbar-import"]'),
+  });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+
+  await page.getByRole("button", { name: "Go to previous period" }).click();
+  await page.waitForTimeout(1_200);
+  await page.locator(PAST_DAY).first().click();
+  await page.locator('[data-tour="correct-day"]').waitFor();
+  // Its button stands at the foot, near the shift only when the window is short.
+  await page.setViewportSize({ width: SCHEDULE_WIDTH, height: PAST_DAY_HEIGHT });
+  const { crop, root } = await panelCrop(page);
+  await take("pastDay", {
+    crop: [...crop.slice(0, 3), PAST_DAY_HEIGHT],
+    root,
+    marks: { correct: await boxOf(page, '[data-tour="correct-day"]') },
+  });
+  await page.setViewportSize({ width: SCHEDULE_WIDTH, height: 900 });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(600);
+  await page.getByRole("button", { name: "Go to next period" }).click();
+  await page.waitForTimeout(1_200);
+}
+
 async function takeBuilt(page, take, name = "built") {
   await page
     .getByRole("button", { name: /Schedule Builder/ })
@@ -148,7 +227,7 @@ async function takeViews(page, take) {
   ]) {
     await chooseView(page, view);
     const [, top] = await boxOf(page, '[data-tour="schedule-period"]');
-    await take(name, { crop: [0, top - TOOLBAR_GAP, PAGE_WIDTH, 700] });
+    await take(name, { crop: [0, top - TOOLBAR_GAP, SCHEDULE_WIDTH, 700] });
   }
 }
 
@@ -203,17 +282,24 @@ const SAMPLE = { first: "Jamie", last: "Rivera", email: "jamie@willowcreek.examp
 async function takePeople(page, take) {
   await page.locator('[data-tour="staff-table"]').waitFor({ timeout: 60_000 });
   await page.waitForTimeout(1_500);
+  // As wide as its first columns, so none of them is cut.
+  const [x, , width] = await boxOf(page, '[data-tour="staff-table"] th:has-text("Certifications")');
+  const pageWidth = Math.round(x + width) + PAGE_MARGIN;
+  await page.setViewportSize({ width: pageWidth, height: 900 });
+  await page.waitForTimeout(800);
   const tabs = await boxOf(page, '[data-tour="people-tabs"]');
   await take("people", {
     // Without the sidebar beside it.
-    crop: [49, tabs[1] - TOOLBAR_GAP, PAGE_WIDTH - 49, 620],
+    crop: [49, tabs[1] - TOOLBAR_GAP, pageWidth - 49, 620],
     marks: {
       tabs,
       add: await boxOf(page, '[data-tour="people-add"]'),
-      row: await boxOf(page, '[data-tour="staff-table"] tbody tr:nth-child(4)'),
+      row: await boxOf(page, '[data-tour="staff-table"] tbody tr:nth-child(2)'),
     },
   });
 
+  await page.setViewportSize({ width: PAGE_WIDTH, height: 900 });
+  await page.waitForTimeout(600);
   await press(page, "people-add");
   await page.waitForTimeout(600);
   if (await page.locator('[data-tour="people-add-scheduled"]').count()) {
@@ -234,9 +320,13 @@ async function takePeople(page, take) {
   await page.waitForTimeout(800);
   const invite = '[data-slot="invite-on-save"]';
   await page.locator(invite).evaluate((box) => box.scrollIntoView({ block: "center" }));
-  const [x, y, width, height] = await boxOf(page, invite);
-  const above = (STEP_HEIGHT - height) / 2;
-  await take("invite", { crop: [x - 12, y - above, width + 24, STEP_HEIGHT], root: DIALOG });
+  const box = await boxOf(page, invite);
+  const above = (STEP_HEIGHT - box[3]) / 2;
+  await take("invite", {
+    crop: [box[0] - 12, box[1] - above, box[2] + 24, STEP_HEIGHT],
+    root: DIALOG,
+    marks: { box },
+  });
   await page.setViewportSize({ width: PAGE_WIDTH, height: 900 });
 }
 
@@ -263,21 +353,35 @@ const asRegularUser = (page) =>
 
 /** A regular user's Home, and their profile. */
 async function takeOwnPages(page, origin, take) {
+  // Home draws one of its greetings, which has to be the same in both themes.
+  await page.addInitScript(() => {
+    Math.random = () => 0.4;
+  });
   await page.goto(`${origin}/dashboard`, { waitUntil: "domcontentloaded" });
   await page.locator('[data-tour="home-shift"]').first().waitFor({ timeout: 60_000 });
+  await page.locator('[data-tour="home-week"]').getByText("1 Week", { exact: true }).click();
   await page.waitForTimeout(1_500);
+  // From the first day of the week, rather than from today.
+  await page.locator('[data-tour="home-week"] *').evaluateAll((parts) => {
+    for (const part of parts) part.scrollTop = 0;
+  });
   await take("home", {
-    crop: [0, 57, PAGE_WIDTH, 620],
+    crop: [0, 57, WIDE_WIDTH, WIDE_HEIGHT - 57],
     marks: {
       week: await boxOf(page, '[data-tour="home-week"]'),
       shift: await boxOf(page, '[data-tour="home-shift"]'),
     },
   });
+  await page.setViewportSize({ width: PAGE_WIDTH, height: 1000 });
   await page.goto(`${origin}/profile`, { waitUntil: "domcontentloaded" });
   await page.locator('[data-tour="profile-email"]').waitFor({ timeout: 60_000 });
   await page.waitForTimeout(1_500);
+  // The account behind the pictures has an address of its own.
+  await page.locator('[data-tour="profile-email"] input').evaluate((field) => {
+    field.value = "margaret@willowcreek.example";
+  });
   await take("profile", {
-    crop: [0, 57, PAGE_WIDTH, 620],
+    crop: [0, 57, PAGE_WIDTH, 900],
     marks: {
       tabs: await boxOf(page, '[role="tablist"]'),
       email: await boxOf(page, '[data-tour="profile-email"]'),
@@ -285,28 +389,41 @@ async function takeOwnPages(page, origin, take) {
   });
 }
 
-/** A generated report, and what staff see in Settings. */
+/** A generated report, and the first section of Settings beside its sidebar. */
 async function takeManagedPages(page, origin, take) {
+  await page.setViewportSize({ width: WIDE_WIDTH, height: 900 });
   await page.goto(`${origin}/reports`, { waitUntil: "domcontentloaded" });
   await page.locator('[data-tour="reports-run"]').click({ timeout: 60_000 });
   await page.locator('[data-tour="reports-export"]:enabled').waitFor({ timeout: 60_000 });
   await page.waitForTimeout(1_500);
+  // As wide as its table, so no column is cut.
+  const cut = await page
+    .locator("table")
+    .last()
+    .evaluate((table) => {
+      const box = table.parentElement;
+      return box.scrollWidth - box.clientWidth;
+    });
+  const width = WIDE_WIDTH + cut;
+  await page.setViewportSize({ width, height: 900 });
+  await page.waitForTimeout(800);
   await take("reports", {
-    crop: [0, 57, PAGE_WIDTH, 620],
+    crop: [0, 57, width, 620],
     marks: {
       filters: await boxOf(page, '[data-testid="reports-filter-controls"]'),
       export: await boxOf(page, '[data-tour="reports-export"]'),
     },
   });
-  await page.goto(`${origin}/settings?section=org-display`, { waitUntil: "domcontentloaded" });
-  const staffSee = page.locator('[data-tour="settings-staff-see"]');
-  await staffSee.waitFor({ timeout: 60_000 });
-  await staffSee.evaluate((element) => element.scrollIntoView({ block: "end" }));
+  await page.setViewportSize({ width: WIDE_WIDTH, height: 900 });
+  await page.goto(`${origin}/settings?section=org-general`, { waitUntil: "domcontentloaded" });
+  await page.locator('[data-tour="settings-title"]').waitFor({ timeout: 60_000 });
+  await page.locator('[data-tour="settings-sidebar"] button').last().dispatchEvent("click");
   await page.waitForTimeout(1_500);
   await take("settings", {
-    crop: [0, 280, PAGE_WIDTH, 620],
+    crop: [0, 57, WIDE_WIDTH, 620],
     marks: {
-      staffSee: await boxOf(page, '[data-tour="settings-staff-see"]'),
+      sidebar: await boxOf(page, '[data-tour="settings-sidebar"]'),
+      title: await boxOf(page, '[data-tour="settings-title"]'),
     },
   });
 }
@@ -325,20 +442,24 @@ export const SCREENS = {
   },
   manager: {
     scene: managerScene,
-    size: [PAGE_WIDTH, 900],
+    size: [SCHEDULE_WIDTH, 900],
     async run({ page, origin, take }) {
       await page.goto(`${origin}/schedule`, { waitUntil: "domcontentloaded" });
       await openNextWeek(page);
       await takeSchedule(page, take, "schedule");
       await takeRequests(page, take);
       await takeDay(page, take);
+      await takeOpened(page, take);
       await takeBuilt(page, take);
+      await takeAlone(page, take, "draftBanner", page.locator('[data-tour="draft-banner"]'), {
+        publish: await boxOf(page, '[data-tour="draft-banner-publish"]'),
+      });
       await takeViews(page, take);
     },
   },
   names: {
     scene: namesScene,
-    size: [PAGE_WIDTH, 900],
+    size: [NAMES_WIDTH, 900],
     async run({ page, origin, take }) {
       await page.goto(`${origin}/schedule`, { waitUntil: "domcontentloaded" });
       await openNextWeek(page);
@@ -382,7 +503,7 @@ export const SCREENS = {
   },
   own: {
     scene: ownScene,
-    size: [PAGE_WIDTH, 900],
+    size: [WIDE_WIDTH, WIDE_HEIGHT],
     async run({ page, origin, take }) {
       await asRegularUser(page);
       await takeOwnPages(page, origin, take);
