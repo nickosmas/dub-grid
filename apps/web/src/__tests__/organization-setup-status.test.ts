@@ -146,4 +146,18 @@ describe("computeOrganizationSetupStatus", () => {
       missing: { scheduleDefinitions: true },
     });
   });
+
+  it("counts a test sandbox as set up, whatever its organization is missing", () => {
+    const empty = {
+      departments: [],
+      focusAreas: [],
+      shiftCategories: [],
+      jobs: [],
+      certifications: [],
+      orgRoles: [],
+    };
+
+    expect(computeOrganizationSetupStatus(empty).isComplete).toBe(false);
+    expect(computeOrganizationSetupStatus({ ...empty, isSandbox: true }).isComplete).toBe(true);
+  });
 });

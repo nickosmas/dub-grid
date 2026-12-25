@@ -115,6 +115,8 @@ type Offered = Pick<
   isInSandbox: boolean;
   /** Guides show on a computer only. */
   isPhone: boolean;
+  /** Lessons that can't be done here, because there is nothing to practice them on. */
+  hiddenLessons: readonly LessonId[];
 };
 
 const guide = (id: GuideId, title: string, description: string): Guide => ({
@@ -125,8 +127,15 @@ const guide = (id: GuideId, title: string, description: string): Guide => ({
 
 const SANDBOX_GROUP = "Try it in the sandbox";
 /** A topic's groups, without the ones that came out empty. */
-const groupsOf = (tours: GuideGroup, lessons: Guide[]): GuideGroup[] =>
-  [tours, { title: SANDBOX_GROUP, guides: lessons }].filter(({ guides }) => guides.length > 0);
+const groupsOf = (
+  tours: GuideGroup,
+  lessons: Guide[],
+  { hiddenLessons }: Offered,
+): GuideGroup[] => {
+  const hidden = new Set<GuideId>(hiddenLessons);
+  const guides = lessons.filter(({ id }) => !hidden.has(id));
+  return [tours, { title: SANDBOX_GROUP, guides }].filter((group) => group.guides.length > 0);
+};
 
 function scheduleLessons({
   canEditShifts,
@@ -191,6 +200,7 @@ function scheduleTopic(person: Offered): GuideTopic {
     groups: groupsOf(
       { title: "Get to know the schedule", guides: tours },
       person.canOpenSandbox ? scheduleLessons(person) : [],
+      person,
     ),
   };
 }
@@ -232,7 +242,7 @@ function peopleTopic(person: Offered): GuideTopic {
   return {
     title: "People",
     path: "/people",
-    groups: groupsOf({ title: "Get to know People", guides: tours }, lessons),
+    groups: groupsOf({ title: "Get to know People", guides: tours }, lessons, person),
   };
 }
 

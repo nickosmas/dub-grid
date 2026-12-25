@@ -18,6 +18,7 @@ import {
   fetchMobileScheduleEntries,
   requireMobileAuth,
 } from "@/features/mobile/server";
+import { fetchWaitingRequestDays, personDayKey } from "@/lib/server/waiting-request-days";
 
 export const dynamic = "force-dynamic";
 
@@ -96,10 +97,6 @@ function buildEntriesByEmployeeAndDate(entries: MobileScheduleEntry[]) {
   return byKey;
 }
 
-function personDayKey(employeeId: string, date: string): string {
-  return `${employeeId}:${date}`;
-}
-
 export function getSwapOptions(input: {
   requesterEntry: MobileScheduleEntry;
   entries: MobileScheduleEntry[];
@@ -175,27 +172,6 @@ export async function fetchActiveEmployeeIds(
   return new Set((data ?? []).map((row: { id: string }) => row.id));
 }
 
-/** Every person and day a waiting request already involves, whoever asked it. */
-async function fetchWaitingDays(
-  serviceClient: SupabaseClient,
-  orgId: string,
-): Promise<Set<string>> {
-  const { data, error } = await orgDb(serviceClient, orgId)
-    .query("shift_requests", (rows) =>
-      rows.select("requester_emp_id, requester_shift_date, target_emp_id, target_shift_date"),
-    )
-    .in("status", ["open", "pending_approval"]);
-  if (error) throw error;
-  const days = new Set<string>();
-  for (const row of data ?? []) {
-    days.add(personDayKey(row.requester_emp_id, row.requester_shift_date));
-    if (row.target_emp_id && row.target_shift_date) {
-      days.add(personDayKey(row.target_emp_id, row.target_shift_date));
-    }
-  }
-  return days;
-}
-
 export async function GET(req: NextRequest) {
   const auth = await requireMobileAuth(req);
   if ("response" in auth) return auth.response;
@@ -242,7 +218,7 @@ export async function GET(req: NextRequest) {
     fetchMobileHiddenPeople(auth).then((hiddenUserIds) =>
       fetchActiveEmployeeIds(auth.serviceClient, auth.currentOrg.id, hiddenUserIds),
     ),
-    fetchWaitingDays(auth.serviceClient, auth.currentOrg.id),
+    fetchWaitingRequestDays(auth.serviceClient, auth.currentOrg.id),
   ]);
   const requesterEntry =
     entries.find(

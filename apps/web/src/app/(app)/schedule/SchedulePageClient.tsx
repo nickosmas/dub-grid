@@ -322,6 +322,7 @@ import {
   correctShift,
   fetchCorrections,
   fetchDayStaffingNeeds,
+  fetchWaitingRequestDays,
   addOpenShifts,
   removeAddedOpenShifts,
   upsertShift,
@@ -1182,6 +1183,19 @@ function SchedulerContent({
       approvalRequired: org?.requestsNeedApproval,
     },
   );
+
+  // The requests above leave out other people's for anyone who can't review
+  // them, so a swap asks which days are taken.
+  const waitingDaysOrgId = orgId ?? org?.id ?? null;
+  const { data: waitingRequestDays } = useQuery({
+    queryKey: queryKeys.shiftRequests.waitingDays(waitingDaysOrgId ?? "none"),
+    queryFn: () => fetchWaitingRequestDays(waitingDaysOrgId!),
+    enabled: waitingDaysOrgId !== null && editPanel !== null,
+  });
+  const hasWaitingRequest = useMemo(() => {
+    const days = new Set(waitingRequestDays);
+    return (empId: string, date: Date) => days.has(`${empId}_${formatDateKey(date)}`);
+  }, [waitingRequestDays]);
 
   // ── Open shifts (calloff-spawned pickups) ──
   const [calloffOpenShifts, setCalloffOpenShifts] = useState<GridOpenShift[]>([]);
@@ -11679,6 +11693,7 @@ function SchedulerContent({
               isRequestableShift={isPublishedRequestableShift}
               availableSwapDates={availableSwapDates}
               isShiftStarted={isPublishedShiftStarted}
+              hasWaitingRequest={hasWaitingRequest}
               isShiftSegmentStarted={isPublishedShiftSegmentStarted}
               getShiftTimeRanges={getShiftTimeRanges}
               getShiftFocusAreaIds={getShiftFocusAreaIds}

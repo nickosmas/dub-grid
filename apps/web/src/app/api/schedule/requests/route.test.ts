@@ -143,6 +143,53 @@ describe("POST /api/schedule/requests", () => {
     expect(filters[0]).toContain("and(type.eq.pickup,status.eq.open,target_emp_id.is.null)");
   });
 
+  it("tells a staff caller which days other people's waiting requests hold, and nothing else", async () => {
+    const waiting = chainableQuery({
+      data: [
+        {
+          requester_emp_id: "ana",
+          requester_shift_date: "2026-11-02",
+          target_emp_id: "ben",
+          target_shift_date: "2026-11-04",
+        },
+        {
+          requester_emp_id: "cy",
+          requester_shift_date: "2026-11-03",
+          target_emp_id: null,
+          target_shift_date: null,
+        },
+        {
+          requester_emp_id: "emp-qa",
+          requester_shift_date: "2026-11-05",
+          target_emp_id: null,
+          target_shift_date: null,
+        },
+      ],
+      error: null,
+    });
+    fetchHiddenStaffIds.mockResolvedValueOnce(new Set(["emp-qa"]));
+    requireOrgPermissions.mockResolvedValueOnce({
+      serviceClient: { from: () => waiting },
+      actor: { id: "actor-user" },
+      orgId: ORG_ID,
+      permissions: { canViewSchedule: true },
+    });
+
+    const response = await POST(
+      new NextRequest("http://localhost/api/schedule/requests", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "fetchWaitingRequestDays", orgId: ORG_ID }),
+      }),
+    );
+
+    expect(await response.json()).toEqual({
+      days: ["ana_2026-11-02", "ben_2026-11-04", "cy_2026-11-03"],
+    });
+    expect(waiting.in).toHaveBeenCalledWith("status", ["open", "pending_approval"]);
+    expect(waiting.eq).toHaveBeenCalledWith("org_id", ORG_ID);
+  });
+
   it("keeps a staff caller's history to their own requests, whoever they ask about", async () => {
     const requestsQuery = mockFetchContext({
       isGridmaster: false,

@@ -36,6 +36,7 @@ import {
   dispatchNotificationEventAfterResponse,
   type NotificationEvent,
 } from "@/features/notifications/server";
+import { fetchWaitingRequestDays } from "@/lib/server/waiting-request-days";
 import { rowToShiftRequest } from "@/lib/db/mappers";
 import {
   settleShiftRequest,
@@ -86,6 +87,7 @@ const requestSchema = z
       startDate: z.string().date().optional(),
       endDate: z.string().date().optional(),
     }),
+    z.object({ action: z.literal("fetchWaitingRequestDays"), orgId: z.guid() }),
     z.object({
       action: z.literal("fetchShiftRequestHistory"),
       orgId: z.guid(),
@@ -577,6 +579,20 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({
           requests: visibleRows.map((row) => toShiftRequest(row, mapping)),
+        });
+      }
+
+      case "fetchWaitingRequestDays": {
+        const auth = await requireOrgPermissions(req, data.orgId, canReadRequests);
+        if ("response" in auth) {
+          return auth.response;
+        }
+        const [days, hiddenStaffIds] = await Promise.all([
+          fetchWaitingRequestDays(auth.serviceClient, auth.orgId),
+          fetchHiddenStaffIds(auth),
+        ]);
+        return NextResponse.json({
+          days: [...days].filter((day) => !hiddenStaffIds.has(day.slice(0, day.indexOf("_")))),
         });
       }
 

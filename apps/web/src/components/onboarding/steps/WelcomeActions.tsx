@@ -22,6 +22,7 @@ export function WelcomeActions({ onComplete }: { onComplete: () => Promise<void>
       canOpenSandbox: false,
       isInSandbox: false,
       isPhone,
+      hiddenLessons: [],
     }).length > 0;
   useEffect(() => {
     if (canLearn) preloadPictures();

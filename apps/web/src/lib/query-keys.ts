@@ -72,6 +72,8 @@ export const queryKeys = {
   },
   shiftRequests: {
     all: (orgId: string) => ["shiftRequests", orgId] as const,
+    // Under the prefix above, so any change to a request refreshes it.
+    waitingDays: (orgId: string) => ["shiftRequests", orgId, "waiting-days"] as const,
   },
   reports: {
     operations: (orgId: string, startDate: string, endDate: string, filters = "") =>

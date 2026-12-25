@@ -10,7 +10,7 @@ import {
 import { CoachMarks } from "./CoachMarks";
 import { CoachView } from "./CoachView";
 import { findTargets, isCutOff, measureTargets } from "./coach-steps";
-import { guidesFor, pathOf } from "./guides";
+import { guidesFor, pathOf, type LessonId } from "./guides";
 import { marksTourSteps } from "./marks-tour";
 import { homeTourSteps } from "./home-tour";
 import { peopleTourSteps } from "./people-tour";
@@ -69,6 +69,7 @@ describe("guidesFor", () => {
     canOpenSandbox: true,
     isInSandbox: false,
     isPhone: false,
+    hiddenLessons: [] as LessonId[],
   };
   const allIdsFor = (person: Partial<typeof scheduler>) =>
     guidesFor({ ...scheduler, ...person }).flatMap(({ groups }) =>
@@ -115,6 +116,14 @@ describe("guidesFor", () => {
 
   it("doesn't teach inviting in the sandbox, which sends no invitations", () => {
     expect(idsFor({ ...manager, isInSandbox: true })).not.toContain("invite-tour");
+  });
+
+  it("leaves out lessons there is nothing to practice on", () => {
+    const lessons = idsFor({ ...manager, canViewSchedule: true });
+    const hiddenLessons: LessonId[] = ["auto-build", "change-status"];
+    expect(idsFor({ ...manager, canViewSchedule: true, hiddenLessons })).toEqual(
+      lessons.filter((id) => id !== "auto-build" && id !== "change-status"),
+    );
   });
 
   it("puts each guide under the page it opens on", () => {

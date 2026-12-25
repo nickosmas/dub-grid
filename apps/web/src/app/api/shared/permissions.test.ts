@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { encodeSandboxCookieValue, SANDBOX_COOKIE_NAME } from "@/lib/sandbox-cookie";
 
 const requireAuthenticatedUser = vi.fn();
 const readSessionOrgId = vi.fn();
@@ -27,6 +28,8 @@ type MockAccessRow = {
     terminated_at?: string | null;
   } | null;
   organization?: {
+    id?: string;
+    sandbox_source_org_id?: string;
     archived_at?: string | null;
     workspace_kind?: string;
     suspended_at: string | null;
@@ -833,6 +836,45 @@ describe("requireOrgPermissions", () => {
     );
 
     expect("response" in result).toBe(false);
+  });
+
+  it("answers inside a test sandbox whose copied setup is incomplete", async () => {
+    const SOURCE = "11111111-1111-4111-8111-111111111111";
+    const SANDBOX = "33333333-3333-4333-8333-333333333333";
+    const USER = "8af6f242-c060-4920-a7db-91b4cb66fd26";
+    const SESSION = "22222222-2222-4222-8222-222222222222";
+    requireAuthenticatedUser.mockResolvedValue({ user: { id: USER }, sessionId: SESSION });
+    getServiceClient.mockReturnValue(
+      createServiceClientMock({
+        membership: { org_role: "admin", admin_permissions: null },
+        profile: { platform_role: "none" },
+        organization: {
+          id: SANDBOX,
+          sandbox_source_org_id: SOURCE,
+          suspended_at: null,
+          subscription_status: "active",
+          trial_ends_at: null,
+        },
+        setup: { focusAreas: [], activeEmployeeCount: 0 },
+      }),
+    );
+    const cookie = encodeSandboxCookieValue({
+      sandboxOrgId: SANDBOX,
+      userId: USER,
+      sessionId: SESSION,
+    });
+
+    const { requireOrgPermissions } = await import("./permissions");
+    const result = await requireOrgPermissions(
+      new NextRequest("http://localhost/api/schedule/manage", {
+        headers: { cookie: `${SANDBOX_COOKIE_NAME}=${cookie}` },
+      }),
+      SOURCE,
+      () => true,
+    );
+
+    expect("response" in result).toBe(false);
+    if (!("response" in result)) expect(result.orgId).toBe(SANDBOX);
   });
 
   it("allows bootstrap recovery APIs while billing is locked", async () => {

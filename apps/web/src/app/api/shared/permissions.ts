@@ -473,9 +473,11 @@ export async function requireOrgPermissions(
   // organization, and waiting added two serial round trips to every request.
   // The setup answer is ignored for a Gridmaster and anyone refused first.
   const platformPolicy = getPlatformBillingPolicy(serviceClient);
-  const setupCompleteAnswer = options?.allowDuringSetup
-    ? null
-    : isOrganizationSetupCompleteCached(serviceClient, orgId);
+  // A sandbox was given what its lessons need when it was made.
+  const setupCompleteAnswer =
+    options?.allowDuringSetup || redirectedToSandbox
+      ? null
+      : isOrganizationSetupCompleteCached(serviceClient, orgId);
   setupCompleteAnswer?.catch(() => {});
   const [membershipRead, profileRead, organizationRead, employeeRead] = await Promise.all([
     serviceClient
