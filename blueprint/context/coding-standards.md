@@ -119,7 +119,7 @@
   interface grays must use the existing semantic tokens instead of introducing
   local hex values or slate/gray/zinc utility classes.
 - Never hardcode a default English term for an org-customizable label
-  (Wings/Focus Areas, Skill Levels/Certifications, etc.) - read it
+  (Wings/Schedule Areas, Skill Levels/Certifications, etc.) - read it
   through the org's terminology config
 - Buttons: fill is emphasis, color is meaning, placement is context (owner,
   2026-11-07). One filled button per action group or decision area: solid

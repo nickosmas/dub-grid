@@ -50,7 +50,7 @@ describe("describeShiftChangeFields", () => {
       )?.fields.map((field) => [field.key, field.was]),
     ).toEqual([
       ["shift", "Caregiver"],
-      ["focusArea", "no focus area"],
+      ["focusArea", "no schedule area"],
     ]);
   });
 

@@ -152,7 +152,7 @@ describe("formatShiftChangeSummary", () => {
         [shift({ shiftName: "Evening Shift", start: "15:00", end: "23:00", focusAreaName: null })],
       ),
     ).toBe(
-      "Now Evening Shift · 3:00 PM - 11:00 PM · no focus area, was Day Shift · 7:00 AM - 3:00 PM · Skilled Nursing",
+      "Now Evening Shift · 3:00 PM - 11:00 PM · no schedule area, was Day Shift · 7:00 AM - 3:00 PM · Skilled Nursing",
     );
   });
 

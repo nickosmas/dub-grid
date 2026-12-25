@@ -965,7 +965,7 @@ export default function OrganizationSetupWizard({
             }}
           >
             Hand the rest off to {handoffName}, or set it up now? If you hand off, {handoffName}{" "}
-            will be walked through organization details, departments and focus areas, shifts and
+            will be walked through organization details, departments and schedule areas, shifts and
             jobs, and team invitations the first time they sign in.
           </p>
           <div
@@ -1771,7 +1771,7 @@ export default function OrganizationSetupWizard({
                 color: "var(--dg-color-text-muted)",
               }}
             >
-              Add your staff members. At minimum, provide a first name and a focus area. Email is
+              Add your staff members. At minimum, provide a first name and a schedule area. Email is
               needed if you want to invite them in the next step.
             </p>
             {staffFocusAreaOptions.length === 0 ? (
@@ -1836,7 +1836,7 @@ export default function OrganizationSetupWizard({
               <span style={{ ...labelStyle, marginBottom: 0 }}>Email</span>
               <span style={{ ...labelStyle, marginBottom: 0 }}>Phone</span>
               <span style={{ ...labelStyle, marginBottom: 0 }}>
-                Focus area <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                Schedule area <span style={{ color: "var(--dg-color-danger)" }}>*</span>
               </span>
               <span />
             </div>
@@ -1882,7 +1882,7 @@ export default function OrganizationSetupWizard({
                   value={row.focusAreaId ?? staffFocusAreaOptions[0]?.value ?? ""}
                   options={staffFocusAreaOptions}
                   onChange={(value) => updateEmployeeRow(idx, { focusAreaId: value })}
-                  ariaLabel={`Focus area for row ${idx + 1}`}
+                  ariaLabel={`Schedule area for row ${idx + 1}`}
                   disabled={staffFocusAreaOptions.length === 0}
                 />
                 <Hint

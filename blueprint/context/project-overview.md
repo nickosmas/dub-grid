@@ -37,7 +37,7 @@ in progress.
 - **2** - Four-tier RBAC with per-person Admin permissions.
 - **3** - Week, two-week, and month schedule views with draft and publish workflows.
 - **4** - Realtime editor presence plus optimistic conflict detection; advisory cell locks were removed.
-- **5** - People lifecycle, departments or focus areas, roles, and certifications.
+- **5** - People lifecycle, departments or schedule areas, roles, and certifications.
 - **6** - Pickup, swap, and call-off requests with approval events and snapshots.
 - **7** - Shared coverage calculations and role-aware dashboard analytics.
 - **8** - Staff hours, activity, and other reports with CSV and PDF export.
@@ -162,7 +162,7 @@ one it names.
 ### Shift changes (item 46)
 
 - A shift change shows every field that tells the two sides apart (shift, job
-  spelled out, 12-hour times with hours, focus area, absence) under Before and
+  spelled out, 12-hour times with hours, schedule area, absence) under Before and
   After headings; the arrow is only for compact spaces such as push. Staff are
   assumed to have seen nothing between publishes (2026-10-20, 2026-10-21).
   Design: "Shift change display" canvas.
@@ -521,7 +521,7 @@ one it names.
 ### Day on the Schedule (item 64)
 
 - The web Schedule's view picker reads Day, 1 Week, 2 Weeks, Month. Day is a
-  timeline of who works one day across every focus area, stepping a day at a
+  timeline of who works one day across every schedule area, stepping a day at a
   time, for everyone who can see the Schedule; it shows what the grid shows
   (drafts for editors, the published schedule for staff). It is offered at
   every width: on a phone it scrolls sideways with names pinned, like the
@@ -1132,7 +1132,7 @@ one it names.
 ### Employee
 
 - `org_id` and linked user identity where present
-- department or focus-area assignment, role, and certifications
+- department or schedule-area assignment, role, and certifications
 - `employment_status` - active, inactive, or removed; only active staff can be
   scheduled and count toward billing. Item 51 names them Active, Away and
   Archived and adds suspended access, a return date, a planned status

@@ -86,7 +86,7 @@ function itemList(items: ShiftChangeItem[]): string {
 }
 
 function inSentence(value: string): string {
-  return value === "No focus area" ? "no focus area" : value;
+  return value === "No schedule area" ? "no schedule area" : value;
 }
 
 /**

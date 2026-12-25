@@ -304,7 +304,7 @@ mobile_device_tokens                 - Expo push tokens per device
 ### Key Schema Patterns
 
 - **Canonical schedule state** — dated schedule truth lives in `schedule_cells`, `schedule_cell_snapshots`, and `schedule_cell_segments` (there is no flat `shifts` table). Recurring and series templates store only `ScheduleCellState` JSON in `recurring_shifts.state` and `shift_series.state`; derived assignment IDs and labels are read-model compatibility only.
-- **Two-type departments** — `departments.type` is `scheduled` or `management`. Scheduled departments organize the schedule grid; management departments group operations staff. (`departments.permissions` exists for management departments but is vestigial: permissions are per-person, not granted by departments.) Focus areas are children of departments.
+- **Two-type departments** — `departments.type` is `scheduled` or `management`. Scheduled departments organize the schedule grid; management departments group operations staff. (`departments.permissions` exists for management departments but is vestigial: permissions are per-person, not granted by departments.) Schedule areas are children of departments.
 - **Workspace kind / sandboxes** — `organizations.workspace_kind` is `real` or `sandbox`. Sandbox orgs clone a source org's config (`sandbox_source_org_id`), are owned by their creator (`sandbox_owner_user_id`, one active sandbox per user enforced by a partial unique index), and are excluded from mobile login. There is no expiry column: the sandbox cookie lives 7 days and the daily `sandbox-cleanup` cron deletes sandboxes older than 14 days.
 - **Optimistic locking** — `schedule_cells.version` prevents concurrent overwrites. Writes include the expected version; a mismatch means another user edited first.
 - **Idempotency keys** — `role_change_log.idempotency_key` prevents duplicate role/audit writes from network retries.
@@ -403,7 +403,7 @@ Tailwind v4 is the foundation, layered with shared style modules and `@dubgrid/d
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/web/src/app/globals.css` | Tailwind v4 `@theme` tokens, the `dg-*` class vocabulary, dark-mode-first neutral ramps (hue-neutral light, zinc dark).                        |
 | `packages/design-tokens`       | Avatar tone, elevation, gradients, icon tone, numeric-badge and pill contracts shared with mobile.                                             |
-| `apps/web/src/lib/colors.ts`   | Color presets for jobs, shifts, focus areas; draft border + designation badge colors.                                                          |
+| `apps/web/src/lib/colors.ts`   | Color presets for jobs, shifts, schedule areas; draft border + designation badge colors.                                                       |
 | `apps/web/src/lib/styles.ts`   | Shared CSS-in-JS style objects for consistent layouts.                                                                                         |
 | `apps/web/src/emails/`         | react-email components for transactional + Supabase auth emails (`email:dev` previews, `email:build` regenerates `supabase/templates/*.html`). |
 | `apps/web/src/lib/email.ts`    | Small email helpers (`sanitizeHeaderValue`, `emailBaseUrl`) — the HTML now lives in `src/emails/`.                                             |

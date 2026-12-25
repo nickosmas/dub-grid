@@ -426,7 +426,7 @@ service-role webhook handler is unaffected (bypasses RLS).
 **Root cause:** the function correctly scoped its `UPDATE` to
 `org_id = public.caller_org_id()` (no cross-tenant leak) but had no
 `check_admin_permission` gate — any regular `user`-role member could strip
-a focus area from every employee in their own org.
+a schedule area from every employee in their own org.
 
 **Fix confirmed:** the function now raises unless
 `public.check_admin_permission('canManageFocusAreas')` — the same

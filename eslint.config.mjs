@@ -286,24 +286,6 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // These name the focus area label itself (Settings > Labels, Gridmaster's
-    // organization setup and views, onboarding's labels step and the label
-    // validation), or speak about the product in general (legal and
-    // marketing pages), so "focus area" is the subject, not hardcoded copy.
-    files: [
-      "apps/web/src/components/settings/OrganizationLabels.tsx",
-      "apps/web/src/components/onboarding/steps/IdentityStep.tsx",
-      "apps/web/src/components/gridmaster/**/*.{ts,tsx}",
-      "apps/web/src/lib/organization-settings.ts",
-      "apps/web/src/app/api/organizations/settings/route.ts",
-      "apps/web/src/app/page.tsx",
-      "apps/web/src/app/privacy/**/*.{ts,tsx}",
-      "apps/web/src/app/terms/**/*.{ts,tsx}",
-    ],
-    plugins: { copy: copyPlugin },
-    rules: { "copy/no-copy-style-drift": ["error", { allowFocusArea: true }] },
-  },
-  {
     // Every mobile text goes through `shared/components/Text`, which applies
     // the app's text-size ceiling by default. The raw import scales to the OS
     // maximum, which is how a hero's time wrapped one character per line at

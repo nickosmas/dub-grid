@@ -108,7 +108,7 @@ export async function checkDepartmentDependencies(
   ]);
   const parts = [
     empRes.count ? `${empRes.count} employee${empRes.count !== 1 ? "s" : ""}` : "",
-    faRes.count ? `${faRes.count} focus area${faRes.count !== 1 ? "s" : ""}` : "",
+    faRes.count ? `${faRes.count} schedule area${faRes.count !== 1 ? "s" : ""}` : "",
     roleRes.count ? `${roleRes.count} role${roleRes.count !== 1 ? "s" : ""}` : "",
     jobRes.count ? `${jobRes.count} job${jobRes.count !== 1 ? "s" : ""}` : "",
   ].filter(Boolean);

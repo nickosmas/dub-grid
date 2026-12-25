@@ -4,8 +4,9 @@
  *
  * It reports, wherever a string reaches the reader, the characters and phrases
  * the review removed: em and en dashes, the ellipsis character, "Please",
- * "Failed to" anywhere in the string, and a hardcoded "focus area", which an
- * organization renames ("Wings", "Units") and must come from its labels.
+ * "Failed to" anywhere in the string, and "focus area", the retired name for a
+ * schedule area. Organizations rename those ("Wings", "Units"), so a page inside
+ * an organization reads the name from its labels.
  */
 
 /** JSX props whose string value is rendered or announced to the reader. */
@@ -78,21 +79,13 @@ const PATTERNS = [
   {
     id: "focusArea",
     re: /\bfocus areas?\b/i,
-    hint: "Organizations rename it. Build it from the org's label with singularLabelNoun or pluralLabelNoun from @dubgrid/domain.",
+    hint: "Say schedule area. Inside an organization, build it from the org's label with singularLabelNoun or pluralLabelNoun from @dubgrid/domain.",
   },
 ];
 
-/** Copy that names a banned term on purpose. */
-const ALLOWED = [
-  // Settings > Labels explains renaming by naming the default being renamed.
-  /rename ['"]Focus Areas['"]/,
-];
-
-function findViolation(text, allowFocusArea) {
-  if (!text || ALLOWED.some((re) => re.test(text))) return null;
-  return (
-    PATTERNS.find(({ id, re }) => !(allowFocusArea && id === "focusArea") && re.test(text)) ?? null
-  );
+function findViolation(text) {
+  if (!text) return null;
+  return PATTERNS.find(({ re }) => re.test(text)) ?? null;
 }
 
 /** The static text of a string-ish node, or null when it has none. */
@@ -113,26 +106,16 @@ export const noCopyStyleDrift = {
     type: "problem",
     docs: {
       description:
-        "Disallow dashes, the ellipsis character, Please, Failed to and a hardcoded focus area in user-visible copy.",
+        "Disallow dashes, the ellipsis character, Please, Failed to and the retired term focus area in user-visible copy.",
     },
     messages: {
       drift: 'User-facing copy "{{text}}" breaks the house style. {{hint}}',
     },
-    schema: [
-      {
-        type: "object",
-        properties: { allowFocusArea: { type: "boolean" } },
-        additionalProperties: false,
-      },
-    ],
+    schema: [],
   },
   create(context) {
-    // Files that name the label setting itself, or legal and marketing pages
-    // that speak about the product in general, may say "focus area".
-    const allowFocusArea = context.options[0]?.allowFocusArea === true;
-
     function report(node, text) {
-      const violation = findViolation(text, allowFocusArea);
+      const violation = findViolation(text);
       if (!violation) return;
       const shown = text.trim().replace(/\s+/g, " ");
       context.report({

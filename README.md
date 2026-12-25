@@ -17,7 +17,7 @@ DubGrid is an active, full-stack monorepo rather than a starter application. The
 - **Real-Time Collaboration** - Live sync via Supabase Realtime with presence avatars and a non-blocking "who is editing this cell" indicator; concurrent writes are caught by optimistic version checks, not locks
 - **Web + Mobile** - Next.js web app plus an Expo mobile app for schedules, people, requests, alerts, and account settings
 - **Dashboard Analytics** - KPI cards, coverage charts, shift breakdowns, activity feeds with expandable detail views
-- **Staff Management** - Full employee lifecycle (add, edit, bench, terminate) with certifications, roles, and focus areas
+- **Staff Management** - Full employee lifecycle (add, edit, bench, terminate) with certifications, roles, and schedule areas
 - **Staff Detail Pages** - Tabbed views per employee: Overview, Schedule, Activity
 - **Coverage Tracking** - Define minimum staffing requirements; visualize coverage status per section
 - **Shift Requests** - Pickup, swap, and call-off request workflow with admin approval and a full request board
@@ -29,7 +29,7 @@ DubGrid is an active, full-stack monorepo rather than a starter application. The
 - **Account Security** - TOTP multi-factor authentication with a five-minute fresh-auth window for sensitive actions (MFA changes, credential updates, session revocation, data export, account deletion), session/device management, security activity alerts, and account-recovery flows
 - **Resilient Auth & Onboarding** - Explicit recovery states for slow or failed organization bootstrap, rather than an empty authenticated shell
 - **Alerts** - Searchable, filterable web and mobile inboxes with bulk actions, archiving, and push support; tapping an alert marks it read and goes to its subject (request board, schedule date, person, invitations, billing) through one shared destination resolver
-- **Print & Export** - Configurable print layout with legend, focus area selection, and date range; PDF/CSV export plus an iCalendar (`.ics`) feed
+- **Print & Export** - Configurable print layout with legend, schedule area selection, and date range; PDF/CSV export plus an iCalendar (`.ics`) feed
 
 ## Tech Stack
 
