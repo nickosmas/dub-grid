@@ -17,7 +17,9 @@ These files are generated and must not be edited by hand.
 
 ## Refreshing them
 
-When a screen shown here changes in the app, take the pictures again. With the
+`.github/workflows/refresh-pictures.yml` takes these again when a merge into
+`dev` changes the app's screens, and opens a pull request if any came out
+different. Look at the landing page in the preview before merging. By hand, with the
 local database and `npm run dev` running, from the repository root:
 
 ```bash
