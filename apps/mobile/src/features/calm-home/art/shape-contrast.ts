@@ -758,3 +758,39 @@ export function lowEdges(svg: string, bar: number, options: EdgeOptions = {}): L
   }
   return low.sort((a, b) => a.ratio - b.ratio);
 }
+
+/**
+ * No shape is ringed (owner, 2026-12-13): a snowman, a wall or a branch
+ * stands out by its fill alone, so a stroke only ever draws an open line.
+ * Fill and stroke follow SVG inheritance, so a stroked group of lines with
+ * fill="none" stays allowed. What flies over a holiday's scene (`data-flying`)
+ * keeps the edge that lets it read on every sky, and a stroke in the fill's own
+ * color only rounds the shape.
+ */
+export function ringedShapes(svg: string): string[] {
+  const found: string[] = [];
+  const stack: Ink[] = [{ fill: "black", stroke: "none", flying: false }];
+  for (const [tag, close, name] of svg.matchAll(/<(\/?)([a-zA-Z]+)\b[^>]*>/g)) {
+    const top = stack[stack.length - 1];
+    if (name === "g") {
+      if (close) stack.pop();
+      else if (!tag.endsWith("/>")) stack.push(inkOf(tag, top));
+      continue;
+    }
+    if (close || !/^(path|rect|circle|ellipse|polygon)$/.test(name)) continue;
+    const { fill, stroke, flying } = inkOf(tag, top);
+    if (!flying && stroke !== "none" && fill !== "none" && stroke !== fill)
+      found.push(tag.slice(0, 100));
+  }
+  return found;
+}
+
+type Ink = { fill: string; stroke: string; flying: boolean };
+
+function inkOf(tag: string, from: Ink): Ink {
+  return {
+    flying: from.flying || tag.includes("data-flying"),
+    fill: /\bfill="([^"]*)"/.exec(tag)?.[1] ?? from.fill,
+    stroke: /\bstroke="([^"]*)"/.exec(tag)?.[1] ?? from.stroke,
+  };
+}

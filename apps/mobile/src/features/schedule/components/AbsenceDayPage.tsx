@@ -1,6 +1,6 @@
 import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
 import { MAX_MOBILE_SCHEDULE_RANGE_DAYS } from "@dubgrid/contracts";
-import { holidaysOn } from "@dubgrid/domain";
+import { spokenHolidayOn } from "@dubgrid/domain";
 import {
   addDaysToIsoDate,
   getIsoDateInTimeZone,
@@ -66,7 +66,7 @@ export function useAbsenceDay(
       todayDate,
       run: entries ? absenceRun(entries, date, around) : null,
       calledOff,
-      holiday: date >= todayDate ? (holidaysOn(date, timeZone)[0] ?? null) : null,
+      holiday: date >= todayDate ? spokenHolidayOn(date, timeZone) : null,
     }),
     foot: hasDeparted ? (
       <View style={[styles.card, { backgroundColor: mobileColors.surface }]}>

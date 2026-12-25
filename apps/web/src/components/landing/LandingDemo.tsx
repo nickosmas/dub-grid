@@ -6,6 +6,12 @@ import { DEMO_STEPS, REQUEST_STILLS } from "./demo-autoplay";
 import { applyDemoAction, matchesDemoCondition, type DemoState } from "./landing-demo-state";
 import { useIsStill } from "./use-is-still";
 
+const STILL_LABELS = {
+  requests: "Requests in the DubGrid app: a staff member accepts a swap, and a manager approves it",
+  permission:
+    "Edit permissions in DubGrid, with a switch for each thing an Admin can see or change",
+};
+
 const ANNOUNCEMENTS: Record<string, string> = {
   "trade=waiting&mine=&note=swap-asked": "Swap accepted. It's waiting for a manager.",
   "trade=done&mine=&note=": "Swap declined.",
@@ -46,9 +52,7 @@ export function LandingDemo({
   const isAutoPressRef = useRef(false);
   const [announcement, setAnnouncement] = useState("");
 
-  // A single switch fits any screen, so only the two phones ever hold still.
-  const isTooSmall = useIsStill();
-  const isStill = demo === "requests" && isTooSmall;
+  const isStill = useIsStill();
 
   function show(state: DemoState) {
     stateRef.current = state;
@@ -89,11 +93,7 @@ export function LandingDemo({
       isAutoPressRef={isAutoPressRef}
       steps={DEMO_STEPS[demo]}
       pointer={demo === "requests" ? "touch" : "mouse"}
-      stillLabel={
-        isStill
-          ? "Requests in the DubGrid app: a staff member accepts a swap, and a manager approves it"
-          : undefined
-      }
+      stillLabel={isStill ? STILL_LABELS[demo] : undefined}
       onReset={demo === "requests" ? () => show({}) : undefined}
     >
       <div

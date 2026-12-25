@@ -16,7 +16,7 @@ import {
   isDeletedScheduleHistory,
   type NextShiftStart,
 } from "@dubgrid/schedule-core";
-import { absenceDay, absenceRun } from "./calm-day";
+import { absenceDay, accentFor, absenceRun } from "./calm-day";
 import { calmWeekHeadline, classifyCalmWeek, weekHoliday, weekTense } from "./calm-week";
 import { readAbsenceName, type AbsenceReading } from "./absence-name";
 import { absenceHeadline, leftEarlyHeadline, workDoneHeadline, type Headline } from "./headline";
@@ -40,7 +40,7 @@ export type CalmHome = {
   isWeekEmpty: boolean;
   /** The sentence is about the week on screen, not today, so the page names that week. */
   isWeek?: boolean;
-  /** The holiday's touch on the picture, only beside the sentence that wishes it. */
+  /** The holiday whose scene the picture is, only beside the sentence that wishes it. */
   accent?: HolidayArt | null;
   /** The day whose season the picture shows, when it isn't today's. */
   seasonDate?: string;
@@ -105,18 +105,6 @@ export function formatShiftWhen(shift: NextShiftStart, todayDate: string): strin
 
 const absenceNameOf = (entry: MobileScheduleEntry | undefined): string | null =>
   entry && getScheduleEntryAbsenceTypeId(entry) != null ? getScheduleEntryTitle(entry) : null;
-
-/**
- * The touch a calm day's picture carries: a holiday's own, the holidays' from
- * Dec 20 to 30, only beside the sentence that wishes it. Words beside a
- * holiday's picture always speak of the holiday (owner, 2026-12-20).
- */
-function accentFor(
-  holiday: SpokenHoliday | null,
-  said: Pick<Headline, "headline">,
-): HolidayArt | undefined {
-  return holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
-}
 
 function dayHeadline(
   byDate: ReadonlyMap<string, MobileScheduleEntry>,
@@ -361,7 +349,7 @@ function nextAbsenceAhead(
     line,
     lines: said.headlines.map(() => line),
     scene: said.scene,
-    accent: accentFor(holiday, said),
+    accent: said.accent,
   };
 }
 

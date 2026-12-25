@@ -383,24 +383,31 @@ one it names.
   rests on the ground with a shadow, hangs from the edge of the frame, or
   flies (owner, 2026-12-12).
 - The calm page says the holiday on a happy day or a free today ("Enjoy a merry
-  little Christmas, Nico!") with a touch of its own in the picture's open
-  sky, things that fly or drift rather than strings (jets trailing red,
-  white and blue on the Fourth and fireworks after dark, hot-air balloons
-  on Labor Day, cardinals and snow on Christmas, Santa's sleigh on Christmas Eve
-  after dark, blowing leaves and geese on Thanksgiving,
-  crows on Halloween and a witch among bats after dark, shamrock kites on
-  St. Patrick's, Easter balloons, lovebirds on Valentine's, a plane towing a
-  HAPPY NEW YEAR banner on New Year's Day and fireworks after dark, the same
-  banner with confetti on New Year's Eve and fireworks after dark, the Christmas
-  star on Christmas Eve). On those days the picture
-  leaves out its own plane or walk so the two never collide, and is always
-  an outdoor one, never a room, so the touch has a sky (owner, 2026-12-20).
+  little Christmas, Nico!"), and its picture is then a whole scene of that
+  holiday, its sky and land in the holiday's own colors but still a sky one
+  could see (owner, 2026-12-24, replacing 2026-12-11's small touch in an
+  ordinary picture's sky). One scene a holiday, by day and after dark: a
+  dressed cottage on Christmas Eve, with Santa's sleigh on a night the moon is
+  nearly full; the village tree on Christmas; a clock tower on New Year's Eve
+  and mountains on New Year's Day, each with the new year in gold numerals; a
+  garden of hearts and two lovebirds on Valentine's; a leprechaun and a
+  cottage in clover on St. Patrick's; blossom and tulips for spring; an egg
+  hunt at Easter; a beach in summer, with a campfire after dark; a house in
+  bunting on the Fourth; a cookout by a lake on Labor Day; a park in full
+  color for fall; a haunted house on Halloween; a harvest farm and a turkey on
+  Thanksgiving; skaters for winter. Fireworks, ghosts, a witch and the sleigh
+  show only after dark. Leap Day keeps an ordinary picture. In the dark theme
+  the sky deepens to the holiday's own colors after dark, never to one blue.
   From Dec 20 to 30, as Home's top wears the holidays, a free or happy calm
-  day says "Enjoy the holidays!" and wears Christmas's cardinals and snow
-  (owner, 2026-12-20, replacing the same day's "keeping its own sentence"):
-  words beside a holiday scene always speak of the holiday, so the touch
-  shows only beside a holiday sentence. The picture stays as it was for a sick day, grief, leave, a
-  call-off and every other reading.
+  day says "Enjoy the holidays!" over Christmas's scene (owner, 2026-12-20).
+  Words beside a holiday scene always speak of the holiday, so the scene shows
+  only beside a holiday sentence, on Home, Team and a day's own page alike.
+  The picture stays as it was for a sick day, grief, leave, a call-off and
+  every other reading. On a page too short for it the whole scene is drawn
+  smaller, never cut off or behind the words, and on the open iPhone Duo its
+  land runs on to both sides (`holiday-scenes.test.ts`). Design: "Holiday
+  pictures on days off" canvas
+  (https://claude.ai/artifact/NM4ZFWGUVS7CD8pLzNUq5f).
 - A greeting, and the calm sentence, never take more than two lines: past
   that every line shrinks together by measurement (`FitLines` on the phone,
   `useFitLines` on the web), never `adjustsFontSizeToFit`. Every shape of
@@ -799,7 +806,7 @@ one it names.
   (owner, 2026-12-14): grazing animals stand on grass, or snow in winter;
   grass stays green from spring to fall at every hour of daylight; sand only
   at a beach, the dunes or a desert meant to be one; things live, bloom and
-  fly in their own season and hour, the holiday touches too, and no snow
+  fly in their own season and hour, the holiday scenes too, and no snow
   falls on a warm place (`nature.test.ts`). The moon shows its real phase
   for the day, lit on the right as it waxes and none within a day of new;
   Santa's sleigh crosses only a nearly full moon, and any other Christmas Eve
@@ -814,8 +821,8 @@ one it names.
   veiled picture as the opened week's are, never on the page's gray (owner,
   2026-12-15). One day has one look: My schedule, Team and the week the pill
   opened share one picture in one place and one sentence, and switching
-  between them changes only what is under the switch; a holiday's touch falls
-  back behind the cards, and no flake sits on the sun or moon (owner,
+  between them changes only what is under the switch; a holiday's
+  scene is veiled behind the cards as any picture is, and no flake sits on the sun or moon (owner,
   2026-12-20, `scene.test.ts`). Opening the app never shows a guess: the
   launch splash stays until Home knows whether the day is calm and its picture
   is in place, 4 seconds at most, and past that the top is a neutral skeleton,
@@ -969,8 +976,8 @@ one it names.
   Done bar sits over a letter keyboard, whose return key already moves on
   and submits. Home wears the holiday's drawing beside the week, with its
   pieces drifting across the header, in every pose, Team and an empty week
-  included; Month stays plain. On a short calm page a holiday's touch comes
-  down with the sun, so nothing flies through the words.
+  included; Month stays plain. On a short calm page a holiday's scene is
+  drawn smaller, so nothing flies through the words.
 - Week | Month stands left of My schedule | Team, and Team hides it but keeps
   its place, so the switch never moves or changes width (owner, 2026-12-22).
 - Home's day pane: a worked day shows its shift cards, then Working with you.

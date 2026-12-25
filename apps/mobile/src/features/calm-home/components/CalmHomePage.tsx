@@ -1,4 +1,3 @@
-import type { HolidayArt } from "@dubgrid/domain";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import {
@@ -81,18 +80,15 @@ export type CalmPageChrome<Value extends string> = CalmHeaderProps & {
 export function CalmHomeGround({
   sky,
   isVeiled = false,
-  accent = null,
   wide = false,
 }: {
   sky: CalmSky;
   /** Team's week, or the opened week, runs down the page over the picture. */
   isVeiled?: boolean;
-  /** The holiday's touch, beside a sentence that enjoys it. */
-  accent?: HolidayArt | null;
   /** Open on the iPhone Duo (`CalmWideWords`). */
   wide?: boolean;
 }) {
-  return <CalmBackdrop accent={accent} centered isVeiled={isVeiled} sky={sky} wide={wide} />;
+  return <CalmBackdrop centered isVeiled={isVeiled} sky={sky} wide={wide} />;
 }
 
 /**

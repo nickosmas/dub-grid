@@ -1,5 +1,5 @@
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
-import { holidaysOn } from "@dubgrid/domain";
+import { spokenHolidayOn } from "@dubgrid/domain";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { CalmDayPage } from "../../calm-home/components/CalmDayPage";
@@ -39,7 +39,7 @@ export function useFreeDay({
     todayDate,
     isPublished: weekEntries.length + teamEntries.length > 0,
     away,
-    holiday: date >= todayDate ? (holidaysOn(date, timeZone)[0] ?? null) : null,
+    holiday: date >= todayDate ? spokenHolidayOn(date, timeZone) : null,
   });
 }
 

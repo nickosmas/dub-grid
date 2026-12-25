@@ -1,3 +1,4 @@
+import { holidayDark, type SceneHoliday } from "../art/holiday-skies";
 import { WET_DECK, type PictureKind, type PictureSeason, type PictureTime } from "../art/scenery";
 import type { Headline } from "./headline";
 
@@ -66,22 +67,33 @@ export function contrast(a: string, b: string): number {
  * sun and land, and only night is navy. A wall deepens like a room with the
  * lights low. Null in the light theme.
  */
-export type CalmDark = { deep: string; sky: readonly [number, number, number] };
+export type CalmDark = {
+  deep: string;
+  sky: readonly [number, number, number];
+  /** A holiday's own colors after dark, stop by stop, in place of `deep`. */
+  toward?: readonly [string, string, string];
+  /** What settles over the whole picture, so the land sits with the dark pages. */
+  dim: { color: string; opacity: number };
+};
+
+/** Black over the whole picture in the dark theme, so the land sits with the dark pages. */
+export const DARK_DIM = 0.15;
+const DIM = { color: "#000000", opacity: DARK_DIM } as const;
 
 export function calmDark(
   isDark: boolean,
   time: PictureTime,
   top: readonly string[] | string,
+  holiday: SceneHoliday | null = null,
 ): CalmDark | null {
   if (!isDark) return null;
-  if (typeof top === "string") return { deep: "#2A1F1A", sky: [0.72, 0.72, 0.72] };
-  if (time === "day") return { deep: "#1A3F9C", sky: [0.86, 0.72, 0.5] };
-  if (time === "night") return { deep: "#0A0F1E", sky: [0.6, 0.5, 0.4] };
-  return { deep: "#2B2363", sky: [0.82, 0.66, 0.44] };
+  if (holiday) return holidayDark(holiday, time);
+  if (typeof top === "string") return { deep: "#2A1F1A", sky: [0.72, 0.72, 0.72], dim: DIM };
+  if (time === "day") return { deep: "#1A3F9C", sky: [0.86, 0.72, 0.5], dim: DIM };
+  if (time === "night") return { deep: "#0A0F1E", sky: [0.6, 0.5, 0.4], dim: DIM };
+  return { deep: "#2B2363", sky: [0.82, 0.66, 0.44], dim: DIM };
 }
 
-/** Black over the whole picture in the dark theme, so the land sits with the dark pages. */
-export const DARK_DIM = 0.15;
 /** `deep` over the top, under the words, gone by `SHADE_END`. */
 export const DARK_SHADE = 0.25;
 export const SHADE_END = 0.45;
@@ -94,7 +106,7 @@ export function deepenTop<Top extends readonly string[] | string>(
   if (!dark) return top;
   if (typeof top === "string") return mixHex(top, dark.deep, dark.sky[0]) as Top;
   return top.map((color, at) =>
-    mixHex(color, dark.deep, dark.sky[at] ?? dark.sky[2]),
+    mixHex(color, dark.toward?.[at] ?? dark.deep, dark.sky[at] ?? dark.sky[2]),
   ) as unknown as Top;
 }
 
@@ -155,7 +167,7 @@ export function groundUnderWords(top: readonly string[] | string, dark: CalmDark
             (at - SKY_STOPS[next - 1]) / (SKY_STOPS[next] - SKY_STOPS[next - 1]),
           );
     if (!dark) return color;
-    const dimmed = mixHex(color, "#000000", DARK_DIM);
+    const dimmed = mixHex(color, dark.dim.color, dark.dim.opacity);
     return mixHex(dimmed, dark.deep, Math.max(0, DARK_SHADE * (1 - at / SHADE_END)));
   });
 }
@@ -186,8 +198,8 @@ export function veilColor(top: readonly string[] | string, isLightInk: boolean):
 }
 
 /** What a color of the picture becomes under the veil, dimmed first as the dark theme dims it all. */
-export function underVeil(color: string, veil: string, isDarkTheme: boolean): string {
-  return mixHex(isDarkTheme ? mixHex(color, "#000000", DARK_DIM) : color, veil, VEIL_OPACITY);
+export function underVeil(color: string, veil: string, dark: CalmDark | null): string {
+  return mixHex(dark ? mixHex(color, dark.dim.color, dark.dim.opacity) : color, veil, VEIL_OPACITY);
 }
 
 const DARK_INK = { primary: "#18213A", secondary: ["#4A5674", "#3D4966", "#2C3752"] } as const;
