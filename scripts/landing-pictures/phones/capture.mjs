@@ -40,8 +40,8 @@ const ACTIONS = [
   [/^manager-\w+-(open|waiting|done)$/, { "Past requests": "openPast-manager" }],
   ["staff-past", { "Back to Requests": "closePast-staff" }],
   ["manager-past", { "Back to Requests": "closePast-manager" }],
-  ["card-trade", { Approve: "tradeApprove", Reject: "tradeReject" }],
-  ["card-claim", { Approve: "claimApprove", Reject: "claimReject" }],
+  ["card-trade", { Approve: "tradeApprove", Decline: "tradeReject" }],
+  ["card-claim", { Approve: "claimApprove", Decline: "claimReject" }],
 ];
 const actionsOn = (name) =>
   Object.assign(

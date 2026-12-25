@@ -94,8 +94,8 @@ demotion), so a user row that still carries one never widens what that member se
 | 9   | Staff     | `canViewStaff`                  | Always on   | View staff roster (always true for all authed users)                                     |
 | 10  | Staff     | `canViewEmployeeDetails`        | Yes         | View full employee detail records                                                        |
 | 11  | Staff     | `canManageEmployees`            | Yes         | Add, edit, bench, terminate employees                                                    |
-| 12  | Config    | `canViewFocusAreas`             | Yes         | View focus areas                                                                         |
-| 13  | Config    | `canManageFocusAreas`           | Yes         | Manage focus areas / departments                                                         |
+| 12  | Config    | `canViewFocusAreas`             | Yes         | View schedule areas                                                                      |
+| 13  | Config    | `canManageFocusAreas`           | Yes         | Manage schedule areas / departments                                                      |
 | 14  | Config    | `canViewScheduleDefinitions`    | Yes         | View schedule definitions (shift codes, absence types)                                   |
 | 15  | Config    | `canManageScheduleDefinitions`  | Yes         | Manage schedule definitions                                                              |
 | 16  | Config    | `canViewIndicatorTypes`         | Yes         | View note/indicator type definitions                                                     |
@@ -165,7 +165,7 @@ CREATE TABLE public.organizations (
   phone                 TEXT,
   timezone              TEXT NOT NULL DEFAULT 'America/Chicago',
   employee_count        INTEGER,
-  focus_area_label      TEXT NOT NULL DEFAULT 'Focus Areas',
+  focus_area_label      TEXT,                   -- NULL shows "Schedule Areas"
   certification_label   TEXT NOT NULL DEFAULT 'Certifications',
   role_label            TEXT NOT NULL DEFAULT 'Roles',
   logo_url              TEXT,

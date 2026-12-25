@@ -57,6 +57,9 @@ const nameRows = (page) =>
   });
 
 async function takeSchedule(page, take, name) {
+  // A reload can keep how far the page was scrolled.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(300);
   await nameRows(page);
   // Full names make the days too wide for the page, which offers to scroll.
   await page.getByRole("button", { name: "More days" }).evaluateAll((buttons) => {
@@ -354,12 +357,17 @@ const asRegularUser = (page) =>
 /** A regular user's Home, and their profile. */
 async function takeOwnPages(page, origin, take) {
   // Home draws one of its greetings, which has to be the same in both themes.
+  // Never the same number twice: React tells its copies on a page apart by one.
   await page.addInitScript(() => {
-    Math.random = () => 0.4;
+    let drawn = 0;
+    Math.random = () => 0.4 + ++drawn * 1e-9;
   });
   await page.goto(`${origin}/dashboard`, { waitUntil: "domcontentloaded" });
   await page.locator('[data-tour="home-shift"]').first().waitFor({ timeout: 60_000 });
-  await page.locator('[data-tour="home-week"]').getByText("1 Week", { exact: true }).click();
+  const week = page.locator('[data-tour="home-week"]');
+  await page.waitForTimeout(1_500);
+  await week.getByText("1 Week", { exact: true }).click();
+  await week.getByText("This week", { exact: true }).waitFor({ timeout: 30_000 });
   await page.waitForTimeout(1_500);
   // From the first day of the week, rather than from today.
   await page.locator('[data-tour="home-week"] *').evaluateAll((parts) => {
@@ -418,6 +426,7 @@ async function takeManagedPages(page, origin, take) {
   await page.goto(`${origin}/settings?section=org-general`, { waitUntil: "domcontentloaded" });
   await page.locator('[data-tour="settings-title"]').waitFor({ timeout: 60_000 });
   await page.locator('[data-tour="settings-sidebar"] button').last().dispatchEvent("click");
+  await page.getByText("Managed in People").waitFor({ timeout: 60_000 });
   await page.waitForTimeout(1_500);
   await take("settings", {
     crop: [0, 57, WIDE_WIDTH, 620],

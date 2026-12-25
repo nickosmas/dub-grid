@@ -215,7 +215,7 @@ function createStyles(colors: MobileColors) {
       letterSpacing: 0.8,
     },
     afterHeading: {
-      color: colors.brand,
+      color: colors.brandText,
     },
     items: {
       gap: mobileSpace.sm,
@@ -241,7 +241,7 @@ function createStyles(colors: MobileColors) {
       color: colors.textSecondary,
     },
     changed: {
-      color: colors.brand,
+      color: colors.controlSecondaryFg,
       backgroundColor: colors.brandSoft,
     },
     unchanged: {},

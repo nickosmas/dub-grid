@@ -278,3 +278,42 @@ describe("isTechnicalErrorMessage", () => {
     expect(isTechnicalErrorMessage("That shift has already started")).toBe(false);
   });
 });
+
+describe("schedule area messages", () => {
+  it.each([
+    [
+      "Cannot approve: volunteer is no longer assigned to the required focus area",
+      "Someone on this request isn't in the schedule area the shift needs.",
+    ],
+    [
+      "Cannot approve: requester is not eligible for the target shift focus area",
+      "Someone on this request isn't in the schedule area the shift needs.",
+    ],
+    [
+      "Target employee is not eligible for the requester shift focus area",
+      "Your teammate isn't in the schedule area your shift needs.",
+    ],
+    [
+      "Requester is no longer eligible for your shift focus area",
+      "Your teammate isn't in the schedule area your shift needs.",
+    ],
+    [
+      "Requester is not eligible for the target shift focus area",
+      "You aren't in the schedule area your teammate's shift needs.",
+    ],
+    [
+      "You are no longer eligible for the requester shift focus area",
+      "You aren't in the schedule area this shift needs.",
+    ],
+    [
+      "You are not assigned to the focus area required for this shift",
+      "You aren't in the schedule area this shift needs.",
+    ],
+    [
+      "Selected job focus areas must belong to the selected scheduled departments",
+      "Choose schedule areas from the departments this job belongs to.",
+    ],
+  ])("rewrites %j", (raw, shown) => {
+    expect(formatClientErrorMessage(new Error(raw), "fallback")).toBe(shown);
+  });
+});

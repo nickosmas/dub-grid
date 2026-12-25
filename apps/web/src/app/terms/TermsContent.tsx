@@ -55,14 +55,14 @@ export default function TermsContent() {
         <p style={pStyle}>
           DubGrid is a multi-tenant web application for staff scheduling in care facilities. The
           Service allows organizations to manage employee rosters, create and edit shift schedules
-          (including draft and published states), organize staff by focus areas, configure shifts,
-          jobs, and absence types (for example day, evening, night, PTO), and view shift counts and
-          printed schedules. Access to features and data is determined by role (e.g., platform
-          administrator, organization admin, scheduler, supervisor, or staff). Each organization
-          uses the Service under its own unique domain and can only access its own data. The Service
-          is provided &ldquo;as is&rdquo; and is intended for internal scheduling and roster
-          management only; it does not include payroll, time-clock, or HR system integrations unless
-          otherwise stated.
+          (including draft and published states), organize staff by schedule areas, configure
+          shifts, jobs, and absence types (for example day, evening, night, PTO), and view shift
+          counts and printed schedules. Access to features and data is determined by role (e.g.,
+          platform administrator, organization admin, scheduler, supervisor, or staff). Each
+          organization uses the Service under its own unique domain and can only access its own
+          data. The Service is provided &ldquo;as is&rdquo; and is intended for internal scheduling
+          and roster management only; it does not include payroll, time-clock, or HR system
+          integrations unless otherwise stated.
         </p>
       </section>
 
@@ -119,8 +119,8 @@ export default function TermsContent() {
         <h2 style={h2Style}>5. Roles and Responsibilities</h2>
         <p style={pStyle}>
           Organization administrators and schedulers are responsible for managing their
-          organization&apos;s roster, schedules, focus areas, shift types, and user invitations.
-          Supervisors may have limited edit access (e.g., within their focus area or for certain
+          organization&apos;s roster, schedules, schedule areas, shift types, and user invitations.
+          Supervisors may have limited edit access (e.g., within their schedule area or for certain
           note types). Staff users typically have read-only access to view schedules. You are
           responsible for ensuring that only authorized personnel receive elevated roles and that
           schedule and employee data are accurate and used appropriately. DubGrid provides the
