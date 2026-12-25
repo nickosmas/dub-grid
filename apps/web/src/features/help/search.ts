@@ -29,6 +29,7 @@ const textOf = (runs: HelpRun[]) => runs.map((run) => run.text).join("");
 
 function blockText(block: HelpBlock): string {
   if (block.type === "section" || block.type === "subsection") return block.text;
+  if (block.type === "pictures") return "";
   if (block.type !== "table") return textOf(block.runs);
   return block.rows.map((row) => `${row.map(textOf).join(": ")}.`).join(" ");
 }

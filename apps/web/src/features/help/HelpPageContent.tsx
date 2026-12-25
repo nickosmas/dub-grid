@@ -22,6 +22,7 @@ import { MOBILE, useMediaQuery, usePermissions } from "@/hooks";
 import { helpQueryOptions } from "./client";
 import { COMMON_QUESTIONS } from "./common-questions";
 import { HelpArticle } from "./HelpArticle";
+import { HelpPeek } from "./pictures/HelpPictures";
 import { indexHelp, searchHelp, type HelpMatch } from "./search";
 import { helpHref, type HelpGroup, type HelpPageContent as HelpPage } from "./types";
 
@@ -70,15 +71,17 @@ function HelpSearch({
   );
 }
 
-function LinkList({
+function LinkRows({
   links,
+  className,
   onOpen,
 }: {
   links: { href: string; label: string }[];
+  className: string;
   onOpen: OpenHelp;
 }) {
   return (
-    <ul className={`${LIST_CARD} m-0 list-none divide-y divide-[var(--dg-color-border)] p-0`}>
+    <ul className={`${className} m-0 list-none divide-y divide-[var(--dg-color-border)] p-0`}>
       {links.map(({ href, label }) => (
         <li key={href}>
           <a
@@ -143,6 +146,59 @@ function PageList({
   );
 }
 
+/** A group's card: its picture, what it covers, and on a phone every page in it. */
+function TopicCard({
+  group,
+  isWide,
+  isMobile,
+  onOpen,
+}: {
+  group: HelpGroup;
+  /** Alone on the last row, it takes the row with its picture at the left. */
+  isWide: boolean;
+  isMobile: boolean;
+  onOpen: OpenHelp;
+}) {
+  const picture = group.picture && (
+    <div className={isWide ? "lg:w-1/3 lg:flex-none" : undefined}>
+      <HelpPeek name={group.picture} />
+    </div>
+  );
+  const words = (
+    <div className="p-4">
+      <h3 className="m-0 text-[length:var(--dg-fs-title)] leading-[1.4] font-semibold text-[var(--dg-color-text-primary)]">
+        {group.title}
+      </h3>
+      <p className="m-0 mt-1 text-[length:var(--dg-fs-body-sm)] leading-normal text-[var(--dg-color-text-muted)]">
+        {group.summary}
+      </p>
+    </div>
+  );
+  if (isMobile) {
+    return (
+      <section className={LIST_CARD}>
+        {picture}
+        {words}
+        <LinkRows
+          onOpen={onOpen}
+          links={group.pages.map(({ slug, title }) => ({ href: helpHref(slug), label: title }))}
+          className="border-t border-[var(--dg-color-border)]"
+        />
+      </section>
+    );
+  }
+  return (
+    <a
+      href={helpHref(group.pages[0].slug)}
+      onClick={onOpen}
+      className={`${LIST_CARD} ${LINK_ROW} block ${isWide ? "lg:col-span-3 lg:flex lg:items-center" : ""}`}
+    >
+      {picture}
+      {words}
+    </a>
+  );
+}
+
 function HelpHome({
   groups,
   isMobile,
@@ -162,8 +218,23 @@ function HelpHome({
   return (
     <>
       <section className="mt-8">
+        <h2 className={HEADING}>Browse by topic</h2>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {groups.map((group, index) => (
+            <TopicCard
+              key={group.title}
+              group={group}
+              isWide={index === groups.length - 1 && groups.length % 3 === 1}
+              isMobile={isMobile}
+              onOpen={onOpen}
+            />
+          ))}
+        </div>
+      </section>
+      <section className="mt-8">
         <h2 className={HEADING}>Common questions</h2>
-        <LinkList
+        <LinkRows
+          className={LIST_CARD}
           onOpen={onOpen}
           links={questions.map(({ question, page, section }) => ({
             href: helpHref(page, section),
@@ -190,16 +261,6 @@ function HelpHome({
           </Button>
         </section>
       )}
-      {isMobile &&
-        groups.map((group) => (
-          <section key={group.title} className="mt-7">
-            <h2 className={HEADING}>{group.title}</h2>
-            <LinkList
-              onOpen={onOpen}
-              links={group.pages.map(({ slug, title }) => ({ href: helpHref(slug), label: title }))}
-            />
-          </section>
-        ))}
     </>
   );
 }
@@ -380,6 +441,8 @@ function HelpContent() {
     setSection({ id: hash.slice(1) });
   };
 
+  const isHome = !page && !isSearching;
+
   const isLoaded = groups !== undefined;
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -454,7 +517,9 @@ function HelpContent() {
         ref={scrollerRef}
         className="dg-own-scroll flex min-w-0 flex-1 items-start justify-center gap-12 px-[var(--dg-page-gutter)] pt-5 pb-10 md:px-8 md:pt-10 md:pb-16"
       >
-        <main className="max-w-[720px] min-w-0 flex-1">{content}</main>
+        <main className={`${isHome ? "max-w-[960px]" : "max-w-[720px]"} min-w-0 flex-1`}>
+          {content}
+        </main>
         {page && !isMobile && <OnThisPage page={page} onOpen={open} />}
       </div>
     </div>

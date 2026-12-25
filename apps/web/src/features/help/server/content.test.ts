@@ -8,6 +8,11 @@ import { COMMON_QUESTIONS } from "../common-questions";
 import type { HelpBlock, HelpGroup, HelpRun } from "../types";
 import { HELP_GROUPS } from "./access";
 import { helpFor, readHelpSource, slugOf } from "./content";
+import { helpPicture, HELP_PICTURES, type HelpPictureName } from "../pictures/crops";
+import { GROUP_PICTURES, SECTION_PICTURES } from "./pictures";
+import captures from "@/components/landing/captures/pictures.json";
+import guidePictures from "@/features/guides/pictures/pictures.json";
+import ownPictures from "../pictures/pictures.json";
 
 const files = HELP_GROUPS.flatMap((group) => group.pages.map((page) => page.file));
 const docs = JSON.parse(
@@ -36,6 +41,7 @@ const sectionsOf = (groups: HelpGroup[], slug: string) =>
 
 const runsOf = (block: HelpBlock): HelpRun[] => {
   if (block.type === "section" || block.type === "subsection") return [{ text: block.text }];
+  if (block.type === "pictures") return [];
   if (block.type === "table") return [...block.head, ...block.rows.flat()].flat();
   return block.runs;
 };
@@ -169,12 +175,96 @@ describe("who can read what", () => {
     for (const role of ["user", "admin"]) {
       for (const page of pagesOf(await help(role))) {
         for (const block of page.blocks) {
-          if (block.type === "table" || block.type === "section" || block.type === "subsection")
+          if (
+            block.type === "table" ||
+            block.type === "pictures" ||
+            block.type === "section" ||
+            block.type === "subsection"
+          )
             continue;
           const text = block.runs.map((run) => run.text).join("");
           expect(text, page.slug).not.toMatch(/\(see (the )?\)|\b[Ss]ee (the )?\./);
         }
       }
     }
+  });
+});
+
+const picturesOf = (groups: HelpGroup[]) => [
+  ...groups.flatMap(({ picture }) => (picture ? [picture] : [])),
+  ...pagesOf(groups).flatMap(({ blocks }) =>
+    blocks.flatMap((block) => (block.type === "pictures" ? block.names : [])),
+  ),
+];
+
+/** Pictures with a button or a page that a regular user never has. */
+const MANAGER_PICTURES: HelpPictureName[] = [
+  ...["day", "month", "assign", "shift", "tools", "draft", "requests", "recurring"],
+  ...["reports", "people", "person", "addStaff", "invite", "status", "access", "permissions"],
+  ...["settings", "shifts", "jobs", "absences", "rules", "display", "departments", "roles"],
+  ...["certifications", "notes", "coverage", "labels", "activity", "billing"],
+] as HelpPictureName[];
+
+describe("the help pictures", () => {
+  it("places each one at a section or step that exists", async () => {
+    for (const [file, places] of Object.entries(SECTION_PICTURES)) {
+      const { blocks } = await readHelpSource(file);
+      const known = blocks.flatMap((block) => {
+        if (block.type === "section") return [block.id];
+        return block.type === "step" ? [`step-${block.number}`] : [];
+      });
+      for (const place of Object.keys(places)) expect(["", ...known], file).toContain(place);
+    }
+    expect(Object.keys(GROUP_PICTURES)).toEqual(HELP_GROUPS.map(({ title }) => title));
+  });
+
+  it("shows a part that its screen has", () => {
+    const sizes: Record<string, { width: number; height: number }> = {
+      ...guidePictures,
+      ...Object.fromEntries(
+        Object.entries(ownPictures).map(([name, size]) => [`help:${name}`, size]),
+      ),
+    };
+    for (const name of Object.keys(HELP_PICTURES) as HelpPictureName[]) {
+      const { from, of, crop } = helpPicture(name);
+      const [left, top, width, height] = crop;
+      for (const screen of typeof of === "string" ? [of] : Object.values(of)) {
+        if (from === "phone") {
+          expect(captures).toHaveProperty(screen);
+          continue;
+        }
+        const size = sizes[from === "help" ? `help:${screen}` : screen];
+        expect(size, name).toBeDefined();
+        expect(left + width, name).toBeLessThanOrEqual(Math.ceil(size.width));
+        expect(top + height, name).toBeLessThanOrEqual(Math.ceil(size.height));
+      }
+    }
+  });
+
+  it("shows a User only screens a User has", async () => {
+    const shown = picturesOf(await help("user"));
+    expect(shown.length).toBeGreaterThan(8);
+    expect(shown.filter((name) => MANAGER_PICTURES.includes(name))).toEqual([]);
+  });
+
+  it("shows an Admin with no permissions nothing they can't do", async () => {
+    const shown = picturesOf(await help("admin", nothing));
+    expect(shown.filter((name) => MANAGER_PICTURES.includes(name))).toEqual([]);
+  });
+
+  it("shows an Admin what each permission opens", async () => {
+    const without = picturesOf(await help("admin", nothing));
+    const approver = picturesOf(await help("admin", { ...nothing, canApproveShiftRequests: true }));
+    expect(without).toContain("asked");
+    expect(approver).toContain("requests");
+    expect(approver).not.toContain("asked");
+  });
+
+  it("shows every picture to someone", async () => {
+    const shown = new Set([
+      ...picturesOf(await help("super_admin")),
+      ...picturesOf(await help("user")),
+    ]);
+    expect(Object.keys(HELP_PICTURES).filter((name) => !shown.has(name as never))).toEqual([]);
   });
 });

@@ -101,7 +101,7 @@ export const PERMISSION_MODULES: PermissionModule[] = [
   {
     id: "shift-requests",
     title: "Shift requests",
-    description: "Approve or reject pickup, swap, and call-off requests.",
+    description: "Approve or decline pickup, swap, and call-off requests.",
     icon: "checkCircle",
     category: "CORE",
     viewKeys: [],

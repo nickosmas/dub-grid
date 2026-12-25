@@ -3,12 +3,13 @@ const ALIGNED = ["group", "x", "y", "w", "h", "body"];
 /**
  * Joins the two themes into one set of pieces, one class for each style with
  * the dark value beside the light one, so a preview follows the page's theme.
+ * `prefix` keeps two sets of pictures apart when one page shows both.
  */
-export function compose(light, dark) {
+export function compose(light, dark, prefix = "p") {
   const classes = new Map();
   const classFor = (lightCss, darkCss) => {
     const key = `${lightCss}\n${darkCss}`;
-    if (!classes.has(key)) classes.set(key, `dg-picture__p${classes.size}`);
+    if (!classes.has(key)) classes.set(key, `dg-picture__${prefix}${classes.size}`);
     return classes.get(key);
   };
   const markup = (piece, className) =>

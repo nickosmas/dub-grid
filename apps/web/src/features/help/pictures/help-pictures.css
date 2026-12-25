@@ -1,0 +1,112 @@
+/* The ground pictures stand on, the same blue as the app's Home. */
+.dg-help-stage,
+.dg-help-peek {
+  overflow: hidden;
+  background: linear-gradient(160deg, #dbe8ff, #eef4ff 60%, #e6edff);
+}
+.dark :is(.dg-help-stage, .dg-help-peek) {
+  background: linear-gradient(160deg, #12244a, #0c1730 60%, #131f45);
+}
+.dg-help-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin: 4px 0 8px;
+  padding: 28px;
+  border-radius: 14px;
+}
+.dg-help-stage > div {
+  flex-basis: 0;
+  min-width: 0;
+}
+.dg-help-stage--goes-on {
+  align-items: flex-end;
+  padding-bottom: 0;
+}
+.dg-help-peek {
+  height: 132px;
+  padding: 20px 0 0 20px;
+}
+.dg-help-peek > .dg-help-picture {
+  width: 112%;
+}
+
+.dg-help-picture {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--dg-color-bg);
+  box-shadow:
+    0 0 0 1px var(--dg-color-border),
+    0 8px 24px rgb(11 45 117 / 0.14);
+}
+.dg-help-stage--goes-on .dg-help-picture {
+  border-radius: 9px 9px 0 0;
+}
+.dg-help-picture__screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+/* The phone draws its own edge. */
+.dg-help-picture--phone,
+.dg-help-stage--goes-on .dg-help-picture--phone {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.dg-help-phone {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 468px;
+  height: 984px;
+  border: 14px solid #16181d;
+  border-radius: 72px;
+  background: #ffffff;
+}
+.dark .dg-help-phone {
+  border-color: #3f3f46;
+  background: #000000;
+}
+.dg-help-phone .landing-picture {
+  width: 440px;
+}
+.dg-help-phone svg:has(> circle) {
+  overflow: visible;
+}
+.dg-help-phone__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.4);
+}
+.dg-help-phone__sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  border-radius: 38px 38px 0 0;
+}
+
+@media (max-width: 767px) {
+  .dg-help-stage {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+  }
+  .dg-help-stage--goes-on {
+    padding-bottom: 0;
+  }
+  .dg-help-stage > div {
+    flex: none;
+    width: 100%;
+  }
+  .dg-help-stage--goes-on > div:not(:last-child) .dg-help-picture {
+    border-radius: 9px;
+  }
+}

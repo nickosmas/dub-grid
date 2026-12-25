@@ -1,4 +1,5 @@
-// Refreshes the app screens in Learn DubGrid. How it works and when to run it:
+// Refreshes the app screens in Learn DubGrid, or with "help" first the ones only
+// the Help page shows. How it works and when to run it:
 // apps/web/src/features/guides/pictures/README.md
 import fs from "node:fs";
 import path from "node:path";
@@ -9,10 +10,13 @@ import * as prettier from "prettier";
 import { openScene, signIn, tidy } from "../landing-pictures/web/session.mjs";
 import { compose } from "./compose.mjs";
 import { flatten } from "./flatten.mjs";
+import { HELP_SCREENS } from "./help-screens.mjs";
 import { SCREENS } from "./screens.mjs";
 
-const OUTPUT = path.resolve(import.meta.dirname, "../../apps/web/src/features/guides/pictures");
-const [flag, folder, only] = process.argv.slice(2);
+const isHelp = process.argv[2] === "help";
+const [screens, feature, prefix] = isHelp ? [HELP_SCREENS, "help", "h"] : [SCREENS, "guides", "p"];
+const OUTPUT = path.resolve(import.meta.dirname, `../../apps/web/src/features/${feature}/pictures`);
+const [flag, folder, only] = process.argv.slice(isHelp ? 3 : 2);
 // Naming a scene after the folder saves its shots without writing the pictures.
 const shots = flag === "--shots" ? folder : null;
 const THEMES = ["light", "dark"];
@@ -21,14 +25,14 @@ const origin = `http://calmhaven.localhost:${process.env.PORT || 3000}`;
 async function captureTheme(browser, session, theme) {
   const pictures = {};
   // One after another: a dev server can't serve more than a page per theme at once.
-  for (const [name, screens] of Object.entries(SCREENS)) {
+  for (const [name, screen] of Object.entries(screens)) {
     if (only && name !== only) continue;
     Object.assign(
       pictures,
       // A page still compiling can time out, and is quick the second time.
-      await captureScreens(browser, session, theme, screens).catch((error) => {
-        console.warn(`  Trying ${screens.scene.name} again: ${error.message.split("\n")[0]}`);
-        return captureScreens(browser, session, theme, screens);
+      await captureScreens(browser, session, theme, screen).catch((error) => {
+        console.warn(`  Trying ${screen.scene.name} again: ${error.message.split("\n")[0]}`);
+        return captureScreens(browser, session, theme, screen);
       }),
     );
   }
@@ -100,7 +104,8 @@ try {
     await browser.close();
     process.exit();
   }
-  const { css, pictures } = compose(light, dark);
+  const { css, pictures } = compose(light, dark, prefix);
+  fs.mkdirSync(OUTPUT, { recursive: true });
   const save = async (file, content, parser) =>
     fs.writeFileSync(
       path.join(OUTPUT, file),
@@ -110,7 +115,7 @@ try {
   await save("pictures.css", css, "css");
   console.log(`Wrote the pictures to ${path.relative(process.cwd(), OUTPUT)}`);
 } catch (error) {
-  console.error(`\n${error.message}\nThe guides' pictures were left as they were.`);
+  console.error(`\n${error.message}\nThe pictures were left as they were.`);
   process.exitCode = 1;
 } finally {
   await browser.close();

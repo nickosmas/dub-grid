@@ -209,7 +209,7 @@ const workedState = (shiftId) => ({
   customStartTime: null,
 });
 
-function logEntries() {
+export function logEntries() {
   const swap = {
     type: "swap",
     cover: false,

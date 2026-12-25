@@ -45,7 +45,7 @@ const PERMISSIONS = [
   {
     id: "requests",
     title: "Shift requests",
-    note: "Approve or reject pickups, swaps and call-offs.",
+    note: "Approve or decline pickups, swaps and call-offs.",
     Icon: CircleCheck,
   },
   { id: "staff", title: "Staff", note: "Add people and change their details.", Icon: Users },
