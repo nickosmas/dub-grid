@@ -1,8 +1,10 @@
+import type { HolidayArt } from "@dubgrid/domain";
 import { useMemo } from "react";
 import { useIsDarkMode } from "../../../shared/providers/ThemeModeProvider";
 import { footGround } from "../lib/foot";
 import { moonAge } from "../art/moon";
-import { calmPicture, outdoorDeal } from "../lib/picture";
+import { sceneHoliday } from "../art/holiday-skies";
+import { calmHolidayPicture, calmPicture } from "../lib/picture";
 import {
   calmDark,
   calmPillTone,
@@ -23,7 +25,7 @@ export function useCalmSky({
   timeZone,
   todayDate,
   currentTime,
-  holiday = false,
+  holiday = null,
   seasonDate,
 }: {
   scene: CalmScene;
@@ -31,8 +33,8 @@ export function useCalmSky({
   timeZone: string | null | undefined;
   todayDate: string;
   currentTime: string;
-  /** A holiday's touch will fill the sky, so the picture leaves out what is going on in it. */
-  holiday?: boolean;
+  /** The holiday the page's sentence enjoys, whose own scene stands behind it. */
+  holiday?: HolidayArt | null;
   /** The day whose season the picture shows, when the page is about another day than today. */
   seasonDate?: string;
 }) {
@@ -54,14 +56,18 @@ export function useCalmSky({
     const ahead = seasonDate ? Date.parse(seasonDate) - Date.parse(todayDate) : 0;
     return Math.round(moonAge(new Date(minute * 60_000 + (ahead || 0))) * 10) / 10;
   }, [minute, seasonDate, todayDate]);
+  const scened = sceneHoliday(holiday);
+  // New Year's shows the year that begins there, whichever side of midnight the page is on.
+  const [pageYear, pageMonth] = (seasonDate ?? todayDate).split("-").map(Number);
+  const year = pageMonth === 12 ? pageYear + 1 : pageYear;
   return useMemo(() => {
-    const shown = holiday ? outdoorDeal(scene, season, time, deal, moon) : deal;
-    const whole = calmPicture(scene, season, time, shown, false, moon);
-    const drawn =
-      holiday && typeof whole.top !== "string"
-        ? calmPicture(scene, season, time, shown, true, moon)
-        : whole;
-    const dark = calmDark(isDark, time, drawn.top);
+    /** The picture again, fitted to a page: its sky brought down to `skyFloor`, or run on past both sides. */
+    const draw = (skyFloor?: number, wide = false) =>
+      scened
+        ? calmHolidayPicture(scened, time, { moonAge: moon, skyFloor, wide, year })
+        : calmPicture(scene, season, time, deal, moon, skyFloor, wide);
+    const drawn = draw();
+    const dark = calmDark(isDark, time, drawn.top, scened);
     const art = {
       ...drawn,
       markup: deepenMarkup(drawn.markup, drawn.top, dark),
@@ -73,10 +79,8 @@ export function useCalmSky({
       season,
       time,
       deal,
-      /** The deal the picture is drawn from: on a holiday, the first outdoors from `deal` on. */
-      pictureDeal: shown,
       moon,
-      bare: drawn !== whole,
+      draw,
       art,
       dark,
       ink: pictureInk(art.top, dark),
@@ -84,7 +88,7 @@ export function useCalmSky({
       switchGround: groundUnderSwitch(art.top, dark),
       pill: calmPillTone(footGround(art.markup, dark), isDark),
     };
-  }, [deal, holiday, isDark, moon, scene, season, time]);
+  }, [deal, isDark, moon, scene, scened, season, time, year]);
 }
 
 export type CalmSky = ReturnType<typeof useCalmSky>;

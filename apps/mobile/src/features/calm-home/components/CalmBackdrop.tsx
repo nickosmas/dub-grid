@@ -2,8 +2,6 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
-import type { HolidayArt } from "@dubgrid/domain";
-import { calmHolidayArt } from "../../dashboard/art/holiday-art";
 import type { CalmSky } from "../hooks/useCalmSky";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
@@ -19,13 +17,10 @@ import {
   pictureLayers,
   pictureDrop,
   skyFloor,
-  touchDrop,
   useCalmMarks,
   wideFrame,
 } from "../lib/foot";
-import { calmPicture } from "../lib/picture";
 import {
-  DARK_DIM,
   DARK_SHADE,
   SCENE_HEIGHT,
   SCENE_WIDTH,
@@ -34,9 +29,6 @@ import {
   deepenMarkup,
   veilColor,
 } from "../lib/scene";
-
-/** Behind a week's cards the holiday's touch falls back, so no flake reads as part of a word. */
-const VEILED_TOUCH_OPACITY = 0.4;
 
 function Layer({
   id,
@@ -82,15 +74,12 @@ function Layer({
 export const CalmBackdrop = memo(function CalmBackdrop({
   sky,
   isVeiled = false,
-  accent = null,
   centered = false,
   wide = false,
 }: {
   sky: CalmSky;
   /** A week's cards run down the page over the picture. */
   isVeiled?: boolean;
-  /** The holiday whose touch the picture's sky carries, beside a sentence that enjoys it. */
-  accent?: HolidayArt | null;
   /**
    * A page that measures where it opens up under its words: what goes on in
    * the picture, a room's drawing or the sun and what stands under it, moves
@@ -125,48 +114,21 @@ export const CalmBackdrop = memo(function CalmBackdrop({
         ? wideFrame(size, bottom, sideInset)
         : liftedFrame(size, bottom)
       : null;
+  // Never lower than the picture's own top, which on a holiday is its scene's.
+  const skyTop = Math.min(SKY_TOP[time], art.focus ?? Infinity);
   // Where the open page is too short for the sky and the ground together, the
-  // sun or moon comes down to fit rather than sit behind the switch.
+  // sun or moon comes down to fit, and a holiday's scene is drawn smaller,
+  // rather than sit behind the switch.
   const floor =
     centered && lifted && size && bottom != null && openTop != null && typeof art.top !== "string"
-      ? skyFloor(size, bottom, openTop, SKY_TOP[time], lifted)
+      ? skyFloor(size, bottom, openTop, skyTop, lifted)
       : null;
   const fitted = useMemo(() => {
     if (floor == null && !wide) return art;
-    const drawn = calmPicture(
-      sky.scene,
-      sky.season,
-      time,
-      sky.pictureDeal,
-      sky.bare,
-      sky.moon,
-      floor ?? undefined,
-      wide,
-    );
-    return {
-      ...art,
-      markup: deepenMarkup(drawn.markup, drawn.top, dark),
-      focus: drawn.focus,
-      disc: drawn.disc,
-    };
-  }, [art, dark, floor, sky.bare, sky.pictureDeal, sky.moon, sky.scene, sky.season, time, wide]);
-  // A room's wall has no sky for fireworks or a sleigh, and they wait for night.
-  const { disc } = fitted;
-  const { holidayArt, touchDown } = useMemo(() => {
-    if (!accent || typeof art.top === "string") return { holidayArt: null, touchDown: 0 };
-    const isNight = time === "night";
-    const down = touchDrop(floor, calmHolidayArt(accent, isNight, art.warm));
-    return {
-      holidayArt: calmHolidayArt(
-        accent,
-        isNight,
-        art.warm,
-        disc && [disc[0], disc[1] - down, disc[2]],
-      ),
-      touchDown: down,
-    };
-  }, [accent, art, disc, floor, time]);
-  const band = centered ? pictureBand(fitted, floor ?? SKY_TOP[time]) : null;
+    const drawn = sky.draw(floor ?? undefined, wide);
+    return { ...art, markup: deepenMarkup(drawn.markup, drawn.top, dark), focus: drawn.focus };
+  }, [art, dark, floor, sky, wide]);
+  const band = centered ? pictureBand(fitted, floor ?? skyTop) : null;
   const drop =
     lifted && band && openTop != null && size && bottom != null
       ? pictureDrop(size, bottom, openTop, band, lifted)
@@ -182,9 +144,6 @@ export const CalmBackdrop = memo(function CalmBackdrop({
     veiled.value = withTiming(isVeiled ? 1 : 0, { duration: fade });
   }, [fade, isVeiled, veiled]);
   const veilStyle = useAnimatedStyle(() => ({ opacity: veiled.value }));
-  const touchStyle = useAnimatedStyle(() => ({
-    opacity: 1 - veiled.value * (1 - VEILED_TOUCH_OPACITY),
-  }));
 
   return (
     <View
@@ -227,17 +186,6 @@ export const CalmBackdrop = memo(function CalmBackdrop({
                   width={wide ? lifted.width * 3 : "100%"}
                   xml={fitted.markup}
                 />
-                {holidayArt ? (
-                  <Animated.View
-                    style={[
-                      StyleSheet.absoluteFill,
-                      { top: touchDown * lifted.scale, bottom: -touchDown * lifted.scale },
-                      touchStyle,
-                    ]}
-                  >
-                    <SvgXml height="100%" width="100%" xml={holidayArt} />
-                  </Animated.View>
-                ) : null}
               </View>
             </View>
             {layers.ground ? (
@@ -262,16 +210,6 @@ export const CalmBackdrop = memo(function CalmBackdrop({
               width="100%"
               xml={fitted.markup}
             />
-            {holidayArt ? (
-              <Animated.View style={[StyleSheet.absoluteFill, touchStyle]}>
-                <SvgXml
-                  height="100%"
-                  preserveAspectRatio="xMidYMax slice"
-                  width="100%"
-                  xml={holidayArt}
-                />
-              </Animated.View>
-            ) : null}
           </>
         )}
       </View>
@@ -280,8 +218,8 @@ export const CalmBackdrop = memo(function CalmBackdrop({
           <Layer
             id="calm-dim"
             stops={[
-              { at: 0, color: "#000000", opacity: DARK_DIM },
-              { at: 1, color: "#000000", opacity: DARK_DIM },
+              { at: 0, color: dark.dim.color, opacity: dark.dim.opacity },
+              { at: 1, color: dark.dim.color, opacity: dark.dim.opacity },
             ]}
           />
           <Layer

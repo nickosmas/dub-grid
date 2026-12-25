@@ -1086,7 +1086,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   });
   const calmSky = useCalmSky({
     scene: skyLook?.scene ?? "other",
-    holiday: Boolean(skyLook?.accent),
+    holiday: skyLook?.accent,
     seasonDate: skyLook?.seasonDate,
     now,
     timeZone,
@@ -2063,7 +2063,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
         isSplit || homeSplit.split ? undefined : calmLook ? (
-          <CalmHomeGround accent={calmLook.accent} isVeiled={openCalm != null} sky={calmSky} />
+          <CalmHomeGround isVeiled={openCalm != null} sky={calmSky} />
         ) : isTopUndecided ? undefined : homeGlass ? (
           <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
         ) : (
@@ -2180,7 +2180,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           <DuoHomeLayout
             background={
               homeMonthView ? undefined : calm ? (
-                <CalmHomeGround accent={calm.accent} sky={calmSky} wide />
+                <CalmHomeGround sky={calmSky} wide />
               ) : homeDayCalm ? (
                 <CalmHomeGround sky={calmSky} wide />
               ) : (

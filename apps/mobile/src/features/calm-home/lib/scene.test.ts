@@ -1,8 +1,8 @@
 import { lightColorTokens } from "@dubgrid/design-tokens";
-import type { HolidayArt } from "@dubgrid/domain";
 import { describe, expect, it } from "vitest";
 import { calmGlassColors } from "../../../shared/theme/tokens";
-import { calmHolidayArt } from "../../dashboard/art/holiday-art";
+import { holidayPicture } from "../art/holiday-scenes";
+import { SCENE_HOLIDAYS } from "../art/holiday-skies";
 import { WET_DECK, hand, picture, type PictureSeason, type PictureTime } from "../art/scenery";
 import {
   calmDark,
@@ -30,23 +30,6 @@ function over(color: string, under: string): string {
   return mixHex(under, hex, Number(rgba[4]));
 }
 
-const HOLIDAY_ARTS: HolidayArt[] = [
-  "new_years_day",
-  "valentines_day",
-  "st_patricks_day",
-  "spring",
-  "easter",
-  "summer",
-  "independence_day",
-  "labor_day",
-  "fall",
-  "halloween",
-  "thanksgiving",
-  "winter",
-  "christmas_eve",
-  "christmas",
-  "new_years_eve",
-];
 const KINDS: CalmScene[] = [
   "vacation",
   "off",
@@ -204,21 +187,17 @@ describe("the words over each picture", () => {
       const glass = (token: keyof typeof calmGlassColors, under: string) =>
         over(calmGlassColors[token], under);
       const colorsOf = (markup: string) => markup.match(/#[0-9a-fA-F]{6}/g) ?? [];
-      const touchColors = [false, true].map((night) =>
-        HOLIDAY_ARTS.flatMap((art) => colorsOf(calmHolidayArt(art, night) ?? "")),
-      );
       // One list and one assertion: an `expect` for each of the many colors
       // drawn takes longer than the measuring.
       const unread: string[] = [];
       const seen = new Set<string>();
-      const measure = (name: string, color: string, veil: string, light: boolean) => {
-        const ground = underVeil(color, veil, isDark);
+      const measure = (name: string, ground: string, light: boolean) => {
         const key = `${light}${ground}`;
         if (seen.has(key)) return;
         seen.add(key);
         const clears = (what: string, ink: string, behind: string, floor: number) => {
           const ratio = contrast(ink, behind);
-          if (ratio < floor) unread.push(`${name} ${color}: ${what} ${ratio.toFixed(2)}`);
+          if (ratio < floor) unread.push(`${name} ${ground}: ${what} ${ratio.toFixed(2)}`);
         };
         clears("words", light ? "#FFFFFF" : lightColorTokens.textSecondary, ground, 4.5);
         if (!light) return;
@@ -236,22 +215,49 @@ describe("the words over each picture", () => {
         const edge = glass("cardBorder", card);
         clears("card", contrast(card, ground) > contrast(edge, ground) ? card : edge, ground, 1.2);
       };
+      const measureAll = (
+        { svg, top, name }: ReturnType<typeof picture>,
+        dark: ReturnType<typeof calmDark>,
+      ) => {
+        const drawn = deepenTop(top, dark);
+        const { isLight } = pictureInk(drawn, dark);
+        const veil = veilColor(drawn, isLight);
+        for (const color of new Set(colorsOf(deepenMarkup(svg, top, dark))))
+          measure(name, underVeil(color, veil, dark), isLight);
+      };
       for (const { kind, time } of EVERY.filter((day) => day.season === season)) {
         for (let deal = 0; deal < hand(kind, season, time).length * 2; deal += 1) {
-          const { top, svg, name } = picture(kind, season, time, deal);
-          const touch = typeof top === "string" ? [] : touchColors[time === "night" ? 1 : 0];
-          const dark = calmDark(isDark, time, top);
-          const drawn = deepenTop(top, dark);
-          const { isLight } = pictureInk(drawn, dark);
-          const veil = veilColor(drawn, isLight);
-          for (const color of new Set([...colorsOf(deepenMarkup(svg, top, dark)), ...touch]))
-            measure(name, color, veil, isLight);
+          const drawn = picture(kind, season, time, deal);
+          measureAll(drawn, calmDark(isDark, time, drawn.top));
+        }
+      }
+      // A holiday's scene, whole, in whichever season's run comes round to it.
+      for (const [at, holiday] of SCENE_HOLIDAYS.entries()) {
+        if (SEASONS[at % SEASONS.length] !== season) continue;
+        for (const time of TIMES) {
+          const drawn = holidayPicture(holiday, time);
+          measureAll(drawn, calmDark(isDark, time, drawn.top, holiday));
         }
       }
       expect(seen.size).toBeGreaterThan(200);
       expect(unread).toEqual([]);
     },
   );
+
+  it.each(
+    SCENE_HOLIDAYS.flatMap((holiday) =>
+      TIMES.flatMap((time) => [false, true].map((isDark) => ({ holiday, time, isDark }))),
+    ),
+  )("clear AA over $holiday's sky at $time, dark $isDark", ({ holiday, time, isDark }) => {
+    const { top } = holidayPicture(holiday, time);
+    const dark = calmDark(isDark, time, top, holiday);
+    const drawn = deepenTop(top, dark);
+    const ink = pictureInk(drawn, dark);
+    for (const ground of groundUnderWords(drawn, dark)) {
+      expect(contrast(ink.primary, ground)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(ink.secondary, ground)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 
   it("keep a veiled day a day: the sky's own hue, never black or white", () => {
     for (const { top, time } of tops.values()) {

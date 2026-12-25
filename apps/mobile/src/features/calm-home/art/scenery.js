@@ -5268,3 +5268,22 @@ const wallOf = (x, type) =>
       ? mix(WALL[type], "#B98FA8", 0.22)
       : WALL[type];
 export { picture, hand, WET_DECK };
+// What a holiday's own scene is drawn with (`holiday-scenes.ts`).
+export {
+  world,
+  heavens,
+  T as things,
+  P,
+  L,
+  O,
+  E,
+  R,
+  SUP,
+  at,
+  mix,
+  rand,
+  smooth,
+  shade,
+  cloud,
+  flip,
+};

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { SCENE_HOLIDAYS } from "../art/holiday-skies";
 import { picture, type PictureKind, type PictureSeason, type PictureTime } from "../art/scenery";
 import { footGround } from "./foot";
-import { calmPicture } from "./picture";
+import { calmHolidayPicture, calmPicture } from "./picture";
 import { CALM_BUTTON, calmDark, calmPillTone, contrast, deepenMarkup, overHex } from "./scene";
 
 const KINDS: PictureKind[] = [
@@ -17,7 +18,7 @@ const KINDS: PictureKind[] = [
 const SEASONS: PictureSeason[] = ["spring", "summer", "fall", "winter"];
 const TIMES: PictureTime[] = ["dawn", "day", "evening", "night"];
 
-/** The ground at the foot of each picture a day can deal, bare or not, in each theme. */
+/** The ground at the foot of each picture a day can deal, in each theme. */
 function everyFoot() {
   const feet = new Map<string, { ground: string[]; isDark: boolean }>();
   for (const season of SEASONS) {
@@ -25,17 +26,25 @@ function everyFoot() {
       for (const kind of KINDS) {
         const { of } = picture(kind, season, time, 0);
         for (let deal = 0; deal < of; deal += 1) {
-          for (const bare of [false, true]) {
-            const drawn = calmPicture(kind, season, time, deal, bare);
-            for (const isDark of [false, true]) {
-              const key = `${drawn.name}, ${time}${isDark ? ", dark" : ""}`;
-              if (feet.has(key)) continue;
-              const dark = calmDark(isDark, time, drawn.top);
-              const ground = footGround(deepenMarkup(drawn.markup, drawn.top, dark), dark);
-              feet.set(key, { ground, isDark });
-            }
+          const drawn = calmPicture(kind, season, time, deal);
+          for (const isDark of [false, true]) {
+            const key = `${drawn.name}, ${time}${isDark ? ", dark" : ""}`;
+            if (feet.has(key)) continue;
+            const dark = calmDark(isDark, time, drawn.top);
+            const ground = footGround(deepenMarkup(drawn.markup, drawn.top, dark), dark);
+            feet.set(key, { ground, isDark });
           }
         }
+      }
+    }
+  }
+  for (const holiday of SCENE_HOLIDAYS) {
+    for (const time of TIMES) {
+      const drawn = calmHolidayPicture(holiday, time);
+      for (const isDark of [false, true]) {
+        const dark = calmDark(isDark, time, drawn.top, holiday);
+        const ground = footGround(deepenMarkup(drawn.markup, drawn.top, dark), dark);
+        feet.set(`${holiday}, ${time}${isDark ? ", dark" : ""}`, { ground, isDark });
       }
     }
   }

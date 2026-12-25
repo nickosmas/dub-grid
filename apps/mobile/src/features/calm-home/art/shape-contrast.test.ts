@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DARK_DIM, calmDark, deepenMarkup } from "../lib/scene";
+import { calmDark, deepenMarkup } from "../lib/scene";
 import { picture, type PictureKind, type PictureSeason, type PictureTime } from "./scenery";
-import { SUPPORT_BAR, lowEdges } from "./shape-contrast";
+import { SUPPORT_BAR, lowEdges, ringedShapes } from "./shape-contrast";
 
 const KINDS: PictureKind[] = [
   "off",
@@ -27,34 +27,6 @@ function picturesAt(season: PictureSeason, time: PictureTime) {
     }
   }
   return [...seen.values()];
-}
-
-// No shape is ringed (owner, 2026-12-13): a snowman, a wall or a branch
-// stands out by its fill alone, so a stroke only ever draws an open line.
-// Fill and stroke follow SVG inheritance, so a stroked group of lines with
-// fill="none" stays allowed.
-function ringedShapes(svg: string): string[] {
-  const found: string[] = [];
-  const stack: Array<{ fill: string; stroke: string }> = [{ fill: "black", stroke: "none" }];
-  for (const [tag, close, name] of svg.matchAll(/<(\/?)([a-zA-Z]+)\b[^>]*>/g)) {
-    const top = stack[stack.length - 1];
-    if (name === "g") {
-      if (close) stack.pop();
-      else if (!tag.endsWith("/>")) stack.push(paint(tag, top));
-      continue;
-    }
-    if (close || !/^(path|rect|circle|ellipse|polygon)$/.test(name)) continue;
-    const { fill, stroke } = paint(tag, top);
-    if (stroke !== "none" && fill !== "none") found.push(tag.slice(0, 100));
-  }
-  return found;
-}
-
-function paint(tag: string, from: { fill: string; stroke: string }) {
-  return {
-    fill: /\bfill="([^"]*)"/.exec(tag)?.[1] ?? from.fill,
-    stroke: /\bstroke="([^"]*)"/.exec(tag)?.[1] ?? from.stroke,
-  };
 }
 
 describe("calm pictures: no shape has a rim", () => {
@@ -104,7 +76,7 @@ describe("calm pictures: what holds things up stands out", () => {
             const edges = lowEdges(svg, SUPPORT_BAR, {
               // A quarter scale keeps the whole library quick; a seam narrower than that is no edge.
               scale: 0.25,
-              overlays: dark ? [{ color: "#000000", opacity: DARK_DIM }] : [],
+              overlays: dark ? [{ color: dark.dim.color, opacity: dark.dim.opacity }] : [],
             }).filter((edge) => edge.support && edge.solid && edge.pixels >= 4);
             for (const edge of edges) {
               low.push(

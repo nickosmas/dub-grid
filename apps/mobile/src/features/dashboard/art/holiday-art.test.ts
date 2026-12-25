@@ -1,14 +1,8 @@
 import { holidaysOn, type HolidayArt, type HolidayId, type HolidayLook } from "@dubgrid/domain";
 import { describe, expect, it } from "vitest";
-import { picture, type PictureKind, type PictureTime } from "../../calm-home/art/scenery";
-import {
-  SKY_STOPS,
-  calmDark,
-  contrast,
-  deepenTop,
-  mixHex,
-  seasonOf,
-} from "../../calm-home/lib/scene";
+import { SCENE_HOLIDAYS, holidaySky, type SceneHoliday } from "../../calm-home/art/holiday-skies";
+import type { PictureTime } from "../../calm-home/art/scenery";
+import { SKY_STOPS, calmDark, contrast, deepenTop, mixHex } from "../../calm-home/lib/scene";
 import { homeWash } from "../../../shared/theme/home-wash";
 import { SHAPE_BAR as BAR, drawingBounds } from "../../calm-home/art/shape-contrast";
 import {
@@ -261,88 +255,61 @@ describe("Home's holiday drawings", () => {
   );
 });
 
-const KINDS: PictureKind[] = ["holiday", "vacation", "off"];
 const TIMES: PictureTime[] = ["dawn", "day", "evening", "night"];
 
-/** Every sky a happy day off can show on a date, light and deepened for dark. */
-function skiesOn(date: string, times: readonly PictureTime[] = TIMES): string[] {
-  const season = seasonOf(date);
+/** Every sky a holiday's scene has, light and deepened for dark. */
+function skiesOf(holiday: SceneHoliday, times: readonly PictureTime[]): string[] {
   const skies = new Set<string>();
-  for (const kind of KINDS) {
-    for (const time of times) {
-      const { of } = picture(kind, season, time, 0);
-      for (let deal = 0; deal < of; deal += 1) {
-        const { top } = picture(kind, season, time, deal);
-        if (typeof top === "string") continue;
-        for (const isDark of [false, true]) {
-          const sky = deepenTop(top, calmDark(isDark, time, top));
-          // The drawings keep to y 340 to 470: just under the sentence, above the land.
-          for (const y of [340, 380, 420, 470]) skies.add(colorAt(sky, SKY_STOPS, y / 844));
-        }
-      }
+  for (const time of times) {
+    const top = holidaySky(holiday, time);
+    for (const isDark of [false, true]) {
+      const sky = deepenTop(top, calmDark(isDark, time, top, holiday));
+      // What flies keeps to y 324 to 470: just under the sentence, above the land.
+      for (const y of [324, 380, 420, 470]) skies.add(colorAt(sky, SKY_STOPS, y / 844));
     }
   }
   return [...skies];
 }
 
-const CALM_DAYS = [...DAYS].filter(([id]) => calmHolidayArt(id));
+describe("what flies over a holiday's calm scene", () => {
+  it.each(SCENE_HOLIDAYS.flatMap((id) => [false, true].map((night) => [id, night] as const)))(
+    "%s stands out on its own skies (night %s)",
+    (id, night) => {
+      const shapes = shapesOf(calmHolidayArt(id, night));
+      if (shapes.length === 0) return;
+      const low = worst(shapes, skiesOf(id, night ? ["night"] : TIMES.slice(0, 3)));
+      expect(low.ratio, `${low.label} on ${low.ground}`).toBeGreaterThanOrEqual(BAR);
+    },
+  );
 
-describe("the calm page's holiday touches", () => {
-  it("gives every holiday its own touch", () => {
-    const drawings = CALM_DAYS.map(([id]) => calmHolidayArt(id));
-    expect(new Set(drawings).size).toBe(drawings.length);
-    expect(CALM_DAYS.map(([id]) => id)).not.toContain("leap_day");
-  });
-
-  it.each(CALM_DAYS)("%s stands out on every sky, at every hour", (id, { date }) => {
-    const shapes = shapesOf(calmHolidayArt(id) ?? "");
-    const low = worst(shapes, skiesOn(date));
-    expect(low.ratio, `${low.label} on ${low.ground}`).toBeGreaterThanOrEqual(BAR);
-  });
-
-  it.each(CALM_DAYS)("%s at night stands out on every night sky", (id, { date }) => {
-    const shapes = shapesOf(calmHolidayArt(id, true) ?? "");
-    const low = worst(shapes, skiesOn(date, ["night"]));
-    expect(low.ratio, `${low.label} on ${low.ground}`).toBeGreaterThanOrEqual(BAR);
-  });
-
-  it("keeps fireworks, the sleigh and the witch for night", () => {
-    for (const [id] of CALM_DAYS) {
-      expect(calmHolidayArt(id) ?? "", id).not.toContain("data-firework");
+  it("keeps fireworks for night", () => {
+    for (const id of SCENE_HOLIDAYS) {
+      expect(calmHolidayArt(id), id).not.toContain("data-firework");
     }
-    for (const id of ["independence_day", "new_years_eve"] as const) {
+    for (const id of ["independence_day", "new_years_eve", "new_years_day"] as const) {
       expect(calmHolidayArt(id, true), id).toContain("data-firework");
     }
   });
 
   it("keeps things that fly by day out of the night sky", () => {
-    // Kites, hot-air and party balloons, and butterflies are by day only.
-    for (const id of ["st_patricks_day", "easter", "summer", "labor_day"] as const) {
-      expect(calmHolidayArt(id), id).not.toBeNull();
-      expect(calmHolidayArt(id, true), id).toBeNull();
+    // Balloons are by day only, and cardinals roost at night while the snow keeps falling.
+    for (const id of ["easter", "labor_day"] as const) {
+      expect(calmHolidayArt(id), id).not.toBe("");
+      expect(calmHolidayArt(id, true), id).toBe("");
     }
-    // Cardinals roost at night; the snow keeps falling.
     expect(calmHolidayArt("christmas")).toContain("#C8202E");
     expect(calmHolidayArt("christmas", true)).not.toContain("#C8202E");
     expect(calmHolidayArt("christmas", true)).toContain("#4A6A8A");
   });
 
-  it("lets no snow fall over a warm place", () => {
-    for (const id of ["winter", "christmas", "christmas_eve"] as const) {
-      expect(calmHolidayArt(id), id).toContain("#4A6A8A");
-      expect(calmHolidayArt(id, false, true) ?? "", id).not.toContain("#4A6A8A");
-    }
-    expect(calmHolidayArt("christmas", false, true)).toContain("#C8202E");
-  });
-
   it("leaves out a flake that would land on the sun or moon, and only that one", () => {
-    const flakes = (art: string | null) => art?.match(/translate\(/g)?.length ?? 0;
-    for (const id of ["christmas", "winter", "christmas_eve"] as const) {
-      const all = calmHolidayArt(id, false)!;
+    const flakes = (art: string) => art.match(/translate\(/g)?.length ?? 0;
+    for (const id of ["christmas", "winter"] as const) {
+      const all = calmHolidayArt(id);
       const spots = [...all.matchAll(/translate\((\d+) (\d+)\)[^>]*>(?=[^]*?#4A6A8A)/g)];
       const [, x, y] = spots.at(-1)!.map(Number);
-      expect(flakes(calmHolidayArt(id, false, false, [x, y, 23])), id).toBe(flakes(all) - 1);
-      expect(calmHolidayArt(id, false, false, [200, 100, 23]), id).toBe(all);
+      expect(flakes(calmHolidayArt(id, false, [x, y, 23])), id).toBe(flakes(all) - 1);
+      expect(calmHolidayArt(id, false, [200, 100, 23]), id).toBe(all);
     }
   });
 });

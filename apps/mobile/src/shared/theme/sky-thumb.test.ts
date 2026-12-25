@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SCENE_HOLIDAYS, holidaySky } from "../../features/calm-home/art/holiday-skies";
 import {
   hand,
   picture,
@@ -33,8 +34,8 @@ const SEASONS: PictureSeason[] = ["spring", "summer", "fall", "winter"];
 const TIMES: PictureTime[] = ["dawn", "day", "evening", "night"];
 
 /** Every sky and wall the calm page can put behind the switch in the dark theme. */
-const calmGrounds = new Set(
-  KINDS.flatMap((kind) =>
+const calmGrounds = new Set([
+  ...KINDS.flatMap((kind) =>
     SEASONS.flatMap((season) =>
       TIMES.flatMap((time) =>
         hand(kind, season, time).map((_, deal) => {
@@ -45,7 +46,14 @@ const calmGrounds = new Set(
       ),
     ),
   ),
-);
+  ...SCENE_HOLIDAYS.flatMap((holiday) =>
+    TIMES.map((time) => {
+      const top = holidaySky(holiday, time);
+      const dark = calmDark(true, time, top, holiday);
+      return groundUnderSwitch(deepenTop(top, dark), dark);
+    }),
+  ),
+]);
 
 const washes = [null, ...(Object.keys(HOLIDAY_WASH) as (keyof typeof HOLIDAY_WASH)[])].map((look) =>
   homeWash(look, true),
