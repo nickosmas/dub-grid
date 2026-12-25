@@ -7,7 +7,6 @@ import type { FocusArea, ShiftDisplayMode } from "@/types";
 import { Button } from "@/components/Button";
 import Modal from "@/components/Modal";
 import { EDITOR_ACTION_LABELS } from "@/components/ui/editor-action-labels";
-import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import { PRINT_FONT_SIZES, type PrintFontSizeKey } from "@/components/print-font-sizes";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 
@@ -57,21 +56,6 @@ export default function PrintOptionsModal({
     focusAreas.length > 0 && selectedFocusAreas.length === 0
       ? `Choose at least one under ${focusAreaLabel} to preview`
       : null;
-  const hasUnsavedChanges =
-    spanWeeks !== defaultSpanWeeks ||
-    fontSizeKey !== "medium" ||
-    JSON.stringify([...selectedFocusAreas].sort()) !==
-      JSON.stringify([...focusAreas.map((focusArea) => focusArea.name)].sort());
-  const { requestClose, unsavedChangesDialog } = useUnsavedChangesPrompt({
-    hasUnsavedChanges,
-    onDiscard: onClose,
-  });
-
-  function handleActionClose() {
-    if (requestClose()) {
-      onClose();
-    }
-  }
 
   function toggleFocusArea(name: string) {
     setSelectedFocusAreas((prev) =>
@@ -89,102 +73,98 @@ export default function PrintOptionsModal({
   }
 
   return (
-    <>
-      <Modal
-        title="Print schedule"
-        onClose={onClose}
-        onRequestClose={requestClose}
-        footer={
-          <div className="dg-modal-actions">
-            <Button onClick={handleActionClose} className="dg-btn dg-btn-secondary">
-              {EDITOR_ACTION_LABELS.close}
+    <Modal
+      title="Print schedule"
+      onClose={onClose}
+      footer={
+        <div className="dg-modal-actions">
+          <Button onClick={onClose} className="dg-btn dg-btn-secondary">
+            {EDITOR_ACTION_LABELS.close}
+          </Button>
+          <MaybeHint content={previewBlockedHint}>
+            <Button
+              onClick={handlePrint}
+              disabled={previewBlockedHint !== null}
+              className="dg-btn dg-btn-primary"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              <Printer size={13} />
+              Preview
             </Button>
-            <MaybeHint content={previewBlockedHint}>
-              <Button
-                onClick={handlePrint}
-                disabled={previewBlockedHint !== null}
-                className="dg-btn dg-btn-primary"
-                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-              >
-                <Printer size={13} />
-                Preview
-              </Button>
-            </MaybeHint>
-          </div>
-        }
-      >
-        {/* View */}
-        <div className="dg-modal-section">
-          <div className="dg-modal-section-label">VIEW</div>
-          <div className="dg-span-tabs dg-span-tabs--light" style={{ display: "inline-flex" }}>
-            {([1, 2] as const).map((n) => (
-              <Button
-                key={n}
-                onClick={() => setSpanWeeks(n)}
-                disabled={printsOneWeek && n !== 1}
-                className={`dg-span-tab${spanWeeks === n ? " active" : ""}`}
-                style={{ minWidth: 72 }}
-              >
-                {n === 1 ? "1 Week" : "2 Weeks"}
-              </Button>
-            ))}
-          </div>
-          {printsOneWeek && (
-            <p className="dg-form-hint" style={{ margin: "8px 0 0" }}>
-              Full shift names print one week at a time.
-            </p>
-          )}
+          </MaybeHint>
         </div>
-
-        {/* Font Size */}
-        <div className="dg-modal-section">
-          <div className="dg-modal-section-label">FONT SIZE</div>
-          <div className="dg-span-tabs dg-span-tabs--light" style={{ display: "inline-flex" }}>
-            {PRINT_FONT_SIZES.map((f) => (
-              <Button
-                key={f.key}
-                onClick={() => setFontSizeKey(f.key)}
-                className={`dg-span-tab${fontSizeKey === f.key ? " active" : ""}`}
-                style={{ minWidth: 72 }}
-              >
-                {f.label}
-              </Button>
-            ))}
-          </div>
+      }
+    >
+      {/* View */}
+      <div className="dg-modal-section">
+        <div className="dg-modal-section-label">VIEW</div>
+        <div className="dg-span-tabs dg-span-tabs--light" style={{ display: "inline-flex" }}>
+          {([1, 2] as const).map((n) => (
+            <Button
+              key={n}
+              onClick={() => setSpanWeeks(n)}
+              disabled={printsOneWeek && n !== 1}
+              className={`dg-span-tab${spanWeeks === n ? " active" : ""}`}
+              style={{ minWidth: 72 }}
+            >
+              {n === 1 ? "1 Week" : "2 Weeks"}
+            </Button>
+          ))}
         </div>
+        {printsOneWeek && (
+          <p className="dg-form-hint" style={{ margin: "8px 0 0" }}>
+            Full shift names print one week at a time.
+          </p>
+        )}
+      </div>
 
-        {/* Focus Areas */}
-        {focusAreas.length > 0 && (
-          <div>
-            <div className="dg-modal-section-label">{focusAreaLabel.toUpperCase()}</div>
-            <div className="dg-checklist">
-              {/* All toggle */}
-              <label className="dg-checkbox-row dg-checkbox-row--header">
+      {/* Font Size */}
+      <div className="dg-modal-section">
+        <div className="dg-modal-section-label">FONT SIZE</div>
+        <div className="dg-span-tabs dg-span-tabs--light" style={{ display: "inline-flex" }}>
+          {PRINT_FONT_SIZES.map((f) => (
+            <Button
+              key={f.key}
+              onClick={() => setFontSizeKey(f.key)}
+              className={`dg-span-tab${fontSizeKey === f.key ? " active" : ""}`}
+              style={{ minWidth: 72 }}
+            >
+              {f.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {/* Focus Areas */}
+      {focusAreas.length > 0 && (
+        <div>
+          <div className="dg-modal-section-label">{focusAreaLabel.toUpperCase()}</div>
+          <div className="dg-checklist">
+            {/* All toggle */}
+            <label className="dg-checkbox-row dg-checkbox-row--header">
+              <input
+                type="checkbox"
+                className="dg-checkbox"
+                checked={allSelected}
+                onChange={toggleAll}
+              />
+              All {focusAreaLabel}
+            </label>
+            {/* Individual focus areas */}
+            {focusAreas.map((w) => (
+              <label key={w.name} className="dg-checkbox-row">
                 <input
                   type="checkbox"
                   className="dg-checkbox"
-                  checked={allSelected}
-                  onChange={toggleAll}
+                  checked={selectedFocusAreas.includes(w.name)}
+                  onChange={() => toggleFocusArea(w.name)}
                 />
-                All {focusAreaLabel}
+                {w.name}
               </label>
-              {/* Individual focus areas */}
-              {focusAreas.map((w) => (
-                <label key={w.name} className="dg-checkbox-row">
-                  <input
-                    type="checkbox"
-                    className="dg-checkbox"
-                    checked={selectedFocusAreas.includes(w.name)}
-                    onChange={() => toggleFocusArea(w.name)}
-                  />
-                  {w.name}
-                </label>
-              ))}
-            </div>
+            ))}
           </div>
-        )}
-      </Modal>
-      {unsavedChangesDialog}
-    </>
+        </div>
+      )}
+    </Modal>
   );
 }

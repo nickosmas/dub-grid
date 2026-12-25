@@ -101,9 +101,7 @@ function AbsenceTypeRow({
     }
   }, [absenceType, expanded]);
 
-  const isDirty =
-    absenceType.isNew ||
-    serializeFormState(form) !== serializeFormState(buildFormState(absenceType));
+  const isDirty = serializeFormState(form) !== serializeFormState(buildFormState(absenceType));
   const duplicateLabel =
     form.label.trim().length > 0 &&
     allTypes.some(
