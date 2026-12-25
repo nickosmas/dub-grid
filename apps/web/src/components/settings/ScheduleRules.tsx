@@ -368,8 +368,8 @@ export default function ScheduleRules({
             title="Save schedule rules?"
             message={
               organizationRequestsNeedApproval && !requestsNeedApproval
-                ? "They apply to your whole organization. New pickups and swaps will change the schedule without approval. Requests already waiting for approval still need an answer."
-                : "They apply to your whole organization."
+                ? "New pickups and swaps will change the schedule without approval. Requests already waiting for approval still need an answer."
+                : undefined
             }
             confirmLabel="Save"
             variant="info"

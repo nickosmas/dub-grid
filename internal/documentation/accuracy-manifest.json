@@ -1031,7 +1031,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:82da9cc4b69c71760113b98356c03c3978b63dc6a50ef4f0717a5ab285c2ad84"
+      "evidenceFingerprint": "sha256:5cbaf40a58c538bd0f0b0982cd6dff1d146b6cce5f4f3cbc5947c314505d1924"
     },
     {
       "id": "coverage",
@@ -1084,7 +1084,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4935aec5f54d1939c16fc022e2ba47b519fbf7a96731d0b90229e8b85ec719ff"
+      "evidenceFingerprint": "sha256:81801ec90aedea33c0eb46094da0b7f8d589230aefc4b27f4283496b94676a8c"
     },
     {
       "id": "terminology",
@@ -1804,7 +1804,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:78469e141b85261f46804379cb55fc6713570d5b3401f60c48ca6c53b3980541"
+      "evidenceFingerprint": "sha256:267c20fda6bcdd3ad78adde4df9ba1b71206b945fab960e7cae3c8d5e0f91b5b"
     },
     {
       "id": "roles-certifications-indicators",
@@ -2138,7 +2138,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:6d7e6777213a4052bfb4bb1dafd8511f819fe9c8aa5db9e397f4ca44c098dba5"
+      "evidenceFingerprint": "sha256:0e2de5d46f98981ace0e089afa64a3e83da608bfbfc32a01b88570c9304f27a6"
     },
     {
       "id": "mobile-schedule",
