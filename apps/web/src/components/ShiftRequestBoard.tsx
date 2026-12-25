@@ -1074,7 +1074,7 @@ export default function ShiftRequestBoard({
       );
     }
 
-    // Approve / Reject: a request waiting for a manager. Nobody decides their
+    // Approve / Decline: a request waiting for a manager. Nobody decides their
     // own, as in Needs you, and the open shift a call-off left is nobody's.
     if (canApprove && req.status === "pending_approval" && !isOwnRequest) {
       const note = resolveNotes[req.id]?.trim() || undefined;
@@ -1082,12 +1082,12 @@ export default function ShiftRequestBoard({
       actions.push(
         <Button
           key="reject"
-          aria-label={actionLabel("Reject")}
+          aria-label={actionLabel("Decline")}
           className="dg-btn dg-btn-secondary"
           disabled={hasRunningAction}
           onClick={() =>
             setPendingConfirmation({
-              confirmLabel: "Reject",
+              confirmLabel: "Decline",
               key: `reject:${req.id}`,
               message: (
                 <>
@@ -1104,13 +1104,13 @@ export default function ShiftRequestBoard({
                 if (done !== false) clearNote(req.id);
                 return done;
               },
-              title: requestTitle("Reject"),
+              title: requestTitle("Decline"),
               variant: "warning",
             })
           }
           style={{ fontSize: "var(--dg-fs-caption)", padding: "7px 14px" }}
         >
-          Reject
+          Decline
         </Button>,
       );
       primaryActions.push(

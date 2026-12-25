@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:39303e935f0fe6716a85756d0d7efdf798fd672773c47dfdfcd7b2e227c1dccc",
+  "sourceDigest": "sha256:b19a80a6cf98b971a23c866918c0b9411bf9ded9a7708a4738fc91eb46f6fa23",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5900,6 +5900,16 @@
       "sha256": "e25d80ec92c852a623bb812ee1cb1fb1cb6870c4ee52630e3f13a7c7dcd33ff7",
       "source": {
         "path": "supabase/migrations/177_request_answers_touch_one_shift.sql"
+      }
+    },
+    {
+      "id": "migration:178_requests_run_until_their_shift.sql",
+      "version": "178",
+      "name": "requests_run_until_their_shift",
+      "file": "178_requests_run_until_their_shift.sql",
+      "sha256": "d662a0aaa3ea481f70f1203aaeaaa82331013f47d28143f79d5da6f4d4711f64",
+      "source": {
+        "path": "supabase/migrations/178_requests_run_until_their_shift.sql"
       }
     }
   ],

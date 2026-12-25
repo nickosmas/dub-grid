@@ -17,7 +17,7 @@ describe("barActionIsCheckmark", () => {
       "Submit",
       "Continue",
       "Approve",
-      "Reject",
+      "Decline",
       "Mark away",
       "Finish",
       "Update and sign out",

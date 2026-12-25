@@ -274,7 +274,7 @@ interface ShiftEditPanelProps {
   publishedLine?: string | null;
   /** The waiting requests on this day, each with what would happen (item 57a). */
   requestCards?: PanelRequestCard[];
-  /** Approves or rejects a request awaiting approval; absent for someone who can't approve. */
+  /** Approves or declines a request awaiting approval; absent for someone who can't approve. */
   onResolveRequest?: (requestId: string, approved: boolean, note?: string) => Promise<boolean>;
   /** The draft warning read before an approval is confirmed, as on the Requests board. */
   loadRequestApprovalWarning?: (requestId: string) => Promise<ApprovalWarningContent>;
@@ -5243,7 +5243,7 @@ export default function ShiftEditPanel({
                           })
                         }
                       >
-                        Reject
+                        Decline
                       </Button>
                       <Button
                         type="button"
@@ -6056,7 +6056,7 @@ export default function ShiftEditPanel({
           const card = requestCards.find((item) => item.requestId === requestDecision.requestId);
           if (!card) return null;
           const note = requestNotes[card.requestId]?.trim() || undefined;
-          const verb = requestDecision.approved ? "Approve" : "Reject";
+          const verb = requestDecision.approved ? "Approve" : "Decline";
           return (
             <ConfirmDialog
               title={`${verb} this request?`}

@@ -182,12 +182,12 @@ export function getMobileRequestActionFeedback({
       };
     case "reject":
       return {
-        confirmLabel: "Reject",
+        confirmLabel: "Decline",
         key,
         message: isShiftClaim(request)
           ? "The shift will open again for someone else."
           : "The original schedule will stay in place.",
-        title: isShiftClaim(request) ? "Reject claim?" : "Reject request?",
+        title: isShiftClaim(request) ? "Decline claim?" : "Decline request?",
       };
     case "cancel":
       return {

@@ -26,6 +26,9 @@ import type {
   ShiftRequestStatus,
 } from "@/types";
 
+/** The longest a timer runs: past it, a browser fires at once. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+
 /** Extract message from Error or Supabase error objects. */
 function errMsg(err: unknown, fallback: string): string {
   const message =
@@ -94,7 +97,7 @@ export interface ShiftRequestsData {
   claim: (requestId: string, claimerEmpId: string) => Promise<boolean>;
   /** Accept or decline a swap proposal. */
   respond: (requestId: string, empId: string, accept: boolean) => Promise<boolean>;
-  /** Admin: approve or reject a pending request. */
+  /** Admin: approve or decline a pending request. */
   resolve: (requestId: string, approved: boolean, note?: string) => Promise<boolean>;
   /** Volunteer for a coverage-gap open shift. */
   volunteer: (
@@ -217,7 +220,7 @@ export function useShiftRequests(
     const nextExpiry = Math.min(...expiryTimes);
     const timeout = window.setTimeout(
       () => setNow(Date.now()),
-      Math.max(0, nextExpiry - Date.now() + 50),
+      Math.min(Math.max(0, nextExpiry - Date.now() + 50), MAX_TIMEOUT_MS),
     );
 
     return () => {
