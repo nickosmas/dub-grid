@@ -18,7 +18,7 @@ interface CreateSandboxDialogProps {
   lesson?: LessonId;
   /** Goes straight in, for someone who has read what the sandbox is. */
   enterNow?: boolean;
-  /** Where opening it is remembered, so the next lesson skips the introduction. */
+  /** Where opening it is remembered, so the next time skips the introduction. */
   orgId?: string | null;
   onClose: () => void;
 }

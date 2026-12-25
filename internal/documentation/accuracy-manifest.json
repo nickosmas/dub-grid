@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c8bbdc7509c59e084340a84d761a0eebc5b7907eb52999323ca791f3b64166c5"
+      "evidenceFingerprint": "sha256:bfab8a37303b9ac33d428328e9ed1a110e2b0f107add271f2d85e8ba247f53f1"
     },
     {
       "id": "introduction",
@@ -116,7 +116,9 @@
         "ios": "required",
         "android": "required"
       },
-      "surfaceIds": [],
+      "surfaceIds": [
+        "web:/help"
+      ],
       "sections": [
         {
           "id": "product",
@@ -160,9 +162,32 @@
           ],
           "runtimeScenarios": [],
           "exclusions": []
+        },
+        {
+          "id": "help",
+          "claims": [
+            "Help in the web account menu and the phone menu",
+            "guides and search limited to what someone's access lets them do"
+          ],
+          "sourceFiles": [
+            "apps/web/src/app/(app)/help/page.tsx",
+            "apps/web/src/app/api/help/route.ts",
+            "apps/web/src/components/Header.tsx",
+            "apps/web/src/components/MobileNavSheet.tsx",
+            "apps/web/src/features/help/HelpPageContent.tsx",
+            "apps/web/src/features/help/server/access.ts",
+            "apps/web/src/features/help/server/content.ts"
+          ],
+          "testFiles": [
+            "apps/web/src/__tests__/Header.test.tsx",
+            "apps/web/src/app/api/help/route.test.ts",
+            "apps/web/src/features/help/server/content.test.ts"
+          ],
+          "runtimeScenarios": [],
+          "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e49fe07b1fba4d3c60c64528d41b3873c99612136449773db4df5b72874dda8a"
+      "evidenceFingerprint": "sha256:c2fe533fdb63d461b4c485c521279ce1e8626a1f5a96c1e20d2a45f845fe4bc2"
     },
     {
       "id": "quickstart",
@@ -322,7 +347,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9852b5a441673194ca37d9e6acaea3170dcd1c8941d405d4f3ed3b3f95cec18c"
+      "evidenceFingerprint": "sha256:383e8f5d8dfaee6692e49c57bef2cf7198f0ad82eca6d176a647ee00f438b3b4"
     },
     {
       "id": "learn-dubgrid",
@@ -369,7 +394,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:94c0c14d2ce46102663168404062f80c199a6aee8e8f4b3df2e52ea8d152f51c"
+      "evidenceFingerprint": "sha256:578b7cb6d71ac636386e0c4a5752a431dc31fd7d0ac9a5046876ff3d8546520b"
     },
     {
       "id": "schedule-grid",
@@ -757,7 +782,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:77c195113878110fb4a4ed578fe962faf94b9623c9b68afb30335dd5d25f5e44"
+      "evidenceFingerprint": "sha256:d45072f40066ed76c80aba87b8b7a764ace8b782e88c251577cf33eb30bf6226"
     },
     {
       "id": "roster",
@@ -1031,7 +1056,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2f8f5c0bbc5f138c906b115bd1b4fd8c4fb6da1be1178d73a7794f95642793d1"
+      "evidenceFingerprint": "sha256:967ccb89ee241161713b666774e83385d4dd7c07b5fc41ec1263f1651bde7386"
     },
     {
       "id": "coverage",
@@ -1530,7 +1555,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b482569042db5a79322e4d859462164a17cd7a2c26d43cddab65014bd9dd1dd3"
+      "evidenceFingerprint": "sha256:f8399d447f0ecbeeada2fa966cac0898bf5b4b38275fd88e68d7dc48ac8f98d3"
     },
     {
       "id": "profile",
@@ -1608,7 +1633,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c7b01a8d2d386608a17b4047ae52e80b20c9e34d33acb08a2e7d19c019ee85f0"
+      "evidenceFingerprint": "sha256:5c99ea54294a2dd3ad159310189c2562314585239437e32b7b07a83e73ba8d99"
     },
     {
       "id": "security-sessions",

@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown, Compass, User, LogOut } from "lucide-react";
+import { ChevronDown, CircleHelp, Compass, User, LogOut } from "lucide-react";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -44,6 +44,7 @@ import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import CreateSandboxDialog from "@/components/test-sandbox/CreateSandboxDialog";
 import { LearnDubGridDialog } from "@/features/guides/LearnDubGridDialog";
+import { useKnowsSandbox } from "@/features/guides/useKnowsSandbox";
 import { guidesFor } from "@/features/guides/guides";
 import { preloadPictures } from "@/features/guides/GuidePictures";
 import { openGuideList, useGuideState } from "@/features/guides/guide-store";
@@ -251,6 +252,11 @@ export default function Header({ orgName }: HeaderProps) {
   });
   const isInSandbox = sandboxBootstrapQuery.data?.org?.workspaceKind === "sandbox";
   const canOpenSandbox = Boolean(authUser) && !isImpersonating && !isUserViewActive && !isInSandbox;
+  // Read as the menu opens, so choosing Practice Mode waits for nothing.
+  const { knowsSandbox, isLoading: isCheckingSandbox } = useKnowsSandbox(
+    orgId,
+    canOpenSandbox && (menuOpen || sandboxDialogOpen),
+  );
   // Settings can hide the shifts short of staff, which leaves none to pick up.
   const seesShortShifts =
     sandboxBootstrapQuery.data?.org?.openShiftVisibility?.coverageGap !== "hidden" ||
@@ -357,6 +363,15 @@ export default function Header({ orgName }: HeaderProps) {
     signOut();
   }, [signOut]);
 
+  const sandboxDialog =
+    sandboxDialogOpen && !isCheckingSandbox ? (
+      <CreateSandboxDialog
+        orgId={orgId}
+        enterNow={knowsSandbox}
+        onClose={() => setSandboxDialogOpen(false)}
+      />
+    ) : null;
+
   const learnDialog =
     guideListOpen && learnTopics.length > 0 ? (
       <LearnDubGridDialog
@@ -400,9 +415,7 @@ export default function Header({ orgName }: HeaderProps) {
   if (isMobile) {
     return (
       <>
-        {sandboxDialogOpen ? (
-          <CreateSandboxDialog onClose={() => setSandboxDialogOpen(false)} />
-        ) : null}
+        {sandboxDialog}
         {learnDialog}
         {logoutConfirmDialog}
         <div
@@ -508,9 +521,7 @@ export default function Header({ orgName }: HeaderProps) {
   /* ── Desktop / Tablet Header ───────────────────────────── */
   return (
     <>
-      {sandboxDialogOpen ? (
-        <CreateSandboxDialog onClose={() => setSandboxDialogOpen(false)} />
-      ) : null}
+      {sandboxDialog}
       {learnDialog}
       {logoutConfirmDialog}
       <div
@@ -785,6 +796,17 @@ export default function Header({ orgName }: HeaderProps) {
                   <User size={13} />
                   Profile
                 </Button>
+                <div className="dg-menu-divider" />
+                <Button
+                  className="dg-menu-item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    router.push("/help");
+                  }}
+                >
+                  <CircleHelp size={13} />
+                  Help
+                </Button>
                 {learnTopics.length > 0 && (
                   <Button
                     className="dg-menu-item"
@@ -798,33 +820,30 @@ export default function Header({ orgName }: HeaderProps) {
                   </Button>
                 )}
                 {canOpenSandbox && (
-                  <>
-                    <div className="dg-menu-divider" />
-                    <Button
-                      type="button"
-                      className="dg-menu-item"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setSandboxDialogOpen(true);
-                      }}
+                  <Button
+                    type="button"
+                    className="dg-menu-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setSandboxDialogOpen(true);
+                    }}
+                  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                     >
-                      <svg
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <line x1="9" y1="3" x2="15" y2="3" />
-                        <path d="M10 3v6.5L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9.5V3" />
-                        <line x1="7" y1="14" x2="17" y2="14" />
-                      </svg>
-                      Practice Mode
-                    </Button>
-                  </>
+                      <line x1="9" y1="3" x2="15" y2="3" />
+                      <path d="M10 3v6.5L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9.5V3" />
+                      <line x1="7" y1="14" x2="17" y2="14" />
+                    </svg>
+                    Practice Mode
+                  </Button>
                 )}
                 {actualLevel >= 2 && !isImpersonating && (
                   <>

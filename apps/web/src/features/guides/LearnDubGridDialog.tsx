@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/Button";
@@ -9,11 +8,11 @@ import Modal from "@/components/Modal";
 import { Banner } from "@/components/ui/Banner";
 import { useConfirmLeave } from "@/components/NavigationGuardProvider";
 import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
-import { fetchOnboardingStatus } from "@/features/onboarding/client/api";
 import { GuideStage } from "./GuidePictures";
 import { closeGuides, startGuide, useGuideState } from "./guide-store";
 import { isLesson, pathOf, type GuideId, type GuideTopic, type LessonId } from "./guides";
 import { StartLesson } from "./lessons/StartLesson";
+import { useKnowsSandbox } from "./useKnowsSandbox";
 
 /** The tours and lessons this person can take. */
 export function LearnDubGridDialog({
@@ -38,12 +37,7 @@ export function LearnDubGridDialog({
   const [pointedAt, setPointedAt] = useState<GuideId | null>(null);
   const { isLessonMissing } = useGuideState();
   const [lesson, setLesson] = useState<LessonId | null>(null);
-  const { data: seen } = useQuery({
-    queryKey: ["guides-seen", orgId],
-    queryFn: () => fetchOnboardingStatus(orgId!),
-    enabled: orgId !== null && !isInSandbox,
-    select: (status) => status.tooltipToursCompleted,
-  });
+  const { knowsSandbox } = useKnowsSandbox(orgId, !isInSandbox);
 
   if (!topic) return null;
   const shown = pointedAt ?? topic.groups[0]?.guides[0]?.id;
@@ -54,7 +48,7 @@ export function LearnDubGridDialog({
         lesson={lesson}
         orgId={orgId}
         isInSandbox={isInSandbox}
-        knowsSandbox={Boolean(seen?.sandbox)}
+        knowsSandbox={knowsSandbox}
       />
     );
   }

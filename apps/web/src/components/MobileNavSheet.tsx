@@ -1,7 +1,7 @@
 "use client";
 
 import { getAvatarTypography } from "@dubgrid/design-tokens";
-import { ChevronLeft, ChevronRight, User } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleHelp, User } from "lucide-react";
 
 import React, { useEffect, useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -224,6 +224,10 @@ export default function MobileNavSheet({
                 <Button onClick={() => navigate("/profile")} className="dg-bottom-sheet-footer-btn">
                   <User size={16} />
                   Profile
+                </Button>
+                <Button onClick={() => navigate("/help")} className="dg-bottom-sheet-footer-btn">
+                  <CircleHelp size={16} />
+                  Help
                 </Button>
                 {actualLevel >= 2 && !isImpersonating && onToggleUserView && (
                   <Button
