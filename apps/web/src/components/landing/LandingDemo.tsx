@@ -6,11 +6,8 @@ import { DEMO_STEPS, REQUEST_STILLS } from "./demo-autoplay";
 import { applyDemoAction, matchesDemoCondition, type DemoState } from "./landing-demo-state";
 import { useIsStill } from "./use-is-still";
 
-const STILL_LABELS = {
-  requests: "Requests in the DubGrid app: a staff member accepts a swap, and a manager approves it",
-  permission:
-    "Edit permissions in DubGrid, with a switch for each thing an Admin can see or change",
-};
+const STILL_LABEL =
+  "Requests in the DubGrid app: a staff member accepts a swap, and a manager approves it";
 
 const ANNOUNCEMENTS: Record<string, string> = {
   "trade=waiting&mine=&note=swap-asked": "Swap accepted. It's waiting for a manager.",
@@ -21,8 +18,6 @@ const ANNOUNCEMENTS: Record<string, string> = {
   "claim=&mine=&note=": "Request canceled.",
   "claim=done&card=&mine=&note=claim-approved": "Request approved. Ava Nguyen is notified.",
   "claim=&card=&mine=&note=claim-rejected": "Request declined. Ava Nguyen is notified.",
-  "perm=y": "Publish schedule is on.",
-  "perm=": "Publish schedule is off.",
 };
 
 function showPieces(root: Element, state: DemoState) {
@@ -38,13 +33,10 @@ function showPieces(root: Element, state: DemoState) {
 export function LandingDemo({
   label,
   className,
-  demo,
   children,
 }: {
   label: string;
   className?: string;
-  /** Which presses it plays on its own. */
-  demo: "requests" | "permission";
   children: ReactNode;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -61,12 +53,12 @@ export function LandingDemo({
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || demo !== "requests") return;
+    if (!root) return;
     stateRef.current = {};
     root.querySelectorAll(".landing-phone").forEach((phone, index) => {
       showPieces(phone, isStill ? applyDemoAction({}, REQUEST_STILLS[index]) : {});
     });
-  }, [demo, isStill]);
+  }, [isStill]);
 
   function handleClick(event: MouseEvent<HTMLDivElement>) {
     const root = rootRef.current;
@@ -79,22 +71,17 @@ export function LandingDemo({
     setAnnouncement(ANNOUNCEMENTS[action] ?? "");
 
     // The pressed button has usually just gone, and focus with it.
-    if (button.closest("[hidden]")) {
-      const twin = [...root.querySelectorAll<HTMLElement>('[data-do][role="switch"]')].find(
-        (candidate) => candidate.offsetParent !== null,
-      );
-      (twin ?? root).focus({ preventScroll: true });
-    }
+    if (button.closest("[hidden]")) root.focus({ preventScroll: true });
   }
 
   return (
     <AutoplayDemo
       rootRef={rootRef}
       isAutoPressRef={isAutoPressRef}
-      steps={DEMO_STEPS[demo]}
-      pointer={demo === "requests" ? "touch" : "mouse"}
-      stillLabel={isStill ? STILL_LABELS[demo] : undefined}
-      onReset={demo === "requests" ? () => show({}) : undefined}
+      steps={DEMO_STEPS.requests}
+      pointer="touch"
+      stillLabel={isStill ? STILL_LABEL : undefined}
+      onReset={() => show({})}
     >
       <div
         ref={rootRef}

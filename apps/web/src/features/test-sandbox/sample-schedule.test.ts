@@ -225,6 +225,21 @@ describe("buildSampleSchedule", () => {
     expect(own.some(({ dateKey }) => dateKey < owners.dateKey)).toBe(true);
   });
 
+  it("offers a swap for an earlier shift when no teammate can take the owner's last one", () => {
+    const people = [
+      person(0, { userId: "me", focusAreaIds: [2] }),
+      ...Array.from({ length: 9 }, (_, index) =>
+        person(index + 1, { focusAreaIds: [index % 4 === 0 ? 2 : 1] }),
+      ),
+    ];
+    const { swap, shifts } = buildSampleSchedule(inputWith({ people }));
+    const own = shifts
+      .filter(({ employeeId, dateKey }) => employeeId === "emp-0" && dateKey >= "2026-12-27")
+      .map(({ dateKey }) => dateKey)
+      .sort();
+    expect(own.slice(1, -1)).toContain(swap?.owners.dateKey);
+  });
+
   it("puts one teammate on vacation for three days next week", () => {
     const { absences, shifts } = buildSampleSchedule(inputWith());
     const vacation = absences.filter((absence) => absence.absenceTypeId === VACATION);

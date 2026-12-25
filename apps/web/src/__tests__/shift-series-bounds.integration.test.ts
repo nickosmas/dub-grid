@@ -6,7 +6,8 @@ import { actAsAuthenticated } from "./helpers/simulated-jwt";
 import { MAX_SERIES_OCCURRENCES } from "@/lib/constants";
 
 // These write tests only ever target the local development database.
-const connectionString = "postgres://postgres:postgres@127.0.0.1:54322/postgres";
+const connectionString =
+  process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
 const probe = new Client({ connectionString, connectionTimeoutMillis: 2000 });
 const reachable = await probe.connect().then(
   () => true,
