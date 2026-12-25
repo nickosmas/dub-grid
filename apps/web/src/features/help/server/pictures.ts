@@ -30,7 +30,7 @@ const DIRECTORY = [showIf(staffManagers, "people"), ...show("memberPeople")];
  * on their own screen.
  */
 export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
-  introduction: { "the-schedule": show("schedule"), "web-and-mobile": show("home", "phone") },
+  introduction: { "the-schedule": show("schedule"), "web-and-mobile": show("home", "phoneHome") },
   quickstart: { "step-6": show("addStaff"), "step-7": show("schedule") },
   onboarding: { "step-6": show("home") },
   "features/schedule-grid": {
@@ -55,14 +55,14 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
     "making-a-request": show("offer", "trade"),
     "where-requests-live": [showIf(approvers, "requests"), ...show("asked")],
   },
-  "features/dashboard": { "for-users": show("home"), "in-the-dubgrid-app": show("phoneTop") },
+  "features/dashboard": { "for-users": show("home"), "in-the-dubgrid-app": show("phoneHome") },
   "features/alerts": {
     "on-the-web": show("alerts"),
     "choosing-what-you-get": show("alertSettings"),
   },
   "features/reports": { "": show("reports") },
-  "features/mobile-navigation": { "the-tabs": show("phoneTop") },
-  "features/mobile-schedule": { "": show("phone", "phoneChanges") },
+  "features/mobile-navigation": { "the-tabs": show("phoneHome") },
+  "features/mobile-schedule": { "": show("phoneHome", "phoneChanges") },
   "staff/roster": {
     "the-directory": DIRECTORY,
     "adding-people": show("addStaff"),

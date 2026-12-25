@@ -13,11 +13,12 @@ const PhoneScreen = dynamic(() => import("./PhoneScreen").then((module) => modul
   ssr: false,
 });
 
-/** One picture, as wide as its place. */
-function HelpPicture({ name }: { name: HelpPictureName }) {
+/** Part of a screen, as wide as its place. */
+function HelpPicture({ name, isPeek }: { name: HelpPictureName; isPeek?: true }) {
   const hasNames = useShowsShiftNames();
-  const { from, of, crop } = helpPicture(name);
-  const [left, top, width, height] = crop;
+  const { shot, named } = helpPicture(name);
+  const { from, of, crop, peek } = (hasNames && named) || shot;
+  const [left, top, width, height] = (isPeek && peek) || crop;
   const frameRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   useLayoutEffect(() => {
@@ -29,7 +30,6 @@ function HelpPicture({ name }: { name: HelpPictureName }) {
     observer.observe(frame);
     return () => observer.disconnect();
   }, [width]);
-  const screen = typeof of === "string" ? of : hasNames ? of.names : of.codes;
   return (
     <div
       ref={frameRef}
@@ -40,7 +40,7 @@ function HelpPicture({ name }: { name: HelpPictureName }) {
         className="dg-help-picture__screen"
         style={{ transform: `scale(${scale}) translate(${-left}px, ${-top}px)` }}
       >
-        {from === "phone" ? <PhoneScreen of={screen} /> : <Screen from={from} of={screen} />}
+        {from === "phone" ? <PhoneScreen of={of} /> : <Screen from={from} of={of} />}
       </div>
     </div>
   );
@@ -48,24 +48,31 @@ function HelpPicture({ name }: { name: HelpPictureName }) {
 
 /** What a section is about, on the app's own screens. The words beside it say the same. */
 export function HelpPictures({ names }: { names: HelpPictureName[] }) {
-  const pictures = names.map((name) => ({ name, ...helpPicture(name) }));
-  const goesOn = pictures.every((picture) => picture.goesOn);
+  const isPhones = names.every((name) => helpPicture(name).shot.from === "phone");
   return (
-    <div className={`dg-help-stage ${goesOn ? "dg-help-stage--goes-on" : ""}`} aria-hidden inert>
-      {pictures.map(({ name, crop, widest }) => (
-        <div key={name} style={{ flexGrow: crop[2] / crop[3], maxWidth: widest }}>
-          <HelpPicture name={name} />
-        </div>
-      ))}
+    <div className={`dg-help-stage ${isPhones ? "dg-help-stage--phones" : ""}`} aria-hidden inert>
+      {names.map((name) => {
+        const { shot, widest, goesOn } = helpPicture(name);
+        const [, , width, height] = shot.crop;
+        return (
+          <div
+            key={name}
+            className={goesOn && "dg-help-stage__goes-on"}
+            style={{ flexGrow: width / height, maxWidth: widest }}
+          >
+            <HelpPicture name={name} />
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-/** The top of a screen, looking into the card that opens the pages about it. */
+/** The corner of a screen, looking into the card that opens the pages about it. */
 export function HelpPeek({ name }: { name: HelpPictureName }) {
   return (
     <div className="dg-help-peek" aria-hidden inert>
-      <HelpPicture name={name} />
+      <HelpPicture name={name} isPeek />
     </div>
   );
 }

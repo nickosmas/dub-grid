@@ -8,11 +8,8 @@ import { COMMON_QUESTIONS } from "../common-questions";
 import type { HelpBlock, HelpGroup, HelpRun } from "../types";
 import { HELP_GROUPS } from "./access";
 import { helpFor, readHelpSource, slugOf } from "./content";
-import { helpPicture, HELP_PICTURES, type HelpPictureName } from "../pictures/crops";
+import { HELP_PICTURES, type HelpPictureName } from "../pictures/crops";
 import { GROUP_PICTURES, SECTION_PICTURES } from "./pictures";
-import captures from "@/components/landing/captures/pictures.json";
-import guidePictures from "@/features/guides/pictures/pictures.json";
-import ownPictures from "../pictures/pictures.json";
 
 const files = HELP_GROUPS.flatMap((group) => group.pages.map((page) => page.file));
 const docs = JSON.parse(
@@ -216,29 +213,6 @@ describe("the help pictures", () => {
       for (const place of Object.keys(places)) expect(["", ...known], file).toContain(place);
     }
     expect(Object.keys(GROUP_PICTURES)).toEqual(HELP_GROUPS.map(({ title }) => title));
-  });
-
-  it("shows a part that its screen has", () => {
-    const sizes: Record<string, { width: number; height: number }> = {
-      ...guidePictures,
-      ...Object.fromEntries(
-        Object.entries(ownPictures).map(([name, size]) => [`help:${name}`, size]),
-      ),
-    };
-    for (const name of Object.keys(HELP_PICTURES) as HelpPictureName[]) {
-      const { from, of, crop } = helpPicture(name);
-      const [left, top, width, height] = crop;
-      for (const screen of typeof of === "string" ? [of] : Object.values(of)) {
-        if (from === "phone") {
-          expect(captures).toHaveProperty(screen);
-          continue;
-        }
-        const size = sizes[from === "help" ? `help:${screen}` : screen];
-        expect(size, name).toBeDefined();
-        expect(left + width, name).toBeLessThanOrEqual(Math.ceil(size.width));
-        expect(top + height, name).toBeLessThanOrEqual(Math.ceil(size.height));
-      }
-    }
   });
 
   it("shows a User only screens a User has", async () => {

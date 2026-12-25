@@ -1077,7 +1077,8 @@ one it names.
 - Help shows the app's own screens: a picture for each topic on its home, and
   under a heading where one helps. The server chooses each picture by the same
   access, so nobody sees a button or page they don't have; where a manager's
-  screen differs, a User gets their own version of it.
+  screen differs, a User gets their own version of it. A picture never cuts
+  through words, an icon or a button (`crops.test.ts`).
 
 ### Platform and security
 

@@ -20,16 +20,16 @@
   flex-basis: 0;
   min-width: 0;
 }
-.dg-help-stage--goes-on {
-  align-items: flex-end;
-  padding-bottom: 0;
+.dg-help-stage > .dg-help-stage__goes-on {
+  align-self: flex-end;
+  margin-bottom: -28px;
 }
+/* Every card's picture ends with its ground, so the space left over is above it. */
 .dg-help-peek {
-  height: 132px;
-  padding: 20px 0 0 20px;
-}
-.dg-help-peek > .dg-help-picture {
-  width: 112%;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 2.44;
+  padding-left: 6.2%;
 }
 
 .dg-help-picture {
@@ -41,7 +41,7 @@
     0 0 0 1px var(--dg-color-border),
     0 8px 24px rgb(11 45 117 / 0.14);
 }
-.dg-help-stage--goes-on .dg-help-picture {
+.dg-help-stage__goes-on > .dg-help-picture {
   border-radius: 9px 9px 0 0;
 }
 .dg-help-picture__screen {
@@ -51,9 +51,14 @@
   transform-origin: 0 0;
 }
 
+.dg-help-peek > .dg-help-picture {
+  flex: 1;
+  border-radius: 9px 0 0;
+}
+
 /* The phone draws its own edge. */
 .dg-help-picture--phone,
-.dg-help-stage--goes-on .dg-help-picture--phone {
+.dg-help-stage__goes-on > .dg-help-picture--phone {
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -94,19 +99,25 @@
 
 @media (max-width: 767px) {
   .dg-help-stage {
-    flex-direction: column;
-    align-items: center;
     gap: 16px;
     padding: 16px;
   }
-  .dg-help-stage--goes-on {
-    padding-bottom: 0;
+  .dg-help-stage > .dg-help-stage__goes-on {
+    margin-bottom: -16px;
   }
-  .dg-help-stage > div {
+  /* Phones are narrow enough to stay side by side. */
+  .dg-help-stage:not(.dg-help-stage--phones) {
+    flex-direction: column;
+  }
+  .dg-help-stage:not(.dg-help-stage--phones) > div {
     flex: none;
+    align-self: center;
     width: 100%;
   }
-  .dg-help-stage--goes-on > div:not(:last-child) .dg-help-picture {
+  .dg-help-stage:not(.dg-help-stage--phones) > .dg-help-stage__goes-on:not(:last-child) {
+    margin-bottom: 0;
+  }
+  .dg-help-stage__goes-on:not(:last-child) > .dg-help-picture:not(.dg-help-picture--phone) {
     border-radius: 9px;
   }
 }
