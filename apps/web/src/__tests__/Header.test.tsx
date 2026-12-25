@@ -1,10 +1,11 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { vi, describe, it, expect, afterEach, beforeEach } from "vitest";
 import Header from "@/components/Header";
 import { fetchOrganizationBilling } from "@/features/billing/client";
 import { exitSandbox, fetchAccountIdentity } from "@/features/account/client";
+import { fetchOnboardingStatus, recordGuideFinished } from "@/features/onboarding/client/api";
 import { queryKeys } from "@/lib/query-keys";
 
 const mockSignOut = vi.fn().mockResolvedValue(undefined);
@@ -114,6 +115,11 @@ vi.mock("@/features/account/client", () => ({
     hasOrganizationMembership: false,
   }),
   exitSandbox: vi.fn().mockResolvedValue({ success: true }),
+}));
+
+vi.mock("@/features/onboarding/client/api", () => ({
+  fetchOnboardingStatus: vi.fn(),
+  recordGuideFinished: vi.fn().mockResolvedValue({ success: true }),
 }));
 
 vi.mock("@/features/billing/client", () => ({
@@ -386,19 +392,61 @@ describe("Header permission-based tab visibility", () => {
 });
 
 describe("Header test sandbox entry", () => {
-  it("offers it to a regular user, with the one promise that matters", async () => {
+  const enterRequests = vi.fn(() => new Promise<Response>(() => {}));
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", enterRequests);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function choosePracticeMode(seen: Record<string, string> | Error) {
+    if (seen instanceof Error) vi.mocked(fetchOnboardingStatus).mockRejectedValue(seen);
+    else {
+      vi.mocked(fetchOnboardingStatus).mockResolvedValue({
+        completed: true,
+        completedAt: null,
+        tooltipToursCompleted: seen,
+      });
+    }
     mockAuthUser = { id: "u-1", email: "a@b.com" };
     mockPermissions.role = "user";
     mockPermissions.actualLevel = 0;
     const user = userEvent.setup();
     renderHeader(<Header />, { inSandbox: false });
-
     await user.click(screen.getByRole("button", { name: /account menu/i }));
     await user.click(screen.getByRole("button", { name: "Practice Mode" }));
+    return user;
+  }
 
-    expect(screen.getByRole("alertdialog", { name: "Try it in Practice Mode" })).toHaveTextContent(
-      "Nothing you do there affects your real schedule.",
-    );
+  it("introduces it to a regular user the first time, and remembers that", async () => {
+    const user = await choosePracticeMode({});
+
+    expect(
+      await screen.findByRole("alertdialog", { name: "Try it in Practice Mode" }),
+    ).toHaveTextContent("Nothing you do there affects your real schedule.");
+    expect(enterRequests).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Start practicing" }));
+    expect(recordGuideFinished).toHaveBeenCalledWith("org-1", "sandbox");
+    await waitFor(() => expect(enterRequests).toHaveBeenCalledTimes(1));
+  });
+
+  it("goes straight in after the first time", async () => {
+    await choosePracticeMode({ sandbox: "2026-12-25T00:00:00.000Z" });
+
+    expect(await screen.findByRole("status", { name: "Starting Practice Mode" })).toBeVisible();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(enterRequests).toHaveBeenCalledTimes(1);
+  });
+
+  it("introduces it when it can't tell whether they have seen it", async () => {
+    await choosePracticeMode(new Error("offline"));
+
+    expect(
+      await screen.findByRole("alertdialog", { name: "Try it in Practice Mode" }),
+    ).toBeVisible();
   });
 });
 
