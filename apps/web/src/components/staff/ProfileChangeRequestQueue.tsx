@@ -313,7 +313,7 @@ export function ProfileChangeRequestQueue({
         (current) => (current ?? []).filter((request) => request.id !== variables.requestId),
       );
       setPendingResolution(null);
-      toast.success(variables.action === "approve" ? "Request approved." : "Request rejected.");
+      toast.success(variables.action === "approve" ? "Request approved." : "Request declined.");
     },
     onError: (error) => {
       toast.error(extractErrorMessage(error, "We couldn't update that request. Try again."));
@@ -427,7 +427,7 @@ export function ProfileChangeRequestQueue({
                   className="dg-btn dg-btn-secondary dg-btn-sm"
                   onClick={() => setPendingResolution({ request, action: "reject" })}
                 >
-                  Reject
+                  Decline
                 </Button>
                 <Button
                   type="button"
@@ -447,10 +447,10 @@ export function ProfileChangeRequestQueue({
           title={
             pendingResolution.action === "approve"
               ? `Approve ${requesterLabel(pendingResolution.request)}'s ${formatRequestType(pendingResolution.request.type).toLowerCase()}?`
-              : `Reject ${requesterLabel(pendingResolution.request)}'s ${formatRequestType(pendingResolution.request.type).toLowerCase()}?`
+              : `Decline ${requesterLabel(pendingResolution.request)}'s ${formatRequestType(pendingResolution.request.type).toLowerCase()}?`
           }
           message={resolutionMessage(pendingResolution)}
-          confirmLabel={pendingResolution.action === "approve" ? "Approve" : "Reject"}
+          confirmLabel={pendingResolution.action === "approve" ? "Approve" : "Decline"}
           variant={
             pendingResolution.request.type === "account_deletion" &&
             pendingResolution.action === "approve"

@@ -2221,7 +2221,7 @@ export function buildRequestActions(
       : []),
     ...(canResolve
       ? [
-          action({ action: "resolve", approved: false }, "Reject", "plain"),
+          action({ action: "resolve", approved: false }, "Decline", "plain"),
           action({ action: "resolve", approved: true }, "Approve", "primary"),
         ]
       : []),

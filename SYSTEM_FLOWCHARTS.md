@@ -733,7 +733,7 @@ erDiagram
         bigint target_focus_area_id FK "focus_areas"
         uuid admin_user_id FK "auth.users"
         text admin_note
-        timestamptz expires_at "72h default"
+        timestamptz expires_at "when the shift starts"
         timestamptz resolved_at
         uuid idempotency_key UK
     }

@@ -176,7 +176,7 @@ describe("CoverShiftsPreview", () => {
 
     expect(screen.getByRole("button", { name: "Needs you, 1", hidden: true })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Approve", hidden: true })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reject", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Decline", hidden: true })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept", hidden: true })).not.toBeInTheDocument();
   });
 });

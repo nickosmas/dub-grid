@@ -150,12 +150,12 @@ describe("getMobileRequestActionFeedback", () => {
       });
 
     expect(reject({})).toMatchObject({
-      confirmLabel: "Reject",
-      title: "Reject claim?",
+      confirmLabel: "Decline",
+      title: "Decline claim?",
       message: "The shift will open again for someone else.",
     });
     expect(reject({ absenceTypeId: 1, targetState: { kind: "absence" } })).toMatchObject({
-      title: "Reject request?",
+      title: "Decline request?",
       message: "The original schedule will stay in place.",
     });
   });

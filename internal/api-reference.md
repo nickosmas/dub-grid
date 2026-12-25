@@ -428,6 +428,10 @@ These RPC calls are made from Route Handlers and use the caller's session or the
 | `claim_shift_request`        | Claim an open pickup request                                                                                                                                                     | Authenticated   |
 | `volunteer_for_open_shift`   | Volunteer for an open shift                                                                                                                                                      | Authenticated   |
 
+A request expires when its shift starts, or the earlier shift of a swap, and at
+the end of the day for a shift with no set hours (migration 178). A trigger sets
+`expires_at` on insert.
+
 Every transition into `pending_approval` (a call-off, a volunteer, a claim, an
 accepted swap or targeted pickup) is followed by `auto_approve_shift_request`
 on the same session. When an approver is party to the request it is approved
