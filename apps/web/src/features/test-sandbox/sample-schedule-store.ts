@@ -1,4 +1,4 @@
-import type { CoverageRuleConfig } from "@dubgrid/domain";
+import { isOnSchedule, type CoverageRuleConfig } from "@dubgrid/domain";
 import { getIsoDateInTimeZone, resolveDayOffAbsenceType } from "@dubgrid/schedule-core";
 import type { DbCoverageRequirement, DbEmployee } from "@dubgrid/db-types";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -6,14 +6,14 @@ import { rowToCoverageRequirement, rowToEmployee } from "@/lib/db/mappers";
 import { orgDb } from "@/lib/db/org-db";
 import { COVERAGE_REQ_COLS, EMPLOYEE_COLS } from "@/lib/db/shared";
 import { fetchAbsenceTypes, fetchAssignmentContext } from "@/lib/server/schedule-context";
-import {
-  buildSampleSchedule,
-  type SampleAbsence,
-  type SampleSchedule,
-  type SampleShift,
-} from "./sample-schedule";
+import type { LessonId } from "@/features/guides/guides";
+import { idleRequirements, planSampleSchedule } from "./sample-plan";
+import { addMissingSetup, type SampleSetup } from "./sample-setup";
+import type { SampleAbsence, SamplePerson, SampleSchedule, SampleShift } from "./sample-schedule";
 
 const INSERT_CHUNK = 500;
+/** The areas' department, the absences, the shifts and the job each take a read of their own. */
+const MAX_SETUP_PASSES = 4;
 
 interface SampleScheduleTarget {
   sandboxOrgId: string;
@@ -23,15 +23,55 @@ interface SampleScheduleTarget {
   timeZone: string;
   defaultShiftEnabled: boolean;
   coverageRuleConfig: CoverageRuleConfig;
+  /** The lessons the owner is offered, by whether they have a row on the schedule. */
+  lessonsFor: (isOnSchedule: boolean) => LessonId[];
 }
 
-/** Fills a sandbox just cloned with its sample schedule, published, and its waiting requests. */
+/**
+ * Fills a sandbox just cloned with its sample schedule, published, and its
+ * waiting requests. Returns the lessons it has no example for, if any.
+ */
 export async function addSampleSchedule(
   svc: SupabaseClient,
   target: SampleScheduleTarget,
-): Promise<void> {
+): Promise<LessonId[]> {
+  const { sandboxOrgId, ownerUserId } = target;
+  let setup = await readSetup(svc, target);
+  for (let pass = 0; pass < MAX_SETUP_PASSES; pass += 1) {
+    if (!(await addMissingSetup(svc, sandboxOrgId, setup))) break;
+    setup = await readSetup(svc, target);
+  }
+
+  const owner = setup.people.find(({ userId }) => userId === ownerUserId);
+  const lessons = target.lessonsFor(isOnSchedule(owner?.focusAreaIds ?? []));
+  const plan = planSampleSchedule(setup, lessons);
+  const { sample, teammateIds } = withRealIds(plan.sample, plan.practiceTeammates);
+
+  await addPracticeTeammates(svc, target, plan.practiceTeammates, teammateIds, setup.people.length);
+  await insertAll(
+    svc,
+    "coverage_requirements",
+    sample.addedRequirements.map((requirement) => ({
+      org_id: sandboxOrgId,
+      focus_area_id: requirement.focusAreaId,
+      job_id: requirement.jobId,
+      preferred_shift_id: requirement.preferredShiftId,
+      day_of_week: requirement.dayOfWeek,
+      min_staff: requirement.minStaff,
+    })),
+  );
+  if (sample.shifts.length > 0) {
+    await publishSample(svc, target, sample);
+    await addPickup(svc, sandboxOrgId, sample.pickup);
+    await addSwap(svc, sandboxOrgId, sample.swap);
+  }
+  return plan.missingLessons;
+}
+
+/** What the sandbox holds for a schedule to be made from. */
+async function readSetup(svc: SupabaseClient, target: SampleScheduleTarget): Promise<SampleSetup> {
   const db = orgDb(svc, target.sandboxOrgId);
-  const [context, absenceTypes, employees, requirements] = await Promise.all([
+  const [context, absenceTypes, employees, requirementRows] = await Promise.all([
     fetchAssignmentContext(svc, target.sandboxOrgId),
     fetchAbsenceTypes(svc, target.sandboxOrgId),
     db
@@ -42,44 +82,85 @@ export async function addSampleSchedule(
     db.query("coverage_requirements", (rows) => rows.select(COVERAGE_REQ_COLS)).order("id"),
   ]);
   if (employees.error) throw employees.error;
-  if (requirements.error) throw requirements.error;
+  if (requirementRows.error) throw requirementRows.error;
 
-  const sample = buildSampleSchedule({
+  const requirements = ((requirementRows.data ?? []) as unknown as DbCoverageRequirement[])
+    .map(rowToCoverageRequirement)
+    .map((requirement) => ({
+      ...requirement,
+      jobId: requirement.jobId ?? 0,
+      preferredShiftId: requirement.preferredShiftId ?? null,
+    }));
+  // They ask for nobody on any day, and would stand in the way of one that does.
+  const idle = idleRequirements(requirements);
+  if (idle.length > 0) {
+    const { error } = await db
+      .query("coverage_requirements", (rows) => rows.delete())
+      .in(
+        "id",
+        idle.map(({ id }) => id),
+      );
+    if (error) throw error;
+  }
+
+  return {
     todayKey: getIsoDateInTimeZone(new Date(), target.timeZone),
     ownerUserId: target.ownerUserId,
     people: ((employees.data ?? []) as unknown as DbEmployee[]).map(rowToEmployee),
     assignments: context.assignments,
     shiftCategories: context.shiftCategories,
+    focusAreas: context.focusAreas,
     jobs: context.jobs,
-    requirements: ((requirements.data ?? []) as unknown as DbCoverageRequirement[])
-      .map(rowToCoverageRequirement)
-      .map((requirement) => ({
-        ...requirement,
-        jobId: requirement.jobId ?? 0,
-        preferredShiftId: requirement.preferredShiftId ?? null,
-      })),
+    requirements: requirements.filter((requirement) => !idle.includes(requirement)),
     absenceTypes,
     dayOffAbsenceTypeId:
       resolveDayOffAbsenceType(target.coverageRuleConfig, absenceTypes)?.absenceType.id ?? null,
     defaultShiftEnabled: target.defaultShiftEnabled,
-  });
+  };
+}
 
+/** The sample with ids the database takes in place of the plan's own for practice teammates. */
+function withRealIds(sample: SampleSchedule, practiceTeammates: SamplePerson[]) {
+  const teammateIds = new Map(practiceTeammates.map(({ id }) => [id, crypto.randomUUID()]));
+  const idOf = (id: string) => teammateIds.get(id) ?? id;
+  const real = <Row extends { employeeId: string }>(row: Row): Row => ({
+    ...row,
+    employeeId: idOf(row.employeeId),
+  });
+  const { pickup, swap } = sample;
+  return {
+    teammateIds,
+    sample: {
+      ...sample,
+      shifts: sample.shifts.map(real),
+      absences: sample.absences.map(real),
+      pickup: pickup && { shift: real(pickup.shift), claimerId: idOf(pickup.claimerId) },
+      swap: swap && { theirs: real(swap.theirs), owners: real(swap.owners) },
+    },
+  };
+}
+
+async function addPracticeTeammates(
+  svc: SupabaseClient,
+  target: SampleScheduleTarget,
+  teammates: SamplePerson[],
+  ids: Map<string, string>,
+  staffCount: number,
+): Promise<void> {
   await insertAll(
     svc,
-    "coverage_requirements",
-    sample.addedRequirements.map((requirement) => ({
+    "employees",
+    teammates.map((teammate, index) => ({
+      id: ids.get(teammate.id),
       org_id: target.sandboxOrgId,
-      focus_area_id: requirement.focusAreaId,
-      job_id: requirement.jobId,
-      preferred_shift_id: requirement.preferredShiftId,
-      day_of_week: requirement.dayOfWeek,
-      min_staff: requirement.minStaff,
+      first_name: "Practice",
+      last_name: index === 0 ? "Teammate" : `Teammate ${index + 1}`,
+      seniority: staffCount + index + 1,
+      focus_area_ids: teammate.focusAreaIds,
+      role_ids: teammate.roleIds,
+      certification_id: teammate.certificationId,
     })),
   );
-  if (sample.shifts.length === 0) return;
-  await publishSample(svc, target, sample);
-  await addPickup(svc, target.sandboxOrgId, sample.pickup);
-  await addSwap(svc, target.sandboxOrgId, sample.swap);
 }
 
 /**

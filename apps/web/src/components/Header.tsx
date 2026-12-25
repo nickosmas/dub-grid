@@ -33,6 +33,7 @@ import { fetchAccountIdentity } from "@/features/account/client";
 import { organizationBillingQueryOptions } from "@/features/billing/queries";
 import { billingToneColors, describeHeaderBillingNotice } from "@/features/billing/trial-status";
 import MobileNavSheet from "@/components/MobileNavSheet";
+import { canSeeAllOpenShifts } from "@/lib/open-shift-visibility";
 import { queryKeys } from "@/lib/query-keys";
 import { getAvatarInitials } from "@/lib/utils";
 import { getAvatarTypography, getAvatarTone } from "@dubgrid/design-tokens";
@@ -184,7 +185,7 @@ export default function Header({ orgName }: HeaderProps) {
   // scheduled focus area) only get Schedule + People — see DashboardPageContent
   // for the matching redirect if they land on /dashboard directly.
   const isManagementOnlyUser = role === "user" && isManagementUser && !isOnSchedule;
-  const { listOpen: guideListOpen } = useGuideState();
+  const { listOpen: guideListOpen, missingLessons } = useGuideState();
   const isMobile = useMediaQuery(MOBILE);
   const isTablet = useMediaQuery(TABLET);
   // Wider than the tablet compaction (which the trial badge already survives
@@ -250,6 +251,10 @@ export default function Header({ orgName }: HeaderProps) {
   });
   const isInSandbox = sandboxBootstrapQuery.data?.org?.workspaceKind === "sandbox";
   const canOpenSandbox = Boolean(authUser) && !isImpersonating && !isUserViewActive && !isInSandbox;
+  // Settings can hide the shifts short of staff, which leaves none to pick up.
+  const seesShortShifts =
+    sandboxBootstrapQuery.data?.org?.openShiftVisibility?.coverageGap !== "hidden" ||
+    canSeeAllOpenShifts({ isSuperAdmin, canManageEmployees, canEditShifts });
   const opens = (page: string) => visibleNavItems.some(({ id }) => id === page);
   const learnTopics = isImpersonating
     ? []
@@ -268,6 +273,7 @@ export default function Header({ orgName }: HeaderProps) {
         canOpenSandbox: canOpenSandbox || isInSandbox,
         isInSandbox,
         isPhone: isMobile,
+        hiddenLessons: seesShortShifts ? missingLessons : [...missingLessons, "pick-up-shift"],
       });
 
   // Hydrate cached name from sessionStorage after mount

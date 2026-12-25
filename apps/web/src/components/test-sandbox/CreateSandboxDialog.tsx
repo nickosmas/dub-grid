@@ -7,6 +7,7 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import * as Sentry from "@/lib/sentry";
 import { Banner } from "@/components/ui/Banner";
 import { SandboxPicture } from "@/features/guides/GuidePictures";
+import { keepMissingLessons } from "@/features/guides/guide-store";
 import { recordGuideFinished } from "@/features/onboarding/client/api";
 import { reopenPage } from "@/features/test-sandbox/client";
 import type { LessonId } from "@/features/guides/guides";
@@ -77,6 +78,7 @@ export default function CreateSandboxDialog({
         setIsLoading(false);
         return;
       }
+      keepMissingLessons(body?.missingLessons);
       reopenPage(lesson);
     } catch {
       setError("We couldn't reach the server. Try again in a moment.");

@@ -20,7 +20,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const orgAuth = await requireOrgPermissions(req, parsed.data.orgId, () => true);
+    const orgAuth = await requireOrgPermissions(req, parsed.data.orgId, () => true, {
+      allowDuringSetup: true,
+    });
     if ("response" in orgAuth) return orgAuth.response;
 
     // A sandbox is thrown away, so what was learned there is kept in the

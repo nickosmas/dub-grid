@@ -99,10 +99,11 @@ export function computeOrganizationSetupStatus({
   certifications,
   orgRoles,
   departments,
+  isSandbox = false,
 }: Pick<
   OrganizationData,
   "focusAreas" | "shiftCategories" | "jobs" | "certifications" | "orgRoles" | "departments"
->): SetupStatus {
+> & { isSandbox?: boolean }): SetupStatus {
   const scheduledDepartmentIds = new Set(
     departments
       .filter((department) => department.type === "scheduled" && !department.archivedAt)
@@ -144,11 +145,14 @@ export function computeOrganizationSetupStatus({
   const scheduleDefinitionsReady = shiftsPlaced && jobsPlaced;
 
   return {
+    // A test sandbox was given what its lessons need when it was made, and its
+    // person can't finish the real organization's setup from there.
     isComplete:
-      focusAreasPlaced &&
-      scheduleDefinitionsReady &&
-      certifications.length > 0 &&
-      orgRoles.length > 0,
+      isSandbox ||
+      (focusAreasPlaced &&
+        scheduleDefinitionsReady &&
+        certifications.length > 0 &&
+        orgRoles.length > 0),
     missing: {
       focusAreas: !focusAreasPlaced,
       scheduleDefinitions: !scheduleDefinitionsReady,
@@ -477,8 +481,9 @@ export function useOrganizationData(options?: UseOrganizationDataOptions): Organ
         certifications,
         orgRoles,
         departments,
+        isSandbox: org?.workspaceKind === "sandbox",
       }),
-    [certifications, departments, focusAreas, jobs, orgRoles, shiftCategories],
+    [certifications, departments, focusAreas, jobs, org?.workspaceKind, orgRoles, shiftCategories],
   );
 
   const setOrg = useCallback(

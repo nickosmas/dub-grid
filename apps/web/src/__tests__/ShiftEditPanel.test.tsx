@@ -397,6 +397,7 @@ function renderRequestPanel(
     getAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
     isRequestableShift?: (empId: string, date: Date) => boolean;
     isShiftStarted?: (empId: string, date: Date) => boolean;
+    hasWaitingRequest?: (empId: string, date: Date) => boolean;
     isShiftSegmentStarted?: (empId: string, date: Date, segmentIndex: number) => boolean;
     availableSwapDates?: string[];
     absenceTypesOverride?: AbsenceType[];
@@ -447,6 +448,7 @@ function renderRequestPanel(
       isRequestableShift={overrides.isRequestableShift ?? ((empId) => empId === "emp-2")}
       availableSwapDates={overrides.availableSwapDates}
       isShiftStarted={overrides.isShiftStarted}
+      hasWaitingRequest={overrides.hasWaitingRequest}
       isShiftSegmentStarted={overrides.isShiftSegmentStarted}
       getShiftTimeRanges={overrides.getShiftTimeRanges ?? (() => [])}
       getShiftFocusAreaIds={overrides.getShiftFocusAreaIds ?? (() => [1])}
@@ -3791,6 +3793,26 @@ describe("ShiftEditPanel", () => {
         },
       });
 
+      expect(screen.queryByRole("button", { name: /Bob Jones/i })).not.toBeInTheDocument();
+      expect(screen.getByText("No eligible employees on this date")).toBeInTheDocument();
+    });
+
+    it("leaves out a shift already in a waiting request, which the server would refuse", () => {
+      const swapOn = (hasWaitingRequest?: (empId: string, date: Date) => boolean) =>
+        renderRequestPanel({
+          modalOverride: { ...modal, date: new Date(2037, 4, 4), requestMode: "swap" },
+          getShiftTimeRanges: (empId, date) =>
+            (empId === "emp-2") === date.toISOString().startsWith("2037-05-05")
+              ? [{ start: "07:00", end: "15:00" }]
+              : [],
+          hasWaitingRequest,
+        });
+
+      const { unmount } = swapOn();
+      expect(screen.getAllByRole("button", { name: /Bob Jones/i }).length).toBeGreaterThan(0);
+      unmount();
+
+      swapOn((empId) => empId === "emp-2");
       expect(screen.queryByRole("button", { name: /Bob Jones/i })).not.toBeInTheDocument();
       expect(screen.getByText("No eligible employees on this date")).toBeInTheDocument();
     });

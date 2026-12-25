@@ -6,10 +6,20 @@ interface GuideState {
   listOpen: boolean;
   /** The guide running, or waiting for its page to open. */
   guide: GuideId | null;
+  /** Lessons the last sandbox opened had no example for. */
+  missingLessons: readonly LessonId[];
+  /** One of them was asked for, so the list opened instead. */
+  isLessonMissing: boolean;
 }
 
-const CLOSED: GuideState = { listOpen: false, guide: null };
+const CLOSED: GuideState = {
+  listOpen: false,
+  guide: null,
+  missingLessons: [],
+  isLessonMissing: false,
+};
 const LESSON_KEY = "dg-lesson";
+const MISSING_KEY = "dg-missing-lessons";
 
 /**
  * Which guide is open, kept outside React so it carries from the menu or the
@@ -24,8 +34,16 @@ function takeLesson(): GuideState {
   try {
     const saved = sessionStorage.getItem(LESSON_KEY);
     sessionStorage.removeItem(LESSON_KEY);
-    const guide = GUIDE_IDS.find((id) => id === saved);
-    return guide ? { listOpen: false, guide } : CLOSED;
+    const guide = GUIDE_IDS.find((id) => id === saved) ?? null;
+    const missing = sessionStorage.getItem(MISSING_KEY)?.split(",") ?? [];
+    const missingLessons = GUIDE_IDS.filter(isLesson).filter((id) => missing.includes(id));
+    const isLessonMissing = missingLessons.some((id) => id === guide);
+    return {
+      listOpen: isLessonMissing,
+      guide: isLessonMissing ? null : guide,
+      missingLessons,
+      isLessonMissing,
+    };
   } catch {
     return CLOSED;
   }
@@ -40,24 +58,34 @@ export function keepLesson(lesson: LessonId) {
   }
 }
 
+/** Read again with the reload that opens the sandbox they are missing from. */
+export function keepMissingLessons(lessons: unknown) {
+  if (!Array.isArray(lessons)) return;
+  try {
+    sessionStorage.setItem(MISSING_KEY, lessons.join(","));
+  } catch {
+    // The lesson still says what it was looking for.
+  }
+}
+
 /** A lesson is about to run on the page being opened. */
 export const isLessonStarting = () => state.guide !== null && isLesson(state.guide);
 
-function set(next: GuideState) {
-  state = next;
+function set(next: Partial<GuideState>) {
+  state = { ...CLOSED, missingLessons: state.missingLessons, ...next };
   for (const listener of listeners) listener();
 }
 
 export function openGuideList() {
-  set({ ...CLOSED, listOpen: true });
+  set({ listOpen: true });
 }
 
 export function startGuide(guide: GuideId) {
-  set({ listOpen: false, guide });
+  set({ guide });
 }
 
 export function closeGuides() {
-  set(CLOSED);
+  set({});
 }
 
 export function useGuideState(): GuideState {

@@ -356,6 +356,8 @@ interface ShiftEditPanelProps {
   availableSwapDates?: string[];
   /** True when the target shift is already in progress or in the past. */
   isShiftStarted?: (empId: string, date: Date) => boolean;
+  /** True when a waiting request already touches that day, so the server would refuse a swap for it. */
+  hasWaitingRequest?: (empId: string, date: Date) => boolean;
   /** True when a specific chronological segment is already in progress or in the past. */
   isShiftSegmentStarted?: (empId: string, date: Date, segmentIndex: number) => boolean;
   /** Returns time ranges used to detect swap conflicts. */
@@ -618,6 +620,7 @@ export default function ShiftEditPanel({
   isRequestableShift,
   availableSwapDates,
   isShiftStarted,
+  hasWaitingRequest,
   isShiftSegmentStarted,
   getShiftTimeRanges,
   getShiftFocusAreaIds,
@@ -2016,6 +2019,7 @@ export default function ShiftEditPanel({
           employee.status === "active" &&
           isRequestableShift(employee.id, viewDateObj) &&
           !isShiftStarted?.(employee.id, viewDateObj) &&
+          !hasWaitingRequest?.(employee.id, viewDateObj) &&
           canWorkRequiredFocusAreas(modal.empFocusAreaIds, targetShiftFocusAreaIds) &&
           canWorkRequiredFocusAreas(employee.focusAreaIds, requesterShiftFocusAreaIds) &&
           !hasSwapTimeConflict(employee.id, date)
@@ -2030,6 +2034,7 @@ export default function ShiftEditPanel({
       getFallbackRequiredFocusAreaIds,
       getShiftFocusAreaIds,
       hasSwapTimeConflict,
+      hasWaitingRequest,
       isRequestableShift,
       isShiftStarted,
       modal.empFocusAreaIds,

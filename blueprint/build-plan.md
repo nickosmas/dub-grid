@@ -1562,3 +1562,6 @@
   - [x] 68m. **Lesson pictures that act out the idea** - color and shape only,
         for every lesson's ending and the sandbox's first window; Learn DubGrid
         on a computer only (owner, 2026-12-24).
+  - [x] 68n. **Every example always works** - the sandbox adds what a lesson
+        needs (practice teammates, a basic setup, the person at work) and hides
+        a lesson it can't set up (owner, 2026-12-25).
