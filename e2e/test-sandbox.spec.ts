@@ -9,11 +9,21 @@ test.describe.configure({ mode: "serial" });
 
 const banner = (page: Page) => page.getByRole("status", { name: "You're in Practice Mode" });
 
-async function enterSandbox(page: Page) {
+const startButton = (page: Page) =>
+  page.getByRole("button", { name: "Start practicing", exact: true });
+
+async function choosePracticeMode(page: Page) {
   await clearBlockingOverlays(page);
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("button", { name: "Practice Mode", exact: true }).click();
-  await page.getByRole("button", { name: "Start practicing", exact: true }).click();
+}
+
+/** The introduction shows only until this account has been in once, which an earlier run may have done. */
+async function enterSandbox(page: Page) {
+  await choosePracticeMode(page);
+  const opening = page.getByRole("status", { name: "Starting Practice Mode" });
+  await expect(startButton(page).or(opening).or(banner(page))).toBeVisible({ timeout: 30_000 });
+  if (await startButton(page).isVisible()) await startButton(page).click();
 }
 
 /** Leave whatever sandbox this session holds, so a failed run doesn't leak one into the next. */
@@ -64,7 +74,8 @@ test.describe("test sandbox", () => {
 
       // Signing in elsewhere keeps a live session's sandbox (migration 136).
       await loginAsQaSuperAdmin(other);
-      await enterSandbox(other);
+      // They have been in before, so nothing introduces it again.
+      await choosePracticeMode(other);
       await expect(other.getByText("Start Practice Mode here instead?")).toBeVisible({
         timeout: 30_000,
       });
