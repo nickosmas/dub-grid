@@ -175,7 +175,7 @@ async function expectStaffLessonsToWork(sandboxId: string, userId: string) {
   expect(refusals).toContain(null);
 
   const reason = await one<string>(
-    `SELECT id FROM public.absence_types WHERE org_id = $1 AND name <> 'Off' LIMIT 1`,
+    `SELECT id FROM public.absence_types WHERE org_id = $1 AND name <> 'Off' ORDER BY name LIMIT 1`,
     [sandboxId],
   );
   const calledOff = await attempt(
