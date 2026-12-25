@@ -1068,6 +1068,16 @@ one it names.
   calendar, and never renames the person's account.
 - Design: "Web product tour" canvas.
 
+### Help (owner, 2026-12-25)
+
+- The help pages are for signed-in people only, never the public. Help at
+  `/help` on each organization's address shows them on the web, from the
+  account menu, where Help, Learn DubGrid and Practice Mode are one group
+  between Profile and View as a User. On a phone it is in the menu.
+- Each person gets only the pages and sections for what their access lets them
+  do, in the page list, in search and by link. The server decides, so the text
+  of any other page never reaches the browser. Page text stays in `docs/`.
+
 ### Platform and security
 
 - A Gridmaster's writes to an organization's schedule, requests, publish and
