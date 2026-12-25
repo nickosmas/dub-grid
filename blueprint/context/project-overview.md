@@ -1035,6 +1035,11 @@ one it names.
 - Any active member can use the test sandbox, with the access they have in the
   organization and their own place on its schedule. A change to that access
   ends the sandbox.
+- Every lesson's example works in every organization, for everyone (owner,
+  2026-12-25). In their own sandbox the person is always at work, first day and
+  Away included. What a lesson needs and the organization lacks is added to the
+  copy only: "Practice Teammate" and a basic setup. The sandbox checks each
+  lesson before it opens, and one it can't set up isn't listed there.
 - Tours and lessons are offered on a computer only (owner, 2026-12-24): at
   phone width Learn DubGrid isn't in the menu or at the end of the welcome,
   so neither is the test sandbox, which can only be left there.

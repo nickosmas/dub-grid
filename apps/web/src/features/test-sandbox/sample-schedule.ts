@@ -24,7 +24,7 @@ import type {
 /**
  * The schedule a test sandbox opens with: this week staffed, next week
  * published with about one shift a day short (and on a Sunday, last week too), someone on vacation, a pickup
- * waiting for a manager, and a swap waiting for the owner. A day without work is a day off, except where someone
+ * waiting for a manager, a swap waiting for the owner, and an example for every other lesson. A day without work is a day off, except where someone
  * is free to fill a short shift, so Auto-build fills those and little else. Made from the organization's own staff, shifts and requirements,
  * never from its real schedule, and the same for the same inputs.
  */
@@ -34,6 +34,11 @@ const MIN_REST_MINUTES = 8 * 60;
 const DAY_MINUTES = 24 * 60;
 /** Shifts the owner has each week at least, so they always have one to offer or swap. */
 const OWNER_DAYS_A_WEEK = 3;
+/** Teammates left room for one more shift next week, to take part in requests. */
+const FLEXIBLE_TEAMMATES = 3;
+/** Midweek first, where a day has the most around it. */
+const DAYS_FOR_PICKUP = [3, 2, 4, 5, 1, 6, 0];
+const DAYS_FOR_CLAIM = [5, 4, 6, 3, 2, 1, 0];
 /** The share of an area's staff a sample requirement asks for each day, leaving people free. */
 const SAMPLE_STAFFED_SHARE = 0.6;
 const SAMPLE_MAX_STAFF_PER_SHIFT = 5;
@@ -66,7 +71,10 @@ export interface SampleAbsence {
 export interface SampleSchedule {
   startDate: string;
   endDate: string;
-  /** Written only when the organization has no requirement of its own to be short of. */
+  /**
+   * Written only when the organization has no requirement of its own to be
+   * short of, or none the owner could work.
+   */
   addedRequirements: SampleRequirement[];
   shifts: SampleShift[];
   absences: SampleAbsence[];
@@ -76,7 +84,7 @@ export interface SampleSchedule {
   swap: { theirs: SampleShift; owners: SampleShift } | null;
 }
 
-type SamplePerson = Pick<
+export type SamplePerson = Pick<
   Employee,
   | "id"
   | "userId"
@@ -104,7 +112,7 @@ export interface SampleScheduleInput {
   defaultShiftEnabled: boolean;
 }
 
-interface Need {
+export interface Need {
   focusAreaId: number;
   assignment: AssignmentDefinition;
   count: number;
@@ -134,7 +142,7 @@ function shiftRange(assignment: AssignmentDefinition): { start: number; end: num
 class Roster {
   readonly placed: Placed[] = [];
   private readonly byPerson = new Map<string, Map<string, Placed>>();
-  private readonly away = new Set<string>();
+  private readonly blocked = new Set<string>();
   private readonly assignmentById: Map<number, AssignmentDefinition>;
   private readonly categoryById: Map<number, ShiftCategory>;
 
@@ -166,27 +174,41 @@ class Roster {
     );
   }
 
-  setAway(employeeId: string, dateKey: string) {
-    this.away.add(`${employeeId}:${dateKey}`);
+  /** Keeps a day as it is: on vacation, or empty for an example that needs it. */
+  block(employeeId: string, dateKey: string) {
+    this.blocked.add(`${employeeId}:${dateKey}`);
   }
 
-  isAway(employeeId: string, dateKey: string): boolean {
-    return this.away.has(`${employeeId}:${dateKey}`);
+  isBlocked(employeeId: string, dateKey: string): boolean {
+    return this.blocked.has(`${employeeId}:${dateKey}`);
   }
 
-  canTake(employeeId: string, dateKey: string, assignment: AssignmentDefinition): boolean {
-    if (this.on(employeeId, dateKey) || this.isAway(employeeId, dateKey)) return false;
-    const worked = this.worked(employeeId);
-    if (daysInARowWith(worked, dateKey) > MAX_DAYS_IN_A_ROW) return false;
-    if (daysInWeekWith(worked, dateKey) > MAX_DAYS_IN_A_WEEK) return false;
-
+  private weekHoursWith(employeeId: string, dateKey: string, assignment: AssignmentDefinition) {
     const sunday = weekStart(dateKey);
     let hours = this.hours(assignment);
     for (let day = 0; day < WEEK_DAYS; day += 1) {
       const other = this.on(employeeId, addDaysToIsoDate(sunday, day));
       if (other) hours += this.hours(other.assignment);
     }
-    if (hours > WEEKLY_OVERTIME_HOURS) return false;
+    return hours;
+  }
+
+  /** Whether they could take this shift and one more like it that week. */
+  leavesRoom(employeeId: string, dateKey: string, assignment: AssignmentDefinition): boolean {
+    return (
+      daysInWeekWith(this.worked(employeeId), dateKey) < MAX_DAYS_IN_A_WEEK &&
+      this.weekHoursWith(employeeId, dateKey, assignment) + this.hours(assignment) <=
+        WEEKLY_OVERTIME_HOURS
+    );
+  }
+
+  canTake(employeeId: string, dateKey: string, assignment: AssignmentDefinition): boolean {
+    if (this.on(employeeId, dateKey) || this.isBlocked(employeeId, dateKey)) return false;
+    const worked = this.worked(employeeId);
+    if (daysInARowWith(worked, dateKey) > MAX_DAYS_IN_A_ROW) return false;
+    if (daysInWeekWith(worked, dateKey) > MAX_DAYS_IN_A_WEEK) return false;
+
+    if (this.weekHoursWith(employeeId, dateKey, assignment) > WEEKLY_OVERTIME_HOURS) return false;
 
     const range = shiftRange(assignment);
     const before = this.on(employeeId, addDaysToIsoDate(dateKey, -1));
@@ -211,7 +233,12 @@ class Roster {
     return canTrade;
   }
 
-  add(employeeId: string, dateKey: string, focusAreaId: number | null, to: AssignmentDefinition) {
+  add(
+    employeeId: string,
+    dateKey: string,
+    focusAreaId: number | null,
+    to: AssignmentDefinition,
+  ): Placed {
     const shift: Placed = {
       employeeId,
       dateKey,
@@ -220,9 +247,48 @@ class Roster {
       jobId: to.jobId!,
       assignment: to,
     };
+    this.put(shift);
+    return shift;
+  }
+
+  private put(shift: Placed) {
     this.placed.push(shift);
-    const days = this.byPerson.get(employeeId) ?? new Map<string, Placed>();
-    this.byPerson.set(employeeId, days.set(dateKey, shift));
+    const days = this.byPerson.get(shift.employeeId) ?? new Map<string, Placed>();
+    this.byPerson.set(shift.employeeId, days.set(shift.dateKey, shift));
+  }
+
+  /**
+   * Tries something with someone off on a day, then with the days beside it off
+   * too, since a late shift the night before can be what stops them. Their
+   * shifts come back if nothing came of it.
+   */
+  withRoom<T>(
+    employeeId: string,
+    dateKey: string,
+    taken: ReadonlySet<Placed | undefined>,
+    attempt: () => T | null,
+  ): T | null {
+    for (const offsets of [[0], [-1, 0, 1]]) {
+      const cleared = offsets.flatMap(
+        (offset) => this.on(employeeId, addDaysToIsoDate(dateKey, offset)) ?? [],
+      );
+      if (cleared.some((shift) => taken.has(shift))) return null;
+      for (const shift of cleared) this.remove(shift);
+      const result = attempt();
+      if (result !== null) return result;
+      for (const shift of cleared) this.put(shift);
+    }
+    return null;
+  }
+
+  /** How many people work an area's shift and job on a day. */
+  staffing(dateKey: string, { focusAreaId, assignment }: Need): number {
+    return this.placed.filter(
+      (shift) =>
+        shift.dateKey === dateKey &&
+        shift.focusAreaId === focusAreaId &&
+        shift.assignment === assignment,
+    ).length;
   }
 
   remove(shift: Placed) {
@@ -256,7 +322,7 @@ function sampleRequirements(
   assignments: AssignmentDefinition[],
   people: SamplePerson[],
   jobs: JobDefinition[],
-  qualified: (person: SamplePerson, assignment: AssignmentDefinition) => boolean,
+  qualified: Qualified,
 ): SampleRequirement[] {
   const defaultJobIds = new Set(jobs.filter(isDefaultShiftSystemJob).map((job) => job.id));
   const shiftIdsByArea = new Map<number, Set<number>>();
@@ -298,34 +364,102 @@ function sampleRequirements(
   );
 }
 
-export function buildSampleSchedule(input: SampleScheduleInput): SampleSchedule {
-  // Yesterday's week, so there is always a past day to correct.
-  const startDate = weekStart(addDaysToIsoDate(input.todayKey, -1));
-  const endDate = addDaysToIsoDate(weekStart(input.todayKey), WEEK_DAYS * 2 - 1);
+/** The days a sample covers: yesterday's week, so there is always a past day to correct, to next week. */
+export function samplePeriod(todayKey: string) {
+  const startDate = weekStart(addDaysToIsoDate(todayKey, -1));
+  const endDate = addDaysToIsoDate(weekStart(todayKey), WEEK_DAYS * 2 - 1);
   const dates: string[] = [];
   for (let day = startDate; day <= endDate; day = addDaysToIsoDate(day, 1)) dates.push(day);
-  const nextWeek = dates.slice(-WEEK_DAYS);
+  // The week that opens to correct a past day is yesterday's.
+  const pastDays = dates.filter((date) => date < todayKey).slice(0, WEEK_DAYS);
+  return { startDate, endDate, dates, nextWeek: dates.slice(-WEEK_DAYS), pastDays };
+}
 
-  const jobById = new Map(input.jobs.map((job) => [job.id, job]));
-  const assignments = input.assignments.filter(
+/** The assignments new work may use. */
+export function workableAssignments({
+  assignments,
+  jobs,
+  defaultShiftEnabled,
+}: Pick<SampleScheduleInput, "assignments" | "jobs" | "defaultShiftEnabled">) {
+  const jobById = new Map(jobs.map((job) => [job.id, job]));
+  return assignments.filter(
     (assignment) =>
       !assignment.archivedAt &&
       assignment.jobId != null &&
-      createsWorkWithJob(jobById.get(assignment.jobId), input.defaultShiftEnabled),
+      createsWorkWithJob(jobById.get(assignment.jobId), defaultShiftEnabled),
   );
+}
+
+export type Qualified = (
+  person: Pick<SamplePerson, "focusAreaIds" | "roleIds" | "certificationId">,
+  assignment: AssignmentDefinition,
+) => boolean;
+
+export function qualifiedIn({
+  shiftCategories,
+  jobs,
+}: Pick<SampleScheduleInput, "shiftCategories" | "jobs">): Qualified {
+  return (person, assignment) =>
+    isEmployeeQualifiedForAssignmentDefinition(person, { assignment, shiftCategories, jobs });
+}
+
+/** The person the sandbox belongs to, when they have a row on its schedule. */
+export const findOwner = ({ people, ownerUserId }: SampleScheduleInput): SamplePerson | null =>
+  people.find((person) => person.userId === ownerUserId && person.focusAreaIds.length > 0) ?? null;
+
+/** A shift the owner could be asked for, when no requirement covers one they can work. */
+function ownerRequirement(
+  owner: SamplePerson,
+  requirements: SampleRequirement[],
+  assignments: AssignmentDefinition[],
+  nextWeek: string[],
+  qualified: Qualified,
+): SampleRequirement[] {
+  const isTheirs = ({ focusAreaId, assignment }: Need) =>
+    owner.focusAreaIds.includes(focusAreaId) && qualified(owner, assignment);
+  if (nextWeek.some((dateKey) => needsOn(dateKey, requirements, assignments).some(isTheirs))) {
+    return [];
+  }
+  const option = assignments.find(
+    ({ shiftId, focusAreaId, jobId }, index) =>
+      shiftId != null &&
+      focusAreaId != null &&
+      owner.focusAreaIds.includes(focusAreaId) &&
+      qualified(owner, assignments[index]!) &&
+      !requirements.some(
+        (row) =>
+          row.focusAreaId === focusAreaId &&
+          row.jobId === jobId &&
+          row.preferredShiftId === shiftId,
+      ),
+  );
+  if (!option) return [];
+  return [
+    {
+      focusAreaId: option.focusAreaId!,
+      jobId: option.jobId!,
+      preferredShiftId: option.shiftId!,
+      dayOfWeek: null,
+      minStaff: 1,
+    },
+  ];
+}
+
+export function buildSampleSchedule(input: SampleScheduleInput): SampleSchedule {
+  const { startDate, endDate, dates, nextWeek, pastDays } = samplePeriod(input.todayKey);
+  const assignments = workableAssignments(input);
   const people = input.people.filter((person) => worksWholePeriod(person, startDate, endDate));
-  const owner = people.find((person) => person.userId === input.ownerUserId) ?? null;
-  const qualified = (person: SamplePerson, assignment: AssignmentDefinition) =>
-    isEmployeeQualifiedForAssignmentDefinition(person, {
-      assignment,
-      shiftCategories: input.shiftCategories,
-      jobs: input.jobs,
-    });
+  const owner = findOwner({ ...input, people });
+  const qualified = qualifiedIn(input);
 
   const addedRequirements = hasEffectiveCoverageRequirements(input.requirements, assignments)
     ? []
     : sampleRequirements(assignments, people, input.jobs, qualified);
-  const requirements = addedRequirements.length > 0 ? addedRequirements : input.requirements;
+  if (owner) {
+    const known = [...input.requirements, ...addedRequirements];
+    addedRequirements.push(...ownerRequirement(owner, known, assignments, nextWeek, qualified));
+  }
+  const requirements = [...input.requirements, ...addedRequirements];
 
   const roster = new Roster(assignments, input.shiftCategories);
   const candidatesFor = (need: Need) =>
@@ -336,7 +470,12 @@ export function buildSampleSchedule(input: SampleScheduleInput): SampleSchedule 
 
   const vacation = pickVacation(input, people, owner);
   const vacationDates = vacation ? VACATION_DAYS.map((day) => nextWeek[day]!) : [];
-  for (const dateKey of vacationDates) roster.setAway(vacation!.person.id, dateKey);
+  for (const dateKey of vacationDates) roster.block(vacation!.person.id, dateKey);
+
+  // One short shift is the owner's to ask for, on a day they don't work.
+  const claim = owner && findClaim(owner, requirements, assignments, nextWeek, qualified);
+  if (claim) roster.block(owner.id, claim.dateKey);
+  const flexible = new Set(findFlexible(people, owner, assignments, qualified));
 
   const daysOffFrom = new Map(people.map((person, index) => [person.id, (index * 2) % WEEK_DAYS]));
   const isUsualDayOff = (person: SamplePerson, dateKey: string) => {
@@ -350,7 +489,9 @@ export function buildSampleSchedule(input: SampleScheduleInput): SampleSchedule 
       .map((need) => ({ need, candidates: candidatesFor(need) }))
       .sort((left, right) => left.candidates.length - right.candidates.length);
     for (const { need, candidates } of needs) {
-      for (let slot = 0; slot < need.count; slot += 1) {
+      const isClaim = claim?.dateKey === dateKey && claim.need.assignment === need.assignment;
+      if (isClaim) openSlots.add(dateKey);
+      for (let slot = isClaim ? 1 : 0; slot < need.count; slot += 1) {
         const rank = (person: SamplePerson) => {
           const last = roster.lastAssignmentId(person.id, dateKey);
           return [
@@ -363,6 +504,14 @@ export function buildSampleSchedule(input: SampleScheduleInput): SampleSchedule 
         };
         const [pick] = candidates
           .filter((person) => roster.canTake(person.id, dateKey, need.assignment))
+          .filter(
+            (person) =>
+              !flexible.has(person) ||
+              !nextWeek.includes(dateKey) ||
+              (roster.leavesRoom(person.id, dateKey, need.assignment) &&
+                // The rest of the owner's week stays free for the shifts they're offered.
+                (person !== owner || roster.daysInWeek(owner.id, dateKey) < OWNER_DAYS_A_WEEK)),
+          )
           .map((person) => ({ person, rank: rank(person) }))
           .sort((left, right) => compareRanks(left.rank, right.rank));
         if (pick) roster.add(pick.person.id, dateKey, need.focusAreaId, need.assignment);
@@ -373,35 +522,86 @@ export function buildSampleSchedule(input: SampleScheduleInput): SampleSchedule 
 
   if (owner) giveOwnerShifts(roster, owner, dates, assignments, qualified);
 
-  const pickup = findPickup(roster, people, owner, nextWeek, qualified);
-  const swap = owner && findSwap(roster, people, owner, nextWeek, qualified, pickup);
-
-  // Taking someone off a shift leaves a gap they could fill again, so
-  // Auto-build always has something it can do.
-  const freeDays = new Set<string>();
-  if (pickup) freeDays.add(`${pickup.claimerId}:${pickup.shift.dateKey}`);
-  if (swap) {
-    freeDays.add(`${swap.owners.employeeId}:${swap.theirs.dateKey}`);
-    freeDays.add(`${swap.theirs.employeeId}:${swap.owners.dateKey}`);
+  if (!roster.placed.some(({ dateKey }) => pastDays.includes(dateKey))) {
+    givePastShift(roster, people, owner, pastDays, assignments, qualified);
   }
-  nextWeek.forEach((dateKey, day) => {
-    if (openSlots.has(dateKey)) return;
-    const removable = roster.placed.filter(
+
+  const teammates = people.filter((person) => person !== owner);
+  // What the claim leaves short has to stay short.
+  const requestDays = nextWeek.filter((dateKey) => dateKey !== claim?.dateKey);
+  const cast: Cast = { roster, teammates, owner, nextWeek, requestDays, assignments, qualified };
+  const pickup = findPickup(cast);
+  const ownShifts = owner ? nextWeek.flatMap((dateKey) => roster.on(owner.id, dateKey) ?? []) : [];
+  // The owner's latest one of the week that a teammate can trade for, never
+  // their first, so a lesson on that one finds it without a request.
+  const kept = new Set([pickup?.shift]);
+  const swap = findTrade(cast, ownShifts.slice(1).reverse(), kept);
+  kept.add(swap?.theirs);
+  const firstTrade = findTrade(cast, ownShifts.slice(0, 1), kept);
+  kept.add(firstTrade?.theirs);
+
+  const shortOn = (dateKey: string) =>
+    needsOn(dateKey, requirements, assignments).filter(
+      (need) => roster.staffing(dateKey, need) < need.count,
+    );
+  const removableOn = (dateKey: string) =>
+    roster.placed.filter(
       (shift) =>
         shift.dateKey === dateKey &&
         shift.employeeId !== owner?.id &&
-        shift !== pickup?.shift &&
-        shift !== swap?.theirs,
+        !kept.has(shift) &&
+        needsOn(dateKey, requirements, assignments).some(
+          (need) =>
+            need.focusAreaId === shift.focusAreaId &&
+            need.assignment === shift.assignment &&
+            roster.staffing(dateKey, need) <= need.count,
+        ),
     );
+  // Taking someone off a shift leaves a gap they could fill again, so
+  // Auto-build always has something it can do.
+  const freeDays = new Set<string>();
+  const openUp = (shift: Placed) => {
+    roster.remove(shift);
+    freeDays.add(`${shift.employeeId}:${shift.dateKey}`);
+  };
+  nextWeek.forEach((dateKey, day) => {
+    if (openSlots.has(dateKey)) return;
+    const removable = removableOn(dateKey);
     const removed = removable[(day * 3) % removable.length];
-    if (!removed) return;
-    roster.remove(removed);
-    freeDays.add(`${removed.employeeId}:${dateKey}`);
-    // The owner can ask for a short shift they're free to work.
-    if (owner && roster.canTake(owner.id, dateKey, removed.assignment)) {
-      if (qualified(owner, removed.assignment)) freeDays.add(`${owner.id}:${dateKey}`);
-    }
+    if (removed) openUp(removed);
   });
+  if (freeDays.size === 0) {
+    const free = nextWeek.flatMap((dateKey) =>
+      shortOn(dateKey).flatMap(({ focusAreaId, assignment }) =>
+        people
+          .filter(
+            (person) =>
+              person.focusAreaIds.includes(focusAreaId) &&
+              qualified(person, assignment) &&
+              roster.canTake(person.id, dateKey, assignment),
+          )
+          .map(({ id }) => `${id}:${dateKey}`),
+      ),
+    )[0];
+    const removable = nextWeek.flatMap(removableOn)[0];
+    if (free) freeDays.add(free);
+    else if (removable) openUp(removable);
+  }
+
+  // One person with a shift and an empty day, to copy it to.
+  const isEmptyFor = (person: SamplePerson) => (dateKey: string) =>
+    !roster.on(person.id, dateKey) && !vacationDates.includes(dateKey);
+  const working = people.filter(({ id }) => nextWeek.some((dateKey) => roster.on(id, dateKey)));
+  const keepsEmptyDay = working.some(({ id }) =>
+    nextWeek.some(
+      (dateKey) =>
+        freeDays.has(`${id}:${dateKey}`) ||
+        (id !== vacation?.person.id && roster.isBlocked(id, dateKey)),
+    ),
+  );
+  const [copier] = working;
+  const emptyDay = copier && nextWeek.find(isEmptyFor(copier));
+  if (!keepsEmptyDay && emptyDay) freeDays.add(`${copier.id}:${emptyDay}`);
 
   const absences: SampleAbsence[] = vacationDates.map((dateKey) => ({
     employeeId: vacation!.person.id,
@@ -412,7 +612,7 @@ export function buildSampleSchedule(input: SampleScheduleInput): SampleSchedule 
     for (const { id: employeeId } of people) {
       for (const dateKey of dates) {
         const isFree = freeDays.has(`${employeeId}:${dateKey}`);
-        if (isFree || roster.on(employeeId, dateKey) || roster.isAway(employeeId, dateKey)) {
+        if (isFree || roster.on(employeeId, dateKey) || roster.isBlocked(employeeId, dateKey)) {
           continue;
         }
         absences.push({ employeeId, dateKey, absenceTypeId: input.dayOffAbsenceTypeId });
@@ -489,7 +689,7 @@ function giveOwnerShifts(
   owner: SamplePerson,
   dates: string[],
   assignments: AssignmentDefinition[],
-  qualified: (person: SamplePerson, assignment: AssignmentDefinition) => boolean,
+  qualified: Qualified,
 ) {
   const options = assignments.filter(
     (assignment) => assignment.shiftId != null && qualified(owner, assignment),
@@ -502,54 +702,160 @@ function giveOwnerShifts(
   }
 }
 
-function findPickup(
+/** The past day a correction is practiced on, when no requirement staffs one. */
+function givePastShift(
   roster: Roster,
   people: SamplePerson[],
   owner: SamplePerson | null,
+  pastDays: string[],
+  assignments: AssignmentDefinition[],
+  qualified: Qualified,
+) {
+  const teammatesFirst = [
+    ...people.filter((person) => person !== owner),
+    ...(owner ? [owner] : []),
+  ];
+  for (const dateKey of [...pastDays].reverse()) {
+    for (const person of teammatesFirst) {
+      if (person.focusAreaIds.length === 0) continue;
+      const option = assignments.find(
+        (assignment) =>
+          assignment.shiftId != null &&
+          qualified(person, assignment) &&
+          roster.canTake(person.id, dateKey, assignment),
+      );
+      if (!option) continue;
+      roster.add(person.id, dateKey, option.focusAreaId ?? null, option);
+      return;
+    }
+  }
+}
+
+/** The short shift the owner can ask for. */
+function findClaim(
+  owner: SamplePerson,
+  requirements: SampleRequirement[],
+  assignments: AssignmentDefinition[],
   nextWeek: string[],
-  qualified: (person: SamplePerson, assignment: AssignmentDefinition) => boolean,
-): { shift: Placed; claimerId: string } | null {
-  const midweekFirst = [3, 2, 4, 5, 1, 6, 0].map((day) => nextWeek[day]!);
-  for (const dateKey of midweekFirst) {
+  qualified: Qualified,
+): { dateKey: string; need: Need } | null {
+  for (const day of DAYS_FOR_CLAIM) {
+    const dateKey = nextWeek[day]!;
+    const need = needsOn(dateKey, requirements, assignments).find(
+      ({ focusAreaId, assignment }) =>
+        owner.focusAreaIds.includes(focusAreaId) && qualified(owner, assignment),
+    );
+    if (need) return { dateKey, need };
+  }
+  return null;
+}
+
+/** The owner and a few who can do the same work, so shifts can move between them. */
+function findFlexible(
+  people: SamplePerson[],
+  owner: SamplePerson | null,
+  assignments: AssignmentDefinition[],
+  qualified: Qualified,
+): SamplePerson[] {
+  const shifts = assignments.filter(({ shiftId }) => shiftId != null);
+  const canShareWork = (one: SamplePerson) => (other: SamplePerson) =>
+    other !== one &&
+    shifts.some((assignment) => qualified(one, assignment) && qualified(other, assignment));
+  const lead = owner ?? people.find((person) => people.some(canShareWork(person)));
+  if (!lead) return [];
+  // Practice teammates come last, and are there to be asked.
+  return [lead, ...people.filter(canShareWork(lead)).slice(-FLEXIBLE_TEAMMATES)];
+}
+
+interface Cast {
+  roster: Roster;
+  teammates: SamplePerson[];
+  owner: SamplePerson | null;
+  nextWeek: string[];
+  /** The days a shift may be added on for a request. */
+  requestDays: string[];
+  assignments: AssignmentDefinition[];
+  qualified: Qualified;
+}
+
+/** A teammate's shift another could take, added on top of the staffing if there is none. */
+function findPickup(cast: Cast): { shift: Placed; claimerId: string } | null {
+  const { roster, teammates, owner, nextWeek, requestDays, assignments, qualified } = cast;
+  const claimerFor = (shift: Pick<Placed, "assignment" | "dateKey" | "employeeId">) =>
+    teammates.find(
+      (person) =>
+        person.id !== shift.employeeId &&
+        qualified(person, shift.assignment) &&
+        roster.canTake(person.id, shift.dateKey, shift.assignment),
+    );
+  const days = DAYS_FOR_PICKUP.map((day) => nextWeek[day]!);
+  const accept = (shift: Placed, claimer: SamplePerson) => {
+    roster.block(claimer.id, shift.dateKey);
+    return { shift, claimerId: claimer.id };
+  };
+  for (const dateKey of days) {
     for (const shift of roster.placed) {
       if (shift.dateKey !== dateKey || shift.shiftId == null || shift.employeeId === owner?.id) {
         continue;
       }
-      const claimer = people.find(
-        (person) =>
-          person !== owner &&
-          qualified(person, shift.assignment) &&
-          roster.canTake(person.id, dateKey, shift.assignment),
+      const claimer = claimerFor(shift);
+      if (claimer) return accept(shift, claimer);
+    }
+  }
+  for (const dateKey of days.filter((day) => requestDays.includes(day))) {
+    for (const assignment of assignments) {
+      if (assignment.shiftId == null || assignment.focusAreaId == null) continue;
+      const [holder, claimer] = teammates.filter(
+        (person) => qualified(person, assignment) && roster.canTake(person.id, dateKey, assignment),
       );
-      if (claimer) return { shift, claimerId: claimer.id };
+      if (holder && claimer) {
+        return accept(roster.add(holder.id, dateKey, assignment.focusAreaId, assignment), claimer);
+      }
+    }
+  }
+  // Everyone who could take it works that day too, so one of them gets it off.
+  for (const shift of [...roster.placed]) {
+    if (!nextWeek.includes(shift.dateKey) || shift.shiftId == null) continue;
+    if (shift.employeeId === owner?.id) continue;
+    for (const person of teammates) {
+      if (person.id === shift.employeeId || !qualified(person, shift.assignment)) continue;
+      const pickup = roster.withRoom(person.id, shift.dateKey, new Set(), () =>
+        roster.canTake(person.id, shift.dateKey, shift.assignment) ? accept(shift, person) : null,
+      );
+      if (pickup) return pickup;
     }
   }
   return null;
 }
 
+interface Trade {
+  theirs: Placed;
+  owners: Placed;
+}
+
 /**
- * Two shifts on different days that both people could work instead. The owner's
- * latest one of the week that a teammate can trade for, never their first, so a
- * lesson on that one finds it without a request.
+ * Two shifts on different days that both people could work instead: the first
+ * of the owner's shifts given that a teammate can trade for. When none can, a
+ * teammate gets the owner's day off, and a shift to trade if they need one.
  */
-function findSwap(
-  roster: Roster,
-  people: SamplePerson[],
-  owner: SamplePerson,
-  nextWeek: string[],
-  qualified: (person: SamplePerson, assignment: AssignmentDefinition) => boolean,
-  pickup: ReturnType<typeof findPickup>,
-): { theirs: Placed; owners: Placed } | null {
-  const ownShifts = nextWeek.flatMap((dateKey) => roster.on(owner.id, dateKey) ?? []);
-  for (const owners of ownShifts.slice(1).reverse()) {
-    if (owners.shiftId == null) continue;
+function findTrade(
+  { roster, teammates, owner, nextWeek, requestDays, assignments, qualified }: Cast,
+  ownShifts: Placed[],
+  taken: ReadonlySet<Placed | undefined>,
+): Trade | null {
+  if (!owner) return null;
+  const accept = (theirs: Placed, owners: Placed): Trade => {
+    roster.block(owner.id, theirs.dateKey);
+    roster.block(theirs.employeeId, owners.dateKey);
+    return { theirs, owners };
+  };
+  const tradable = ownShifts.filter(({ shiftId }) => shiftId != null);
+  for (const owners of tradable) {
     const theirs = roster.placed.find((shift) => {
-      const teammate = people.find(({ id }) => id === shift.employeeId);
+      const teammate = teammates.find(({ id }) => id === shift.employeeId);
       return (
         teammate &&
-        teammate !== owner &&
-        teammate.id !== pickup?.claimerId &&
-        shift !== pickup?.shift &&
+        !taken.has(shift) &&
         shift.shiftId != null &&
         nextWeek.includes(shift.dateKey) &&
         shift.dateKey !== owners.dateKey &&
@@ -558,7 +864,36 @@ function findSwap(
         roster.canTrade(shift, owners)
       );
     });
-    if (theirs) return { theirs, owners };
+    if (theirs) return accept(theirs, owners);
+  }
+  const makeTrade = (owners: Placed, teammate: SamplePerson): Trade | null => {
+    const isTheirs = (option: AssignmentDefinition) =>
+      option.shiftId != null && qualified(owner, option) && qualified(teammate, option);
+    for (const dateKey of nextWeek.filter((day) => day !== owners.dateKey)) {
+      const existing = roster.on(teammate.id, dateKey);
+      if (existing) {
+        if (taken.has(existing) || !isTheirs(existing.assignment)) continue;
+        if (roster.canTrade(existing, owners)) return accept(existing, owners);
+        continue;
+      }
+      if (!requestDays.includes(dateKey)) continue;
+      for (const option of assignments) {
+        if (option.focusAreaId == null || !isTheirs(option)) continue;
+        if (!roster.canTake(teammate.id, dateKey, option)) continue;
+        const theirs = roster.add(teammate.id, dateKey, option.focusAreaId, option);
+        if (roster.canTrade(theirs, owners)) return accept(theirs, owners);
+        roster.remove(theirs);
+      }
+    }
+    return null;
+  };
+  for (const owners of tradable) {
+    for (const teammate of teammates.filter((person) => qualified(person, owners.assignment))) {
+      const trade = roster.withRoom(teammate.id, owners.dateKey, taken, () =>
+        makeTrade(owners, teammate),
+      );
+      if (trade) return trade;
+    }
   }
   return null;
 }

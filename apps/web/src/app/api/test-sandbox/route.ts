@@ -170,19 +170,29 @@ export async function POST(req: NextRequest) {
       await deleteSandboxForUser({ serviceClient, actor: auth.user });
     }
 
-    const sandbox =
-      reusable ??
-      (await createSandboxForUser({
-        serviceClient,
-        actor: auth.user,
-        sessionId: auth.sessionId,
-        sourceOrgId,
-        access,
-      }));
+    const created = reusable
+      ? null
+      : await createSandboxForUser({
+          serviceClient,
+          actor: auth.user,
+          sessionId: auth.sessionId,
+          sourceOrgId,
+          access,
+        });
+    const sandbox = created ?? reusable!;
+    // Every lesson should have an example, so this is ours to look into.
+    if (created?.missingLessons.length) {
+      logger.warn(
+        { sourceOrgId, lessons: created.missingLessons },
+        "Test sandbox has lessons without an example",
+      );
+      Sentry.captureMessage("Test sandbox has lessons without an example", "warning");
+    }
 
     const response = NextResponse.json({
       success: true,
       sandbox: { id: sandbox.id, slug: sandbox.slug, reused: Boolean(reusable) },
+      ...(created ? { missingLessons: created.missingLessons } : {}),
     });
     response.cookies.set(
       SANDBOX_COOKIE_NAME,

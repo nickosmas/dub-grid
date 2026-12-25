@@ -1,6 +1,6 @@
 "use client";
 
-import { keepLesson } from "@/features/guides/guide-store";
+import { keepLesson, keepMissingLessons } from "@/features/guides/guide-store";
 import { opensOnYesterday, pathOf, weeksAhead, type LessonId } from "@/features/guides/guides";
 import { setUserViewActive } from "@/hooks";
 import { formatClientErrorMessage } from "@/lib/client-facing";
@@ -57,12 +57,13 @@ export async function changeSandbox(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
     });
+    // An error page from the platform (a 502, say) is not JSON; that is
+    // still a failed action, not an unreachable server.
+    const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
     if (!response.ok) {
-      // An error page from the platform (a 502, say) is not JSON; that is
-      // still a failed action, not an unreachable server.
-      const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
       return formatClientErrorMessage(body?.error, FALLBACK[action]);
     }
+    keepMissingLessons(body?.missingLessons);
     reopenPage(lesson);
     return null;
   } catch {

@@ -5,6 +5,7 @@ import { normalizeCoverageRuleConfig } from "@dubgrid/schedule-core";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { orgDb } from "@/lib/db/org-db";
 import type { SandboxAccess } from "@/lib/sandbox-access";
+import { guidesFor, isLesson, type LessonId } from "@/features/guides/guides";
 import { addSampleSchedule } from "./sample-schedule-store";
 
 const MAX_SLUG_ATTEMPTS = 5;
@@ -56,6 +57,12 @@ const NO_PLANNED_STATUS = {
   planned_note: null,
   planned_by: null,
 };
+
+/**
+ * The owner is always at work in their own copy: before their first day, while
+ * Away or with leave planned, they would have no shifts to practice with.
+ */
+const AT_WORK = { status: "active", away_until: null, away_absence_type_id: null, first_day: null };
 
 interface Remapping {
   col: string;
@@ -292,6 +299,24 @@ function canSeePrivateDetails(access: SandboxAccess): boolean {
   return permissions.isSuperAdmin || permissions.canViewEmployeeDetails;
 }
 
+/** The lessons Learn DubGrid offers someone with this access. */
+function lessonsOffered(access: SandboxAccess, isOnSchedule: boolean): LessonId[] {
+  const topics = guidesFor({
+    ...buildPermissionContext(access.orgRole, null, access.adminPermissions),
+    isOnSchedule,
+    canOpenDashboard: false,
+    canOpenReports: false,
+    canOpenSettings: false,
+    canOpenSandbox: true,
+    isInSandbox: true,
+    isPhone: false,
+    hiddenLessons: [],
+  });
+  return topics
+    .flatMap(({ groups }) => groups.flatMap(({ guides }) => guides.map(({ id }) => id)))
+    .filter(isLesson);
+}
+
 function shapeEmployee(
   row: Record<string, unknown>,
   viewer: { isOwner: boolean; showsPrivateDetails: boolean },
@@ -300,7 +325,7 @@ function shapeEmployee(
   const { version: _version, user_id: userId, ...details } = row;
   if (viewer.isOwner && viewer.showsPrivateDetails) {
     // A last day planned for them would otherwise lock them out of their own copy.
-    return { ...details, ...NO_PLANNED_STATUS, user_id: userId };
+    return { ...details, ...NO_PLANNED_STATUS, ...AT_WORK, user_id: userId };
   }
   const kept = viewer.showsPrivateDetails
     ? details
@@ -310,7 +335,7 @@ function shapeEmployee(
         email: viewer.isOwner ? details.email : "",
         phone: viewer.isOwner ? details.phone : "",
       };
-  return { ...kept, user_id: viewer.isOwner ? userId : null };
+  return viewer.isOwner ? { ...kept, ...AT_WORK, user_id: userId } : { ...kept, user_id: null };
 }
 
 async function addOwnerMembership(
@@ -400,7 +425,8 @@ export async function findSandboxFromOtherSession(
  * Create a fresh sandbox organization owned by `actor`, seeded with a clone
  * of the source org's config (focus areas, departments, jobs, shift
  * categories, certifications, roles, absence types, indicator types) and
- * its employees. Returns the new sandbox's id + slug.
+ * its employees. Returns the new sandbox's id + slug, and any lesson its
+ * sample schedule has no example for.
  */
 export async function createSandboxForUser(input: {
   serviceClient: SupabaseClient;
@@ -409,7 +435,7 @@ export async function createSandboxForUser(input: {
   sourceOrgId: string;
   /** From `getTestSandboxAccess`: what the actor may do in the source organization. */
   access: SandboxAccess;
-}): Promise<{ id: string; slug: string }> {
+}): Promise<{ id: string; slug: string; missingLessons: LessonId[] }> {
   const { serviceClient, actor, sessionId, sourceOrgId, access } = input;
 
   // Copy as much of the source org row as we can so the sandbox feels
@@ -500,7 +526,7 @@ export async function createSandboxForUser(input: {
       if (insertErr.message?.includes("organizations_one_active_sandbox_per_user")) {
         const winner = await findActiveSandboxForUser(serviceClient, actor.id, sessionId);
         if (winner) {
-          return { id: winner.id, slug: winner.slug ?? "" };
+          return { id: winner.id, slug: winner.slug ?? "", missingLessons: [] };
         }
       }
       lastError = insertErr;
@@ -513,6 +539,7 @@ export async function createSandboxForUser(input: {
     throw lastError ?? new Error("Could not allocate a sandbox organization.");
   }
 
+  let missingLessons: LessonId[];
   try {
     // Clone the source org's structural config and people, the actor among them.
     const { absenceMap } = await cloneOrgIntoSandbox(serviceClient, sourceOrgId, createdOrgId, {
@@ -525,13 +552,14 @@ export async function createSandboxForUser(input: {
       normalizeCoverageRuleConfig(sourceOrg?.coverage_rule_config),
       absenceMap,
     );
-    await addSampleSchedule(serviceClient, {
+    missingLessons = await addSampleSchedule(serviceClient, {
       sandboxOrgId: createdOrgId,
       ownerUserId: actor.id,
       publishedBy: await findSamplePublisher(serviceClient, sourceOrgId, actor.id, access),
       timeZone: sourceOrg?.timezone ?? "UTC",
       defaultShiftEnabled: sourceOrg?.default_shift_enabled ?? true,
       coverageRuleConfig,
+      lessonsFor: (isOnSchedule) => lessonsOffered(access, isOnSchedule),
     });
   } catch (err) {
     // Best-effort cleanup — if any step after the org insert fails, drop
@@ -540,7 +568,7 @@ export async function createSandboxForUser(input: {
     throw err;
   }
 
-  return { id: createdOrgId, slug: createdSlug };
+  return { id: createdOrgId, slug: createdSlug, missingLessons };
 }
 
 /**

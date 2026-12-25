@@ -6,11 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import Modal from "@/components/Modal";
+import { Banner } from "@/components/ui/Banner";
 import { useConfirmLeave } from "@/components/NavigationGuardProvider";
 import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
 import { fetchOnboardingStatus } from "@/features/onboarding/client/api";
 import { GuideStage } from "./GuidePictures";
-import { closeGuides, startGuide } from "./guide-store";
+import { closeGuides, startGuide, useGuideState } from "./guide-store";
 import { isLesson, pathOf, type GuideId, type GuideTopic, type LessonId } from "./guides";
 import { StartLesson } from "./lessons/StartLesson";
 
@@ -35,6 +36,7 @@ export function LearnDubGridDialog({
   );
   const topic = topics.find((candidate) => candidate.path === path) ?? topics[0];
   const [pointedAt, setPointedAt] = useState<GuideId | null>(null);
+  const { isLessonMissing } = useGuideState();
   const [lesson, setLesson] = useState<LessonId | null>(null);
   const { data: seen } = useQuery({
     queryKey: ["guides-seen", orgId],
@@ -59,6 +61,12 @@ export function LearnDubGridDialog({
 
   return (
     <Modal title="Learn DubGrid" onClose={closeGuides} style={{ maxWidth: 720 }}>
+      {isLessonMissing ? (
+        <Banner tone="info" role="status" className="mb-4">
+          We couldn&rsquo;t set up that lesson for your organization. You can take any lesson listed
+          here.
+        </Banner>
+      ) : null}
       {shown ? <GuideStage guide={shown} canEdit={canEdit} /> : null}
       {topics.length > 1 ? (
         <UnderlineTabs

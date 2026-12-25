@@ -184,6 +184,14 @@ export function fetchShiftRequests(
   }).then((data) => data.requests);
 }
 
+/** Each person's day, `<employee>_<date>`, that a waiting request already holds. */
+export function fetchWaitingRequestDays(orgId: string): Promise<string[]> {
+  return requestScheduleAction<{ days: string[] }>({
+    action: "fetchWaitingRequestDays",
+    orgId,
+  }).then((data) => data.days);
+}
+
 export type ShiftRequestOutcome = "approved" | "rejected" | "cancelled" | "expired";
 
 /** History by decision time: newest first, or oldest first. */

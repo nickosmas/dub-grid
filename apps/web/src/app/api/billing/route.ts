@@ -32,7 +32,9 @@ async function handleGET(req: NextRequest, timer: Timer) {
       // in sandbox mode. Without this, the sandbox-redirect would route
       // the check to the (subscription_status='active') sandbox clone and
       // hide all the real billing details.
-      { allowLockedOrganization: true, ignoreSandbox: true },
+      // allowDuringSetup: the header waits for this answer, so refusing it hid
+      // the header from a Super Admin whose setup is unfinished.
+      { allowLockedOrganization: true, allowDuringSetup: true, ignoreSandbox: true },
     ),
   );
   if ("response" in auth) {

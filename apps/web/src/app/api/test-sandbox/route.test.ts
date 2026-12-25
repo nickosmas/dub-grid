@@ -147,7 +147,11 @@ beforeEach(() => {
   findActiveSandboxForUser.mockResolvedValue(null);
   findSandboxFromOtherSession.mockResolvedValue(null);
   findUsableSandbox.mockResolvedValue({ id: "existing-sandbox", orgRole: "admin" });
-  createSandboxForUser.mockResolvedValue({ id: "sandbox-1", slug: "sandbox-abc" });
+  createSandboxForUser.mockResolvedValue({
+    id: "sandbox-1",
+    slug: "sandbox-abc",
+    missingLessons: [],
+  });
   deleteSandboxForUser.mockResolvedValue(undefined);
   deleteSessionSandboxes.mockResolvedValue(undefined);
 });
@@ -256,6 +260,20 @@ describe("POST /api/test-sandbox", () => {
       expect.objectContaining({ sourceOrgId: SOURCE_ORG, sessionId: AUTH_SESSION_ID }),
     );
     expect(res.cookies.get("dubgrid-sandbox")?.value).toBeTruthy();
+  });
+
+  it("says which lessons the new sandbox has no example for", async () => {
+    getServiceClient.mockReturnValue(buildServiceClient({ role: "admin" }));
+    createSandboxForUser.mockResolvedValue({
+      id: "sandbox-1",
+      slug: "sandbox-abc",
+      missingLessons: ["call-off"],
+    });
+
+    const { POST } = await import("./route");
+    const res = await POST(makeRequest("enter"));
+
+    expect((await res.json()).missingLessons).toEqual(["call-off"]);
   });
 
   // profiles.org_id is a per-user global that switch_org rewrites on EVERY
