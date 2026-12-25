@@ -343,7 +343,7 @@ describe("ShiftRequestBoard", () => {
     expect(screen.queryByText(/ · Sick$/)).toBeNull();
   });
 
-  it("lets approvers approve or reject pending requests with a note", async () => {
+  it("lets approvers approve or decline pending requests with a note", async () => {
     const user = userEvent.setup();
     const request = makeRequest({
       id: "approve-1",
@@ -360,8 +360,8 @@ describe("ShiftRequestBoard", () => {
       screen
         .getAllByRole("button")
         .map((button) => button.textContent)
-        .filter((label) => label === "Approve" || label === "Reject"),
-    ).toEqual(["Reject", "Approve"]);
+        .filter((label) => label === "Approve" || label === "Decline"),
+    ).toEqual(["Decline", "Approve"]);
     // The note waits in the row's details; typed once, it rides along with
     // whichever button on the row is pressed, and clears after the decision.
     await openDetails(user);
@@ -375,8 +375,8 @@ describe("ShiftRequestBoard", () => {
       screen.getByPlaceholderText(/^Note to .*\? \(Optional\)$/),
       "Need more coverage",
     );
-    await user.click(screen.getByRole("button", { name: /^Reject / }));
-    await confirmDialogAction(user, "Reject");
+    await user.click(screen.getByRole("button", { name: /^Decline / }));
+    await confirmDialogAction(user, "Decline");
 
     expect(onResolve).toHaveBeenNthCalledWith(1, "approve-1", true, "Thanks for asking");
     expect(onResolve).toHaveBeenNthCalledWith(2, "approve-1", false, "Need more coverage");

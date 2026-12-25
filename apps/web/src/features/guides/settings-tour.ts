@@ -71,7 +71,7 @@ function sectionWords({
     },
     "schedule-rules": {
       title: "Schedule Rules",
-      body: "These rules apply to your whole schedule. Set when your pay period starts, how mentored staff count toward coverage, which absence means a day off, and whether staff see shifts that are short.",
+      body: "These rules decide how scheduling works. Set whether pickups and swaps need approval, when your pay period starts, how mentored staff count toward coverage, which absence means a day off, and whether staff see shifts that are short.",
     },
     "schedule-shifts": {
       title: "Shifts",

@@ -19,7 +19,6 @@ export default function OrganizationChangeReviewModal({
   return (
     <ChangeReviewModal
       title="Save these changes?"
-      description="They apply to your whole organization."
       changes={changes}
       saving={saving}
       confirmLabel="Save"

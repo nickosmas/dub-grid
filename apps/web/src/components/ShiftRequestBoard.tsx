@@ -66,6 +66,7 @@ import {
 import {
   buildRequestSearchSuggestions,
   compareBySoonestShift,
+  describeAcceptApproval,
   describeClaimApproval,
   describeOwnShiftRequest,
   describeShiftRequest,
@@ -138,6 +139,8 @@ interface ShiftRequestBoardProps {
   canApprove: boolean;
   /** A Gridmaster impersonating a member: nothing is approved on the spot. */
   isImpersonating?: boolean;
+  /** False where the organization lets pickups and swaps go on the schedule by themselves. */
+  approvalRequired?: boolean;
   /** Whether the viewer could work this open shift; everyone could by default. */
   canClaimRequest?: (request: ShiftRequest) => boolean;
   onClaim: (requestId: string) => void | Promise<unknown>;
@@ -259,6 +262,7 @@ export default function ShiftRequestBoard({
   currentEmpId,
   canApprove,
   isImpersonating = false,
+  approvalRequired = true,
   canClaimRequest,
   onClaim,
   onRespond,
@@ -838,6 +842,7 @@ export default function ShiftRequestBoard({
       employeeId: currentEmpId,
       canApprove,
       impersonating: isImpersonating,
+      approvalRequired,
     });
     // Segments only carry names once the server resolved them; fall back to
     // resolving the assignment ids through the full-name map, and only then
@@ -1012,6 +1017,7 @@ export default function ShiftRequestBoard({
                 viewerCanApprove: canApprove,
                 posterApprovalCounts: req.parentRequestId == null,
                 impersonating: isImpersonating,
+                approvalRequired,
               }),
               onConfirm: () => onClaim(req.id),
               title: `Claim ${requestLabel}?`,
@@ -1038,6 +1044,11 @@ export default function ShiftRequestBoard({
             setPendingConfirmation({
               confirmLabel: "Accept",
               key: `accept:${req.id}`,
+              message: describeAcceptApproval({
+                viewerCanApprove: canApprove,
+                impersonating: isImpersonating,
+                approvalRequired,
+              }),
               onConfirm: () => onRespond(req.id, true),
               title: requestTitle("Accept"),
               variant: "info",
@@ -1074,7 +1085,7 @@ export default function ShiftRequestBoard({
       );
     }
 
-    // Approve / Reject: a request waiting for a manager. Nobody decides their
+    // Approve / Decline: a request waiting for a manager. Nobody decides their
     // own, as in Needs you, and the open shift a call-off left is nobody's.
     if (canApprove && req.status === "pending_approval" && !isOwnRequest) {
       const note = resolveNotes[req.id]?.trim() || undefined;
@@ -1082,12 +1093,12 @@ export default function ShiftRequestBoard({
       actions.push(
         <Button
           key="reject"
-          aria-label={actionLabel("Reject")}
+          aria-label={actionLabel("Decline")}
           className="dg-btn dg-btn-secondary"
           disabled={hasRunningAction}
           onClick={() =>
             setPendingConfirmation({
-              confirmLabel: "Reject",
+              confirmLabel: "Decline",
               key: `reject:${req.id}`,
               message: (
                 <>
@@ -1104,13 +1115,13 @@ export default function ShiftRequestBoard({
                 if (done !== false) clearNote(req.id);
                 return done;
               },
-              title: requestTitle("Reject"),
+              title: requestTitle("Decline"),
               variant: "warning",
             })
           }
           style={{ fontSize: "var(--dg-fs-caption)", padding: "7px 14px" }}
         >
-          Reject
+          Decline
         </Button>,
       );
       primaryActions.push(

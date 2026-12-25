@@ -36,6 +36,10 @@ async function probeDb(): Promise<boolean> {
 
 const reachable = await probeDb();
 
+/** Migration 178 replaced the 72-hour default that 157 worked against. */
+const DEFAULT_72_HOURS = `ALTER TABLE public.shift_requests
+  ALTER COLUMN expires_at SET DEFAULT now() + INTERVAL '72 hours'`;
+
 const MIGRATION = readFileSync(
   migrationPath("157_requests_end_when_their_shift_starts.sql"),
   "utf8",
@@ -125,6 +129,7 @@ describe.skipIf(!reachable)("157 a request ends when its shift starts", () => {
 
   beforeEach(async () => {
     await db.query("BEGIN");
+    await db.query(DEFAULT_72_HOURS);
   });
 
   afterEach(async () => {
@@ -262,6 +267,7 @@ describe.skipIf(!reachable)("157 each shift of a double can have its own request
 
   beforeEach(async () => {
     await db.query("BEGIN");
+    await db.query(DEFAULT_72_HOURS);
     await db.query(MIGRATION);
   });
 

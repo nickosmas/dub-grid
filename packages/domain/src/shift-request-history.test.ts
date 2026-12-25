@@ -78,6 +78,16 @@ describe("describeShiftRequestHistory", () => {
     expect(titles).toEqual(["A manager opened it", "Approved", "Expired"]);
   });
 
+  it("names nobody when the organization doesn't require approval", () => {
+    const [last] = describeShiftRequestHistory(
+      SWAP,
+      [step("approved", "2026-12-15T14:40:00Z", null)],
+      "emp-barbara",
+      TZ,
+    );
+    expect(last.title).toBe("Automatically approved");
+  });
+
   it("tells an approval that came with the ask as one step", () => {
     expect(
       describeShiftRequestHistory(

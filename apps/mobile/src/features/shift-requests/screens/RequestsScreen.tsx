@@ -456,6 +456,7 @@ export default function RequestsScreen({
   const unsentNoteRef = useRef<{ requestId: string; note: string } | null>(null);
   const linkedEmployeeId = bootstrapQuery.data?.linkedEmployee?.id ?? null;
   const timeZone = bootstrapQuery.data?.currentOrg.timezone;
+  const approvalRequired = bootstrapQuery.data?.currentOrg.requestsNeedApproval !== false;
   const openShiftVisibility = bootstrapQuery.data?.currentOrg.openShiftVisibility;
   const todayDate = useMemo(() => getIsoDateInTimeZone(now, timeZone), [now, timeZone]);
   const requestRange = useMemo(
@@ -801,6 +802,7 @@ export default function RequestsScreen({
         body,
         request,
         viewerCanApprove: canApprove,
+        approvalRequired,
         viewerEmpId: linkedEmployeeId,
       });
       // A manager withdrawing over the recipient's head gets the note field
@@ -1789,6 +1791,7 @@ export default function RequestsScreen({
               request={pageRequest}
               timeZone={timeZone}
               viewerCanApprove={canApprove}
+              approvalRequired={approvalRequired}
             />
           }
           now={now}
@@ -1976,6 +1979,7 @@ export default function RequestsScreen({
         now={now}
         timeZone={timeZone}
         viewerCanApprove={canApprove}
+        approvalRequired={approvalRequired}
         onDismiss={() => {
           setSheetItemId(null);
         }}
@@ -2018,6 +2022,7 @@ export default function RequestsScreen({
                 card={
                   <RequestCard
                     viewerCanApprove={canApprove}
+                    approvalRequired={approvalRequired}
                     linkedEmployeeId={linkedEmployeeId}
                     now={now}
                     request={shownItem.request}
@@ -2221,7 +2226,7 @@ export function buildRequestActions(
       : []),
     ...(canResolve
       ? [
-          action({ action: "resolve", approved: false }, "Reject", "plain"),
+          action({ action: "resolve", approved: false }, "Decline", "plain"),
           action({ action: "resolve", approved: true }, "Approve", "primary"),
         ]
       : []),
@@ -2261,6 +2266,7 @@ export function RequestCard({
   now,
   timeZone,
   viewerCanApprove = false,
+  approvalRequired = true,
 }: {
   request: MobileShiftRequest;
   /**
@@ -2268,6 +2274,8 @@ export function RequestCard({
    * their answer does.
    */
   viewerCanApprove?: boolean;
+  /** False where the organization lets pickups and swaps go on the schedule by themselves. */
+  approvalRequired?: boolean;
   linkedEmployeeId: string | null;
   now: Date;
   timeZone: string | null | undefined;
@@ -2286,6 +2294,7 @@ export function RequestCard({
   const banner = describeShiftRequestBanner(request, {
     employeeId: linkedEmployeeId,
     canApprove: viewerCanApprove,
+    approvalRequired,
   });
   const absence = describeRequestAbsence(request, linkedEmployeeId, absenceTypes);
 

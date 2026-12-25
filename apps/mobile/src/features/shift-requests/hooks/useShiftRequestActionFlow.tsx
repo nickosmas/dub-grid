@@ -59,7 +59,9 @@ export function useShiftRequestActionFlow({
 }) {
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
-  const viewerEmpId = useBootstrap(accessToken).data?.linkedEmployee?.id ?? null;
+  const bootstrap = useBootstrap(accessToken).data;
+  const viewerEmpId = bootstrap?.linkedEmployee?.id ?? null;
+  const approvalRequired = bootstrap?.currentOrg?.requestsNeedApproval !== false;
   const [pendingAction, setPendingAction] = useState<PendingRequestAction>(null);
   const [confirmation, setConfirmation] = useState<RequestActionConfirmation>(null);
   const mutation = useMutation({
@@ -111,11 +113,12 @@ export function useShiftRequestActionFlow({
         body,
         request,
         viewerCanApprove,
+        approvalRequired,
         viewerEmpId,
       });
       setConfirmation({ requestId, body, feedback, requestType: request?.type ?? null });
     },
-    [viewerCanApprove, viewerEmpId, pendingAction, mutation.isPending, requests],
+    [approvalRequired, viewerCanApprove, viewerEmpId, pendingAction, mutation.isPending, requests],
   );
 
   const confirmRequestAction = useCallback(() => {

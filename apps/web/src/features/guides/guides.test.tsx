@@ -364,7 +364,7 @@ describe("page tours", () => {
 
   it("each open with what the page is for", () => {
     const tours = [
-      homeTourSteps({ canApprove: false }),
+      homeTourSteps({ canApprove: false, approvalRequired: true }),
       scheduleTourSteps(facts),
       scheduleTourSteps({ ...facts, canEditShifts: false }),
       peopleTourSteps(people),
@@ -377,8 +377,18 @@ describe("page tours", () => {
 });
 
 describe("homeTourSteps", () => {
+  it("says what accepting does by the organization's own rule", () => {
+    const bodies = (approvalRequired: boolean) =>
+      homeTourSteps({ canApprove: false, approvalRequired })
+        .map((step) => step.body)
+        .join(" ");
+    expect(bodies(true)).toContain("If you accept, it still needs approval");
+    expect(bodies(false)).toContain("the change goes on the schedule right away");
+    expect(bodies(false)).not.toContain("it still needs approval");
+  });
+
   it("never calls an absence or an empty day a shift", () => {
-    const steps = homeTourSteps({ canApprove: true });
+    const steps = homeTourSteps({ canApprove: true, approvalRequired: true });
     const targets = steps.map((step) => step.target);
     expect(targets).toContain("home-shift");
     expect(targets).toContain("home-no-shift");

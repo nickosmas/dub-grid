@@ -49,6 +49,7 @@ const bodySchema = z.object({
   staffSeeShiftChanges: z.boolean().optional(),
   staffSeePublisher: z.boolean().optional(),
   staffSeeAbsenceNames: z.boolean().optional(),
+  requestsNeedApproval: z.boolean().optional(),
   timezone: z.string().trim().optional(),
   payPeriodStartDate: z
     .string()
@@ -375,6 +376,7 @@ export async function PUT(req: NextRequest) {
       staffSeeShiftChanges: fields.staffSeeShiftChanges ?? currentOrg.staffSeeShiftChanges,
       staffSeePublisher: fields.staffSeePublisher ?? currentOrg.staffSeePublisher,
       staffSeeAbsenceNames: fields.staffSeeAbsenceNames ?? currentOrg.staffSeeAbsenceNames,
+      requestsNeedApproval: fields.requestsNeedApproval ?? currentOrg.requestsNeedApproval,
       timezone: fields.timezone !== undefined ? fields.timezone || null : currentOrg.timezone,
       payPeriodStartDate:
         fields.payPeriodStartDate !== undefined
@@ -453,6 +455,9 @@ export async function PUT(req: NextRequest) {
     }
     if (changeKeys.has("staffSeeAbsenceNames")) {
       update.staff_see_absence_names = nextOrg.staffSeeAbsenceNames;
+    }
+    if (changeKeys.has("requestsNeedApproval")) {
+      update.requests_need_approval = nextOrg.requestsNeedApproval;
     }
     if (changeKeys.has("timezone")) {
       update.timezone = nextOrg.timezone;

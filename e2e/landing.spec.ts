@@ -47,12 +47,25 @@ async function expectWholePage(page: Page) {
   );
 }
 
-async function expectWorkingSwitch(page: Page) {
-  const permission = page.getByRole("switch", { name: "Publish schedule" });
-  await expect(permission).toHaveAttribute("aria-checked", "false");
-  await permission.click();
-  await expect(permission).toHaveAttribute("aria-checked", "true");
-  await expect(permission).toBeFocused();
+/** A nurse goes from User to Admin, then gets two more permissions. */
+async function expectWorkingAccess(page: Page) {
+  const access = page.getByRole("group", { name: "Making someone an Admin in DubGrid" });
+  await access.scrollIntoViewIfNeeded();
+  await access.getByRole("button", { name: "Access role: User" }).click();
+  await access.getByRole("button", { name: /^Admin/ }).click();
+  await expect(access.getByRole("status")).toHaveText(/^Diane Patterson is now an Admin/);
+  for (const name of ["Shift requests", "Staff"]) {
+    const permission = access.getByRole("switch", { name });
+    await expect(permission).toHaveAttribute("aria-checked", "false");
+    await permission.click();
+    await expect(permission).toHaveAttribute("aria-checked", "true");
+  }
+  await expect(access.getByRole("switch", { name: "Reports" })).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+  await access.getByRole("button", { name: "Back to Diane Patterson" }).click();
+  await expect(access.getByRole("button", { name: "Access role: Admin" })).toBeVisible();
 }
 
 /** Where a demo can't be followed whole, it is a still with nothing to press. */
@@ -63,8 +76,10 @@ async function expectStills(page: Page) {
   const phones = page.getByRole("img", { name: /^Requests in the DubGrid app/ });
   await expect(phones.locator('[data-do^="trade=waiting"]:visible')).toHaveText(/^Accept/);
   await expect(phones.locator('[data-do*="note=swap-approved"]:visible')).toHaveText(/^Approve/);
-  const permissions = page.getByRole("img", { name: /^Edit permissions in DubGrid/ });
-  await expect(permissions.locator("[inert]")).toHaveCount(1);
+  const permissions = page.getByRole("img", { name: /^Permissions in DubGrid/ });
+  await expect(permissions.locator("> [inert]")).toHaveCount(1);
+  await expect(permissions.locator('[role="switch"][aria-checked="true"]:visible')).toHaveCount(4);
+  await expect(permissions.getByText("Access role")).toBeHidden();
   await expect(page.getByRole("button", { name: /^(Play|Pause|Replay) demo$/ })).toHaveCount(0);
 
   // Nothing presses itself, however long the visitor looks.
@@ -86,7 +101,7 @@ async function expectStills(page: Page) {
 
 async function expectWorkingDemos(page: Page) {
   // With reduced motion nothing plays by itself, so every press here is ours.
-  await expect(page.getByRole("button", { name: "Play demo" })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Play demo" })).toHaveCount(3);
 
   const slider = page.getByRole("slider", { name: /Drag to compare/ });
   await slider.focus();
@@ -142,7 +157,7 @@ async function expectWorkingDemos(page: Page) {
     );
   expect(scrolling).toEqual([]);
 
-  await expectWorkingSwitch(page);
+  await expectWorkingAccess(page);
 
   await page.getByText("What do staff need?").click();
   await expect(page.getByText(/An invitation from you and an email address/)).toBeVisible();

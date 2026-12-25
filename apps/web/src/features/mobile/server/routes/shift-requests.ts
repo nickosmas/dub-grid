@@ -9,7 +9,7 @@ import {
   mobileShiftRequestsResponseSchema,
   normalizeMobileScheduleRange,
 } from "@dubgrid/contracts";
-import { settleShiftRequestAfterTransition } from "@dubgrid/data-access";
+import { settleShiftRequest } from "@/features/schedule/server/settle-shift-request";
 import { createMobileShiftRequest, loadMobileShiftRequestsPayload } from "@dubgrid/mobile-api-core";
 import { loadRequestsWorkLimits } from "@/features/schedule/server/request-work-limits";
 import { dispatchNotificationEventAfterResponse } from "@/features/notifications/server";
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
     const payload = await createMobileShiftRequest(auth, parsed.data, {
       dispatchNotificationEvent: async (actorUserId, event) =>
         dispatchNotificationEventAfterResponse(actorUserId, event),
-      settleShiftRequestAfterTransition,
+      settleShiftRequest,
     });
 
     return NextResponse.json(mobileCreateShiftRequestResponseSchema.parse(payload), {

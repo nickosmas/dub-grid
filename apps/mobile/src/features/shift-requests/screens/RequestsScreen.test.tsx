@@ -1510,7 +1510,7 @@ describe("RequestsScreen", () => {
     const shift = screen.getByText("Day Shift");
     expect(banner.compareDocumentPosition(shift)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(shift.compareDocumentPosition(approve)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.getAllByRole("button", { name: "Reject" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Decline" })).toHaveLength(1);
   });
 
   it("sends an optional note along with an approval", () => {
@@ -2338,7 +2338,7 @@ describe("RequestsScreen", () => {
       fireEvent.click(screen.getByText("Person 00"));
       expect(routerPush).not.toHaveBeenCalled();
       expect(screen.getByText("asked to call off this shift")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Decline" })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Approve" }));
       // UIKit shows one sheet at a time.
       expect(screen.queryByLabelText("Note to Person? (Optional)")).toBeNull();
@@ -2576,10 +2576,10 @@ describe("RequestsScreen", () => {
       serve([claimed()]);
       openPage();
 
-      fireEvent.click(screen.getByRole("button", { name: "Reject" }));
-      expect(screen.getByText("Reject claim?")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+      expect(screen.getByText("Decline claim?")).toBeInTheDocument();
       // The sheet over the page comes before the page's own foot here.
-      fireEvent.click(screen.getAllByRole("button", { name: "Reject" })[0]!);
+      fireEvent.click(screen.getAllByRole("button", { name: "Decline" })[0]!);
       const [variables] = mutate.mock.calls[0]!;
       expect(variables).toMatchObject({ requestId: REQUEST, isClaim: true });
 

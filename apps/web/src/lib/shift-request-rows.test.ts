@@ -23,6 +23,13 @@ describe("formatTimeLeft", () => {
   });
 });
 
+describe("formatTimeLeft for a shift still days away", () => {
+  it("leaves it to the row's own date until three days before", () => {
+    expect(formatTimeLeft(inMinutes(72 * 60), NOW)).toBe("3d left");
+    expect(formatTimeLeft(inMinutes(72 * 60 + 1), NOW)).toBeNull();
+  });
+});
+
 describe("formatExpiry", () => {
   it("reads in the organization's time zone, and expires only once it has", () => {
     expect(formatExpiry(inMinutes(20), "America/Los_Angeles", NOW)).toBe("Expires Dec 24, 4:20 AM");

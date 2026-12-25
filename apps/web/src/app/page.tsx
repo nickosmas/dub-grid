@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { DubGridLockup } from "@/components/Logo";
 import ThemeToggleButton from "@/components/ThemeToggleButton";
+import { AccessDemo } from "@/components/landing/AccessDemo";
 import { BuilderDemo } from "@/components/landing/BuilderDemo";
 import { CompareSlider } from "@/components/landing/CompareSlider";
 import { LandingDemo } from "@/components/landing/LandingDemo";
@@ -53,7 +54,7 @@ const QUESTIONS = [
   ],
 ];
 
-type ScreenName = "hero" | "day" | "hours" | "log" | "perm" | "build";
+type ScreenName = "hero" | "day" | "hours" | "log" | "build";
 
 /** A web screen at both of its layouts; CSS shows the one that fits. */
 function Screen({ name }: { name: ScreenName }) {
@@ -206,7 +207,6 @@ export default function RootPage() {
               updates itself.
             </SectionIntro>
             <LandingDemo
-              demo="requests"
               label="Requests on a staff member’s phone and a manager’s phone"
               className="landing-panel landing-phones"
             >
@@ -267,17 +267,9 @@ export default function RootPage() {
 
           <section className="landing-section landing-inner">
             <SectionIntro title="You decide who can change what.">
-              Staff see the schedule. Each Admin gets only the permissions you switch on.
+              Staff see the schedule. Make someone an Admin, then switch on only what they need.
             </SectionIntro>
-            <div className="landing-panel landing-panel-padded">
-              <LandingDemo
-                demo="permission"
-                label="Edit permissions in DubGrid"
-                className="landing-window landing-window-popup"
-              >
-                <Screen name="perm" />
-              </LandingDemo>
-            </div>
+            <AccessDemo />
           </section>
 
           <section className="landing-section landing-inner">

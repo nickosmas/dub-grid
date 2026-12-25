@@ -18,8 +18,10 @@ import {
 import { fetchShiftChangeResolvers } from "@/lib/server/schedule-context";
 import { requestEmailDetails, type RequestEmailFacts } from "./request-email";
 import {
+  approvalReasonSuffix,
   autoCanceledAlerts,
   autoCanceledReason,
+  automaticApprovalAlert,
   expiredAlerts,
   targetDecisionIntro,
 } from "./request-outcome";
@@ -34,12 +36,16 @@ function managerNoteSuffix(adminNote: string | undefined): string {
   return note ? ` Manager's note: ${note}` : "";
 }
 
+/** Why a request came to a manager in an organization that doesn't require approval. */
+type ApprovalReason = "work_limits" | "unpublished_changes";
+
 export type NotificationEvent =
   | {
       action: "shift_request_created" | "shift_request_claimed";
       orgId: string;
       requestId: string;
       requestType: "pickup" | "swap" | "calloff";
+      approvalReason?: ApprovalReason;
     }
   | {
       action: "shift_request_responded";
@@ -47,6 +53,7 @@ export type NotificationEvent =
       requestId: string;
       requestType: "pickup" | "swap" | "calloff";
       accepted: boolean;
+      approvalReason?: ApprovalReason;
     }
   | {
       action: "shift_request_cancelled";
@@ -62,8 +69,9 @@ export type NotificationEvent =
       approved: boolean;
       adminNote?: string;
       /**
-       * Approved on the spot because an approver was party to the request;
-       * the actor may be the other party rather than the approver.
+       * Approved on the spot because an approver was party to the request, or
+       * because the organization doesn't require approval. The actor may be
+       * the other party rather than the approver.
        */
       autoApproved?: boolean;
       /**
@@ -817,6 +825,55 @@ async function notifyShiftRequestApprovers(input: {
 }
 
 /**
+ * Tells everyone who approves requests that one went on the schedule without
+ * them. The people on it already have an alert of their own.
+ */
+async function notifyApproversOfAutomaticApproval(input: {
+  actorUserId: string;
+  orgId: string;
+  requestId: string;
+  requestType: "pickup" | "swap" | "calloff";
+  requestInfo: RequestInfo;
+  facts: RequestEmailFacts;
+}): Promise<void> {
+  const { requestInfo, requestType } = input;
+  const alert = automaticApprovalAlert({
+    ...requestInfo,
+    requestType,
+    targetName: requestInfo.hasTarget ? requestInfo.targetName : null,
+  });
+  const told = new Set([input.actorUserId, requestInfo.requesterUserId, requestInfo.targetUserId]);
+  const approverIds = await getAdminsWithPermission(input.orgId, "canApproveShiftRequests");
+  await Promise.all(
+    approverIds
+      .filter((id) => !told.has(id))
+      .map((approverId) =>
+        sendNotification(
+          approverId,
+          input.orgId,
+          "shift_request_approved",
+          alert.title,
+          alert.message,
+          {
+            requestId: input.requestId,
+            requestType,
+            approved: true,
+            action: "view_request",
+          },
+          {
+            email: {
+              details: requestEmailDetails(input.facts, {
+                viewer: "approver",
+                readerUserId: approverId,
+              }),
+            },
+          },
+        ),
+      ),
+  );
+}
+
+/**
  * Tells the people whose requests an approval canceled. The database closes
  * them in the approval's own transaction, so they share its answered time.
  */
@@ -948,7 +1005,7 @@ async function dispatchNotificationEventInternal(
           requestId: event.requestId,
           requestType,
           title: `${capitalize(typeLabel)} request to approve`,
-          message: `${requestInfo.requesterName} sent a ${typeLabel} request.`,
+          message: `${requestInfo.requesterName} sent a ${typeLabel} request.${approvalReasonSuffix(event.approvalReason)}`,
           facts,
         });
       }
@@ -966,7 +1023,7 @@ async function dispatchNotificationEventInternal(
         requestId: event.requestId,
         requestType: "pickup",
         title: "Pickup request to approve",
-        message: `${targetName} offered to pick up ${requesterName}'s shift.`,
+        message: `${targetName} offered to pick up ${requesterName}'s shift.${approvalReasonSuffix(event.approvalReason)}`,
         requesterIntro: `${targetName} offered to pick up your shift.`,
         facts: await getRequestEmailFacts(event.orgId, requestInfo, "pickup"),
       });
@@ -987,7 +1044,7 @@ async function dispatchNotificationEventInternal(
           requestId: event.requestId,
           requestType,
           title: `${capitalize(typeLabel)} request to approve`,
-          message: `${requestInfo.targetName} accepted ${requestInfo.requesterName}'s ${typeLabel} request.`,
+          message: `${requestInfo.targetName} accepted ${requestInfo.requesterName}'s ${typeLabel} request.${approvalReasonSuffix(event.approvalReason)}`,
           requesterIntro: `${requestInfo.targetName} accepted your ${typeLabel} request.`,
           facts,
         });
@@ -1191,6 +1248,16 @@ async function dispatchNotificationEventInternal(
             },
           );
         }
+      }
+      if (event.approved && event.autoApproved) {
+        await notifyApproversOfAutomaticApproval({
+          actorUserId,
+          orgId: event.orgId,
+          requestId: event.requestId,
+          requestType,
+          requestInfo,
+          facts,
+        });
       }
       if (event.approved) {
         await notifyAutoCanceledRequests(actorUserId, event.orgId, event.requestId);

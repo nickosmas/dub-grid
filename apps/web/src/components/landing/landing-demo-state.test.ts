@@ -5,12 +5,12 @@ import { DEMO_STEPS, findNextPress, REQUEST_STILLS } from "./demo-autoplay";
 import { applyDemoAction, matchesDemoCondition } from "./landing-demo-state";
 
 const captures = path.resolve(__dirname, "captures");
-const builderStages: { frames: string[]; html: string } = JSON.parse(
-  readFileSync(path.join(captures, "builder-stages.json"), "utf8"),
-);
+const readStages = (file: string): { frames: string[]; html: string } =>
+  JSON.parse(readFileSync(path.join(captures, file), "utf8"));
+const builderStages = readStages("builder-stages.json");
 const pictures: Record<string, string> = {
   ...JSON.parse(readFileSync(path.join(captures, "pictures.json"), "utf8")),
-  stages: builderStages.html,
+  builderStages: builderStages.html,
 };
 
 describe("landing demo state", () => {
@@ -127,27 +127,25 @@ describe("landing captures", () => {
     expect(answersIn("mgr", REQUEST_STILLS[1])).toContain(DEMO_STEPS.requests[3]);
   });
 
-  /** The Builder's picture with only one frame's pieces showing. */
-  const builderAt = (frame: string) => {
+  /** A demo's picture with only one frame's pieces showing. */
+  const frameOf = (stages: typeof builderStages, frame: string) => {
     const picture = document.createElement("div");
-    picture.innerHTML = pictures.stages;
-    const number = String(builderStages.frames.indexOf(frame));
+    picture.innerHTML = stages.html;
+    const number = String(stages.frames.indexOf(frame));
     for (const piece of picture.querySelectorAll<HTMLElement>("[data-frames]")) {
       piece.hidden = !piece.dataset.frames?.split(" ").includes(number);
     }
     return picture;
   };
+  const builderAt = (frame: string) => frameOf(builderStages, frame);
 
-  it("have every button the Builder and permission demos press", () => {
+  it("have every button the Builder demo presses", () => {
     const [first, ...later] = DEMO_STEPS.builder;
     expect(pictures.build).toContain(`data-do="${first}"`);
     ["ready", "built", "draft", "review"].forEach((frame, index) => {
       const next = findNextPress(builderAt(frame), [later[index]!], isShown);
       expect(next?.step, frame).toBe(later[index]);
     });
-    for (const name of ["perm", "perm-m"]) {
-      expect(pictures[name]).toContain(`data-do="${DEMO_STEPS.permission[0]}"`);
-    }
   });
 
   it("fill an empty period, a little more in every planning frame", () => {
@@ -166,6 +164,12 @@ describe("landing captures", () => {
     expect(placed).toEqual([...new Set(placed)].sort((one, other) => one - other));
   });
 
+  it("use the app's own name for schedule areas", () => {
+    for (const [name, html] of Object.entries(pictures)) {
+      expect(html, name).not.toMatch(/focus areas?/i);
+    }
+  });
+
   it("have nothing that scrolls", () => {
     const css = readFileSync(path.join(captures, "captures.css"), "utf8");
     expect(css).not.toMatch(/overflow(-[xy])?:[^;}]*(auto|scroll)/);
@@ -173,7 +177,8 @@ describe("landing captures", () => {
 
   it("show only invented people and no real organization", () => {
     for (const [name, html] of Object.entries(pictures)) {
-      const text = html.replace(/<[^>]+>/g, " ");
+      // `.example` can belong to nobody. An address may wrap in a narrow picture.
+      const text = html.replace(/<[^>]+>/g, " ").replace(/@willow\s*creek\s*\.\s*exampl\s*e/g, "");
       expect(text.match(/\bQA\b|Kosmas|Calm Haven|Arden Wood|@|localhost/i), name).toBeNull();
       expect(html.match(/<script|<iframe|\son\w+=|javascript:/i), name).toBeNull();
     }

@@ -88,6 +88,8 @@ export interface Organization {
   staffSeePublisher?: boolean;
   /** Staff see what kind of absence a colleague has; off, "Time off". */
   staffSeeAbsenceNames?: boolean;
+  /** A manager approves pickups and swaps; false lets them go on the schedule by themselves. */
+  requestsNeedApproval?: boolean;
   timezone: string | null;
   payPeriodStartDate: string | null;
   archivedAt?: string | null;

@@ -45,6 +45,13 @@ const PRESSES = {
   reset: "b=idle",
 };
 
+/** How the app answers a finger on what isn't a plain button. */
+const PHONE_KINDS = [
+  [/^open(Trade|Claim|MyTrade|MyClaim|Receipt-)/, "row"],
+  [/^closePast-/, "icon"],
+  [/^close(Card|Mine|Receipt-)/, "backdrop"],
+];
+
 /** Names for the buttons whose own words don't say what they do. */
 const LABELS = {
   openTrade: "Open Chloe Park's request",
@@ -213,7 +220,8 @@ class Classes {
         const selector = `.${rule.name}${rule.pseudo}`;
         const light = `${selector}{${rule.property}:${rule.light}}`;
         if (rule.light === rule.dark) return light;
-        return `${light}.dark ${selector}{${rule.property}:${rule.dark}}`;
+        // No stronger than the light rule, so landing.css can still change a pressed button.
+        return `${light}:where(.dark) ${selector}{${rule.property}:${rule.dark}}`;
       })
       .join("\n");
   }
@@ -286,13 +294,10 @@ function sameShape(light, dark) {
 // every picture has been counted.
 class Markup {
   classes = new Classes();
-  #pictures = 0;
+  #drawings = 0;
   #idPrefix = "";
-  #permission = null;
 
-  picture(light, dark, { permission } = {}) {
-    this.#permission = permission ?? null;
-    this.#idPrefix = `l${(this.#pictures++).toString(36)}`;
+  picture(light, dark) {
     return this.#pair(light, dark);
   }
 
@@ -325,6 +330,10 @@ class Markup {
     if (light.tag === "br") return ["<br>"];
 
     const isSvg = !["span", "button"].includes(light.tag);
+    // Every drawing gets ids of its own: one shared with a hidden drawing draws nothing.
+    if (light.tag === "svg" && JSON.stringify(light).includes('"id":')) {
+      this.#idPrefix = `l${(this.#drawings++).toString(36)}`;
+    }
     const rules = light.style
       ? [
           ...this.classes.for(light.style, dark.style, isSvg),
@@ -356,10 +365,6 @@ class Markup {
       markup += ` ${name}="${escapeAttribute(roundNumbers(own))}"`;
     }
     if (!node.action) return markup;
-    if (node.action === "permission") {
-      const isOn = this.#permission === "perm=";
-      return `${markup} type="button" data-do="${this.#permission}" role="switch" aria-checked="${isOn}" aria-label="Publish schedule"`;
-    }
     const press = PRESSES[node.action];
     if (!press) throw new Error(`No press is defined for ${node.action}`);
     const label = LABELS[node.action] ? ` aria-label="${LABELS[node.action]}"` : "";
@@ -377,7 +382,8 @@ const when = (condition, markup, shown) => [
 function namesOf(node, themeClass) {
   const names = [];
   if (node.action) names.push("landing-key");
-  if (node.kind) names.push(`landing-key-${node.kind}`);
+  const kind = node.kind ?? PHONE_KINDS.find(([action]) => action.test(node.action))?.[1];
+  if (kind) names.push(`landing-key-${kind}`);
   if (node.motion) names.push(`landing-${node.motion}`);
   if (themeClass) names.push(themeClass);
   return names;
@@ -505,15 +511,6 @@ function buildPictures(read, builderFrames) {
   );
   pictures.stages = markup.picture(stagesLight, stagesDark);
 
-  for (const suffix of ["", "-m"]) {
-    const [offLight, offDark] = loadWindow(`perm${suffix}-off`);
-    const [onLight, onDark] = loadWindow(`perm${suffix}-on`);
-    sizes[`perm${suffix}`] = [offLight.width, offLight.height];
-    const off = markup.picture(cropped(offLight), cropped(offDark), { permission: "perm=y" });
-    const on = markup.picture(cropped(onLight), cropped(onDark), { permission: "perm=" });
-    pictures[`perm${suffix}`] = [...when("perm=", off, true), ...when("perm=y", on, false)];
-  }
-
   pictures.home = card("home");
   pictures.chg = card("changes");
 
@@ -605,12 +602,9 @@ function sizingCss({ sizes, rows }) {
   for (const name of ["day", "hours", "log", "build"]) {
     size(name, name, (width) => `calc(var(--landing-fit)/${width})`);
   }
-  // The popup stands in a panel, so it keeps some of the panel around it.
-  size("perm", "perm", (width) => `min(1,calc((var(--landing-fit) - 112)/${width}))`);
   for (const name of ["hero-m", "day-m", "hours-m", "log-m", "build-m"]) {
     size(name, name, (width) => `calc(var(--landing-narrow-fit)/${width})`);
   }
-  size("perm-m", "perm-m", (width) => `calc((var(--landing-narrow-fit) - 32)/${width})`);
 
   // The spreadsheet's five header rows share the space above the grid's first person.
   const sheetRows = (gridRowList, headerShares) =>
