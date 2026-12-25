@@ -143,10 +143,13 @@ const forest = (x: Stage, y: number, color: string) => {
   });
   return trees + R(x.from, y + 4, x.to - x.from, 60, 0, tint);
 };
+/** On a wide page the words stand over the land's left side, so nothing falls behind them. */
+const behindWords = (px: number, y: number) => px < 0 && y < 420;
 const snowfall = (x: Stage) =>
   strew(x, 46, 12, (px, random) => {
     const y = 360 + random() * 330;
     const r = 1.3 + random() * 1.9;
+    if (behindWords(px, y)) return "";
     if (x.disc && Math.hypot(px - x.disc[0], y - x.disc[1]) < x.disc[2] + 6) return "";
     return O(px, y, r, x.night ? "#E6ECFA" : WHITE, 0.95);
   });
@@ -557,9 +560,11 @@ function city(x: Stage) {
 
 function newYearsEve(x: Stage) {
   const [back, front] = city(x);
-  const party = strew(x, 22, 44, (px, random) =>
-    paper(px, 350 + random() * 150, 9, 5, random() * 180, pick(PARTY, Math.floor(random() * 5))),
-  );
+  const party = strew(x, 22, 44, (px, random) => {
+    const y = 350 + random() * 150;
+    const scrap = paper(px, y, 9, 5, random() * 180, pick(PARTY, Math.floor(random() * 5)));
+    return behindWords(px, y) ? "" : scrap;
+  });
   const fallen = strew(x, 40, 21, (px, random) =>
     paper(px, 640 + random() * 56, 8, 4, random() * 180, pick(PARTY, Math.floor(random() * 5))),
   );

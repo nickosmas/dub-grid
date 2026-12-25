@@ -180,7 +180,10 @@ export const CalmBackdrop = memo(function CalmBackdrop({
                   },
                 ]}
               >
+                {/* Keyed by its drawing: patched in place from one size to
+                    another, the native renderer loses shapes (a house its wall). */}
                 <SvgXml
+                  key={fitted.markup}
                   height="100%"
                   style={wide ? { left: -lifted.width } : undefined}
                   width={wide ? lifted.width * 3 : "100%"}
@@ -190,6 +193,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
             </View>
             {layers.ground ? (
               <SvgXml
+                key={`ground ${fitted.markup}`}
                 height={layers.ground.height}
                 preserveAspectRatio="none"
                 style={[styles.ground, { top: layers.ground.top, left: layers.ground.left }]}

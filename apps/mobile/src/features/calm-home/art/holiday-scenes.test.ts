@@ -63,6 +63,20 @@ describe("a holiday's calm scene", { timeout: 120_000 }, () => {
     }
   });
 
+  it("lets nothing fall behind the words, on the left of a wide page", () => {
+    for (const { holiday, time } of EVERY) {
+      const wide = sceneOf(holiday, time, { wide: true });
+      const falling = [
+        ...wide.matchAll(/<circle cx="(-[\d.]+)" cy="([\d.]+)" r="[123](?:\.\d+)?"/g),
+        ...wide.matchAll(/<rect x="(-[\d.]+)" y="([\d.]+)" width="9" height="5"/g),
+      ].filter(([, , y]) => Number(y) > 300 && Number(y) < 420);
+      expect(
+        falling.map(([shape]) => shape),
+        `${holiday} ${time}`,
+      ).toEqual([]);
+    }
+  });
+
   it("shows the night's own moon, and Santa's sleigh only when it is nearly full", () => {
     const eve = (moonAge: number) => holidayPicture("christmas_eve", "night", { moonAge }).svg;
     expect(eve(SYNODIC / 2)).toContain("data-flying");
