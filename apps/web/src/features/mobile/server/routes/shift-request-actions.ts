@@ -5,7 +5,7 @@ import {
   mobileUpdateShiftRequestBodySchema,
   mobileUpdateShiftRequestResponseSchema,
 } from "@dubgrid/contracts";
-import { settleShiftRequestAfterTransition } from "@dubgrid/data-access";
+import { settleShiftRequest } from "@/features/schedule/server/settle-shift-request";
 import { updateMobileShiftRequest } from "@dubgrid/mobile-api-core";
 import { dispatchNotificationEventAfterResponse } from "@/features/notifications/server";
 import { requireMobileAuth } from "@/features/mobile/server";
@@ -46,16 +46,16 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
   }
 
   try {
-    const { autoApproved } = await updateMobileShiftRequest(auth, id, parsed.data, {
+    const result = await updateMobileShiftRequest(auth, id, parsed.data, {
       dispatchNotificationEvent: async (actorUserId, event) =>
         dispatchNotificationEventAfterResponse(actorUserId, event),
-      settleShiftRequestAfterTransition,
+      settleShiftRequest,
     });
 
     return NextResponse.json(
       mobileUpdateShiftRequestResponseSchema.parse({
         success: true,
-        autoApproved,
+        ...result,
       }),
     );
   } catch (err) {

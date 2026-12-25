@@ -6,6 +6,21 @@ import {
 } from "./request-action-feedback";
 
 describe("getMobileRequestActionFeedback", () => {
+  it("says a claim or an accepted request changes the schedule right away where approval isn't required", () => {
+    const message = (body: { action: string; accept?: boolean }) =>
+      getMobileRequestActionFeedback({ requestId: "r1", body, approvalRequired: false }).message;
+    expect(message({ action: "claim" })).toContain("goes on your schedule right away");
+    expect(message({ action: "respond", accept: true })).toContain(
+      "goes on the schedule right away",
+    );
+    expect(
+      getMobileRequestActionSuccessToast(
+        { action: "claim" },
+        { autoApproved: false, waitingBecause: "work_limits" },
+      ).message,
+    ).toBe("It takes you past 5 days or 40 hours of work, so a manager decides next.");
+  });
+
   it("promises a queue to a member and the schedule to an approver", () => {
     const body = { action: "claim" };
     const calloffPickup = {

@@ -32,14 +32,26 @@ A shift that runs past midnight counts by its real times, so a night shift from 
 | **Canceled**          | The person who asked or a manager canceled it, or another approved request or call-off changed the shift first. A request canceled automatically says why; only a manager's own words show as a manager note. |
 | **Expired**           | Nobody settled it before its shift started. A swap goes by the earlier of its two shifts. Automatic expiry may not be available in every organization.                                                        |
 
-- A **pickup** you offer stays open until a teammate claims it; then it waits for approval. If a manager says no to the claim, the shift opens again for someone else.
+- A **pickup** you offer stays open until a teammate claims it; then it waits for approval, unless your organization [doesn't require it](#pickups-and-swaps-without-approval). If a manager says no to the claim, the shift opens again for someone else.
 - A **swap** or a pickup offered to a named teammate waits for that teammate to **Accept** or **Decline** first. Declining closes the request, and the person who asked keeps their shift.
 - When a manager **Approves**, the change goes straight onto the published schedule, with no draft to publish. A manager who is part of the request themselves has it approved automatically. The shift a call-off leaves open is the exception: only the person who claims it counts.
 - An approval replaces any unpublished changes a scheduler made to those days before it, schedule notes included. Before you approve, DubGrid names whose days have unpublished changes or notes and which ones. Anything changed after the approval is published as usual.
 - On the web schedule, **Highlight Changes** labels the shift an approval moved, such as **Picked up** or **Swapped**, and says who approved it and when (see [Publishing](/features/draft-publish)).
-- The shift a request moved always says how it was got, such as **Picked up from Aisha Khan**, and who approved it and when, in its hover card and details on the web and in its details in the app (see [Schedule grid](/features/schedule-grid)). A request you approved reads **Approved by you**, and one that needed no one else, because someone on it can approve requests, reads **Approved automatically**.
+- The shift a request moved always says how it was got, such as **Picked up from Aisha Khan**, and who approved it and when, in its hover card and details on the web and in its details in the app (see [Schedule grid](/features/schedule-grid)). A request you approved reads **Approved by you**. One that needed no one else, because someone on it can approve requests or your organization doesn't require approval, reads **Approved automatically**.
 - On the web and in the DubGrid app, approving also warns when it gives the person who gets the shift more than 5 days in a row (counting the weeks and pay periods on either side), more than 5 days in a Sunday-to-Saturday week, or more than 40 hours in that week, for example "Carol Henderson goes into overtime. 59.5 hours the week of Sun, Nov 22." It's the same warning box as **Publish** shows, with a row for each person: select one to see their hours for each day. The warning says "You" when it's you. It's a warning only: you can still approve.
-- An approved call-off leaves the shift open. A teammate can claim it, which then waits for approval like any pickup, or a scheduler can fill it in a draft and publish, which settles the time off. That open shift isn't a request of whoever called off, so it isn't under **Your requests** and they can't cancel it.
+- An approved call-off leaves the shift open. A teammate can claim it, which works like any other pickup, or a scheduler can fill it in a draft and publish, which settles the time off. That open shift isn't a request of whoever called off, so it isn't under **Your requests** and they can't cancel it.
+
+## Pickups and swaps without approval
+
+A manager approves every request unless a Super Admin turns off **Require approval for pickups and swaps** in [Schedule Rules](/configuration/schedule-rules-and-display). Then a pickup goes on the published schedule as soon as someone claims it, and a swap or a cover as soon as the teammate accepts it. DubGrid says so before you confirm.
+
+These still wait for a manager:
+
+- Every call-off.
+- A request that would give someone more than 5 days in a row, more than 5 days in a Sunday-to-Saturday week, or more than 40 hours in that week. DubGrid tells whoever claimed or accepted it.
+- A request on a day with changes a scheduler hasn't published.
+
+Everyone who approves requests gets an alert when one is approved automatically, and an alert that says why when one still needs them. Requests already waiting when the rule is turned off still need an answer. The usual checks stay: nobody can take a shift they aren't qualified for, or one that overlaps their own.
 
 ## Where requests live
 
@@ -75,7 +87,7 @@ Hover a marked day to see what would happen, in full, and when the request was m
 
 ## Alerts
 
-You get an alert when a request that involves you is made, approved, declined, canceled, or expires. Select it to open that request.
+You get an alert when a request that involves you is made, approved, declined, canceled, or expires. Select it to open that request. If you approve requests, you also get one when a request is approved automatically.
 
 ## Who can approve
 

@@ -61,6 +61,7 @@ import { formatCompactRangeLabel } from "@/lib/period-presets";
 import {
   capitalizeFirst,
   DEFAULT_ORGANIZATION_LABELS,
+  describeAcceptApproval,
   describeClaimApproval,
   describeShiftRequestMark,
   formatHomeDateLine,
@@ -1002,7 +1003,11 @@ export default function UserDashboard(props: DashboardContentProps) {
               request.type === "swap"
                 ? `Accept the swap with ${request.requesterName}?`
                 : `Cover this shift for ${request.requesterName}?`,
-            message: describeAskShifts(request, shiftById, todayKey),
+            message: `${describeAskShifts(request, shiftById, todayKey)}. ${describeAcceptApproval({
+              viewerCanApprove: permissions.canApproveShiftRequests,
+              impersonating: permissions.isImpersonating,
+              approvalRequired: org.requestsNeedApproval,
+            })}`,
             confirmLabel: "Accept",
             onConfirm: () => shiftRequests.respond(request.id, currentEmpId, true),
           })
@@ -1161,6 +1166,7 @@ export default function UserDashboard(props: DashboardContentProps) {
                   posterApprovalCounts:
                     item.kind === "pickup" && item.request.parentRequestId == null,
                   impersonating: permissions.isImpersonating,
+                  approvalRequired: org.requestsNeedApproval,
                 })}`,
                 confirmLabel: "Claim",
                 onConfirm: () =>

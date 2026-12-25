@@ -1,4 +1,5 @@
 import type { CoachStep } from "./coach-steps";
+import { claimWords } from "./home-tour";
 
 export interface ScheduleTourFacts {
   view: "day" | "week" | "twoWeeks" | "month";
@@ -8,6 +9,8 @@ export interface ScheduleTourFacts {
   /** Without it, they look at the schedule for their own shifts. */
   canEditShifts: boolean;
   canPrint: boolean;
+  /** False where the organization lets pickups and swaps go on the schedule by themselves. */
+  approvalRequired?: boolean;
   /** The weeks name each shift in full rather than by code. Month always uses codes. */
   hasNames: boolean;
   /** A shift and its code; null when every code is simply its name. */
@@ -148,7 +151,7 @@ function staffSteps(facts: ScheduleTourFacts): CoachStep[] {
       picture: "open-shifts",
       side: "bottom",
       title: "Open shifts",
-      body: "An open shift is one that still needs someone. Click it to see the details, and claim it if you’d like to work it. It’s added to your schedule once your claim is approved.",
+      body: `An open shift is one that still needs someone. Click it to see the details. ${claimWords(facts.approvalRequired !== false)}`,
     },
     isGrid
       ? {

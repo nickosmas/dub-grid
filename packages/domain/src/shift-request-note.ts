@@ -5,7 +5,10 @@
  */
 export type ShiftRequestNote = { kind: "manager"; text: string } | { kind: "system"; text: string };
 
-// The exact reasons the database writes (migrations 117 and 135).
+/** Written on a request that went on the schedule with nobody approving it (migration 179). */
+export const NO_APPROVAL_NEEDED_NOTE = "Auto-approved: pickups and swaps need no approval";
+
+// The exact reasons the database writes (migrations 117, 135 and 179).
 const SYSTEM_REASONS: Record<string, string> = {
   "Auto-cancelled: shift was called off": "Canceled automatically: the shift was called off.",
   "Auto-cancelled: open shift was taken by another approved volunteer":
@@ -14,6 +17,8 @@ const SYSTEM_REASONS: Record<string, string> = {
     "Canceled automatically: another approved request changed this shift.",
   "Assigned through the published schedule":
     "Approved automatically: the shift was assigned on the schedule.",
+  [NO_APPROVAL_NEEDED_NOTE]:
+    "Approved automatically because pickups and swaps don't need a manager's approval.",
 };
 
 const AUTO_APPROVED = /^Auto-approved: (.+) can approve shift requests$/;

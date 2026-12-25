@@ -366,12 +366,37 @@ describe("settings dirty save controls", () => {
       fontSize: "var(--dg-type-field-title-size)",
       fontWeight: "400",
     });
-    expect(rows).toHaveLength(6);
+    expect(rows).toHaveLength(7);
     for (const row of Array.from(rows).slice(1)) {
       expect(row.getAttribute("style")).toContain(
         "border-top: 1px solid var(--dg-color-border-light)",
       );
     }
+  });
+
+  it("saves pickups and swaps going ahead without approval, saying what that does first", async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateOrganizationSettings).mockResolvedValue({
+      ...baseOrganization,
+      requestsNeedApproval: false,
+    });
+    render(<ScheduleRules organization={baseOrganization} onOrganizationSave={vi.fn()} />);
+
+    const toggle = screen.getByRole("switch", { name: "Require approval for pickups and swaps" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    await user.click(toggle);
+    expect(screen.getByText(/still need approval\./)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    const dialog = await screen.findByRole("alertdialog", { name: /save schedule rule/i });
+    expect(dialog).toHaveTextContent("Requests already waiting for approval still need an answer.");
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+
+    await waitFor(() =>
+      expect(updateOrganizationSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ requestsNeedApproval: false }),
+      ),
+    );
   });
 
   it("pre-selects a day off absence detected by name without asking to save it", () => {

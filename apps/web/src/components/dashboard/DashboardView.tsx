@@ -496,7 +496,11 @@ export default function DashboardView({
     // activity feed reads the same result (`allRequests`) instead of the
     // separate fetch it used to make for the same window (build plan 29).
     { startDate: periodStartKey, endDate: periodEndKey },
-    { includeAllStatuses: true, impersonating: permissions.isImpersonating },
+    {
+      includeAllStatuses: true,
+      impersonating: permissions.isImpersonating,
+      approvalRequired: org.requestsNeedApproval,
+    },
   );
 
   // ─── Filter shifts by period ─────────────────────────────
@@ -1002,7 +1006,11 @@ export default function DashboardView({
         <PageTour
           orgId={org.id}
           tours={{
-            "home-tour": () => homeTourSteps({ canApprove: permissions.canApproveShiftRequests }),
+            "home-tour": () =>
+              homeTourSteps({
+                canApprove: permissions.canApproveShiftRequests,
+                approvalRequired: org.requestsNeedApproval !== false,
+              }),
           }}
         />
       </div>

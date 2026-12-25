@@ -9,7 +9,11 @@ import type {
   MobileShiftRequestHistoryResponse,
   MobileUpdateShiftRequestBody,
 } from "@dubgrid/contracts";
-import { toShiftRequestDraftCell, type ShiftRequestDraftCellRow } from "@dubgrid/domain";
+import {
+  toShiftRequestDraftCell,
+  type ShiftRequestDraftCellRow,
+  type ShiftRequestWaitReason,
+} from "@dubgrid/domain";
 import {
   hasShiftRequestStarted,
   timesOverlap,
@@ -91,18 +95,23 @@ type FetchMobileScheduleEntries = (
   },
 ) => Promise<MobileScheduleEntry[]>;
 
+/** Why a request came to a manager in an organization that doesn't require approval. */
+type ApprovalReason = "work_limits" | "unpublished_changes";
+
 type ShiftRequestNotificationEvent =
   | {
       action: "shift_request_created";
       orgId: string;
       requestId: string;
       requestType: "pickup" | "swap" | "calloff";
+      approvalReason?: ApprovalReason;
     }
   | {
       action: "shift_request_claimed";
       orgId: string;
       requestId: string;
       requestType: "pickup";
+      approvalReason?: ApprovalReason;
     }
   | {
       action: "shift_request_responded";
@@ -110,6 +119,7 @@ type ShiftRequestNotificationEvent =
       requestId: string;
       requestType: "pickup" | "swap" | "calloff";
       accepted: boolean;
+      approvalReason?: ApprovalReason;
     }
   | {
       action: "shift_request_resolved";
@@ -137,43 +147,59 @@ type DispatchShiftRequestNotificationEvent = (
   event: ShiftRequestNotificationEvent,
 ) => Promise<unknown>;
 
+/** An event after which a request may be waiting for a manager. */
+type RequestTransitionEvent = Extract<
+  ShiftRequestNotificationEvent,
+  { action: "shift_request_created" | "shift_request_claimed" | "shift_request_responded" }
+>;
+
 export type MobileShiftRequestSettlement =
   | {
       autoApproved: false;
-      reason: "skipped" | "not_pending" | "no_approver" | "error";
+      reason:
+        "skipped" | "not_pending" | "no_approver" | "error" | "work_limits" | "unpublished_changes";
       error?: string;
     }
-  | { autoApproved: true; approverUserId: string; adminNote: string };
+  /** `approverUserId` is null when the organization doesn't require approval. */
+  | { autoApproved: true; approverUserId: string | null; adminNote: string };
 
-/** `settleShiftRequestAfterTransition` from data-access, injected like the dispatcher. */
+/** What the person who claimed or accepted hears back. */
+export type MobileShiftRequestActionResult = {
+  autoApproved: boolean;
+  waitingBecause?: ShiftRequestWaitReason;
+};
+
+/** `settleShiftRequest` from the web app, injected like the dispatcher. */
 type SettleShiftRequest = (input: {
   userClient: SupabaseClient;
   serviceClient: SupabaseClient;
   requestId: string;
+  orgId: string;
 }) => Promise<MobileShiftRequestSettlement>;
 
 type MobileShiftRequestTransitionDeps = {
   dispatchNotificationEvent: DispatchShiftRequestNotificationEvent;
-  settleShiftRequestAfterTransition: SettleShiftRequest;
+  settleShiftRequest: SettleShiftRequest;
 };
 
 /**
- * After a request enters pending_approval: an approver party settles it on
- * the spot and the other party hears about the approval; otherwise the
- * transition event reaches the approvers as before. Mobile never
- * impersonates, so nothing is skipped here.
+ * After a request enters pending_approval: it settles on the spot when an
+ * approver is party to it or the organization doesn't require approval, and
+ * the other party hears about it; otherwise the transition event reaches the
+ * approvers. Mobile never impersonates, so nothing is skipped here.
  */
 async function settleOrNotify(
   auth: MobileShiftRequestsContext,
   requestId: string,
   requestType: "pickup" | "swap" | "calloff",
-  transitionEvent: ShiftRequestNotificationEvent,
+  transitionEvent: RequestTransitionEvent,
   deps: MobileShiftRequestTransitionDeps,
-): Promise<{ autoApproved: boolean }> {
-  const settlement = await deps.settleShiftRequestAfterTransition({
+): Promise<MobileShiftRequestActionResult> {
+  const settlement = await deps.settleShiftRequest({
     userClient: auth.userClient,
     serviceClient: auth.serviceClient,
     requestId,
+    orgId: auth.currentOrg.id,
   });
 
   if (settlement.autoApproved) {
@@ -189,8 +215,17 @@ async function settleOrNotify(
     return { autoApproved: true };
   }
 
-  await deps.dispatchNotificationEvent(auth.user.id, transitionEvent);
-  return { autoApproved: false };
+  const { reason } = settlement;
+  const approvalReason =
+    reason === "work_limits" || reason === "unpublished_changes" ? reason : null;
+  await deps.dispatchNotificationEvent(
+    auth.user.id,
+    approvalReason ? { ...transitionEvent, approvalReason } : transitionEvent,
+  );
+  // Staff never hear that a day has unpublished changes.
+  return reason === "work_limits"
+    ? { autoApproved: false, waitingBecause: reason }
+    : { autoApproved: false };
 }
 
 type MobileShiftRequestsResponse = {
@@ -521,7 +556,7 @@ export async function createMobileShiftRequest(
   auth: MobileShiftRequestsContext,
   data: MobileCreateShiftRequestBody,
   deps: MobileShiftRequestTransitionDeps,
-): Promise<{ requestId: string; autoApproved: boolean }> {
+): Promise<MobileShiftRequestActionResult & { requestId: string }> {
   const { data: requestId, error } = await auth.userClient.rpc("create_shift_request", {
     p_org_id: auth.currentOrg.id,
     p_type: data.type,
@@ -538,7 +573,7 @@ export async function createMobileShiftRequest(
     throw error ?? new Error("We couldn't send your request. Try again.");
   }
 
-  const { autoApproved } = await settleOrNotify(
+  const result = await settleOrNotify(
     auth,
     requestId as string,
     data.type,
@@ -553,7 +588,7 @@ export async function createMobileShiftRequest(
 
   return {
     requestId: requestId as string,
-    autoApproved,
+    ...result,
   };
 }
 
@@ -562,7 +597,7 @@ export async function updateMobileShiftRequest(
   requestId: string,
   data: MobileUpdateShiftRequestBody,
   deps: MobileShiftRequestTransitionDeps,
-): Promise<{ autoApproved: boolean }> {
+): Promise<MobileShiftRequestActionResult> {
   switch (data.action) {
     case "claim": {
       const { error } = await auth.userClient.rpc("claim_shift_request", {

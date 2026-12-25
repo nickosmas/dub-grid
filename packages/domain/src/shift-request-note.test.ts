@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatShiftRequestNote, managerNoteOf, readShiftRequestNote } from "./shift-request-note";
+import {
+  formatShiftRequestNote,
+  managerNoteOf,
+  NO_APPROVAL_NEEDED_NOTE,
+  readShiftRequestNote,
+} from "./shift-request-note";
 
 describe("readShiftRequestNote", () => {
   it("keeps a manager's own words as a manager note", () => {
@@ -37,6 +42,10 @@ describe("readShiftRequestNote", () => {
       formatShiftRequestNote("Auto-approved: Jane Doe can approve shift requests", "Jane Doe"),
     ).toBe("Approved automatically because you can approve requests.");
     expect(managerNoteOf("Auto-cancelled: shift was called off")).toBeNull();
+    expect(formatShiftRequestNote(NO_APPROVAL_NEEDED_NOTE)).toBe(
+      "Approved automatically because pickups and swaps don't need a manager's approval.",
+    );
+    expect(managerNoteOf(NO_APPROVAL_NEEDED_NOTE)).toBeNull();
   });
 
   it("never calls an unfamiliar automatic reason a manager note", () => {

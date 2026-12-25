@@ -38,6 +38,8 @@ export interface ShiftRequestBannerViewer {
   canApprove: boolean;
   /** A Gridmaster impersonating a member: nothing is approved on the spot. */
   impersonating?: boolean;
+  /** False where the organization lets pickups and swaps go on the schedule by themselves. */
+  approvalRequired?: boolean;
 }
 
 function firstName(name: string | null | undefined): string {
@@ -98,6 +100,10 @@ function describeOpen(
   const isRequester = isOwnShiftRequest(request, viewer.employeeId);
   const isTarget = viewer.employeeId != null && viewer.employeeId === request.targetEmpId;
   const settles = settlesOnTheSpot(viewer);
+  const goesAhead = viewer.approvalRequired === false && !viewer.impersonating;
+  const claimLine = goesAhead
+    ? "A claim goes on the schedule right away, unless a manager needs to approve it."
+    : "A manager approves the claim.";
 
   if (request.targetEmpId != null) {
     const target = firstName(request.targetName);
@@ -108,7 +114,9 @@ function describeOpen(
         title: "Waiting for your answer",
         line: settles
           ? `Accepting approves it, since you can approve requests.${request.type === "swap" ? " Both shifts change at once." : ""}`
-          : "If you accept, a manager decides next. Nothing changes until then.",
+          : goesAhead
+            ? "If you accept, it goes on the schedule right away, unless a manager needs to approve it."
+            : "If you accept, a manager decides next. Nothing changes until then.",
       };
     }
     return {
@@ -118,10 +126,14 @@ function describeOpen(
       line: isRequester
         ? settles
           ? `If ${target} accepts, it's approved at once, since you can approve requests.`
-          : `If ${target} accepts, a manager decides next.`
-        : settles
-          ? `You can decide once ${target} accepts.`
-          : `A manager decides once ${target} accepts.`,
+          : goesAhead
+            ? `If ${target} accepts, it goes on the schedule right away, unless a manager needs to approve it.`
+            : `If ${target} accepts, a manager decides next.`
+        : goesAhead
+          ? `If ${target} accepts, it goes on the schedule right away, unless a manager needs to approve it.`
+          : settles
+            ? `You can decide once ${target} accepts.`
+            : `A manager decides once ${target} accepts.`,
     };
   }
 
@@ -133,9 +145,7 @@ function describeOpen(
       glyph,
       title: "Waiting for someone to pick it up",
       line: `Anyone qualified and free that day can claim it. ${
-        settles
-          ? "A claim is approved at once, since you can approve requests."
-          : "A manager approves the claim."
+        settles ? "A claim is approved at once, since you can approve requests." : claimLine
       }`,
     };
   }
@@ -146,7 +156,7 @@ function describeOpen(
       tone: "teammate",
       glyph,
       title: "Open for pickup",
-      line: "Anyone qualified and free that day can claim it. A manager approves the claim.",
+      line: `Anyone qualified and free that day can claim it. ${claimLine}`,
     };
   }
   return {
@@ -155,7 +165,9 @@ function describeOpen(
     title: "Open for pickup",
     line: claimSettles
       ? "Claiming it puts it on your schedule at once, since you can approve requests."
-      : "Claiming it sends it for approval.",
+      : goesAhead
+        ? "Claiming it puts it on your schedule right away, unless a manager needs to approve it."
+        : "Claiming it sends it for approval.",
   };
 }
 

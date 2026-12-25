@@ -691,6 +691,15 @@ one it names.
 - A yes is final: whoever claimed a shift or accepted a request can't back
   out, in fairness to the person who asked. Every claim and acceptance is
   confirmed first (owner, 2026-12-24).
+- An organization can turn off approval for pickups and swaps (Settings >
+  Schedule Rules, on by default; owner, 2026-12-24, migration 179). Off, a
+  claimed shift or an accepted swap goes on the published schedule at once,
+  and says so before anyone confirms. Call-offs, anyone going past a work limit
+  (item 60) and days with unpublished changes still wait for a manager.
+  Everyone who approves requests is alerted to each automatic approval, one
+  made because a manager is on the request included. Staff are told a work
+  limit is why theirs waits, never that a day has unpublished changes. The test
+  sandbox always requires approval.
 - The open shift an approved call-off leaves is nobody's own request
   (2026-12-24, `isOwnShiftRequest`): whoever called off never sees it under
   Your requests, can't cancel it, and may decide a claim on it if they approve
@@ -1255,7 +1264,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `178`.
+  checksum-locked through `179`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

@@ -1179,6 +1179,7 @@ function SchedulerContent({
     {
       onScheduleChanged: () => reloadScheduleAfterRequestRef.current(),
       impersonating: isImpersonating,
+      approvalRequired: org?.requestsNeedApproval,
     },
   );
 
@@ -11270,6 +11271,7 @@ function SchedulerContent({
                     viewerCanApprove: canApproveShiftRequests,
                     posterApprovalCounts: false,
                     impersonating: isImpersonating,
+                    approvalRequired: org?.requestsNeedApproval,
                   },
                 )}`}
                 title={`Claim ${pendingCoverageGapVolunteer.assignmentLabel}?`}
@@ -11316,6 +11318,7 @@ function SchedulerContent({
                     viewerCanApprove: canApproveShiftRequests,
                     posterApprovalCounts: false,
                     impersonating: isImpersonating,
+                    approvalRequired: org?.requestsNeedApproval,
                   },
                 )}`}
                 confirmLabel="Claim"
@@ -11721,6 +11724,7 @@ function SchedulerContent({
               myRequests={shiftRequests.myRequests}
               pendingApproval={shiftRequests.pendingApproval}
               approvalQueue={reviewsEveryRequest ? shiftRequests.requests : undefined}
+              approvalRequired={org?.requestsNeedApproval}
               canViewAllRequests={reviewsEveryRequest}
               loading={shiftRequests.loading}
               error={shiftRequests.error}
@@ -12097,6 +12101,7 @@ function SchedulerContent({
               }
               hasEntries={hasVisibleScheduleEntries}
               requestsWaiting={shiftRequests.badgeCount}
+              approvalRequired={org?.requestsNeedApproval}
               canEditShifts={canEditShifts}
               canPrint={featureFlags.printing}
               hasNames={org.shiftDisplayMode === "name"}

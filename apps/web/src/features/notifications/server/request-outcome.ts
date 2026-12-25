@@ -86,3 +86,38 @@ export function autoCanceledAlerts(
     },
   };
 }
+
+/** Added to an approver's alert where approval isn't usually required, so they know why this one is theirs. */
+export function approvalReasonSuffix(
+  reason: "work_limits" | "unpublished_changes" | undefined,
+): string {
+  if (reason === "work_limits") {
+    return " It needs your approval because someone would pass 5 days or 40 hours of work.";
+  }
+  if (reason === "unpublished_changes") {
+    return " It needs your approval because that day has changes you haven't published.";
+  }
+  return "";
+}
+
+/** What approvers read once a request went on the schedule without one of them approving it. */
+export function automaticApprovalAlert(
+  facts: RequestOutcomeFacts & { targetName: string | null },
+): OutcomeAlert {
+  const { requestType, requesterName, targetName, parentRequestId } = facts;
+  let what = `${requesterName} called off a shift.`;
+  if (requestType === "swap") {
+    what = `${requesterName} and ${targetName ?? "a teammate"} swapped shifts.`;
+  } else if (requestType === "pickup") {
+    what =
+      targetName == null
+        ? `${requesterName} picked up an open shift.`
+        : parentRequestId != null
+          ? `${targetName} picked up an open shift.`
+          : `${targetName} picked up ${possessive(requesterName)} shift.`;
+  }
+  return {
+    title: `${KIND[requestType]} approved automatically`,
+    message: `${what} It's on the schedule, so you don't need to do anything.`,
+  };
+}

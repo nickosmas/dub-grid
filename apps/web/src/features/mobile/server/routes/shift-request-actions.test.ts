@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requireMobileAuth = vi.fn();
 const updateMobileShiftRequest = vi.fn();
-const settleShiftRequestAfterTransition = vi.fn();
+const settleShiftRequest = vi.fn();
 
 vi.mock("@/features/mobile/server", () => ({ requireMobileAuth }));
 vi.mock("@dubgrid/mobile-api-core", () => ({
   updateMobileShiftRequest: (...args: unknown[]) => updateMobileShiftRequest(...args),
 }));
-vi.mock("@dubgrid/data-access", () => ({ settleShiftRequestAfterTransition }));
+vi.mock("@/features/schedule/server/settle-shift-request", () => ({ settleShiftRequest }));
 const dispatchNotificationEventAfterResponse = vi.fn();
 vi.mock("@/features/notifications/server", () => ({
   dispatchNotificationEventAfterResponse: (...args: unknown[]) =>
@@ -55,13 +55,35 @@ describe("mobile shift-request actions route", () => {
     });
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ success: true, autoApproved: true });
+    await expect(response.json()).resolves.toEqual({
+      success: true,
+      autoApproved: true,
+      waitingBecause: null,
+    });
     expect(updateMobileShiftRequest).toHaveBeenCalledWith(
       expect.objectContaining({ user: { id: "actor" } }),
       REQUEST_ID,
       { action: "claim", claimerEmpId: EMP_ID },
-      expect.objectContaining({ settleShiftRequestAfterTransition }),
+      expect.objectContaining({ settleShiftRequest }),
     );
+  });
+
+  it("tells the client why a claim waits for a manager", async () => {
+    updateMobileShiftRequest.mockResolvedValueOnce({
+      autoApproved: false,
+      waitingBecause: "work_limits",
+    });
+    const { PATCH } = await import("./shift-request-actions");
+
+    const response = await PATCH(patchRequest({ action: "claim", claimerEmpId: EMP_ID }), {
+      params: Promise.resolve({ id: REQUEST_ID }),
+    });
+
+    await expect(response.json()).resolves.toEqual({
+      success: true,
+      autoApproved: false,
+      waitingBecause: "work_limits",
+    });
   });
 
   it("gives the package a dispatcher that sends the alert after the response", async () => {

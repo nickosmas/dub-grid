@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const validateCsrfOrigin = vi.fn();
 const requireOrgPermissions = vi.fn();
 const dispatchNotificationEvent = vi.fn();
-const settleShiftRequestAfterTransition = vi.fn();
+const settleShiftRequest = vi.fn();
 const afterResponse: Array<() => unknown> = [];
 
 async function runAfterResponse() {
@@ -44,10 +44,9 @@ vi.mock("@/features/notifications/server", () => ({
   },
 }));
 
-vi.mock("@dubgrid/data-access", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@dubgrid/data-access")>()),
-  settleShiftRequestAfterTransition: (...args: unknown[]) =>
-    settleShiftRequestAfterTransition(...args),
+vi.mock("@/features/schedule/server/settle-shift-request", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/schedule/server/settle-shift-request")>()),
+  settleShiftRequest: (...args: unknown[]) => settleShiftRequest(...args),
 }));
 
 const loadRequestWorkLimits = vi.fn();
@@ -632,7 +631,7 @@ describe("POST /api/schedule/requests", () => {
 
     it("reports the approval instead of pinging the queue when it settled", async () => {
       const { auth } = mockActorContext({});
-      settleShiftRequestAfterTransition.mockResolvedValueOnce({
+      settleShiftRequest.mockResolvedValueOnce({
         autoApproved: true,
         approverUserId: "approver-user",
         adminNote: "Auto-approved: Jane Doe can approve shift requests",
@@ -641,12 +640,17 @@ describe("POST /api/schedule/requests", () => {
       const response = await POST(claimRequest());
 
       expect(response.status).toBe(200);
-      await expect(response.json()).resolves.toEqual({ success: true, autoApproved: true });
-      expect(settleShiftRequestAfterTransition).toHaveBeenCalledWith({
+      await expect(response.json()).resolves.toEqual({
+        success: true,
+        autoApproved: true,
+        waitingBecause: null,
+      });
+      expect(settleShiftRequest).toHaveBeenCalledWith({
         userClient: auth.userClient,
         serviceClient: auth.serviceClient,
         requestId: REQUEST_ID,
-        skip: undefined,
+        orgId: ORG_ID,
+        impersonating: undefined,
       });
       await runAfterResponse();
       expect(dispatchNotificationEvent).toHaveBeenCalledTimes(1);
@@ -663,14 +667,18 @@ describe("POST /api/schedule/requests", () => {
 
     it("falls back to the queue and its notifications when nothing settled", async () => {
       mockActorContext({});
-      settleShiftRequestAfterTransition.mockResolvedValueOnce({
+      settleShiftRequest.mockResolvedValueOnce({
         autoApproved: false,
         reason: "no_approver",
       });
 
       const response = await POST(claimRequest());
 
-      await expect(response.json()).resolves.toEqual({ success: true, autoApproved: false });
+      await expect(response.json()).resolves.toEqual({
+        success: true,
+        autoApproved: false,
+        waitingBecause: null,
+      });
       await runAfterResponse();
       expect(dispatchNotificationEvent).toHaveBeenCalledWith(
         "actor-user",
@@ -678,9 +686,30 @@ describe("POST /api/schedule/requests", () => {
       );
     });
 
+    it.each([
+      ["work_limits", "work_limits"],
+      ["unpublished_changes", null],
+    ])("tells approvers a claim waits for %s, and the claimer %s", async (reason, heard) => {
+      mockActorContext({});
+      settleShiftRequest.mockResolvedValueOnce({ autoApproved: false, reason });
+
+      const response = await POST(claimRequest());
+
+      await expect(response.json()).resolves.toEqual({
+        success: true,
+        autoApproved: false,
+        waitingBecause: heard,
+      });
+      await runAfterResponse();
+      expect(dispatchNotificationEvent).toHaveBeenCalledWith(
+        "actor-user",
+        expect.objectContaining({ action: "shift_request_claimed", approvalReason: reason }),
+      );
+    });
+
     it("answers before the approvers' alert is sent", async () => {
       mockActorContext({});
-      settleShiftRequestAfterTransition.mockResolvedValueOnce({
+      settleShiftRequest.mockResolvedValueOnce({
         autoApproved: false,
         reason: "no_approver",
       });
@@ -699,7 +728,7 @@ describe("POST /api/schedule/requests", () => {
 
     it("still succeeds when the settlement itself failed", async () => {
       mockActorContext({});
-      settleShiftRequestAfterTransition.mockResolvedValueOnce({
+      settleShiftRequest.mockResolvedValueOnce({
         autoApproved: false,
         reason: "error",
         error: "Cannot approve: overlap",
@@ -708,7 +737,11 @@ describe("POST /api/schedule/requests", () => {
       const response = await POST(claimRequest());
 
       expect(response.status).toBe(200);
-      await expect(response.json()).resolves.toEqual({ success: true, autoApproved: false });
+      await expect(response.json()).resolves.toEqual({
+        success: true,
+        autoApproved: false,
+        waitingBecause: null,
+      });
       await runAfterResponse();
       expect(dispatchNotificationEvent).toHaveBeenCalledWith(
         "actor-user",
@@ -733,8 +766,11 @@ describe("POST /api/schedule/requests", () => {
         }),
       );
 
-      await expect(response.json()).resolves.toEqual({ success: true, autoApproved: false });
-      expect(settleShiftRequestAfterTransition).not.toHaveBeenCalled();
+      await expect(response.json()).resolves.toEqual({
+        success: true,
+        autoApproved: false,
+      });
+      expect(settleShiftRequest).not.toHaveBeenCalled();
       await runAfterResponse();
       expect(dispatchNotificationEvent).toHaveBeenCalledWith(
         "actor-user",
