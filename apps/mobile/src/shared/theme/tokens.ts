@@ -416,11 +416,47 @@ export const mobileOnAccent = {
 
 export const mobileColors = {
   ...colorTokens,
+  /** Brand blue as words, which need a lighter blue than a fill does in a dark sheet. */
+  brandText: colorTokens.brand,
   ...MOBILE_LIGHT,
 } as const;
 export const darkMobileColors = {
   ...darkColorTokens,
+  brandText: darkColorTokens.brand,
   ...MOBILE_DARK,
+} as const;
+/**
+ * The dark theme inside a sheet or a confirmation, every ground a step up from
+ * the page's: a shadow can't show on black, so a sheet in the page's own black
+ * was told apart only by its cards' outlines (owner, 2026-12-24). Fills,
+ * tints, outlines and quiet text rise with it to keep their contrast.
+ */
+export const raisedDarkMobileColors = {
+  ...darkMobileColors,
+  background: "#1C1C1F",
+  surface: "#2C2C30",
+  sidebarBackground: "#2C2C30",
+  surfaceSecondary: "#3A3A40",
+  surfaceMuted: "#3A3A40",
+  inputBackground: "#3A3A40",
+  controlNeutralBg: "#3A3A40",
+  controlNeutralBorder: "#4A4A51",
+  selectedRowBg: "#3A3A40",
+  skeletonBase: "#3E3E44",
+  border: "#48484F",
+  borderSubtle: "#3E3E44",
+  textMuted: "#B8B8C0",
+  textSubtle: "#A6A6AE",
+  placeholderText: "#A6A6AE",
+  controlSecondaryBg: "#29487C",
+  controlSecondaryFg: "#9CC3FF",
+  brandSoft: "#29487C",
+  brandText: "#5FA6FF",
+  successSoft: "#1F5535",
+  warningSoft: "#52400F",
+  dangerSoft: "#743030",
+  inputBackgroundError: "#743030",
+  dangerText: "#FF9A9A",
 } as const;
 export type MobileColors = Record<keyof typeof mobileColors, string>;
 /**

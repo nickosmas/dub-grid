@@ -9,7 +9,7 @@ import { Text } from "../../../shared/components/Text";
 import { ActionButtons } from "../../../shared/components/ActionButtons";
 import { requestDomainReminder } from "../../../shared/lib/api";
 import { getInlineErrorMessageOrToast } from "../../../shared/lib/errors";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useMobileColors, useSheetColors } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
   MAX_FONT_SCALE,
@@ -166,7 +166,7 @@ export function DomainHelpSheet({
   visible: boolean;
   onDismiss: () => void;
 }) {
-  const mobileColors = useMobileColors();
+  const mobileColors = useSheetColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const { pushToast } = useToast();
   const [email, setEmail] = useState("");

@@ -10,7 +10,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { registerModalPresentation } from "../lib/modal-presentation";
 import { IS_NATIVE_LIST } from "../lib/native-list";
-import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors, useSheetColors } from "../providers/ThemeModeProvider";
 import { mobileSpace, type MobileColors } from "../theme/tokens";
 import { AppText } from "./AppText";
 import { InsideSheetContext } from "./BottomSheetModal";
@@ -89,7 +89,7 @@ export function FullPageSheet({
   overlay?: ReactNode;
   children: ReactNode;
 }) {
-  const mobileColors = useMobileColors();
+  const mobileColors = useSheetColors();
   const isDark = useIsDarkMode();
   const insets = useSafeAreaInsets();
   const styles = useMemo(

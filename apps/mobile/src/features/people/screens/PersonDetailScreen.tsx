@@ -103,7 +103,11 @@ import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { useModalHandoff } from "../../../shared/hooks/useModalHandoff";
 import { useNavigationDiscardGuard } from "../../../shared/hooks/useNavigationDiscardGuard";
 import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesGuard";
-import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import {
+  useIsDarkMode,
+  useMobileColors,
+  useSheetColors,
+} from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
   mobileSheetNote,
@@ -304,6 +308,7 @@ export default function PersonDetailScreen({
   onEditingChange?: (editing: boolean) => void;
 } = {}) {
   const mobileColors = useMobileColors();
+  const sheetColors = useSheetColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const params = useLocalSearchParams<{ id?: string; [PUSHED_BY_FOLD_PARAM]?: string }>();
@@ -2313,7 +2318,13 @@ export default function PersonDetailScreen({
             starts at what can change (owner, 2026-10-31). */}
         {hasStatusTopFields ? (
           <View
-            style={showChoices ? [styles.statusTop, styles.statusTopDivided] : styles.statusTop}
+            style={[
+              styles.statusTop,
+              showChoices && [
+                styles.statusTopDivided,
+                { borderBottomColor: sheetColors.borderSubtle },
+              ],
+            ]}
           >
             {isAway && !statusChoice ? awayDetailFields : null}
             {isSuspended && !statusChoice ? suspensionEndField : null}

@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSharedValue, withTiming } from "react-native-reanimated";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useMobileColors } from "../providers/ThemeModeProvider";
+import { useSheetColors } from "../providers/ThemeModeProvider";
 import { mobileSpace } from "../theme/tokens";
 import { InsideSheetContext } from "./BottomSheetModal";
 import {
@@ -43,7 +43,7 @@ export function RevealSheet({
   body,
   footer,
 }: RevealSheetProps) {
-  const mobileColors = useMobileColors();
+  const mobileColors = useSheetColors();
   const { width, height: windowHeight } = useWindowDimensions();
   const { top: topInset } = useSafeAreaInsets();
   // The window's own: a tab screen's insets count the tab bar, which a sheet covers.
@@ -159,7 +159,7 @@ export function RevealSheet({
                     onOpenChange(detents.length > 1 && sameDetent(detent, detents[1])),
                 }),
                 presentationDragIndicator("visible"),
-                presentationBackground(mobileColors.surface),
+                presentationBackground(mobileColors.background),
               ]}
             >
               <VStack spacing={0}>
@@ -197,7 +197,7 @@ export function RevealSheet({
                 </RNHostView>
                 {/* The fill runs on to the sheet's edge, so the body never shows
                     under the home indicator. */}
-                <Group modifiers={[background(mobileColors.surface)]}>
+                <Group modifiers={[background(mobileColors.background)]}>
                   <RNHostView matchContents={{ vertical: true }}>
                     {/* Without a width from the first layout, its buttons size to their labels. */}
                     <View style={{ width: sheetWidth }}>{footerPart}</View>
