@@ -71,7 +71,7 @@
   height: 984px;
   border: 14px solid #16181d;
   border-radius: 72px;
-  background: #ffffff;
+  background: var(--dg-color-surface);
 }
 .dark .dg-help-phone {
   border-color: #3f3f46;
