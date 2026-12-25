@@ -385,6 +385,31 @@ describe("Header permission-based tab visibility", () => {
   });
 });
 
+describe("Header account menu", () => {
+  it("groups Help with the other ways to learn", async () => {
+    mockAuthUser = { id: "u-1", email: "a@b.com" };
+    const user = userEvent.setup();
+    const { container } = renderHeader(<Header />, { inSandbox: false });
+
+    await user.click(screen.getByRole("button", { name: /account menu/i }));
+
+    const items = [...container.querySelector(".dg-profile-menu")!.children].map((item) =>
+      item.className.includes("divider") ? "|" : item.textContent,
+    );
+    expect(items).toEqual([
+      "Profile",
+      "|",
+      "Help",
+      "Learn DubGrid",
+      "Practice Mode",
+      "|",
+      "View as a User",
+      "|",
+      "Sign out",
+    ]);
+  });
+});
+
 describe("Header test sandbox entry", () => {
   it("offers it to a regular user, with the one promise that matters", async () => {
     mockAuthUser = { id: "u-1", email: "a@b.com" };
