@@ -151,7 +151,7 @@ export default function RootPage() {
             everybody can trust.
           </p>
           <Link href="/request-demo" className="landing-btn-navy dg-btn dg-btn-lg">
-            Request a demo
+            Get a demo
           </Link>
         </header>
 
@@ -313,20 +313,23 @@ export default function RootPage() {
           </section>
         </main>
 
-        <section className="landing-band-brand">
-          <div className="landing-inner landing-cta">
+        <div className="landing-ending">
+          <section className="landing-inner landing-cta">
             <h2 className="dg-font-brand-heading landing-closing">
-              Close the file.
+              Ready when
               <br />
-              Keep the weekend.
+              <span className="landing-selected">
+                you are.
+                <span className="landing-selected-handle" aria-hidden="true" />
+              </span>
             </h2>
             <Link href="/request-demo" className="landing-btn-white dg-btn dg-btn-lg">
-              Request a demo
+              Get a demo
             </Link>
-          </div>
-        </section>
+          </section>
 
-        <LandingFooter />
+          <LandingFooter />
+        </div>
       </div>
     </LandingSessionGate>
   );
