@@ -240,7 +240,7 @@ const bootstrap = (employee, isManager) => ({
   linkedEmployee: { id: employee.id, focusAreaIds: isManager ? [] : [1] },
   currentOrg: {
     timezone: TIME_ZONE,
-    labels: { focusArea: "Focus Areas" },
+    labels: { focusArea: "Schedule Areas" },
     openShiftVisibility: {},
   },
   permissions: { canViewSchedule: true, canApproveShiftRequests: isManager },

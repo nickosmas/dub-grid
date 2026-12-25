@@ -161,7 +161,7 @@ export async function fetchCalloffOpenShifts(
       if (resolvedFocusAreaId == null) {
         // Skip this open shift if we cannot determine a valid focus area
         console.warn(
-          `[fetchCalloffOpenShifts] Skipping open shift ${row.id}: requester has no focus_area_id and no home focus areas`,
+          `[fetchCalloffOpenShifts] Skipping open shift ${row.id}: requester has no focus_area_id and no home schedule areas`,
         );
         return null;
       }

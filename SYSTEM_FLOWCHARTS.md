@@ -976,7 +976,7 @@ erDiagram
     profiles }o--o| organizations : "default org for new sessions"
 
     departments ||--o{ departments : "management to scheduled parent/child"
-    departments ||--o{ focus_areas : "scheduled dept to focus areas"
+    departments ||--o{ focus_areas : "scheduled dept to schedule areas"
     departments }o--o{ organization_memberships : "membership department_ids[]"
 
     employees ||--o{ schedule_cells : "assigned schedule cells"

@@ -189,8 +189,26 @@ export const CLIENT_FRIENDLY_ERROR_PATTERNS: ReadonlyArray<{
     pattern: /eligibility requirements|do not meet the eligibility/i,
     message: "You don't meet the eligibility requirements for this shift.",
   },
+  // The database still says "focus area", the retired name for a schedule area.
   {
-    pattern: /not assigned to the focus area|required focus area/i,
+    pattern: /cannot approve:.*focus area/i,
+    message: "Someone on this request isn't in the schedule area the shift needs.",
+  },
+  {
+    pattern:
+      /target employee is not eligible.*focus area|requester is no longer eligible.*focus area/i,
+    message: "Your teammate isn't in the schedule area your shift needs.",
+  },
+  {
+    pattern: /requester is not eligible.*focus area/i,
+    message: "You aren't in the schedule area your teammate's shift needs.",
+  },
+  {
+    pattern: /job focus areas must belong|reference existing focus areas/i,
+    message: "Choose schedule areas from the departments this job belongs to.",
+  },
+  {
+    pattern: /not assigned to the focus area|no longer eligible.*focus area/i,
     message: "You aren't in the schedule area this shift needs.",
   },
   {

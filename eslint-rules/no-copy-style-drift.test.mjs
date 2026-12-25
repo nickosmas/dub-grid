@@ -26,10 +26,8 @@ tester.run("no-copy-style-drift", noCopyStyleDrift, {
     // Not a visible key.
     'const keys = { focusAreas: "focus_areas" };',
     'logger.error("CRON_SECRET not configured — refusing to run");',
-    // Settings > Labels names the default it renames.
-    "const item = { description: \"For example, rename 'Focus Areas' to 'Wings'.\" };",
     // Settings > Labels names the label it edits.
-    { code: 'const a = <Field label="Focus area label" />;', options: [{ allowFocusArea: true }] },
+    'const a = <Field label="Schedule area label" />;',
   ],
   invalid: [
     { code: "const a = <p>Loading…</p>;", errors: [drift] },
@@ -44,11 +42,6 @@ tester.run("no-copy-style-drift", noCopyStyleDrift, {
     { code: "const o = { label: `All ${n} focus areas` };", errors: [drift] },
     { code: "const a = <p>Choose a focus area first.</p>;", errors: [drift] },
     { code: 'const a = <View accessibilityLabel="Focus areas" />;', errors: [drift] },
-    // The option allows only the term, never the characters.
-    {
-      code: 'const a = <Field label="Focus area label\u2026" />;',
-      options: [{ allowFocusArea: true }],
-      errors: [drift],
-    },
+    { code: 'const a = <Field label="Focus area label" />;', errors: [drift] },
   ],
 });

@@ -56,8 +56,8 @@ function fieldsOf(
   if (marks.focusArea) {
     fields.push({
       key: "focusArea",
-      now: after.focusAreaName ?? "No focus area",
-      was: before.focusAreaName ?? "no focus area",
+      now: after.focusAreaName ?? "No schedule area",
+      was: before.focusAreaName ?? "no schedule area",
     });
   }
   return fields;

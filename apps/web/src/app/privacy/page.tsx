@@ -144,9 +144,9 @@ export default function PrivacyPolicyPage() {
             </li>
             <li style={{ marginBottom: "8px" }}>
               <strong>Employee roster data.</strong> Organizations use DubGrid to manage staff
-              rosters. This may include employee names, designations, roles, focus area assignments,
-              seniority, FTE weight, and optional contact information (phone, email, contact notes)
-              that your organization chooses to store in the system.
+              rosters. This may include employee names, designations, roles, schedule area
+              assignments, seniority, FTE weight, and optional contact information (phone, email,
+              contact notes) that your organization chooses to store in the system.
             </li>
             <li style={{ marginBottom: "8px" }}>
               <strong>Schedule and shift data.</strong> We store shift assignments (which employee
@@ -378,7 +378,7 @@ export default function PrivacyPolicyPage() {
               organization identifiers).
             </li>
             <li style={{ marginBottom: "8px" }}>
-              <strong>Professional or employment information</strong> (role, designation, focus
+              <strong>Professional or employment information</strong> (role, designation, schedule
               areas, seniority, FTE weight, schedule and shift assignments).
             </li>
             <li style={{ marginBottom: "8px" }}>

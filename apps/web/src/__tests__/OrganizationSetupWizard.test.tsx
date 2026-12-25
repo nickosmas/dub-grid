@@ -166,7 +166,7 @@ describe("OrganizationSetupWizard", () => {
     await saveSetupWithFocusArea(user);
 
     await user.type((await screen.findAllByPlaceholderText("John"))[0]!, "Jane");
-    expect(screen.getByRole("button", { name: /focus area for row 1/i })).toHaveTextContent(
+    expect(screen.getByRole("button", { name: /schedule area for row 1/i })).toHaveTextContent(
       "East Wing",
     );
     await user.click(screen.getByRole("button", { name: /^create 1 employee$/i }));
