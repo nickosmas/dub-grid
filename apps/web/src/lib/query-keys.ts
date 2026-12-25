@@ -34,6 +34,7 @@ export const queryKeys = {
     coverageRequirements: (orgId: string) => ["org", orgId, "coverageRequirements"] as const,
     employeeCount: (orgId: string) => ["org", orgId, "employeeCount"] as const,
     billing: (orgId: string) => ["org", orgId, "billing"] as const,
+    help: (orgId: string, access: string) => ["org", orgId, "help", access] as const,
     trialWelcome: (orgId: string) => ["org", orgId, "trialWelcome"] as const,
     users: (orgId: string) => ["org", orgId, "users"] as const,
     directory: (orgId: string) => ["org", orgId, "directory"] as const,

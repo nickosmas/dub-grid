@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:8ec22004e7a6ccc9d9fce50b47da2981d6ed4cca9013df2fc0569e9bdf853c0d",
+  "sourceDigest": "sha256:c813c001e1de03a283779f359bf1b980dcfc3dfe16ff51d8506945123fc0f982",
   "webRoutes": [
     {
       "id": "web:/",
@@ -128,6 +128,17 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/web/src/app/(app)/gridmaster/page.tsx"
+      }
+    },
+    {
+      "id": "web:/help",
+      "path": "/help",
+      "routeGroups": [
+        "app"
+      ],
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/web/src/app/(app)/help/page.tsx"
       }
     },
     {
@@ -1644,6 +1655,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/health/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/help",
+      "method": "GET",
+      "path": "/api/help",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/help/route.ts"
       }
     },
     {

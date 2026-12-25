@@ -13,6 +13,16 @@ and are never published.
   `openapi-types` works around a dependency Mint's bundle omits.
 - Mintlify deploys from `main`, so a page ships when a release PR merges
 
+## The Help page in the app
+
+People read these pages at `/help`, signed in to their organization. Who sees
+a page, or a section of one, is set in
+`apps/web/src/features/help/server/access.ts`, which follows the permission
+that opens that part of the app. A new page must be added there and to
+`docs.json`, and a renamed heading that has a rule must be renamed there too.
+The app reads headings, paragraphs, lists, tables, `<Note>`, `<Steps>` and
+`<kbd>`; its test fails on anything else.
+
 ## Verification commands
 
 Run documentation checks from the repository root:
