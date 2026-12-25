@@ -44,6 +44,7 @@ import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import CreateSandboxDialog from "@/components/test-sandbox/CreateSandboxDialog";
 import { LearnDubGridDialog } from "@/features/guides/LearnDubGridDialog";
+import { useKnowsSandbox } from "@/features/guides/useKnowsSandbox";
 import { guidesFor } from "@/features/guides/guides";
 import { preloadPictures } from "@/features/guides/GuidePictures";
 import { openGuideList, useGuideState } from "@/features/guides/guide-store";
@@ -251,6 +252,11 @@ export default function Header({ orgName }: HeaderProps) {
   });
   const isInSandbox = sandboxBootstrapQuery.data?.org?.workspaceKind === "sandbox";
   const canOpenSandbox = Boolean(authUser) && !isImpersonating && !isUserViewActive && !isInSandbox;
+  // Read as the menu opens, so choosing Practice Mode waits for nothing.
+  const { knowsSandbox, isLoading: isCheckingSandbox } = useKnowsSandbox(
+    orgId,
+    canOpenSandbox && (menuOpen || sandboxDialogOpen),
+  );
   // Settings can hide the shifts short of staff, which leaves none to pick up.
   const seesShortShifts =
     sandboxBootstrapQuery.data?.org?.openShiftVisibility?.coverageGap !== "hidden" ||
@@ -357,6 +363,15 @@ export default function Header({ orgName }: HeaderProps) {
     signOut();
   }, [signOut]);
 
+  const sandboxDialog =
+    sandboxDialogOpen && !isCheckingSandbox ? (
+      <CreateSandboxDialog
+        orgId={orgId}
+        enterNow={knowsSandbox}
+        onClose={() => setSandboxDialogOpen(false)}
+      />
+    ) : null;
+
   const learnDialog =
     guideListOpen && learnTopics.length > 0 ? (
       <LearnDubGridDialog
@@ -400,9 +415,7 @@ export default function Header({ orgName }: HeaderProps) {
   if (isMobile) {
     return (
       <>
-        {sandboxDialogOpen ? (
-          <CreateSandboxDialog onClose={() => setSandboxDialogOpen(false)} />
-        ) : null}
+        {sandboxDialog}
         {learnDialog}
         {logoutConfirmDialog}
         <div
@@ -508,9 +521,7 @@ export default function Header({ orgName }: HeaderProps) {
   /* ── Desktop / Tablet Header ───────────────────────────── */
   return (
     <>
-      {sandboxDialogOpen ? (
-        <CreateSandboxDialog onClose={() => setSandboxDialogOpen(false)} />
-      ) : null}
+      {sandboxDialog}
       {learnDialog}
       {logoutConfirmDialog}
       <div
