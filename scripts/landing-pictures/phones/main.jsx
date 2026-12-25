@@ -45,11 +45,13 @@ import {
   mobileSpace,
   mobileSpacing,
   mobileTextWeighted,
+  raisedDarkMobileColors,
 } from "../../../apps/mobile/src/shared/theme/tokens";
 import { Session, SymbolView } from "./native-stand-ins.jsx";
 
 const isDark = new URLSearchParams(location.search).get("theme") === "dark";
 const colors = isDark ? darkMobileColors : mobileColors;
+const sheetColors = isDark ? raisedDarkMobileColors : mobileColors;
 
 const TODAY = "2027-01-12";
 const NOW = new Date("2027-01-12T17:41:00Z");
@@ -713,7 +715,10 @@ function WhatChanged() {
     backgroundColor: "rgba(60,60,67,0.3)",
   };
   return (
-    <View nativeID="changes" style={{ width: SCREEN.width, backgroundColor: colors.background }}>
+    <View
+      nativeID="changes"
+      style={{ width: SCREEN.width, backgroundColor: sheetColors.background }}
+    >
       <View style={{ alignItems: "center", paddingTop: 5, paddingBottom: 11 }}>
         <View style={grabber} />
       </View>

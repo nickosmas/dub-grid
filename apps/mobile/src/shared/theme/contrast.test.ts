@@ -462,6 +462,10 @@ describe("a sheet in the dark theme", () => {
         expect(contrastRatio(colors[text], ground), text).toBeGreaterThanOrEqual(AA_TEXT);
       }
     }
+    // What changed marks each new value this way.
+    expect(contrastRatio(colors.controlSecondaryFg, colors.brandSoft)).toBeGreaterThanOrEqual(
+      AA_TEXT,
+    );
   });
 });
 
