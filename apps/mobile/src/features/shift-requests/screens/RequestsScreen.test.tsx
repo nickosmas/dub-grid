@@ -40,6 +40,8 @@ vi.mock("@tanstack/react-query", () => ({
   useQueryClient,
 }));
 
+/** The native header's title, which no test renderer draws. */
+let headerTitle: string | undefined;
 // The native header's search field and bar buttons, as plain elements a test
 // can find by label and press.
 vi.mock("expo-router", async () => {
@@ -72,13 +74,49 @@ vi.mock("expo-router", async () => {
     });
   return {
     router: { push: routerPush, setParams: vi.fn() },
-    Stack: { Toolbar, SearchBar, Screen: () => null },
+    Stack: {
+      Toolbar,
+      SearchBar,
+      Screen: ({ options }: { options?: { title?: string } }) => {
+        if (options?.title) headerTitle = options.title;
+        return null;
+      },
+    },
     useIsFocused: () => true,
     useLocalSearchParams,
   };
 });
 
-vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));
+let refreshPage: (() => unknown) | undefined;
+vi.mock("../../../shared/components/Screen", async () => {
+  const React = await import("react");
+  const module = createScreenModule(React);
+  type ScreenProps = React.ComponentProps<typeof module.Screen> & { onRefresh?: () => unknown };
+  return {
+    ...module,
+    Screen: ({ onRefresh, ...props }: ScreenProps) => {
+      if (onRefresh) refreshPage = onRefresh;
+      return React.createElement(module.Screen, props);
+    },
+  };
+});
+
+/** Set for a test on the open iPhone Duo: the list, and the pane beside it. */
+let splitLayout: { listWidth: number; tall: boolean } | null = null;
+vi.mock("../../../shared/layout/SplitView", async (importOriginal) => {
+  const React = await import("react");
+  return {
+    ...(await importOriginal<typeof import("../../../shared/layout/SplitView")>()),
+    useSplitLayout: () => splitLayout,
+    SplitView: ({ list, detail }: { list: React.ReactNode; detail: React.ReactNode }) =>
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement("div", { "data-testid": "list" }, list),
+        React.createElement("div", { "data-testid": "pane" }, detail),
+      ),
+  };
+});
 
 vi.mock("../../auth/hooks/useAccessToken", () => ({
   useAccessToken,
@@ -139,6 +177,7 @@ const sectionHeading = (name: string) => {
 describe("RequestsScreen", () => {
   beforeEach(() => {
     vi.setSystemTime(new Date("2026-04-16T12:00:00.000Z"));
+    splitLayout = null;
 
     useMutation.mockReset();
     useInfiniteQuery.mockReset();
@@ -1418,7 +1457,7 @@ describe("RequestsScreen", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        /The other person hasn't responded to this swap yet\. Cancelling withdraws it/,
+        /The other person hasn't responded to this swap yet\. Canceling withdraws it/,
       ),
     ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Note to Jane and Laura? (Optional)"), {
@@ -2361,6 +2400,401 @@ describe("RequestsScreen", () => {
       render(<RequestsScreen />);
 
       expect(screen.getByText("Showing 25 of 30")).toBeInTheDocument();
+    });
+  });
+
+  describe("one request, wherever it is", () => {
+    const guid = (last: number) => `00000000-0000-4000-8000-${String(last).padStart(12, "0")}`;
+    const REQUEST = guid(1);
+    const waitingCalloff = (id: string, name: string, overrides: Record<string, unknown> = {}) => ({
+      ...buildHistoryRequest(id, name, "2026-04-20"),
+      resolvedAt: null,
+      status: "pending_approval",
+      parentRequestId: null,
+      requesterState: {
+        kind: "worked",
+        segments: [{ shiftId: 1, jobId: 20, position: 0 }],
+        absenceTypeId: null,
+        customStartTime: "07:00:00",
+        customEndTime: "15:00:00",
+      },
+      ...overrides,
+    });
+    /** A teammate's offered shift that Laura claimed. */
+    const claimed = (overrides: Record<string, unknown> = {}) =>
+      waitingCalloff(REQUEST, "Mina Diaz", {
+        type: "pickup",
+        targetEmpId: "emp-9",
+        targetName: "Laura Marshall",
+        targetState: null,
+        ...overrides,
+      });
+    type Loaded = { data?: unknown; error?: Error | null; refetch?: () => unknown };
+    /** What the live list holds, and what loading a request by its id finds. */
+    const serve = (requests: unknown[], byId: Loaded = {}) =>
+      useQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => ({
+        data: undefined,
+        error: null,
+        isFetching: false,
+        isLoading: false,
+        refetch: vi.fn(),
+        ...(queryKey[2] === "one" ? byId : { data: { requests, openShifts: [], entries: [] } }),
+      }));
+    const serveHistory = (requests: unknown[], extra: Record<string, unknown> = {}) =>
+      useInfiniteQuery.mockReturnValue({
+        data: { pages: [{ requests, nextCursor: null, counts: { all: 3, approved: 1 } }] },
+        error: null,
+        fetchNextPage: vi.fn(),
+        hasNextPage: false,
+        isFetchingNextPage: false,
+        isLoading: false,
+        refetch: vi.fn().mockResolvedValue(undefined),
+        ...extra,
+      });
+    const byIdOptions = () =>
+      useQuery.mock.calls
+        .map(([options]) => options)
+        .findLast(({ queryKey }) => queryKey[2] === "one");
+    const asRegularUser = () =>
+      useBootstrap.mockReturnValue({
+        data: {
+          linkedEmployee: { id: "emp-1", focusAreaIds: [2] },
+          currentOrg: { timezone: null },
+          effectiveRole: "user",
+          permissions: {
+            canEditShifts: false,
+            canApproveShiftRequests: false,
+            canManageEmployees: false,
+          },
+          absenceTypes: [],
+        },
+        error: null,
+        isFetching: false,
+        isLoading: false,
+        refetch: vi.fn(),
+      } as never);
+    const openPage = (id = REQUEST) => {
+      useLocalSearchParams.mockReturnValue({ id });
+      return render(<RequestsScreen page />);
+    };
+
+    it("loads a request neither list holds, by its id", () => {
+      serve([]);
+      const loading = openPage();
+
+      expect(byIdOptions().enabled).toBe(true);
+      const signal = new AbortController().signal;
+      byIdOptions().queryFn({ signal });
+      expect(getShiftRequestHistory).toHaveBeenCalledWith(
+        "token-123",
+        { limit: 1, requestId: REQUEST },
+        signal,
+      );
+      expect(screen.getByTestId("skeleton")).toBeInTheDocument();
+      expect(screen.queryByText("This request isn't here")).toBeNull();
+      loading.unmount();
+
+      serve([], { data: { requests: [waitingCalloff(REQUEST, "Mina Diaz")] } });
+      openPage();
+      expect(screen.getByText("Waiting for you to decide")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+    });
+
+    it("says it couldn't load, and tries again", () => {
+      const refetch = vi.fn().mockResolvedValue(undefined);
+      serve([], { error: new Error("Request failed"), refetch });
+      openPage();
+
+      expect(screen.getByText("Couldn't load request")).toBeInTheDocument();
+      expect(screen.queryByText("This request isn't here")).toBeNull();
+      fireEvent.click(screen.getByText("Try again"));
+      expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("says it isn't here only once the load found nothing", () => {
+      serve([], { data: { requests: [] } });
+      openPage();
+      expect(screen.getByText("This request isn't here")).toBeInTheDocument();
+    });
+
+    it("asks for nothing the live list already holds", () => {
+      serve([waitingCalloff(REQUEST, "Mina Diaz")]);
+      openPage();
+      expect(byIdOptions().enabled).toBe(false);
+    });
+
+    it("reads a decided request from the copy that says who decided it", () => {
+      const approved = waitingCalloff(REQUEST, "Mina Diaz", {
+        status: "approved",
+        resolvedAt: "2026-04-15T18:00:00.000Z",
+      });
+      serve([approved]);
+      serveHistory([
+        {
+          ...approved,
+          adminName: "Maria Lopez",
+          history: [
+            { kind: "asked", at: "2026-04-14T18:00:00Z", by: "requester", name: null },
+            { kind: "approved", at: "2026-04-15T18:00:00Z", by: "manager", name: "Maria Lopez" },
+          ],
+        },
+      ]);
+      openPage();
+      expect(screen.getByText("Approved by Maria Lopez")).toBeInTheDocument();
+    });
+
+    it("never offers Cancel request on the shift your call-off left", () => {
+      const left = claimed({
+        requesterEmpId: "emp-1",
+        requesterName: "Jordan Lee",
+        parentRequestId: guid(9),
+      });
+      // Unclaimed, it's no request of theirs; the page is titled as its row is.
+      serve([{ ...left, status: "open", targetEmpId: null, targetName: null }]);
+      const open = openPage();
+      expect(screen.queryByRole("button", { name: "Cancel request" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Claim" })).toBeNull();
+      expect(headerTitle).toBe("Open shift");
+      open.unmount();
+
+      // Claimed, an approver decides on it as on anyone's.
+      serve([left]);
+      const waiting = openPage();
+      expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Cancel request" })).toBeNull();
+      waiting.unmount();
+
+      asRegularUser();
+      openPage();
+      expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Cancel request" })).toBeNull();
+    });
+
+    it("opens the shift again when a claim on it is declined", async () => {
+      const mutate = vi.fn();
+      useMutation.mockReturnValue({ error: null, isPending: false, mutate });
+      serve([claimed()]);
+      openPage();
+
+      fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+      expect(screen.getByText("Reject claim?")).toBeInTheDocument();
+      // The sheet over the page comes before the page's own foot here.
+      fireEvent.click(screen.getAllByRole("button", { name: "Reject" })[0]!);
+      const [variables] = mutate.mock.calls[0]!;
+      expect(variables).toMatchObject({ requestId: REQUEST, isClaim: true });
+
+      const config = useMutation.mock.calls[0]![0] as {
+        onMutate: (input: unknown) => Promise<unknown>;
+        onSuccess: (result: unknown, input: unknown) => Promise<void>;
+      };
+      await act(async () => void (await config.onMutate(variables)));
+      const [, updater] = queryClientStub.setQueryData.mock.calls[0]!;
+      expect(updater({ openShifts: [], requests: [claimed()] }).requests[0]).toMatchObject({
+        status: "open",
+        targetEmpId: null,
+        targetName: null,
+      });
+      await act(async () => config.onSuccess({ success: true }, variables));
+      expect(pushToast).toHaveBeenCalledWith({
+        tone: "success",
+        title: "Claim declined",
+        message: "The shift is open again.",
+      });
+    });
+
+    it("keeps a decision's note for another try when it fails to send", () => {
+      const mutate = vi.fn((_input, { onSettled }) => onSettled(undefined, new Error("Offline")));
+      useMutation.mockReturnValue({ error: null, isPending: false, mutate });
+      serve([waitingCalloff(REQUEST, "Mina Diaz")]);
+      openPage();
+      const note = () => screen.getByLabelText("Note to Mina? (Optional)");
+      const approve = () => screen.getAllByRole("button", { name: "Approve" });
+
+      fireEvent.click(approve()[0]!);
+      fireEvent.change(note(), { target: { value: "Feel better soon" } });
+      fireEvent.click(approve()[0]!);
+      fireEvent.click(approve()[0]!);
+      expect(note()).toHaveValue("Feel better soon");
+
+      // Once it goes through, the next decision starts without one.
+      mutate.mockImplementation((_input, { onSettled }) => onSettled({ success: true }, null));
+      fireEvent.click(approve()[0]!);
+      fireEvent.click(approve()[0]!);
+      expect(note()).toHaveValue("");
+    });
+
+    it("offers Keep request beside your own Cancel request", () => {
+      serve([waitingCalloff(REQUEST, "Jordan Lee", { requesterEmpId: "emp-1" })]);
+      openPage();
+      fireEvent.click(screen.getByRole("button", { name: "Cancel request" }));
+      expect(screen.getByRole("button", { name: "Keep request" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    });
+
+    it("says who your request waits on in its sheet, whose only button cancels it", () => {
+      serve([waitingCalloff(REQUEST, "Jordan Lee", { requesterEmpId: "emp-1" })]);
+      render(<RequestsScreen view="yours" />);
+      fireEvent.click(screen.getByRole("button", { name: /^Call-off/ }));
+      expect(screen.getByRole("button", { name: "Cancel request" })).toBeInTheDocument();
+      expect(screen.getAllByText(/^Waiting for a manager/).length).toBeGreaterThan(1);
+    });
+
+    it.each([
+      ["needs-you", "Nothing needs you"],
+      ["yours", "You have no requests waiting"],
+      ["open-shifts", "No open shifts"],
+      ["team", "No team requests"],
+    ] as const)("says plainly when %s is empty", (view, title) => {
+      serve([]);
+      render(<RequestsScreen view={view} />);
+      expect(screen.getByText(title)).toBeInTheDocument();
+    });
+
+    it("refreshes past requests while Approved or Not approved is picked", async () => {
+      serve([]);
+      const refetch = vi.fn().mockResolvedValue(undefined);
+      const plainRefetch = vi.fn().mockResolvedValue(undefined);
+      serveHistory([buildHistoryRequest("old-1", "Dana Price", "2026-04-10")]);
+      const plain = useInfiniteQuery.getMockImplementation()!({});
+      useInfiniteQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => ({
+        ...plain,
+        refetch: queryKey.includes("outcome:not_approved") ? refetch : plainRefetch,
+      }));
+      render(<RequestsScreen view="history" />);
+
+      fireEvent.click(screen.getByText("Not approved"));
+      await act(async () => void (await refreshPage?.()));
+      expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("says when more past requests couldn't load, under the ones it has", () => {
+      serve([]);
+      const fetchNextPage = vi.fn();
+      serveHistory([buildHistoryRequest("old-1", "Dana Price", "2026-04-10")], {
+        error: new Error("Request failed"),
+        fetchNextPage,
+        hasNextPage: true,
+        isFetchNextPageError: true,
+      });
+      render(<RequestsScreen view="history" />);
+
+      expect(screen.getByText("Dana Price")).toBeInTheDocument();
+      expect(screen.getByText("Couldn't load more requests")).toBeInTheDocument();
+      expect(screen.queryByText("Load more")).toBeNull();
+      fireEvent.click(screen.getByText("Try again"));
+      expect(fetchNextPage).toHaveBeenCalledTimes(1);
+    });
+
+    describe("beside the list on the open iPhone Duo", () => {
+      const pane = () => within(screen.getByTestId("pane"));
+      const list = () => within(screen.getByTestId("list"));
+      const first = waitingCalloff(guid(1), "Ana Ruiz", { requesterShiftDate: "2026-04-18" });
+      const second = waitingCalloff(guid(2), "Ben Ortiz", { requesterShiftDate: "2026-04-19" });
+
+      beforeEach(() => {
+        splitLayout = { listWidth: 400, tall: false };
+      });
+
+      it("keeps the request you answered, never the next one's Approve", () => {
+        const mutate = vi.fn((_input, { onSettled }) => onSettled({ success: true }, null));
+        useMutation.mockReturnValue({ error: null, isPending: false, mutate });
+        serve([first, second]);
+        const { rerender } = render(<RequestsScreen view="needs-you" />);
+        expect(pane().getByText(/Ana Ruiz/)).toBeInTheDocument();
+
+        fireEvent.click(pane().getByRole("button", { name: "Approve" }));
+        fireEvent.click(list().getByRole("button", { name: "Approve" }));
+        expect(mutate).toHaveBeenCalledTimes(1);
+        const approved = { ...first, status: "approved", resolvedAt: "2026-04-16T12:00:00.000Z" };
+        serve([approved, second]);
+        rerender(<RequestsScreen view="needs-you" />);
+
+        expect(pane().getByTestId("past-request-receipt")).toBeInTheDocument();
+        expect(pane().queryByRole("button", { name: "Approve" })).toBeNull();
+        expect(list().getByText("Ben Ortiz")).toBeInTheDocument();
+
+        // The next one is there when it's picked.
+        fireEvent.click(list().getByRole("button", { name: /^Ben Ortiz/ }));
+        expect(pane().getByRole("button", { name: "Approve" })).toBeInTheDocument();
+      });
+
+      it("shows the request that claiming an open shift made", () => {
+        const mutate = vi.fn((_input, { onSettled }) => onSettled({ success: true }, null));
+        useMutation.mockReturnValue({ error: null, isPending: false, mutate });
+        const state = {
+          kind: "worked",
+          segments: [{ shiftId: 1, jobId: 20, position: 0 }],
+          absenceTypeId: null,
+          customStartTime: null,
+          customEndTime: null,
+        };
+        const presentation = {
+          label: "Night Shift",
+          focusAreaId: 2,
+          startTime: "23:00:00",
+          endTime: "07:00:00",
+          segments: [],
+        };
+        const openShift = {
+          id: "gap-1",
+          date: "2026-04-19",
+          focusAreaId: 2,
+          focusAreaName: "Skilled Nursing",
+          needed: 1,
+          canVolunteer: true,
+          state,
+          presentation,
+        };
+        const live = (requests: unknown[], openShifts: unknown[]) =>
+          useQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => ({
+            data: queryKey[2] === "one" ? undefined : { requests, openShifts, entries: [] },
+            error: null,
+            isFetching: false,
+            isLoading: false,
+            refetch: vi.fn(),
+          }));
+        live([], [openShift]);
+        const { rerender } = render(<RequestsScreen />);
+        fireEvent.click(pane().getByRole("button", { name: "Claim" }));
+        fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Claim" }));
+        expect(mutate).toHaveBeenCalledTimes(1);
+
+        const made = waitingCalloff(guid(7), "Jordan Lee", {
+          type: "pickup",
+          requesterEmpId: "emp-1",
+          requesterShiftDate: "2026-04-19",
+          requesterState: state,
+          requesterPresentation: presentation,
+        });
+        live([first, made], []);
+        rerender(<RequestsScreen />);
+        expect(pane().getByRole("button", { name: "Cancel request" })).toBeInTheDocument();
+        expect(pane().queryByText(/Ana Ruiz/)).toBeNull();
+      });
+
+      it("never shows another request while a picked one is loading or gone", () => {
+        serve([first, second]);
+        const { rerender } = render(<RequestsScreen view="needs-you" />);
+        fireEvent.click(list().getByRole("button", { name: /^Ana Ruiz/ }));
+
+        serve([second]);
+        rerender(<RequestsScreen view="needs-you" />);
+        expect(pane().queryByText(/Ben Ortiz/)).toBeNull();
+        expect(pane().getByTestId("skeleton")).toBeInTheDocument();
+
+        serve([second], { data: { requests: [] } });
+        rerender(<RequestsScreen view="needs-you" />);
+        expect(pane().getByText("This request isn't here")).toBeInTheDocument();
+      });
+
+      it("keeps its search when only past requests are left to find", () => {
+        serve([]);
+        serveHistory([buildHistoryRequest(guid(3), "Dana Price", "2026-04-10")]);
+        render(<RequestsScreen />);
+
+        expect(list().getByLabelText("Name, date or shift")).toBeInTheDocument();
+        expect(pane().getByTestId("past-request-receipt")).toBeInTheDocument();
+      });
     });
   });
 });

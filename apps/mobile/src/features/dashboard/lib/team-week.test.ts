@@ -149,11 +149,9 @@ describe("hours card note", () => {
 
   it("counts who went past a limit, and says nothing when nobody did", () => {
     expect(describeHoursNote([row(57, 6), row(38, 6), row(40, 5)])).toBe(
-      "2 people went past 40 hours or 5 days this week.",
+      "2 people went past 40 hours or 5 days.",
     );
-    expect(describeHoursNote([row(41, 4)])).toBe(
-      "1 person went past 40 hours or 5 days this week.",
-    );
+    expect(describeHoursNote([row(41, 4)])).toBe("1 person went past 40 hours or 5 days.");
     expect(describeHoursNote([row(40, 5)])).toBeNull();
   });
 

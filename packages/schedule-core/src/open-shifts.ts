@@ -337,7 +337,7 @@ export function buildAvailableOpenShiftFeed(input: {
   timeZone?: string | null;
   /** Visibility of coverage-shortage open shifts. Defaults to `matched`. */
   coverageGapVisibility?: OpenShiftFeedVisibilityMode;
-  /** Visibility of call-off (open pickup) vacancies. Defaults to `matched`. */
+  /** Visibility of the open shifts call-offs leave. Defaults to `matched`, which every offer is. */
   calloffVisibility?: OpenShiftFeedVisibilityMode;
 }): AvailableOpenShiftFeed {
   if (!input.linkedEmployeeId && !input.showAll) {
@@ -380,11 +380,12 @@ export function buildAvailableOpenShiftFeed(input: {
       return false;
     }
 
-    if (!showAll && calloffVisibility === "hidden") {
+    const visibility = request.parentRequestId != null ? calloffVisibility : "matched";
+    if (!showAll && visibility === "hidden") {
       return false;
     }
 
-    if (showAll || calloffVisibility === "always") {
+    if (showAll || visibility === "always") {
       return true;
     }
 

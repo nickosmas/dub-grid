@@ -27,6 +27,7 @@ import {
 } from "../../schedule/lib/scheduleScreenHelpers";
 import type { MyHomeSectionsData } from "../hooks/useMyHomeSections";
 import { useMyNextShift } from "../../schedule/lib/useMyNextShift";
+import { whoIsWorkingTitle } from "../../schedule/lib/week-range-label";
 import { WhoIsWorkingRow } from "../../schedule/components/WhoIsWorkingRow";
 import { showsWeekCard } from "../../schedule/lib/home-day";
 import { openHomeDay } from "../../schedule/lib/open-home-day";
@@ -181,7 +182,7 @@ export function MyHomeSections({
       {weekWorking.length > 0 ? (
         <View style={styles.weekWho}>
           <WhoIsWorkingRow
-            title="Who's working this week"
+            title={whoIsWorkingTitle(range, todayDate)}
             people={weekWorking}
             date={
               todayDate >= range.startDate && todayDate <= range.endDate

@@ -182,14 +182,13 @@ const documentedUppercaseStyleCounts = {
   "components/ScheduleOperationModal.tsx": 1,
   "components/ShiftEditPanel.tsx": 1,
   "components/gridmaster/AllUsersView.tsx": 2,
-  "components/gridmaster/GridmasterAccountsView.tsx": 2,
+  "components/gridmaster/GridmasterAccountsView.tsx": 1,
   "components/gridmaster/GridmasterDashboard.tsx": 2,
   "components/gridmaster/GridmasterPortal.tsx": 1,
   "components/gridmaster/ImpersonationHistory.tsx": 1,
   "components/gridmaster/OrganizationDetail.tsx": 2,
   "components/settings/Indicators.tsx": 1,
   "components/settings/ShiftCategories.tsx": 1,
-  "components/staff/ProfileChangeRequestQueue.tsx": 1,
   "components/staff-detail/RecurringScheduleCard.tsx": 1,
 };
 

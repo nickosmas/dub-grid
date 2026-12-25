@@ -16,7 +16,7 @@ import { RequestFace } from "@/components/shift-requests/RequestFace";
 import type { AvatarPerson } from "@/components/ui/person-avatar";
 import type { ShiftRequest } from "@/types";
 import { FootLink, IconTile, RowList, TeamCard, TileRow } from "./TeamParts";
-import { describeRequestMeta, describeRequestTitle, describeUnpublished } from "./teamModel";
+import { describeRequestTitle, describeUnpublished } from "./teamModel";
 
 const SHOWN = 5;
 
@@ -27,16 +27,14 @@ interface PendingAnswer {
 
 function RequestRow({
   request,
-  shiftName,
-  areaName,
+  meta,
   person,
   orgId,
   currentEmpId,
   onResolve,
 }: {
   request: ShiftRequest;
-  shiftName: string;
-  areaName: string | null;
+  meta: string;
   person: AvatarPerson;
   orgId: string;
   currentEmpId: string | null;
@@ -47,7 +45,6 @@ function RequestRow({
   const [note, setNote] = useState("");
   const [running, setRunning] = useState(false);
   const title = describeRequestTitle(request);
-  const meta = describeRequestMeta(request.requesterShiftDate, shiftName, areaName);
   const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(request)}? (Optional)`;
 
   async function ask(approve: boolean) {
@@ -152,8 +149,7 @@ export default function TeamNeedsYouCard({
   draftTotal,
   orgId,
   currentEmpId,
-  shiftNameOf,
-  areaNameOf,
+  requestMetaOf,
   personOf,
   onResolve,
 }: {
@@ -161,8 +157,7 @@ export default function TeamNeedsYouCard({
   draftTotal: number;
   orgId: string;
   currentEmpId: string | null;
-  shiftNameOf: (request: ShiftRequest) => string;
-  areaNameOf: (focusAreaId: number | null) => string | null;
+  requestMetaOf: (request: ShiftRequest) => string;
   personOf: (empId: string) => AvatarPerson;
   onResolve?: (id: string, approved: boolean, note?: string) => Promise<boolean>;
 }) {
@@ -179,8 +174,7 @@ export default function TeamNeedsYouCard({
           <RequestRow
             key={request.id}
             request={request}
-            shiftName={shiftNameOf(request)}
-            areaName={areaNameOf(request.requesterFocusAreaId)}
+            meta={requestMetaOf(request)}
             person={personOf(request.requesterEmpId)}
             orgId={orgId}
             currentEmpId={currentEmpId}

@@ -432,7 +432,7 @@ function RequestBlock({
   request,
   onCancel,
 }: {
-  request: NonNullable<HomeShiftCardModel["request"]>;
+  request: HomeShiftCardModel["requests"][number];
   onCancel?: (requestId: string) => Promise<boolean>;
 }) {
   const [canceling, setCanceling] = useState(false);
@@ -678,7 +678,9 @@ export default function HomeShiftCard({
           ) : null,
         )}
         <ShiftBody shift={single} changeLine={changeLine} renderNotes={renderNotes} />
-        {card.request ? <RequestBlock request={card.request} onCancel={onCancelRequest} /> : null}
+        {card.requests.map((request) => (
+          <RequestBlock key={request.id} request={request} onCancel={onCancelRequest} />
+        ))}
         {ask}
         {single.workingWith.length > 0 ? (
           <WorkingWith shift={single} bleed={bare ? 0 : 24} renderNotes={renderNotes} />
@@ -746,7 +748,9 @@ export default function HomeShiftCard({
             </div>
           );
         })}
-        {card.request ? <RequestBlock request={card.request} onCancel={onCancelRequest} /> : null}
+        {card.requests.map((request) => (
+          <RequestBlock key={request.id} request={request} onCancel={onCancelRequest} />
+        ))}
         {ask}
         <Footer published={footerPublished} next={card.next} />
       </div>

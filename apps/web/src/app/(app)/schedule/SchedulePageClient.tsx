@@ -1,6 +1,16 @@
 "use client";
 
-import { parseShiftRequestParam, type ShiftRequestParam } from "./_lib/shift-request-link";
+import {
+  parseRequestIdParam,
+  parseShiftRequestParam,
+  type ShiftRequestParam,
+} from "./_lib/shift-request-link";
+import { isRequestOnShift, ownDayRequests, type OwnDayRequests } from "@/lib/own-day-requests";
+import {
+  canReviewEveryRequest,
+  canSeeAllOpenShifts as seesAllOpenShifts,
+  isCalloffShiftHidden,
+} from "@/lib/open-shift-visibility";
 import {
   entryAbsenceSpan,
   layoutEntryAbsence,
@@ -63,6 +73,7 @@ import { resolveGridAuditLabel } from "./_lib/grid-audit-label";
 import { publishBannerHeadline } from "./_lib/publish-banner-headline";
 import {
   buildGridCalloffOpenShiftsFromRequests,
+  canClaimPickup,
   countPendingVolunteerRequestsForCoverageGap,
   hasPendingVolunteerRequestForCoverageGap,
   openShiftSourceText,
@@ -209,6 +220,7 @@ import {
   CORRECTION_ADMIN_WINDOW_DAYS,
   describeClaimApproval,
   describeShiftRequestNoteRecipients,
+  isRequestNeedingYou,
   singularLabelNoun,
   DEFAULT_ORGANIZATION_LABELS,
   orderFocusAreasByDepartment,
@@ -696,6 +708,7 @@ function SchedulerContent({
   initialDate,
   initialView = null,
   openRequests,
+  openRequestId = null,
   openShiftRequest = null,
   onDeepLinkHandled,
 }: {
@@ -707,6 +720,8 @@ function SchedulerContent({
   openShiftRequest?: ShiftRequestParam | null;
   /** Open the request board on this tab on arrival. */
   openRequests: RequestsParam | null;
+  /** The request on it to open, from an alert that names one. */
+  openRequestId?: string | null;
   /** Called once the parameters were applied, so the caller can clear them. */
   onDeepLinkHandled: () => void;
 }) {
@@ -735,7 +750,15 @@ function SchedulerContent({
   // Schedulers/staff managers always see every open shift, as a filling
   // tool, regardless of the org's openShiftVisibility setting or their own
   // personal eligibility for a given shift (see openShifts memo below).
-  const canSeeAllOpenShifts = canEditShifts || canManageEmployees || isSuperAdmin || isGridmaster;
+  const viewerPermissions = {
+    isGridmaster,
+    isSuperAdmin,
+    canManageEmployees,
+    canEditShifts,
+    canApproveShiftRequests,
+  };
+  const canSeeAllOpenShifts = seesAllOpenShifts(viewerPermissions);
+  const reviewsEveryRequest = canReviewEveryRequest(viewerPermissions);
   // Staff can inspect the current change chips, but only people who can publish
   // schedules get the cross-publication history and acknowledgement workflow.
   const canNavigatePublishHistory = canPublishSchedule || isSuperAdmin || isGridmaster;
@@ -1062,12 +1085,16 @@ function SchedulerContent({
   // ── Shift Requests (pickup & swap) ────────────────────────────────────────
   const [showRequestBoard, setShowRequestBoard] = useState(openRequests !== null);
   const [requestBoardTab, setRequestBoardTab] = useState<RequestsParam | null>(openRequests);
-  // The request a shift's View request opened the board on.
-  const [requestBoardFocusId, setRequestBoardFocusId] = useState<string | null>(null);
+  // The request the board opens on, from an alert or a shift's View request.
+  const [requestBoardFocusId, setRequestBoardFocusId] = useState<string | null>(openRequestId);
+  // Counts each time something sends the board somewhere, so an open one moves.
+  const [requestBoardVisit, setRequestBoardVisit] = useState(0);
   // A deep link that arrives while the page is already mounted (a bell click
   // from the schedule itself) moves the grid and opens the board the same way
   // a fresh load does; the caller then clears the parameters from the URL.
-  const deepLinkKey = `${initialDate ?? ""}|${openRequests ?? ""}|${initialView ?? ""}`;
+  const deepLinkKey = [initialDate, openRequests, openRequestId, initialView]
+    .map((part) => part ?? "")
+    .join("|");
   // Applied once the week, the staff and the requests have loaded (see below).
   const [pendingShiftRequest, setPendingShiftRequest] = useState<{
     date: string;
@@ -1075,7 +1102,7 @@ function SchedulerContent({
   } | null>(initialDate && openShiftRequest ? { date: initialDate, mode: openShiftRequest } : null);
   const handledDeepLinkRef = useRef(deepLinkKey);
   useEffect(() => {
-    if (deepLinkKey === "||") {
+    if (deepLinkKey === "|||") {
       handledDeepLinkRef.current = deepLinkKey;
       return;
     }
@@ -1090,6 +1117,8 @@ function SchedulerContent({
       }
       if (openRequests) {
         setRequestBoardTab(openRequests);
+        setRequestBoardFocusId(openRequestId);
+        setRequestBoardVisit((visit) => visit + 1);
         setShowRequestBoard(true);
       }
     }
@@ -1099,6 +1128,7 @@ function SchedulerContent({
     initialDate,
     initialView,
     openRequests,
+    openRequestId,
     openShiftRequest,
     onDeepLinkHandled,
     todayAnchor,
@@ -1146,7 +1176,10 @@ function SchedulerContent({
     canApproveShiftRequests,
     org?.timezone ?? null,
     null,
-    { onScheduleChanged: () => reloadScheduleAfterRequestRef.current() },
+    {
+      onScheduleChanged: () => reloadScheduleAfterRequestRef.current(),
+      impersonating: isImpersonating,
+    },
   );
 
   // ── Open shifts (calloff-spawned pickups) ──
@@ -2600,14 +2633,13 @@ function SchedulerContent({
     setEditSessionDraft(null);
   }, [announceEditingCell]);
 
-  // The board reads its tab and focus once, on opening, so both are set
-  // before it mounts.
   const openRequestOnBoard = useCallback(
     (requestId: string) => {
       closeEditPanel();
       setContextMenu(null);
       setRequestBoardTab("mine");
       setRequestBoardFocusId(requestId);
+      setRequestBoardVisit((visit) => visit + 1);
       setShowRequestBoard(true);
     },
     [closeEditPanel],
@@ -4552,6 +4584,30 @@ function SchedulerContent({
     visibleCoverageGaps,
   ]);
 
+  const canClaimBoardPickup = useCallback(
+    (request: ShiftRequest): boolean =>
+      canClaimPickup(request, currentEmployee, {
+        assignmentById,
+        shiftCategories,
+        jobs,
+        orgRoles,
+        hasConflict: hasOpenShiftConflict,
+      }),
+    [assignmentById, currentEmployee, hasOpenShiftConflict, jobs, orgRoles, shiftCategories],
+  );
+  // Whoever staffs the schedule sees every pickup; everyone else, those they could work.
+  const boardOpenPickups = useMemo(
+    () =>
+      canSeeAllOpenShifts
+        ? shiftRequests.openPickups
+        : shiftRequests.openPickups.filter(
+            (request) =>
+              !isCalloffShiftHidden(request, org?.openShiftVisibility, {}) &&
+              canClaimBoardPickup(request),
+          ),
+    [canClaimBoardPickup, canSeeAllOpenShifts, org?.openShiftVisibility, shiftRequests.openPickups],
+  );
+
   // The open shift an approved call-off left, while Highlight changes shows it (57c).
   const gridOpenShifts = useMemo<GridOpenShift[]>(() => {
     // Someone who doesn't edit or publish sees only their own row marked.
@@ -4887,22 +4943,6 @@ function SchedulerContent({
     [shifts, assignmentLabelMap, absenceTypeMap],
   );
 
-  /** The live request someone made about their own shift that day, which they can open or withdraw. */
-  const findActiveRequestForShift = useCallback(
-    (empId: string, date: Date): ShiftRequest | null => {
-      const dateKey = formatDateKey(date);
-      return (
-        shiftRequests.requests.find(
-          (r) =>
-            r.requesterEmpId === empId &&
-            r.requesterShiftDate === dateKey &&
-            (r.status === "open" || r.status === "pending_approval"),
-        ) ?? null
-      );
-    },
-    [shiftRequests.requests],
-  );
-
   // Every day a waiting request touches, and who acts next. Nothing is marked
   // while the requests are loading or failed to load, so a mark never outlives
   // its request.
@@ -5020,13 +5060,26 @@ function SchedulerContent({
       const request = requestsById.get(line.requestId);
       return {
         ...line,
-        awaitingApproval: line.waitingOn === "manager",
+        awaitingApproval:
+          request?.status === "pending_approval" &&
+          isRequestNeedingYou(request, {
+            employeeId: currentEmpId,
+            canApprove: canApproveShiftRequests,
+          }),
         notePlaceholder: request
           ? `Note to ${describeShiftRequestNoteRecipients(request)}? (Optional)`
           : "Note (Optional)",
       };
     });
-  }, [editPanel, requestMarks, segmentsForKey, shiftRequests.requests, summarizeRequestMarks]);
+  }, [
+    canApproveShiftRequests,
+    currentEmpId,
+    editPanel,
+    requestMarks,
+    segmentsForKey,
+    shiftRequests.requests,
+    summarizeRequestMarks,
+  ]);
 
   // Month view: a request's first line and its fold color, per person and day.
   const monthRequestForKey = useCallback(
@@ -5079,19 +5132,22 @@ function SchedulerContent({
     coverageCreditForKey,
   ]);
 
-  /** Whether the person's own shift that day already has a request they made. */
-  const hasActiveRequestForShift = useCallback(
-    (empId: string, date: Date): boolean =>
-      (requestMarks.byCell.get(`${empId}_${formatDateKey(date)}`) ?? []).some(
-        (mark) => mark.role === "asker",
+  /** What the person has asked on that day's shifts, and what they may still ask. */
+  const dayRequestsFor = useCallback(
+    (empId: string, date: Date): OwnDayRequests =>
+      ownDayRequests(
+        shiftRequests.requests,
+        empId,
+        formatDateKey(date),
+        segmentsForKey(empId, date),
       ),
-    [requestMarks],
+    [segmentsForKey, shiftRequests.requests],
   );
 
-  // The viewer's own request on the shift in the panel, which they can open or withdraw.
-  const panelOwnActiveRequest =
+  // The viewer's own requests on the shifts in the panel, which they can open or withdraw.
+  const panelDayRequests =
     editPanel && currentEmpId && editPanel.empId === currentEmpId
-      ? findActiveRequestForShift(editPanel.empId, editPanel.date)
+      ? dayRequestsFor(editPanel.empId, editPanel.date)
       : null;
 
   const publishDiffKindForKey = useCallback(
@@ -5357,24 +5413,46 @@ function SchedulerContent({
     [currentEmpId, isPublishedRequestableShift, isPublishedShiftStarted],
   );
 
+  /** A shift of theirs that day has no request on it, and nothing else that day rules one out. */
+  const canAskAboutOwnShift = useCallback(
+    (empId: string, date: Date): boolean => {
+      if (!canCreateOwnShiftRequest(empId, date)) return false;
+      const { own, canAsk } = dayRequestsFor(empId, date);
+      return (
+        canAsk &&
+        getPublishedShiftSegmentOptions(empId, date).some(
+          ({ segment, segmentIndex }) =>
+            !isPublishedShiftSegmentStarted(empId, date, segmentIndex) &&
+            !own.some((request) => isRequestOnShift(request, segment)),
+        )
+      );
+    },
+    [
+      canCreateOwnShiftRequest,
+      dayRequestsFor,
+      getPublishedShiftSegmentOptions,
+      isPublishedShiftSegmentStarted,
+    ],
+  );
+
   const shiftRequestMenuStateFor = useCallback(
     (empId: string, date: Date): ShiftRequestMenuState =>
       resolveShiftRequestMenuState({
         isOwnShift: !!currentEmpId && empId === currentEmpId,
         canRequest:
           !shifts[`${empId}_${formatDateKey(date)}`]?.absenceTypeId &&
-          canCreateOwnShiftRequest(empId, date),
-        hasActiveRequest: hasActiveRequestForShift(empId, date),
+          canAskAboutOwnShift(empId, date),
+        hasActiveRequest: dayRequestsFor(empId, date).viewable != null,
       }),
-    [canCreateOwnShiftRequest, currentEmpId, hasActiveRequestForShift, shifts],
+    [canAskAboutOwnShift, currentEmpId, dayRequestsFor, shifts],
   );
 
   const canOpenOwnRequestPanel = useCallback(
     (empId: string, date: Date): boolean =>
       !!currentEmpId &&
       empId === currentEmpId &&
-      (hasActiveRequestForShift(empId, date) || canCreateOwnShiftRequest(empId, date)),
-    [canCreateOwnShiftRequest, currentEmpId, hasActiveRequestForShift],
+      (dayRequestsFor(empId, date).viewable != null || canCreateOwnShiftRequest(empId, date)),
+    [canCreateOwnShiftRequest, currentEmpId, dayRequestsFor],
   );
 
   const canOpenOwnShiftDetails = useCallback(
@@ -7472,7 +7550,9 @@ function SchedulerContent({
         !shiftEntry.isDelete
       );
       const hasEditActions = canEditShifts && (hasShift || !!clipboard);
-      const hasRequestItems = hasShift && shiftRequestMenuStateFor(cellId.empId, date) !== "none";
+      const requestState = shiftRequestMenuStateFor(cellId.empId, date);
+      const hasRequestItems =
+        hasShift && (requestState.canRequest || requestState.hasActiveRequest);
 
       if (!hasEditActions && !hasRequestItems) {
         setContextMenu(null);
@@ -10153,7 +10233,7 @@ function SchedulerContent({
     setPendingShiftRequest(null);
     const emp = currentEmpId ? scheduleEmployees.find((e) => e.id === currentEmpId) : null;
     const date = parseLocalDateKey(pendingShiftRequest.date);
-    if (!emp || shiftRequestMenuStateFor(emp.id, date) !== "request") return;
+    if (!emp || !shiftRequestMenuStateFor(emp.id, date).canRequest) return;
     startEditSession({
       empId: emp.id,
       empName: getEmployeeDisplayName(emp),
@@ -10728,6 +10808,7 @@ function SchedulerContent({
                 }
                 requestsBadgeCount={shiftRequests.badgeCount}
                 onRequestsToggle={() => {
+                  setRequestBoardTab(null);
                   setRequestBoardFocusId(null);
                   setShowRequestBoard((prev) => !prev);
                 }}
@@ -10893,13 +10974,13 @@ function SchedulerContent({
                 contextMenu.cellId.empId,
                 contextMenuDate,
               );
-              const cmActiveRequest =
-                cmRequestState === "active"
-                  ? findActiveRequestForShift(contextMenu.cellId.empId, contextMenuDate)
-                  : null;
+              const cmActiveRequest = cmRequestState.hasActiveRequest
+                ? dayRequestsFor(contextMenu.cellId.empId, contextMenuDate).viewable
+                : null;
               // Only show the menu when at least one action is usable
               const hasEditActions = canEditShifts && (cmHasEntry || !!clipboard);
-              const hasRequestItems = cmHasEntry && cmRequestState !== "none";
+              const hasRequestItems =
+                cmHasEntry && (cmRequestState.canRequest || cmRequestState.hasActiveRequest);
               if (!hasEditActions && !hasRequestItems) return null;
               return (
                 <ShiftContextMenu
@@ -10907,8 +10988,8 @@ function SchedulerContent({
                   hasShift={cmHasEntry}
                   hasClipboard={!!clipboard}
                   canEdit={canEditShifts}
-                  canRequest={cmRequestState === "request"}
-                  hasActiveRequest={cmRequestState === "active"}
+                  canRequest={cmRequestState.canRequest}
+                  hasActiveRequest={cmRequestState.hasActiveRequest}
                   onViewRequest={
                     cmActiveRequest ? () => openRequestOnBoard(cmActiveRequest.id) : undefined
                   }
@@ -11543,24 +11624,16 @@ function SchedulerContent({
               enforceConflicts={org?.enforceConflictPrevention ?? false}
               defaultShiftEnabled={org?.defaultShiftEnabled ?? true}
               isOwnShift={!!currentEmpId && editPanel.empId === currentEmpId}
-              hasActiveRequest={hasActiveRequestForShift(editPanel.empId, editPanel.date)}
-              activeRequest={panelOwnActiveRequest}
-              onViewActiveRequest={
-                panelOwnActiveRequest
-                  ? () => openRequestOnBoard(panelOwnActiveRequest.id)
-                  : undefined
-              }
-              onCancelActiveRequest={
-                panelOwnActiveRequest
-                  ? () =>
-                      shiftRequests.cancel(
-                        panelOwnActiveRequest.id,
-                        panelOwnActiveRequest.requesterEmpId,
-                      )
+              ownRequests={panelDayRequests?.own}
+              canAskAbsence={panelDayRequests?.canAskAbsence}
+              onViewOwnRequest={openRequestOnBoard}
+              onCancelOwnRequest={
+                currentEmpId
+                  ? (requestId) => shiftRequests.cancel(requestId, currentEmpId)
                   : undefined
               }
               onMakeAvailable={
-                canCreateOwnShiftRequest(editPanel.empId, editPanel.date)
+                canAskAboutOwnShift(editPanel.empId, editPanel.date)
                   ? async (options) => {
                       const requestId = await shiftRequests.create(
                         "pickup",
@@ -11579,7 +11652,7 @@ function SchedulerContent({
                   : undefined
               }
               onCallOff={
-                canCreateOwnShiftRequest(editPanel.empId, editPanel.date)
+                canAskAboutOwnShift(editPanel.empId, editPanel.date)
                   ? async (absenceType, options) => {
                       const requestId = await shiftRequests.create(
                         "calloff",
@@ -11609,7 +11682,7 @@ function SchedulerContent({
               getShiftSegments={getPublishedShiftSegments}
               getAbsenceTypeIdForKey={getAbsenceTypeIdForKey}
               onSubmitSwap={
-                canCreateOwnShiftRequest(editPanel.empId, editPanel.date)
+                canAskAboutOwnShift(editPanel.empId, editPanel.date)
                   ? async (targetEmpId, targetShiftDate, options) => {
                       const requestId = await shiftRequests.create(
                         "swap",
@@ -11644,49 +11717,16 @@ function SchedulerContent({
               staffOptions={requestHistoryStaffOptions}
               focusAreaNameMap={focusAreaNameById}
               focusAreaLabel={org?.focusAreaLabel || undefined}
-              openPickups={
-                canEditShifts
-                  ? shiftRequests.openPickups
-                  : shiftRequests.openPickups.filter((req) => {
-                      if (!currentEmpId) return true;
-                      const dateObj = new Date(req.requesterShiftDate + "T00:00:00");
-                      const myRanges = getShiftTimeRanges(currentEmpId, dateObj);
-                      if (myRanges.length === 0) return true;
-                      const pickupRanges: TimeRange[] = [];
-                      // Use request custom times as highest priority
-                      if (req.requesterCustomStartTime && req.requesterCustomEndTime) {
-                        pickupRanges.push({
-                          start: req.requesterCustomStartTime,
-                          end: req.requesterCustomEndTime,
-                        });
-                      } else {
-                        for (const codeId of req.requesterAssignmentDefinitionIds) {
-                          const sc = assignments.find((c) => c.id === codeId);
-                          if (sc?.defaultStartTime && sc?.defaultEndTime) {
-                            pickupRanges.push({
-                              start: sc.defaultStartTime,
-                              end: sc.defaultEndTime,
-                            });
-                          } else if (sc?.categoryId != null) {
-                            const cat = shiftCategories.find((c) => c.id === sc.categoryId);
-                            if (cat?.startTime && cat?.endTime) {
-                              pickupRanges.push({
-                                start: cat.startTime,
-                                end: cat.endTime,
-                              });
-                            }
-                          }
-                        }
-                      }
-                      if (pickupRanges.length === 0) return true;
-                      return !timesOverlap(myRanges, pickupRanges);
-                    })
-              }
+              openPickups={boardOpenPickups}
               myRequests={shiftRequests.myRequests}
               pendingApproval={shiftRequests.pendingApproval}
-              approvalQueue={canEditShifts ? shiftRequests.requests : undefined}
-              canViewAllRequests={canEditShifts}
+              approvalQueue={reviewsEveryRequest ? shiftRequests.requests : undefined}
+              canViewAllRequests={reviewsEveryRequest}
               loading={shiftRequests.loading}
+              error={shiftRequests.error}
+              onRetry={shiftRequests.refetch}
+              timeZone={org?.timezone ?? null}
+              canClaimRequest={canClaimBoardPickup}
               currentEmpId={currentEmpId}
               canApprove={canApproveShiftRequests}
               isImpersonating={isImpersonating}
@@ -11704,12 +11744,14 @@ function SchedulerContent({
               }
               onClose={() => {
                 setShowRequestBoard(false);
+                setRequestBoardTab(null);
                 setRequestBoardFocusId(null);
               }}
               absenceTypeMap={absenceTypeObjectMap}
               assignmentNameMap={assignmentNameMap}
               initialTab={requestBoardTab ?? undefined}
               focusRequestId={requestBoardFocusId}
+              visit={requestBoardVisit}
             />
           )}
 
@@ -12086,6 +12128,7 @@ export default function SchedulerPageClient() {
   const initialDate = parseDateParam(searchParams.get("date"));
   const initialView = searchParams.get("view") === "day" ? ("day" as const) : null;
   const openRequests = parseRequestsParam(searchParams.get("requests"));
+  const openRequestId = openRequests && parseRequestIdParam(searchParams.get("requestId"));
   const openShiftRequest = parseShiftRequestParam(searchParams.get("request"));
   const hasDeepLink =
     initialDate !== null ||
@@ -12105,6 +12148,7 @@ export default function SchedulerPageClient() {
           initialDate={initialDate}
           initialView={initialView}
           openRequests={openRequests}
+          openRequestId={openRequestId}
           openShiftRequest={openShiftRequest}
           onDeepLinkHandled={clearDeepLink}
         />

@@ -1,5 +1,9 @@
 import type { MobileShiftRequest } from "@dubgrid/contracts";
-import { describeShiftRequestPill, describeShiftRequestWaitingOn } from "@dubgrid/domain";
+import {
+  describeShiftRequestPill,
+  describeShiftRequestWaitingOn,
+  isOwnShiftRequest,
+} from "@dubgrid/domain";
 
 export const REQUEST_ROW_AVATAR_SIZE = 26;
 
@@ -20,7 +24,7 @@ export function describeRequestRowState(
   if (
     request.status === "open" &&
     request.targetEmpId == null &&
-    request.requesterEmpId !== viewer.employeeId
+    !isOwnShiftRequest(request, viewer.employeeId)
   ) {
     return { label: "Open", tone: "warning" };
   }

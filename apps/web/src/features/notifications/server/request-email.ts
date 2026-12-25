@@ -13,6 +13,8 @@ export interface RequestEmailFacts {
   requesterUserId: string | null;
   targetName: string | null;
   targetUserId: string | null;
+  /** The shift was nobody's: a volunteer asked for it, or a call-off left it. */
+  openShift?: boolean;
   requesterDate: string | null;
   requesterState: unknown;
   targetDate: string | null;
@@ -59,7 +61,11 @@ export function requestEmailDetails(
   const details: NotificationEmailDetail[] = [];
   if (facts.requesterDate) {
     details.push({
-      label: isRequester ? "Your shift" : `${facts.requesterName}'s shift`,
+      label: facts.openShift
+        ? "Open shift"
+        : isRequester
+          ? "Your shift"
+          : `${facts.requesterName}'s shift`,
       value: shiftLine(facts.requesterDate, facts.requesterState, facts.resolvers),
     });
   }

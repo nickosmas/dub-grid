@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
@@ -85,6 +85,10 @@ function renderBoard({
   focusRequestId,
   initialTab,
   absenceTypeMap,
+  loading = false,
+  error = null,
+  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+  canClaimRequest,
 }: {
   openPickups?: ShiftRequest[];
   myRequests?: ShiftRequest[];
@@ -97,11 +101,16 @@ function renderBoard({
   focusRequestId?: string;
   initialTab?: "available" | "mine" | "approval" | "history";
   absenceTypeMap?: Map<number, AbsenceType>;
+  loading?: boolean;
+  error?: string | null;
+  timeZone?: string;
+  canClaimRequest?: (request: ShiftRequest) => boolean;
 } = {}) {
   const onClaim = vi.fn();
   const onRespond = vi.fn();
   const onResolve = vi.fn();
   const onCancel = vi.fn();
+  const onRetry = vi.fn(async () => undefined);
 
   render(
     <ShiftRequestBoard
@@ -111,7 +120,11 @@ function renderBoard({
       pendingApproval={pendingApproval}
       approvalQueue={approvalQueue}
       canViewAllRequests={canViewAllRequests}
-      loading={false}
+      loading={loading}
+      error={error}
+      onRetry={onRetry}
+      timeZone={timeZone}
+      canClaimRequest={canClaimRequest}
       currentEmpId={currentEmpId}
       canApprove={canApprove}
       isImpersonating={isImpersonating}
@@ -136,7 +149,7 @@ function renderBoard({
     },
   );
 
-  return { onClaim, onRespond, onResolve, onCancel };
+  return { onClaim, onRespond, onResolve, onCancel, onRetry };
 }
 
 function whatHappens() {
@@ -144,7 +157,11 @@ function whatHappens() {
 }
 
 async function openDetails(user: ReturnType<typeof userEvent.setup>, index = 0) {
-  await user.click(screen.getAllByRole("button", { name: "Show details" })[index]);
+  await user.click(screen.getAllByRole("button", { name: /^Show details: / })[index]);
+}
+
+function details() {
+  return within(document.querySelector<HTMLElement>('[id^="request-details-"]')!);
 }
 
 function section(name: string) {
@@ -177,7 +194,7 @@ describe("ShiftRequestBoard", () => {
 
     // The panel names the shift, with each job as its own pill, never the
     // grid abbreviation.
-    expect(screen.getByText("Day Shift")).toBeInTheDocument();
+    expect(details().getByText("Day Shift")).toBeInTheDocument();
     expect(screen.getByLabelText("Job Registered Nurse")).toHaveTextContent("Registered Nurse");
     expect(screen.queryByText(/D RN/)).not.toBeInTheDocument();
   });
@@ -188,7 +205,7 @@ describe("ShiftRequestBoard", () => {
     renderBoard({ openPickups: [request] });
     await openDetails(user);
 
-    expect(screen.getByText("Day")).toBeInTheDocument();
+    expect(details().getByText("Day")).toBeInTheDocument();
   });
 
   it("falls back to the abbreviated label when segments came back without names", async () => {
@@ -209,7 +226,7 @@ describe("ShiftRequestBoard", () => {
     renderBoard({ openPickups: [request] });
     await openDetails(user);
 
-    expect(screen.getByText("D · M")).toBeInTheDocument();
+    expect(details().getByText("D · M")).toBeInTheDocument();
     expect(screen.queryByText("?")).not.toBeInTheDocument();
   });
 
@@ -218,7 +235,7 @@ describe("ShiftRequestBoard", () => {
     const request = makeRequest();
     const { onClaim } = renderBoard({ openPickups: [request] });
 
-    await user.click(screen.getByRole("button", { name: "Claim" }));
+    await user.click(screen.getByRole("button", { name: /^Claim / }));
     expect(onClaim).not.toHaveBeenCalled();
     expect(
       screen.getByRole("alertdialog", { name: /^Claim .* on Apr 16, 2026\?$/ }),
@@ -232,7 +249,7 @@ describe("ShiftRequestBoard", () => {
     const user = userEvent.setup();
     renderBoard({ openPickups: [makeRequest()] });
 
-    await user.click(screen.getByRole("button", { name: "Claim" }));
+    await user.click(screen.getByRole("button", { name: /^Claim / }));
     expect(
       screen.getByText(
         "It goes on the schedule once it's approved, right away if whoever posted it can approve requests.",
@@ -244,7 +261,7 @@ describe("ShiftRequestBoard", () => {
     const user = userEvent.setup();
     renderBoard({ openPickups: [makeRequest({ parentRequestId: "calloff-1" })] });
 
-    await user.click(screen.getByRole("button", { name: "Claim" }));
+    await user.click(screen.getByRole("button", { name: /^Claim / }));
     expect(screen.getByText("It's sent for approval.")).toBeInTheDocument();
   });
 
@@ -252,7 +269,7 @@ describe("ShiftRequestBoard", () => {
     const user = userEvent.setup();
     renderBoard({ openPickups: [makeRequest()], canApprove: true });
 
-    await user.click(screen.getByRole("button", { name: "Claim" }));
+    await user.click(screen.getByRole("button", { name: /^Claim / }));
     expect(
       screen.getByText("You can approve requests, so it goes on the schedule right away."),
     ).toBeInTheDocument();
@@ -262,7 +279,7 @@ describe("ShiftRequestBoard", () => {
     const user = userEvent.setup();
     renderBoard({ openPickups: [makeRequest()], canApprove: true, isImpersonating: true });
 
-    await user.click(screen.getByRole("button", { name: "Claim" }));
+    await user.click(screen.getByRole("button", { name: /^Claim / }));
     expect(screen.getByText("It's sent for approval.")).toBeInTheDocument();
     expect(screen.queryByText(/right away/)).not.toBeInTheDocument();
   });
@@ -295,9 +312,9 @@ describe("ShiftRequestBoard", () => {
         .map((button) => button.textContent)
         .filter((label) => label === "Accept" || label === "Decline"),
     ).toEqual(["Decline", "Accept"]);
-    await user.click(screen.getByRole("button", { name: "Accept" }));
+    await user.click(screen.getByRole("button", { name: /^Accept / }));
     await confirmDialogAction(user, "Accept");
-    await user.click(screen.getByRole("button", { name: "Decline" }));
+    await user.click(screen.getByRole("button", { name: /^Decline / }));
     expect(
       screen.getByText("The request closes and the requester keeps their shift."),
     ).toBeInTheDocument();
@@ -352,13 +369,13 @@ describe("ShiftRequestBoard", () => {
       screen.getByPlaceholderText(/^Note to .*\? \(Optional\)$/),
       "Thanks for asking",
     );
-    await user.click(screen.getByRole("button", { name: "Approve" }));
+    await user.click(screen.getByRole("button", { name: /^Approve / }));
     await confirmDialogAction(user, "Approve");
     await user.type(
       screen.getByPlaceholderText(/^Note to .*\? \(Optional\)$/),
       "Need more coverage",
     );
-    await user.click(screen.getByRole("button", { name: "Reject" }));
+    await user.click(screen.getByRole("button", { name: /^Reject / }));
     await confirmDialogAction(user, "Reject");
 
     expect(onResolve).toHaveBeenNthCalledWith(1, "approve-1", true, "Thanks for asking");
@@ -375,7 +392,7 @@ describe("ShiftRequestBoard", () => {
         canApprove: true,
         currentEmpId: "manager-1",
       });
-      await user.click(screen.getByRole("button", { name: "Approve" }));
+      await user.click(screen.getByRole("button", { name: /^Approve / }));
       return { user, ...handlers };
     }
 
@@ -507,7 +524,8 @@ describe("ShiftRequestBoard", () => {
       "asked-of-me",
       "teammates",
     ]);
-    expect(section("Your requests").getByText("You → Bob Jones")).toBeInTheDocument();
+    expect(section("Your requests").getByText("Pickup by Bob Jones")).toBeInTheDocument();
+    expect(section("Your requests").queryByText(/^You\b/)).not.toBeInTheDocument();
   });
 
   it("never offers an approver Approve on their own request", () => {
@@ -596,7 +614,7 @@ describe("ShiftRequestBoard", () => {
 
     await user.click(screen.getByRole("tab", { name: /history/i }));
 
-    const row = await screen.findByRole("button", { name: /Call-off · Rejected/ });
+    const row = await screen.findByRole("button", { name: /Call-off · Declined/ });
     expect(screen.getByRole("heading", { name: /^April/ })).toBeInTheDocument();
     // Everything is on screen, so nothing counts it.
     expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
@@ -697,7 +715,7 @@ describe("ShiftRequestBoard", () => {
     renderBoard({ canApprove: true });
 
     await user.click(screen.getByRole("tab", { name: /history/i }));
-    await user.click(await screen.findByRole("button", { name: /^Rejected/ }));
+    await user.click(await screen.findByRole("button", { name: /^Declined/ }));
 
     expect(screen.getByRole("tab", { name: "History" })).toBeInTheDocument();
     expect(fetchShiftRequestHistory).toHaveBeenLastCalledWith(
@@ -733,7 +751,7 @@ describe("ShiftRequestBoard", () => {
     expect(
       section("Your requests").getByText("Waiting for someone to pick it up"),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: /^Cancel / }));
     await confirmDialogAction(user, "Cancel request");
 
     expect(onCancel).toHaveBeenCalledWith("mine-1", "emp-2", undefined);
@@ -839,7 +857,7 @@ describe("ShiftRequestBoard", () => {
     expect(section("Past").getAllByText("2025")).toHaveLength(5);
     await user.click(section("Past").getByRole("button", { name: "Show more past requests" }));
     expect(section("Past").getAllByRole("listitem")).toHaveLength(7);
-    await user.click(section("Waiting").getByRole("button", { name: "Approve" }));
+    await user.click(section("Waiting").getByRole("button", { name: /^Approve / }));
     await confirmDialogAction(user, "Approve");
     expect(onResolve).toHaveBeenCalledWith("cole", true, undefined);
 
@@ -920,6 +938,237 @@ describe("ShiftRequestBoard", () => {
     expect(screen.getByRole("button", { name: "See all team requests" })).toBeInTheDocument();
   });
 
+  it("gives both shifts of a swap, each with its own date, waiting or decided", async () => {
+    const user = userEvent.setup();
+    const swap = makeRequest({
+      id: "swap-days",
+      type: "swap",
+      status: "pending_approval",
+      requesterShiftLabel: "Night",
+      requesterShiftDate: "2026-12-05",
+      requesterCustomStartTime: "23:00",
+      requesterCustomEndTime: "07:00",
+      targetEmpId: "emp-3",
+      targetName: "Bob Jones",
+      targetShiftDate: "2026-12-03",
+      targetShiftLabel: "Day",
+    });
+    fetchShiftRequestHistory.mockResolvedValue({
+      ...emptyHistoryPage(),
+      requests: [{ ...swap, id: "swap-done", status: "approved", resolvedAt: swap.createdAt }],
+    });
+    renderBoard({ approvalQueue: [swap], canApprove: true, currentEmpId: "m-1" });
+
+    const both = /Night, .+ on Sat, Dec 5.* for Day on Thu, Dec 3/;
+    expect(section("Needs you").getByText(both)).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "History" }));
+    expect(await screen.findByText(both)).toBeInTheDocument();
+    fetchShiftRequestHistory.mockImplementation(async () => emptyHistoryPage());
+  });
+
+  it("lets an approver decide a claim on the shift their own call-off left", () => {
+    renderBoard({
+      approvalQueue: [
+        makeRequest({
+          id: "claimed",
+          status: "pending_approval",
+          parentRequestId: "call-off",
+          requesterEmpId: "m-1",
+          targetEmpId: "emp-3",
+          targetName: "Bob Jones",
+        }),
+      ],
+      canApprove: true,
+      currentEmpId: "m-1",
+    });
+
+    expect(section("Needs you").getByRole("button", { name: /^Approve / })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Cancel / })).toBeNull();
+  });
+
+  it("offers Claim only to someone who could work the shift and didn't call it off", () => {
+    const leftover = makeRequest({ parentRequestId: "call-off" });
+    renderBoard({
+      openPickups: [leftover, makeRequest({ id: "other" })],
+      approvalQueue: [leftover],
+      canViewAllRequests: true,
+      canClaimRequest: (request) => request.id !== "other",
+    });
+    expect(screen.getAllByRole("button", { name: /^Claim / })).toHaveLength(1);
+  });
+
+  it("names the person and the shift on a row's buttons", () => {
+    renderBoard({
+      approvalQueue: [makeRequest({ status: "pending_approval", type: "calloff" })],
+      canApprove: true,
+      currentEmpId: "m-1",
+    });
+    expect(
+      screen.getByRole("button", {
+        name: "Approve Alice Smith's request for Day on Apr 16, 2026",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("limits a note to what the server stores", async () => {
+    const user = userEvent.setup();
+    renderBoard({
+      approvalQueue: [makeRequest({ status: "pending_approval" })],
+      canApprove: true,
+      currentEmpId: "m-1",
+    });
+    await openDetails(user);
+    expect(screen.getByRole("textbox", { name: /^Note to / })).toHaveAttribute("maxlength", "1000");
+  });
+
+  describe("when requests can't be loaded", () => {
+    it("says so instead of that there are none, and tries again", async () => {
+      const user = userEvent.setup();
+      const { onRetry } = renderBoard({ error: "boom" });
+
+      expect(screen.getByRole("alert")).toHaveTextContent("We couldn't load the shift requests.");
+      expect(screen.queryByText("No active requests")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Try again" }));
+      expect(onRetry).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps what an earlier load found, and says it may be old", () => {
+      renderBoard({ error: "boom", openPickups: [makeRequest()] });
+
+      expect(screen.getByRole("alert")).toHaveTextContent("What you see may be out of date.");
+      expect(section("Open shifts").getByRole("listitem")).toBeInTheDocument();
+    });
+
+    it("says so in History, and tries again", async () => {
+      const user = userEvent.setup();
+      fetchShiftRequestHistory.mockRejectedValue(new Error("down"));
+      renderBoard({ initialTab: "history" });
+
+      expect(await screen.findByText("Past requests couldn't be loaded")).toBeInTheDocument();
+      fetchShiftRequestHistory.mockImplementation(async () => emptyHistoryPage());
+      await user.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByText("No past requests yet")).toBeInTheDocument();
+    });
+
+    it("says so when older requests don't come, keeping the ones shown", async () => {
+      const user = userEvent.setup();
+      const decided = makeRequest({ status: "approved", resolvedAt: "2026-04-16T09:00:00Z" });
+      fetchShiftRequestHistory.mockImplementation(async (...args) => {
+        if (args[3]) throw new Error("down");
+        return {
+          ...emptyHistoryPage(),
+          requests: [decided],
+          nextCursor: { resolvedAt: decided.resolvedAt, id: decided.id },
+        };
+      });
+      renderBoard({ initialTab: "history" });
+
+      await user.click(await screen.findByRole("button", { name: "Show older" }));
+      expect(await screen.findByText("We couldn't load more requests.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+      expect(screen.getByText(/Picked up this open shift/)).toBeInTheDocument();
+      fetchShiftRequestHistory.mockImplementation(async () => emptyHistoryPage());
+    });
+  });
+
+  it("shows a section loading, then plainly empty, never as a filter that found nothing", () => {
+    renderBoard({ initialTab: "approval", loading: true, canApprove: true });
+    expect(screen.queryByText("No requests match")).toBeNull();
+    cleanup();
+
+    renderBoard({ initialTab: "approval", canApprove: true });
+    expect(screen.getByText("Nothing needs you right now")).toBeInTheDocument();
+  });
+
+  it("offers to clear an outcome that found nothing", async () => {
+    const user = userEvent.setup();
+    renderBoard({ initialTab: "history" });
+    await user.click(await screen.findByRole("button", { name: /^Declined/ }));
+
+    expect(await screen.findByText("No past requests match")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear filter" }));
+    expect(await screen.findByText("No past requests yet")).toBeInTheDocument();
+  });
+
+  it("dates when a request was asked where the organization is", async () => {
+    const user = userEvent.setup();
+    renderBoard({
+      openPickups: [makeRequest({ createdAt: "2026-04-16T04:10:00.000Z" })],
+      timeZone: "America/Los_Angeles",
+    });
+    await openDetails(user);
+    expect(screen.getByText(/^Asked Apr 15(, \d{4})? at 9:10 PM$/)).toBeInTheDocument();
+  });
+
+  describe("opening the request an alert names", () => {
+    const decided = makeRequest({
+      id: "decided-1",
+      status: "approved",
+      resolvedAt: "2026-04-16T09:00:00Z",
+    });
+    const props = {
+      orgId: "org-1",
+      openPickups: [],
+      pendingApproval: [],
+      loading: false,
+      timeZone: "UTC",
+      currentEmpId: "emp-2",
+      canApprove: false,
+      onClaim: vi.fn(),
+      onRespond: vi.fn(),
+      onResolve: vi.fn(),
+      onCancel: vi.fn(),
+      onClose: vi.fn(),
+      assignmentNameMap: new Map<number, string>(),
+    };
+
+    it("shows a decided one alone in History, opened, with the way to the rest", async () => {
+      const user = userEvent.setup();
+      fetchShiftRequestHistory.mockImplementation(async (...args) => {
+        const filters = args[2] as { requestId?: string };
+        return filters.requestId
+          ? { ...emptyHistoryPage(), requests: [decided] }
+          : emptyHistoryPage();
+      });
+      renderBoard({ initialTab: "mine", focusRequestId: "decided-1" });
+
+      expect(await screen.findByRole("button", { expanded: true })).toHaveTextContent(
+        "Alice Smith",
+      );
+      expect(fetchShiftRequestHistory.mock.calls.at(-1)?.[2]).toMatchObject({
+        requestId: "decided-1",
+      });
+      await user.click(screen.getByRole("button", { name: "All past requests" }));
+      expect(await screen.findByText("No past requests yet")).toBeInTheDocument();
+      fetchShiftRequestHistory.mockImplementation(async () => emptyHistoryPage());
+    });
+
+    it("moves to a second alert's request while it is open", () => {
+      const first = makeRequest({ id: "first", requesterEmpId: "emp-2" });
+      const second = makeRequest({ id: "second", requesterEmpId: "emp-2" });
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const board = (focusRequestId: string, visit: number) => (
+        <QueryClientProvider client={client}>
+          <ShiftRequestBoard
+            {...props}
+            myRequests={[first, second]}
+            initialTab="mine"
+            focusRequestId={focusRequestId}
+            visit={visit}
+          />
+        </QueryClientProvider>
+      );
+      const { rerender } = render(board("first", 1));
+      const marked = () =>
+        document.querySelector('[aria-current="true"]')?.getAttribute("data-request-id");
+      expect(marked()).toBe("first");
+      rerender(board("second", 2));
+      expect(marked()).toBe("second");
+      expect(document.querySelector('[id^="request-details-"][id$="-second"]')).not.toBeNull();
+      expect(document.querySelector('[id^="request-details-"][id$="-first"]')).toBeNull();
+    });
+  });
+
   it("offers no search with nothing waiting and nothing past", async () => {
     renderBoard();
     await waitFor(() => expect(fetchShiftRequestHistory).toHaveBeenCalled());
@@ -975,7 +1224,7 @@ describe("ShiftRequestBoard", () => {
       screen.getByLabelText("Note to Alice and Bob? (Optional)"),
       "Covered another way",
     );
-    await user.click(screen.getByRole("button", { name: "Cancel request" }));
+    await user.click(screen.getByRole("button", { name: /^Cancel request / }));
 
     expect(
       screen.getByText("The other person hasn't responded to this swap yet."),
@@ -1004,7 +1253,7 @@ describe("ShiftRequestBoard", () => {
     expect(marked).toHaveLength(1);
     expect(marked[0]).toHaveAttribute("data-request-id", "mine-1");
     expect(
-      within(marked[0] as HTMLElement).getAllByRole("button", { name: "Hide details" }),
+      within(marked[0] as HTMLElement).getAllByRole("button", { name: /^Hide details: / }),
     ).toHaveLength(1);
   });
 

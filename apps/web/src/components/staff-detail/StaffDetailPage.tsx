@@ -952,6 +952,10 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
         shiftLabelById: shiftDisplayNamesById(shiftCategories, focusAreas),
         viewerEmpId: ownEmployeeId ?? null,
         todayDate: today,
+        viewerCanApproveShifts:
+          perms.isGridmaster || perms.isSuperAdmin || perms.canApproveShiftRequests,
+        viewerCanManageEmployees:
+          perms.isGridmaster || perms.isSuperAdmin || perms.canManageEmployees,
       },
     );
   }, [
@@ -962,6 +966,10 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
     focusAreas,
     shiftCategories,
     org?.focusAreaLabel,
+    perms.canApproveShiftRequests,
+    perms.canManageEmployees,
+    perms.isGridmaster,
+    perms.isSuperAdmin,
     profileRequestsQuery.data,
     shiftRequestsQuery.data,
     today,

@@ -309,6 +309,75 @@ describe("POST /api/schedule/requests", () => {
     expect(requests.map((entry) => entry.id)).toEqual(["r-1"]);
   });
 
+  it("never sends the note left on a request that is open again", async () => {
+    const row = (id: string, status: string) => ({
+      id,
+      org_id: ORG_ID,
+      type: "pickup",
+      status,
+      requester_emp_id: "emp-1",
+      requester_shift_date: "2026-10-20",
+      requester_state: {
+        kind: "absence",
+        segments: [],
+        absenceTypeId: 1,
+        customStartTime: null,
+        customEndTime: null,
+        seriesId: null,
+        fromRecurring: false,
+      },
+      target_emp_id: null,
+      target_shift_date: null,
+      target_state: null,
+      admin_note: "You've missed two shifts",
+      created_at: "2026-10-19T00:00:00.000Z",
+      updated_at: "2026-10-19T00:00:00.000Z",
+      expires_at: "2026-10-27T00:00:00.000Z",
+      requester: { first_name: "A", last_name: "B" },
+      target: null,
+    });
+    const requestsQuery = mockFetchContext({ canApproveShiftRequests: true });
+    (requestsQuery as unknown as { then: unknown }).then = (resolve: (v: unknown) => void) =>
+      resolve({ data: [row("r-1", "open"), row("r-2", "rejected")], error: null });
+
+    const response = await POST(fetchRequest());
+
+    const { requests } = (await response.json()) as {
+      requests: Array<{ id: string; adminNote: string | null }>;
+    };
+    expect(requests.map(({ id, adminNote }) => [id, adminNote])).toEqual([
+      ["r-1", null],
+      ["r-2", "You've missed two shifts"],
+    ]);
+  });
+
+  describe("when Settings hides the open shifts call-offs leave", () => {
+    const NOT_A_CALLOFF_SHIFT = "parent_request_id.is.null,status.neq.open";
+
+    async function filtersFor(permissions: Record<string, boolean>, calloff = "hidden") {
+      const requestsQuery = mockFetchContext(permissions);
+      requestsQuery.maybeSingle.mockResolvedValue({
+        data: { open_shift_visibility: { coverageGap: "matched", calloff } },
+        error: null,
+      });
+      const response = await POST(fetchRequest());
+      expect(response.status).toBe(200);
+      return requestsQuery.or.mock.calls.map((call) => call[0] as string);
+    }
+
+    it("leaves them out for staff and for approvers who don't staff the schedule", async () => {
+      expect(await filtersFor({ canViewSchedule: true })).toContain(NOT_A_CALLOFF_SHIFT);
+      expect(await filtersFor({ canApproveShiftRequests: true })).toEqual([NOT_A_CALLOFF_SHIFT]);
+    });
+
+    it("keeps them for whoever staffs the schedule, and when the setting shows them", async () => {
+      expect(await filtersFor({ canEditShifts: true })).toEqual([]);
+      expect(await filtersFor({ canViewSchedule: true }, "matched")).not.toContain(
+        NOT_A_CALLOFF_SHIFT,
+      );
+    });
+  });
+
   it("falls back to the open pool for a caller with no employee record", async () => {
     const requestsQuery = chainableQuery({ data: [], error: null });
     const employeesQuery = chainableQuery({ data: null, error: null });
@@ -946,6 +1015,26 @@ describe("POST /api/schedule/requests", () => {
         ]);
         expect(filters).toContainEqual([expect.stringContaining("type.in.(swap)")]);
       }
+    });
+
+    it("opens the one request an alert names, inside staff's own requests", async () => {
+      const requestId = "66666666-6666-4666-8666-666666666666";
+      const queries = mockHistoryContext(STAFF, [historyRow(0, "2026-11-20T10:00:00+00:00")]);
+
+      await POST(historyRequest({ requestId }));
+
+      for (const query of queries) {
+        expect(callsOf(query, "eq")).toContainEqual(["id", requestId]);
+        expect(callsOf(query, "or")[0]).toEqual([
+          `requester_emp_id.eq.${MY_EMP_ID},target_emp_id.eq.${MY_EMP_ID}`,
+        ]);
+      }
+    });
+
+    it("refuses a request id that isn't one", async () => {
+      mockHistoryContext(REVIEWER, []);
+
+      expect((await POST(historyRequest({ requestId: "drop" }))).status).toBe(400);
     });
 
     it("answers a search nothing could fit without asking for requests", async () => {

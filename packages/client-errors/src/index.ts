@@ -113,6 +113,27 @@ export function isSessionExpiredError(error: unknown): boolean {
 export const EMAIL_UNAVAILABLE_MESSAGE = "We can't use that email. Try a different one.";
 
 /**
+ * The database refusing an answer to a shift request somebody else got to
+ * first. It names the status the request has now, and each reads differently.
+ */
+const SETTLED_REQUEST_ERROR_PATTERNS = (
+  [
+    ["pending_approval", "This request was already accepted. It's waiting for a manager."],
+    ["approved", "This request was already approved."],
+    ["rejected", "This request was already declined."],
+    ["cancelled", "This request was canceled."],
+    ["expired", "This request expired."],
+    ["open", "Nobody has accepted this request, so there's nothing to approve yet."],
+  ] as const
+).map(([status, message]) => ({
+  pattern: new RegExp(
+    `request is (?:no longer open|not pending approval) \\(status: ${status}\\)`,
+    "i",
+  ),
+  message,
+}));
+
+/**
  * Raw error messages rewritten into friendly, user-facing copy. The union of
  * the web and mobile pattern tables, with overlapping auth/session patterns
  * reconciled to a single canonical message each. Evaluated in order — the first
@@ -122,6 +143,7 @@ export const CLIENT_FRIENDLY_ERROR_PATTERNS: ReadonlyArray<{
   pattern: RegExp;
   message: string;
 }> = [
+  ...SETTLED_REQUEST_ERROR_PATTERNS,
   {
     pattern: /invalid login credentials|invalid email or password/i,
     message: "Check your email and password and try again.",

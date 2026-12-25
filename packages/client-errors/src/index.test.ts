@@ -239,6 +239,25 @@ describe("translateErrorMessage", () => {
   it("returns null for an unknown message", () => {
     expect(translateErrorMessage("totally novel error")).toBeNull();
   });
+
+  it.each([
+    ["pending_approval", "This request was already accepted. It's waiting for a manager."],
+    ["approved", "This request was already approved."],
+    ["rejected", "This request was already declined."],
+    ["cancelled", "This request was canceled."],
+    ["expired", "This request expired."],
+  ])("says what became of a request that is now %s", (status, message) => {
+    expect(translateErrorMessage(`Request is no longer open (status: ${status})`)).toBe(message);
+  });
+
+  it("tells a second manager what the first decided", () => {
+    expect(translateErrorMessage("Request is not pending approval (status: approved)")).toBe(
+      "This request was already approved.",
+    );
+    expect(translateErrorMessage("Request is not pending approval (status: open)")).toBe(
+      "Nobody has accepted this request, so there's nothing to approve yet.",
+    );
+  });
 });
 
 describe("isTechnicalErrorMessage", () => {

@@ -2326,7 +2326,7 @@ describe("ShiftDetailScreen", () => {
                 requesterEmpId: "emp-1",
                 requesterShiftDate: "2026-04-16",
                 status: "pending_approval",
-                type: "pickup",
+                type: "calloff",
                 adminNote: "Reviewing coverage now.",
               },
             ],
@@ -2413,20 +2413,18 @@ describe("ShiftDetailScreen", () => {
 
     // The request closes the shift's card in place of Drop shift and Swap.
     expect(screen.getByTestId("pending-request-banner")).toHaveTextContent(
-      "Offered for pickupWaiting for a manager",
+      "Call-offWaiting for a manager",
     );
     expect(screen.queryByText("You already asked about this shift")).not.toBeInTheDocument();
     expect(screen.queryByText("Drop shift")).not.toBeInTheDocument();
     expect(screen.queryByText("Swap")).not.toBeInTheDocument();
     expect(screen.queryByText(/can't be dropped or swapped/)).not.toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole("link", { name: "Offered for pickup. Waiting for a manager" }),
+    fireEvent.click(screen.getByRole("link", { name: "Call-off. Waiting for a manager" }));
+    expect(routerPush).toHaveBeenCalledWith(
+      { pathname: "/(tabs)/requests/[id]", params: { id: "request-1" } },
+      { withAnchor: true },
     );
-    expect(routerPush).toHaveBeenCalledWith({
-      pathname: "/(tabs)/requests/[id]",
-      params: { id: "request-1" },
-    });
   });
 
   it("leaves cancelling to the request's page", () => {
@@ -2462,6 +2460,100 @@ describe("ShiftDetailScreen", () => {
       "Waiting for someone to pick it up",
     );
     expect(screen.queryByRole("button", { name: "Cancel request" })).not.toBeInTheDocument();
+  });
+
+  describe("a waiting request the shift's owner is part of", () => {
+    const showWithRequest = (overrides: Record<string, unknown>) => {
+      const defaultQuery = useQuery.getMockImplementation()!;
+      const request = {
+        id: "request-1",
+        requesterEmpId: "emp-1",
+        requesterName: "Alex Kim",
+        requesterShiftDate: "2026-04-16",
+        status: "open",
+        type: "pickup",
+        targetEmpId: null,
+        targetName: null,
+        targetShiftDate: null,
+        absenceTypeId: null,
+        parentRequestId: null,
+        adminNote: null,
+        ...overrides,
+      };
+      useQuery.mockImplementation((options: { queryKey: unknown[] }) =>
+        options.queryKey[1] === "requests"
+          ? {
+              data: { requests: [request], openShifts: [] },
+              error: null,
+              isFetching: false,
+              isLoading: false,
+              refetch: vi.fn(),
+            }
+          : defaultQuery(options),
+      );
+      useMutation.mockReturnValue({
+        error: null,
+        isPending: false,
+        mutate: vi.fn(),
+        reset: vi.fn(),
+      });
+      render(<ShiftDetailScreen />);
+    };
+
+    it.each([
+      ["volunteered for", { status: "pending_approval" }],
+      ["called off", { parentRequestId: "calloff-1" }],
+    ])(
+      "says nothing of another shift they %s that day, and offers all but a call-off",
+      (_, ask) => {
+        showWithRequest(ask);
+
+        expect(screen.queryByTestId("pending-request-banner")).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Swap" })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "Drop shift" }));
+        expect(screen.getByText("Offer for pickup")).toBeInTheDocument();
+        expect(screen.queryByText("Call off")).not.toBeInTheDocument();
+      },
+    );
+
+    it("shows a teammate the swap waiting on their shift, with nothing the server refuses", () => {
+      showWithRequest({
+        type: "swap",
+        requesterEmpId: "emp-3",
+        requesterName: "Chris Hall",
+        requesterShiftDate: "2026-04-17",
+        targetEmpId: "emp-1",
+        targetName: "Alex Kim",
+        targetShiftDate: "2026-04-16",
+      });
+
+      expect(screen.getByTestId("pending-request-banner")).toHaveTextContent(
+        "Swap with Chris HallWaiting for your answer",
+      );
+      expect(screen.queryByRole("button", { name: "Drop shift" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Swap" })).not.toBeInTheDocument();
+    });
+
+    it("offers no drop or swap while they hold a claim on another shift that day", () => {
+      showWithRequest({
+        status: "pending_approval",
+        requesterEmpId: "emp-3",
+        requesterName: "Chris Hall",
+        targetEmpId: "emp-1",
+        targetName: "Alex Kim",
+        targetShiftDate: "2026-04-16",
+      });
+
+      expect(screen.queryByTestId("pending-request-banner")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Drop shift" })).not.toBeInTheDocument();
+    });
+
+    it("leaves a teammate already in a request that day out of the swap list", () => {
+      showWithRequest({ requesterEmpId: "emp-3", requesterShiftDate: "2026-04-17" });
+
+      fireEvent.click(screen.getByRole("button", { name: "Swap" }));
+      expect(screen.queryByText("Chris Hall")).not.toBeInTheDocument();
+    });
   });
 
   it("filters swap options to meaningful teammate worked shifts only", () => {

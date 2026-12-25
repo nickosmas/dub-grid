@@ -91,6 +91,43 @@ describe("buildHomeStaffLists", () => {
     expect(result.requests.map((row) => row.title)).toEqual(["Swap Fri, Dec 11 · Day Shift"]);
   });
 
+  it("gives both shifts of a swap, each with its day, and leaves out a call-off's open shift", () => {
+    const swap = "Night Shift on Sat, Dec 5 for your Day Shift on Thu, Dec 3";
+    const result = lists({
+      asks: [
+        {
+          key: "ask",
+          dateKey: "2026-12-03",
+          requesterName: "Jordan Lee",
+          requester: { id: "emp-jordan" },
+          type: "swap",
+          shiftLabel: "Night Shift",
+          time: null,
+          swap,
+          payload: "x",
+        },
+      ],
+      own: [
+        own({ swapFor: "Night Shift on Sat, Dec 5" }),
+        own({ id: "r2", status: "pending_approval", swapFor: "Night Shift on Sat, Dec 5" }),
+        own({ id: "left", type: "pickup", targetName: null, parentRequestId: "call-off" }),
+      ],
+    });
+    expect(result.asks[0].meta).toBe(swap);
+    expect(result.requests.map((row) => row.meta)).toEqual([
+      "For their Night Shift on Sat, Dec 5",
+      "For Dana K.'s Night Shift on Sat, Dec 5",
+    ]);
+  });
+
+  it("calls asking a teammate to cover what it is, not giving the shift away", () => {
+    const result = lists({ own: [own({ type: "pickup", absenceTypeId: 4 })] });
+    expect(result.requests[0]).toMatchObject({
+      title: expect.stringMatching(/^Ask to cover /),
+      pill: { label: "Waiting for Dana K." },
+    });
+  });
+
   it("says who each of your requests waits on", () => {
     const result = lists({
       own: [
@@ -98,6 +135,13 @@ describe("buildHomeStaffLists", () => {
         own({ id: "r2", status: "pending_approval", requesterShiftDate: "2026-12-12" }),
         own({ id: "r3", type: "pickup", targetName: null, requesterShiftDate: "2026-12-13" }),
         own({ id: "r4", type: "calloff", targetName: null, requesterShiftDate: "2026-12-14" }),
+        own({
+          id: "r7",
+          type: "pickup",
+          status: "pending_approval",
+          targetName: null,
+          requesterShiftDate: "2026-12-15",
+        }),
         own({ id: "r5", status: "approved" }),
         own({ id: "r6", requesterEmpId: "someone-else" }),
       ],
@@ -111,6 +155,7 @@ describe("buildHomeStaffLists", () => {
       ["Swap Sat, Dec 12 · Day Shift", "With Dana K.", "Waiting for a manager", "amber"],
       ["Give away Sun, Dec 13 · Day Shift", "", "Waiting for someone to pick it up", "quiet"],
       ["Call off Mon, Dec 14 · Day Shift", "", "Waiting for a manager", "amber"],
+      ["Pick up Tue, Dec 15 · Day Shift", "", "Waiting for a manager", "amber"],
     ]);
   });
 });

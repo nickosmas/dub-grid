@@ -193,6 +193,22 @@ describe("fetchMobileShiftRequestHistoryRows", () => {
     expect(chain.limit).toHaveBeenCalledWith(26);
   });
 
+  it("finds one request whatever its status, still only among the viewer's own", async () => {
+    const { client, chain } = makeShiftRequestHistoryClient([]);
+
+    await fetchMobileShiftRequestHistoryRows(client, {
+      orgId: "org-1",
+      employeeId: "emp-1",
+      limit: 1,
+      requestId: "req-1",
+    });
+
+    expect(chain.eq).toHaveBeenCalledWith("org_id", "org-1");
+    expect(chain.eq).toHaveBeenCalledWith("id", "req-1");
+    expect(chain.or).toHaveBeenCalledTimes(1);
+    expect(chain.or).toHaveBeenCalledWith("requester_emp_id.eq.emp-1,target_emp_id.eq.emp-1");
+  });
+
   it("adds a search's joins and filters inside the viewer's own requests", async () => {
     const { client, chain } = makeShiftRequestHistoryClient([]);
 

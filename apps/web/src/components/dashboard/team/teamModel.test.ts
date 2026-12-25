@@ -10,6 +10,7 @@ import {
   describeScheduledOfRequired,
   describeShort,
   describeShortShiftCounts,
+  describeSwapMeta,
   describeUnpublished,
   describeWeekFigure,
   describeWeekHours,
@@ -321,6 +322,24 @@ describe("needs you rows", () => {
     expect(describeRequestMeta("2026-12-18", "Night Shift", null)).toBe(
       "Fri, Dec 18 · Night Shift",
     );
+  });
+
+  it("gives a swap both shifts, each with its own day", () => {
+    const request = {
+      type: "swap",
+      requesterShiftDate: "2026-12-18",
+      targetShiftDate: "2026-12-20",
+      requesterCustomStartTime: "23:00",
+      requesterCustomEndTime: "07:00",
+    } as ShiftRequest;
+    const name = (party: "requester" | "target") =>
+      party === "requester" ? "Night Shift" : "Day Shift";
+    expect(describeSwapMeta(request, name, "Memory Care", "2026-12-15")).toBe(
+      "Night Shift, 11:00 PM - 7:00 AM on Fri, Dec 18 for Day Shift on Sun, Dec 20 · Memory Care",
+    );
+    expect(
+      describeSwapMeta({ ...request, type: "pickup" }, name, "Memory Care", "2026-12-15"),
+    ).toBeNull();
   });
 
   it("counts unpublished changes", () => {

@@ -63,7 +63,7 @@ describe("describeShiftRequestBanner while a teammate must answer", () => {
 
   it("never tells an approver who asked that a manager decides next", () => {
     expect(describeShiftRequestBanner(cover, staff(BARBARA))).toMatchObject({
-      glyph: "arrow_in",
+      glyph: "arrow_out",
       title: "Waiting for Marcus to respond",
       line: "If Marcus accepts, a manager decides next.",
     });
@@ -210,7 +210,7 @@ describe("describeShiftRequestBanner when nothing changed", () => {
       tone: "none",
       glyph: "arrow_down",
       title: "Nothing changed",
-      line: "Rejected by Dana Ortiz. Laura kept the shift.",
+      line: "Declined by Dana Ortiz. Laura kept the shift.",
     });
   });
 
@@ -299,5 +299,55 @@ describe("describeShiftRequestMark", () => {
         parentRequestId: "r1",
       }),
     ).toEqual({ glyph: "arrow_in", tone: "gained" });
+  });
+});
+
+describe("describeShiftRequestBanner on an open shift an approved call-off left", () => {
+  const left: ShiftRequestBannerInput = { ...offer, parentRequestId: "calloff-1" };
+  const approver = (employeeId: string | null) => ({ employeeId, canApprove: true });
+
+  it("never says a claim is approved at once, since a manager always decides it", () => {
+    expect(describeShiftRequestBanner(left, approver(DANA)).line).toBe(
+      "Claiming it sends it for approval.",
+    );
+    expect(describeShiftRequestBanner(left, approver(BARBARA))).toMatchObject({
+      glyph: "arrow_in",
+      title: "Open for pickup",
+      line: "Anyone qualified and free that day can claim it. A manager approves the claim.",
+    });
+  });
+
+  it("asks the approver who called off to decide a claim", () => {
+    const claimed = {
+      ...left,
+      status: "pending_approval" as const,
+      targetEmpId: TIMOTHY,
+      targetName: "Timothy Walsh",
+    };
+    expect(describeShiftRequestBanner(claimed, approver(BARBARA)).title).toBe(
+      "Waiting for you to decide",
+    );
+  });
+});
+
+describe("describeShiftRequestBanner for someone who can't claim", () => {
+  it("doesn't tell a manager without shifts that claiming puts it on their schedule", () => {
+    expect(
+      describeShiftRequestBanner(offer, { employeeId: null, canApprove: true }).line,
+    ).not.toContain("your schedule");
+  });
+});
+
+describe("describeShiftRequestBanner for an approver who accepted", () => {
+  it("says it waits on them, beside Approve and Reject", () => {
+    expect(
+      describeShiftRequestBanner(
+        { ...swap, status: "pending_approval" },
+        { employeeId: TIMOTHY, canApprove: true },
+      ),
+    ).toMatchObject({
+      title: "Waiting for you to decide",
+      line: "You accepted. Approving publishes both shifts at once.",
+    });
   });
 });

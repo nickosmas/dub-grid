@@ -287,7 +287,7 @@ export default function PeopleScreen() {
       await Promise.all([profileRequestsQuery.refetch(), peopleQuery.refetch()]);
       pushToast({
         tone: "success",
-        message: variables.action === "approve" ? "Request approved" : "Request rejected",
+        message: variables.action === "approve" ? "Request approved" : "Request declined",
       });
     },
     onError: (error) => {

@@ -1,5 +1,5 @@
 import type { ShiftRequestStatus, ShiftRequestType } from "./requests";
-import { isAwaitingRecipient } from "./shift-request-copy";
+import { isAwaitingRecipient, isOwnShiftRequest } from "./shift-request-copy";
 
 /**
  * The Requests view on web and mobile (owner, 2026-12-08): one page of
@@ -51,6 +51,8 @@ export interface SectionableRequest {
   targetEmpId: string | null;
   targetName: string | null;
   targetShiftDate: string | null;
+  /** Set on the open shift an approved call-off leaves. */
+  parentRequestId?: string | null;
   createdAt: string;
   requesterPresentation?: ShiftTimes | null;
   targetPresentation?: ShiftTimes | null;
@@ -76,7 +78,7 @@ export function isRequestNeedingYou(request: SectionableRequest, viewer: Request
   return (
     viewer.canApprove &&
     request.status === "pending_approval" &&
-    request.requesterEmpId !== viewer.employeeId
+    !isOwnShiftRequest(request, viewer.employeeId)
   );
 }
 
@@ -143,13 +145,21 @@ export function splitRequestSections<T extends SectionableRequest>(
   };
   const involvesViewer = (request: T) =>
     viewer.employeeId != null &&
-    (request.requesterEmpId === viewer.employeeId || request.targetEmpId === viewer.employeeId);
+    (isOwnShiftRequest(request, viewer.employeeId) || request.targetEmpId === viewer.employeeId);
+  // They called this shift off, so it's neither theirs nor one they can claim.
+  const calledOffByViewer = (request: T) =>
+    viewer.employeeId != null &&
+    request.requesterEmpId === viewer.employeeId &&
+    request.parentRequestId != null;
 
   const needsYou = take([...input.mine, ...input.visible, ...input.openShifts], (request) =>
     isRequestNeedingYou(request, viewer),
   );
-  const yours = take(input.mine, () => true);
-  const openShifts = take(input.openShifts, (request) => !involvesViewer(request));
+  const yours = take(input.mine, (request) => !calledOffByViewer(request));
+  const openShifts = take(
+    input.openShifts,
+    (request) => !involvesViewer(request) && !calledOffByViewer(request),
+  );
   const team = input.canSeeTeam ? take(input.visible, (request) => !involvesViewer(request)) : [];
   return { "needs-you": needsYou, yours, "open-shifts": openShifts, team };
 }

@@ -8,13 +8,18 @@ export const WEB_ONLY_ALERT_MESSAGE = "Open this on the web to see more.";
 /** A native route the app can push, or `null` when the href only exists on the web. */
 export type NativeRoute = { pathname: string; params?: Record<string, string> };
 
+const REQUEST_PAGE = "/(tabs)/requests/[id]";
+
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const REQUEST_TABS = new Set(["available", "all", "mine", "approval", "history"]);
 
-/** The Requests tab, opened on the section the alert is about. */
+/** The request itself, or the Requests tab on its section when no request is named. */
 function requestsRoute(tab: string | null, requestId: string | null): NativeRoute {
+  if (requestId && UUID.test(requestId)) {
+    return { pathname: REQUEST_PAGE, params: { id: requestId } };
+  }
   const params: Record<string, string> = {};
   if (tab && REQUEST_TABS.has(tab)) params.tab = tab;
   if (requestId) params.requestId = requestId;
@@ -47,7 +52,9 @@ export function resolveNativeRoute(href: string): NativeRoute | null {
 
   switch (head) {
     case "schedule": {
-      if (query.has("requests")) return requestsRoute(query.get("requests"), null);
+      if (query.has("requests")) {
+        return requestsRoute(query.get("requests"), query.get("requestId"));
+      }
       const date = query.get("date");
       return date && DATE_KEY.test(date)
         ? { pathname: "/(tabs)/team", params: { date } }
@@ -124,8 +131,11 @@ export function resolveAlertNativeRoute(
 
 export function openNativeRoute(route: NativeRoute, mode: "push" | "replace" = "push") {
   const target = (route.params ? route : route.pathname) as Parameters<typeof router.push>[0];
-  if (mode === "replace") router.replace(target);
-  else router.push(target);
+  const open = mode === "replace" ? router.replace : router.push;
+  // Opened first in the Requests tab, a request's page would be all the tab
+  // holds: the list goes under it, so Back has somewhere to go.
+  if (route.pathname === REQUEST_PAGE) open(target, { withAnchor: true });
+  else open(target);
 }
 
 export function openNotificationAction(href: string, mode: "push" | "replace" = "push") {

@@ -241,10 +241,8 @@ function SessionDetailPanel({
         </div>
         <div style={{ flex: 1, minHeight: 0, padding: "20px 20px 24px", overflowY: "auto" }}>
           <DetailRow label="Status" value={statusBadge(session.status)} />
-          <DetailRow label="User name" value={session.userName ?? "-"} />
           <DetailRow label="User email" value={session.userEmail ?? "Unknown email"} />
           <DetailRow label="User ID" value={session.userId} />
-          <DetailRow label="Organization" value={sessionOrgLabel(session)} />
           <DetailRow label="Org ID" value={session.org?.orgId ?? "-"} />
           <DetailRow label="Org slug" value={session.org?.orgSlug ?? "-"} />
           <DetailRow
@@ -255,7 +253,6 @@ function SessionDetailPanel({
           <DetailRow label="Supabase session" value={session.supabaseSessionId ?? "-"} />
           <DetailRow label="Platform" value={session.platform ?? "unknown"} />
           <DetailRow label="App version" value={session.appVersion ?? "-"} />
-          <DetailRow label="Device" value={session.deviceLabel ?? "Unknown device"} />
           <DetailRow label="IP address" value={session.ipAddress ?? "-"} />
           <DetailRow label="Last active" value={formatDateTime(session.lastActiveAt)} />
           <DetailRow label="Created" value={formatDateTime(session.createdAt)} />
@@ -271,11 +268,14 @@ function SessionsTable({
   sessions,
   isLoading,
   emptyMessage,
+  showOrganization = true,
   onOpen,
 }: {
   sessions: GridmasterUserSession[];
   isLoading: boolean;
   emptyMessage: string;
+  /** Off where no session belongs to an organization. */
+  showOrganization?: boolean;
   onOpen: (session: GridmasterUserSession) => void;
 }) {
   if (!isLoading && sessions.length === 0) {
@@ -292,7 +292,7 @@ function SessionsTable({
           <tr>
             <th style={gmHeaderStyle("Status")}>Status</th>
             <th style={gmHeaderStyle("User")}>User</th>
-            <th style={gmHeaderStyle("Organization")}>Organization</th>
+            {showOrganization ? <th style={gmHeaderStyle("Organization")}>Organization</th> : null}
             <th style={gmHeaderStyle("Device")}>Device</th>
             <th style={gmHeaderStyle("IP")}>IP</th>
             <th style={gmHeaderStyle("Last active")}>Last active</th>
@@ -303,7 +303,7 @@ function SessionsTable({
           {isLoading && (
             <tr>
               <td
-                colSpan={7}
+                colSpan={showOrganization ? 7 : 6}
                 style={{ ...gmTdStyle, textAlign: "center", color: "var(--dg-color-text-muted)" }}
               >
                 Loading
@@ -315,7 +315,7 @@ function SessionsTable({
               <Fragment key={`group-${group.dateLabel}-${group.sessions[0]?.id}`}>
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={showOrganization ? 7 : 6}
                     style={{
                       padding: "8px 12px",
                       background: "var(--dg-color-bg-secondary)",
@@ -360,18 +360,20 @@ function SessionsTable({
                         {session.userEmail ?? "Unknown email"}
                       </div>
                     </td>
-                    <td style={{ ...gmTdStyle, minWidth: 180 }}>
-                      <div
-                        style={{
-                          color:
-                            session.org || session.userPlatformRole === "gridmaster"
-                              ? "var(--dg-color-text-primary)"
-                              : "var(--dg-color-text-muted)",
-                        }}
-                      >
-                        {sessionOrgLabel(session)}
-                      </div>
-                    </td>
+                    {showOrganization ? (
+                      <td style={{ ...gmTdStyle, minWidth: 180 }}>
+                        <div
+                          style={{
+                            color:
+                              session.org || session.userPlatformRole === "gridmaster"
+                                ? "var(--dg-color-text-primary)"
+                                : "var(--dg-color-text-muted)",
+                          }}
+                        >
+                          {sessionOrgLabel(session)}
+                        </div>
+                      </td>
+                    ) : null}
                     <td style={{ ...gmTdStyle, minWidth: 190 }}>
                       <div style={{ fontWeight: 700, color: "var(--dg-color-text-primary)" }}>
                         {session.deviceLabel ?? "Unknown device"}
@@ -622,6 +624,7 @@ function GridmasterSessionsPanel({ organizations }: { organizations: Organizatio
           sessions={gridmasterSessions}
           isLoading={sessionsQuery.isLoading}
           emptyMessage="No gridmaster sessions tracked"
+          showOrganization={false}
           onOpen={setSelectedSession}
         />
         {selectedSession && (
