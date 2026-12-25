@@ -220,6 +220,7 @@ import {
   CORRECTION_ADMIN_WINDOW_DAYS,
   describeClaimApproval,
   describeShiftRequestNoteRecipients,
+  isRequestNeedingYou,
   singularLabelNoun,
   DEFAULT_ORGANIZATION_LABELS,
   orderFocusAreasByDepartment,
@@ -5059,13 +5060,26 @@ function SchedulerContent({
       const request = requestsById.get(line.requestId);
       return {
         ...line,
-        awaitingApproval: line.waitingOn === "manager",
+        awaitingApproval:
+          request?.status === "pending_approval" &&
+          isRequestNeedingYou(request, {
+            employeeId: currentEmpId,
+            canApprove: canApproveShiftRequests,
+          }),
         notePlaceholder: request
           ? `Note to ${describeShiftRequestNoteRecipients(request)}? (Optional)`
           : "Note (Optional)",
       };
     });
-  }, [editPanel, requestMarks, segmentsForKey, shiftRequests.requests, summarizeRequestMarks]);
+  }, [
+    canApproveShiftRequests,
+    currentEmpId,
+    editPanel,
+    requestMarks,
+    segmentsForKey,
+    shiftRequests.requests,
+    summarizeRequestMarks,
+  ]);
 
   // Month view: a request's first line and its fold color, per person and day.
   const monthRequestForKey = useCallback(
