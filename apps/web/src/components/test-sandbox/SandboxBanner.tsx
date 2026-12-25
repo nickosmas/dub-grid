@@ -57,9 +57,9 @@ export default function SandboxBanner() {
   useEffect(() => {
     if (!takeSandboxEndedNotice()) return;
     setUserViewActive(false);
-    toast.info("Your test sandbox has ended, so you're back in your organization.", {
+    toast.info("Practice Mode has ended, so you're back in your organization.", {
       description:
-        "This happens when you start a sandbox or sign in somewhere else. Its changes were discarded.",
+        "This happens when you start Practice Mode or sign in somewhere else. Your practice changes were discarded.",
     });
   }, []);
 
@@ -81,7 +81,7 @@ export default function SandboxBanner() {
         <BrandLoadingScreen
           animation="climb"
           revealAfterMs={0}
-          label={pendingAction === "exit" ? "Leaving sandbox" : "Resetting sandbox"}
+          label={pendingAction === "exit" ? "Exiting Practice Mode" : "Resetting Practice Mode"}
         />
       ) : null}
       <Banner
@@ -89,7 +89,7 @@ export default function SandboxBanner() {
         layout="bar"
         icon={FlaskConical}
         role="status"
-        aria-label="You're in the test sandbox"
+        aria-label="You're in Practice Mode"
         className="flex-wrap"
         action={
           <div className="flex items-center gap-2">
@@ -101,7 +101,7 @@ export default function SandboxBanner() {
               className="dg-btn dg-btn-secondary dg-btn-sm"
               title="Discard your changes here and start over."
             >
-              <ButtonLoading loading={pendingAction === "reset"}>Reset sandbox</ButtonLoading>
+              <ButtonLoading loading={pendingAction === "reset"}>Reset Practice Mode</ButtonLoading>
             </Button>
             <Button
               type="button"
@@ -109,13 +109,13 @@ export default function SandboxBanner() {
               disabled={pendingAction != null}
               className="dg-btn dg-btn-secondary dg-btn-sm"
             >
-              <ButtonLoading loading={pendingAction === "exit"}>Exit sandbox</ButtonLoading>
+              <ButtonLoading loading={pendingAction === "exit"}>Exit Practice Mode</ButtonLoading>
             </Button>
           </div>
         }
       >
         <TruncatedText
-          text={"You\u2019re in the test sandbox. Nothing here affects your real schedule."}
+          text={"You\u2019re in Practice Mode. Nothing here affects your real schedule."}
           style={{ minWidth: 0 }}
         />
       </Banner>

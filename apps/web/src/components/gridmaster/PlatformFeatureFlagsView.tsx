@@ -80,9 +80,9 @@ const FLAG_INFO: Record<string, { label: string; description: string }> = {
       "A daily background job that applies dated status changes: returns from Away, planned Away starts, offboarding after a last day, suspensions starting and ending, and planned restores. It also brings staff emails back in step with sign-ins. Turning this off leaves everyone in their current status until someone changes it by hand.",
   },
   cron_sandbox_cleanup: {
-    label: "Sandbox Cleanup",
+    label: "Practice Mode Cleanup",
     description:
-      "A background job that clears out old test-sandbox data. Turning this off just delays cleanup; it doesn't affect sandboxes in use.",
+      "A background job that clears out old Practice Mode data. Turning this off just delays cleanup; it doesn't affect anyone practicing now.",
   },
   reports: {
     label: "Reports",

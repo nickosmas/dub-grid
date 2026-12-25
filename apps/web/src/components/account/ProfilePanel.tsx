@@ -798,7 +798,7 @@ export function ProfilePanel({
                   className="dg-input"
                 />
                 {isInSandbox && (
-                  <p className="dg-card-description mt-1">Exit the sandbox to change this.</p>
+                  <p className="dg-card-description mt-1">Exit Practice Mode to change this.</p>
                 )}
                 {emailError && <p className="dg-form-error">{emailError}</p>}
                 {!emailError && contactCheck.emailTaken && (

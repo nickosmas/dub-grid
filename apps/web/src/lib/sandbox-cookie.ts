@@ -30,7 +30,7 @@ export const SANDBOX_OPEN_ELSEWHERE_CODE = "SANDBOX_OPEN_ELSEWHERE";
 export const SANDBOX_ENDED_NOTICE_COOKIE = "dg-sandbox-ended";
 
 export const SANDBOX_ENDED_MESSAGE =
-  "Your test sandbox has ended. Reload to return to your organization.";
+  "Practice Mode has ended. Reload to return to your organization.";
 
 export interface SandboxCookieData {
   sandboxOrgId: string;

@@ -125,7 +125,7 @@ const guide = (id: GuideId, title: string, description: string): Guide => ({
   description,
 });
 
-const SANDBOX_GROUP = "Try it in the sandbox";
+const SANDBOX_GROUP = "Try it in Practice Mode";
 /** A topic's groups, without the ones that came out empty. */
 const groupsOf = (
   tours: GuideGroup,

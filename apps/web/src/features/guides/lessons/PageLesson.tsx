@@ -54,7 +54,7 @@ function LessonRecap({ id, title, lines }: Lesson["recap"] & { id: LessonId }) {
   };
 
   if (isExiting) {
-    return <BrandLoadingScreen animation="climb" revealAfterMs={0} label="Leaving sandbox" />;
+    return <BrandLoadingScreen animation="climb" revealAfterMs={0} label="Exiting Practice Mode" />;
   }
   return (
     <ConfirmDialog
@@ -74,8 +74,8 @@ function LessonRecap({ id, title, lines }: Lesson["recap"] & { id: LessonId }) {
           ) : null}
         </div>
       }
-      cancelLabel="Stay in sandbox"
-      confirmLabel="Exit sandbox"
+      cancelLabel="Keep practicing"
+      confirmLabel="Exit Practice Mode"
       variant="info"
       onConfirm={exit}
       onCancel={closeGuides}

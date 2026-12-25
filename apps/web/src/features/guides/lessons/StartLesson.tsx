@@ -49,11 +49,12 @@ function StartOver({ lesson }: { lesson: LessonId }) {
   }
   return (
     <ConfirmDialog
-      title="Start with a new sandbox?"
+      title="Start this lesson fresh?"
       message={
         <>
           <p className="m-0">
-            Every lesson starts with a new sandbox. Your changes in this one are discarded.
+            Every lesson starts with a new practice schedule. Your changes in this one are
+            discarded.
           </p>
           {error ? (
             <Banner tone="danger" role="alert" className="mt-2">

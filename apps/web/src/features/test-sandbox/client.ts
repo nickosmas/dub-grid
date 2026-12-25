@@ -7,8 +7,8 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import { formatDateKey } from "@/lib/utils";
 
 const FALLBACK = {
-  exit: "We couldn't exit the test sandbox. Try again.",
-  reset: "We couldn't reset the test sandbox. Try again.",
+  exit: "We couldn't exit Practice Mode. Try again.",
+  reset: "We couldn't reset Practice Mode. Try again.",
 };
 
 /** The date a lesson's schedule opens on, when it isn't this week. */

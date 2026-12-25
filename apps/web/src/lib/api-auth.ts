@@ -379,7 +379,7 @@ export function forbidIfSandboxCookie(req: NextRequest): NextResponse | null {
   if (!cookie) return null;
   return NextResponse.json(
     {
-      error: "This isn't available in the test sandbox. Exit the sandbox to do it.",
+      error: "This isn't available in Practice Mode. Exit Practice Mode to do it.",
     },
     { status: 403 },
   );
@@ -461,7 +461,7 @@ export async function requireAuthenticatedUserWithClaims(
       // state is present but cannot be verified.
       return {
         response: NextResponse.json(
-          { error: "We couldn't verify your Test Sandbox. Try again." },
+          { error: "We couldn't verify your Practice Mode session. Try again." },
           { status: 503 },
         ),
       };

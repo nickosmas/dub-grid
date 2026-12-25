@@ -7,13 +7,13 @@ import { clearBlockingOverlays, loginAsQaSuperAdmin } from "./helpers/auth";
 // Serial: a person has one sandbox at a time.
 test.describe.configure({ mode: "serial" });
 
-const banner = (page: Page) => page.getByRole("status", { name: "You're in the test sandbox" });
+const banner = (page: Page) => page.getByRole("status", { name: "You're in Practice Mode" });
 
 async function enterSandbox(page: Page) {
   await clearBlockingOverlays(page);
   await page.getByRole("button", { name: "Account menu" }).click();
-  await page.getByRole("button", { name: "Test sandbox" }).click();
-  await page.getByRole("button", { name: "Enter sandbox", exact: true }).click();
+  await page.getByRole("button", { name: "Practice Mode", exact: true }).click();
+  await page.getByRole("button", { name: "Start practicing", exact: true }).click();
 }
 
 /** Leave whatever sandbox this session holds, so a failed run doesn't leak one into the next. */
@@ -42,7 +42,7 @@ test.describe("test sandbox", () => {
       await expect(page.getByText("Viewing as regular user")).toBeVisible();
       await expect(banner(page)).toBeVisible();
 
-      await banner(page).getByRole("button", { name: "Exit sandbox", exact: true }).click();
+      await banner(page).getByRole("button", { name: "Exit Practice Mode", exact: true }).click();
       await expect(banner(page)).toBeHidden({ timeout: 60_000 });
       await expect(page.getByText("Viewing as regular user")).toBeHidden();
     } finally {
@@ -65,14 +65,14 @@ test.describe("test sandbox", () => {
       // Signing in elsewhere keeps a live session's sandbox (migration 136).
       await loginAsQaSuperAdmin(other);
       await enterSandbox(other);
-      await expect(other.getByText("Replace your other sandbox?")).toBeVisible({
+      await expect(other.getByText("Start Practice Mode here instead?")).toBeVisible({
         timeout: 30_000,
       });
       await other.getByRole("button", { name: "Start here instead" }).click();
       await expect(banner(other)).toBeVisible({ timeout: 90_000 });
 
       await page.reload();
-      await expect(page.getByText(/Your test sandbox has ended/)).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByText(/Practice Mode has ended/)).toBeVisible({ timeout: 30_000 });
       await expect(banner(page)).toBeHidden();
     } finally {
       await exitQuietly(other);

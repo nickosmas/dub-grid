@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7de6616c7f3dd8913aaca1a0ba7fcc9043116d998def666c16c7b2a9345d79a5"
+      "evidenceFingerprint": "sha256:c8bbdc7509c59e084340a84d761a0eebc5b7907eb52999323ca791f3b64166c5"
     },
     {
       "id": "introduction",
@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:91d1c8a554d8d13a7212fb6c6081ed3dcbfcf02239f352a7eb8de34043a71caa"
+      "evidenceFingerprint": "sha256:d094dd2a2ef89ec5920509e01ebdcae33dc3f252337c0db2ee7effe7eddd00b8"
     },
     {
       "id": "quickstart",
@@ -239,7 +239,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7e8fe047c9d8ea4ff43bbdb0df29f9df5cf361e244ccf3bed511f5dcc9cf2883"
+      "evidenceFingerprint": "sha256:1325c14e3044cc069e7cf446e4806c5d0e7348e69cbd765fd51d0d0a596964ef"
     },
     {
       "id": "onboarding",
@@ -322,7 +322,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:19624f8c225c6dee9790a2ec1c33c424f336e0fc3827a76fe9b6b3edfcb63780"
+      "evidenceFingerprint": "sha256:9852b5a441673194ca37d9e6acaea3170dcd1c8941d405d4f3ed3b3f95cec18c"
     },
     {
       "id": "learn-dubgrid",
@@ -347,8 +347,8 @@
           "claims": [
             "Learn DubGrid in the web account menu; what it lists by role",
             "tours change nothing and end with End tour or Escape",
-            "lessons, who gets each, Do this step for me, Stay in sandbox and Exit sandbox",
-            "test sandbox: asked once, own access, made-up schedule, reset, exit"
+            "lessons, who gets each, Do this step for me, Keep practicing and Exit Practice Mode",
+            "Practice Mode: asked once, own access, made-up schedule, reset, exit"
           ],
           "sourceFiles": [
             "apps/web/src/features/guides/guides.ts",
@@ -369,7 +369,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2054e13a2e2ea08a32358f9f817bcd7b6576d3523420c9c087a8a0711c80cffe"
+      "evidenceFingerprint": "sha256:94c0c14d2ce46102663168404062f80c199a6aee8e8f4b3df2e52ea8d152f51c"
     },
     {
       "id": "schedule-grid",
@@ -757,7 +757,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7868ebea776ddf418be9617767ac72397430d1f2c8901852b11a3562105d9145"
+      "evidenceFingerprint": "sha256:b8f967d115e1320f0faeee01d88430b743f3e89555b7b0d21ef8404a55381f6c"
     },
     {
       "id": "roster",
@@ -831,7 +831,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a41cf5220eb5a2755adc5341c2592dd76293aea5870778d1e43fe691d9ccfe8c"
+      "evidenceFingerprint": "sha256:373ef58e32a5c19ad9b683aac9a246a22acf0add89af6c0b91cbe78ccf888127"
     },
     {
       "id": "person-detail",
@@ -912,7 +912,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5426c7316d0bbe47c0eaa4d6b0e7063876b676d6099ebfe13333e2df6bd8a98f"
+      "evidenceFingerprint": "sha256:ca8dbcbc0729f41a405701b438410760cfde7408908efcdb15d460148ee3f019"
     },
     {
       "id": "invitations",
@@ -975,7 +975,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5d3054755512233ccd62cd17787fed7273fa940ed1f8b718cc8030880d740eb0"
+      "evidenceFingerprint": "sha256:bf8c3569a7ce40e2c25be4b3a26b2aae1eb2a91396876321e57afe838c46503b"
     },
     {
       "id": "organization",
@@ -1031,7 +1031,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0c3c41d3c4202c37fb3e0f26ac3b6b9518419d02bd835c452bd563cc239855a0"
+      "evidenceFingerprint": "sha256:0e437fa8df710143cab0658d8ce1b25aaf8233f7e329ef00454ea1cb10d4f1b6"
     },
     {
       "id": "coverage",
@@ -1302,7 +1302,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:cef101dbe9d908362a8724f9b27b1329cf7a093e8230c251296eca262456023c"
+      "evidenceFingerprint": "sha256:336bc00654da0d8cbc360761e8b0417200ecde39a88c772c14319223e0f4d51e"
     },
     {
       "id": "mobile-navigation",
@@ -1530,7 +1530,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3b13f4f23d7a953aa16ec9965bb1b4676cba1f257310fc7bb3d5675d7a369220"
+      "evidenceFingerprint": "sha256:b482569042db5a79322e4d859462164a17cd7a2c26d43cddab65014bd9dd1dd3"
     },
     {
       "id": "profile",
@@ -1608,7 +1608,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:342e5ee8cb560483a4c86e8962534307cf88c25e4b240c8606b23e0a8cd9af0e"
+      "evidenceFingerprint": "sha256:256045c8c649e48538dd593b4884d0b6b72e5defe692e518d31e70470c21bf8e"
     },
     {
       "id": "security-sessions",
@@ -1687,7 +1687,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2746bb51f33dc7ff87a986fc96e79f34955af43293a5dd62b68cf112950c0009"
+      "evidenceFingerprint": "sha256:1b6abae6ef967ab73628070c157e67156ff80ea181f7e0334d40c6e3523efccc"
     },
     {
       "id": "privacy-controls",
@@ -1924,7 +1924,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:58f70ce1f1fb5a05f8a25ec853c407fed01341b0ae2e12310f6fe4ce0374a645"
+      "evidenceFingerprint": "sha256:e0dfc8fa5833d1ae0078fb607370aa7aaa9147396012b2922632e4cfbd68e0c3"
     },
     {
       "id": "departments-focus-areas",

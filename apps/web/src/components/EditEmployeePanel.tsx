@@ -1143,7 +1143,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                         )}
                         {emailHeldInSandbox && !readOnly && (
                           <p className="dg-card-description mt-1">
-                            Exit the sandbox to change this.
+                            Exit Practice Mode to change this.
                           </p>
                         )}
                         {fieldErrors.email && (

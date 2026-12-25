@@ -108,7 +108,7 @@ const PUBLISH_STEPS: LessonStep[] = [
     target: "publish-confirm",
     side: "bottom",
     title: "Confirm and publish",
-    body: "This lists what staff will see. Nobody is alerted from the sandbox.",
+    body: "This lists what staff will see. Nobody is alerted in Practice Mode.",
     act: "Click this button.",
     words: () => ({ act: clickNamed("publish-confirm") }),
     done: { leaves: ["publish-confirm", "draft-banner-publish"] },

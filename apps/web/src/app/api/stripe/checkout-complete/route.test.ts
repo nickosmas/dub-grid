@@ -115,7 +115,7 @@ describe("POST /api/stripe/checkout-complete", () => {
 
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toEqual({
-      error: "This isn't available in the test sandbox. Exit the sandbox to do it.",
+      error: "This isn't available in Practice Mode. Exit Practice Mode to do it.",
     });
     expect(requireOrgPermissions).not.toHaveBeenCalled();
     expect(syncCheckoutSessionToDb).not.toHaveBeenCalled();
