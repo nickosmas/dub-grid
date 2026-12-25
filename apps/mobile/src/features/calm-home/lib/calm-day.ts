@@ -1,5 +1,5 @@
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
-import type { Holiday } from "@dubgrid/domain";
+import type { HolidayArt, SpokenHoliday } from "@dubgrid/domain";
 import {
   addDaysToIsoDate,
   formatCompactScheduleDate,
@@ -30,7 +30,21 @@ export type CalmDay = {
   /** The quiet line under each of `headlines`. */
   lines?: ReadonlyArray<string | null>;
   scene: CalmScene;
+  /** The holiday whose scene the picture is, only beside the sentence that wishes it. */
+  accent?: HolidayArt | null;
 };
+
+/**
+ * The holiday a calm day's picture is of: a day's own, or the holidays' from
+ * Dec 20 to 30, only beside the sentence that wishes it. Words beside a
+ * holiday's picture always speak of the holiday (owner, 2026-12-20).
+ */
+export function accentFor(
+  holiday: SpokenHoliday | null,
+  said: { headline: string },
+): HolidayArt | undefined {
+  return holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
+}
 
 type Run = { first: string; last: string };
 
@@ -87,7 +101,7 @@ export function absenceDay({
   run: Run | null;
   calledOff: boolean;
   /** A day worth a word on this one, for a day still to come. */
-  holiday?: Pick<Holiday, "enjoy" | "gentle"> | null;
+  holiday?: SpokenHoliday | null;
 }): CalmDay {
   const kind = absenceKind([name], calledOff);
   const frame = timeFrame({ startDate: date, endDate: date }, todayDate);
@@ -117,6 +131,7 @@ export function absenceDay({
     line: lines[0] ?? null,
     lines,
     scene: kindScene(kind),
+    accent: accentFor(holiday, { headline: headlines[0]! }),
   };
 }
 
@@ -133,7 +148,7 @@ export function freeDay({
   /** Somebody's schedule shows that week, so an empty day really is free. */
   isPublished: boolean;
   away: { returnDate: string | null } | null;
-  holiday?: Pick<Holiday, "enjoy" | "gentle"> | null;
+  holiday?: SpokenHoliday | null;
 }): CalmDay {
   if (away && date >= todayDate && (away.returnDate == null || date < away.returnDate)) {
     const headline = "You're away";
@@ -165,5 +180,12 @@ export function freeDay({
     holiday,
   });
   const lines = absenceDetails({ names: [], sentences: headlines, calledOff: false });
-  return { headline: headlines[0]!, headlines, line: lines[0] ?? null, lines, scene: "off" };
+  return {
+    headline: headlines[0]!,
+    headlines,
+    line: lines[0] ?? null,
+    lines,
+    scene: "off",
+    accent: accentFor(holiday, { headline: headlines[0]! }),
+  };
 }

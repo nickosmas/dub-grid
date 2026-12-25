@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { SCENE_HOLIDAYS } from "../art/holiday-skies";
 import { hand, type PictureSeason, type PictureTime } from "../art/scenery";
 import { seeThroughRows } from "../art/shape-contrast";
 import {
   FOOT_CLEARANCE,
+  OUTDOOR_FLOOR,
   SKY_TOP,
   groundStart,
   liftedFrame,
@@ -13,7 +15,7 @@ import {
   skyFloor,
   wideFrame,
 } from "./foot";
-import { calmPicture } from "./picture";
+import { calmHolidayPicture, calmPicture, type CalmPicture } from "./picture";
 import { SCENE_HEIGHT, type CalmScene } from "./scene";
 
 const KINDS: CalmScene[] = [
@@ -53,27 +55,33 @@ const FRAMES = [
   { name: "Duo open", width: 951, height: 669, foot: 585, open: [150, 260], wide: true },
 ] as const;
 
+type Drawable = {
+  time: PictureTime;
+  draw: (floor?: number, wide?: boolean) => CalmPicture;
+};
+
 /** What `CalmBackdrop` draws for one picture in one frame. */
-function layout(
-  picture: { kind: CalmScene; season: PictureSeason; time: PictureTime; deal: number },
-  frame: (typeof FRAMES)[number],
-  openTop: number,
-) {
+function layout({ time, draw }: Drawable, frame: (typeof FRAMES)[number], openTop: number) {
   const size = { width: frame.width, height: frame.height };
   const wide = "wide" in frame && frame.wide;
   const bottom = frame.foot - FOOT_CLEARANCE;
   const lifted = wide ? wideFrame(size, bottom, 40) : liftedFrame(size, bottom);
-  const { kind, season, time, deal } = picture;
-  const drawn = calmPicture(kind, season, time, deal, false, 14, undefined, wide);
+  const drawn = draw(undefined, wide);
+  const skyTop = Math.min(SKY_TOP[time], drawn.focus ?? Infinity);
   const floor =
-    typeof drawn.top === "string" ? null : skyFloor(size, bottom, openTop, SKY_TOP[time], lifted);
-  const fitted =
-    floor == null ? drawn : calmPicture(kind, season, time, deal, false, 14, floor, wide);
-  const band = pictureBand(fitted, floor ?? SKY_TOP[time]);
+    typeof drawn.top === "string" ? null : skyFloor(size, bottom, openTop, skyTop, lifted);
+  const fitted = floor == null ? drawn : draw(floor, wide);
+  const band = pictureBand(fitted, floor ?? skyTop);
   const drop = band ? pictureDrop(size, bottom, openTop, band, lifted) : 0;
   const ground = groundStart(lifted, drop, band);
   return {
     size,
+    openTop,
+    /** Where the highest thing in it lands on screen. */
+    top: lifted.sceneTop + drop + (band?.[0] ?? 0) * lifted.scale,
+    /** Where what stands lowest does, and where the foot begins. */
+    foot: lifted.sceneTop + drop + (band?.[1] ?? 0) * lifted.scale,
+    bottom,
     ground,
     layers: pictureLayers(size, lifted, drop, ground, wide),
     markup: fitted.markup,
@@ -86,7 +94,23 @@ describe("a calm picture covers its whole frame", () => {
     for (const frame of FRAMES)
       for (const openTop of frame.open)
         for (const picture of everyPicture(["summer", "winter"])) {
-          const { size, layers } = layout(picture, frame, openTop);
+          const { size, layers } = layout(
+            {
+              time: picture.time,
+              draw: (floor, wide) =>
+                calmPicture(
+                  picture.kind,
+                  picture.season,
+                  picture.time,
+                  picture.deal,
+                  14,
+                  floor,
+                  wide,
+                ),
+            },
+            frame,
+            openTop,
+          );
           if (!pictureCovers(size, layers)) {
             short.push(
               `${frame.name} open at ${openTop}: ${picture.kind} ${picture.season} ${picture.time} #${picture.deal}`,
@@ -95,6 +119,28 @@ describe("a calm picture covers its whole frame", () => {
         }
     expect(short).toEqual([]);
   }, 300_000);
+
+  it("shows a holiday's whole scene between the words and the foot, in every frame and pose", () => {
+    const wrong: string[] = [];
+    for (const frame of FRAMES)
+      for (const openTop of frame.open)
+        for (const holiday of SCENE_HOLIDAYS)
+          for (const time of ["day", "night"] as const) {
+            const { size, layers, top, foot, bottom } = layout(
+              {
+                time,
+                draw: (skyFloor, wide) => calmHolidayPicture(holiday, time, { skyFloor, wide }),
+              },
+              frame,
+              openTop,
+            );
+            const where = `${frame.name} open at ${openTop}: ${holiday} ${time}`;
+            if (!pictureCovers(size, layers)) wrong.push(`${where} stops short`);
+            if (top < openTop - 1) wrong.push(`${where} runs behind the words`);
+            if (foot > bottom + 1) wrong.push(`${where} runs behind the foot`);
+          }
+    expect(wrong).toEqual([]);
+  }, 120_000);
 
   it("finds a frame the picture stops short of", () => {
     const size = { width: 402, height: 874 };
@@ -117,7 +163,7 @@ describe("a calm picture's ground", () => {
     const seen = new Set<string>();
     for (const picture of everyPicture()) {
       const { kind, season, time, deal } = picture;
-      const drawn = calmPicture(kind, season, time, deal, false, 14);
+      const drawn = calmPicture(kind, season, time, deal, 14);
       if (seen.has(drawn.markup)) continue;
       seen.add(drawn.markup);
       const band = pictureBand(drawn, SKY_TOP[time]);
@@ -131,6 +177,16 @@ describe("a calm picture's ground", () => {
     }
     expect(gaps).toEqual([]);
   }, 300_000);
+
+  it("runs on under a holiday's scene too, however small it is drawn", () => {
+    const gaps: string[] = [];
+    for (const holiday of SCENE_HOLIDAYS)
+      for (const skyFloor of [undefined, 520]) {
+        const { markup } = calmHolidayPicture(holiday, "day", { skyFloor });
+        if (seeThroughRows(markup, OUTDOOR_FLOOR).length > 0) gaps.push(`${holiday} ${skyFloor}`);
+      }
+    expect(gaps).toEqual([]);
+  }, 120_000);
 
   it("finds a drawing that leaves its foot bare", () => {
     const bare = `<svg viewBox="0 0 390 844"><rect x="0" y="0" width="390" height="760" fill="#88aa66"/></svg>`;

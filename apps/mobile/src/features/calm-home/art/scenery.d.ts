@@ -48,3 +48,93 @@ export function hand(
 
 /** The cloud deck a rainy or snowy sky draws across itself, by the hour: the lower and the higher layer. */
 export const WET_DECK: Readonly<Record<PictureTime, readonly [string, string]>>;
+
+/** A picture's setting: its hour, its colors toned to that hour, and where its sun or moon is. */
+export type Setting = {
+  time: PictureTime;
+  season: PictureSeason;
+  seed: number;
+  night: boolean;
+  /** Lamps and windows are lit. */
+  lit: boolean;
+  ice: boolean;
+  /** Colors by name, toned to the hour. */
+  c: Record<string, string>;
+  /** Any color, toned to the hour. */
+  k: (hex: string) => string;
+  r: () => number;
+  sun: string;
+  sunPos: [x: number, y: number, r: number];
+  sx: number;
+  moonAge?: number;
+  cloud: string;
+  wide?: boolean;
+  beyond?: boolean;
+};
+
+type Shape = (x: Setting, color?: string, second?: string) => string;
+
+export const things: Record<
+  | "pine"
+  | "snowman"
+  | "cabin"
+  | "smoke"
+  | "boat"
+  | "palm"
+  | "tent"
+  | "umbrella"
+  | "cart"
+  | "tree"
+  | "mug"
+  | "gift"
+  | "barn"
+  | "sled"
+  | "squirrel",
+  Shape
+>;
+export function world(
+  season: PictureSeason,
+  time: PictureTime,
+  seed: number,
+  wet: "clear" | "clouds" | "rain" | "snow" | "mist",
+  flipped: boolean,
+): Setting;
+/** The sky with its stars and its sun or moon; `beyond` its stars alone. */
+export function heavens(x: Setting, id: string): string;
+/** A filled path, an open line, a circle, an ellipse, a rounded rectangle. */
+export function P(d: string, fill: string, opacity?: number): string;
+export function L(d: string, stroke: string, width: number, opacity?: number): string;
+export function O(x: number, y: number, r: number, fill: string, opacity?: number): string;
+export function E(
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  fill: string,
+  opacity?: number,
+): string;
+export function R(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+  fill: string,
+  opacity?: number,
+): string;
+/** Marks what holds other shapes up, which `shape-contrast.test.ts` holds to standing out. */
+export function SUP(inner: string): string;
+export function at(x: number, y: number, scale: number, inner: string): string;
+export function flip(inner: string): string;
+export function mix(from: string, to: string, by: number): string;
+export function rand(seed: number): () => number;
+export function smooth(points: readonly (readonly [number, number])[]): string;
+export function shade(x: Setting, at: number, foot: number, width: number): string;
+export function cloud(
+  x: Setting,
+  at: number,
+  top: number,
+  scale: number,
+  opacity: number,
+  motion: string,
+): string;
