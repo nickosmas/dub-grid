@@ -17,7 +17,7 @@ import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { InlineError } from "../../../shared/components/InlineError";
 import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesGuard";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useSheetColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileSpace, type MobileColors } from "../../../shared/theme/tokens";
 import {
   PROFILE_ROW_LABEL_WIDTH,
@@ -57,7 +57,7 @@ export function MoveEmailSheet({
   onDismiss: () => void;
   onMove: (email: string) => Promise<unknown> | void;
 }) {
-  const mobileColors = useMobileColors();
+  const mobileColors = useSheetColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const [email, setEmail] = useState("");
   const [expanded, setExpanded] = useState(false);

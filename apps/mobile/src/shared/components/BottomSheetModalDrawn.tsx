@@ -21,7 +21,7 @@ import {
 import { InsideSheetContext } from "../layout/insideSheet";
 import { AppText } from "./AppText";
 import { SHEET_OVERDRAG_LIMIT, useSheetDragToDismiss } from "../hooks/useSheetDragToDismiss";
-import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors, useSheetColors } from "../providers/ThemeModeProvider";
 import { KEYBOARD_DISMISS_MODE } from "./keyboard-dismiss";
 import { AppIcon } from "./AppIcon";
 import type { AppIconName } from "./app-icons";
@@ -157,7 +157,7 @@ export function BottomSheetModal({
   overlay,
   children,
 }: BottomSheetModalProps) {
-  const mobileColors = useMobileColors();
+  const mobileColors = useSheetColors();
   const insets = useSafeAreaInsets();
   // Read live rather than at module scope: a module-scope `Dimensions.get`
   // snapshot goes stale on rotation and on foldables.
@@ -478,7 +478,7 @@ const createStyles = (
       // corners are its only edges ever in view.
       borderTopLeftRadius: SHEET_CORNER_RADIUS,
       borderTopRightRadius: SHEET_CORNER_RADIUS,
-      backgroundColor: mobileColors.surface,
+      backgroundColor: mobileColors.background,
       ...mobileElevation("sheet", isDark),
     },
     // Full-width so the grabber is comfortable to catch, and it carries the

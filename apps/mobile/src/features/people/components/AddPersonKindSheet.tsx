@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { PressableRow } from "../../../shared/components/PressableRow";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useMobileColors, useSheetColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileRadii,
   mobileText,
@@ -33,7 +33,7 @@ export function AddPersonKindSheet({
   onDismiss: () => void;
   onSelect: (kind: AddPersonKind) => void;
 }) {
-  const mobileColors = useMobileColors();
+  const mobileColors = useSheetColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (

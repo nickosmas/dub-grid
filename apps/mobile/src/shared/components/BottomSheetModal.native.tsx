@@ -21,7 +21,7 @@ import BottomSheet, {
 } from "@expo/ui/community/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHingeStatus } from "../layout/useHingeStatus";
-import { useMobileColors } from "../providers/ThemeModeProvider";
+import { useMobileColors, useSheetColors } from "../providers/ThemeModeProvider";
 import { mobileSpace } from "../theme/tokens";
 import { AppText } from "./AppText";
 import { ChromeIconButton } from "./ChromeIconButton";
@@ -111,7 +111,7 @@ const SheetCloseContext = createContext<SheetClose | null>(null);
  * gates.
  */
 export function BottomSheetModal(props: BottomSheetModalProps) {
-  const mobileColors = useMobileColors();
+  const mobileColors = useSheetColors();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const wide = windowWidth >= WIDE_SHEET_MIN_WIDTH;
   // Closed or held tall, the Duo's sheet floats like a phone's, but it lays the

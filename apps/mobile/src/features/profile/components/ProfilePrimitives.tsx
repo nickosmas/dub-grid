@@ -330,7 +330,7 @@ export function ProfileInfoRow({
         <Text
           style={[
             emphasis === "label" ? styles.rowDetail : styles.rowValue,
-            onPress && { color: mobileColors.brand },
+            onPress && { color: mobileColors.brandText },
           ]}
         >
           {value}
