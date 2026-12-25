@@ -8,11 +8,9 @@ const captures = path.resolve(__dirname, "captures");
 const readStages = (file: string): { frames: string[]; html: string } =>
   JSON.parse(readFileSync(path.join(captures, file), "utf8"));
 const builderStages = readStages("builder-stages.json");
-const accessStages = readStages("access-stages.json");
 const pictures: Record<string, string> = {
   ...JSON.parse(readFileSync(path.join(captures, "pictures.json"), "utf8")),
   builderStages: builderStages.html,
-  accessStages: accessStages.html,
 };
 
 describe("landing demo state", () => {
@@ -140,31 +138,14 @@ describe("landing captures", () => {
     return picture;
   };
   const builderAt = (frame: string) => frameOf(builderStages, frame);
-  const accessAt = (frame: string) => frameOf(accessStages, frame);
 
-  it("have every button the Builder and access demos press", () => {
+  it("have every button the Builder demo presses", () => {
     const [first, ...later] = DEMO_STEPS.builder;
     expect(pictures.build).toContain(`data-do="${first}"`);
     ["ready", "built", "draft", "review"].forEach((frame, index) => {
       const next = findNextPress(builderAt(frame), [later[index]!], isShown);
       expect(next?.step, frame).toBe(later[index]);
     });
-    const [open, ...presses] = DEMO_STEPS.access;
-    expect(pictures.perm).toContain(`data-do="${open}"`);
-    presses.forEach((press, index) => {
-      const frame = accessStages.frames[index]!;
-      expect(findNextPress(accessAt(frame), [press], isShown)?.step, frame).toBe(press);
-    });
-  });
-
-  it("turn on one more permission with each switch", () => {
-    const switchedOn = (frame: string) =>
-      [...accessAt(frame).querySelectorAll<HTMLElement>('[role="switch"][aria-checked="true"]')]
-        .filter(isShown)
-        .map((control) => control.getAttribute("aria-label"));
-    expect(switchedOn("edit-0")).toEqual([]);
-    expect(switchedOn("edit-1")).toEqual(["Shift requests edit"]);
-    expect(switchedOn("edit-2")).toEqual(["Staff edit"]);
   });
 
   it("fill an empty period, a little more in every planning frame", () => {
@@ -181,6 +162,12 @@ describe("landing captures", () => {
       });
     expect(placed.length).toBeGreaterThan(5);
     expect(placed).toEqual([...new Set(placed)].sort((one, other) => one - other));
+  });
+
+  it("use the app's own name for schedule areas", () => {
+    for (const [name, html] of Object.entries(pictures)) {
+      expect(html, name).not.toMatch(/focus areas?/i);
+    }
   });
 
   it("have nothing that scrolls", () => {

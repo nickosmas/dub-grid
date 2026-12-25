@@ -1,10 +1,10 @@
 // Merges each picture's light and dark captures into one tree and writes the
-// four files the landing page reads.
+// three files the landing page reads.
 import fs from "node:fs";
 import path from "node:path";
 
 import { MANAGER_PAGES, RECEIPTS, STAFF_PAGES } from "./phones/capture.mjs";
-import { ACCESS_STAGES, BUILDER_STAGES, INHERITED } from "./shared.mjs";
+import { BUILDER_STAGES, INHERITED } from "./shared.mjs";
 
 /** What pressing each button in a picture sets, as landing-demo-state.ts reads it. */
 const PRESSES = {
@@ -43,10 +43,6 @@ const PRESSES = {
   keepDraft: "b=draft",
   publish: "b=pub",
   reset: "b=idle",
-  // The permissions demo goes from the staff list and back to it.
-  ...Object.fromEntries(
-    ["list", ...ACCESS_STAGES].map((stage) => [`access-${stage}`, `a=${stage}`]),
-  ),
 };
 
 /** How the app answers a finger on what isn't a plain button. */
@@ -506,29 +502,14 @@ function buildPictures(read, builderFrames) {
   const [ending, endingDark] = loadWindow("build-m-pub");
   pictures["build-m"] = markup.picture(cropped(ending), cropped(endingDark));
   sizes["build-m"] = [ending.width, ending.height];
-  /** Every frame a demo steps through, as one picture. */
-  const staged = (names) => {
-    const stages = names.map(loadWindow);
-    const [light, dark] = [0, 1].map((theme) =>
-      cropped({
-        ...stages[0][theme],
-        tree: mergeFrames(stages.map((themes, number) => [number, themes[theme].tree])),
-      }),
-    );
-    return markup.picture(light, dark);
-  };
-  pictures.builderStages = staged(builderFrames.map((frame) => `build-${frame}`));
-
-  // A phone's picture is the permissions as the demo leaves them.
-  for (const [name, source] of [
-    ["perm", "perm-list"],
-    ["perm-m", "perm-m-edit-2"],
-  ]) {
-    const [light, dark] = loadWindow(source);
-    pictures[name] = markup.picture(cropped(light), cropped(dark));
-    sizes[name] = [light.width, light.height];
-  }
-  pictures.accessStages = staged(ACCESS_STAGES.map((stage) => `perm-${stage}`));
+  const stages = builderFrames.map((frame) => loadWindow(`build-${frame}`));
+  const [stagesLight, stagesDark] = [0, 1].map((theme) =>
+    cropped({
+      ...stages[0][theme],
+      tree: mergeFrames(stages.map((themes, number) => [number, themes[theme].tree])),
+    }),
+  );
+  pictures.stages = markup.picture(stagesLight, stagesDark);
 
   pictures.home = card("home");
   pictures.chg = card("changes");
@@ -618,10 +599,10 @@ function sizingCss({ sizes, rows }) {
     );
   };
   size("hero", "hero", (width) => `calc(var(--landing-hero-fit)/${width})`);
-  for (const name of ["day", "hours", "log", "build", "perm"]) {
+  for (const name of ["day", "hours", "log", "build"]) {
     size(name, name, (width) => `calc(var(--landing-fit)/${width})`);
   }
-  for (const name of ["hero-m", "day-m", "hours-m", "log-m", "build-m", "perm-m"]) {
+  for (const name of ["hero-m", "day-m", "hours-m", "log-m", "build-m"]) {
     size(name, name, (width) => `calc(var(--landing-narrow-fit)/${width})`);
   }
 
@@ -662,14 +643,10 @@ export function compose(capturesDirectory, outputDirectory) {
   const frames = [...planning, ...BUILDER_STAGES];
   const built = buildPictures(read, frames);
 
-  const { builderStages, accessStages, ...page } = built.pictures;
+  const { stages, ...page } = built.pictures;
   const write = (file, content) =>
     fs.writeFileSync(path.join(outputDirectory, file), `${content}\n`);
   write("captures.css", `${sizingCss(built)}\n${built.css}`);
   write("pictures.json", JSON.stringify(page, null, 2));
-  write("builder-stages.json", JSON.stringify({ frames, html: builderStages }, null, 2));
-  write(
-    "access-stages.json",
-    JSON.stringify({ frames: ACCESS_STAGES, html: accessStages }, null, 2),
-  );
+  write("builder-stages.json", JSON.stringify({ frames, html: stages }, null, 2));
 }

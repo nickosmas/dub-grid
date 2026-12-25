@@ -813,12 +813,6 @@
 .landing-key-ghost:is(:hover, [data-pointed]) {
   background-color: var(--dg-color-border-light);
 }
-.landing-key-menu:is(:hover, [data-pointed]) {
-  background-color: var(--dg-color-bg-secondary);
-}
-.landing-window .landing-key-row:is(:hover, [data-pointed]) {
-  background-color: var(--dg-color-bg);
-}
 .landing-key-secondary:is(:active, [data-pressed]) {
   background-color: var(--dg-color-control-active-border);
 }
@@ -826,12 +820,10 @@
   background-color: var(--dg-color-border);
 }
 .landing-window
-  .landing-key:is(
-    .landing-key-primary,
-    .landing-key-secondary,
-    .landing-key-ghost,
-    .landing-key-filled
-  ):is(:active, [data-pressed]) {
+  .landing-key:is(.landing-key-primary, .landing-key-secondary, .landing-key-ghost):is(
+    :active,
+    [data-pressed]
+  ) {
   transform: scale(0.98);
 }
 
@@ -855,6 +847,295 @@
 }
 .dark .landing-phone .landing-key-row:is(:active, [data-pressed]) {
   background-color: var(--dg-color-nav-active-bg);
+}
+
+/* ── Making someone an Admin ── */
+.landing-access {
+  --landing-access-ease: 420ms cubic-bezier(0.3, 0.8, 0.3, 1);
+
+  display: flex;
+  justify-content: center;
+  padding: 72px 24px;
+}
+.landing-access-card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 560px;
+  height: 424px;
+  border-radius: 18px;
+  color: var(--dg-color-text-primary);
+  font-size: 14px;
+  line-height: 20px;
+  background: var(--dg-color-surface);
+  box-shadow:
+    0 0 0 1px var(--landing-window-edge),
+    0 24px 60px -20px var(--landing-window-shadow);
+}
+.landing-access-screen {
+  position: absolute;
+  inset: 0;
+  padding: 26px 24px;
+  background: var(--dg-color-surface);
+  transition:
+    transform var(--landing-access-ease),
+    visibility 420ms;
+}
+.landing-access-permissions {
+  padding: 14px 24px 0;
+}
+.landing-access-screen[inert] {
+  visibility: hidden;
+}
+.landing-access-profile[inert] {
+  transform: translateX(-28%);
+}
+.landing-access-permissions[inert] {
+  transform: translateX(102%);
+}
+.landing-access-person,
+.landing-access-heading,
+.landing-access-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.landing-access-person {
+  margin-bottom: 22px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--dg-color-border);
+}
+.landing-access-heading {
+  gap: 8px;
+  padding-bottom: 14px;
+}
+.landing-access-row {
+  padding: 14px 0;
+  border-top: 1px solid var(--dg-color-border);
+}
+.landing-access-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.landing-access-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.landing-access-person .landing-access-name {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 26px;
+}
+.landing-access-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.landing-access-row strong,
+.landing-access-option strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.landing-access-note {
+  color: var(--dg-color-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.landing-access-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 14px;
+  color: var(--dg-color-success-text);
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--dg-color-success-bg);
+}
+.landing-access-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.landing-access-field {
+  position: relative;
+  min-width: 0;
+}
+.landing-access-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--dg-color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.landing-access-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: 9px;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  background: var(--dg-color-field);
+}
+button.landing-access-value {
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    transform 80ms ease;
+}
+button.landing-access-value:is(:hover, [data-pointed]) {
+  background: var(--dg-color-surface-hover);
+}
+button.landing-access-value:is(:active, [data-pressed]) {
+  transform: scale(0.98);
+}
+button.landing-access-value[aria-expanded="true"] {
+  border-color: var(--dg-color-brand);
+}
+.landing-access-value svg {
+  color: var(--dg-color-text-muted);
+  transition: transform 180ms ease;
+}
+.landing-access-value[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.landing-access-menu {
+  position: absolute;
+  z-index: 1;
+  top: 71px;
+  right: 0;
+  left: 0;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--dg-color-surface);
+  box-shadow:
+    0 0 0 1px var(--landing-window-edge),
+    0 18px 40px -12px rgba(0, 0, 0, 0.35);
+  transform-origin: top;
+  transition:
+    opacity 140ms ease,
+    transform 160ms ease,
+    visibility 140ms;
+}
+.landing-access-menu[inert] {
+  visibility: hidden;
+  opacity: 0;
+  transform: scaleY(0.94);
+}
+.landing-access-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.landing-access-option:is(:hover, [data-pointed]) {
+  background: var(--dg-color-bg-secondary);
+}
+.landing-access-option:is(:active, [data-pressed]) {
+  background: var(--dg-color-control-active-border);
+}
+.landing-access-option svg {
+  color: var(--dg-color-brand);
+}
+.landing-access-areas {
+  margin: 16px 0 20px;
+}
+.landing-access-areas ul {
+  display: flex;
+  gap: 8px;
+}
+.landing-access-areas li {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  color: var(--dg-color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--dg-color-border);
+}
+.landing-access-areas li[data-on] {
+  color: var(--dg-color-link);
+  background: var(--dg-color-brand-bg);
+  box-shadow: none;
+}
+.dark .landing-access-areas li[data-on] {
+  color: #8fbcff;
+}
+.landing-access-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 44px;
+  margin-left: -10px;
+  border-radius: 8px;
+  color: var(--dg-color-text-muted);
+  cursor: pointer;
+}
+.landing-access-back:hover {
+  background: var(--dg-color-border-light);
+}
+.landing-access-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: var(--dg-color-brand);
+  background: var(--dg-color-brand-bg);
+}
+.landing-access-switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--dg-color-switch-track-off);
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    transform 80ms ease;
+}
+.landing-access-switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--dg-color-text-inverse);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 200ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.landing-access-switch[aria-checked="true"] {
+  background: var(--dg-color-brand);
+}
+.landing-access-switch[aria-checked="true"]::before {
+  transform: translateX(18px);
+}
+.landing-access-switch:is(:active, [data-pressed]) {
+  transform: scale(0.95);
 }
 
 /* ── Demos that play themselves ── */
@@ -1158,6 +1439,9 @@ html:not(.dark) .landing-dark {
   .landing-narrow {
     display: block;
   }
+  .landing-access {
+    padding: 28px 12px;
+  }
   .landing-phone {
     --phone-scale: 0.72;
   }
@@ -1179,6 +1463,20 @@ html:not(.dark) .landing-dark {
   .landing-cta {
     padding-top: 96px;
     padding-bottom: 88px;
+  }
+}
+/* A still shows only the permissions, as tall as they need (use-is-still.ts). */
+@media (max-width: 760px), (max-height: 559px) {
+  .landing-access-card {
+    height: auto;
+  }
+  .landing-access-profile,
+  .landing-access-back {
+    display: none;
+  }
+  .landing-access-permissions {
+    position: static;
+    padding: 16px 16px 6px;
   }
 }
 @media (max-width: 380px) {

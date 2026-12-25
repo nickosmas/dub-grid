@@ -14,85 +14,44 @@ import { DEMO_STEPS } from "./demo-autoplay";
 import { LandingPicture } from "./LandingPicture";
 import { useIsStill } from "./use-is-still";
 
-type Stages = { frames: string[]; html: string };
-type StagedDemoName = "builder" | "access";
-type Definition = {
-  picture: string;
-  label: string;
-  /** What it shows, and which frame, where it is only a picture. */
-  stillLabel: string;
-  still: string;
-  /** The stage in the page itself; the rest are loaded. */
-  first: string;
-  load: () => Promise<{ default: Stages }>;
-  /** What each stage tells a screen reader. */
-  announcements: Record<string, string>;
-};
+type Stage = "idle" | "plan" | "ready" | "built" | "draft" | "review" | "pub";
+type BuilderStages = { frames: string[]; html: string };
 
 const PLANNING_FRAME_MS = 190;
 
-const DEMOS: Record<StagedDemoName, Definition> = {
-  builder: {
-    picture: "build",
-    label: "The Schedule Builder in DubGrid",
-    stillLabel: "Two weeks in DubGrid, with every shift filled",
-    still: "pub",
-    first: "idle",
-    load: () => import("./captures/builder-stages.json"),
-    announcements: {
-      idle: "Back to an empty schedule.",
-      plan: "Building the schedule.",
-      ready: "A schedule is ready to review.",
-      built: "Added to the draft.",
-      draft: "The schedule is filled. Publish when you're ready.",
-      review: "Check the changes, then publish.",
-      pub: "Schedule published.",
-    },
-  },
-  access: {
-    picture: "perm",
-    label: "Making someone an Admin in DubGrid",
-    stillLabel:
-      "Edit permissions in DubGrid, with a switch for each thing an Admin can see or change",
-    still: "edit-2",
-    first: "list",
-    load: () => import("./captures/access-stages.json"),
-    announcements: {
-      list: "Back to the staff list.",
-      panel: "Diane Patterson is a User.",
-      roles: "Choose an access role.",
-      confirm: "Confirm the change to Admin.",
-      admin: "Diane Patterson is now an Admin.",
-      "edit-0": "Choose what Diane Patterson can do.",
-      "edit-1": "Diane Patterson can approve shift requests.",
-      "edit-2": "Diane Patterson can approve shift requests and manage staff.",
-      review: "Check the changes, then save.",
-      saved: "Permissions saved.",
-      done: "Diane Patterson is an Admin in the staff list.",
-    },
-  },
+const ANNOUNCEMENTS: Record<Stage, string> = {
+  idle: "Back to an empty schedule.",
+  plan: "Building the schedule.",
+  ready: "A schedule is ready to review.",
+  built: "Added to the draft.",
+  draft: "The schedule is filled. Publish when you're ready.",
+  review: "Check the changes, then publish.",
+  pub: "Schedule published.",
 };
 
+function isStage(value: string | undefined): value is Stage {
+  return value !== undefined && value in ANNOUNCEMENTS;
+}
+
 /**
- * A task in the web app, from its first screen to its last. The first stage is
- * `children`, already in the page; the rest load as the section comes near, as
- * one picture whose pieces say which frames they are in.
+ * The Schedule Builder, from an empty period to a published one. The first
+ * stage is `children`, already in the page; the rest load as the section comes
+ * near, as one picture whose pieces say which frames they are in.
  */
-export function StagedDemo({ demo, children }: { demo: StagedDemoName; children: ReactNode }) {
-  const { picture, label, stillLabel, still, first, load: loadStages, announcements } = DEMOS[demo];
+export function BuilderDemo({ children }: { children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const stagesRef = useRef<HTMLDivElement>(null);
   const isAutoPressRef = useRef(false);
-  const loadingRef = useRef<Promise<Stages> | null>(null);
+  const loadingRef = useRef<Promise<BuilderStages> | null>(null);
   const isStill = useIsStill();
-  const [pressedFrame, setFrame] = useState(first);
-  const [stages, setStages] = useState<Stages | null>(null);
+  const [pressedFrame, setFrame] = useState("idle");
+  const [stages, setStages] = useState<BuilderStages | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
-  useEffect(() => setFrame(first), [first, isStill]);
+  useEffect(() => setFrame("idle"), [isStill]);
 
-  // Until the still has loaded, the start.
-  const frame = isStill && stages ? still : pressedFrame;
+  // As a still, the schedule it ends with. Until that has loaded, the start.
+  const frame = isStill && stages ? "pub" : pressedFrame;
   const frameNumber = stages?.frames.indexOf(frame) ?? -1;
 
   useLayoutEffect(() => {
@@ -111,7 +70,7 @@ export function StagedDemo({ demo, children }: { demo: StagedDemoName; children:
   }, [frame, frameNumber, stages]);
 
   const load = useCallback(() => {
-    loadingRef.current ??= loadStages().then(
+    loadingRef.current ??= import("./captures/builder-stages.json").then(
       (module) => {
         setStages(module.default);
         return module.default;
@@ -123,7 +82,7 @@ export function StagedDemo({ demo, children }: { demo: StagedDemoName; children:
       },
     );
     return loadingRef.current;
-  }, [loadStages]);
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -142,14 +101,14 @@ export function StagedDemo({ demo, children }: { demo: StagedDemoName; children:
 
   function handleClick(event: MouseEvent<HTMLDivElement>) {
     const button = (event.target as Element).closest<HTMLElement>("[data-do]");
-    const next = button?.dataset.do?.replace(/^\w=/, "");
-    if (!next) return;
+    const next = button?.dataset.do?.replace("b=", "");
+    if (!isStage(next)) return;
     const isAutoPress = isAutoPressRef.current;
     load().then(
       ({ frames }) => {
         setFrame(next === "plan" ? frames[0]! : next);
         if (isAutoPress) return;
-        setAnnouncement(announcements[next] ?? "");
+        setAnnouncement(ANNOUNCEMENTS[next]);
         rootRef.current?.focus({ preventScroll: true });
       },
       () => !isAutoPress && setAnnouncement("That didn't load. Try again."),
@@ -160,15 +119,15 @@ export function StagedDemo({ demo, children }: { demo: StagedDemoName; children:
     <AutoplayDemo
       rootRef={rootRef}
       isAutoPressRef={isAutoPressRef}
-      steps={DEMO_STEPS[demo]}
+      steps={DEMO_STEPS.builder}
       pointer="mouse"
-      stillLabel={isStill ? stillLabel : undefined}
-      onReset={() => setFrame(first)}
+      stillLabel={isStill ? "Two weeks in DubGrid, with every shift filled" : undefined}
+      onReset={() => setFrame("idle")}
     >
       <div
         ref={rootRef}
         role="group"
-        aria-label={label}
+        aria-label="The Schedule Builder in DubGrid"
         tabIndex={-1}
         className="landing-window"
         onClick={handleClick}
@@ -177,7 +136,7 @@ export function StagedDemo({ demo, children }: { demo: StagedDemoName; children:
         {frameNumber >= 0 && stages && (
           <div ref={stagesRef}>
             <div className="landing-wide">
-              <LandingPicture name={picture} html={stages.html} />
+              <LandingPicture name="build" html={stages.html} />
             </div>
             <div className="landing-narrow">{children}</div>
           </div>

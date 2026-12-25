@@ -14,18 +14,7 @@ export const DEMO_STEPS = {
     "claim=done&card=&mine=&note=claim-approved",
   ],
   // A nurse goes from User to Admin, then gets two more permissions.
-  access: [
-    "a=panel",
-    "a=roles",
-    "a=confirm",
-    "a=admin",
-    "a=edit-0",
-    "a=edit-1",
-    "a=edit-2",
-    "a=review",
-    "a=saved",
-    "a=done",
-  ],
+  access: ["roles", "admin", "requests", "staff"],
 } as const;
 
 /** What each Requests phone shows as a still: a request open, with its answer. */

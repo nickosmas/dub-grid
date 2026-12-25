@@ -51,26 +51,21 @@ async function expectWholePage(page: Page) {
 async function expectWorkingAccess(page: Page) {
   const access = page.getByRole("group", { name: "Making someone an Admin in DubGrid" });
   await access.scrollIntoViewIfNeeded();
-  const press = (name: string) => access.getByRole("button", { name, exact: true }).click();
-  await press("Open Diane Patterson");
-  await press("User");
-  await press("Admin");
-  await press("Change access role");
-  await expect(access.getByRole("status")).toHaveText("Diane Patterson is now an Admin.");
-  await press("Edit admin access");
-  for (const name of ["Shift requests edit", "Staff edit"]) {
+  await access.getByRole("button", { name: "Access role: User" }).click();
+  await access.getByRole("button", { name: /^Admin/ }).click();
+  await expect(access.getByRole("status")).toHaveText(/^Diane Patterson is now an Admin/);
+  for (const name of ["Shift requests", "Staff"]) {
     const permission = access.getByRole("switch", { name });
     await expect(permission).toHaveAttribute("aria-checked", "false");
     await permission.click();
     await expect(permission).toHaveAttribute("aria-checked", "true");
   }
-  await press("Save");
-  await expect(access.getByText("Save permission changes?")).toBeVisible();
-  await press("Save");
-  await press("Close");
-  await expect(access.getByRole("status")).toHaveText(
-    "Diane Patterson is an Admin in the staff list.",
+  await expect(access.getByRole("switch", { name: "Reports" })).toHaveAttribute(
+    "aria-checked",
+    "false",
   );
+  await access.getByRole("button", { name: "Back to Diane Patterson" }).click();
+  await expect(access.getByRole("button", { name: "Access role: Admin" })).toBeVisible();
 }
 
 /** Where a demo can't be followed whole, it is a still with nothing to press. */
@@ -81,8 +76,10 @@ async function expectStills(page: Page) {
   const phones = page.getByRole("img", { name: /^Requests in the DubGrid app/ });
   await expect(phones.locator('[data-do^="trade=waiting"]:visible')).toHaveText(/^Accept/);
   await expect(phones.locator('[data-do*="note=swap-approved"]:visible')).toHaveText(/^Approve/);
-  const permissions = page.getByRole("img", { name: /^Edit permissions in DubGrid/ });
-  await expect(permissions.locator("[inert]")).toHaveCount(1);
+  const permissions = page.getByRole("img", { name: /^Permissions in DubGrid/ });
+  await expect(permissions.locator("> [inert]")).toHaveCount(1);
+  await expect(permissions.locator('[role="switch"][aria-checked="true"]:visible')).toHaveCount(4);
+  await expect(permissions.getByText("Access role")).toBeHidden();
   await expect(page.getByRole("button", { name: /^(Play|Pause|Replay) demo$/ })).toHaveCount(0);
 
   // Nothing presses itself, however long the visitor looks.

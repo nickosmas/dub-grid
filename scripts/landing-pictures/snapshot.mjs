@@ -268,28 +268,14 @@ function readTree({ selector, top, bottom, own, inherited, paint }) {
     }
     untable(style, computed, box);
 
-    const { captureAction, captureKeepsHeight, captureLabel } = node.dataset;
+    const { captureAction, captureKeepsHeight } = node.dataset;
     const result = { tag: captureAction ? "button" : "span", style, children: [] };
     if (node.id) result.id = node.id;
     if (captureAction) result.action = captureAction;
     if (captureKeepsHeight != null) result.keepsHeight = true;
     if (node.classList.contains("dg-row-enter")) result.isRow = true;
-    if (captureAction) {
-      let kind = /\bdg-btn-(primary|secondary|ghost)\b/.exec(node.className)?.[1];
-      // A fill set on the button itself stays put under the pointer.
-      if (kind && node.style.background) kind = "filled";
-      if (node.classList.contains("dg-menu-item")) kind = "menu";
-      if (node.tagName === "TR") kind = "row";
-      if (kind) result.kind = kind;
-      if (captureLabel) result.attributes = { "aria-label": captureLabel };
-      if (node.role === "switch") {
-        result.attributes = {
-          role: "switch",
-          "aria-checked": node.ariaChecked,
-          "aria-label": node.ariaLabel,
-        };
-      }
-    }
+    const kind = /\bdg-btn-(primary|secondary|ghost)\b/.exec(node.className)?.[1];
+    if (captureAction && kind) result.kind = kind;
     // What the app moves, for the page to move too.
     if (node.classList.contains("dg-cc-cell")) result.motion = "ease";
     if (node.classList.contains("dg-cc-spinner")) result.motion = "spin";
@@ -337,9 +323,7 @@ function readTree({ selector, top, bottom, own, inherited, paint }) {
       }
       if (lines > 1) style["white-space"] = computed.whiteSpace;
     }
-    if (computed.opacity === "0") {
-      result.attributes = { ...result.attributes, "aria-hidden": "true" };
-    }
+    if (computed.opacity === "0") result.attributes = { "aria-hidden": "true" };
 
     result.children = childrenOf(node, computed);
     centerAsButton(node, computed, result);

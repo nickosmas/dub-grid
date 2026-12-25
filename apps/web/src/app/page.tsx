@@ -4,13 +4,14 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { DubGridLockup } from "@/components/Logo";
 import ThemeToggleButton from "@/components/ThemeToggleButton";
+import { AccessDemo } from "@/components/landing/AccessDemo";
+import { BuilderDemo } from "@/components/landing/BuilderDemo";
 import { CompareSlider } from "@/components/landing/CompareSlider";
 import { LandingDemo } from "@/components/landing/LandingDemo";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingPicture } from "@/components/landing/LandingPicture";
 import { LandingSessionGate } from "@/components/landing/LandingSessionGate";
 import { SpreadsheetBefore } from "@/components/landing/SpreadsheetBefore";
-import { StagedDemo } from "@/components/landing/StagedDemo";
 import pictures from "@/components/landing/captures/pictures.json";
 import "./landing.css";
 import "@/components/landing/captures/captures.css";
@@ -53,7 +54,7 @@ const QUESTIONS = [
   ],
 ];
 
-type ScreenName = "hero" | "day" | "hours" | "log" | "perm" | "build";
+type ScreenName = "hero" | "day" | "hours" | "log" | "build";
 
 /** A web screen at both of its layouts; CSS shows the one that fits. */
 function Screen({ name }: { name: ScreenName }) {
@@ -179,9 +180,9 @@ export default function RootPage() {
               Schedule by hand, let Auto-build fill the open shifts, or do a bit of both. Look it
               over, change what you like, and publish when you’re ready.
             </SectionIntro>
-            <StagedDemo demo="builder">
+            <BuilderDemo>
               <Screen name="build" />
-            </StagedDemo>
+            </BuilderDemo>
           </section>
 
           <section className="landing-band landing-band-soft">
@@ -268,9 +269,7 @@ export default function RootPage() {
             <SectionIntro title="You decide who can change what.">
               Staff see the schedule. Make someone an Admin, then switch on only what they need.
             </SectionIntro>
-            <StagedDemo demo="access">
-              <Screen name="perm" />
-            </StagedDemo>
+            <AccessDemo />
           </section>
 
           <section className="landing-section landing-inner">

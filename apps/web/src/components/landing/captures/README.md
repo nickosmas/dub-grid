@@ -6,10 +6,10 @@ computed styles were written out as static markup:
 
 - `pictures.json`: the markup in the page itself, by screen. `-m` is the phone
   layout. `staff`, `mgr`, `home` and `chg` are the mobile app's components.
-- `builder-stages.json` and `access-stages.json`: the Schedule Builder, and
-  making someone an Admin, after the first press. Each loads as its section comes
-  near. Every frame is in one picture: `data-frames` says which of the listed
-  `frames` a piece belongs to, and the page steps through them.
+- `builder-stages.json`: the Schedule Builder after its first press, loaded as
+  that section comes near. Every frame is in one picture: `data-frames` says
+  which of the listed `frames` a piece belongs to, and the page steps through
+  them.
 - `captures.css`: one class per declaration, shared by every picture, with the
   dark theme's value beside the light one, and the sizes each picture scales to.
 
@@ -25,13 +25,13 @@ npm run landing:pictures
 ```
 
 It signs in as `marketing-demo@dubgrid.test` (from `seed.ts`), captures every
-picture in both themes and at both widths, and rewrites the four files. Look at
+picture in both themes and at both widths, and rewrites the three files. Look at
 the landing page before committing them.
 
 - `PORT=3001 npm run landing:pictures` for an app on another port.
 - `npm run landing:pictures -- --only day,phones` retakes some of them and keeps
   the rest from the last run on this computer. The names are `hero`, `day`,
-  `hours`, `log`, `perm`, `build` and `phones`.
+  `hours`, `log`, `build` and `phones`.
 - It needs Google Chrome. The phones need no simulator: the mobile app's
   components are drawn in the browser.
 
