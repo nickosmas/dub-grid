@@ -529,7 +529,8 @@ function findPickup(
 
 /**
  * Two shifts on different days that both people could work instead. The owner's
- * last one of the week, so a lesson on their first finds it without a request.
+ * latest one of the week that a teammate can trade for, never their first, so a
+ * lesson on that one finds it without a request.
  */
 function findSwap(
   roster: Roster,
@@ -540,22 +541,24 @@ function findSwap(
   pickup: ReturnType<typeof findPickup>,
 ): { theirs: Placed; owners: Placed } | null {
   const ownShifts = nextWeek.flatMap((dateKey) => roster.on(owner.id, dateKey) ?? []);
-  const owners = ownShifts.at(-1);
-  if (ownShifts.length < 2 || !owners || owners.shiftId == null) return null;
-  const theirs = roster.placed.find((shift) => {
-    const teammate = people.find(({ id }) => id === shift.employeeId);
-    return (
-      teammate &&
-      teammate !== owner &&
-      teammate.id !== pickup?.claimerId &&
-      shift !== pickup?.shift &&
-      shift.shiftId != null &&
-      nextWeek.includes(shift.dateKey) &&
-      shift.dateKey !== owners.dateKey &&
-      qualified(owner, shift.assignment) &&
-      qualified(teammate, owners.assignment) &&
-      roster.canTrade(shift, owners)
-    );
-  });
-  return theirs ? { theirs, owners } : null;
+  for (const owners of ownShifts.slice(1).reverse()) {
+    if (owners.shiftId == null) continue;
+    const theirs = roster.placed.find((shift) => {
+      const teammate = people.find(({ id }) => id === shift.employeeId);
+      return (
+        teammate &&
+        teammate !== owner &&
+        teammate.id !== pickup?.claimerId &&
+        shift !== pickup?.shift &&
+        shift.shiftId != null &&
+        nextWeek.includes(shift.dateKey) &&
+        shift.dateKey !== owners.dateKey &&
+        qualified(owner, shift.assignment) &&
+        qualified(teammate, owners.assignment) &&
+        roster.canTrade(shift, owners)
+      );
+    });
+    if (theirs) return { theirs, owners };
+  }
+  return null;
 }
