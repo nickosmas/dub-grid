@@ -19,7 +19,10 @@ export const REQUEST_TYPE_LABEL: Record<MobileShiftRequest["type"], string> = {
  * works yet, one a call-off left or someone volunteered for, is an open shift.
  */
 export function requestKindLabel(
-  request: Pick<MobileShiftRequest, "type" | "status" | "targetEmpId" | "parentRequestId">,
+  request: Pick<
+    MobileShiftRequest,
+    "type" | "status" | "targetEmpId" | "parentRequestId" | "volunteered"
+  >,
 ): string {
   return request.parentRequestId != null || isOpenShiftVolunteer(request)
     ? "Open shift"

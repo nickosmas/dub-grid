@@ -106,6 +106,7 @@ export function toSeeAllRow(
     targetName: request.targetName,
     targetShiftDate: request.targetShiftDate,
     parentRequestId: request.parentRequestId,
+    volunteered: request.volunteered,
     requesterPresentation: request.requesterPresentation,
     targetPresentation: request.targetPresentation,
     createdAt: request.createdAt,

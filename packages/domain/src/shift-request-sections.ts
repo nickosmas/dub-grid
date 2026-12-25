@@ -53,6 +53,8 @@ export interface SectionableRequest {
   targetShiftDate: string | null;
   /** Set on the open shift an approved call-off leaves. */
   parentRequestId?: string | null;
+  /** They offered to work an open shift, rather than giving up one of theirs. */
+  volunteered?: boolean;
   createdAt: string;
   requesterPresentation?: ShiftTimes | null;
   targetPresentation?: ShiftTimes | null;

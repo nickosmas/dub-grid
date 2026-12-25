@@ -1349,6 +1349,11 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
         return tidyHeadline(`${requestSubject(d, ctx)} was approved automatically`);
       }
       if (approved === null) return `Decided ${requestSubject(d, ctx)}`;
+      // A no to a claim leaves the shift offered (migration 177).
+      if (!approved && d.bool("claim")) {
+        const claimer = d.text("target_name");
+        return `Declined ${claimer ? `${claimer}'s` : "a"} claim on ${whose(d, ctx, "a team member", "this person's ")}shift${requestDate(d, ctx)}`;
+      }
       return `${approved ? "Approved" : "Declined"} ${requestSubject(d, ctx)}`;
     },
     details: (d) =>

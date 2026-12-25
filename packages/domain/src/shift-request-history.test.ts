@@ -112,6 +112,40 @@ describe("describeShiftRequestHistory", () => {
     ]);
   });
 
+  it("names whose claim was declined, and who claimed it after", () => {
+    const steps = (viewer: string | null) =>
+      describeShiftRequestHistory(
+        SWAP,
+        [
+          step("asked", "2026-12-14T17:12:00Z", "requester"),
+          {
+            ...step("accepted", "2026-12-14T18:00:00Z", "target"),
+            teammate: { empId: "emp-ana", name: "Ana Diaz" },
+          },
+          {
+            ...step("claim_declined", "2026-12-14T19:00:00Z", "manager", "Maria Lopez"),
+            teammate: { empId: "emp-ana", name: "Ana Diaz" },
+          },
+          {
+            ...step("accepted", "2026-12-14T20:00:00Z", "target"),
+            teammate: { empId: "emp-timothy", name: "Timothy Walsh" },
+          },
+        ],
+        viewer,
+        TZ,
+      ).map((each) => each.title);
+    expect(steps(null)).toEqual([
+      "Barbara Trent asked",
+      "Ana Diaz accepted",
+      "Ana Diaz's claim declined by Maria Lopez",
+      "Timothy Walsh accepted",
+    ]);
+    expect(steps("emp-ana").slice(1, 3)).toEqual([
+      "You accepted",
+      "Your claim declined by Maria Lopez",
+    ]);
+  });
+
   it("names who canceled by their part in it", () => {
     const titles = describeShiftRequestHistory(
       SWAP,

@@ -65,13 +65,16 @@ export async function GET(req: NextRequest) {
         requests: payload.requests.map((request) => ({
           ...request,
           adminName: request.adminUserId ? (deciders.get(request.adminUserId) ?? null) : null,
-          history: (events.get(request.id) ?? []).map(({ kind, at, by, actorUserId }) => ({
-            kind,
-            at,
-            by,
-            // Only a manager's name can be hidden; the people on it are named already.
-            name: by === "manager" && actorUserId ? (deciders.get(actorUserId) ?? null) : null,
-          })),
+          history: (events.get(request.id) ?? []).map(
+            ({ kind, at, by, actorUserId, teammate }) => ({
+              kind,
+              at,
+              by,
+              // Only a manager's name can be hidden; the people on it are named already.
+              name: by === "manager" && actorUserId ? (deciders.get(actorUserId) ?? null) : null,
+              teammate,
+            }),
+          ),
         })),
       }),
     );
