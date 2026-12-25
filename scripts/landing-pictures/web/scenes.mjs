@@ -215,8 +215,7 @@ function logEntries() {
     cover: false,
     first_name: "Barbara",
     last_name: "Trent",
-    target_first_name: "Timothy",
-    target_last_name: "Walsh",
+    target_name: "Timothy Walsh",
     shift_date: "2026-12-28",
     target_shift_date: "2026-12-29",
     requester_emp_id: people["Barbara Trent"].id,
@@ -273,6 +272,15 @@ function logEntries() {
     ),
     logEntry(
       6,
+      "2026-12-21T21:15:00Z",
+      "Timothy Walsh",
+      "shift_request.responded",
+      "shift_request",
+      "Barbara Trent",
+      { ...swap, status: "pending_approval", accept: true },
+    ),
+    logEntry(
+      5,
       "2026-12-21T19:30:00Z",
       "Barbara Trent",
       "shift_request.created",
@@ -292,8 +300,8 @@ const log = {
     answers: {
       "audit-log/full": { entries: logEntries(), nextOffset: null },
       "audit-log/day-counts": {
-        counts: { "2026-12-22": 2, "2026-12-21": 2 },
-        total: 4,
+        counts: { "2026-12-22": 2, "2026-12-21": 3 },
+        total: 5,
         truncated: false,
       },
     },
