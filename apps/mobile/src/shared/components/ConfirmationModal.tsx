@@ -32,7 +32,7 @@ import {
   mobileSpace,
   type MobileColors,
 } from "../theme/tokens";
-import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
+import { useIsDarkMode, useSheetColors } from "../providers/ThemeModeProvider";
 import { AppIcon } from "./AppIcon";
 import type { AppIconName } from "./app-icons";
 
@@ -158,7 +158,7 @@ export function ConfirmationModal({
   presentation = "modal",
 }: ConfirmationModalProps) {
   const isDestructive = confirmTone === "danger";
-  const mobileColors = useMobileColors();
+  const mobileColors = useSheetColors();
   const isDark = useIsDarkMode();
   // A real pixel value, not `maxHeight: "80%"`: that string only resolves
   // against a parent with a settled height, and `card`'s own parent

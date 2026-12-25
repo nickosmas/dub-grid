@@ -21,11 +21,14 @@ vi.mock("../lib/theme-preference", () => ({
 
 import {
   ThemeModeProvider,
+  ThemeScope,
   useIsDarkMode,
   useMobileColors,
+  useSheetColors,
   useThemeMode,
 } from "./ThemeModeProvider";
-import { darkMobileColors, mobileColors } from "../theme/tokens";
+import { InsideSheetContext } from "../layout/insideSheet";
+import { darkMobileColors, mobileColors, raisedDarkMobileColors } from "../theme/tokens";
 
 function ThemeProbe() {
   const { preference, resolvedTheme, setPreference } = useThemeMode();
@@ -190,5 +193,40 @@ describe("ThemeModeProvider", () => {
     });
 
     expect(setColorScheme).toHaveBeenCalledWith("unspecified");
+  });
+});
+
+describe("colors beneath a sheet", () => {
+  function read(theme: "light" | "dark", insideSheet: boolean, colors?: typeof darkMobileColors) {
+    const seen: { own?: unknown; sheet?: unknown } = {};
+    function Probe() {
+      seen.own = useMobileColors();
+      seen.sheet = useSheetColors();
+      return null;
+    }
+    render(
+      <ThemeScope colors={colors} theme={theme}>
+        <InsideSheetContext.Provider value={insideSheet}>
+          <Probe />
+        </InsideSheetContext.Provider>
+      </ThemeScope>,
+    );
+    return seen;
+  }
+
+  it("raises the dark theme in a sheet and leaves the page and light alone", () => {
+    expect(read("dark", true).own).toBe(raisedDarkMobileColors);
+    expect(read("dark", false).own).toBe(darkMobileColors);
+    expect(read("light", true).own).toBe(mobileColors);
+  });
+
+  it("gives the sheet's owner the same colors from outside it", () => {
+    expect(read("dark", false).sheet).toBe(raisedDarkMobileColors);
+    expect(read("light", false).sheet).toBe(mobileColors);
+  });
+
+  it("keeps a scope's own colors", () => {
+    const glass = { ...darkMobileColors };
+    expect(read("dark", true, glass).own).toBe(glass);
   });
 });

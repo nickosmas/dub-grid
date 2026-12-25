@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppLockSurface } from "../lib/app-lock";
+import { InsideSheetContext } from "../layout/insideSheet";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileSpace, type MobileColors } from "../theme/tokens";
 import { AppSplashScreen } from "./AppSplashScreen";
@@ -26,14 +27,17 @@ export function AppLockOverlay() {
   if (!lock.engaged) return null;
 
   return (
-    <View style={StyleSheet.absoluteFill} testID="app-lock-overlay">
-      <AppLockSurface
-        failed={lock.failed}
-        retrying={lock.retrying}
-        onRetry={lock.retry}
-        onSignOut={lock.signOut}
-      />
-    </View>
+    // The lock is a page of its own, so it keeps the page's colors.
+    <InsideSheetContext.Provider value={false}>
+      <View style={StyleSheet.absoluteFill} testID="app-lock-overlay">
+        <AppLockSurface
+          failed={lock.failed}
+          retrying={lock.retrying}
+          onRetry={lock.retry}
+          onSignOut={lock.signOut}
+        />
+      </View>
+    </InsideSheetContext.Provider>
   );
 }
 
