@@ -153,18 +153,46 @@ export function extractBearerToken(req: NextRequest): string | null {
   return token.trim() || null;
 }
 
+/** The token could not be checked, which says nothing about whether it is good. */
+export class TokenVerificationUnavailableError extends Error {
+  constructor(options?: ErrorOptions) {
+    super("The access token could not be verified", options);
+    this.name = "TokenVerificationUnavailableError";
+  }
+}
+
+/** Whether jose judged the token itself and refused it; anything else is ours. */
+function isTokenRefusal(error: unknown): boolean {
+  return [
+    errors.JWTExpired,
+    errors.JWTClaimValidationFailed,
+    errors.JWTInvalid,
+    errors.JWSInvalid,
+    errors.JWSSignatureVerificationFailed,
+    errors.JOSEAlgNotAllowed,
+    errors.JOSENotSupported,
+    errors.JWKSNoMatchingKey,
+    errors.JWKSMultipleMatchingKeys,
+  ].some((refusal) => error instanceof refusal);
+}
+
 /**
  * Verifies a token's signature and standard claims against Supabase's JWKS.
  *
- * Returns null on any failure. Unlike middleware, there is no fall back to an
- * unverified `decodeJwt` here: middleware can tolerate one because RLS is the
- * real boundary for page navigation and the worst case is a redirect, but a
- * route handler acts on these claims, so an unverified payload is not usable.
+ * Returns null for a token that was checked and refused, which callers answer
+ * with 401. Throws TokenVerificationUnavailableError when it could not be
+ * checked (keys unreachable, timed out or unconfigured), which they answer with
+ * 503: a phone signs the person out on a 401. Neither admits anyone.
+ *
+ * Unlike middleware, there is no fall back to an unverified `decodeJwt` here:
+ * middleware can tolerate one because RLS is the real boundary for page
+ * navigation and the worst case is a redirect, but a route handler acts on
+ * these claims, so an unverified payload is not usable.
  */
 export async function verifyAccessToken(token: string): Promise<VerifiedToken | null> {
   const jwks = getProxyJwks();
   const claimChecks = supabaseTokenClaimChecks();
-  if (!jwks || !claimChecks) return null;
+  if (!jwks || !claimChecks) throw new TokenVerificationUnavailableError();
 
   try {
     const { payload } = await jwtVerify(token, jwks, claimChecks);
@@ -188,8 +216,8 @@ export async function verifyAccessToken(token: string): Promise<VerifiedToken | 
       issuedAtMs: claims.iat * 1000,
       claims,
     };
-  } catch {
-    // Bad signature, expired, wrong issuer/audience, unknown kid — all 401.
-    return null;
+  } catch (error) {
+    if (isTokenRefusal(error)) return null;
+    throw new TokenVerificationUnavailableError({ cause: error });
   }
 }

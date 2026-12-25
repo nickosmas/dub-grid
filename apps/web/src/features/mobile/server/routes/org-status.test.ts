@@ -99,6 +99,15 @@ describe("GET mobile org-status route", () => {
     expect(response.status).toBe(401);
   });
 
+  it("answers 503 when the token can't be checked", async () => {
+    verifyAccessToken.mockRejectedValue(new Error("keys unreachable"));
+
+    const { GET } = await import("./org-status");
+    const response = await GET(makeRequest("Bearer token-123"));
+    expect(response.status).toBe(503);
+    expect(fetchMobileOrganizationMembershipRows).not.toHaveBeenCalled();
+  });
+
   it("rejects a revoked session even though the token still verifies", async () => {
     isSessionRevoked.mockResolvedValue(true);
 
