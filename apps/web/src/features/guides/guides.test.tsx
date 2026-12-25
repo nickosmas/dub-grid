@@ -9,7 +9,7 @@ import {
 } from "@/components/settings/nav-config";
 import { CoachMarks } from "./CoachMarks";
 import { CoachView } from "./CoachView";
-import { findTargets, isCutOff, measureTargets } from "./coach-steps";
+import { bringIntoView, findTargets, isCutOff, measureTargets } from "./coach-steps";
 import { guidesFor, pathOf, type LessonId } from "./guides";
 import { marksTourSteps } from "./marks-tour";
 import { homeTourSteps } from "./home-tour";
@@ -562,5 +562,42 @@ describe("CoachMarks", () => {
   it("ends when there is nothing to point at", async () => {
     const { onEnd } = renderTour([]);
     await waitFor(() => expect(onEnd).toHaveBeenCalled());
+  });
+});
+
+describe("something further down a panel", () => {
+  it("is brought into view, and shows only where the panel does", () => {
+    document.body.innerHTML = `<div role="dialog" style="position: fixed">
+      <div id="scroller" style="overflow-y: auto"><section>Notes</section></div>
+      <footer>Save</footer></div>`;
+    const scroller = document.getElementById("scroller")!;
+    const [notes, foot] = [
+      document.querySelector("section")!,
+      document.querySelector<HTMLElement>("footer")!,
+    ];
+    const box = (element: HTMLElement, rect: DOMRect) =>
+      vi.spyOn(element, "getBoundingClientRect").mockReturnValue(rect);
+    vi.spyOn(scroller, "scrollHeight", "get").mockReturnValue(900);
+    vi.spyOn(scroller, "clientHeight", "get").mockReturnValue(400);
+    const scrollBy = vi.fn();
+    Object.assign(scroller, { scrollBy });
+    box(scroller, new DOMRect(500, 100, 400, 400));
+    box(foot, new DOMRect(500, 500, 400, 60));
+
+    box(notes, new DOMRect(500, 560, 400, 100));
+    expect(isCutOff([notes])).toBe(true);
+    expect(measureTargets([notes])).toBeNull();
+    bringIntoView([notes]);
+    expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 448 }));
+
+    box(notes, new DOMRect(500, 450, 400, 100));
+    expect(measureTargets([notes])).toMatchObject({ top: 450, height: 50 });
+
+    scrollBy.mockClear();
+    box(notes, new DOMRect(500, 112, 400, 100));
+    bringIntoView([notes]);
+    bringIntoView([foot]);
+    expect(scrollBy).not.toHaveBeenCalled();
+    document.body.innerHTML = "";
   });
 });

@@ -1032,6 +1032,14 @@ one it names.
   apparent by looking ("Each row is a person"). It never opens with an edge
   case and never calls a thing what it isn't, such as an absence a shift
   (owner, 2026-12-24).
+- People learn by doing (owner, 2026-12-25, replacing Show me): a lesson's card
+  never offers to do a step. What to do is one line of its own under the
+  explanation ("Click Drop shift."), naming the real button, darker than the
+  explanation and at its size, so it never competes with the title; and what it
+  points at pulses three times, then rests. They type names of their own. Only after
+  15 seconds on a step does a quiet "Do this step for me" appear. Focus goes to
+  what the step uses, so a keyboard does it too. A step that is only read keeps
+  Next and never tells anyone to click what they can't.
 - Any active member can use the test sandbox, with the access they have in the
   organization and their own place on its schedule. A change to that access
   ends the sandbox.

@@ -1,4 +1,4 @@
-import type { Lesson } from "./lesson";
+import { clickNamed, type Lesson } from "./lesson";
 
 const OPEN = "Open requests";
 const ANSWER = "Answer one";
@@ -11,7 +11,8 @@ export const answerRequestsLesson: Lesson = {
       target: "schedule-requests",
       side: "bottom",
       title: "Open your requests",
-      body: "Staff can ask to pick up, swap or call off a shift, and their requests wait here for an answer. Click Shift requests to open them.",
+      body: "Staff can ask to pick up, swap or call off a shift, and their requests wait here for an answer.",
+      act: "Click Shift requests.",
       done: { appears: "request-approve" },
     },
     {
@@ -29,7 +30,8 @@ export const answerRequestsLesson: Lesson = {
       target: "request-approve",
       side: "bottom",
       title: "Approve the request",
-      body: "Approve makes the change on the published schedule right away, so you don’t need to publish. Decline leaves the schedule as it is. Click Approve.",
+      body: "Approve makes the change on the published schedule right away, so you don’t need to publish. Decline leaves the schedule as it is.",
+      act: "Click Approve.",
       done: { appears: "request-confirm" },
     },
     {
@@ -38,7 +40,9 @@ export const answerRequestsLesson: Lesson = {
       target: "request-confirm",
       side: "bottom",
       title: "Confirm your answer",
-      body: "Confirm to finish. Staff are normally told your answer, but nobody is alerted from the sandbox.",
+      body: "Staff are normally told your answer, but nobody is alerted from the sandbox.",
+      act: "Click this button.",
+      words: () => ({ act: clickNamed("request-confirm") }),
       done: { leaves: ["request-confirm"] },
     },
   ],

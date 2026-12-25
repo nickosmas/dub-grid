@@ -1187,7 +1187,7 @@ function SchedulerContent({
   // The requests above leave out other people's for anyone who can't review
   // them, so a swap asks which days are taken.
   const waitingDaysOrgId = orgId ?? org?.id ?? null;
-  const { data: waitingRequestDays } = useQuery({
+  const { data: waitingRequestDays, isLoading: isSwapListLoading } = useQuery({
     queryKey: queryKeys.shiftRequests.waitingDays(waitingDaysOrgId ?? "none"),
     queryFn: () => fetchWaitingRequestDays(waitingDaysOrgId!),
     enabled: waitingDaysOrgId !== null && editPanel !== null,
@@ -11694,6 +11694,7 @@ function SchedulerContent({
               availableSwapDates={availableSwapDates}
               isShiftStarted={isPublishedShiftStarted}
               hasWaitingRequest={hasWaitingRequest}
+              isSwapListLoading={isSwapListLoading}
               isShiftSegmentStarted={isPublishedShiftSegmentStarted}
               getShiftTimeRanges={getShiftTimeRanges}
               getShiftFocusAreaIds={getShiftFocusAreaIds}

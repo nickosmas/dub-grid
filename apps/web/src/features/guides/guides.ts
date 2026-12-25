@@ -172,7 +172,7 @@ function scheduleLessons({
   }
   if (canApproveShiftRequests) {
     lessons.push(
-      guide("answer-requests", "How to answer requests", "Approve or reject what staff ask for."),
+      guide("answer-requests", "How to answer requests", "Approve or decline what staff ask for."),
     );
   }
   return lessons;

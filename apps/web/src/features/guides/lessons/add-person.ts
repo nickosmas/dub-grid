@@ -1,4 +1,4 @@
-import type { Lesson } from "./lesson";
+import { clickNamed, type Lesson } from "./lesson";
 
 export interface AddPersonFacts {
   /** Add offers a choice of scheduled staff or an administrative team. */
@@ -16,7 +16,8 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
       target: "people-add",
       side: "bottom",
       title: "Add a staff member",
-      body: "Everyone you schedule needs a staff record, and this is where you create one. Click Add to get started.",
+      body: "Everyone you schedule needs a staff record, and this is where you create one.",
+      act: "Click Add.",
       done: { appears: hasAddMenu ? "people-add-scheduled" : "add-staff" },
     },
     ...(hasAddMenu
@@ -27,7 +28,8 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
             target: "people-add-scheduled",
             side: "left",
             title: "Choose who you’re adding",
-            body: "Click Scheduled staff to add someone who works shifts. An administrative team is for people who don’t.",
+            body: "Scheduled staff work shifts. An administrative team is for people who don’t.",
+            act: "Click Scheduled staff.",
             done: { appears: "add-staff" },
           } as const,
         ]
@@ -38,7 +40,8 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
       target: "add-staff-row",
       side: "bottom",
       title: "Enter their name",
-      body: `Type a first and last name. You only need a name and a ${areaNoun} to add someone.`,
+      body: `You only need a name and a ${areaNoun} to add someone. Use any name you like, since this person is only for practice.`,
+      act: "Type a first and last name.",
       fills: {
         values: {
           "[data-field='first-name']": SAMPLE.first,
@@ -53,7 +56,9 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
       target: "add-staff-row",
       side: "bottom",
       title: "Add more details",
-      body: "Certifications determine which jobs they can work. If they haven’t started yet, set their first day. Enter an email if you want to invite them to the app.",
+      body: "Certifications determine which jobs they can work. If they haven’t started yet, you can set their first day. Their email is used to invite them to the app.",
+      act: "Add any details you like, then click Next.",
+      isOptional: true,
     },
     {
       id: "add",
@@ -61,7 +66,9 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
       target: "add-staff-submit",
       side: "top",
       title: "Save the new person",
-      body: "Click here to add them to your staff. You can fill in several rows to add more than one person, and empty rows are ignored.",
+      body: "You can fill in several rows to add more than one person, and empty rows are ignored.",
+      act: "Click this button.",
+      words: () => ({ act: clickNamed("add-staff-submit") }),
       done: { leaves: ["add-staff"] },
     },
     {
@@ -70,7 +77,7 @@ export const addPersonLesson = ({ hasAddMenu, areaNoun }: AddPersonFacts): Lesso
       target: "people-search",
       side: "bottom",
       title: "Find them in your list",
-      body: "Search for their name to find them quickly. You can schedule them right away.",
+      body: "Searching by name is the quickest way to find someone. The new person can be scheduled right away.",
     },
   ],
   recap: {
