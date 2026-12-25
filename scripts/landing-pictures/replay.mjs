@@ -2,10 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 
 const FONTS =
-  "https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500..700&family=Inter:wght@300..800&display=swap";
+  "https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500..700&family=DM+Mono:wght@400;500&family=Inter:wght@300..800&display=swap";
 
 /** More of a picture than this differing from the app means the capture is wrong. */
 const MAX_DIFFERENT_PERCENT = 2.5;
+/** Text further than this from where the app draws it looks off center. */
+const MAX_TEXT_SHIFT_PX = 1;
 
 const childrenOf = (node) => node.children ?? node.fragment ?? [];
 const escapeHtml = (value) =>
@@ -19,9 +21,14 @@ const declarations = (style) =>
 function draw(tree) {
   const css = [];
   const placed = [];
+  const texts = [];
   let count = 0;
   const render = (node) => {
-    if (node.text != null) return escapeHtml(node.text);
+    if (node.text != null) {
+      // The comment keeps two texts side by side from becoming one.
+      if (node.at) texts.push(node);
+      return `${node.at ? "<!--text-->" : "<!---->"}${escapeHtml(node.text)}`;
+    }
     if (node.fragment) return node.fragment.map(render).join("");
     if (node.tag === "br") return "<br>";
     let attributes = "";
@@ -42,7 +49,7 @@ function draw(tree) {
     return `<${node.tag}${attributes}>${childrenOf(node).map(render).join("")}</${node.tag}>`;
   };
   const html = render(tree);
-  return { html, css: css.join("\n"), placed };
+  return { html, css: css.join("\n"), placed, texts };
 }
 
 /** Moves anything that landed off its place back, and returns how it was moved. */
@@ -64,6 +71,27 @@ function correctPlaces(boxes) {
     moves.push({ index, position: placed.position, left, top });
   }
   return moves;
+}
+
+/** Text drawn away from its place in the app, and by how much. */
+function shiftedTexts([places, limit]) {
+  const comments = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
+  const shifted = [];
+  let index = 0;
+  while (comments.nextNode()) {
+    if (comments.currentNode.data !== "text") continue;
+    const [left, top] = places[index++];
+    const text = comments.currentNode.nextSibling;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const now = range.getBoundingClientRect();
+    if (!now.width) continue;
+    const by = [now.left - left, now.top - top];
+    if (by.some((distance) => Math.abs(distance) > limit)) {
+      shifted.push(`"${text.data.trim()}" by ${by.map((value) => value.toFixed(1)).join(", ")}`);
+    }
+  }
+  return shifted;
 }
 
 async function percentDifferent([expected, actual]) {
@@ -98,7 +126,7 @@ export async function verifyAndSave(page, { name, capture, screenshot, directory
   const { width, height, offset = 0 } = capture;
   const clip = { x: 0, y: offset, width, height };
   await page.setViewportSize({ width: Math.ceil(width), height: Math.ceil(offset + height) });
-  const { html, css, placed } = draw(capture.tree);
+  const { html, css, placed, texts } = draw(capture.tree);
   await page.setContent(
     `<link rel="stylesheet" href="${FONTS}"><style>body{margin:0;background:#fff}.button{appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;letter-spacing:inherit;text-align:inherit}${css}</style>${html}`,
   );
@@ -115,6 +143,12 @@ export async function verifyAndSave(page, { name, capture, screenshot, directory
     delete style.right;
     delete style.bottom;
   }
+
+  const shifted = await page.evaluate(shiftedTexts, [
+    texts.map((node) => node.at),
+    MAX_TEXT_SHIFT_PX,
+  ]);
+  if (shifted.length) console.log(`  ${name} moved ${shifted.slice(0, 12).join("; ")}`);
 
   const redrawn = await page.screenshot({ clip });
   fs.mkdirSync(directory, { recursive: true });

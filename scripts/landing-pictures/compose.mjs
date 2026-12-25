@@ -36,8 +36,11 @@ const PRESSES = {
       ]),
     ]),
   ),
-  build: "b=ready",
-  apply: "b=draft",
+  build: "b=plan",
+  apply: "b=built",
+  close: "b=draft",
+  review: "b=review",
+  keepDraft: "b=draft",
   publish: "b=pub",
   reset: "b=idle",
 };
@@ -96,7 +99,8 @@ function prepare(node) {
 
 /**
  * A picture shows one screen, with no scroll bars: what runs past it is cut
- * off. A web screen keeps `hidden`, which its sticky headers are held by.
+ * off. A web screen keeps `hidden`, which its sticky headers are held by; a
+ * phone's own frame cuts it, so its cards keep their whole shadows.
  */
 function holdStill(node, cutOff) {
   if (["overflow-x", "overflow-y"].some((axis) => /auto|scroll/.test(node.style?.[axis] ?? ""))) {
@@ -215,10 +219,50 @@ class Classes {
   }
 }
 
+/** What an element is by itself, or for text and drawings, everything it is. */
+function shellOf(node) {
+  const { box: _box, at: _at, children, ...own } = node;
+  const isWhole = node.text != null || node.fragment || node.tag === "svg";
+  return JSON.stringify(isWhole ? { ...own, children } : own, (key, value) =>
+    key === "box" || key === "at" ? undefined : value,
+  );
+}
+
+/**
+ * Lays the frames of one screen over each other: what they share is drawn once,
+ * and what differs says which frames it is in. `frames` is `[number, node]`.
+ */
+function mergeFrames(frames) {
+  const shells = new Map();
+  for (const [number, node] of frames) {
+    const shell = shellOf(node);
+    if (!shells.has(shell)) shells.set(shell, []);
+    shells.get(shell).push([number, node]);
+  }
+  const merged = [...shells.values()].map((alike) => {
+    const [, first] = alike[0];
+    if (!first.children || first.tag === "svg") return { alike, node: first };
+    const longest = Math.max(...alike.map(([, node]) => node.children.length));
+    const children = Array.from({ length: longest }, (_, index) => {
+      const present = alike.filter(([, node]) => node.children[index]);
+      const child = mergeFrames(present.map(([number, node]) => [number, node.children[index]]));
+      return present.length === alike.length ? child : inFrames(present, child);
+    });
+    return { alike, node: { ...first, children } };
+  });
+  if (merged.length === 1) return merged[0].node;
+  return { fragment: merged.map(({ alike, node }) => inFrames(alike, node)) };
+}
+
+const inFrames = (frames, node) => ({ frames: frames.map(([number]) => number).join(" "), node });
+
 /** Whether the dark node can be drawn on the light node's element. */
 function sameShape(light, dark) {
   if (light.text != null || dark.text != null) return light.text === dark.text;
   if (light.html || dark.html) return light.html === dark.html;
+  if (light.frames || dark.frames) {
+    return light.frames === dark.frames && sameShape(light.node, dark.node);
+  }
   if (light.when || dark.when) {
     return light.when === dark.when && sameShape(light.node, dark.node);
   }
@@ -269,6 +313,12 @@ class Markup {
     if (light.text != null) return [escapeText(light.text)];
     if (light.html) return [...light.html];
     if (light.when) return when(light.when, this.#element(light.node, dark.node), light.shown);
+    if (light.frames) {
+      const drawn = themeClass
+        ? this.#only(light.node, themeClass)
+        : this.#pair(light.node, dark.node);
+      return [`<span data-frames="${light.frames}" hidden>`, ...drawn, "</span>"];
+    }
     if (light.fragment) {
       return light.fragment.flatMap((child, index) => this.#pair(child, dark.fragment[index]));
     }
@@ -285,7 +335,7 @@ class Markup {
     const darkChildren = childrenOf(dark);
     return [
       `<${light.tag}${this.#attributes(light)}`,
-      { rules, isButton: Boolean(light.action), themeClass },
+      { rules, names: namesOf(light, themeClass) },
       ">",
       ...childrenOf(light).flatMap((child, index) => this.#pair(child, darkChildren[index])),
       `</${light.tag}>`,
@@ -323,13 +373,22 @@ const when = (condition, markup, shown) => [
   "</span>",
 ];
 
+/** The classes landing.css styles by hand: what can be pressed, and what moves. */
+function namesOf(node, themeClass) {
+  const names = [];
+  if (node.action) names.push("landing-key");
+  if (node.kind) names.push(`landing-key-${node.kind}`);
+  if (node.motion) names.push(`landing-${node.motion}`);
+  if (themeClass) names.push(themeClass);
+  return names;
+}
+
 function serialize(markup) {
   return markup
     .map((part) => {
       if (typeof part === "string") return part;
       const classes = part.rules.map((rule) => rule.name);
-      if (part.isButton) classes.push("landing-key");
-      if (part.themeClass) classes.push(part.themeClass);
+      classes.push(...part.names);
       return classes.length ? ` class="${classes.join(" ")}"` : "";
     })
     .join("");
@@ -394,7 +453,7 @@ function gridRows(capture) {
   return rows.sort((a, b) => a[0] - b[0]);
 }
 
-function buildPictures(read) {
+function buildPictures(read, builderFrames) {
   const load = (name) =>
     ["light", "dark"].map((theme) => {
       const capture = read(theme, name);
@@ -418,7 +477,7 @@ function buildPictures(read) {
   };
   const loadPhone = (name) => {
     const captures = load(name);
-    for (const { tree } of captures) holdStill(tree, "clip");
+    for (const { tree } of captures) holdStill(tree, "visible");
     return captures;
   };
   const card = (name) => {
@@ -430,10 +489,21 @@ function buildPictures(read) {
     addWindow(name);
     addWindow(`${name}-m`);
   }
-  for (const stage of BUILDER_STAGES) {
-    addWindow(`build-${stage}`);
-    addWindow(`build-m-${stage}`);
-  }
+  const [idle, idleDark] = loadWindow("build-idle");
+  pictures.build = markup.picture(cropped(idle), cropped(idleDark));
+  sizes.build = [idle.width, idle.height];
+  // A phone's picture never plays: it is the schedule Auto-build ends with.
+  const [ending, endingDark] = loadWindow("build-m-pub");
+  pictures["build-m"] = markup.picture(cropped(ending), cropped(endingDark));
+  sizes["build-m"] = [ending.width, ending.height];
+  const stages = builderFrames.map((frame) => loadWindow(`build-${frame}`));
+  const [stagesLight, stagesDark] = [0, 1].map((theme) =>
+    cropped({
+      ...stages[0][theme],
+      tree: mergeFrames(stages.map((themes, number) => [number, themes[theme].tree])),
+    }),
+  );
+  pictures.stages = markup.picture(stagesLight, stagesDark);
 
   for (const suffix of ["", "-m"]) {
     const [offLight, offDark] = loadWindow(`perm${suffix}-off`);
@@ -533,14 +603,12 @@ function sizingCss({ sizes, rows }) {
   };
   size("hero", "hero", (width) => `calc(var(--landing-hero-fit)/${width})`);
   for (const name of ["day", "hours", "log", "build"]) {
-    const source = name === "build" ? "build-idle" : name;
-    size(name, source, (width) => `calc(var(--landing-fit)/${width})`);
+    size(name, name, (width) => `calc(var(--landing-fit)/${width})`);
   }
   // The popup stands in a panel, so it keeps some of the panel around it.
   size("perm", "perm", (width) => `min(1,calc((var(--landing-fit) - 112)/${width}))`);
   for (const name of ["hero-m", "day-m", "hours-m", "log-m", "build-m"]) {
-    const source = name === "build-m" ? "build-m-idle" : name;
-    size(name, source, (width) => `calc(var(--landing-narrow-fit)/${width})`);
+    size(name, name, (width) => `calc(var(--landing-narrow-fit)/${width})`);
   }
   size("perm-m", "perm-m", (width) => `calc((var(--landing-narrow-fit) - 32)/${width})`);
 
@@ -574,19 +642,17 @@ export function compose(capturesDirectory, outputDirectory) {
     }
     return JSON.parse(fs.readFileSync(file, "utf8"));
   };
-  const built = buildPictures(read);
+  const planning = fs
+    .readdirSync(path.join(capturesDirectory, "light"))
+    .flatMap((file) => /^build-(plan-\d+)\.json$/.exec(file)?.[1] ?? [])
+    .sort();
+  const frames = [...planning, ...BUILDER_STAGES];
+  const built = buildPictures(read, frames);
 
-  const page = {};
-  const laterStages = {};
-  for (const [name, html] of Object.entries(built.pictures)) {
-    const stage = /^build(-m)?-(\w+)$/.exec(name);
-    if (!stage) page[name] = html;
-    else if (stage[2] === BUILDER_STAGES[0]) page[`build${stage[1] ?? ""}`] = html;
-    else laterStages[name] = html;
-  }
+  const { stages, ...page } = built.pictures;
   const write = (file, content) =>
     fs.writeFileSync(path.join(outputDirectory, file), `${content}\n`);
   write("captures.css", `${sizingCss(built)}\n${built.css}`);
   write("pictures.json", JSON.stringify(page, null, 2));
-  write("builder-stages.json", JSON.stringify(laterStages, null, 2));
+  write("builder-stages.json", JSON.stringify({ frames, html: stages }, null, 2));
 }

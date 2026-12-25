@@ -29,7 +29,7 @@ export function CompareSlider({ before, after }: { before: ReactNode; after: Rea
         min="0"
         max="100"
         step="0.5"
-        defaultValue="36"
+        defaultValue="50"
         aria-label="Drag to compare the spreadsheet with DubGrid"
         // Straight to the style: a render per pixel would redraw both schedules.
         onInput={(event) =>

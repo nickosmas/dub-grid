@@ -153,15 +153,6 @@ const claim = inSkilledNursing(
   "2027-01-15",
   SHIFTS.evening,
 );
-/** Swaps that wait on a teammate first, so the manager only sees them. */
-const teamSwaps = [
-  [24, PEOPLE.grace, "2027-01-16", PEOPLE.peter, "2027-01-17"],
-  [25, PEOPLE.janet, "2027-01-19", PEOPLE.marcus, "2027-01-21"],
-  [26, PEOPLE.peter, "2027-01-22", PEOPLE.chloe, "2027-01-23"],
-].map(([id, asker, date, target, targetDate]) => ({
-  ...inSkilledNursing(id, "swap", "open", asker, date, SHIFTS.day),
-  ...tradedFor(target, targetDate, SHIFTS.evening, "Skilled Nursing"),
-}));
 const step = (kind, at, by, name = null) => ({ kind, at, by, name });
 /** A finished request: when it was asked, when a teammate said yes, and when it ended. */
 const finished = (request, asked, answered, accepted) => ({
@@ -243,10 +234,6 @@ const openShift = (date, shift) => ({
   volunteerBlockReason: null,
 });
 const claimable = openShift("2027-01-15", SHIFTS.evening);
-const otherOpenShifts = [
-  openShift("2027-01-17", SHIFTS.day),
-  openShift("2027-01-23", SHIFTS.evening),
-];
 
 const TOKEN = "signed-in";
 const bootstrap = (employee, isManager) => ({
@@ -289,22 +276,41 @@ function SignedIn({ as, requests = [], openShifts = [], children }) {
   );
 }
 
+const STATUS_BAR_HEIGHT = 62;
+const ISLAND = { top: 14, width: 126, height: 37 };
+
+/** The time and the battery each sit in the middle of their side of the island. */
 function StatusBar({ color, invertIcons = false }) {
+  const side = {
+    display: "flex",
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    height: ISLAND.height,
+  };
   return (
     <div
       style={{
         position: "relative",
         display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
         boxSizing: "border-box",
         width: SCREEN.width,
-        height: 54,
-        padding: "8px 32px 0 44px",
+        height: STATUS_BAR_HEIGHT,
+        paddingTop: ISLAND.top,
       }}
     >
-      <Text style={{ ...mobileTextWeighted("cardTitle", "semibold"), color }}>9:41</Text>
-      <div style={invertIcons ? { filter: "invert(1)" } : undefined}>
+      <div style={side}>
+        <Text style={{ ...mobileTextWeighted("cardTitle", "semibold"), color }}>9:41</Text>
+      </div>
+      <div
+        style={{
+          width: ISLAND.width,
+          height: ISLAND.height,
+          borderRadius: ISLAND.height / 2,
+          background: "#000000",
+        }}
+      />
+      <div style={{ ...side, ...(invertIcons ? { filter: "invert(1)" } : undefined) }}>
         <PreviewStatusIcons kind="iphone" />
       </div>
     </div>
@@ -342,9 +348,9 @@ function TabBar({ selected }) {
       data-tab-bar=""
       style={{
         position: "absolute",
-        right: 21,
-        bottom: 21,
-        left: 21,
+        right: GUTTER,
+        bottom: GUTTER,
+        left: GUTTER,
         boxSizing: "border-box",
         height: 62,
         border: `0.5px solid ${TAB_BAR.edge}`,
@@ -363,7 +369,7 @@ function TabBar({ selected }) {
             style={{
               position: "absolute",
               top: 3.5,
-              left: 4 + 75 * index,
+              left: 4.5 + 75 * index,
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
@@ -445,7 +451,6 @@ function SearchField({ top }) {
 function RequestsFrame({ id }) {
   return (
     <View dataSet={{ captureKeepsHeight: "" }} nativeID={id} style={SCREEN}>
-      <div style={{ height: 8 }} />
       <StatusBar color={colors.textPrimary} invertIcons={!isDark} />
       <PageTitle top={TITLE_TOP}>Requests</PageTitle>
       <SearchField top={SEARCH_TOP} />
@@ -468,7 +473,6 @@ const PAST_TOP = PAST_SEARCH_TOP + 54;
 function PastRequestsPage({ id, as }) {
   return (
     <View dataSet={{ captureKeepsHeight: "" }} nativeID={id} style={SCREEN}>
-      <div style={{ height: 8 }} />
       <StatusBar color={colors.textPrimary} invertIcons={!isDark} />
       <View
         accessibilityLabel="Back to Requests"
@@ -544,14 +548,15 @@ const StaffPages = () =>
     />
   ));
 
+// The manager's page starts empty, so what arrives on it is what Ava's phone sent.
+// The app would also list the trade while it waits for Ava.
 const ManagerPages = () =>
-  eachState((state, requests, openShifts) => (
+  eachState((state, requests) => (
     <RequestsPage
       as={MANAGER}
       id={`manager-${state}`}
       key={state}
-      openShifts={[...openShifts, ...otherOpenShifts]}
-      requests={[...requests, ...teamSwaps]}
+      requests={requests.filter((request) => request.status !== "open")}
       top={SEARCHED_TOP}
     />
   ));

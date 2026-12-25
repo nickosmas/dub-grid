@@ -4,16 +4,25 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import { findNextPress, isWithinReach } from "./demo-autoplay";
 
 type Playback = "waiting" | "ready" | "playing" | "paused" | "done";
-type Tap = { x: number; y: number; isDown: boolean };
+type Tap = { x: number; y: number; isDown: boolean; isHand: boolean };
 
 const LOOK_AGAIN_MS = 250;
 const AIM_MS = 800;
 const PRESS_MS = 320;
+/** A mouse rests on the button, which lights up under it, before it clicks. */
+const HOVER_MS = 380;
+const CLICK_MS = 130;
 /** The mouse clicks beside a button's label, so the label can still be read. */
 const BESIDE_LABEL_PX = 60;
 const READ_MS = 1700;
+/** By then a press has drawn what it opens. */
+const SWAP_MS = 80;
 /** A finger on the screen may be about to tap, so nothing moves under it. */
 const TOUCH_HOLD_MS = 900;
+
+/** The pointing hand a browser shows over anything that can be clicked. */
+const HAND =
+  "M6 14V4a2 2 0 0 1 4 0v5.2a2 2 0 0 1 4 .8 2 2 0 0 1 4 1 2 2 0 0 1 4 1v2.5a7.5 7.5 0 0 1-7.5 7.5h-2c-2.6 0-4.3-.9-5.8-2.4l-3.5-3.6A2 2 0 0 1 6 14z";
 
 const CONTROL_LABELS: Record<Playback, string> = {
   waiting: "Play demo",
@@ -74,7 +83,27 @@ export function AutoplayDemo({
       timer = setTimeout(next, delay);
     };
 
+    let pointedAt: HTMLElement | null = null;
+    const pointAt = (button: HTMLElement | null) => {
+      pointedAt?.removeAttribute("data-pointed");
+      pointedAt?.removeAttribute("data-pressed");
+      pointedAt = button;
+      button?.setAttribute("data-pointed", "");
+    };
+    let mouseAt = { x: 0, y: 0 };
+    /** As in a browser, the mouse is a hand, over a lit button, only where there is one. */
+    const settleMouse = () => {
+      const stage = stageRef.current?.getBoundingClientRect();
+      if (pointer !== "mouse" || !stage) return;
+      const under = document
+        .elementFromPoint(stage.left + mouseAt.x, stage.top + mouseAt.y)
+        ?.closest<HTMLElement>("[data-do]");
+      pointAt(under ?? null);
+      setTap((last) => last && { ...last, isHand: Boolean(under) });
+    };
+
     const press = (step: string, button: HTMLElement) => {
+      pointAt(null);
       if (isWithinReach(button) && Date.now() >= heldUntilRef.current) {
         isAutoPressRef.current = true;
         button.click();
@@ -83,7 +112,10 @@ export function AutoplayDemo({
       }
       // A finger lifts away; a mouse rests where it clicked until the next button.
       setTap((last) => (pointer === "mouse" && last ? { ...last, isDown: false } : null));
-      after(READ_MS, look);
+      after(SWAP_MS, () => {
+        settleMouse();
+        after(READ_MS, look);
+      });
     };
     const look = () => {
       if (stepsLeftRef.current.length === 0) {
@@ -101,15 +133,28 @@ export function AutoplayDemo({
       const beside = pointer === "mouse" ? Math.min(BESIDE_LABEL_PX, target.width * 0.3) : 0;
       const x = target.left + target.width / 2 + beside - stage.left;
       const y = target.top + target.height / 2 - stage.top;
-      setTap({ x, y, isDown: false });
+      mouseAt = { x, y };
+      const pressDown = (forMs: number) => {
+        next.button.setAttribute("data-pressed", "");
+        setTap({ x, y, isDown: true, isHand: true });
+        after(forMs, () => press(next.step, next.button));
+      };
+      pointAt(null);
+      setTap({ x, y, isDown: false, isHand: false });
       after(AIM_MS, () => {
-        setTap({ x, y, isDown: true });
-        after(PRESS_MS, () => press(next.step, next.button));
+        pointAt(next.button);
+        if (pointer === "touch") {
+          pressDown(PRESS_MS);
+          return;
+        }
+        setTap({ x, y, isDown: false, isHand: true });
+        after(HOVER_MS, () => pressDown(CLICK_MS));
       });
     };
 
     const observer = new IntersectionObserver(([entry]) => {
       clearTimeout(timer);
+      pointAt(null);
       setTap(null);
       if (entry?.isIntersecting) after(AIM_MS, look);
     });
@@ -117,6 +162,7 @@ export function AutoplayDemo({
     return () => {
       observer.disconnect();
       clearTimeout(timer);
+      pointAt(null);
       setTap(null);
     };
   }, [isAutoPressRef, playback, pointer, rootRef]);
@@ -167,12 +213,17 @@ export function AutoplayDemo({
           // The spot is wherever the captured button landed at this width.
           style={{ left: tap.x, top: tap.y }}
         >
-          {pointer === "mouse" && (
-            <svg viewBox="0 0 20 26" width={24} height={31}>
-              <path d="M2 2v18.2l4.6-4.1 3 7 3.6-1.6-3-6.8h6.3z" />
-              <path className="landing-click-marks" d="M-2 9h-5M-1.5 -1.5l-4 -4M9 -2v-5" />
-            </svg>
-          )}
+          {pointer === "mouse" &&
+            (tap.isHand ? (
+              <svg viewBox="0 0 24 24" width={28} height={28} data-shape="hand">
+                <path d={HAND} />
+                <path d="M10 9.5V11.5M14 10.5V12M18 11.5V12.8" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 20 26" width={20} height={26} data-shape="arrow">
+                <path d="M2 2v18.2l4.6-4.1 3 7 3.6-1.6-3-6.8h6.3z" />
+              </svg>
+            ))}
         </span>
       )}
       {onReset && !isStill && (
