@@ -59,7 +59,7 @@ knowledge of the codebase.
 - Do not name or document internal support roles or tools, including
   impersonation, audit-log internals, or organization lifecycle operations.
   Say **DubGrid support** when public guidance needs a support reference.
-- The test sandbox is documented only as where lessons run (Learn DubGrid). Say
+- Practice Mode (`sandbox` in code) is documented only as where lessons run (Learn DubGrid). Say
   that nothing done there affects the real schedule, never how it works.
 - Do not document feature flags or internal APIs.
 - Reports, billing, the permissions editor, and organization settings are

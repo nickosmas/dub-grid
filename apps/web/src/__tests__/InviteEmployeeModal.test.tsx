@@ -183,7 +183,7 @@ describe("InviteEmployeeModal", () => {
       name: /send invitation/i,
     });
 
-    expect(screen.getByText(/isn't available in the test sandbox/i)).toBeInTheDocument();
+    expect(screen.getByText(/isn't available in Practice Mode/i)).toBeInTheDocument();
 
     const emailInput = screen.getByPlaceholderText("employee@example.com");
     await user.type(emailInput, "manager@example.com");

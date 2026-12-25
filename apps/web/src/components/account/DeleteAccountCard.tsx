@@ -87,7 +87,7 @@ export default function DeleteAccountCard() {
           onClick={() => setConfirmOpen(true)}
           disabled={isInSandbox}
           title={
-            isInSandbox ? "Deleting your account isn't available in the test sandbox." : undefined
+            isInSandbox ? "Deleting your account isn't available in Practice Mode." : undefined
           }
           className="dg-btn dg-btn-danger dg-btn-sm"
         >

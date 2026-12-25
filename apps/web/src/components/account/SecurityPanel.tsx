@@ -234,7 +234,7 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
                 </div>
                 {!showPasswordForm && (
                   <MaybeHint
-                    content={isInSandbox ? "Exit the sandbox to change your password" : null}
+                    content={isInSandbox ? "Exit Practice Mode to change your password" : null}
                   >
                     <Button
                       type="button"
@@ -355,7 +355,7 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
                 </div>
               </div>
               {isInSandbox ? (
-                <p className="dg-card-description">Exit the sandbox to change this.</p>
+                <p className="dg-card-description">Exit Practice Mode to change this.</p>
               ) : (
                 <MFASetup
                   mfaEnabled={mfaEnabled}

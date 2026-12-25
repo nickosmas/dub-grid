@@ -162,7 +162,7 @@ describe("NotificationPreferences", () => {
     render(<NotificationsPanel isGridmaster={false} isSuperAdmin={true} />);
 
     await screen.findByText("Product updates");
-    expect(screen.getByText("Exit the sandbox to change these.")).toBeInTheDocument();
+    expect(screen.getByText("Exit Practice Mode to change these.")).toBeInTheDocument();
     for (const control of screen.getAllByRole("switch")) expect(control).toBeDisabled();
   });
 });

@@ -100,7 +100,7 @@ in progress.
 - **65** - A shift is one thing, and so is its change: every shift keeps a lasting key, and a change is recorded per shift instead of per day.
 - **66** - On the phone, Home on a day off is one calm page: a sentence read from the absence's name over a picture of the sky, with the next shift and the week a tap away.
 - **67** - The landing page opens on a facility's spreadsheet wiped away to the same two weeks in DubGrid; every screen on it is the app's own.
-- **68** - Tours of the real schedule and hands-on lessons in the test sandbox, for everyone, regular users included.
+- **68** - Tours of the real schedule and hands-on lessons in Practice Mode, for everyone, regular users included.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -1057,8 +1057,10 @@ one it names.
   solid: in the sandbox's jar none passes through the glass (owner,
   2026-12-24, direction 4 on the canvas).
 - What people are told is one promise: "Nothing you do there affects your real
-  schedule." Nothing explains how it works. The words are "Test sandbox",
-  "Enter sandbox", "Exit sandbox", "End lesson" and "End tour".
+  schedule." Nothing explains how it works. The words are "Practice Mode",
+  "Start practicing", "Reset Practice Mode", "Exit Practice Mode", "Keep
+  practicing", "End lesson" and "End tour" (owner, 2026-12-25, replacing "Test
+  sandbox", which code and these rules still call it).
 - Keeping that promise means the sandbox sends no push or email, joins no
   calendar, and never renames the person's account.
 - Design: "Web product tour" canvas.
@@ -1081,7 +1083,7 @@ one it names.
   message per statement with no row data; nothing is published to Postgres
   Changes (2026-11-14, migrations 140 and 141).
 - Public documentation covers customer behavior only. Gridmaster tooling,
-  how the test sandbox works (Learn DubGrid says only that lessons run there),
+  how Practice Mode works (Learn DubGrid says only that lessons run there),
   feature flags, migrations, environment variables, and internal HTTP
   endpoints remain internal.
 

@@ -417,7 +417,7 @@ export function StaffDetailPanel({
                   onResend={onResend}
                   onRevoke={onRevoke}
                   disabledReason={
-                    isInSandbox ? "Invitations aren't available in the test sandbox." : undefined
+                    isInSandbox ? "Invitations aren't available in Practice Mode." : undefined
                   }
                 />
               </div>

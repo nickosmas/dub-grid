@@ -172,7 +172,7 @@ export default function BillingSettings({ organization }: { organization: { id: 
   const overview = billing ? describeBillingOverview(billing) : null;
   const opening = openingCheckout || openingPortal;
   const actionBlocked = isInSandbox
-    ? "Billing actions are disabled in the test sandbox."
+    ? "Billing actions are disabled in Practice Mode."
     : !featureFlags.stripe
       ? "Billing is unavailable right now. Try again in a moment."
       : null;

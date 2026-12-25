@@ -372,8 +372,8 @@ export default function Header({ orgName }: HeaderProps) {
       <ConfirmDialog
         icon={LogOut}
         returnFocus={accountTriggerRef}
-        title="Sign out and discard your sandbox?"
-        message="Your sandbox and its changes are deleted."
+        title="Sign out and exit Practice Mode?"
+        message="Your practice changes are deleted."
         confirmLabel="Sign out"
         cancelLabel="Cancel"
         variant="danger"
@@ -822,7 +822,7 @@ export default function Header({ orgName }: HeaderProps) {
                         <path d="M10 3v6.5L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9.5V3" />
                         <line x1="7" y1="14" x2="17" y2="14" />
                       </svg>
-                      Test sandbox
+                      Practice Mode
                     </Button>
                   </>
                 )}

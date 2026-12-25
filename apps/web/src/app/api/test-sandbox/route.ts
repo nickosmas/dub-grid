@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
     const sourceOrgId = isReset ? (existing?.sourceOrgId ?? null) : getClaimOrgId(auth.claims);
     if (!sourceOrgId) {
       return NextResponse.json(
-        { error: "Pick an organization before entering the test sandbox." },
+        { error: "Pick an organization before starting Practice Mode." },
         { status: 400 },
       );
     }
@@ -121,7 +121,7 @@ export async function POST(req: NextRequest) {
     const access = await getTestSandboxAccess(serviceClient, auth.user.id, sourceOrgId);
     if (!access) {
       return NextResponse.json(
-        { error: "You need to belong to this organization to use the test sandbox." },
+        { error: "You need to belong to this organization to use Practice Mode." },
         { status: 403 },
       );
     }
@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             error:
-              "You already have a sandbox open in another window or device. Starting one here closes it and discards its changes.",
+              "You already have Practice Mode open in another window or device. Starting it here closes it there and discards those changes.",
             code: SANDBOX_OPEN_ELSEWHERE_CODE,
             startedAt: elsewhere.startedAt,
           },

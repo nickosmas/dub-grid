@@ -82,7 +82,7 @@ export const offerShiftLesson: Lesson = {
     confirm(
       "Confirm",
       CONFIRM,
-      "This is the shift you’re offering. Nobody is alerted from the sandbox.",
+      "This is the shift you’re offering. Nobody is alerted in Practice Mode.",
     ),
   ],
   recap: {
@@ -130,7 +130,7 @@ export const swapShiftLesson: Lesson = {
     confirm(
       "Confirm",
       CONFIRM,
-      "Your teammate needs to accept, and then the swap needs approval. Nobody is alerted from the sandbox.",
+      "Your teammate needs to accept, and then the swap needs approval. Nobody is alerted in Practice Mode.",
     ),
   ],
   recap: {
@@ -179,7 +179,7 @@ export const callOffLesson: Lesson = {
     confirm(
       "Confirm",
       CONFIRM,
-      "Your call-off goes to whoever approves requests. Nobody is alerted from the sandbox.",
+      "Your call-off goes to whoever approves requests. Nobody is alerted in Practice Mode.",
     ),
   ],
   recap: {
@@ -227,7 +227,7 @@ export const answerTeammateLesson: Lesson = {
     confirm(
       "Answer",
       "Confirm your answer",
-      "Your teammate is normally told your answer, but nobody is alerted from the sandbox.",
+      "Your teammate is normally told your answer, but nobody is alerted in Practice Mode.",
     ),
   ],
   recap: {
