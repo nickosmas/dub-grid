@@ -91,6 +91,7 @@ function defaultAnswers({ shifts, staff, needs, coverage }) {
   const [firstName, lastName] = VIEWER.split(" ");
   return {
     "/account/identity": { displayName: VIEWER, firstName, lastName },
+    "/organization/employee-count": { employeeCount: Object.keys(people).length },
     "/organization/bootstrap": { ...organization, coverageRequirements: coverage },
     "/employees/manage:fetchEmployees": { employees: staff.map((name) => people[name]) },
     "/schedule/published-ranges": {
