@@ -39,8 +39,8 @@ function getUserClient(req: NextRequest) {
  * anonymous otherwise. The native app sends no cookies, so its Bearer token
  * comes first; when one is sent it alone decides, so a bad token never falls
  * through to someone else's browser session. Verified locally against
- * Supabase's JWKS rather than with a getUser() round trip; an unverifiable
- * token just means the visitor is recorded as anonymous.
+ * Supabase's JWKS rather than with a getUser() round trip; a token that is
+ * refused or can't be checked just means the visitor is recorded as anonymous.
  */
 async function resolveConsentUser(req: NextRequest): Promise<{ id: string } | null> {
   let token = extractBearerToken(req);
@@ -50,7 +50,7 @@ async function resolveConsentUser(req: NextRequest): Promise<{ id: string } | nu
     } = await getUserClient(req).auth.getSession();
     token = session?.access_token ?? null;
   }
-  const verified = token ? await verifyAccessToken(token) : null;
+  const verified = token ? await verifyAccessToken(token).catch(() => null) : null;
   return verified ? { id: verified.userId } : null;
 }
 

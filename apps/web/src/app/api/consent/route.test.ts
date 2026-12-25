@@ -91,6 +91,16 @@ describe("POST /api/consent", () => {
     expect(getSession).not.toHaveBeenCalled();
   });
 
+  it("records a token that can't be checked as anonymous", async () => {
+    extractBearerToken.mockReturnValue("mobile-token");
+    verifyAccessToken.mockRejectedValue(new Error("keys unreachable"));
+
+    const response = await POST(makeRequest());
+
+    expect(response.status).toBe(200);
+    expect(recordedUserId()).toBeNull();
+  });
+
   it("falls back to the cookie session when no Bearer token is sent", async () => {
     getSession.mockResolvedValue({ data: { session: { access_token: "cookie-token" } } });
     verifyAccessToken.mockResolvedValue({ userId: "web-user" });
