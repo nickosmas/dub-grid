@@ -34,8 +34,11 @@ export interface CoachStep {
   picture?: StepPictureId;
   /** Marks to draw at the top of its card. */
   marks?: MarkCard;
-  /** Points at the first of these instead, by selector, or at what holds it, when there is one. */
-  finds?: { mark: string; within?: string };
+  /**
+   * Points at the first of these instead, by selector, or at what holds it,
+   * when there is one. `joined` is what is drawn as part of it.
+   */
+  finds?: { mark: string; within?: string; joined?: string };
   /** The page changes to this as the step opens. */
   view?: PageView;
   /** Shown even when the page has nothing for it to point at. */
@@ -73,9 +76,15 @@ function isDrawn(element: HTMLElement): boolean {
  */
 export function findTargets(step: CoachStep): HTMLElement[] {
   if (step.finds) {
-    const { mark, within } = step.finds;
+    const { mark, within, joined } = step.finds;
     const found = [...document.querySelectorAll<HTMLElement>(mark)].find(isDrawn);
-    if (found) return [(within && found.closest<HTMLElement>(within)) || found];
+    if (found) {
+      const pointed = (within && found.closest<HTMLElement>(within)) || found;
+      const next = pointed.nextElementSibling;
+      return joined && next instanceof HTMLElement && next.matches(joined)
+        ? [pointed, next]
+        : [pointed];
+    }
   }
   const drawn = [...document.querySelectorAll<HTMLElement>(`[data-tour~="${step.target}"]`)].filter(
     isDrawn,
@@ -138,12 +147,13 @@ export function measureTargets(targets: HTMLElement[]): TargetRect | null {
   const frame = gridOf(first)?.getBoundingClientRect();
   const left = Math.max(box.left, frame?.left ?? 0, VIEWPORT_MARGIN);
   const right = Math.min(box.right, frame?.right ?? Infinity, window.innerWidth - VIEWPORT_MARGIN);
-  const top = Math.max(box.top, pinnedBottom(first), VIEWPORT_MARGIN);
+  const panel = panelAround(first)?.getBoundingClientRect();
+  const top = Math.max(box.top, pinnedBottom(first), panel?.top ?? 0, VIEWPORT_MARGIN);
   const hasRoomBeside = left > CARD_WIDTH || window.innerWidth - right > CARD_WIDTH;
   const hasRoomElsewhere = hasRoomBeside || top > CARD_HEIGHT;
   // Of something too big to leave the card room, only the top is pointed at.
   const lowest = window.innerHeight - (hasRoomElsewhere ? VIEWPORT_MARGIN : CARD_HEIGHT);
-  const bottom = Math.min(box.bottom, lowest);
+  const bottom = Math.min(box.bottom, panel?.bottom ?? Infinity, lowest);
   if (right <= left || bottom <= top) return null;
   return { left, top, width: right - left, height: bottom - top };
 }
@@ -178,7 +188,10 @@ export function isCutOff(targets: HTMLElement[]): boolean {
   const [first] = targets;
   if (!first || isPinned(first)) return false;
   const box = union(targets);
-  const isInPage = box.top >= pinnedBottom(first) && box.bottom <= window.innerHeight;
+  const panel = panelAround(first)?.getBoundingClientRect();
+  const isInPage =
+    box.top >= Math.max(pinnedBottom(first), panel?.top ?? 0) &&
+    box.bottom <= Math.min(window.innerHeight, panel?.bottom ?? Infinity);
   return !isInPage || sidewaysBy(targets) !== null;
 }
 
@@ -195,17 +208,25 @@ function scrollerOf(element: HTMLElement): HTMLElement | null {
   return null;
 }
 
+/** The scrolling part of a panel or popup an element is in, which cuts off what it can't fit. */
+function panelAround(element: HTMLElement): HTMLElement | null {
+  const scroller = scrollerOf(element);
+  return scroller && !isPinned(element) && isPinned(scroller) ? scroller : null;
+}
+
 /** Scrolls the page only when the targets, or room for the card, aren't in view. */
 export function bringIntoView(targets: HTMLElement[]) {
   const [first] = targets;
   if (!first || isPinned(first)) return;
   const sideways = sidewaysBy(targets);
   sideways?.scroller.scrollBy({ left: sideways.by });
+  const panel = panelAround(first);
+  if (panel && !isCutOff(targets)) return;
   const box = union(targets);
   const ceiling = Math.max(pinnedBottom(first), VIEWPORT_MARGIN);
   const below = window.innerHeight - box.bottom;
   const hasCardRoom = box.top >= CARD_ROOM || below >= CARD_ROOM;
-  if (box.top >= ceiling && below >= 0 && hasCardRoom) return;
+  if (!panel && box.top >= ceiling && below >= 0 && hasCardRoom) return;
   const scroller = scrollerOf(first);
   const start = Math.max(ceiling, scroller?.getBoundingClientRect().top ?? 0);
   (scroller ?? window).scrollBy({
@@ -214,9 +235,17 @@ export function bringIntoView(targets: HTMLElement[]) {
   });
 }
 
-/** Scrolling to something in a bar that stays on screen would move the page for nothing. */
+/**
+ * Scrolling to something in a bar that stays on screen would move the page for
+ * nothing. What scrolls inside a panel moves, though the panel itself doesn't.
+ */
 function isPinned(element: HTMLElement): boolean {
-  for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+  const scroller = scrollerOf(element);
+  for (
+    let node: HTMLElement | null = element;
+    node && node !== scroller;
+    node = node.parentElement
+  ) {
     const { position } = getComputedStyle(node);
     if (position === "sticky" || position === "fixed") return true;
   }

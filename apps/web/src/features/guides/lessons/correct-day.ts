@@ -1,4 +1,4 @@
-import type { Lesson } from "./lesson";
+import { panelFoot, type Lesson } from "./lesson";
 
 const PAST_SHIFT = '[role="gridcell"][data-past][data-holds-shift]';
 
@@ -11,7 +11,8 @@ export const correctDayLesson: Lesson = {
       finds: { mark: PAST_SHIFT },
       side: "bottom",
       title: "Open a past day",
-      body: "Past days are locked, but you can still correct a mistake so your reports are accurate. Click this day to open it.",
+      body: "Past days are locked, but you can still correct a mistake so your reports are accurate.",
+      act: "Click this day.",
       done: { appears: "correct-day" },
     },
     {
@@ -20,7 +21,8 @@ export const correctDayLesson: Lesson = {
       target: "correct-day",
       side: "left",
       title: "Start the correction",
-      body: "Click Correct this day. Admins can correct the last 14 days. For older days, ask a Super Admin.",
+      body: "Admins can correct the last 14 days. For older days, ask a Super Admin.",
+      act: "Click Correct this day.",
       done: { leaves: ["correct-day"] },
       undo: "day-panel-close",
     },
@@ -31,18 +33,20 @@ export const correctDayLesson: Lesson = {
       press: '[data-tour~="day-panel"] [role="switch"]',
       side: "left",
       title: "Make the correction",
-      body: "Change the shift to match what happened. If they left early or arrived late, add an absence.",
+      body: "The day should show what really happened. An absence covers time they missed by leaving early or arriving late.",
+      act: "Change the shift, or add an absence.",
       done: { appears: "correction-save" },
     },
     {
       id: "save",
       part: "Save it",
       target: "correction-save",
-      finds: { mark: '[data-tour~="correction-save"]', within: ".dg-footer-bar" },
+      finds: panelFoot("correction-save"),
       press: '[data-tour~="correction-save"]',
       side: "left",
       title: "Save the correction",
-      body: "Click Save correction to update the published schedule and your reports right away. Staff aren’t alerted.",
+      body: "Saving updates the published schedule and your reports right away. Staff aren’t alerted.",
+      act: "Click Save correction.",
       done: { leaves: ["correction-save"] },
     },
     {
@@ -52,7 +56,7 @@ export const correctDayLesson: Lesson = {
       finds: { mark: '[role="gridcell"][data-corrected]' },
       side: "top",
       title: "Check the day",
-      body: "The small clock shows that this day was corrected. Click the day at any time to compare it with what was published.",
+      body: "The small clock shows that this day was corrected. Opening the day compares it with what was published.",
     },
   ],
   recap: {

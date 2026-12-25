@@ -1,4 +1,4 @@
-import type { Lesson, LessonStep } from "./lesson";
+import { clickNamed, panelFoot, type Lesson, type LessonStep } from "./lesson";
 
 const DRAFT = "Make a change";
 const PUBLISH = "Publish it";
@@ -14,7 +14,8 @@ const STEPS: LessonStep[] = [
     finds: { mark: FREE_DAY },
     side: "bottom",
     title: "Make a change",
-    body: "Changes start as a draft, which staff can’t see. To make one, click this empty day and add a shift.",
+    body: "Changes start as a draft, which staff can’t see. You’ll make one by adding a shift to an empty day.",
+    act: "Click this empty day.",
     done: { appears: "day-panel" },
   },
   {
@@ -24,7 +25,8 @@ const STEPS: LessonStep[] = [
     press: '[data-tour="shift-picker"] [role="group"] button:not(:disabled)',
     side: "left",
     title: "Choose a shift",
-    body: "Pick any shift. You can only choose shifts this person is qualified to work.",
+    body: "You can only choose shifts this person is qualified to work.",
+    act: "Choose any shift or absence.",
     done: { appears: "day-save" },
     undo: "day-panel-close",
   },
@@ -32,11 +34,12 @@ const STEPS: LessonStep[] = [
     id: "save",
     part: DRAFT,
     target: "day-save",
-    finds: { mark: '[data-tour~="day-save"]', within: ".dg-footer-bar" },
+    finds: panelFoot("day-save"),
     press: '[data-tour~="day-save"]',
     side: "left",
     title: "Save your change",
-    body: "Click Save to add the shift to your draft. Other people who edit the schedule can see it, but staff can’t.",
+    body: "Saving adds this to your draft. Other people who edit the schedule can see it, but staff can’t.",
+    act: "Click Save.",
     done: { appears: "draft-banner" },
   },
   {
@@ -45,7 +48,7 @@ const STEPS: LessonStep[] = [
     target: "draft-banner-discard",
     side: "bottom",
     title: "Discard a draft",
-    body: "If you change your mind, Discard removes draft changes. Anything you’ve already published stays. Click Next to continue.",
+    body: "If you change your mind, Discard removes draft changes. Anything you’ve already published stays.",
   },
   {
     id: "publish",
@@ -53,7 +56,8 @@ const STEPS: LessonStep[] = [
     target: "draft-banner-publish",
     side: "bottom",
     title: "Publish your changes",
-    body: "Publishing shares every draft change for the dates on screen, including changes made by other schedulers. Click Publish to continue.",
+    body: "Publishing shares every draft change for the dates on screen, including changes made by other schedulers.",
+    act: "Click Publish.",
     done: { appears: "publish-confirm" },
   },
   {
@@ -63,6 +67,8 @@ const STEPS: LessonStep[] = [
     side: "bottom",
     title: "Confirm and publish",
     body: "Problems such as short shifts and overtime are listed here. They’re warnings, so you can still publish. Nobody is alerted from the sandbox.",
+    act: "Click this button.",
+    words: () => ({ act: clickNamed("publish-confirm") }),
     done: { leaves: ["publish-confirm", "draft-banner-publish"] },
   },
   {
@@ -71,7 +77,8 @@ const STEPS: LessonStep[] = [
     target: "highlight-changes",
     side: "bottom",
     title: "See what you published",
-    body: "After you publish, you can check what went out. Click Highlight Changes to mark each shift that changed.",
+    body: "After you publish, you can check what went out. Highlight Changes marks each shift that changed.",
+    act: "Click Highlight Changes.",
     done: { appears: "hide-changes" },
   },
   {
@@ -80,7 +87,7 @@ const STEPS: LessonStep[] = [
     target: "publish-history",
     side: "bottom",
     title: "View past publishes",
-    body: "Every publish is saved. Click View History at any time to see who published, when, and what changed for each person.",
+    body: "Every publish is saved. View History shows who published, when, and what changed for each person.",
   },
 ];
 

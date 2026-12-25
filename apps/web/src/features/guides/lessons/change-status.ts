@@ -1,4 +1,4 @@
-import type { Lesson } from "./lesson";
+import { clickNamed, type Lesson } from "./lesson";
 
 export const changeStatusLesson: Lesson = {
   steps: [
@@ -9,7 +9,8 @@ export const changeStatusLesson: Lesson = {
       press: "button",
       side: "bottom",
       title: "Open their status",
-      body: "Status controls whether someone can be scheduled and whether they can sign in. Click Change staff status to see the options.",
+      body: "Status controls whether someone can be scheduled and whether they can sign in.",
+      act: "Click Change staff status.",
       done: { appears: "status-choices" },
     },
     {
@@ -19,7 +20,8 @@ export const changeStatusLesson: Lesson = {
       press: '[data-choice="markAway"]',
       side: "left",
       title: "Choose a status",
-      body: "Away takes someone off the schedule for a while. Suspended stops them from signing in. Offboarded does both, for someone who has left. Click Away.",
+      body: "Away takes someone off the schedule for a while. Suspended stops them from signing in. Offboarded does both, for someone who has left.",
+      act: "Click Away.",
       done: { appears: "status-dates" },
     },
     {
@@ -28,7 +30,9 @@ export const changeStatusLesson: Lesson = {
       target: "status-dates",
       side: "left",
       title: "Set the dates",
-      body: "Choose when they’ll be away, and their status changes by itself on those dates. To start today, leave the dates as they are.",
+      body: "Their status changes by itself on the dates you choose. If you leave the dates as they are, they’re away from today.",
+      act: "Set any dates you like, then click Next.",
+      isOptional: true,
     },
     {
       id: "confirm",
@@ -36,7 +40,9 @@ export const changeStatusLesson: Lesson = {
       target: "status-confirm",
       side: "top",
       title: "Review and confirm",
-      body: "This shows what will happen to their shifts and requests during that time. Review it, then confirm.",
+      body: "This shows what will happen to their shifts and requests during that time.",
+      act: "Click this button.",
+      words: () => ({ act: clickNamed("status-confirm") }),
       done: { leaves: ["status-choices"] },
     },
     {
@@ -45,7 +51,7 @@ export const changeStatusLesson: Lesson = {
       target: "person-status",
       side: "bottom",
       title: "Bring them back",
-      body: "Their page now shows the new status. When they return, click Mark active here.",
+      body: "Their page now shows the new status. When they return, Mark active puts them back on the schedule.",
     },
   ],
   recap: {

@@ -1,4 +1,4 @@
-import type { Lesson, LessonStep } from "./lesson";
+import { clickNamed, type Lesson, type LessonStep } from "./lesson";
 
 const GAPS = "Find the gaps";
 const SUGGESTIONS = "Get suggestions";
@@ -12,7 +12,8 @@ const STEPS: LessonStep[] = [
     target: "schedule-next",
     side: "bottom",
     title: "Go to next week",
-    body: "Auto-build works on the dates you’re looking at. Click the arrow to open next week, which still has shifts to fill.",
+    body: "Auto-build works on the dates you’re looking at. Next week still has shifts to fill.",
+    act: "Click the arrow to go to next week.",
     done: { changes: "schedule-period" },
   },
   {
@@ -29,7 +30,8 @@ const STEPS: LessonStep[] = [
     target: "schedule-builder",
     side: "bottom",
     title: "Open Schedule Builder",
-    body: "Schedule Builder checks your staffing for these dates, and it’s where you run Auto-build. Click it to open it.",
+    body: "Schedule Builder checks your staffing for these dates, and it’s where you run Auto-build.",
+    act: "Click Schedule Builder.",
     done: { appears: "build-start" },
   },
   {
@@ -46,7 +48,8 @@ const STEPS: LessonStep[] = [
     target: "build-start",
     side: "left",
     title: "Build the schedule",
-    body: "Auto-build fills short shifts with staff who are qualified and free. It never moves anyone you’ve already scheduled. Click Build schedule to try it.",
+    body: "Auto-build fills short shifts with staff who are qualified and free. It never moves anyone you’ve already scheduled.",
+    act: "Click Build schedule.",
     done: { appears: "build-result" },
   },
   {
@@ -63,7 +66,8 @@ const STEPS: LessonStep[] = [
     target: "build-apply",
     side: "left",
     title: "Apply the schedule",
-    body: "Click Apply to add the new shifts to your draft. Only people who edit the schedule can see a draft, so you can still make changes before staff see it.",
+    body: "Applying adds the new shifts to your draft. Only people who edit the schedule can see a draft, so you can still make changes before staff see it.",
+    act: "Click Apply.",
     done: { appears: "build-report" },
   },
   {
@@ -72,7 +76,8 @@ const STEPS: LessonStep[] = [
     target: "build-done",
     side: "left",
     title: "Read the report",
-    body: "The report explains why each person was chosen, and lists any shifts that are still short. When you’ve read it, click Done.",
+    body: "The report explains why each person was chosen, and lists any shifts that are still short.",
+    act: "Read it, then click Done.",
     done: { leaves: ["build-report"] },
   },
   {
@@ -82,7 +87,7 @@ const STEPS: LessonStep[] = [
     maxTargets: 5,
     side: "top",
     title: "Check the new shifts",
-    body: "The new shifts have a dashed outline because they aren’t published yet. You can click any of them to change or remove it.",
+    body: "The new shifts have a dashed outline because they aren’t published yet. You can still change or remove any of them.",
   },
 ];
 
@@ -93,7 +98,8 @@ const PUBLISH_STEPS: LessonStep[] = [
     target: "draft-banner-publish",
     side: "bottom",
     title: "Publish the schedule",
-    body: "Publishing shares your draft with staff. Click Publish to review what will go out.",
+    body: "Publishing shares your draft with staff. You review what will go out first.",
+    act: "Click Publish.",
     done: { appears: "publish-confirm" },
   },
   {
@@ -102,7 +108,9 @@ const PUBLISH_STEPS: LessonStep[] = [
     target: "publish-confirm",
     side: "bottom",
     title: "Confirm and publish",
-    body: "Review the changes, then confirm to publish them. Nobody is alerted from the sandbox.",
+    body: "This lists what staff will see. Nobody is alerted from the sandbox.",
+    act: "Click this button.",
+    words: () => ({ act: clickNamed("publish-confirm") }),
     done: { leaves: ["publish-confirm", "draft-banner-publish"] },
   },
 ];

@@ -35,9 +35,15 @@ interface CoachViewProps {
   /** The words that leave early; none on a last step, whose own button ends it. */
   endLabel?: string;
   onEnd: () => void;
-  actions: ReactNode;
-  /** Focused when the step opens. */
-  actionRef: RefObject<HTMLButtonElement | null>;
+  /** What to do, on a line of its own. */
+  act?: string;
+  /** Quiet choices under the words, which never look like the thing to press. */
+  quietActions?: ReactNode;
+  actions?: ReactNode;
+  /** Focused when the step opens; without it focus stays with the page. */
+  actionRef?: RefObject<HTMLButtonElement | null>;
+  /** Names the words, so what the step points at can be described by them. */
+  wordsId?: string;
   /** What the step points at can be used; the rest of the page never can. */
   isTargetLive?: boolean;
   /** Shows the step with nothing to point at yet; otherwise it waits. */
@@ -50,8 +56,11 @@ export function CoachView({
   count,
   endLabel,
   onEnd,
+  act,
+  quietActions,
   actions,
   actionRef,
+  wordsId,
   isTargetLive = false,
   isShownWithoutTarget = true,
 }: CoachViewProps) {
@@ -138,7 +147,8 @@ export function CoachView({
             arrowPadding={16}
             collisionPadding={16}
             positionMethod="fixed"
-            initialFocus={actionRef}
+            initialFocus={actionRef ?? false}
+            finalFocus={actionRef ? undefined : false}
             aria-label={step.title}
             data-coach-card=""
             className={ring ? "dg-coach" : "dg-coach dg-coach--centered"}
@@ -155,11 +165,13 @@ export function CoachView({
                 </Button>
               ) : null}
             </div>
-            <div aria-live="polite">
+            <div id={wordsId} aria-live="polite">
               <h2 className="dg-coach__title">{step.title}</h2>
               <p className="dg-coach__body">{step.body}</p>
+              {act ? <p className="dg-coach__act">{act}</p> : null}
             </div>
-            <div className="dg-coach__actions">{actions}</div>
+            {quietActions ? <div className="dg-coach__quiet">{quietActions}</div> : null}
+            {actions ? <div className="dg-coach__actions">{actions}</div> : null}
           </PopoverContent>
         </Popover>
       ) : null}

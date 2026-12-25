@@ -398,6 +398,7 @@ function renderRequestPanel(
     isRequestableShift?: (empId: string, date: Date) => boolean;
     isShiftStarted?: (empId: string, date: Date) => boolean;
     hasWaitingRequest?: (empId: string, date: Date) => boolean;
+    isSwapListLoading?: boolean;
     isShiftSegmentStarted?: (empId: string, date: Date, segmentIndex: number) => boolean;
     availableSwapDates?: string[];
     absenceTypesOverride?: AbsenceType[];
@@ -449,6 +450,7 @@ function renderRequestPanel(
       availableSwapDates={overrides.availableSwapDates}
       isShiftStarted={overrides.isShiftStarted}
       hasWaitingRequest={overrides.hasWaitingRequest}
+      isSwapListLoading={overrides.isSwapListLoading}
       isShiftSegmentStarted={overrides.isShiftSegmentStarted}
       getShiftTimeRanges={overrides.getShiftTimeRanges ?? (() => [])}
       getShiftFocusAreaIds={overrides.getShiftFocusAreaIds ?? (() => [1])}
@@ -3798,8 +3800,12 @@ describe("ShiftEditPanel", () => {
     });
 
     it("leaves out a shift already in a waiting request, which the server would refuse", () => {
-      const swapOn = (hasWaitingRequest?: (empId: string, date: Date) => boolean) =>
+      const swapOn = (
+        hasWaitingRequest?: (empId: string, date: Date) => boolean,
+        isSwapListLoading = false,
+      ) =>
         renderRequestPanel({
+          isSwapListLoading,
           modalOverride: { ...modal, date: new Date(2037, 4, 4), requestMode: "swap" },
           getShiftTimeRanges: (empId, date) =>
             (empId === "emp-2") === date.toISOString().startsWith("2037-05-05")
@@ -3811,6 +3817,12 @@ describe("ShiftEditPanel", () => {
       const { unmount } = swapOn();
       expect(screen.getAllByRole("button", { name: /Bob Jones/i }).length).toBeGreaterThan(0);
       unmount();
+
+      // Nobody is offered until that is known.
+      const loading = swapOn(undefined, true);
+      expect(screen.queryByRole("button", { name: /Bob Jones/i })).not.toBeInTheDocument();
+      expect(screen.queryByText("No eligible employees on this date")).not.toBeInTheDocument();
+      loading.unmount();
 
       swapOn((empId) => empId === "emp-2");
       expect(screen.queryByRole("button", { name: /Bob Jones/i })).not.toBeInTheDocument();

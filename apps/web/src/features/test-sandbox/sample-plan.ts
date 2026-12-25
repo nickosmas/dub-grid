@@ -1,6 +1,8 @@
 import { resolveRequirementByJobShift, parseIsoDate } from "@dubgrid/schedule-core";
 import type { AssignmentDefinition, JobDefinition, ShiftCategory } from "@/types";
 import type { LessonId } from "@/features/guides/guides";
+import { shouldShowJobOnGrid } from "@/lib/job-placement";
+import { isDefaultShiftSystemJob } from "@/lib/system-jobs";
 import {
   buildSampleSchedule,
   findOwner,
@@ -82,9 +84,16 @@ export function missingSetup(input: SampleScheduleInput): MissingSetup {
   if (!hasShift) return "shifts";
   const owner = findOwner(input);
   const qualified = qualifiedIn(input);
+  // Two lessons choose a shift by hand, and the picker leaves out jobs hidden on the grid.
+  const offered = new Set(
+    input.jobs
+      .filter((job) => shouldShowJobOnGrid(job) || isDefaultShiftSystemJob(job))
+      .map(({ id }) => id),
+  );
   const canWork = workableAssignments(input).some(
     (assignment) =>
       isUsable(assignment) &&
+      offered.has(assignment.jobId!) &&
       (owner
         ? qualified(owner, assignment)
         : qualificationsFor(assignment, input.jobs, qualified) !== null),
