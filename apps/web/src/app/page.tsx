@@ -4,13 +4,13 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { DubGridLockup } from "@/components/Logo";
 import ThemeToggleButton from "@/components/ThemeToggleButton";
-import { BuilderDemo } from "@/components/landing/BuilderDemo";
 import { CompareSlider } from "@/components/landing/CompareSlider";
 import { LandingDemo } from "@/components/landing/LandingDemo";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingPicture } from "@/components/landing/LandingPicture";
 import { LandingSessionGate } from "@/components/landing/LandingSessionGate";
 import { SpreadsheetBefore } from "@/components/landing/SpreadsheetBefore";
+import { StagedDemo } from "@/components/landing/StagedDemo";
 import pictures from "@/components/landing/captures/pictures.json";
 import "./landing.css";
 import "@/components/landing/captures/captures.css";
@@ -179,9 +179,9 @@ export default function RootPage() {
               Schedule by hand, let Auto-build fill the open shifts, or do a bit of both. Look it
               over, change what you like, and publish when you’re ready.
             </SectionIntro>
-            <BuilderDemo>
+            <StagedDemo demo="builder">
               <Screen name="build" />
-            </BuilderDemo>
+            </StagedDemo>
           </section>
 
           <section className="landing-band landing-band-soft">
@@ -206,7 +206,6 @@ export default function RootPage() {
               updates itself.
             </SectionIntro>
             <LandingDemo
-              demo="requests"
               label="Requests on a staff member’s phone and a manager’s phone"
               className="landing-panel landing-phones"
             >
@@ -267,17 +266,11 @@ export default function RootPage() {
 
           <section className="landing-section landing-inner">
             <SectionIntro title="You decide who can change what.">
-              Staff see the schedule. Each Admin gets only the permissions you switch on.
+              Staff see the schedule. Make someone an Admin, then switch on only what they need.
             </SectionIntro>
-            <div className="landing-panel landing-panel-padded">
-              <LandingDemo
-                demo="permission"
-                label="Edit permissions in DubGrid"
-                className="landing-window landing-window-popup"
-              >
-                <Screen name="perm" />
-              </LandingDemo>
-            </div>
+            <StagedDemo demo="access">
+              <Screen name="perm" />
+            </StagedDemo>
           </section>
 
           <section className="landing-section landing-inner">

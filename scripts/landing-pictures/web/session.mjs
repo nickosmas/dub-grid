@@ -181,16 +181,16 @@ export async function openScene(browser, { theme, width, height, session, scene 
 }
 
 /** Clears whatever isn't the app's own screen, and stops it moving. */
-export async function tidy(page) {
+export async function tidy(page, { keepsToast = false } = {}) {
   await page.addStyleTag({
     content:
       "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}",
   });
   await page.mouse.move(0, 0);
-  await page.evaluate(() => {
+  await page.evaluate((showsToast) => {
     document.activeElement?.blur();
     document
-      .querySelectorAll("nextjs-portal,[data-sonner-toaster]")
+      .querySelectorAll(`nextjs-portal${showsToast ? "" : ",[data-sonner-toaster]"}`)
       .forEach((element) => element.style.setProperty("display", "none", "important"));
 
     const buttons = [...document.querySelectorAll("button")];
@@ -206,5 +206,5 @@ export async function tidy(page) {
       const isMoreDays = innerWidth < 500 && label.startsWith("More days");
       if (isFloating || isScroller || isMoreDays) button.style.visibility = "hidden";
     }
-  });
+  }, keepsToast);
 }

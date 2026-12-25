@@ -109,11 +109,6 @@
 .landing-panel.landing-phones {
   padding: 64px 12px;
 }
-.landing-panel-padded {
-  display: flex;
-  justify-content: center;
-  padding: clamp(16px, 5vw, 64px);
-}
 
 /* ── Type ── */
 .landing-intro {
@@ -721,10 +716,6 @@
     0 0 0 1px var(--landing-window-edge),
     0 18px 48px -20px var(--landing-window-shadow);
 }
-.landing-window-popup {
-  margin: 0;
-  box-shadow: 0 24px 60px -20px var(--landing-window-shadow);
-}
 .landing-phones {
   display: flex;
   flex-wrap: wrap;
@@ -822,11 +813,48 @@
 .landing-key-ghost:is(:hover, [data-pointed]) {
   background-color: var(--dg-color-border-light);
 }
-.landing-window .landing-key:not([role="switch"]):is(:active, [data-pressed]) {
+.landing-key-menu:is(:hover, [data-pointed]) {
+  background-color: var(--dg-color-bg-secondary);
+}
+.landing-window .landing-key-row:is(:hover, [data-pointed]) {
+  background-color: var(--dg-color-bg);
+}
+.landing-key-secondary:is(:active, [data-pressed]) {
+  background-color: var(--dg-color-control-active-border);
+}
+.landing-key-ghost:is(:active, [data-pressed]) {
+  background-color: var(--dg-color-border);
+}
+.landing-window
+  .landing-key:is(
+    .landing-key-primary,
+    .landing-key-secondary,
+    .landing-key-ghost,
+    .landing-key-filled
+  ):is(:active, [data-pressed]) {
   transform: scale(0.98);
 }
-.landing-phone .landing-key:is(:active, [data-pressed]) {
-  opacity: 0.7;
+
+/* On a phone a button gives under the finger, and a row lights up in place. */
+.landing-phone .landing-key {
+  transition:
+    background-color 100ms ease,
+    filter 120ms ease,
+    transform 120ms ease-out;
+}
+.landing-phone
+  .landing-key:not(.landing-key-row, .landing-key-backdrop):is(:active, [data-pressed]) {
+  filter: brightness(0.93);
+  transform: scale(0.97);
+}
+.landing-phone .landing-key-icon:is(:active, [data-pressed]) {
+  transform: scale(0.92);
+}
+.landing-phone .landing-key-row:is(:active, [data-pressed]) {
+  background-color: #eef0f4;
+}
+.dark .landing-phone .landing-key-row:is(:active, [data-pressed]) {
+  background-color: var(--dg-color-nav-active-bg);
 }
 
 /* ── Demos that play themselves ── */

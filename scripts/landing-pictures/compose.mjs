@@ -1,10 +1,10 @@
 // Merges each picture's light and dark captures into one tree and writes the
-// three files the landing page reads.
+// four files the landing page reads.
 import fs from "node:fs";
 import path from "node:path";
 
 import { MANAGER_PAGES, RECEIPTS, STAFF_PAGES } from "./phones/capture.mjs";
-import { BUILDER_STAGES, INHERITED } from "./shared.mjs";
+import { ACCESS_STAGES, BUILDER_STAGES, INHERITED } from "./shared.mjs";
 
 /** What pressing each button in a picture sets, as landing-demo-state.ts reads it. */
 const PRESSES = {
@@ -43,7 +43,18 @@ const PRESSES = {
   keepDraft: "b=draft",
   publish: "b=pub",
   reset: "b=idle",
+  // The permissions demo goes from the staff list and back to it.
+  ...Object.fromEntries(
+    ["list", ...ACCESS_STAGES].map((stage) => [`access-${stage}`, `a=${stage}`]),
+  ),
 };
+
+/** How the app answers a finger on what isn't a plain button. */
+const PHONE_KINDS = [
+  [/^open(Trade|Claim|MyTrade|MyClaim|Receipt-)/, "row"],
+  [/^closePast-/, "icon"],
+  [/^close(Card|Mine|Receipt-)/, "backdrop"],
+];
 
 /** Names for the buttons whose own words don't say what they do. */
 const LABELS = {
@@ -213,7 +224,8 @@ class Classes {
         const selector = `.${rule.name}${rule.pseudo}`;
         const light = `${selector}{${rule.property}:${rule.light}}`;
         if (rule.light === rule.dark) return light;
-        return `${light}.dark ${selector}{${rule.property}:${rule.dark}}`;
+        // No stronger than the light rule, so landing.css can still change a pressed button.
+        return `${light}:where(.dark) ${selector}{${rule.property}:${rule.dark}}`;
       })
       .join("\n");
   }
@@ -286,13 +298,10 @@ function sameShape(light, dark) {
 // every picture has been counted.
 class Markup {
   classes = new Classes();
-  #pictures = 0;
+  #drawings = 0;
   #idPrefix = "";
-  #permission = null;
 
-  picture(light, dark, { permission } = {}) {
-    this.#permission = permission ?? null;
-    this.#idPrefix = `l${(this.#pictures++).toString(36)}`;
+  picture(light, dark) {
     return this.#pair(light, dark);
   }
 
@@ -325,6 +334,10 @@ class Markup {
     if (light.tag === "br") return ["<br>"];
 
     const isSvg = !["span", "button"].includes(light.tag);
+    // Every drawing gets ids of its own: one shared with a hidden drawing draws nothing.
+    if (light.tag === "svg" && JSON.stringify(light).includes('"id":')) {
+      this.#idPrefix = `l${(this.#drawings++).toString(36)}`;
+    }
     const rules = light.style
       ? [
           ...this.classes.for(light.style, dark.style, isSvg),
@@ -356,10 +369,6 @@ class Markup {
       markup += ` ${name}="${escapeAttribute(roundNumbers(own))}"`;
     }
     if (!node.action) return markup;
-    if (node.action === "permission") {
-      const isOn = this.#permission === "perm=";
-      return `${markup} type="button" data-do="${this.#permission}" role="switch" aria-checked="${isOn}" aria-label="Publish schedule"`;
-    }
     const press = PRESSES[node.action];
     if (!press) throw new Error(`No press is defined for ${node.action}`);
     const label = LABELS[node.action] ? ` aria-label="${LABELS[node.action]}"` : "";
@@ -377,7 +386,8 @@ const when = (condition, markup, shown) => [
 function namesOf(node, themeClass) {
   const names = [];
   if (node.action) names.push("landing-key");
-  if (node.kind) names.push(`landing-key-${node.kind}`);
+  const kind = node.kind ?? PHONE_KINDS.find(([action]) => action.test(node.action))?.[1];
+  if (kind) names.push(`landing-key-${kind}`);
   if (node.motion) names.push(`landing-${node.motion}`);
   if (themeClass) names.push(themeClass);
   return names;
@@ -496,23 +506,29 @@ function buildPictures(read, builderFrames) {
   const [ending, endingDark] = loadWindow("build-m-pub");
   pictures["build-m"] = markup.picture(cropped(ending), cropped(endingDark));
   sizes["build-m"] = [ending.width, ending.height];
-  const stages = builderFrames.map((frame) => loadWindow(`build-${frame}`));
-  const [stagesLight, stagesDark] = [0, 1].map((theme) =>
-    cropped({
-      ...stages[0][theme],
-      tree: mergeFrames(stages.map((themes, number) => [number, themes[theme].tree])),
-    }),
-  );
-  pictures.stages = markup.picture(stagesLight, stagesDark);
+  /** Every frame a demo steps through, as one picture. */
+  const staged = (names) => {
+    const stages = names.map(loadWindow);
+    const [light, dark] = [0, 1].map((theme) =>
+      cropped({
+        ...stages[0][theme],
+        tree: mergeFrames(stages.map((themes, number) => [number, themes[theme].tree])),
+      }),
+    );
+    return markup.picture(light, dark);
+  };
+  pictures.builderStages = staged(builderFrames.map((frame) => `build-${frame}`));
 
-  for (const suffix of ["", "-m"]) {
-    const [offLight, offDark] = loadWindow(`perm${suffix}-off`);
-    const [onLight, onDark] = loadWindow(`perm${suffix}-on`);
-    sizes[`perm${suffix}`] = [offLight.width, offLight.height];
-    const off = markup.picture(cropped(offLight), cropped(offDark), { permission: "perm=y" });
-    const on = markup.picture(cropped(onLight), cropped(onDark), { permission: "perm=" });
-    pictures[`perm${suffix}`] = [...when("perm=", off, true), ...when("perm=y", on, false)];
+  // A phone's picture is the permissions as the demo leaves them.
+  for (const [name, source] of [
+    ["perm", "perm-list"],
+    ["perm-m", "perm-m-edit-2"],
+  ]) {
+    const [light, dark] = loadWindow(source);
+    pictures[name] = markup.picture(cropped(light), cropped(dark));
+    sizes[name] = [light.width, light.height];
   }
+  pictures.accessStages = staged(ACCESS_STAGES.map((stage) => `perm-${stage}`));
 
   pictures.home = card("home");
   pictures.chg = card("changes");
@@ -602,15 +618,12 @@ function sizingCss({ sizes, rows }) {
     );
   };
   size("hero", "hero", (width) => `calc(var(--landing-hero-fit)/${width})`);
-  for (const name of ["day", "hours", "log", "build"]) {
+  for (const name of ["day", "hours", "log", "build", "perm"]) {
     size(name, name, (width) => `calc(var(--landing-fit)/${width})`);
   }
-  // The popup stands in a panel, so it keeps some of the panel around it.
-  size("perm", "perm", (width) => `min(1,calc((var(--landing-fit) - 112)/${width}))`);
-  for (const name of ["hero-m", "day-m", "hours-m", "log-m", "build-m"]) {
+  for (const name of ["hero-m", "day-m", "hours-m", "log-m", "build-m", "perm-m"]) {
     size(name, name, (width) => `calc(var(--landing-narrow-fit)/${width})`);
   }
-  size("perm-m", "perm-m", (width) => `calc((var(--landing-narrow-fit) - 32)/${width})`);
 
   // The spreadsheet's five header rows share the space above the grid's first person.
   const sheetRows = (gridRowList, headerShares) =>
@@ -649,10 +662,14 @@ export function compose(capturesDirectory, outputDirectory) {
   const frames = [...planning, ...BUILDER_STAGES];
   const built = buildPictures(read, frames);
 
-  const { stages, ...page } = built.pictures;
+  const { builderStages, accessStages, ...page } = built.pictures;
   const write = (file, content) =>
     fs.writeFileSync(path.join(outputDirectory, file), `${content}\n`);
   write("captures.css", `${sizingCss(built)}\n${built.css}`);
   write("pictures.json", JSON.stringify(page, null, 2));
-  write("builder-stages.json", JSON.stringify({ frames, html: stages }, null, 2));
+  write("builder-stages.json", JSON.stringify({ frames, html: builderStages }, null, 2));
+  write(
+    "access-stages.json",
+    JSON.stringify({ frames: ACCESS_STAGES, html: accessStages }, null, 2),
+  );
 }

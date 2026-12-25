@@ -54,8 +54,8 @@ export function AutoplayDemo({
   pointer: "mouse" | "touch";
   /** Given only where the demo is a still: what the picture shows. */
   stillLabel?: string;
-  /** Puts the demo back to its start. Without it there is no control: one short press. */
-  onReset?: () => void;
+  /** Puts the demo back to its start. */
+  onReset: () => void;
   children: ReactNode;
 }) {
   const isStill = stillLabel !== undefined;
@@ -179,7 +179,7 @@ export function AutoplayDemo({
       return;
     }
     if (playback === "done") {
-      onReset?.();
+      onReset();
       stepsLeftRef.current = steps;
     }
     setPlayback("playing");
@@ -226,7 +226,7 @@ export function AutoplayDemo({
             ))}
         </span>
       )}
-      {onReset && !isStill && (
+      {!isStill && (
         <button
           type="button"
           className="landing-demo-control dg-btn dg-btn-ghost"

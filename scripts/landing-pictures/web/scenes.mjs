@@ -12,6 +12,7 @@ import {
   SKILLED_NURSING,
   STAFF_JOB,
 } from "./willow-creek.mjs";
+import { VIEWER } from "./session.mjs";
 
 const THIS_PERIOD = "2026-12-20";
 
@@ -304,131 +305,179 @@ const log = {
   },
 };
 
-const PERMISSIONS = {
-  canViewSchedule: true,
-  canEditShifts: true,
-  canPublishSchedule: false,
-  canApplyRecurringSchedule: false,
-  canEditNotes: true,
-  canViewStaff: true,
-  canViewEmployeeDetails: true,
-  canManageEmployees: false,
-  canViewReports: true,
-  canViewDashboardAnalytics: true,
-  canApproveShiftRequests: true,
-  canViewRecurringShifts: false,
-  canManageRecurringShifts: false,
-  canManageShiftSeries: false,
-  canViewFocusAreas: false,
-  canManageFocusAreas: false,
-  canViewScheduleDefinitions: false,
-  canManageScheduleDefinitions: false,
-  canViewCoverageRequirements: false,
-  canManageCoverageRequirements: false,
-  canViewIndicatorTypes: false,
-  canManageIndicatorTypes: false,
-  canViewOrgLabels: false,
-  canManageOrgLabels: false,
-  canManageOrgSettings: false,
+/** Who the People list shows, and how each of them gets in. */
+const ACCESS_ROLES = {
+  "Margaret Sullivan": "super_admin",
+  "Marcus Owens": "admin",
+  "Carol Henderson": "admin",
+  "Diane Patterson": "user",
+  "Laura Marshall": "user",
+  "Susan Fletcher": "user",
+  "Kevin Donovan": "user",
+  "Timothy Walsh": "user",
+  "Nathan Callahan": "user",
+  "Janet Morrison": "user",
 };
+/** What the demo turns on for a new Admin, who starts with the schedule itself. */
+const GRANTS = ["Shift requests edit", "Staff edit"];
+const CERTIFICATION_NAMES = { 59: "Registered Nurse", 60: "Nursing Assistant" };
+const ROLE_NAMES = { 59: "Director of Nursing" };
+const FOCUS_AREA_NAMES = { 52: "Visiting Nursing" };
 
-function directoryEntry(person) {
-  const { id, employeeNumber, avatarColor, firstName, lastName, seniority } = person;
-  return {
-    personId: id,
-    source: "employee",
-    employeeId: id,
-    employeeNumber,
-    avatarColor,
-    userId: "00000000-0000-4000-9000-000000001042",
-    firstName,
-    lastName,
-    email: "marcus@willowcreek.example",
-    phone: "",
-    employeeStatus: "active",
-    orgRole: "admin",
-    hasAppAccess: true,
-    focusAreaIds: person.focusAreaIds,
-    certificationId: null,
-    roleIds: [],
-    seniority,
-    lastSignInAt: "2026-12-22T01:00:00Z",
-    invitationStatus: null,
-    scheduledDepartmentIds: [77],
-    scheduledDeptAdminIds: [],
-    managementDepartmentIds: [77],
-    managementDeptAdminIds: [],
-    departmentIds: [77],
-    deptAdminIds: [],
-    isManagementUser: true,
-    membershipUpdatedAt: "2026-12-20T20:00:00Z",
-    adminPermissions: PERMISSIONS,
-  };
-}
+const renamed = (items, names) =>
+  items.map((item) => (names[item.id] ? { ...item, name: names[item.id] } : item));
 
-const PUBLISH_SWITCH = "[data-capture-action=permission]";
+/** Everyone listed, with an account of their own. */
+const listedPeople = (viewerId) =>
+  Object.keys(ACCESS_ROLES).map((name, index) => ({
+    ...people[name],
+    userId:
+      name === VIEWER ? viewerId : `00000000-0000-4000-9000-${String(index + 1).padStart(12, "0")}`,
+    email: `${name.split(" ")[0].toLowerCase()}@willowcreek.example`,
+    joinedAt: "2026-03-02T17:00:00Z",
+  }));
 
-/** Finds the one switch in the row that says Publish schedule. */
-const markPublishSwitch = (page) =>
-  page.evaluate(() => {
-    for (const control of document.querySelectorAll("[role=switch]")) {
-      let row = control;
-      while (row && !row.textContent.includes("Publish schedule")) row = row.parentElement;
-      if (row && row.textContent.length < 140) control.dataset.captureAction = "permission";
-    }
-  });
+const directoryEntry = (person, { orgRole, adminPermissions = null }) => ({
+  personId: person.id,
+  source: "employee",
+  employeeId: person.id,
+  employeeNumber: person.employeeNumber,
+  avatarColor: person.avatarColor,
+  userId: person.userId,
+  firstName: person.firstName,
+  lastName: person.lastName,
+  email: person.email,
+  phone: "",
+  employeeStatus: "active",
+  orgRole,
+  hasAppAccess: true,
+  focusAreaIds: person.focusAreaIds,
+  certificationId: person.certificationId,
+  roleIds: person.roleIds,
+  seniority: person.seniority,
+  lastSignInAt: "2026-12-22T01:00:00Z",
+  invitationStatus: null,
+  scheduledDepartmentIds: person.departmentIds,
+  scheduledDeptAdminIds: [],
+  managementDepartmentIds: [],
+  managementDeptAdminIds: [],
+  departmentIds: person.departmentIds,
+  deptAdminIds: [],
+  isManagementUser: false,
+  membershipUpdatedAt: "2026-12-20T20:00:00Z",
+  adminPermissions,
+});
 
+/** A Super Admin makes one nurse an Admin, then chooses what they can do. */
 const perm = {
-  path: `/people/${people["Marcus Owens"].id}`,
-  waitFor: "Marcus Owens",
-  // Tall enough that the list ends between two permissions, not in the middle of one.
-  widths: { wide: [1280, 761], narrow: [390, 638] },
-  data: () => {
-    const marcus = {
-      ...people["Marcus Owens"],
-      userId: directoryEntry(people["Marcus Owens"]).userId,
-      email: "marcus@willowcreek.example",
-      createdAt: "2026-03-02T17:00:00Z",
-      joinedAt: "2026-03-02T17:00:00Z",
-    };
+  path: "/people",
+  waitFor: "Diane Patterson",
+  widths: { wide: [1660, 930], narrow: [390, 760] },
+  data: ({ viewerId }) => {
+    const listed = listedPeople(viewerId);
+    const access = Object.fromEntries(
+      listed.map(({ userId, firstName, lastName }) => [
+        userId,
+        { orgRole: ACCESS_ROLES[`${firstName} ${lastName}`] },
+      ]),
+    );
     return {
-      staff: SUPPORTING_STAFF,
       answers: {
-        fetchEmployeeById: { employee: marcus },
-        fetchEmployeeInvitations: { invitations: [] },
-        fetchEmployeeActivity: { entries: [], nextOffset: null },
-        "organization/directory": {
-          directory: [directoryEntry(marcus)],
+        "/organization/bootstrap": {
+          ...organization,
+          focusAreas: renamed(organization.focusAreas, FOCUS_AREA_NAMES),
+          certifications: renamed(organization.certifications, CERTIFICATION_NAMES),
+          orgRoles: renamed(organization.orgRoles, ROLE_NAMES),
+        },
+        "/employees/manage:fetchEmployees": { employees: listed },
+        "/organizations/invitations": { invitations: [] },
+        "organization/directory": () => ({
+          directory: listed.map((person) => directoryEntry(person, access[person.userId])),
           hasMore: false,
           nextOffset: null,
+        }),
+        "/organizations/access": (request) => {
+          const { userId, orgRole, adminPermissions } = JSON.parse(request.postData());
+          if (orgRole) access[userId].orgRole = orgRole;
+          if (adminPermissions) access[userId].adminPermissions = adminPermissions;
+          return {
+            user: { id: userId, updatedAt: "2026-12-22T22:40:00Z", ...access[userId] },
+          };
         },
       },
     };
   },
-  async run({ page, take }) {
-    const editAccess = page.getByRole("button", { name: "Edit admin access" });
-    if (!(await editAccess.isVisible())) {
-      await page
-        .getByRole("button", { name: /access/i })
-        .first()
-        .click();
-    }
-    await editAccess.click({ timeout: 10_000 });
-    await page.waitForTimeout(900);
-    const takeDialog = async (stage) => {
-      await markPublishSwitch(page);
-      await page
-        .getByRole("dialog")
-        .last()
-        .evaluate((dialog) => {
-          dialog.dataset.captureRoot = "";
+  async run({ page, isNarrow, take }) {
+    const button = (name) => page.getByRole("button", { name, exact: true }).last();
+    const grant = (name) => page.getByRole("switch", { name, exact: true });
+    /** Pictures the page with only these buttons working, then presses the first. */
+    const show = async (stage, presses, options) => {
+      await page.waitForTimeout(700);
+      if (!isNarrow) {
+        await page.evaluate(() => {
+          for (const marked of document.querySelectorAll("[data-capture-action]")) {
+            delete marked.dataset.captureAction;
+          }
         });
-      await take({ stage, marked: true });
+        for (const [control, action] of presses) {
+          await control.evaluate(
+            (element, name) => {
+              element.dataset.captureAction = name;
+            },
+            `access-${action}`,
+            { timeout: 5_000 },
+          );
+        }
+        await take({ stage, ...options });
+      }
+      await presses[0]?.[0].click({ timeout: 5_000 });
     };
-    await takeDialog("off");
-    await page.locator(PUBLISH_SWITCH).first().click();
-    await page.waitForTimeout(400);
-    await takeDialog("on");
+
+    const toolbar = page.getByPlaceholder(/^Search by name/);
+    await toolbar.evaluate((field) => {
+      scrollBy({ top: field.getBoundingClientRect().top - 134, behavior: "instant" });
+    });
+    const row = page.getByRole("row", { name: /Diane Patterson/ });
+    await row.evaluate((element) => (element.dataset.captureLabel = "Open Diane Patterson"));
+    await show("list", [[row, "panel"]]);
+    await show("panel", [
+      [button("User"), "roles"],
+      [button("Close"), "list"],
+    ]);
+    await show("roles", [[page.getByRole("option", { name: "Admin", exact: true }), "confirm"]]);
+    await show("confirm", [
+      [button("Change access role"), "admin"],
+      [button("Cancel"), "panel"],
+    ]);
+    await show("admin", [[button("Edit admin access"), "edit-0"]], { keepsToast: true });
+    await show("edit-0", [[grant(GRANTS[0]), "edit-1"]]);
+    await show("edit-1", [
+      [grant(GRANTS[1]), "edit-2"],
+      [grant(GRANTS[0]), "edit-0"],
+    ]);
+    if (isNarrow) {
+      await page.waitForTimeout(700);
+      // From the top of a permission, so none is cut under the heading.
+      await grant(GRANTS[0]).evaluate((control) => {
+        let row = control;
+        while (row.parentElement.scrollHeight <= row.parentElement.clientHeight + 100) {
+          row = row.parentElement;
+        }
+        const scroller = row.parentElement;
+        for (row = control; row.clientWidth < scroller.clientWidth - 60;) row = row.parentElement;
+        const gap = row.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+        scroller.scrollBy({ top: gap, behavior: "instant" });
+      });
+      await take({ stage: "edit-2" });
+      return;
+    }
+    await show("edit-2", [
+      [button("Save"), "review"],
+      [grant(GRANTS[1]), "edit-1"],
+    ]);
+    await show("review", [[button("Save"), "saved"]]);
+    await show("saved", [[button("Close"), "done"]]);
+    await show("done", [[row, "saved"]]);
   },
 };
 

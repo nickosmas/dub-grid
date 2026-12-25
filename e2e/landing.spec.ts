@@ -47,12 +47,30 @@ async function expectWholePage(page: Page) {
   );
 }
 
-async function expectWorkingSwitch(page: Page) {
-  const permission = page.getByRole("switch", { name: "Publish schedule" });
-  await expect(permission).toHaveAttribute("aria-checked", "false");
-  await permission.click();
-  await expect(permission).toHaveAttribute("aria-checked", "true");
-  await expect(permission).toBeFocused();
+/** A nurse goes from User to Admin, then gets two more permissions. */
+async function expectWorkingAccess(page: Page) {
+  const access = page.getByRole("group", { name: "Making someone an Admin in DubGrid" });
+  await access.scrollIntoViewIfNeeded();
+  const press = (name: string) => access.getByRole("button", { name, exact: true }).click();
+  await press("Open Diane Patterson");
+  await press("User");
+  await press("Admin");
+  await press("Change access role");
+  await expect(access.getByRole("status")).toHaveText("Diane Patterson is now an Admin.");
+  await press("Edit admin access");
+  for (const name of ["Shift requests edit", "Staff edit"]) {
+    const permission = access.getByRole("switch", { name });
+    await expect(permission).toHaveAttribute("aria-checked", "false");
+    await permission.click();
+    await expect(permission).toHaveAttribute("aria-checked", "true");
+  }
+  await press("Save");
+  await expect(access.getByText("Save permission changes?")).toBeVisible();
+  await press("Save");
+  await press("Close");
+  await expect(access.getByRole("status")).toHaveText(
+    "Diane Patterson is an Admin in the staff list.",
+  );
 }
 
 /** Where a demo can't be followed whole, it is a still with nothing to press. */
@@ -86,7 +104,7 @@ async function expectStills(page: Page) {
 
 async function expectWorkingDemos(page: Page) {
   // With reduced motion nothing plays by itself, so every press here is ours.
-  await expect(page.getByRole("button", { name: "Play demo" })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Play demo" })).toHaveCount(3);
 
   const slider = page.getByRole("slider", { name: /Drag to compare/ });
   await slider.focus();
@@ -142,7 +160,7 @@ async function expectWorkingDemos(page: Page) {
     );
   expect(scrolling).toEqual([]);
 
-  await expectWorkingSwitch(page);
+  await expectWorkingAccess(page);
 
   await page.getByText("What do staff need?").click();
   await expect(page.getByText(/An invitation from you and an email address/)).toBeVisible();

@@ -58,8 +58,8 @@ function alignToPixels(element) {
  * `actions` names the buttons that work on the landing page.
  */
 async function take({ page, replay, picture, directory }, options) {
-  const { stage, top = 0, height, marked = false, actions } = options;
-  await tidy(page);
+  const { stage, top = 0, height, marked = false, actions, keepsToast } = options;
+  await tidy(page, { keepsToast });
   if (actions) await settleActions(page, actions);
   const root = marked ? "[data-capture-root]" : "body";
   if (marked) await page.locator(root).evaluate(alignToPixels);
@@ -68,9 +68,12 @@ async function take({ page, replay, picture, directory }, options) {
     const { left, top: elementTop, width, height: elementHeight } = element.getBoundingClientRect();
     return { left, top: elementTop, width, height: elementHeight };
   });
-  const full = marked ? box.height : page.viewportSize().height;
-  const offset = top ? top - box.top : 0;
-  const shown = Math.min(height ?? Infinity, full - offset);
+  // A page is pictured from what is on screen, however far it has scrolled.
+  const offset = marked ? 0 : top - box.top;
+  const shown = Math.min(
+    height ?? Infinity,
+    marked ? box.height : page.viewportSize().height - top,
+  );
   const screenshot = await page.screenshot({
     clip: { x: box.left, y: box.top + offset, width: box.width, height: shown },
   });
