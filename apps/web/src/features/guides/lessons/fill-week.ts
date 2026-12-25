@@ -11,8 +11,8 @@ export const fillWeekLesson: Lesson = {
       part: TOOL,
       target: "toolbar-tools-btn",
       side: "bottom",
-      title: "Two tools can fill an empty week",
-      body: "Recurring schedules add the shifts you’ve set to repeat. Importing copies the week before. Open the menu to see both.",
+      title: "Open More tools",
+      body: "Instead of adding shifts one at a time, you can fill a week from a schedule you already have. Click More tools to see the options.",
       done: { appears: "toolbar-import" },
     },
     {
@@ -20,8 +20,8 @@ export const fillWeekLesson: Lesson = {
       part: IMPORT,
       target: "toolbar-import",
       side: "left",
-      title: "Only empty days are filled",
-      body: "Anything already on the week stays as it is. Choose Import Previous Schedule.",
+      title: "Import the previous schedule",
+      body: "This copies the shifts from the week before into the week you’re looking at. Click Import Previous Schedule.",
       done: { appears: "import-confirm" },
     },
     {
@@ -29,8 +29,8 @@ export const fillWeekLesson: Lesson = {
       part: IMPORT,
       target: "import-confirm",
       side: "bottom",
-      title: "Not every shift may come across",
-      body: "Anyone no longer active or qualified is skipped, and you’re told how many. Choose Import.",
+      title: "Confirm the import",
+      body: "Only empty days are filled, so anything already scheduled stays as it is. Staff who are no longer active or qualified are skipped. Click Import.",
       done: { leaves: ["import-confirm"] },
     },
     {
@@ -38,15 +38,15 @@ export const fillWeekLesson: Lesson = {
       part: CHECK,
       target: "draft-banner",
       side: "bottom",
-      title: "Last week’s absences come too",
-      body: "Look for time off that shouldn’t repeat before you publish. Until then, it’s only a draft.",
+      title: "Review your draft",
+      body: "The copied shifts are now in your draft. Absences are copied too, so remove any that shouldn’t repeat, such as vacation, before you publish.",
     },
   ],
   recap: {
     title: "That’s how to fill a week",
     lines: [
-      "Import a week that went well, or fill from recurring schedules.",
-      "Both leave filled days alone, and staff see nothing until you publish.",
+      "Use More tools to fill a week from the previous schedule or from recurring schedules.",
+      "Only empty days are filled, and staff can’t see them until you publish.",
     ],
   },
 };

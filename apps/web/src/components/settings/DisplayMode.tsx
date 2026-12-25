@@ -653,7 +653,7 @@ export default function DisplayMode({
           />
         </div>
 
-        <div data-tour="settings-staff-see">
+        <div>
           <div
             className="dg-card-title"
             style={{

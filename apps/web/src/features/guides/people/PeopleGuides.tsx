@@ -4,6 +4,7 @@ import { INVITATION_LIFETIME_HOURS } from "@dubgrid/domain";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { Employee } from "@/types";
+import type { PageView } from "../coach-steps";
 import { closeGuides, useGuideState } from "../guide-store";
 import { startsOnPerson } from "../guides";
 import { inviteTourSteps } from "../invite-tour";
@@ -11,6 +12,12 @@ import { addPersonLesson } from "../lessons/add-person";
 import { PageLesson } from "../lessons/PageLesson";
 import { PageTour } from "../PageTour";
 import { peopleTourSteps } from "../people-tour";
+
+/** The sections beside the directory, by the view that shows them. */
+const SECTIONS: Partial<Record<PageView, string>> = {
+  "people-requests": "requests",
+  "people-recurring": "recurring-schedule",
+};
 
 interface PeopleGuidesProps {
   orgId: string;
@@ -23,6 +30,8 @@ interface PeopleGuidesProps {
   /** Add asks which kind of person first. */
   hasAddMenu: boolean;
   areaNoun: string;
+  certificationsLabel: string;
+  canViewRecurring: boolean;
   onAddOpen: (isOpen: boolean) => void;
 }
 
@@ -35,6 +44,8 @@ export function PeopleGuides({
   canGrantAccess,
   hasAddMenu,
   areaNoun,
+  certificationsLabel,
+  canViewRecurring,
   onAddOpen,
 }: PeopleGuidesProps) {
   const { guide } = useGuideState();
@@ -57,19 +68,26 @@ export function PeopleGuides({
     else closeGuides();
   }, [needsPerson, person, router]);
 
+  const showView = (view: PageView | null) => {
+    onAddOpen(view === "add-staff");
+    const section = view ? SECTIONS[view] : undefined;
+    const search = section ? `?section=${section}` : "";
+    if (window.location.search !== search) router.replace(`/people${search}`);
+  };
+
   return (
     <>
       <PageTour
         orgId={orgId}
         tours={{
-          "people-tour": () => peopleTourSteps({ areaNoun }),
+          "people-tour": () => peopleTourSteps({ areaNoun, certificationsLabel, canViewRecurring }),
           "invite-tour": () =>
             inviteTourSteps({
               canChooseRole: canGrantAccess,
               lifetime: `${INVITATION_LIFETIME_HOURS / 24} days`,
             }),
         }}
-        onView={(view) => onAddOpen(view === "add-staff")}
+        onView={showView}
       />
       {isSandbox ? (
         <PageLesson

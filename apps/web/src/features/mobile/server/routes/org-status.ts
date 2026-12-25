@@ -10,7 +10,7 @@ import {
 import { extractMobileBearerToken } from "@dubgrid/mobile-api-core";
 import { rowToOrganization } from "@/lib/db/mappers";
 import { getServiceClient } from "@/lib/supabase-service";
-import { verifyAccessToken } from "@/lib/auth/verify-token";
+import { verifyAccessToken, type VerifiedToken } from "@/lib/auth/verify-token";
 import { isSessionRevoked } from "@/lib/auth/revocation";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +32,12 @@ export async function GET(req: NextRequest) {
   // check — no round trip to Supabase Auth. Unlike resolveMobileAuthContext
   // this route has no MFA-factor check to make, so nothing here needs the
   // full user record.
-  const verified = await verifyAccessToken(accessToken);
+  let verified: VerifiedToken | null;
+  try {
+    verified = await verifyAccessToken(accessToken);
+  } catch {
+    return NextResponse.json({ error: API_ERRORS.SESSION_UNCONFIRMED }, { status: 503 });
+  }
   if (!verified || (await isSessionRevoked(verified))) {
     return NextResponse.json(
       { error: "Your session has expired. Sign in again." },

@@ -90,6 +90,7 @@ function resolveTokenContext(
     // Claims come from local JWKS verification instead of a second call to
     // Supabase Auth (`getClaims`), and revocation is checked explicitly
     // because a locally verified token can't tell that it was signed out.
+    // A token that could not be checked rejects, which is answered with 503.
     verifyToken: async (accessToken) => {
       const verified = await verifyAccessToken(accessToken);
       if (!verified) return null;
@@ -157,10 +158,7 @@ async function resolveMobileRequestAuth(
       return {
         response: NextResponse.json(
           {
-            error: formatClientErrorMessage(
-              error,
-              "We couldn't confirm you're signed in. Try again in a moment.",
-            ),
+            error: formatClientErrorMessage(error, API_ERRORS.SESSION_UNCONFIRMED),
           },
           { status: error.status },
         ),
@@ -168,10 +166,7 @@ async function resolveMobileRequestAuth(
     }
 
     return {
-      response: NextResponse.json(
-        { error: "We couldn't confirm you're signed in. Try again in a moment." },
-        { status: 503 },
-      ),
+      response: NextResponse.json({ error: API_ERRORS.SESSION_UNCONFIRMED }, { status: 503 }),
     };
   }
 }

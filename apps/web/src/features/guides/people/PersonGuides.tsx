@@ -2,6 +2,7 @@
 
 import { changeStatusLesson } from "../lessons/change-status";
 import { PageLesson } from "../lessons/PageLesson";
+import type { PageView } from "../coach-steps";
 import { PageTour } from "../PageTour";
 import { personTourSteps, type PersonTourFacts } from "../person-tour";
 
@@ -9,11 +10,20 @@ import { personTourSteps, type PersonTourFacts } from "../person-tour";
 export function PersonGuides({
   orgId,
   isSandbox,
+  onView,
   ...facts
-}: PersonTourFacts & { orgId: string; isSandbox: boolean }) {
+}: PersonTourFacts & {
+  orgId: string;
+  isSandbox: boolean;
+  onView: (view: PageView | null) => void;
+}) {
   return (
     <>
-      <PageTour orgId={orgId} tours={{ "person-tour": () => personTourSteps(facts) }} />
+      <PageTour
+        orgId={orgId}
+        tours={{ "person-tour": () => personTourSteps(facts) }}
+        onView={onView}
+      />
       {isSandbox ? (
         <PageLesson orgId={orgId} lessons={{ "change-status": () => changeStatusLesson }} />
       ) : null}

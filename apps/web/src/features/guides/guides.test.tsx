@@ -2,12 +2,20 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
+import {
+  buildNavGroups,
+  VALID_SECTIONS,
+  type NavPermissions,
+} from "@/components/settings/nav-config";
 import { CoachMarks } from "./CoachMarks";
 import { CoachView } from "./CoachView";
 import { findTargets, isCutOff, measureTargets } from "./coach-steps";
 import { guidesFor, pathOf } from "./guides";
 import { marksTourSteps } from "./marks-tour";
+import { homeTourSteps } from "./home-tour";
+import { peopleTourSteps } from "./people-tour";
 import { personTourSteps } from "./person-tour";
+import { reportsTourSteps } from "./reports-tour";
 import { profileTourSteps } from "./profile-tour";
 import { settingsTourSteps } from "./settings-tour";
 import { viewsTourSteps } from "./views-tour";
@@ -18,12 +26,30 @@ const facts: ScheduleTourFacts = {
   hasEntries: true,
   requestsWaiting: 2,
   canEditShifts: true,
-  canFillRecurring: true,
+  canPrint: true,
   hasNames: false,
   coded: null,
 };
 const step = (id: string, overrides: Partial<ScheduleTourFacts> = {}) =>
   scheduleTourSteps({ ...facts, ...overrides }).find((candidate) => candidate.id === id)!;
+
+const NO_SETTINGS: NavPermissions = {
+  canManageOrg: false,
+  canAccessSettings: false,
+  isSuperAdmin: false,
+  isGridmaster: false,
+  canManageOrgLabels: false,
+  canViewOrgLabels: false,
+  canManageFocusAreas: false,
+  canViewFocusAreas: false,
+  canManageScheduleDefinitions: false,
+  canViewScheduleDefinitions: false,
+  canManageIndicatorTypes: false,
+  canViewIndicatorTypes: false,
+  canManageOrgSettings: false,
+  canManageCoverageRequirements: false,
+  canViewCoverageRequirements: false,
+};
 
 const TOURS = ["schedule-tour", "marks-tour", "views-tour"];
 
@@ -162,7 +188,14 @@ describe("marksTourSteps", () => {
 describe("personTourSteps", () => {
   it("explains an invitation only for someone who can't sign in yet", () => {
     const tour = (hasAccount: boolean) =>
-      personTourSteps({ canManage: true, canChangeAccess: true, hasAccount });
+      personTourSteps({
+        canManage: true,
+        canChangeAccess: true,
+        isScheduled: true,
+        hasRequests: true,
+        hasActivity: true,
+        hasAccount,
+      });
     expect(tour(true).map(({ id }) => id)).not.toContain("invitation");
     expect(tour(false).map(({ id }) => id)).toContain("invitation");
     const access = (hasAccount: boolean) => tour(hasAccount).find(({ id }) => id === "access")!;
@@ -172,31 +205,66 @@ describe("personTourSteps", () => {
 });
 
 describe("profileTourSteps", () => {
-  it("leaves out what someone doesn't have", () => {
-    const idsOf = (facts: Parameters<typeof profileTourSteps>[0]) =>
-      profileTourSteps(facts).map(({ id }) => id);
-    expect(idsOf({ isOnSchedule: true, canChangeOwnName: false })).toEqual([
-      "name",
-      "email",
-      "calendar",
-      "alerts",
+  const idsOf = (facts: Partial<Parameters<typeof profileTourSteps>[0]>) =>
+    profileTourSteps({
+      hasRecord: true,
+      isOnSchedule: true,
+      canChangeOwnName: false,
+      ...facts,
+    }).map(({ id }) => id);
+
+  it("goes through the page's tabs in order", () => {
+    const views = profileTourSteps({ hasRecord: true, isOnSchedule: true, canChangeOwnName: false })
+      .flatMap(({ view }) => view ?? [])
+      .filter((view, index, all) => view !== all[index - 1]);
+    expect(views).toEqual([
+      "profile-account",
+      "profile-schedule",
+      "profile-alerts",
+      "profile-security",
+      "profile-privacy",
     ]);
-    expect(idsOf({ isOnSchedule: false, canChangeOwnName: true })).toEqual(["email", "alerts"]);
+  });
+
+  it("leaves out what someone doesn't have", () => {
+    expect(idsOf({})).toEqual(expect.arrayContaining(["name", "record", "calendar"]));
+    expect(idsOf({ canChangeOwnName: true })).toEqual(idsOf({}));
+    expect(idsOf({ isOnSchedule: false })).not.toContain("calendar");
+    expect(idsOf({ hasRecord: false })).not.toContain("record");
   });
 });
 
 describe("settingsTourSteps", () => {
-  it("shows only the sections someone can open, in this organization's words", () => {
-    const steps = settingsTourSteps({
-      sections: ["staff-roles", "schedule-jobs", "schedule-coverage"],
-      rolesLabel: "positions",
-      certificationsLabel: "licenses",
-    });
-    expect(steps.map(({ view }) => view)).toEqual([
-      "settings-schedule-jobs",
-      "settings-schedule-coverage",
+  const labels = {
+    areasLabel: "wings",
+    rolesLabel: "positions",
+    certificationsLabel: "licenses",
+  };
+
+  it("introduces the page, then covers every section in the sidebar's order", () => {
+    const sections = buildNavGroups({
+      ...NO_SETTINGS,
+      canAccessSettings: true,
+      isSuperAdmin: true,
+      canManageOrgLabels: true,
+      canManageFocusAreas: true,
+      canManageOrgSettings: true,
+      canManageScheduleDefinitions: true,
+      canManageCoverageRequirements: true,
+      canManageIndicatorTypes: true,
+    }).flatMap(({ items }) => items.map(({ id }) => id));
+    expect([...sections].sort()).toEqual([...VALID_SECTIONS].sort());
+    expect(settingsTourSteps({ sections, ...labels }).map(({ id }) => id)).toEqual([
+      "intro",
+      "sidebar",
+      ...sections,
     ]);
-    expect(steps[0]!.body).toContain("positions and licenses");
+  });
+
+  it("uses this organization's words", () => {
+    const [, , jobs] = settingsTourSteps({ sections: ["schedule-jobs"], ...labels });
+    expect(jobs!.view).toBe("settings-schedule-jobs");
+    expect(jobs!.body).toContain("positions and licenses");
   });
 });
 
@@ -282,6 +350,42 @@ describe("isCutOff", () => {
   });
 });
 
+describe("page tours", () => {
+  const people = { areaNoun: "wing", certificationsLabel: "licenses", canViewRecurring: true };
+
+  it("goes through every section of People", () => {
+    const viewsOf = (facts: Partial<typeof people>) =>
+      peopleTourSteps({ ...people, ...facts }).flatMap(({ view }) => view ?? []);
+    expect(new Set(viewsOf({}))).toEqual(
+      new Set(["people", "people-requests", "people-recurring"]),
+    );
+    expect(viewsOf({ canViewRecurring: false })).not.toContain("people-recurring");
+  });
+
+  it("each open with what the page is for", () => {
+    const tours = [
+      homeTourSteps({ canApprove: false }),
+      scheduleTourSteps(facts),
+      scheduleTourSteps({ ...facts, canEditShifts: false }),
+      peopleTourSteps(people),
+      reportsTourSteps({ areasLabel: "wings" }),
+    ];
+    for (const [first] of tours) {
+      expect(first).toMatchObject({ id: "intro", isAlwaysShown: true });
+    }
+  });
+});
+
+describe("homeTourSteps", () => {
+  it("never calls an absence or an empty day a shift", () => {
+    const steps = homeTourSteps({ canApprove: true });
+    const targets = steps.map((step) => step.target);
+    expect(targets).toContain("home-shift");
+    expect(targets).toContain("home-no-shift");
+    expect(steps.find((step) => step.id === "no-shift")?.title).toBe("Your day");
+  });
+});
+
 describe("scheduleTourSteps", () => {
   it("explains a code where the Schedule shows codes, and names no code where it doesn't", () => {
     const coded = codedShift([
@@ -290,10 +394,10 @@ describe("scheduleTourSteps", () => {
     ]);
     expect(step("layout", { coded }).body).toContain("D is Day Shift.");
     expect(step("own-row", { coded, canEditShifts: false }).body).toContain("D is Day Shift.");
-    expect(step("layout").body).toMatch(/^Open any of them/);
+    expect(step("layout").body).not.toContain(" is Day");
     expect(step("own-row", { canEditShifts: false }).body).not.toContain(" is Day");
-    expect(step("layout", { coded, hasNames: true }).body).toMatch(/^Open any of them/);
-    expect(step("layout", { view: "month", coded, hasNames: true }).body).toBe(
+    expect(step("layout", { coded, hasNames: true }).body).not.toContain(" is Day");
+    expect(step("layout", { view: "month", coded, hasNames: true }).body).toContain(
       "D 3 means 3 people are on Day Shift.",
     );
     expect(
@@ -305,7 +409,7 @@ describe("scheduleTourSteps", () => {
   });
 
   it("doesn't describe blocks that aren't there", () => {
-    expect(step("layout", { hasEntries: false }).title).toBe("Nothing is scheduled here yet");
+    expect(step("layout", { hasEntries: false }).body).toMatch(/^Nothing is scheduled/);
   });
 
   it("points at what each view draws", () => {
@@ -319,15 +423,15 @@ describe("scheduleTourSteps", () => {
     expect(step("requests", { requestsWaiting: 0 }).picture).toBeUndefined();
   });
 
-  it("names only the ways of filling a schedule someone has", () => {
-    expect(step("tools").body).toContain("recurring");
-    expect(step("tools", { canFillRecurring: false }).body).not.toContain("recurring");
+  it("names only the tools someone has", () => {
+    expect(step("tools").body).toContain("print or export");
+    expect(step("tools", { canPrint: false }).body).not.toContain("print");
     expect(step("tools", { view: "month" })).toBeUndefined();
   });
 
   it("says when no request is waiting", () => {
-    expect(step("requests").title).toBe("The number is how many are waiting");
-    expect(step("requests", { requestsWaiting: 0 }).title).toContain("No requests are waiting");
+    expect(step("requests").body).toContain("how many are waiting");
+    expect(step("requests", { requestsWaiting: 0 }).body).toContain("No requests are waiting");
   });
 });
 
@@ -357,7 +461,7 @@ describe("CoachMarks", () => {
           <div key={target} data-tour={target} />
         ))}
         <CoachMarks
-          steps={scheduleTourSteps(facts)}
+          steps={scheduleTourSteps(facts).filter(({ id }) => id !== "intro")}
           endLabel="End tour"
           onDone={onDone}
           onEnd={onEnd}
@@ -375,7 +479,7 @@ describe("CoachMarks", () => {
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-    expect(await screen.findByText("The number is how many are waiting")).toBeTruthy();
+    expect(await screen.findByText("Open shifts")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "End tour" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onDone).toHaveBeenCalledOnce();

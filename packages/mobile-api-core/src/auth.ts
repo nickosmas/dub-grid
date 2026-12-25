@@ -372,6 +372,15 @@ function startEarly<T>(read: () => PromiseLike<T> | T): Promise<T> {
   return started;
 }
 
+/**
+ * True when Supabase Auth looked the token's user up and said no: the session or
+ * the person is gone. A timeout, an outage or a rate limit says nothing about
+ * them. Nor does a 401, which the gateway gives for our own API key.
+ */
+export function isAuthUserRefusal(error: { status?: number }): boolean {
+  return error.status === 400 || error.status === 403 || error.status === 404;
+}
+
 export async function resolveMobileAuthContext<
   TOrganizationRow,
   TOrganization extends Pick<
@@ -406,6 +415,7 @@ export async function resolveMobileAuthContext<
    * Verifies the access token and returns its claims, without calling
    * Supabase Auth. Injected rather than imported so this package stays
    * platform-neutral; the web app supplies a JWKS-based local verifier.
+   * Null means checked and refused; it rejects when it could not check.
    */
   verifyToken: (accessToken: string) => Promise<{
     userId: string;
@@ -499,6 +509,14 @@ export async function resolveMobileAuthContext<
   }
 
   const { data: userData, error: userError } = await userResult;
+
+  // A phone signs the person out on a 401, so a slow Auth must not read as one.
+  if (userError && !isAuthUserRefusal(userError)) {
+    throw new MobileApiRequestError(
+      503,
+      "We couldn't confirm you're signed in. Try again in a moment.",
+    );
+  }
 
   // The reads above were keyed on the verified token's subject; Auth must agree.
   if (userError || !userData.user || userData.user.id !== verified.userId) {

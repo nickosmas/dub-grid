@@ -58,7 +58,7 @@ export function LearnDubGridDialog({
   }
 
   return (
-    <Modal title="Learn DubGrid" onClose={closeGuides} style={{ maxWidth: 640 }}>
+    <Modal title="Learn DubGrid" onClose={closeGuides} style={{ maxWidth: 720 }}>
       {shown ? <GuideStage guide={shown} canEdit={canEdit} /> : null}
       {topics.length > 1 ? (
         <UnderlineTabs

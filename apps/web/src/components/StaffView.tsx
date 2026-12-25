@@ -302,7 +302,7 @@ export default function StaffView({
           }}
           onWheel={(event: WheelEvent) => event.preventDefault()}
         >
-          <SidebarContent className="pt-4">
+          <SidebarContent className="pt-4" data-tour="people-sections">
             <SidebarGroup>
               <SidebarGroupContent>
                 <SidebarMenu>

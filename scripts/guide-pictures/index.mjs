@@ -12,7 +12,8 @@ import { flatten } from "./flatten.mjs";
 import { SCREENS } from "./screens.mjs";
 
 const OUTPUT = path.resolve(import.meta.dirname, "../../apps/web/src/features/guides/pictures");
-const [flag, folder] = process.argv.slice(2);
+const [flag, folder, only] = process.argv.slice(2);
+// Naming a scene after the folder saves its shots without writing the pictures.
 const shots = flag === "--shots" ? folder : null;
 const THEMES = ["light", "dark"];
 const origin = `http://calmhaven.localhost:${process.env.PORT || 3000}`;
@@ -20,7 +21,8 @@ const origin = `http://calmhaven.localhost:${process.env.PORT || 3000}`;
 async function captureTheme(browser, session, theme) {
   const pictures = {};
   // One after another: a dev server can't serve more than a page per theme at once.
-  for (const screens of Object.values(SCREENS)) {
+  for (const [name, screens] of Object.entries(SCREENS)) {
+    if (only && name !== only) continue;
     Object.assign(
       pictures,
       // A page still compiling can time out, and is quick the second time.
@@ -94,6 +96,10 @@ try {
   const [light, dark] = await Promise.all(
     THEMES.map((theme) => captureTheme(browser, session, theme)),
   );
+  if (only) {
+    await browser.close();
+    process.exit();
+  }
   const { css, pictures } = compose(light, dark);
   const save = async (file, content, parser) =>
     fs.writeFileSync(
