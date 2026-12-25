@@ -63,7 +63,25 @@ async function expectStills(page: Page) {
   const phones = page.getByRole("img", { name: /^Requests in the DubGrid app/ });
   await expect(phones.locator('[data-do^="trade=waiting"]:visible')).toHaveText(/^Accept/);
   await expect(phones.locator('[data-do*="note=swap-approved"]:visible')).toHaveText(/^Approve/);
+  const permissions = page.getByRole("img", { name: /^Edit permissions in DubGrid/ });
+  await expect(permissions.locator("[inert]")).toHaveCount(1);
   await expect(page.getByRole("button", { name: /^(Play|Pause|Replay) demo$/ })).toHaveCount(0);
+
+  // Nothing presses itself, however long the visitor looks.
+  for (const still of [builder, phones, permissions]) {
+    await still.evaluate((root) => root.scrollIntoView({ block: "center" }));
+    const isPressed = await still.evaluate(
+      (root) =>
+        new Promise<boolean>((resolve) => {
+          new MutationObserver(() => resolve(true)).observe(root, {
+            attributeFilter: ["data-pointed", "data-pressed"],
+            subtree: true,
+          });
+          setTimeout(() => resolve(false), 3_000);
+        }),
+    );
+    expect(isPressed).toBe(false);
+  }
 }
 
 async function expectWorkingDemos(page: Page) {
@@ -145,7 +163,11 @@ test.describe("landing page at mobile width", () => {
   test("fits the phone and shows its demos as stills", async ({ page }) => {
     test.setTimeout(120_000);
     await page.goto(apexURL);
+    // The banner would cover the buttons a demo presses.
+    await page.getByRole("button", { name: "Essential only" }).click();
     await expectWholePage(page);
+    await expectStills(page);
+    await page.setViewportSize({ width: 844, height: 390 });
     await expectStills(page);
   });
 });
