@@ -248,24 +248,28 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
           resolve();
         };
 
-        void supabase.auth.getSession().then(
-          ({ data }) => settle(() => releaseStartup(data.session ?? null)),
-          (error) =>
-            settle(() => {
-              finishSessionRestore();
-              authEntryRecorder.cancel("warm_restore");
-              if (shouldClearLocalAuthForRestoreError(error)) {
-                void clearStoredSession();
-                writeSession(null);
-                return;
-              }
-              setValue((currentValue) => ({
-                ...currentValue,
-                isLoading: false,
-                restoreError: true,
-              }));
-            }),
-        );
+        const settleFailure = (error: unknown) =>
+          settle(() => {
+            finishSessionRestore();
+            authEntryRecorder.cancel("warm_restore");
+            if (shouldClearLocalAuthForRestoreError(error)) {
+              void clearStoredSession();
+              writeSession(null);
+              return;
+            }
+            setValue((currentValue) => ({
+              ...currentValue,
+              isLoading: false,
+              restoreError: true,
+            }));
+          });
+
+        // A refresh that fails resolves with its error and no session, while
+        // the session itself is still stored.
+        void supabase.auth.getSession().then(({ data, error }) => {
+          if (error && !data.session) settleFailure(error);
+          else settle(() => releaseStartup(data.session ?? null));
+        }, settleFailure);
       }).finally(() => {
         if (restoreInFlight === current) restoreInFlight = null;
       });
@@ -285,7 +289,11 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      // Supabase also announces no session when it only failed to refresh one.
+      // The restore above has that answer with its error, and a session that is
+      // really gone arrives as SIGNED_OUT.
+      if (event === "INITIAL_SESSION" && !session) return;
       commitAuthoritativeSession(session ?? null);
     });
 
