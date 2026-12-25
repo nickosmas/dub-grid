@@ -1437,6 +1437,8 @@ export interface ShiftRequest {
   targetCustomEndTime: string | null;
   absenceTypeId: number | null;
   parentRequestId: string | null;
+  /** Whether it asked for an open shift (migration 177). */
+  volunteered?: boolean;
   adminUserId: string | null;
   adminNote: string | null;
   /** Who decided it, where History says and the reader may see it. */

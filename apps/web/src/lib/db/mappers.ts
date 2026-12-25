@@ -830,6 +830,7 @@ export function rowToShiftRequest(
     targetCustomEndTime: targetState?.customEndTime ?? null,
     absenceTypeId: row.absence_type_id,
     parentRequestId: row.parent_request_id,
+    volunteered: row.volunteered,
     adminUserId: row.admin_user_id,
     adminNote: row.admin_note,
     expiresAt: row.expires_at,

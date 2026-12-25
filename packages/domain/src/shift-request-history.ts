@@ -1,8 +1,15 @@
-import type { ShiftRequestCopyInput } from "./shift-request-copy";
+import { possessive, type ShiftRequestCopyInput } from "./shift-request-copy";
 import { readShiftRequestNote } from "./shift-request-note";
 
 export type ShiftRequestEventKind =
-  "asked" | "accepted" | "declined" | "approved" | "rejected" | "canceled" | "expired";
+  | "asked"
+  | "accepted"
+  | "declined"
+  | "claim_declined"
+  | "approved"
+  | "rejected"
+  | "canceled"
+  | "expired";
 
 /** One recorded step (migration 175): what happened, who did it by their part, and when. */
 export interface ShiftRequestEventInput {
@@ -11,6 +18,11 @@ export interface ShiftRequestEventInput {
   by: "requester" | "target" | "manager" | null;
   /** A manager's name where the reader may see it, "you" for the reader. */
   name: string | null;
+  /**
+   * The teammate the request named at that step (migration 177). A shift whose
+   * claim was declined can be claimed again, so its request names someone else.
+   */
+  teammate?: { empId: string; name: string | null } | null;
 }
 
 export interface ShiftRequestStep {
@@ -66,10 +78,11 @@ function stepTitle(
 ): string {
   const requester =
     viewerEmployeeId && viewerEmployeeId === people.requesterEmpId ? "You" : people.requesterName;
+  const teammate = event.teammate ?? { empId: people.targetEmpId, name: people.targetName };
   const target =
-    viewerEmployeeId && viewerEmployeeId === people.targetEmpId
+    viewerEmployeeId && viewerEmployeeId === teammate.empId
       ? "You"
-      : (people.targetName ?? "Your teammate");
+      : (teammate.name ?? "Your teammate");
   const by = (verb: string) => (event.name ? `${verb} by ${event.name}` : verb);
   switch (event.kind) {
     case "asked":
@@ -81,6 +94,8 @@ function stepTitle(
       return `${target} accepted`;
     case "declined":
       return `${target} declined`;
+    case "claim_declined":
+      return by(`${target === "You" ? "Your" : possessive(target)} claim declined`);
     case "approved":
       return event.by === "requester" ? "Automatically approved" : by("Approved");
     case "rejected":

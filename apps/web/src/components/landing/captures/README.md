@@ -6,8 +6,10 @@ computed styles were written out as static markup:
 
 - `pictures.json`: the markup in the page itself, by screen. `-m` is the phone
   layout. `staff`, `mgr`, `home` and `chg` are the mobile app's components.
-- `builder-stages.json`: the Schedule Builder's later stages, loaded as that
-  section comes near.
+- `builder-stages.json`: the Schedule Builder after its first press, loaded as
+  that section comes near. Every frame is in one picture: `data-frames` says
+  which of the listed `frames` a piece belongs to, and the page steps through
+  them.
 - `captures.css`: one class per declaration, shared by every picture, with the
   dark theme's value beside the light one, and the sizes each picture scales to.
 

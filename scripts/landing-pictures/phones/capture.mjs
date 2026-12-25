@@ -27,9 +27,10 @@ const PAST = Object.entries(RECEIPTS).flatMap(([phone, count]) => [
 
 /** The buttons that work on the page, by where they are and how their words start. */
 const ACTIONS = [
-  [/^staff-(asked-\w+|waiting-(waiting|done))$/, { "Chloe Park": "openMyTrade" }],
+  [/^staff-asked-\w+$/, { "Chloe Park": "openMyTrade" }],
+  [/^staff-waiting-(waiting|done)$/, { "Swap with Chloe Park": "openMyTrade" }],
   [/^staff-(waiting|done)-open$/, { "Evening Shift": "openMyClaim" }],
-  [/^staff-(waiting|done)-waiting$/, { "You.": "openMyClaim" }],
+  [/^staff-(waiting|done)-waiting$/, { "Open shift pickup": "openMyClaim" }],
   [/^card-mine-trade$/, { Accept: "tradeAccept", Decline: "tradeDecline" }],
   [/^card-mine-claim$/, { Claim: "claim" }],
   ["card-mine-claimed", { "Cancel request": "claimCancel" }],

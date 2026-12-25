@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import { verifyAndSave } from "../replay.mjs";
@@ -7,15 +8,38 @@ import { openScene, signIn, tidy, VIEWER } from "./session.mjs";
 
 const ATTEMPTS = 3;
 
+/** Marks what works on the landing page, and says whether every button was there. */
 function markActions(actions) {
-  for (const [label, action] of Object.entries(actions)) {
-    for (const button of document.querySelectorAll("button")) {
+  for (const marked of document.querySelectorAll("[data-capture-action]")) {
+    delete marked.dataset.captureAction;
+  }
+  // Behind a question the app asks, nothing can be pressed.
+  const reachable = document.querySelector("[role=alertdialog]") ?? document;
+  return Object.entries(actions).every(([label, action]) => {
+    let isFound = false;
+    for (const button of reachable.querySelectorAll("button")) {
       const name = button.textContent.trim() || button.getAttribute("aria-label") || "";
       if (name.startsWith(label) && button.getBoundingClientRect().width) {
         button.dataset.captureAction = action;
+        isFound = true;
       }
     }
+    return isFound;
+  });
+}
+
+/** A slow page may still be drawing its buttons, or draw them again once it settles. */
+async function settleActions(page, actions) {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const isMarked = await page.evaluate(markActions, actions);
+    await page.waitForTimeout(250);
+    const kept = await page.evaluate(
+      (all) => all.every((action) => document.querySelector(`[data-capture-action="${action}"]`)),
+      Object.values(actions),
+    );
+    if (isMarked && kept) return;
   }
+  throw new Error(`A button is missing. Expected ${Object.keys(actions).join(", ")}.`);
 }
 
 /** A card that starts between two pixels would blur its screenshot. */
@@ -34,9 +58,9 @@ function alignToPixels(element) {
  * `actions` names the buttons that work on the landing page.
  */
 async function take({ page, replay, picture, directory }, options) {
-  const { stage, top = 0, height, marked = false, actions = {} } = options;
+  const { stage, top = 0, height, marked = false, actions } = options;
   await tidy(page);
-  await page.evaluate(markActions, actions);
+  if (actions) await settleActions(page, actions);
   const root = marked ? "[data-capture-root]" : "body";
   if (marked) await page.locator(root).evaluate(alignToPixels);
   await page.waitForTimeout(250);
@@ -63,7 +87,7 @@ async function captureScene(browser, { name, size, theme, origin, session, workD
   const definition = SCENES[name];
   const isNarrow = size === "narrow";
   const [width, height] = definition.widths[size];
-  const scene = definition.data();
+  const scene = definition.data({ viewerId: session.userId });
   const { context, page } = await openScene(browser, {
     theme,
     width,
@@ -118,9 +142,21 @@ async function captureTheme(browser, { names, theme, origin, session, workDirect
   }
 }
 
+/** The last run may have planned in more frames than this one will. */
+function forgetPlanning(workDirectory) {
+  for (const theme of ["light", "dark"]) {
+    const directory = path.join(workDirectory, theme);
+    if (!fs.existsSync(directory)) continue;
+    for (const file of fs.readdirSync(directory)) {
+      if (file.startsWith("build-plan-")) fs.rmSync(path.join(directory, file));
+    }
+  }
+}
+
 /** Captures the web app's screens in both themes and at both widths. */
 export async function captureWeb(browser, { origin, workDirectory, only }) {
   const session = await signIn(browser, origin);
+  if (!only.length || only.includes("build")) forgetPlanning(workDirectory);
   const names = Object.keys(SCENES).filter((name) => !only.length || only.includes(name));
   await Promise.all(
     ["light", "dark"].map((theme) =>

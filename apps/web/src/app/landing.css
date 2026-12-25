@@ -251,7 +251,7 @@
 .landing-compare {
   /* How far along the wipe is, 0 to 1. Its handle parks just outside either
      edge, so nothing covers the whole spreadsheet or the whole schedule. */
-  --wiped: 0.36;
+  --wiped: 0.5;
   --park: 30px;
   --split: calc((100% + 2 * var(--park)) * var(--wiped) - var(--park));
 
@@ -698,8 +698,13 @@
 }
 
 /* ── Captured screens ── */
+/* Scaled whole, since zoom rounds every small part of a picture on its own and
+   leaves initials and counts off center. The margins take up the space it gave up. */
 .landing-picture {
-  zoom: var(--landing-scale);
+  transform: scale(var(--landing-scale));
+  transform-origin: 0 0;
+  margin-right: calc(var(--landing-picture-w) * (var(--landing-scale) - 1) * 1px);
+  margin-bottom: calc(var(--landing-picture-h) * (var(--landing-scale) - 1) * 1px);
   overflow: hidden;
   width: calc(var(--landing-picture-w) * 1px);
   height: calc(var(--landing-picture-h) * 1px);
@@ -727,13 +732,18 @@
   gap: 40px 72px;
 }
 .landing-phone {
+  --phone-scale: 0.82;
+
   flex: none;
-  zoom: 0.82;
   overflow: hidden;
   width: 440px;
+  margin-right: calc(468px * (var(--phone-scale) - 1));
+  margin-bottom: calc(984px * (var(--phone-scale) - 1));
   border: 14px solid var(--landing-phone-frame);
   border-radius: 72px;
   box-sizing: content-box;
+  transform: scale(var(--phone-scale));
+  transform-origin: 0 0;
 }
 .landing-phone-screen {
   position: relative;
@@ -749,9 +759,10 @@
   overflow: visible;
 }
 .landing-size-phone {
-  zoom: 1;
   width: 440px;
   height: auto;
+  margin: 0;
+  transform: none;
 }
 .landing-sheet-stage {
   position: relative;
@@ -773,8 +784,49 @@
   overflow: hidden;
   border-radius: 38px 38px 0 0;
 }
-[data-if] {
+[data-if],
+[data-frames] {
   display: contents;
+}
+/* The app eases Auto-build's counts in and turns its spinner. */
+.landing-ease {
+  animation: landing-ease 240ms ease-out;
+}
+.landing-spin {
+  animation: landing-spin 0.9s linear infinite;
+}
+@keyframes landing-ease {
+  from {
+    opacity: 0.35;
+  }
+}
+@keyframes landing-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Buttons in a picture answer the pointer as they do in the app ── */
+.landing-key {
+  transition:
+    background-color 150ms ease,
+    transform 80ms ease,
+    opacity 150ms ease;
+}
+.landing-key-primary:is(:hover, [data-pointed]) {
+  background-color: var(--dg-color-brand-light);
+}
+.landing-key-secondary:is(:hover, [data-pointed]) {
+  background-color: var(--dg-color-surface-hover);
+}
+.landing-key-ghost:is(:hover, [data-pointed]) {
+  background-color: var(--dg-color-border-light);
+}
+.landing-window .landing-key:not([role="switch"]):is(:active, [data-pressed]) {
+  transform: scale(0.98);
+}
+.landing-phone .landing-key:is(:active, [data-pressed]) {
+  opacity: 0.7;
 }
 
 /* ── Demos that play themselves ── */
@@ -810,9 +862,9 @@
 .landing-note {
   position: absolute;
   z-index: 1;
-  top: 12px;
-  right: 10px;
-  left: 10px;
+  top: 60px;
+  right: 12px;
+  left: 12px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -833,16 +885,30 @@
 .landing-note[hidden] {
   display: none;
 }
-.landing-note strong {
-  display: block;
+.landing-note > span {
+  flex: 1;
+  min-width: 0;
+}
+.landing-note-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.landing-note-title strong {
   font-weight: 600;
 }
+.landing-note-title span {
+  flex: none;
+  color: var(--dg-color-text-muted);
+  font-size: 13px;
+}
 .landing-note img {
+  flex: none;
   border-radius: 10px;
 }
 @keyframes landing-note {
   0% {
-    transform: translateY(-140%);
+    transform: translateY(-190%);
   }
   9%,
   92% {
@@ -852,7 +918,7 @@
   100% {
     visibility: hidden;
     opacity: 0;
-    transform: translateY(-140%);
+    transform: translateY(-190%);
   }
 }
 @keyframes landing-note-still {
@@ -893,43 +959,33 @@
   }
   .landing-tap svg {
     position: absolute;
-    top: -2.4px;
-    left: -2.4px;
+    top: -2px;
+    left: -2px;
     display: block;
     max-width: none;
     overflow: visible;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+  }
+  .landing-tap [data-shape="arrow"] {
     fill: #16181d;
     stroke: var(--dg-color-on-brand-surface);
     stroke-width: 1.6;
-    stroke-linejoin: round;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
-    transform-origin: 2.4px 2.4px;
-    transition: transform 120ms ease-out;
   }
-  .landing-tap[data-down] svg {
-    transform: scale(0.84);
-  }
-  .landing-tap .landing-click-marks {
-    fill: none;
-    stroke: var(--dg-color-on-brand-surface);
-    stroke-width: 2.2;
-    stroke-linecap: round;
-    opacity: 0;
-  }
-  .landing-tap[data-down] .landing-click-marks {
-    animation: landing-mouse-click 320ms ease-out;
+  /* The tip of the finger lands where the tip of the arrow was. */
+  .landing-tap [data-shape="hand"] {
+    top: -2.5px;
+    left: -9.4px;
+    fill: var(--dg-color-on-brand-surface);
+    stroke: #16181d;
+    stroke-width: 1.4;
   }
 }
 @keyframes landing-mouse-in {
   from {
     opacity: 0;
     transform: translate(140px, 110px);
-  }
-}
-@keyframes landing-mouse-click {
-  0%,
-  70% {
-    opacity: 1;
   }
 }
 @keyframes landing-tap-in {
@@ -1032,7 +1088,7 @@ html:not(.dark) .landing-dark {
 /* A tablet held upright: the two phones shrink to stay side by side. */
 @media (max-width: 960px) {
   .landing-phone {
-    zoom: 0.66;
+    --phone-scale: 0.66;
   }
   .landing-phones {
     gap: 32px;
@@ -1075,7 +1131,7 @@ html:not(.dark) .landing-dark {
     display: block;
   }
   .landing-phone {
-    zoom: 0.72;
+    --phone-scale: 0.72;
   }
   .landing-panel.landing-phones {
     padding-inline: 0;
@@ -1086,9 +1142,6 @@ html:not(.dark) .landing-dark {
   .landing-sheet-rev {
     font-size: 1.071em;
     white-space: nowrap;
-  }
-  .landing-compare {
-    --wiped: 0.5;
   }
   .landing-sheet {
     grid-template-columns:
@@ -1102,12 +1155,12 @@ html:not(.dark) .landing-dark {
 }
 @media (max-width: 380px) {
   .landing-phone {
-    zoom: 0.66;
+    --phone-scale: 0.66;
   }
 }
 @media (max-width: 350px) {
   .landing-phone {
-    zoom: 0.58;
+    --phone-scale: 0.58;
   }
 }
 @media (prefers-reduced-motion: reduce) {

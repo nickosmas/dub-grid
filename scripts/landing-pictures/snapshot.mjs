@@ -61,7 +61,7 @@ function readTree({ selector, top, bottom, own, inherited, paint }) {
 
   const fontFamily = (value) => {
     if (/DM_?\s?Sans/i.test(value)) return "'DM Sans',Arial,sans-serif";
-    return /mono/i.test(value.split(",")[0]) ? "monospace" : "Inter,Arial,sans-serif";
+    return /mono/i.test(value.split(",")[0]) ? "'DM Mono',monospace" : "Inter,Arial,sans-serif";
   };
 
   function styleOf(computed, parent, isRoot) {
@@ -229,8 +229,25 @@ function readTree({ selector, top, bottom, own, inherited, paint }) {
     return value && !isToggle ? [{ text: value }] : [];
   }
 
+  /** Where text is drawn, for replay.mjs to hold the picture to. */
+  function placeOfText(node) {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const box = range.getBoundingClientRect();
+    return box.width ? [box.left - crop.left, box.top - rootBox.top] : null;
+  }
+
+  /** A browser centers what a plain button holds; a span has to be told to. */
+  function centerAsButton(node, computed, result) {
+    if (node.tagName !== "BUTTON" || !/^(inline-)?block$/.test(computed.display)) return;
+    Object.assign(result.style, { display: "grid", "align-content": "center" });
+    result.children = [{ tag: "span", style: { display: "block" }, children: result.children }];
+  }
+
   function read(node, parent, isRoot) {
-    if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ? { text: node.nodeValue } : null;
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.nodeValue ? { text: node.nodeValue, at: placeOfText(node) } : null;
+    }
     if (node.nodeType !== Node.ELEMENT_NODE) return null;
     if (/^(SCRIPT|STYLE|NOSCRIPT|IFRAME|LINK|META|TEMPLATE)$/i.test(node.tagName)) return null;
     const computed = getComputedStyle(node);
@@ -257,15 +274,23 @@ function readTree({ selector, top, bottom, own, inherited, paint }) {
     if (captureAction) result.action = captureAction;
     if (captureKeepsHeight != null) result.keepsHeight = true;
     if (node.classList.contains("dg-row-enter")) result.isRow = true;
+    const kind = /\bdg-btn-(primary|secondary|ghost)\b/.exec(node.className)?.[1];
+    if (captureAction && kind) result.kind = kind;
+    // What the app moves, for the page to move too.
+    if (node.classList.contains("dg-cc-cell")) result.motion = "ease";
+    if (node.classList.contains("dg-cc-spinner")) result.motion = "spin";
     result.box = [box.left - crop.left, box.top - rootBox.top, box.width, box.height].map(
       (value) => Math.round(value * 10) / 10,
     );
 
+    // A popup's wrapper is an empty line at the page's end, wherever the popup is.
+    const isWrapper = !box.height && node.childElementCount > 0;
     const isOutside =
-      box.right < crop.left - 2 ||
-      box.left > crop.right + 2 ||
-      box.top > crop.bottom + 2 ||
-      box.bottom < crop.top - 2;
+      !isWrapper &&
+      (box.right < crop.left - 2 ||
+        box.left > crop.right + 2 ||
+        box.top > crop.bottom + 2 ||
+        box.bottom < crop.top - 2);
     if (isOutside && ((!isRoot && computed.position !== "static") || !isInline)) return result;
 
     for (const name of ["before", "after"]) {
@@ -301,6 +326,7 @@ function readTree({ selector, top, bottom, own, inherited, paint }) {
     if (computed.opacity === "0") result.attributes = { "aria-hidden": "true" };
 
     result.children = childrenOf(node, computed);
+    centerAsButton(node, computed, result);
     if ((node.scrollLeft || node.scrollTop) && result.children.length) {
       const scrolled = {
         display: "block",

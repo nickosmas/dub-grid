@@ -14,7 +14,6 @@ import {
 } from "./willow-creek.mjs";
 
 const THIS_PERIOD = "2026-12-20";
-const NEXT_WEEK = "2026-12-27";
 
 const openEvening = (date, needed) => ({
   focusAreaId: SKILLED_NURSING,
@@ -382,7 +381,8 @@ const markPublishSwitch = (page) =>
 const perm = {
   path: `/people/${people["Marcus Owens"].id}`,
   waitFor: "Marcus Owens",
-  widths: { wide: [1280, 740], narrow: [390, 720] },
+  // Tall enough that the list ends between two permissions, not in the middle of one.
+  widths: { wide: [1280, 761], narrow: [390, 638] },
   data: () => {
     const marcus = {
       ...people["Marcus Owens"],
@@ -432,14 +432,15 @@ const perm = {
   },
 };
 
-const BUILDER_ROWS = {
-  "Diane Patterson": "D|D|X|X|D||",
-  "Laura Marshall": "E||E|X|X||E",
-  "Susan Fletcher": "X|V|V|V|D|D|X",
-  "Kevin Donovan": "D|D||D|X|X|D",
-  "Nathan Callahan": "X|X|D||X|X|X",
-  "Janet Morrison": "X|X|X|E||X|X",
-};
+const BUILDER_STAFF = [
+  "Diane Patterson",
+  "Laura Marshall",
+  "Susan Fletcher",
+  "Kenneth Crawford",
+  "Kevin Donovan",
+  "Nathan Callahan",
+  "Janet Morrison",
+];
 const minimumStaff = (id, preferredShiftId, staff) => ({
   id,
   orgId: ORG_ID,
@@ -451,78 +452,112 @@ const minimumStaff = (id, preferredShiftId, staff) => ({
   maxStaff: staff,
 });
 
-/** What the Schedule Builder saves, as the draft the page then reads back. */
-function saveDraft(cells, request) {
-  for (const { employeeId, date, input } of JSON.parse(request.postData()).shifts) {
+/** What the Schedule Builder saves, answered as the server does. */
+function saveDraft(cells, viewerId, request) {
+  const results = JSON.parse(request.postData()).shifts.map(({ employeeId, date, input }) => {
     let code = "X";
     if (input.absenceTypeId == null) {
       code = input.segments[0].shiftId === DAY_SHIFT ? "D" : "E";
     }
-    cells[`${employeeId}_${date}`] = cell(code, { isDraft: true });
-  }
-  return { success: true };
+    const saved = { ...cell(code, { isDraft: true }), createdBy: viewerId, updatedBy: viewerId };
+    cells[`${employeeId}_${date}`] = saved;
+    return { employeeId, date, status: "saved", cell: saved };
+  });
+  return { success: true, results };
 }
+
+/**
+ * Auto-build finishes in a blink here, so this holds it at its own pauses, one
+ * after each shift it places, and has it show every step it reports.
+ */
+function holdPlanning() {
+  const startTimer = window.setTimeout;
+  const readClock = performance.now.bind(performance);
+  const held = [];
+  let reads = 0;
+  performance.now = () => readClock() + 1_000 * ++reads;
+  window.setTimeout = (run, delay, ...rest) =>
+    delay ? startTimer(run, delay, ...rest) : held.push(run);
+  window.placeNextShift = () => held.splice(0).forEach((run) => run());
+  window.letPlanningRun = () => {
+    window.setTimeout = startTimer;
+    window.placeNextShift();
+  };
+}
+const SHIFTS_A_FRAME = 5;
 
 const build = {
   path: "/schedule",
   waitFor: "Diane Patterson",
-  widths: { wide: [1440, 800], narrow: [390, 800] },
-  data: () => {
-    const cells = schedule(NEXT_WEEK, BUILDER_ROWS);
+  widths: { wide: [1606, 900], narrow: [1606, 800] },
+  data: ({ viewerId }) => {
+    const cells = {};
+    const publishedRanges = [{ startDate: "2026-11-01", endDate: "2027-01-02" }];
     return {
-      staff: Object.keys(BUILDER_ROWS),
+      staff: BUILDER_STAFF,
       shifts: () => cells,
-      coverage: [minimumStaff(1, DAY_SHIFT, 2), minimumStaff(2, EVENING_SHIFT, 1)],
-      answers: { "manage:upsertShifts": (request) => saveDraft(cells, request) },
+      coverage: [minimumStaff(1, DAY_SHIFT, 3), minimumStaff(2, EVENING_SHIFT, 2)],
+      answers: {
+        "manage:upsertShifts": (request) => saveDraft(cells, viewerId, request),
+        "/schedule/published-ranges": () => ({ ranges: publishedRanges }),
+        "/shifts/publish": () => {
+          for (const [key, saved] of Object.entries(cells)) cells[key] = publish(saved);
+          publishedRanges[0].endDate = "2027-01-16";
+          return { summary: {}, discardedPastChanges: 0 };
+        },
+      },
     };
   },
-  async run({ page, isNarrow, scene, take }) {
+  async run({ page, isNarrow, take }) {
+    // A phone's picture never plays, so it shows only the schedule at the end.
+    const show = (stage, actions) => (isNarrow ? undefined : take({ stage, actions }));
     const button = (name) => page.getByRole("button", { name }).first();
-    const showNextWeek = async () => {
-      await pickView(page, "1 Week");
-      await button(/next/i).click();
-      await page.waitForTimeout(900);
-    };
-    const reload = async () => {
-      await page.reload({ waitUntil: "domcontentloaded" });
-      await page.getByText("Diane Patterson").first().waitFor({ timeout: 40_000 });
-      await page.waitForTimeout(800);
-      await showNextWeek();
-    };
 
-    await showNextWeek();
-    // The builder has no button of its own on a phone, but stays open on one.
-    const { width, height } = page.viewportSize();
-    if (isNarrow) await page.setViewportSize({ width: 1100, height });
-    await page.waitForTimeout(300);
-    await button(/Schedule Builder/).click();
-    await page.waitForTimeout(500);
-    if (isNarrow) await page.setViewportSize({ width, height });
+    await pickView(page, "2 Weeks");
+    await button(/next/i).click();
     await page.waitForTimeout(900);
-    await take({ stage: "idle", actions: { "Build schedule": "build" } });
+    await button(/Schedule Builder/).click();
+    await page.waitForTimeout(900);
+    await show("idle", { "Build schedule": "build" });
 
+    if (!isNarrow) await page.evaluate(holdPlanning);
     await button(/^Build schedule/).click();
-    await page
-      .getByText(/changes for/)
-      .first()
-      .waitFor({ timeout: 20_000 });
-    await page.waitForTimeout(500);
-    await take({ stage: "ready", actions: { Apply: "apply", Discard: "reset" } });
-
-    await button(/^Apply/).click();
-    await page.waitForTimeout(1_200);
-    await reload();
-    await take({
-      stage: "draft",
-      actions: { Publish: "publish", Discard: "reset", "Schedule Builder": "reset" },
-    });
-
-    const cells = scene.shifts();
-    for (const [key, saved] of Object.entries(cells)) {
-      if (saved.isDraft) cells[key] = publish(saved);
+    const apply = button("Apply");
+    for (let frame = 1; !isNarrow && !(await apply.isVisible()); frame++) {
+      if (frame > 40) throw new Error("Auto-build never finished planning");
+      await page.waitForTimeout(150);
+      await show(`plan-${String(frame).padStart(2, "0")}`, { Stop: "reset" });
+      for (let placed = 0; placed < SHIFTS_A_FRAME; placed++) {
+        await page.evaluate(() => window.placeNextShift());
+        await page.waitForTimeout(20);
+      }
     }
-    await reload();
-    await take({ stage: "pub", actions: { "Schedule Builder": "reset" } });
+    if (!isNarrow) await page.evaluate(() => window.letPlanningRun());
+    await apply.waitFor({ timeout: 20_000 });
+    await page.waitForTimeout(500);
+    await show("ready", { Apply: "apply", Discard: "reset" });
+
+    await apply.click();
+    await button("Done").waitFor({ timeout: 20_000 });
+    await page.waitForTimeout(500);
+    await show("built", { Done: "close", Undo: "reset" });
+
+    await button("Close Schedule Builder").click();
+    await page.waitForTimeout(700);
+    await show("draft", { Publish: "review", Discard: "reset", "Schedule Builder": "reset" });
+
+    await button(/^Publish/).click();
+    const dialog = page.locator("[role=alertdialog]");
+    await dialog.waitFor();
+    await page.waitForTimeout(900);
+    await show("review", { Cancel: "keepDraft", Publish: "publish" });
+
+    await dialog.getByRole("button", { name: /^Publish/ }).click();
+    await dialog.waitFor({ state: "detached", timeout: 20_000 });
+    await page.waitForTimeout(1_200);
+    if (isNarrow) await page.setViewportSize({ width: 390, height: 800 });
+    await page.waitForTimeout(900);
+    await take({ stage: "pub", actions: isNarrow ? undefined : { "Schedule Builder": "reset" } });
   },
 };
 

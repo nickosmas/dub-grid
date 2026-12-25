@@ -15,6 +15,8 @@ export type ShiftRequestCopyInput = {
   parentRequestId?: string | null;
   /** Tells an open-shift volunteer from an offered shift nobody claimed. */
   status?: ShiftRequestStatus;
+  /** Whether it asked for an open shift (migration 177); absent from older servers. */
+  volunteered?: boolean;
 };
 
 export type ShiftRequestCopy = {
@@ -27,18 +29,23 @@ export type ShiftRequestCopy = {
   targetShiftLabel: string | null;
 };
 
-function possessive(name: string): string {
+export function possessive(name: string): string {
   return name.endsWith("s") ? `${name}'` : `${name}'s`;
 }
 
 /**
  * Volunteering for an open shift files a pickup with no one asked and goes
  * straight to a manager, so it never waits open; an offered shift waits open
- * until a teammate claims it, and a claimed one names them.
+ * until a teammate claims it, and a claimed one names them. Once canceled or
+ * expired the two look alike, so the database records which it was.
  */
 export function isOpenShiftVolunteer(
-  request: Pick<ShiftRequestCopyInput, "type" | "status" | "targetEmpId" | "parentRequestId">,
+  request: Pick<
+    ShiftRequestCopyInput,
+    "type" | "status" | "targetEmpId" | "parentRequestId" | "volunteered"
+  >,
 ): boolean {
+  if (request.volunteered != null) return request.volunteered;
   return (
     request.type === "pickup" &&
     request.targetEmpId == null &&

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:6313269b336803bdc9ae99fe2bf2804a908e376bc16ad0f40affe8aa8dd6cad4",
+  "sourceDigest": "sha256:39303e935f0fe6716a85756d0d7efdf798fd672773c47dfdfcd7b2e227c1dccc",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5890,6 +5890,16 @@
       "sha256": "1906977fe0f3cf91cf7222e1aba94cba25f4b7f3a18909b8126dc35ce917504b",
       "source": {
         "path": "supabase/migrations/176_sandbox_own_access.sql"
+      }
+    },
+    {
+      "id": "migration:177_request_answers_touch_one_shift.sql",
+      "version": "177",
+      "name": "request_answers_touch_one_shift",
+      "file": "177_request_answers_touch_one_shift.sql",
+      "sha256": "e25d80ec92c852a623bb812ee1cb1fb1cb6870c4ee52630e3f13a7c7dcd33ff7",
+      "source": {
+        "path": "supabase/migrations/177_request_answers_touch_one_shift.sql"
       }
     }
   ],
