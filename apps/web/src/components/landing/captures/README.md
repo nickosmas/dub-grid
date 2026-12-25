@@ -31,15 +31,14 @@ the landing page before committing them.
 - `PORT=3001 npm run landing:pictures` for an app on another port.
 - `npm run landing:pictures -- --only day,phones` retakes some of them and keeps
   the rest from the last run on this computer. The names are `hero`, `day`,
-  `hours`, `log`, `perm`, `build` and `phones`.
+  `hours`, `log`, `build` and `phones`.
 - It needs Google Chrome. The phones need no simulator: the mobile app's
   components are drawn in the browser.
 
 Each picture is drawn again without the app and compared with a real screenshot.
 If one differs too much, or a button the page uses is gone, the tool says which
 and leaves the files as they were. The two images are in the folder it prints.
-Two runs of the same app give the same files, give or take a pixel in the
-permissions picture.
+Two runs of the same app give the same files.
 
 The code is in `scripts/landing-pictures/`:
 

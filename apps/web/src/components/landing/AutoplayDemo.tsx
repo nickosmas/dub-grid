@@ -42,6 +42,7 @@ export function AutoplayDemo({
   isAutoPressRef,
   steps,
   pointer,
+  readMs = READ_MS,
   stillLabel,
   onReset,
   children,
@@ -52,10 +53,12 @@ export function AutoplayDemo({
   steps: readonly string[];
   /** What does the pressing: a mouse on a web screen, a finger on a phone. */
   pointer: "mouse" | "touch";
+  /** How long each press is left to be read. */
+  readMs?: number;
   /** Given only where the demo is a still: what the picture shows. */
   stillLabel?: string;
-  /** Puts the demo back to its start. Without it there is no control: one short press. */
-  onReset?: () => void;
+  /** Puts the demo back to its start. */
+  onReset: () => void;
   children: ReactNode;
 }) {
   const isStill = stillLabel !== undefined;
@@ -114,7 +117,7 @@ export function AutoplayDemo({
       setTap((last) => (pointer === "mouse" && last ? { ...last, isDown: false } : null));
       after(SWAP_MS, () => {
         settleMouse();
-        after(READ_MS, look);
+        after(readMs, look);
       });
     };
     const look = () => {
@@ -130,7 +133,8 @@ export function AutoplayDemo({
         return;
       }
       const target = next.button.getBoundingClientRect();
-      const beside = pointer === "mouse" ? Math.min(BESIDE_LABEL_PX, target.width * 0.3) : 0;
+      const labelWidth = Number(next.button.dataset.beside ?? BESIDE_LABEL_PX);
+      const beside = pointer === "mouse" ? Math.min(labelWidth, target.width * 0.4) : 0;
       const x = target.left + target.width / 2 + beside - stage.left;
       const y = target.top + target.height / 2 - stage.top;
       mouseAt = { x, y };
@@ -165,7 +169,7 @@ export function AutoplayDemo({
       pointAt(null);
       setTap(null);
     };
-  }, [isAutoPressRef, playback, pointer, rootRef]);
+  }, [isAutoPressRef, playback, pointer, readMs, rootRef]);
 
   const takeOver = useCallback(() => {
     if (isAutoPressRef.current) return;
@@ -179,7 +183,7 @@ export function AutoplayDemo({
       return;
     }
     if (playback === "done") {
-      onReset?.();
+      onReset();
       stepsLeftRef.current = steps;
     }
     setPlayback("playing");
@@ -226,7 +230,7 @@ export function AutoplayDemo({
             ))}
         </span>
       )}
-      {onReset && !isStill && (
+      {!isStill && (
         <button
           type="button"
           className="landing-demo-control dg-btn dg-btn-ghost"
