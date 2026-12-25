@@ -277,6 +277,8 @@ describe("shared chrome theming", () => {
   it("limits neutral control tokens to shared controls, structural rows, and drag chrome", () => {
     const allowedFiles = [
       "apps/web/src/app/globals.css",
+      // The landing page's pictures of the shared button press as the button does.
+      "apps/web/src/app/landing.css",
       "apps/web/src/components/staff/MembersSection.tsx",
       "apps/web/src/components/staff/StaffContextBar.tsx",
       "apps/web/src/components/staff/StaffTableRow.tsx",
