@@ -683,7 +683,14 @@ one it names.
   tells rows apart. Rows under Open shifts don't say they are open.
 - An alert about a request opens that request, waiting or past, on the web and
   the phone (2026-12-24). A request that was turned down reads Declined
-  everywhere, never Rejected; the button stays Reject.
+  everywhere, never Rejected, and the button reads Decline (2026-12-24).
+- A request runs until its shift starts, however far ahead it was asked; a swap
+  until the earlier of its two shifts (owner, 2026-12-24, migration 178,
+  replacing the 72-hour limit). A row counts the time left only in its last
+  three days.
+- A yes is final: whoever claimed a shift or accepted a request can't back
+  out, in fairness to the person who asked. Every claim and acceptance is
+  confirmed first (owner, 2026-12-24).
 - The open shift an approved call-off leaves is nobody's own request
   (2026-12-24, `isOwnShiftRequest`): whoever called off never sees it under
   Your requests, can't cancel it, and may decide a claim on it if they approve
@@ -1248,7 +1255,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `177`.
+  checksum-locked through `178`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

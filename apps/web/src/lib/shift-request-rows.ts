@@ -7,10 +7,14 @@ const HOUR_MS = 3_600_000;
 /** The longest note the server stores with a decision or a cancellation. */
 export const REQUEST_NOTE_MAX_LENGTH = 1000;
 
-/** "3d left", "5h left", and "Under 1h left" until the deadline itself. */
-export function formatTimeLeft(expiresAt: string, now = Date.now()): string {
+/** A request runs until its shift, so before this its row's own date says enough. */
+const TIME_LEFT_WINDOW_MS = 72 * HOUR_MS;
+
+/** "3d left", "5h left", and "Under 1h left" once the deadline is near; null before. */
+export function formatTimeLeft(expiresAt: string, now = Date.now()): string | null {
   const left = Date.parse(expiresAt) - now;
   if (left <= 0) return "Expired";
+  if (left > TIME_LEFT_WINDOW_MS) return null;
   const hours = Math.floor(left / HOUR_MS);
   if (hours < 1) return "Under 1h left";
   return hours < 24 ? `${hours}h left` : `${Math.floor(hours / 24)}d left`;
