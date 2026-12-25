@@ -247,7 +247,7 @@ export interface PanelRequestCard {
   status: string;
   body: string | null;
   asked: string;
-  /** True while the viewer can Approve or Reject it: waiting for a manager, and not their own. */
+  /** True while the viewer can Approve or Decline it: waiting for a manager, and not their own. */
   awaitingApproval: boolean;
   /** The note field's prompt, naming who the note goes to, as on the Requests board. */
   notePlaceholder: string;

@@ -2417,7 +2417,7 @@ describe("ShiftEditPanel", () => {
       expect(card).toHaveTextContent("Swap with Carol Henderson · awaiting approval");
       expect(card).toHaveTextContent("Asked Nov 14, 2026, 8:02 AM PST.");
       expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
-      expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
     });
 
     it("approves from the panel through the board's draft warning and confirmation", async () => {

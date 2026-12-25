@@ -1340,6 +1340,15 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     },
     details: (d) => factRows([["Note", d.text("note")]]),
   },
+  "shift_request.withdrawn": {
+    category: "requests",
+    severity: "update",
+    headline: (d, ctx) =>
+      d.bool("claim")
+        ? `Backed out of claiming ${whose(d, ctx, "a team member", "this person's ")}shift${requestDate(d, ctx)}`
+        : `Backed out of ${requestSubject(d, ctx)}`,
+    details: () => [],
+  },
   "shift_request.resolved": {
     category: "requests",
     severity: "update",

@@ -4,7 +4,7 @@ import { Button } from "../../../shared/components/Button";
 export type RequestCardAction = {
   key: string;
   label: string;
-  /** The way forward is filled blue; Decline, Reject and Cancel request stay gray, never red. */
+  /** The way forward is filled blue; Decline, Back out and Cancel request stay gray, never red. */
   emphasis: "primary" | "plain";
   loading?: boolean;
   disabled?: boolean;

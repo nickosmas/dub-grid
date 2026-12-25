@@ -8,6 +8,7 @@ import {
   buildRequestSearchSuggestions,
   compareBySoonestShift,
   DEFAULT_ORGANIZATION_LABELS,
+  canBackOutOfShiftRequest,
   describeShiftRequest,
   describeShiftRequestBanner,
   describeShiftRequestNoteRecipients,
@@ -260,6 +261,7 @@ type RequestActionBody =
   | { action: "cancel"; empId: string; note?: string }
   | { action: "claim"; claimerEmpId: string }
   | { action: "respond"; empId: string; accept: boolean }
+  | { action: "withdraw"; empId: string }
   | { action: "resolve"; approved: boolean; note?: string }
   | {
       action: "volunteer_open_shift";
@@ -274,6 +276,8 @@ type RequestActionInput = {
   requestType: MobileShiftRequest["type"] | null;
   /** The request was a claim on an offered shift, which a no opens again. */
   isClaim?: boolean;
+  /** What the viewer backed out of, which the refreshed list may no longer hold. */
+  request?: MobileShiftRequest;
 };
 type PendingRequestAction = {
   key: string;
@@ -753,6 +757,7 @@ export default function RequestsScreen({
         data,
         variables.requestType,
         variables.isClaim,
+        variables.request,
       ),
     }),
     errorToast: {
@@ -765,6 +770,7 @@ export default function RequestsScreen({
         data,
         variables.requestType,
         variables.isClaim,
+        variables.request,
       ).title ?? null,
     onSuccess: async (data, variables) => {
       const sent = sentRequestFromAction(
@@ -829,6 +835,7 @@ export default function RequestsScreen({
     if (!requestActionConfirmation) return;
 
     const { requestId, feedback, requestType, isClaim } = requestActionConfirmation;
+    const request = findRequest(requestId);
     const note = resolveNote.trim();
     const body: RequestActionBody =
       requestActionConfirmation.takesNote &&
@@ -852,7 +859,13 @@ export default function RequestsScreen({
     // rather than rejects: the mutation's own `onError` already toasts.
     return new Promise<void>((resolve) => {
       requestActionMutation.mutate(
-        { requestId, body, requestType, ...(isClaim ? { isClaim } : {}) },
+        {
+          requestId,
+          body,
+          requestType,
+          ...(isClaim ? { isClaim } : {}),
+          ...(body.action === "withdraw" && request ? { request } : {}),
+        },
         {
           onSettled: (_data, error) => {
             unsentNoteRef.current = error && "note" in body && note ? { requestId, note } : null;
@@ -862,7 +875,14 @@ export default function RequestsScreen({
         },
       );
     });
-  }, [pickRequest, requestActionConfirmation, requestActionMutation, resolveNote, split]);
+  }, [
+    findRequest,
+    pickRequest,
+    requestActionConfirmation,
+    requestActionMutation,
+    resolveNote,
+    split,
+  ]);
 
   const isResolveConfirmation = Boolean(requestActionConfirmation?.takesNote);
   // A typed note asks before it is dropped. No Save: the only way to keep it is
@@ -2219,12 +2239,13 @@ export function buildRequestActions(
           ),
         ]
       : []),
-    ...(canResolve
-      ? [
-          action({ action: "resolve", approved: false }, "Reject", "plain"),
-          action({ action: "resolve", approved: true }, "Approve", "primary"),
-        ]
-      : []),
+    // Declining what they said yes to is backing out, so only that is offered.
+    ...(canBackOutOfShiftRequest(request, linkedEmployeeId)
+      ? [action({ action: "withdraw", empId: linkedEmployeeId! }, "Back out", "plain")]
+      : canResolve
+        ? [action({ action: "resolve", approved: false }, "Decline", "plain")]
+        : []),
+    ...(canResolve ? [action({ action: "resolve", approved: true }, "Approve", "primary")] : []),
   ];
 }
 

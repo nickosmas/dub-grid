@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  describeShiftRequestBackOut,
   describeShiftRequestDeclined,
   describeShiftRequestSubmitted,
   isOwnShiftRequest,
@@ -18,6 +19,7 @@ import {
   resolveShiftRequest,
   respondToShiftRequest,
   volunteerForOpenShift,
+  withdrawShiftRequestAnswer,
 } from "@/features/schedule/client";
 import type {
   ScheduleCellInput,
@@ -25,6 +27,9 @@ import type {
   ShiftRequestType,
   ShiftRequestStatus,
 } from "@/types";
+
+/** The longest a timer runs: past it, a browser fires at once. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 /** Extract message from Error or Supabase error objects. */
 function errMsg(err: unknown, fallback: string): string {
@@ -94,7 +99,9 @@ export interface ShiftRequestsData {
   claim: (requestId: string, claimerEmpId: string) => Promise<boolean>;
   /** Accept or decline a swap proposal. */
   respond: (requestId: string, empId: string, accept: boolean) => Promise<boolean>;
-  /** Admin: approve or reject a pending request. */
+  /** Take back a claim or an acceptance a manager hasn't decided yet. */
+  backOut: (requestId: string, empId: string) => Promise<boolean>;
+  /** Admin: approve or decline a pending request. */
   resolve: (requestId: string, approved: boolean, note?: string) => Promise<boolean>;
   /** Volunteer for a coverage-gap open shift. */
   volunteer: (
@@ -217,7 +224,7 @@ export function useShiftRequests(
     const nextExpiry = Math.min(...expiryTimes);
     const timeout = window.setTimeout(
       () => setNow(Date.now()),
-      Math.max(0, nextExpiry - Date.now() + 50),
+      Math.min(Math.max(0, nextExpiry - Date.now() + 50), MAX_TIMEOUT_MS),
     );
 
     return () => {
@@ -445,6 +452,28 @@ export function useShiftRequests(
     [orgId, refetchAfterMutation, refused, requests, scheduleChanged, showSubmitted],
   );
 
+  const backOut = useCallback(
+    async (requestId: string, empId: string): Promise<boolean> => {
+      if (!orgId) return false;
+      try {
+        const request = requests.find((candidate) => candidate.id === requestId);
+        await withdrawShiftRequestAnswer(requestId, empId, orgId);
+        if (request) {
+          const { done } = describeShiftRequestBackOut(request);
+          toast.success(done.title, { description: done.message });
+        } else {
+          toast.success("You backed out");
+        }
+        await refetchAfterMutation();
+        return true;
+      } catch (err: unknown) {
+        await refused(err, "We couldn't take back your answer. Try again.");
+        return false;
+      }
+    },
+    [orgId, refetchAfterMutation, refused, requests],
+  );
+
   const resolve = useCallback(
     async (requestId: string, approved: boolean, note?: string): Promise<boolean> => {
       if (!orgId) return false;
@@ -493,6 +522,7 @@ export function useShiftRequests(
     claim,
     volunteer,
     respond,
+    backOut,
     resolve,
     cancel,
   };

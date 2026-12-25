@@ -6,6 +6,7 @@ export type ShiftRequestEventKind =
   | "accepted"
   | "declined"
   | "claim_declined"
+  | "withdrawn"
   | "approved"
   | "rejected"
   | "canceled"
@@ -96,6 +97,8 @@ function stepTitle(
       return `${target} declined`;
     case "claim_declined":
       return by(`${target === "You" ? "Your" : possessive(target)} claim declined`);
+    case "withdrawn":
+      return `${target} backed out`;
     case "approved":
       return event.by === "requester" ? "Automatically approved" : by("Approved");
     case "rejected":

@@ -418,15 +418,20 @@ These RPC calls are made from Route Handlers and use the caller's session or the
 
 ### Shift Requests
 
-| RPC                          | Purpose                                                                                                                                                                          | Auth            |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| `create_shift_request`       | Create a pickup/swap/calloff request                                                                                                                                             | Authenticated   |
-| `respond_to_shift_request`   | Accept or decline a shift request                                                                                                                                                | Authenticated   |
-| `resolve_shift_request`      | Approve or reject a shift request                                                                                                                                                | Admin+          |
-| `auto_approve_shift_request` | Approve a request just entered into the queue when the requester or the accepting party can approve shift requests; returns the approver and note, or NULL when nobody qualifies | Party or admin+ |
-| `cancel_shift_request`       | Cancel a pending request                                                                                                                                                         | Authenticated   |
-| `claim_shift_request`        | Claim an open pickup request                                                                                                                                                     | Authenticated   |
-| `volunteer_for_open_shift`   | Volunteer for an open shift                                                                                                                                                      | Authenticated   |
+| RPC                             | Purpose                                                                                                                                                                          | Auth                                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `create_shift_request`          | Create a pickup/swap/calloff request                                                                                                                                             | Authenticated                           |
+| `respond_to_shift_request`      | Accept or decline a shift request                                                                                                                                                | Authenticated                           |
+| `resolve_shift_request`         | Approve or reject a shift request                                                                                                                                                | Admin+                                  |
+| `auto_approve_shift_request`    | Approve a request just entered into the queue when the requester or the accepting party can approve shift requests; returns the approver and note, or NULL when nobody qualifies | Party or admin+                         |
+| `cancel_shift_request`          | Cancel a pending request                                                                                                                                                         | Authenticated                           |
+| `claim_shift_request`           | Claim an open pickup request                                                                                                                                                     | Authenticated                           |
+| `volunteer_for_open_shift`      | Volunteer for an open shift                                                                                                                                                      | Authenticated                           |
+| `withdraw_shift_request_answer` | Take back a claim or an acceptance no manager has decided; a claimed shift reopens, a swap or targeted pickup is cancelled                                                       | Authenticated (the person who accepted) |
+
+A request expires when its shift starts, or the earlier shift of a swap, and at
+the end of the day for a shift with no set hours (migration 178). A trigger sets
+`expires_at` on insert.
 
 Every transition into `pending_approval` (a call-off, a volunteer, a claim, an
 accepted swap or targeted pickup) is followed by `auto_approve_shift_request`

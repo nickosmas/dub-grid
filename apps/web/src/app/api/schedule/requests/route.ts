@@ -139,6 +139,12 @@ const requestSchema = z
       accept: z.boolean(),
     }),
     z.object({
+      action: z.literal("withdrawShiftRequestAnswer"),
+      orgId: z.guid(),
+      requestId: z.guid(),
+      empId: z.guid(),
+    }),
+    z.object({
       action: z.literal("resolveShiftRequest"),
       orgId: z.guid(),
       requestId: z.guid(),
@@ -862,6 +868,30 @@ export async function POST(req: NextRequest) {
         const settlement = await settleOrNotify(auth, data.requestId, "swap", respondedEvent);
 
         return NextResponse.json({ success: true, autoApproved: settlement.autoApproved });
+      }
+
+      case "withdrawShiftRequestAnswer": {
+        const auth = await requireEmployeeAction(req, data.orgId, data.empId);
+        if ("response" in auth) {
+          return auth.response;
+        }
+
+        const { error } = await auth.userClient.rpc("withdraw_shift_request_answer", {
+          p_request_id: data.requestId,
+          p_emp_id: data.empId,
+        });
+        if (error) {
+          throw error;
+        }
+
+        dispatchNotificationEventAfterResponse(auth.actor.id, {
+          action: "shift_request_withdrawn",
+          orgId: data.orgId,
+          requestId: data.requestId,
+          withdrawnEmpId: data.empId,
+        });
+
+        return NextResponse.json({ success: true });
       }
 
       case "resolveShiftRequest": {

@@ -174,7 +174,7 @@ const PREVIEW_PARTNER_ID = "00000000-0000-4000-8000-000000000004";
 
 /**
  * The same swap a step on, as a manager sees it: Sam Ortiz has said yes, and
- * it waits on the manager's Approve or Reject.
+ * it waits on the manager's Approve or Decline.
  */
 export function buildPreviewApprovalSwap(today: string): MobileShiftRequest {
   return {

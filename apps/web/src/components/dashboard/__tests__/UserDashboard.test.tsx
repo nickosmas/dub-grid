@@ -356,6 +356,7 @@ function makeProps(overrides: Partial<DashboardContentProps> = {}): DashboardCon
     shiftCategories: [shiftCategory],
     shiftRequests: {
       allRequests: [],
+      backOut: vi.fn().mockResolvedValue(true),
       badgeCount: 1,
       cancel: vi.fn().mockResolvedValue(true),
       claim,

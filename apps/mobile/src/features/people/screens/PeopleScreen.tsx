@@ -1094,7 +1094,7 @@ export default function PeopleScreen() {
       )}
 
       {canManageEmployees && profileRequests.length > 0 ? (
-        // One grouped section on the phones: each request a row, with Reject
+        // One grouped section on the phones: each request a row, with Decline
         // and Approve compact at its end, as Mail answers an invitation.
         <ProfileSection title="People requests">
           <ProfileList>
@@ -1125,7 +1125,7 @@ export default function PeopleScreen() {
                     <Button
                       compact
                       disabled={resolveRequestMutation.isPending}
-                      label="Reject"
+                      label="Decline"
                       onPress={() => {
                         setProfileRequestConfirmation({ request, action: "reject" });
                       }}
@@ -1162,7 +1162,7 @@ export default function PeopleScreen() {
                     <Button
                       compact
                       disabled={resolveRequestMutation.isPending}
-                      label="Reject"
+                      label="Decline"
                       onPress={() => {
                         setProfileRequestConfirmation({
                           request,
@@ -1275,7 +1275,7 @@ export default function PeopleScreen() {
               ? "Their profile changes right away."
               : "Their profile stays as it is."
         }
-        confirmLabel={profileRequestConfirmation?.action === "approve" ? "Approve" : "Reject"}
+        confirmLabel={profileRequestConfirmation?.action === "approve" ? "Approve" : "Decline"}
         confirmTone={
           profileRequestConfirmation?.request.type === "account_deletion" &&
           profileRequestConfirmation.action === "approve"
@@ -1288,7 +1288,7 @@ export default function PeopleScreen() {
         onCancel={() => setProfileRequestConfirmation(null)}
         onConfirm={confirmProfileRequestAction}
         title={
-          profileRequestConfirmation?.action === "approve" ? "Approve request?" : "Reject request?"
+          profileRequestConfirmation?.action === "approve" ? "Approve request?" : "Decline request?"
         }
         visible={profileRequestConfirmation != null}
       />

@@ -108,6 +108,7 @@ function renderBoard({
 } = {}) {
   const onClaim = vi.fn();
   const onRespond = vi.fn();
+  const onBackOut = vi.fn();
   const onResolve = vi.fn();
   const onCancel = vi.fn();
   const onRetry = vi.fn(async () => undefined);
@@ -130,6 +131,7 @@ function renderBoard({
       isImpersonating={isImpersonating}
       onClaim={onClaim}
       onRespond={onRespond}
+      onBackOut={onBackOut}
       onResolve={onResolve}
       onCancel={onCancel}
       onClose={vi.fn()}
@@ -149,7 +151,7 @@ function renderBoard({
     },
   );
 
-  return { onClaim, onRespond, onResolve, onCancel, onRetry };
+  return { onClaim, onRespond, onBackOut, onResolve, onCancel, onRetry };
 }
 
 function whatHappens() {
@@ -343,7 +345,7 @@ describe("ShiftRequestBoard", () => {
     expect(screen.queryByText(/ · Sick$/)).toBeNull();
   });
 
-  it("lets approvers approve or reject pending requests with a note", async () => {
+  it("lets approvers approve or decline pending requests with a note", async () => {
     const user = userEvent.setup();
     const request = makeRequest({
       id: "approve-1",
@@ -360,8 +362,8 @@ describe("ShiftRequestBoard", () => {
       screen
         .getAllByRole("button")
         .map((button) => button.textContent)
-        .filter((label) => label === "Approve" || label === "Reject"),
-    ).toEqual(["Reject", "Approve"]);
+        .filter((label) => label === "Approve" || label === "Decline"),
+    ).toEqual(["Decline", "Approve"]);
     // The note waits in the row's details; typed once, it rides along with
     // whichever button on the row is pressed, and clears after the decision.
     await openDetails(user);
@@ -375,11 +377,45 @@ describe("ShiftRequestBoard", () => {
       screen.getByPlaceholderText(/^Note to .*\? \(Optional\)$/),
       "Need more coverage",
     );
-    await user.click(screen.getByRole("button", { name: /^Reject / }));
-    await confirmDialogAction(user, "Reject");
+    await user.click(screen.getByRole("button", { name: /^Decline / }));
+    await confirmDialogAction(user, "Decline");
 
     expect(onResolve).toHaveBeenNthCalledWith(1, "approve-1", true, "Thanks for asking");
     expect(onResolve).toHaveBeenNthCalledWith(2, "approve-1", false, "Need more coverage");
+  });
+
+  describe("backing out of a yes a manager hasn't decided", () => {
+    const claimed = makeRequest({
+      id: "claimed-1",
+      type: "pickup",
+      status: "pending_approval",
+      targetEmpId: "emp-9",
+      targetName: "Nico Reyes",
+    });
+
+    it("asks first, then takes back the viewer's own claim", async () => {
+      const user = userEvent.setup();
+      const { onBackOut } = renderBoard({ myRequests: [claimed], currentEmpId: "emp-9" });
+      await user.click(screen.getByRole("button", { name: /^Back out of / }));
+      expect(screen.getByText(/^The shift opens again for someone else\./)).toBeInTheDocument();
+      await confirmDialogAction(user, "Back out");
+      expect(onBackOut).toHaveBeenCalledWith("claimed-1");
+    });
+
+    it("stands in for Decline when they could also decide it", () => {
+      renderBoard({ approvalQueue: [claimed], canApprove: true, currentEmpId: "emp-9" });
+      expect(screen.getByRole("button", { name: /^Back out of / })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Approve / })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Decline / })).toBeNull();
+    });
+
+    it("offers it to nobody else, nor before they answer", () => {
+      renderBoard({
+        myRequests: [claimed, makeRequest({ ...claimed, id: "asked-1", status: "open" })],
+        currentEmpId: claimed.requesterEmpId,
+      });
+      expect(screen.queryByRole("button", { name: /^Back out/ })).toBeNull();
+    });
   });
 
   describe("approving over unpublished changes", () => {
@@ -1116,6 +1152,7 @@ describe("ShiftRequestBoard", () => {
       canApprove: false,
       onClaim: vi.fn(),
       onRespond: vi.fn(),
+      onBackOut: vi.fn(),
       onResolve: vi.fn(),
       onCancel: vi.fn(),
       onClose: vi.fn(),

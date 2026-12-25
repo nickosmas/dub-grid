@@ -1225,6 +1225,49 @@ describe("dispatchNotificationEvent", () => {
     );
   });
 
+  it("tells the asker a teammate backed out, unless the shift was called off", async () => {
+    const reopened = (parentRequestId: string | null) =>
+      fromMock.mockImplementation((table: string) => {
+        if (table === "shift_requests") {
+          return makeShiftRequestBuilder({
+            status: "open",
+            type: "pickup",
+            parent_request_id: parentRequestId,
+            requester: { user_id: "requester-user", first_name: "Sam", last_name: "Lee" },
+            target: null,
+          });
+        }
+        if (table === "employees") {
+          return makeSingleRowBuilder({ first_name: "Ada", last_name: "Ng" });
+        }
+        return makeSingleRowBuilder(null);
+      });
+    const event = {
+      action: "shift_request_withdrawn",
+      orgId: "org-1",
+      requestId: "req-1",
+      withdrawnEmpId: "emp-ada",
+    } as const;
+
+    reopened(null);
+    await dispatchNotificationEvent("partner-user", event);
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+    expect(sendNotification).toHaveBeenCalledWith(
+      "requester-user",
+      "org-1",
+      "shift_request_rejected",
+      "Your shift is open again",
+      "Ada Ng backed out of picking up your shift. Someone else can claim it.",
+      expect.objectContaining({ requestId: "req-1", requestType: "pickup" }),
+      expect.anything(),
+    );
+
+    vi.mocked(sendNotification).mockClear();
+    reopened("calloff-1");
+    await dispatchNotificationEvent("partner-user", event);
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+
   it("does not notify the other party when they are the actor", async () => {
     fromMock.mockImplementation((table: string) => {
       if (table === "shift_requests") {

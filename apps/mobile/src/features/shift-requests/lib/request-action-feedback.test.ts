@@ -150,14 +150,37 @@ describe("getMobileRequestActionFeedback", () => {
       });
 
     expect(reject({})).toMatchObject({
-      confirmLabel: "Reject",
-      title: "Reject claim?",
+      confirmLabel: "Decline",
+      title: "Decline claim?",
       message: "The shift will open again for someone else.",
     });
     expect(reject({ absenceTypeId: 1, targetState: { kind: "absence" } })).toMatchObject({
-      title: "Reject request?",
+      title: "Decline request?",
       message: "The original schedule will stay in place.",
     });
+  });
+
+  it("says what backing out does before and after it's confirmed", () => {
+    const request: MobileRequestActionSubject = {
+      type: "swap",
+      status: "pending_approval",
+      targetEmpId: "emp-2",
+      targetName: "Laura Marshall",
+      requesterName: "Jane Morgan",
+    };
+    expect(
+      getMobileRequestActionFeedback({ requestId: "r1", body: { action: "withdraw" }, request }),
+    ).toMatchObject({
+      confirmLabel: "Back out",
+      title: "Back out of this swap?",
+      message: "The swap closes, and you both keep your shifts. We'll let Jane know.",
+    });
+    expect(
+      getMobileRequestActionSuccessToast({ action: "withdraw" }, undefined, "pickup", true, {
+        ...request,
+        type: "pickup",
+      }),
+    ).toEqual({ title: "You backed out of the pickup", message: "The shift is open again." });
   });
 
   describe("approving over unpublished changes", () => {

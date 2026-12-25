@@ -20,6 +20,7 @@ import { requestEmailDetails, type RequestEmailFacts } from "./request-email";
 import {
   autoCanceledAlerts,
   autoCanceledReason,
+  backedOutAlert,
   expiredAlerts,
   targetDecisionIntro,
 } from "./request-outcome";
@@ -47,6 +48,13 @@ export type NotificationEvent =
       requestId: string;
       requestType: "pickup" | "swap" | "calloff";
       accepted: boolean;
+    }
+  | {
+      action: "shift_request_withdrawn";
+      orgId: string;
+      requestId: string;
+      /** Who backed out: a reopened shift no longer names them. */
+      withdrawnEmpId: string;
     }
   | {
       action: "shift_request_cancelled";
@@ -1011,6 +1019,38 @@ async function dispatchNotificationEventInternal(
           { email: { details: requestEmailDetails(facts, { viewer: "requester" }) } },
         );
       }
+      return;
+    }
+
+    // Someone took back a yes no manager had decided. Whoever called off isn't
+    // told: the open shift their call-off left isn't theirs any more.
+    case "shift_request_withdrawn": {
+      const requestInfo = await getRequestInfo(event.orgId, event.requestId);
+      const { requesterUserId } = requestInfo;
+      if (
+        !requesterUserId ||
+        requesterUserId === actorUserId ||
+        requestInfo.parentRequestId != null
+      ) {
+        return;
+      }
+      const requestType = requestInfo.requestType ?? "pickup";
+      const name = await getEmployeeName(event.orgId, event.withdrawnEmpId);
+      const { title, message } = backedOutAlert({
+        name,
+        requestType,
+        reopened: requestInfo.status === "open",
+      });
+      const facts = await getRequestEmailFacts(event.orgId, requestInfo, requestType);
+      await sendNotification(
+        requesterUserId,
+        event.orgId,
+        "shift_request_rejected",
+        title,
+        message,
+        { requestId: event.requestId, requestType, action: "view_request", tab: "mine" },
+        { email: { details: requestEmailDetails(facts, { viewer: "requester" }) } },
+      );
       return;
     }
 

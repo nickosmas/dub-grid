@@ -343,6 +343,64 @@ export const SHIFT_REQUEST_DECLINE_MESSAGE =
   "The request closes and the requester keeps their shift.";
 
 /**
+ * Whether this person said yes to the request, by claiming its shift or
+ * accepting it, and may still take that back: a manager hasn't decided.
+ */
+export function canBackOutOfShiftRequest(
+  request: Pick<ShiftRequestCopyInput, "targetEmpId" | "status">,
+  employeeId: string | null | undefined,
+): boolean {
+  return (
+    employeeId != null &&
+    request.targetEmpId === employeeId &&
+    request.status === "pending_approval"
+  );
+}
+
+export interface ShiftRequestBackOutCopy {
+  title: string;
+  /** What backing out does, said before it's confirmed. */
+  message: string;
+  done: ShiftRequestSubmittedCopy;
+}
+
+/**
+ * Backing out of a yes. A claimed shift goes back up for others, while a swap
+ * or a cover asked of one person closes.
+ */
+export function describeShiftRequestBackOut(
+  request: Pick<
+    ShiftRequestCopyInput,
+    "type" | "requesterName" | "absenceTypeId" | "parentRequestId"
+  >,
+): ShiftRequestBackOutCopy {
+  const asker = firstName(request.requesterName);
+  if (request.type === "swap") {
+    return {
+      title: "Back out of this swap?",
+      message: `The swap closes, and you both keep your shifts. We'll let ${asker} know.`,
+      done: { title: "You backed out of the swap", message: "You both keep your shifts." },
+    };
+  }
+  if (request.absenceTypeId != null) {
+    return {
+      title: "Back out of this pickup?",
+      message: `The request closes, and ${asker} keeps the shift. We'll let ${asker} know.`,
+      done: { title: "You backed out of the pickup", message: `${asker} keeps the shift.` },
+    };
+  }
+  return {
+    title: "Back out of this pickup?",
+    // Whoever called off isn't told: the shift isn't theirs any more.
+    message:
+      request.parentRequestId != null
+        ? "The shift opens again for someone else."
+        : `The shift opens again for someone else. We'll let ${asker} know.`,
+    done: { title: "You backed out of the pickup", message: "The shift is open again." },
+  };
+}
+
+/**
  * What a claim confirmation says happens next. A claim is approved on the
  * spot when the claimer can approve requests, or, for an ordinary pickup,
  * when whoever posted it can. The open shift a call-off leaves and a

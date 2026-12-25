@@ -226,12 +226,12 @@ describe("ProfileChangeRequestQueue", () => {
     });
     renderQueue();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
     fireEvent.click(
       within(
-        screen.getByRole("alertdialog", { name: "Reject Alice Smith's account deletion?" }),
+        screen.getByRole("alertdialog", { name: "Decline Alice Smith's account deletion?" }),
       ).getByRole("button", {
-        name: "Reject",
+        name: "Decline",
       }),
     );
 

@@ -29,7 +29,7 @@ export const answerRequestsLesson: Lesson = {
       target: "request-approve",
       side: "bottom",
       title: "Approve the request",
-      body: "Approve makes the change on the published schedule right away, so you don’t need to publish. Reject leaves the schedule as it is. Click Approve.",
+      body: "Approve makes the change on the published schedule right away, so you don’t need to publish. Decline leaves the schedule as it is. Click Approve.",
       done: { appears: "request-confirm" },
     },
     {

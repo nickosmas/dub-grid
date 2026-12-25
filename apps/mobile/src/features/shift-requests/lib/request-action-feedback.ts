@@ -1,6 +1,7 @@
 import {
   describeApprovalDraftWarning,
   describeClaimApproval,
+  describeShiftRequestBackOut,
   describeShiftRequestDeclined,
   describeShiftRequestSubmitted,
   isAwaitingRecipient,
@@ -78,6 +79,15 @@ function approvalWarning(request: MobileRequestActionSubject | undefined): strin
 
 function firstNameOf(name: string | null | undefined): string | null {
   return name?.trim().split(/\s+/)[0] || null;
+}
+
+function backOutFacts(request: MobileRequestActionSubject | undefined) {
+  return {
+    type: request?.type ?? ("pickup" as const),
+    requesterName: request?.requesterName ?? "your teammate",
+    absenceTypeId: request?.absenceTypeId ?? null,
+    parentRequestId: request?.parentRequestId ?? null,
+  };
 }
 
 function cancelMessage(request: MobileRequestActionSubject | undefined): string {
@@ -182,13 +192,17 @@ export function getMobileRequestActionFeedback({
       };
     case "reject":
       return {
-        confirmLabel: "Reject",
+        confirmLabel: "Decline",
         key,
         message: isShiftClaim(request)
           ? "The shift will open again for someone else."
           : "The original schedule will stay in place.",
-        title: isShiftClaim(request) ? "Reject claim?" : "Reject request?",
+        title: isShiftClaim(request) ? "Decline claim?" : "Decline request?",
       };
+    case "withdraw": {
+      const copy = describeShiftRequestBackOut(backOutFacts(request));
+      return { confirmLabel: "Back out", key, message: copy.message, title: copy.title };
+    }
     case "cancel":
       return {
         confirmLabel: "Cancel request",
@@ -215,6 +229,7 @@ export function getMobileRequestActionSuccessToast(
   result?: { autoApproved?: boolean },
   requestType?: MobileRequestActionSubject["type"] | null,
   isClaim = false,
+  request?: MobileRequestActionSubject,
 ): MobileRequestActionSuccessToast {
   const autoApproved = result?.autoApproved === true;
   const answeredType = requestType === "swap" || requestType === "pickup" ? requestType : null;
@@ -249,6 +264,8 @@ export function getMobileRequestActionSuccessToast(
             title: "Request declined",
             message: "The schedule stays as it was.",
           };
+    case "withdraw":
+      return describeShiftRequestBackOut(backOutFacts(request)).done;
     case "cancel":
       return {
         title: "Request canceled",
