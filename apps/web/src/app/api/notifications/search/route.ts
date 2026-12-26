@@ -54,6 +54,9 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
     }
+    if (claims.viewing_organization === true) {
+      return NextResponse.json({ notifications: [], nextCursor: null, facets: null });
+    }
     const params = parsed.data;
     const limit = params.id ? 1 : (params.limit ?? 25);
     const ascending = params.sort === "asc";

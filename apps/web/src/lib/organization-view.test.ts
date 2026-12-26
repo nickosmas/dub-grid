@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
@@ -25,6 +26,7 @@ vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => client }));
 import { verifyOrganizationView } from "./organization-view";
 import { ORGANIZATION_VIEW_COOKIE_NAME } from "./organization-view-cookie";
 import { readOrganizationView, refuseWhileViewing } from "./organization-view-request";
+import { readJsonBody } from "./request-body";
 
 const input = { sessionId: "s1", viewerId: "v1", authSessionId: "a1" };
 const set = (table: string, data: unknown) => tables.set(table, { data, error: null });
@@ -116,6 +118,36 @@ describe("a request made while viewing", () => {
     await expect(refuseWhileViewing(read)).resolves.toBeNull();
     await expect(read.json()).resolves.toEqual({ action: "fetchShifts" });
   });
+
+  it("is judged by the body a route has already read", async () => {
+    const post = (action: string) =>
+      request("/api/schedule/manage", {
+        method: "POST",
+        cookie: COOKIE,
+        body: JSON.stringify({ action }),
+      });
+    const read = post("fetchShifts");
+    await readJsonBody(read);
+    await expect(refuseWhileViewing(read)).resolves.toBeNull();
+
+    const save = post("upsertShift");
+    await readJsonBody(save);
+    expect((await refuseWhileViewing(save))?.status).toBe(403);
+
+    // Read some other way, nobody knows what it asked for.
+    const unknown = post("fetchShifts");
+    await unknown.json();
+    expect((await refuseWhileViewing(unknown))?.status).toBe(403);
+  });
+
+  it.each(["schedule/manage", "schedule/requests", "schedule/recurring", "employees/manage"])(
+    "can tell what %s was asked for",
+    (route) => {
+      const source = readFileSync(`${process.cwd()}/src/app/api/${route}/route.ts`, "utf8");
+      expect(source).toContain("await readJsonBody(req)");
+      expect(source).not.toMatch(/\breq\.json\(\)/);
+    },
+  );
 
   it("is refused, never answered as the viewer, once the view has ended", async () => {
     tables.delete("organization_view_sessions");

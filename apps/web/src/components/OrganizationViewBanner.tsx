@@ -35,7 +35,9 @@ export default function OrganizationViewBanner() {
     let opened = false;
     function check() {
       const current = readOrganizationViewCookie();
-      if (!current && opened) {
+      // The cookie outlives the view, so its time is checked too.
+      const ended = !current || Date.parse(current.expiresAt) <= Date.now();
+      if (ended && (current || opened)) {
         clearInterval(interval);
         leaveView(queryClient);
         return;

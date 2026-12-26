@@ -54,6 +54,7 @@ import { DEFAULT_SHIFT_JOB_SYSTEM_KEY } from "@/lib/system-jobs";
 import { ARCHIVED_JOB_MESSAGE, ARCHIVED_JOB_REFUSAL } from "@/lib/archived-jobs";
 import type { AuditAction, AuditResourceType } from "@/lib/audit";
 import logger from "@/lib/logger";
+import { readJsonBody } from "@/lib/request-body";
 import { saveCellsInTurn } from "./batch-cells";
 import type {
   GridOpenShift,
@@ -1358,7 +1359,7 @@ export async function POST(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
+    body = await readJsonBody(req);
   } catch {
     return NextResponse.json({ error: API_ERRORS.INVALID_BODY }, { status: 400 });
   }

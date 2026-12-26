@@ -29,6 +29,15 @@ const POST_READS: Readonly<Record<string, true | ReadonlySet<string>>> = {
     "fetchShiftPreferences",
     "fetchJobPreferences",
   ]),
+  "/api/employees/manage": new Set([
+    "fetchEmployees",
+    "fetchEmployeeById",
+    "fetchEmployeeByUserId",
+    "fetchEmployeeShifts",
+    "fetchEmployeeHasStarted",
+    "fetchEmployeeInvitations",
+    "fetchEmployeeActivity",
+  ]),
   "/api/schedule/actor-names": true,
   "/api/notifications/search": true,
 };

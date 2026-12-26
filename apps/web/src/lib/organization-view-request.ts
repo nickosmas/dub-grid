@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import logger from "@/lib/logger";
+import { readParsedBody } from "@/lib/request-body";
 import { getServiceClient } from "@/lib/supabase-service";
 import { verifyOrganizationView, type OrganizationView } from "./organization-view";
 import {
@@ -17,7 +18,7 @@ function cookieValue(req: NextRequest): string | undefined {
 
 async function readAction(req: NextRequest): Promise<string | null> {
   try {
-    const body: unknown = await req.clone().json();
+    const body = await readParsedBody(req);
     const action = (body as { action?: unknown } | null)?.action;
     return typeof action === "string" ? action : null;
   } catch {

@@ -28,6 +28,8 @@ type Claims = JwtPayload & {
   org_id?: unknown;
   org_role?: unknown;
   in_sandbox?: unknown;
+  /** Set while a team member is only viewing: what is their own stays out of it. */
+  viewing_organization?: unknown;
 };
 
 type AuthResult = { session: Session; user: User; sessionId: string } | { response: NextResponse };
@@ -449,6 +451,7 @@ export async function requireAuthenticatedUserWithClaims(
         org_id: viewing.view.orgId,
         org_slug: viewing.view.orgSlug,
         org_role: viewing.view.orgRole,
+        viewing_organization: true,
       },
     };
   }

@@ -47,6 +47,7 @@ import { loadRequestWorkLimits } from "@/features/schedule/server/request-work-l
 import { assertSafeFilterValue, fetchAllRows } from "@/lib/db/shared";
 import { apiErrorResponse } from "@/lib/error-handling";
 import logger from "@/lib/logger";
+import { readJsonBody } from "@/lib/request-body";
 import { canReviewEveryRequest, canSeeAllOpenShifts } from "@/lib/open-shift-visibility";
 import type { ShiftRequestStatus, ShiftRequestType } from "@/types";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -495,7 +496,7 @@ export async function POST(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
+    body = await readJsonBody(req);
   } catch {
     return NextResponse.json({ error: API_ERRORS.INVALID_BODY }, { status: 400 });
   }

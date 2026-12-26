@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createRequestSupabaseClient, requireAuthenticatedSession } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
+import { ORGANIZATION_VIEW_COOKIE_NAME } from "@/lib/organization-view-cookie";
 import { SANDBOX_COOKIE_NAME } from "@/lib/sandbox-cookie";
 import logger from "@/lib/logger";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -23,6 +24,11 @@ export async function GET(req: NextRequest) {
       return auth.response;
     }
     void auth;
+
+    // The viewer's own organizations are no part of the one they are viewing.
+    if (req.cookies.has(ORGANIZATION_VIEW_COOKIE_NAME)) {
+      return NextResponse.json({ organizations: [] });
+    }
 
     const supabase = createRequestSupabaseClient(req);
     const result = await supabase.rpc("get_my_organizations");
