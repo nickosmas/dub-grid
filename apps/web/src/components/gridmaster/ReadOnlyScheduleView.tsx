@@ -82,7 +82,7 @@ function AbsenceChip({ label, name }: { label: string; name?: string | null }) {
           fontSize: "var(--dg-fs-caption)",
           fontWeight: 700,
           background: tintStripeCss("var(--dg-color-warning-bg)", "var(--dg-color-warning)"),
-          color: "var(--dg-color-warning)",
+          color: "var(--dg-color-warning-text)",
         }}
       >
         {label}
@@ -288,7 +288,7 @@ export default function ReadOnlyScheduleView({
                               style={{
                                 fontSize: "var(--dg-fs-footnote)",
                                 fontWeight: 600,
-                                color: "var(--dg-color-warning)",
+                                color: "var(--dg-color-warning-text)",
                                 background: "var(--dg-color-warning-bg)",
                                 padding: "1px 6px",
                                 borderRadius: "var(--dg-radius-xs)",
@@ -301,7 +301,7 @@ export default function ReadOnlyScheduleView({
                               style={{
                                 fontSize: "var(--dg-fs-footnote)",
                                 fontWeight: 600,
-                                color: "var(--dg-color-success)",
+                                color: "var(--dg-color-success-text)",
                                 background: "var(--dg-color-success-bg)",
                                 padding: "1px 6px",
                                 borderRadius: "var(--dg-radius-xs)",

@@ -21,7 +21,7 @@ export default function CompositeSection({
         <h3 className="dg-onb-section-title">{title}</h3>
         {description && <p className="dg-onb-section-desc">{description}</p>}
       </div>
-      <div className="dg-onb-section-body">{children}</div>
+      {children}
     </section>
   );
 }

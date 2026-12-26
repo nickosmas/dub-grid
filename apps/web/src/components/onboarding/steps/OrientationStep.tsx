@@ -7,6 +7,7 @@ import {
   SettingsIcon,
   ShieldIcon,
 } from "@/components/icons/NavIcons";
+import { DubGridStackedLockup } from "@/components/Logo";
 import OnboardingCard, { type OnboardingCardItem } from "./OnboardingCard";
 import { useOnboardingOrgName } from "./useFinishOnboarding";
 import { WelcomeActions } from "./WelcomeActions";
@@ -68,17 +69,18 @@ export default function OrientationStep({
   const orgName = useOnboardingOrgName();
   const pages = superAdmin ? SUPER_ADMIN_PAGES : ADMIN_PAGES;
   const role = superAdmin
-    ? "You’re a super admin here, with full access."
-    : "You’re an administrator here.";
+    ? "You’re a Super Admin here, with full access."
+    : "You’re an Admin here.";
 
   return (
-    <div className="dg-onb-step">
-      <div className="dg-onb-step-header">
-        <h1 className="dg-onb-title">Welcome to {orgName ?? "DubGrid"}</h1>
-        <p className="dg-onb-description">{role} These are the pages you’ll use.</p>
+    <div className="dg-onb-hero">
+      <div className="dg-onb-hero-logo">
+        <DubGridStackedLockup />
       </div>
+      <h1 className="dg-onb-hero-title">Welcome to {orgName ?? "DubGrid"}</h1>
+      <p className="dg-onb-hero-lede">{role} These are the pages you’ll use.</p>
 
-      <div className="dg-onb-step-content dg-onb-list">
+      <div className="dg-onb-list">
         {pages.map((page) => (
           <OnboardingCard key={page.title} {...page} />
         ))}

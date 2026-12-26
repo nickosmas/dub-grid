@@ -18,7 +18,11 @@ interface StepperBarProps {
 export default function StepperBar({ steps, currentStepIndex, complete = false }: StepperBarProps) {
   return (
     <div
-      style={{ display: "flex", alignItems: "center", gap: 0, width: "100%" }}
+      style={{
+        display: "grid",
+        gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`,
+        width: "100%",
+      }}
       role="progressbar"
       aria-valuenow={currentStepIndex + 1}
       aria-valuemin={1}
@@ -30,14 +34,7 @@ export default function StepperBar({ steps, currentStepIndex, complete = false }
         const isCurrent = !complete && i === currentStepIndex;
 
         return (
-          <div
-            key={step.id}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              flex: i < steps.length - 1 ? 1 : "0 0 auto",
-            }}
-          >
+          <div key={step.id} style={{ position: "relative", minWidth: 0 }}>
             {/* Step indicator */}
             <div
               style={{
@@ -45,7 +42,7 @@ export default function StepperBar({ steps, currentStepIndex, complete = false }
                 flexDirection: "column",
                 alignItems: "center",
                 gap: 6,
-                flexShrink: 0,
+                minWidth: 0,
               }}
             >
               <div
@@ -74,7 +71,7 @@ export default function StepperBar({ steps, currentStepIndex, complete = false }
                         }
                       : {
                           background: "var(--dg-color-bg-secondary)",
-                          color: "var(--dg-color-text-faint)",
+                          color: "var(--dg-color-text-secondary)",
                           border: "2px solid var(--dg-color-border)",
                         }),
                 }}
@@ -89,10 +86,10 @@ export default function StepperBar({ steps, currentStepIndex, complete = false }
                     color: isCurrent
                       ? "var(--dg-color-text-primary)"
                       : isCompleted
-                        ? "var(--dg-color-brand)"
-                        : "var(--dg-color-text-faint)",
+                        ? "var(--dg-color-link)"
+                        : "var(--dg-color-text-muted)",
                     whiteSpace: "nowrap",
-                    maxWidth: "clamp(80px, 14vw, 160px)",
+                    maxWidth: "100%",
                     minWidth: 0,
                     overflowX: "clip",
                     textOverflow: "ellipsis",
@@ -108,11 +105,12 @@ export default function StepperBar({ steps, currentStepIndex, complete = false }
             {i < steps.length - 1 && (
               <div
                 style={{
-                  flex: 1,
+                  position: "absolute",
+                  // Between this circle and the next, 8px clear of each.
+                  top: 15,
+                  left: "calc(50% + 24px)",
+                  width: "calc(100% - 48px)",
                   height: 2,
-                  marginBottom: 22,
-                  marginLeft: 8,
-                  marginRight: 8,
                   borderRadius: 1,
                   background: isCompleted ? "var(--dg-color-brand)" : "var(--dg-color-border)",
                   transition: "background var(--dg-duration-standard) var(--dg-ease-out)",

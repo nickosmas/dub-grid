@@ -381,16 +381,9 @@ export default function GridmasterBillingView({
         }}
       >
         <div>
-          <h2
-            style={{
-              margin: 0,
-              fontSize: "var(--dg-type-page-title-size)",
-              fontWeight: 700,
-              color: "var(--dg-color-text-primary)",
-            }}
-          >
+          <h1 className="dg-type-page-title" style={{ margin: 0 }}>
             Billing Oversight
-          </h2>
+          </h1>
           <p
             style={{
               margin: "4px 0 0",

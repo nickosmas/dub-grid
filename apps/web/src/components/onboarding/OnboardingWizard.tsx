@@ -36,7 +36,13 @@ const ADMIN_STEPS: StepConfig[] = [{ id: "orientation", label: "Welcome" }];
 const SA_ORIENTATION_STEPS: StepConfig[] = [{ id: "sa-orientation", label: "Welcome" }];
 const USER_STEPS: StepConfig[] = [{ id: "staff-welcome", label: "Welcome" }];
 
-const CENTERED_STEPS = new Set(["welcome", "completion", "staff-welcome"]);
+const CENTERED_STEPS = new Set([
+  "welcome",
+  "completion",
+  "staff-welcome",
+  "orientation",
+  "sa-orientation",
+]);
 
 export default function OnboardingWizard({
   role,

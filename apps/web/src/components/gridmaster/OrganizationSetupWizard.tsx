@@ -2177,9 +2177,9 @@ export default function OrganizationSetupWizard({
           marginBottom: 20,
         }}
       >
-        <h2 className="dg-card-title">
-          {currentStep === "decision" ? "Organization Created" : "Create Organization"}
-        </h2>
+        <h1 className="dg-type-page-title" style={{ margin: 0 }}>
+          {currentStep === "decision" ? "Organization Created" : "New Organization"}
+        </h1>
         {currentStep !== "decision" && (
           <Button type="button" className="dg-btn dg-btn-ghost" onClick={cancelWizard}>
             Cancel

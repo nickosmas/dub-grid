@@ -40,7 +40,7 @@ describe("finishing onboarding", () => {
     const onComplete = vi.fn().mockResolvedValue(undefined);
     render(<OrientationStep superAdmin={false} onComplete={onComplete} />);
 
-    expect(screen.getByText(/You’re an administrator here\./)).toBeInTheDocument();
+    expect(screen.getByText(/You’re an Admin here\./)).toBeInTheDocument();
     expect(screen.queryByText("Admin management")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Go to Dashboard" }));
 
@@ -50,7 +50,7 @@ describe("finishing onboarding", () => {
   it("shows a Super Admin the page only they have", () => {
     render(<OrientationStep superAdmin onComplete={vi.fn()} />);
 
-    expect(screen.getByText(/You’re a super admin here, with full access\./)).toBeInTheDocument();
+    expect(screen.getByText(/You’re a Super Admin here, with full access\./)).toBeInTheDocument();
     expect(screen.getByText("Admin management")).toBeInTheDocument();
   });
 

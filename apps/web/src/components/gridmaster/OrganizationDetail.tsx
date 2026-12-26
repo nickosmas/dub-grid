@@ -268,16 +268,9 @@ export default function OrganizationDetail({
     <div>
       {/* Organization header */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
-        <h2
-          style={{
-            margin: 0,
-            fontSize: "var(--dg-type-page-title-size)",
-            fontWeight: 700,
-            color: "var(--dg-color-text-primary)",
-          }}
-        >
+        <h1 className="dg-type-page-title" style={{ margin: 0 }}>
           {organization.name}
-        </h2>
+        </h1>
         {organization.slug && (
           <span
             style={{
@@ -325,7 +318,7 @@ export default function OrganizationDetail({
                 padding: "2px 8px",
                 borderRadius: "var(--dg-radius-xs)",
                 background: "var(--dg-color-warning-bg)",
-                color: "var(--dg-color-warning)",
+                color: "var(--dg-color-warning-text)",
                 textTransform: "uppercase",
               }}
             >
@@ -387,8 +380,8 @@ export default function OrganizationDetail({
                   fontSize: "var(--dg-fs-footnote)",
                   fontWeight: 700,
                   color: orgHealthQuery.data.setup.isComplete
-                    ? "var(--dg-color-success)"
-                    : "var(--dg-color-warning)",
+                    ? "var(--dg-color-success-text)"
+                    : "var(--dg-color-warning-text)",
                 }}
               >
                 {orgHealthQuery.data.setup.isComplete

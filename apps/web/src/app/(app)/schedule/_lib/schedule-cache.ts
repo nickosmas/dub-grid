@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ShiftMap } from "@/types";
+import { fetchWindowContains } from "./operations";
 import type { ScheduleNoteMap } from "./schedule-window";
 
 /**
@@ -63,4 +64,15 @@ export function readScheduleWindow(
   if (cached.canEditShifts !== canEditShifts) return null;
   if (!cached.window?.start || !cached.window?.end) return null;
   return cached;
+}
+
+/** The snapshot, only when it holds every one of these dates: any it lacks would paint as empty. */
+export function readCoveringWindow(
+  queryClient: QueryClient,
+  orgId: string | null,
+  canEditShifts: boolean,
+  window: { start: string; end: string },
+): CachedScheduleWindow | null {
+  const cached = readScheduleWindow(queryClient, orgId, canEditShifts);
+  return cached && fetchWindowContains(cached.window, window) ? cached : null;
 }

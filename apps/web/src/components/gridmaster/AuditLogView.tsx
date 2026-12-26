@@ -205,9 +205,11 @@ export default function AuditLogView({
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="dg-type-page-title m-0">{title ?? "Audit log"}</h2>
-      </div>
+      {title ? (
+        <h2 className="dg-type-page-title mb-4">{title}</h2>
+      ) : (
+        <h1 className="dg-type-page-title mb-4">Audit Log</h1>
+      )}
 
       <div className="dg-activity-toolbar dg-field-raised">
         <PeriodNavigator
