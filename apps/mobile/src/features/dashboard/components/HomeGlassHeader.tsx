@@ -195,13 +195,7 @@ export function HomeGlassWeek({
     <WashInk initial="blue" style={styles.steps}>
       {(tone) => (
         <>
-          <ChromeIconButton
-            accessibilityLabel="Previous week"
-            onPress={steps.onPreviousWeek}
-            onTint={tone !== "light"}
-          >
-            <AppIcon color={ink.glyph(tone)} name="back" size={18} />
-          </ChromeIconButton>
+          {/* First, so the arrows stay under the finger as it comes and goes. */}
           {heading.isThisWeek ? null : (
             <ChromeIconButton
               accessibilityLabel="Today"
@@ -215,6 +209,13 @@ export function HomeGlassWeek({
               />
             </ChromeIconButton>
           )}
+          <ChromeIconButton
+            accessibilityLabel="Previous week"
+            onPress={steps.onPreviousWeek}
+            onTint={tone !== "light"}
+          >
+            <AppIcon color={ink.glyph(tone)} name="back" size={18} />
+          </ChromeIconButton>
           <ChromeIconButton
             accessibilityLabel="Next week"
             onPress={steps.onNextWeek}
@@ -599,6 +600,7 @@ const styles = StyleSheet.create({
   stepsRow: {
     marginTop: mobileSpace.sm,
     flexDirection: "row",
+    justifyContent: "flex-end",
   },
   figure: {
     ...mobileHomeGlass.type.figure,
