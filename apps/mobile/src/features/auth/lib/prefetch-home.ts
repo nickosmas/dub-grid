@@ -5,6 +5,7 @@ import {
   getMySchedule,
   getOrgSchedule,
   getProfile,
+  getScheduleChanges,
   getShiftRequests,
 } from "../../../shared/lib/api";
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
@@ -35,6 +36,15 @@ export function prefetchHomeQueries(
   // This week in the organization's time zone, as both homes open on it.
   const todayDate = getIsoDateInTimeZone(new Date(), bootstrap.currentOrg.timezone);
   const range = getScheduleRangeForDate(todayDate);
+
+  // "Your schedule changed" tops Home, so it is there from the first look
+  // rather than pushing the page down once it lands.
+  if (linkedEmployee) {
+    void queryClient.prefetchQuery({
+      queryKey: mobileQueryKeys.scheduleChanges(accessToken),
+      queryFn: ({ signal }) => getScheduleChanges(accessToken, signal),
+    });
+  }
 
   // Whether Home opens on the calm page waits on your days ahead, and on your
   // return date while you're Away.

@@ -4,6 +4,11 @@ import type { HolidayLook } from "@dubgrid/domain";
 import { useIsDarkMode } from "../../../shared/providers/ThemeModeProvider";
 import { homeWash } from "../../../shared/theme/home-wash";
 
+/** Names the wash for `BackdropFade`: one a look. */
+export function homeWashId({ look }: { look?: HolidayLook | null }): string {
+  return `wash-${look ?? "blue"}`;
+}
+
 /**
  * Home's brand-blue top, fading into the page, fixed behind everything like
  * `PageWash`: pass the same element as `pageBackground`, or on the open

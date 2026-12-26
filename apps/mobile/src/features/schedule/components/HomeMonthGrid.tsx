@@ -1,4 +1,4 @@
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, type UseQueryResult } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ScrollView,
@@ -8,6 +8,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import {
@@ -18,13 +19,18 @@ import {
   getScheduleMonthStartDate,
   isDeletedScheduleHistory,
 } from "@dubgrid/schedule-core";
+import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { FitText } from "../../../shared/components/FitText";
 import { Text } from "../../../shared/components/Text";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
 import { getMySchedule } from "../../../shared/lib/api";
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { fadeIn } from "../../../shared/motion/entrance";
+import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
+  mobileDarkenTone,
+  mobileMotion,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
@@ -141,15 +147,17 @@ export function HomeMonthGrid({
       ),
     [visibleMonth],
   );
-  const entries = useQueries({
+  const { entries, hasFailed, retry } = useQueries({
     queries: ranges.map((range) => ({
       queryKey: mobileQueryKeys.mySchedule(accessToken, range),
       queryFn: ({ signal }: { signal: AbortSignal }) => getMySchedule(accessToken!, range, signal),
       enabled: Boolean(accessToken) && enabled,
     })),
-    combine: (results) => results.flatMap((result) => result.data?.entries ?? []),
+    combine: combineMonths,
   });
-  const cardsByDate = useMemo(() => buildCardsByDate(entries), [entries]);
+  const isDark = useIsDarkMode();
+  const { d } = useMotionPreference();
+  const cardsByDate = useMemo(() => buildCardsByDate(entries, isDark), [entries, isDark]);
   useEffect(() => {
     onEntriesChange?.(
       entries.filter((entry) => monthKeyOf(entry.date) === monthKeyOf(visibleMonth)),
@@ -226,6 +234,16 @@ export function HomeMonthGrid({
           </Text>
         ))}
       </View>
+      {hasFailed ? (
+        <View style={styles.failed}>
+          <StatusBanner
+            actionLabel="Try again"
+            body="Some of your shifts may be missing."
+            title="Couldn't load this month"
+            onAction={retry}
+          />
+        </View>
+      ) : null}
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={{ paddingBottom: insets.bottom + mobileSpace.lg }}
@@ -280,7 +298,11 @@ export function HomeMonthGrid({
                     </Text>
                   </View>
                   {cards.map((card) => (
-                    <View key={card.key} style={[styles.card, { backgroundColor: card.fill }]}>
+                    <Animated.View
+                      key={card.key}
+                      entering={fadeIn(d(mobileMotion.duration.base))}
+                      style={[styles.card, { backgroundColor: card.fill }]}
+                    >
                       <Text style={[styles.cardTitle, { color: card.ink }]}>{card.name}</Text>
                       {card.time ? (
                         <FitText
@@ -295,7 +317,7 @@ export function HomeMonthGrid({
                       {card.area ? (
                         <Text style={[styles.cardLine, { color: card.ink }]}>{card.area}</Text>
                       ) : null}
-                    </View>
+                    </Animated.View>
                   ))}
                 </View>
               );
@@ -317,8 +339,37 @@ export function dropZeroMinutes(range: string): string {
   return range.replace(/:00(?= [AP]M)/g, "");
 }
 
+/** The organization's own color for a shift, dimmed for the dark theme as every other chip is. */
+function cardTone(
+  color: string | null | undefined,
+  textColor: string | null | undefined,
+  isDark: boolean,
+): Pick<GridCard, "fill" | "ink"> {
+  const fill = color ?? "#E2E8F0";
+  const ink = textColor ?? "#0F172A";
+  const tone = mobileDarkenTone(
+    { backgroundColor: fill, borderColor: ink, textColor: ink },
+    isDark,
+  );
+  return { fill: tone.backgroundColor, ink: tone.textColor };
+}
+
+/** The loaded months as one list, and whether any of them couldn't load. */
+function combineMonths(results: UseQueryResult<Awaited<ReturnType<typeof getMySchedule>>>[]) {
+  return {
+    entries: results.flatMap((result) => result.data?.entries ?? []),
+    hasFailed: results.some((result) => result.isError && result.data === undefined),
+    retry: () => {
+      for (const result of results) if (result.isError) void result.refetch();
+    },
+  };
+}
+
 /** Each day's cards: its worked shifts, then the absence beside them, or the whole-day absence. */
-function buildCardsByDate(entries: readonly MobileScheduleEntry[]): Map<string, GridCard[]> {
+function buildCardsByDate(
+  entries: readonly MobileScheduleEntry[],
+  isDark: boolean,
+): Map<string, GridCard[]> {
   const byDate = new Map<string, GridCard[]>();
   const items = buildUpcomingMeScheduleItems({
     entries: entries.filter((entry) => !isDeletedScheduleHistory(entry)),
@@ -338,8 +389,7 @@ function buildCardsByDate(entries: readonly MobileScheduleEntry[]): Map<string, 
       name,
       time,
       area,
-      fill: presentation.shiftColor ?? "#E2E8F0",
-      ink: presentation.shiftTextColor ?? "#0F172A",
+      ...cardTone(presentation.shiftColor, presentation.shiftTextColor, isDark),
     });
     byDate.set(item.date, cards);
   }
@@ -354,8 +404,7 @@ function buildCardsByDate(entries: readonly MobileScheduleEntry[]): Map<string, 
       name: absence.name,
       time,
       area: null,
-      fill: absence.color ?? "#E2E8F0",
-      ink: absence.textColor ?? "#0F172A",
+      ...cardTone(absence.color, absence.textColor, isDark),
     });
     byDate.set(entry.date, cards);
   }
@@ -429,6 +478,9 @@ const createStyles = (mobileColors: MobileColors) =>
     todayText: {
       color: mobileColors.todayText,
     },
+    failed: {
+      padding: mobileSpace.md,
+    },
     card: {
       borderRadius: mobileSpace.xs,
       paddingHorizontal: mobileSpace.xs,
@@ -439,6 +491,5 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     cardLine: {
       ...mobileTextWeighted("meta", "medium"),
-      opacity: 0.8,
     },
   });

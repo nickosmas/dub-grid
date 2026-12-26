@@ -54,8 +54,8 @@ export function PendingRequestsCard({
 
   if (IS_NATIVE_LIST) {
     // A grouped section: the count as its header, each request a row of what
-    // it is with Cancel request under it in red, as Settings lists a pending
-    // change with its own way out.
+    // it is with Cancel request under it, as Settings lists a pending change
+    // with its own way out.
     return (
       <ProfileSection title={countLabel}>
         <ProfileList>
@@ -72,7 +72,6 @@ export function PendingRequestsCard({
                 label="Cancel request"
                 loading={cancellingId === request.id}
                 onPress={() => onCancel(request)}
-                tone="danger"
               />
             </View>
           ))}

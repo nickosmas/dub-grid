@@ -21,6 +21,7 @@ import {
 } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
+import { InlineError } from "../../../shared/components/InlineError";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import {
   checkMobilePersonContact,
@@ -30,7 +31,7 @@ import {
   parseMobileStaffFieldErrors,
   type MobileStaffField,
 } from "../../../shared/lib/api";
-import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
+import { getClientFriendlyErrorMessage } from "../../../shared/lib/errors";
 import { singularLabelNoun } from "../../../shared/lib/labels";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import { useMobileContentState } from "../../../shared/hooks/useMobileContentState";
@@ -98,6 +99,7 @@ export function AddPersonSheet({
   const [serverFieldErrors, setServerFieldErrors] = useState<
     Partial<Record<MobileStaffField, string>>
   >({});
+  const [createError, setCreateError] = useState<string | null>(null);
   const [wasVisible, setWasVisible] = useState(visible);
 
   // Cleared on each open rather than on close, so the fields are never seen
@@ -231,6 +233,7 @@ export function AddPersonSheet({
 
       return { ...result, invitationSent };
     },
+    onMutate: () => setCreateError(null),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ["mobile", "people"] });
       pushToast(
@@ -258,12 +261,12 @@ export function AddPersonSheet({
         : parseMobileStaffFieldErrors(error);
       if (fieldErrorsFromServer) {
         setServerFieldErrors((current) => ({ ...current, ...fieldErrorsFromServer }));
+      } else {
+        // In the sheet: a toast from here paints behind it.
+        setCreateError(
+          getClientFriendlyErrorMessage(error, "We couldn't add that person right now."),
+        );
       }
-      pushClientFriendlyErrorToast(pushToast, {
-        error,
-        title: "Couldn't add person",
-        fallbackMessage: "We couldn't add that person right now.",
-      });
     },
   });
 
@@ -290,6 +293,7 @@ export function AddPersonSheet({
     setInvite(true);
     setOrgRole("user");
     setAdminPermissions(null);
+    setCreateError(null);
     setServerFieldErrors({});
   }
 
@@ -321,29 +325,32 @@ export function AddPersonSheet({
       overlay={<ConfirmationModal presentation="inline" {...guard.confirmationProps} />}
       footer={
         isReady ? (
-          <SheetActions
-            primaryAction={
+          <>
+            {createError ? <InlineError message={createError} /> : null}
+            <SheetActions
+              primaryAction={
+                <Button
+                  disabled={!canSubmit || createMutation.isPending}
+                  label="Add person"
+                  loading={createMutation.isPending}
+                  onPress={() =>
+                    new Promise<void>((resolve) => {
+                      createMutation.mutate(undefined, { onSettled: () => resolve() });
+                    })
+                  }
+                />
+              }
+            >
               <Button
-                disabled={!canSubmit || createMutation.isPending}
-                label="Add person"
-                loading={createMutation.isPending}
-                onPress={() =>
-                  new Promise<void>((resolve) => {
-                    createMutation.mutate(undefined, { onSettled: () => resolve() });
-                  })
-                }
+                disabled={createMutation.isPending}
+                // Same tri-state the edit surfaces use: Discard empties the form
+                // and stays put, Cancel closes.
+                label={getMobileEditorDismissLabel({ hasUnsavedChanges })}
+                onPress={hasUnsavedChanges ? resetDraft : guard.requestClose}
+                tone="neutral"
               />
-            }
-          >
-            <Button
-              disabled={createMutation.isPending}
-              // Same tri-state the edit surfaces use: Discard empties the form
-              // and stays put, Cancel closes.
-              label={getMobileEditorDismissLabel({ hasUnsavedChanges })}
-              onPress={hasUnsavedChanges ? resetDraft : guard.requestClose}
-              tone="neutral"
-            />
-          </SheetActions>
+            </SheetActions>
+          </>
         ) : undefined
       }
       header={
@@ -465,7 +472,7 @@ export function AddPersonSheet({
             </>
           ) : null}
 
-          <ProfileSection>
+          <ProfileSection holdsGroups>
             <ProfileChoiceGroup
               items={[
                 { id: 0, name: "Full-time" },
@@ -500,7 +507,7 @@ export function AddPersonSheet({
             />
           </ProfileSection>
 
-          <ProfileSection>
+          <ProfileSection holdsGroups>
             <ProfileChoiceGroup
               error={fieldErrors.focusAreaIds}
               items={focusAreas.map((item) => ({ id: item.id, name: item.name }))}

@@ -5,6 +5,7 @@ import {
   SheetHeader,
 } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
+import { useLastValue } from "../../../shared/hooks/useLastValue";
 import { useOrgToday } from "../../auth/hooks/useOrgToday";
 import { ChangedDayList, ShiftChangeDay } from "../../schedule/components/ScheduleChanges";
 
@@ -23,6 +24,7 @@ export function ShiftChangeAlertSheet({
   onOpenSchedule: () => void;
 }) {
   const todayDate = useOrgToday();
+  const shownDays = useLastValue(days);
   return (
     <BottomSheetModal
       accessibilityLabel="Dismiss what changed"
@@ -38,7 +40,7 @@ export function ShiftChangeAlertSheet({
       onDismiss={onDismiss}
     >
       <ChangedDayList
-        days={days ?? []}
+        days={shownDays ?? []}
         renderDay={(day, today) => (
           <ShiftChangeDay change={day.change} date={day.date} todayDate={today} />
         )}

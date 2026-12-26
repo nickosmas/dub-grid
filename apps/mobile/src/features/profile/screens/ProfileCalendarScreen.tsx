@@ -191,7 +191,12 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
       {embedded ? <PaneTitle title="Calendar subscription" /> : null}
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
-          <ProfileSkeleton rowsPerSection={4} sections={1} showHero={false} />
+          <ProfileSkeleton
+            sections={[
+              { rows: visibleActions.length, rowVariant: "nav", title: true, description: true },
+            ]}
+            showHero={false}
+          />
         ) : null
       ) : contentState.kind === "error" ? (
         <StatusBanner
@@ -215,9 +220,13 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
               {visibleActions.map((entry, index) => (
                 <ProfileNavRow
                   key={entry.action}
+                  disabled={isBusy}
                   iconName={entry.iconName}
                   isLast={index === visibleActions.length - 1}
                   label={entry.label}
+                  loading={
+                    issueMutation.isPending && issueMutation.variables?.action === entry.action
+                  }
                   onPress={() => handleAction(entry.action)}
                 />
               ))}
@@ -228,12 +237,12 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
             <ProfileSection>
               <ProfileList>
                 <ProfileListAction
+                  disabled={isBusy}
                   isLast
                   label="Disable subscription"
+                  loading={revokeMutation.isPending}
                   tone="danger"
-                  onPress={() => {
-                    if (!isBusy) setPendingConfirmation({ kind: "disable" });
-                  }}
+                  onPress={() => setPendingConfirmation({ kind: "disable" })}
                 />
               </ProfileList>
             </ProfileSection>

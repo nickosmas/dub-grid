@@ -2,14 +2,22 @@ import { Stack, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import { FitLines } from "../../../shared/components/FitLines";
 import { Screen } from "../../../shared/components/Screen";
 import { getScreenBottomPadding, getScreenGutter } from "../../../shared/components/screen-layout";
 import { Text } from "../../../shared/components/Text";
+import { fadeIn } from "../../../shared/motion/entrance";
+import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
-import { mobileHomeGlass, mobileSpace, mobileTextWeighted } from "../../../shared/theme/tokens";
+import {
+  mobileHomeGlass,
+  mobileMotion,
+  mobileSpace,
+  mobileTextWeighted,
+} from "../../../shared/theme/tokens";
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import { getCurrentTimeValue } from "../../schedule/lib/scheduleScreenHelpers";
 import { useCalmSky, type CalmSky } from "../hooks/useCalmSky";
@@ -29,6 +37,8 @@ type CalmDayPageProps = {
   timeZone: string | null | undefined;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** What the day says isn't known yet: its words wait, then come in once. */
+  isPending?: boolean;
   /** Pushed inside a tab, so the foot clears the tab bar. */
   inTabs?: boolean;
   /** Given the color of text set straight on the picture. */
@@ -92,6 +102,7 @@ function useCalmDayMarks() {
     () => () => {
       marks.foot.set(null);
       marks.open.set(null);
+      marks.settled.set(null);
     },
     [marks],
   );
@@ -165,7 +176,7 @@ function CalmDayFoot({
 }
 
 function CalmDayScreen(props: CalmDayPageProps) {
-  const { date, refreshing, onRefresh, foot, pill, inTabs = false } = props;
+  const { date, refreshing, onRefresh, foot, pill, inTabs = false, isPending = false } = props;
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -177,6 +188,9 @@ function CalmDayScreen(props: CalmDayPageProps) {
   // above the tab bar, as Home's does.
   const pull = inTabs ? tabbed.pull : 0;
   const { sky, headline, line } = useCalmDayLook(props);
+  const { d } = useMotionPreference();
+  // Two lines and a quiet one keep the words' place, so the picture centers once.
+  const [wasPending] = useState(isPending);
   const { wordsRef, footRef, markWords, markFoot } = useCalmDayMarks();
   const pillNode = pill?.(sky.pill);
   return (
@@ -203,7 +217,15 @@ function CalmDayScreen(props: CalmDayPageProps) {
         >
           {/* Where the page opens up: the picture centers what goes on in it under here. */}
           <View ref={wordsRef} onLayout={markWords}>
-            <CalmDayWords date={date} headline={headline} line={line} sky={sky} />
+            {isPending ? (
+              <View style={styles.wordsPlace} />
+            ) : (
+              <Animated.View
+                entering={wasPending ? fadeIn(d(mobileMotion.duration.base)) : undefined}
+              >
+                <CalmDayWords date={date} headline={headline} line={line} sky={sky} />
+              </Animated.View>
+            )}
           </View>
           <View style={styles.foot}>
             {/* The picture ends above what sits at the foot, so nothing there covers it. */}
@@ -231,6 +253,9 @@ const styles = StyleSheet.create({
   page: {
     // Clear of the navigation bar, which floats over the picture.
     paddingTop: mobileSpace["5xl"] * 2 + mobileSpace["2xl"],
+  },
+  wordsPlace: {
+    height: mobileHomeGlass.type.date.lineHeight + mobileHomeGlass.type.headline.lineHeight * 2,
   },
   eyebrow: mobileHomeGlass.type.date,
   headline: {

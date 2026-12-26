@@ -36,7 +36,8 @@ export function DeferredTab({ children }: { children: ReactNode }) {
     };
   }, [isFocused, isMounted]);
 
-  if (!isMounted) {
+  // The first tap shows the tab itself, not a frame of blank page before it.
+  if (!isMounted && !isFocused) {
     return <View style={[styles.placeholder, { backgroundColor: mobileColors.background }]} />;
   }
   return <>{children}</>;

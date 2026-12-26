@@ -397,6 +397,12 @@ describe("colors stay visible where they sit", () => {
       expect(contrastRatio(colors.placeholderText, colors.surface)).toBeGreaterThanOrEqual(AA_TEXT);
     });
 
+    it(`reads ${theme} blue words on the page, a card and a gray panel`, () => {
+      for (const ground of [colors.background, colors.surface, colors.surfaceSecondary]) {
+        expect(contrastRatio(colors.brandText, ground)).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+    });
+
     it(`reads ${theme} status words on their tints`, () => {
       for (const [fill, text] of [
         ["successSoft", "successText"],
@@ -467,6 +473,34 @@ describe("a sheet in the dark theme", () => {
       AA_TEXT,
     );
   });
+});
+
+describe("a tint's outline", () => {
+  const TINTS = ["brand", "success", "warning", "danger"] as const;
+
+  it("shows on its own tint in a dark sheet, where the tints are lighter", () => {
+    const colors = raisedDarkMobileColors;
+    for (const tint of TINTS) {
+      expect(
+        contrastRatio(colors[`${tint}Border`], colors[`${tint}Soft`]),
+        tint,
+      ).toBeGreaterThanOrEqual(1.2);
+    }
+  });
+
+  for (const [theme, colors] of [
+    ["light", mobileColors],
+    ["dark", darkMobileColors],
+    ["dark sheet", raisedDarkMobileColors],
+  ] as const) {
+    it(`shows on the ${theme} card and reads as a banner's fill`, () => {
+      for (const tint of TINTS) {
+        const border = colors[`${tint}Border`];
+        expect(contrastRatio(border, colors.surface), tint).toBeGreaterThanOrEqual(1.2);
+        expect(contrastRatio(colors.textSecondary, border), tint).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+    });
+  }
 });
 
 describe("today in red", () => {

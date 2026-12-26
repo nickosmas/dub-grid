@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
 import { REQUEST_GLYPH_PATHS } from "@dubgrid/design-tokens";
-import type { ShiftRequestBanner, ShiftRequestBannerTone } from "@dubgrid/domain";
+import type { ShiftRequestBanner } from "@dubgrid/domain";
+import { Text } from "../../../shared/components/Text";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   MAX_FONT_SCALE,
@@ -11,32 +12,7 @@ import {
   mobileText,
   type MobileColors,
 } from "../../../shared/theme/tokens";
-
-// The same in both themes, deep enough to carry the white glyph, as the
-// schedule's request results are.
-const FILL: Record<ShiftRequestBannerTone, string> = {
-  gained: "#16A34A",
-  changed: "#D97706",
-  handed_on: "#737373",
-  lost: "#DC2626",
-  none: "#737373",
-  teammate: "#475569",
-  manager: "#D97706",
-};
-/** A request's status color: the banner's disc and the swap disc share it. */
-export function requestToneFill(tone: ShiftRequestBannerTone): string {
-  return FILL[tone];
-}
-
-const TINT = {
-  gained: "successSoft",
-  changed: "warningSoft",
-  handed_on: "surfaceSecondary",
-  lost: "dangerSoft",
-  none: "surfaceSecondary",
-  teammate: "surfaceSecondary",
-  manager: "warningSoft",
-} as const satisfies Record<ShiftRequestBannerTone, keyof MobileColors>;
+import { requestToneFill, requestToneTint } from "../lib/request-tones";
 
 /** What an opened request did, or who it waits on and what answering does. */
 export function RequestStatusBanner({ banner }: { banner: ShiftRequestBanner }) {
@@ -46,11 +22,11 @@ export function RequestStatusBanner({ banner }: { banner: ShiftRequestBanner }) 
     <View
       accessible
       accessibilityLabel={`${banner.title}. ${banner.line}`}
-      style={[styles.banner, { backgroundColor: colors[TINT[banner.tone]] }]}
+      style={[styles.banner, { backgroundColor: requestToneTint(banner.tone, colors) }]}
       testID="request-status-banner"
     >
       <Svg width={20} height={20} viewBox="0 0 24 24">
-        <Circle cx={12} cy={12} r={11} fill={FILL[banner.tone]} />
+        <Circle cx={12} cy={12} r={11} fill={requestToneFill(banner.tone)} />
         <G
           fill="none"
           stroke="#FFFFFF"

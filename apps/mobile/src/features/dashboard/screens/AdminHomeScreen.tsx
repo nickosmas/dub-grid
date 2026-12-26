@@ -48,11 +48,13 @@ import { useCalmPlaced } from "../../calm-home/hooks/useCalmPlaced";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { useCalmPageMoved } from "../../calm-home/lib/foot";
 import { useMyHomeSections } from "../hooks/useMyHomeSections";
+import { usePrefetchNextShiftWeek } from "../hooks/usePrefetchNextShiftWeek";
 import { usePrefetchAdjacentHomeWeeks } from "../hooks/usePrefetchAdjacentHomeWeeks";
 import { WeekNavigatorHeader } from "../../schedule/components/WeekNavigatorHeader";
 import { DashboardSkeleton } from "../components/DashboardSkeleton";
 import { DuoHomeWeek, HomeGlassGreeting, HomeGlassHeader } from "../components/HomeGlassHeader";
-import { HomeGlassWash } from "../components/HomeGlassWash";
+import { BackdropFade } from "../../../shared/motion/BackdropFade";
+import { HomeGlassWash, homeWashId } from "../components/HomeGlassWash";
 import { HomeTopSkeleton } from "../components/HomeTopSkeleton";
 import { useHomeGreeting } from "../hooks/useHomeGreeting";
 import { countScheduledShifts } from "../lib/home-glass-header";
@@ -266,6 +268,11 @@ export function AdminHomeScreen() {
     todayDate,
     currentTime,
     shownWeek: calmShownWeek,
+  });
+  usePrefetchNextShiftWeek({
+    accessToken,
+    nextShiftDate: canBeCalm ? (calmDecision.calm?.next?.date ?? null) : null,
+    teamSchedule: mine.canViewTeam,
   });
   const calmDeciding = canBeCalm && calmDecision.deciding;
   const contentState = useMobileContentState({
@@ -734,7 +741,21 @@ export function AdminHomeScreen() {
                     ),
                   },
                 ]
-              : teamColumns;
+              : teamColumns.length > 0
+                ? teamColumns
+                : [
+                    {
+                      key: "nothing",
+                      node: (
+                        <EmptyStateCard
+                          body="Shifts, hours and coverage show here once the schedule is built."
+                          fillScreen
+                          scene="dashboard-empty"
+                          title={`Nothing scheduled ${weekTitle.charAt(0).toLowerCase()}${weekTitle.slice(1)}`}
+                        />
+                      ),
+                    },
+                  ];
 
   // Split, the wash runs once behind both panes.
   const page = (
@@ -743,10 +764,14 @@ export function AdminHomeScreen() {
       scrollViewRef={scrollViewRef}
       onScroll={skyLook ? onCalmPageMoved : undefined}
       pageBackground={
-        inSplit ? undefined : calmLook ? (
-          <CalmHomeGround isVeiled={isCalmTeam || openCalm != null} sky={calmSky} />
-        ) : (
-          glassWash
+        inSplit ? undefined : (
+          <BackdropFade id={calmLook ? calmSky.art.markup : homeWashId(homeGreeting)}>
+            {calmLook ? (
+              <CalmHomeGround isVeiled={isCalmTeam || openCalm != null} sky={calmSky} />
+            ) : (
+              glassWash
+            )}
+          </BackdropFade>
         )
       }
       refreshing={manualRefresh.isRefreshing}
@@ -846,12 +871,16 @@ export function AdminHomeScreen() {
       <FoldFade entering={foldEntering}>
         <DuoHomeLayout
           background={
-            monthView ? undefined : calm ? (
-              <CalmHomeGround isVeiled={isCalmTeam} sky={calmSky} wide />
-            ) : homeDayCalm ? (
-              <CalmHomeGround sky={calmSky} wide />
-            ) : (
-              glassWash
+            monthView ? undefined : (
+              <BackdropFade
+                id={calm || homeDayCalm ? calmSky.art.markup : homeWashId(homeGreeting)}
+              >
+                {calm || homeDayCalm ? (
+                  <CalmHomeGround isVeiled={calm != null && isCalmTeam} sky={calmSky} wide />
+                ) : (
+                  glassWash
+                )}
+              </BackdropFade>
             )
           }
           calmSky={calm || homeDayCalm ? calmSky : null}

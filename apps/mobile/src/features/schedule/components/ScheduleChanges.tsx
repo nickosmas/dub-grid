@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import {
   describeScheduleChangesLine,
@@ -14,8 +15,12 @@ import { BottomSheetModal, SheetHeader } from "../../../shared/components/Bottom
 import { Button } from "../../../shared/components/Button";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
+import { useLastValue } from "../../../shared/hooks/useLastValue";
+import { fadeIn } from "../../../shared/motion/entrance";
+import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
+  mobileMotion,
   mobileRadii,
   mobileSheetCard,
   mobileSpace,
@@ -137,6 +142,9 @@ export function ScheduleChangesLine() {
   const { entries, markSeen, timeZone } = useScheduleChanges();
   const [shown, setShown] = useState<MobileScheduleEntry[] | null>(null);
   const line = describeScheduleChangesLine(entries, timeZone);
+  const { d } = useMotionPreference();
+  // Kept while the sheet slides away, so it never empties in view.
+  const days = useLastValue(shown);
 
   const open = () => {
     setShown(entries);
@@ -146,21 +154,23 @@ export function ScheduleChangesLine() {
   return (
     <>
       {line ? (
-        <PressableRow
-          accessibilityLabel={`Your schedule changed. ${line}`}
-          accessibilityRole="button"
-          onPress={open}
-          style={styles.line}
-        >
-          <View style={styles.lineIcon}>
-            <AppIcon color={mobileColors.textInverse} name="calendar" size={20} />
-          </View>
-          <View style={styles.lineCopy}>
-            <Text style={styles.lineTitle}>Your schedule changed</Text>
-            <Text style={styles.lineDetail}>{line}</Text>
-          </View>
-          <AppIcon color={mobileColors.textSubtle} name="forward" size={18} />
-        </PressableRow>
+        <Animated.View entering={fadeIn(d(mobileMotion.duration.base))}>
+          <PressableRow
+            accessibilityLabel={`Your schedule changed. ${line}`}
+            accessibilityRole="button"
+            onPress={open}
+            style={styles.line}
+          >
+            <View style={styles.lineIcon}>
+              <AppIcon color={mobileColors.textInverse} name="calendar" size={20} />
+            </View>
+            <View style={styles.lineCopy}>
+              <Text style={styles.lineTitle}>Your schedule changed</Text>
+              <Text style={styles.lineDetail}>{line}</Text>
+            </View>
+            <AppIcon color={mobileColors.textSubtle} name="forward" size={18} />
+          </PressableRow>
+        </Animated.View>
       ) : null}
       <BottomSheetModal
         accessibilityLabel="Dismiss what changed"
@@ -172,7 +182,7 @@ export function ScheduleChangesLine() {
         onDismiss={() => setShown(null)}
       >
         <ChangedDayList
-          days={shown ?? []}
+          days={days ?? []}
           renderDay={(entry, today) => <ChangedDay entry={entry} todayDate={today} />}
           todayDate={getIsoDateInTimeZone(new Date(), timeZone)}
         />

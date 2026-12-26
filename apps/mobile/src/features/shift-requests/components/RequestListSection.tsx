@@ -268,10 +268,10 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     actionLabel: {
       ...mobileTextWeighted("rowTitle", "regular"),
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
     headerAction: {
       ...mobileTextWeighted("body", "semibold"),
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
   });

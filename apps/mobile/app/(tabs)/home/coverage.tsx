@@ -14,7 +14,7 @@ import { useMobileColors } from "../../../src/shared/providers/ThemeModeProvider
 import { useExpandedDashboardQuery } from "../../../src/features/dashboard/hooks/useExpandedDashboardQuery";
 import { useManualRefresh } from "../../../src/shared/hooks/useManualRefresh";
 import { useMobileContentState } from "../../../src/shared/hooks/useMobileContentState";
-import { mobileSpace, mobileSpacing, mobileText } from "../../../src/shared/theme/tokens";
+import { mobileSpace, mobileText } from "../../../src/shared/theme/tokens";
 
 /** Coverage by the organization's word for its areas: one card per area, worst first, a cell per day of the week. */
 export default function CoverageExpandedScreen() {
@@ -82,25 +82,29 @@ export default function CoverageExpandedScreen() {
       {sections.length === 0 ? (
         dashboardQuery.data.metrics.coverageWindow === "unpublished" ? (
           <EmptyStateCard
-            body="Coverage shows here once this week is published."
+            body="Coverage shows here once the week is published."
+            fillScreen
             scene="not-published"
             title="Not published yet"
           />
         ) : (
           <EmptyStateCard
             body="Coverage shows here once staffing needs are set and the week is published."
+            fillScreen
             scene="coverage-empty"
             title="No coverage to track yet"
           />
         )
       ) : (
-        <View style={styles.cards}>
+        <View style={styles.page}>
           <Text style={[styles.caption, { color: mobileColors.textSecondary }]}>
             {`${heading.dates} · ${filled} of ${required} shifts staffed`}
           </Text>
-          {sections.map((section) => (
-            <CoverageAreaCard key={section.focusAreaId} section={section} />
-          ))}
+          <View style={styles.cards}>
+            {sections.map((section) => (
+              <CoverageAreaCard key={section.focusAreaId} section={section} />
+            ))}
+          </View>
         </View>
       )}
     </Screen>
@@ -108,13 +112,13 @@ export default function CoverageExpandedScreen() {
 }
 
 const styles = StyleSheet.create({
+  page: {
+    gap: mobileSpace.lg,
+  },
   cards: {
-    gap: mobileSpacing.sectionGap,
-    paddingTop: mobileSpace.md,
+    gap: mobileSpace.md,
   },
   caption: {
-    ...mobileText.meta,
-    paddingHorizontal: mobileSpace.lg,
-    marginBottom: -mobileSpace.md,
+    ...mobileText.body,
   },
 });

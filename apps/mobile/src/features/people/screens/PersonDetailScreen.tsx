@@ -127,6 +127,7 @@ import {
   ProfileHero,
   ProfileInfoRow,
   ProfileList,
+  ProfileListAction,
   ProfileNavRow,
   ProfileActionGroup,
   ProfilePanel,
@@ -1034,8 +1035,19 @@ export default function PersonDetailScreen({
             quickActions={canViewEmployeeDetails ? 3 : 0}
             sections={
               canViewEmployeeDetails
-                ? // Contact, Staffing, Assignments at their usual row counts.
-                  [{ rows: 2 }, { rows: 3 }, { rows: 2 }]
+                ? // The status card and Access for whoever manages people, then
+                  // Contact, Staffing, Assignments at their usual row counts.
+                  [
+                    ...(canManageEmployees
+                      ? [
+                          { rows: 1, title: false },
+                          { rows: 2, rowVariant: "nav" as const },
+                        ]
+                      : []),
+                    { rows: 2 },
+                    { rows: 3 },
+                    { rows: 2 },
+                  ]
                 : // Assignments alone: the department and the focus area.
                   [{ rows: 2 }]
             }
@@ -1150,7 +1162,7 @@ export default function PersonDetailScreen({
     !canViewEmployeeDetails || person.userId || person.status === "removed"
       ? null
       : !person.email
-        ? { value: "Add email to send an invite." }
+        ? { value: "Add an email to send an invite." }
         : invitation && !invitationExpired
           ? {
               value: invitation.updatedAt
@@ -2651,26 +2663,23 @@ function PlanCancelRow({
   onDismiss: () => void;
   onRequest: () => void;
 }) {
-  const mobileColors = useMobileColors();
   const body = [copy.message, ...copy.points, ...copy.unchanged].filter(Boolean).join(" ");
   const keepLabel = copy.label.replace(/^Cancel /, "Keep ");
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={onRequest}
-        style={({ pressed }) => [
-          planCancelStyles.row,
-          { backgroundColor: mobileColors.surface },
-          pressed && planCancelStyles.pressed,
-        ]}
-      >
-        <Text style={[planCancelStyles.label, { color: mobileColors.dangerText }]}>
-          {copy.label}
-        </Text>
-      </Pressable>
+      {/* Its own group, apart from the plan's fields, as Delete Event is. */}
+      <View style={planCancelStyles.group}>
+        <ProfileList>
+          <ProfileListAction
+            align="center"
+            disabled={disabled}
+            isLast
+            label={copy.label}
+            onPress={onRequest}
+            tone="danger"
+          />
+        </ProfileList>
+      </View>
       <ConfirmationModal
         body={body}
         cancelLabel={keepLabel}
@@ -2685,23 +2694,7 @@ function PlanCancelRow({
   );
 }
 
-const planCancelStyles = StyleSheet.create({
-  // Its own group, apart from the plan's fields, as Delete Event is.
-  row: {
-    alignItems: "center",
-    marginTop: mobileSpace.md,
-    borderRadius: mobileRadii.card,
-    justifyContent: "center",
-    minHeight: 52,
-    paddingHorizontal: 16,
-  },
-  pressed: {
-    opacity: 0.5,
-  },
-  label: {
-    ...mobileTextWeighted("body", "regular"),
-  },
-});
+const planCancelStyles = StyleSheet.create({ group: { marginTop: mobileSpace.md } });
 
 function AccountLinkChallengeModal({
   challenge,
@@ -2716,7 +2709,7 @@ function AccountLinkChallengeModal({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const mobileColors = useMobileColors();
+  const mobileColors = useSheetColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const [displayed, setDisplayed] = useState(challenge);
@@ -2948,7 +2941,7 @@ function EditPanel({
         </ProfilePanel>
       </ProfileSection>
 
-      <ProfileSection>
+      <ProfileSection holdsGroups>
         <ProfileChoiceGroup
           items={[
             { id: 0, name: "Full-time" },
@@ -2974,7 +2967,7 @@ function EditPanel({
         />
       </ProfileSection>
 
-      <ProfileSection>
+      <ProfileSection holdsGroups>
         {/* Raised once for the whole section rather than under the chips that
             produced it. Only management users can come off the schedule at
             all - for anyone else an empty set is the group's own validation

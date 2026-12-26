@@ -13,6 +13,7 @@ import { StyleSheet, View } from "react-native";
 import { Chip } from "../../../shared/components/Chip";
 import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { PressableRow } from "../../../shared/components/PressableRow";
+import { formatStaffNeeded } from "../../../shared/lib/staff-needed";
 import { Text } from "../../../shared/components/Text";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
 import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
@@ -255,7 +256,7 @@ export function OpenShiftListRow({ openShift, ...row }: RowProps & { openShift: 
     <ListRow
       {...row}
       content={{
-        title: `${shift} needs ${openShift.needed} ${openShift.needed === 1 ? "person" : "people"}`,
+        title: `${shift} · ${formatStaffNeeded(openShift.needed)}`,
         detail: line(getOpenShiftTimeRange(openShift), getOpenShiftFocusAreaName(openShift)),
         state: null,
       }}

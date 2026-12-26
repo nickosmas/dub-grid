@@ -141,13 +141,11 @@ describe("OpenShiftsExpandedScreen", () => {
 
     render(<OpenShiftsExpandedScreen />);
 
-    expect(
-      screen.getByText("3 staff needed · May 10 - 16. Tap a shift to offer it to someone."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("3 staff needed · May 10 - 16")).toBeInTheDocument();
     const rows = screen.getAllByRole("button").map((row) => row.getAttribute("aria-label"));
     expect(rows).toEqual([
-      "Tue 12, Day Shift · Nurse, 7:00 AM - 3:00 PM · ICU, 1 needed",
-      "Thu 14, Day Shift · Nurse, 7:00 AM - 3:00 PM · Med-Surg, 2 needed",
+      "Tue 12, Day Shift · Nurse, 7:00 AM - 3:00 PM · ICU, 1 staff needed",
+      "Thu 14, Day Shift · Nurse, 7:00 AM - 3:00 PM · Med-Surg, 2 staff needed",
     ]);
   });
 });

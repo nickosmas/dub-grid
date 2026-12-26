@@ -55,7 +55,7 @@ describe("Team row drill-ins", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Tue 15, Night Shift, Tue 11:00 PM - Wed 7:00 AM · ICU, 2 needed",
+        name: "Tue 15, Night Shift, Tue 11:00 PM - Wed 7:00 AM · ICU, 2 staff needed",
       }),
     );
     expect(screen.getByText("Tomorrow")).toBeInTheDocument();
@@ -108,9 +108,9 @@ describe("Team row drill-ins", () => {
       />,
     );
 
-    expect(screen.getByLabelText("S, 2 of 2 scheduled")).toHaveTextContent("2/2");
-    expect(screen.getByLabelText("M, 1 of 3 scheduled, 2 short")).toHaveTextContent("1/3");
-    expect(screen.getByLabelText("T, nobody needed")).toHaveTextContent("-");
+    expect(screen.getByLabelText("Sunday, 2 of 2 scheduled")).toHaveTextContent("2/2");
+    expect(screen.getByLabelText("Monday, 1 of 3 scheduled, 2 short")).toHaveTextContent("1/3");
+    expect(screen.getByLabelText("Tuesday, nobody needed")).toHaveTextContent("-");
     fireEvent.click(screen.getByRole("button", { name: "Memory Care, 2 short" }));
 
     expect(routerPush).toHaveBeenCalledWith({

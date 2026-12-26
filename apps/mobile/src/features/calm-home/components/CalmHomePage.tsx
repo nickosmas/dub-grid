@@ -353,12 +353,23 @@ const SETTLE_FRAMES = 30;
 /** The week's rows, keeping the last week's height while the next one loads so the page holds still. */
 export function WeekRows({ isLoading, children }: { isLoading: boolean; children: ReactNode }) {
   const [height, setHeight] = useState(0);
+  const { d } = useMotionPreference();
+  // A week that had to load fades in; one already here is simply there.
+  const [hasLoaded, setHasLoaded] = useState(false);
+  if (isLoading && !hasLoaded) setHasLoaded(true);
   return (
     <View
       style={isLoading ? { minHeight: height } : undefined}
       onLayout={isLoading ? undefined : (event) => setHeight(event.nativeEvent.layout.height)}
     >
-      {isLoading ? null : children}
+      {isLoading ? null : (
+        <Animated.View
+          entering={hasLoaded ? fadeIn(d(mobileMotion.duration.base)) : undefined}
+          style={styles.rows}
+        >
+          {children}
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -612,6 +623,9 @@ const styles = StyleSheet.create({
   },
   cards: {
     gap: mobileSpacing.sectionGap,
+  },
+  rows: {
+    alignSelf: "stretch",
   },
   rest: {
     flexGrow: 1,

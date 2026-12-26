@@ -15,6 +15,15 @@ describe("getMineEmptyState", () => {
     );
   });
 
+  it("tells someone who approves requests that those show here", () => {
+    expect(
+      getMineEmptyState({ canViewScheduleTab: true, hasOwnShifts: false, canApprove: true }).body,
+    ).toBe("Requests to approve show here.");
+    expect(
+      getMineEmptyState({ canViewScheduleTab: true, hasOwnShifts: true, canApprove: true }).body,
+    ).toBe("Requests to approve show here. To drop or swap a shift, open it in Schedule.");
+  });
+
   it("names no place to someone on no schedule", () => {
     expect(getMineEmptyState({ canViewScheduleTab: true, hasOwnShifts: false }).body).toBe(
       "Open shifts you can pick up show here.",

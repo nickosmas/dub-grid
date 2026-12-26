@@ -92,3 +92,55 @@ export function layoutBrandFrame(
   });
   return pieces;
 }
+
+/** One image of the moving mark at every sample of its loop, as moves of a full-size image. */
+export interface BrandTrack {
+  readonly key: string;
+  readonly image: BrandFrameImage;
+  readonly width: number;
+  readonly height: number;
+  readonly x: readonly number[];
+  readonly y: readonly number[];
+  readonly scale: readonly number[];
+  readonly opacity: readonly number[];
+  readonly tint: readonly string[];
+}
+
+/**
+ * A whole loop laid out ahead of time, one track an image, back to front, so
+ * the UI thread can play it while the JS thread is busy: the mark shows
+ * exactly while the app loads. An image unseen at a sample has opacity 0.
+ */
+export function layoutBrandLoop(
+  frames: (t: number) => BrandMotionFrame,
+  duration: number,
+  samples: number,
+  ...layout: [size: number, colors: Record<BrandSymbolTone, string>, surface: string]
+): BrandTrack[] {
+  const [size] = layout;
+  const width = (BRAND_SYMBOL_CARD_BOX.width * size) / BRAND_SYMBOL_SQUARE.size;
+  const height = (BRAND_SYMBOL_CARD_BOX.height * size) / BRAND_SYMBOL_SQUARE.size;
+  const laid = Array.from({ length: samples }, (_, i) =>
+    layoutBrandFrame(frames((i / samples) * duration), ...layout),
+  );
+  const depth = Math.max(...laid.map((pieces) => pieces.length));
+  const tracks: BrandTrack[] = [];
+  for (let index = 0; index < depth; index++) {
+    const images = new Set(laid.flatMap((pieces) => pieces[index]?.image ?? []));
+    for (const image of images) {
+      const at = laid.map((pieces) => (pieces[index]?.image === image ? pieces[index] : null));
+      tracks.push({
+        key: `${index}-${image}`,
+        image,
+        width,
+        height,
+        x: at.map((piece) => (piece ? piece.left + piece.width / 2 - width / 2 : 0)),
+        y: at.map((piece) => (piece ? piece.top + piece.height / 2 - height / 2 : 0)),
+        scale: at.map((piece) => (piece ? piece.width / width : 1)),
+        opacity: at.map((piece) => piece?.opacity ?? 0),
+        tint: at.map((piece) => piece?.tint ?? layout[2]),
+      });
+    }
+  }
+  return tracks;
+}

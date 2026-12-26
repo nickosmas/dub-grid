@@ -68,6 +68,15 @@ function weekdayLetter(dateKey: string): string {
   return WEEKDAY_LETTER[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
 }
 
+/** The day's full name for a screen reader: "T" is two days. */
+function weekdayName(dateKey: string): string {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
+    weekday: "long",
+    timeZone: "UTC",
+  });
+}
+
 /**
  * One area's week: its name and how many it is short, then a cell per day.
  * It opens the team schedule on that area, at its first short day.
@@ -113,7 +122,7 @@ export function CoverageAreaCard({ section }: { section: CoverageSection }) {
               const cell = dayCell(day);
               return (
                 <View
-                  accessibilityLabel={`${weekdayLetter(day.dateKey)}, ${cell.label}`}
+                  accessibilityLabel={`${weekdayName(day.dateKey)}, ${cell.label}`}
                   accessible
                   key={day.dateKey}
                   style={styles.day}

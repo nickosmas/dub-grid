@@ -44,6 +44,7 @@ export type DayOpenShift = {
   id: string;
   title: string;
   detail: string | null;
+  needed: number;
   canClaim: boolean;
 };
 
@@ -66,6 +67,7 @@ export function buildDayOpenShifts(
           [getOpenShiftFocusAreaName(openShift), getOpenShiftTimeRange(openShift)]
             .filter(Boolean)
             .join(" · ") || null,
+        needed: openShift.needed,
         canClaim: viewerEmpId !== null && openShift.canVolunteer,
       };
     });

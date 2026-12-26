@@ -39,8 +39,10 @@ export interface SeeAllView {
   shown: number;
   types: SeeAllChoice<ShiftRequestType>[];
   focusAreas: SeeAllChoice<number>[];
-  people: SeeAllChoice<string>[];
+  people: SeeAllPerson[];
 }
+
+export type SeeAllPerson = SeeAllChoice<string> & { avatarColor: number | null };
 
 const TYPE_LABELS: Array<[ShiftRequestType, string]> = [
   ["calloff", "Call-offs"],
@@ -165,10 +167,20 @@ export function buildSeeAllView(
     row.requesterEmpId || null,
     row.targetEmpId,
   ]);
-  const names = new Map<string, string>();
-  for (const row of rows) {
-    if (row.requesterEmpId) names.set(row.requesterEmpId, row.requesterName);
-    if (row.targetEmpId && row.targetName) names.set(row.targetEmpId, row.targetName);
+  const faces = new Map<string, { name: string; avatarColor: number | null }>();
+  for (const { item } of rows) {
+    if (item.kind !== "request") continue;
+    const { request } = item;
+    faces.set(request.requesterEmpId, {
+      name: request.requesterName,
+      avatarColor: request.requesterAvatarColor ?? null,
+    });
+    if (request.targetEmpId && request.targetName) {
+      faces.set(request.targetEmpId, {
+        name: request.targetName,
+        avatarColor: request.targetAvatarColor ?? null,
+      });
+    }
   }
 
   return {
@@ -185,10 +197,29 @@ export function buildSeeAllView(
       filters.focusAreaIds,
       (id) => focusAreaNames.get(id) ?? null,
     ).sort((a, b) => a.label.localeCompare(b.label)),
-    people: choices(peopleCounts, filters.people, (id) => names.get(id) ?? null).sort((a, b) =>
-      a.label.localeCompare(b.label),
-    ),
+    people: choices(peopleCounts, filters.people, (id) => faces.get(id)?.name ?? null)
+      .map((choice) => ({ ...choice, avatarColor: faces.get(choice.key)?.avatarColor ?? null }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
   };
+}
+
+/** A filter with one choice splits nothing, so it shows from two, or once one is ticked. */
+export function hasFilterChoice(
+  options: readonly unknown[],
+  selected: readonly unknown[] | undefined,
+): boolean {
+  return options.length > 1 || (selected?.length ?? 0) > 0;
+}
+
+/** Whether a page's list has anything to filter by, whatever is searched. */
+export function offersFilters(
+  rows: readonly SeeAllRow[],
+  filters: RequestFilters,
+  focusAreaNames: ReadonlyMap<number, string>,
+): boolean {
+  if (countActiveFilters(filters) > 0) return true;
+  const { types, focusAreas, people } = buildSeeAllView(rows, {}, 0, focusAreaNames, "");
+  return [types, focusAreas, people].some((options) => hasFilterChoice(options, undefined));
 }
 
 /** How many filters are on, for the Filter button. */

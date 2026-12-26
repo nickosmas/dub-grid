@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { formatReturnDate } from "@dubgrid/domain";
 import { addDaysToIsoDate, getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
 import { createReactNativeModule, createScreenModule } from "../../../test/native";
 
 const useMutation = vi.fn();
@@ -296,6 +297,62 @@ describe("PeopleScreen", () => {
     expect(screen.getByText("No teammates yet")).toBeInTheDocument();
   });
 
+  it("offers a retry when only the management roster fails to load", () => {
+    mockManagementRoster();
+    const people = useQuery();
+    const refetchManagement = vi.fn();
+    useQuery.mockImplementation(({ queryKey }: { queryKey: readonly unknown[] }) =>
+      JSON.stringify(queryKey) === JSON.stringify(mobileQueryKeys.managementUsers("token-123"))
+        ? {
+            data: undefined,
+            error: new Error("boom"),
+            isFetching: false,
+            isLoading: false,
+            refetch: refetchManagement,
+          }
+        : people,
+    );
+
+    render(<PeopleScreen />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetchManagement).toHaveBeenCalled();
+  });
+
+  it("names the new name before a name change is approved", () => {
+    mockManagementRoster();
+    const people = useQuery();
+    useQuery.mockImplementation(({ queryKey }: { queryKey: readonly unknown[] }) =>
+      JSON.stringify(queryKey) ===
+      JSON.stringify(mobileQueryKeys.adminProfileChangeRequests("token-123"))
+        ? {
+            ...people,
+            data: {
+              requests: [
+                {
+                  id: "request-1",
+                  type: "profile_change",
+                  status: "pending",
+                  requesterName: "Dana Reed",
+                  requesterUserId: "user-7",
+                  requesterEmployeeId: null,
+                  requestedChanges: { lastName: "Cole" },
+                  currentValues: { firstName: "Dana", lastName: "Reed" },
+                },
+              ],
+            },
+          }
+        : people,
+    );
+
+    render(<PeopleScreen />);
+
+    expect(screen.getByText("Change name to Dana Cole")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(screen.getByText("Approve Dana Reed's request?")).toBeInTheDocument();
+    expect(screen.getByText("Their name changes to Dana Cole right away.")).toBeInTheDocument();
+  });
+
   it("shows plain person rows and opens details by tapping a user", () => {
     useQuery.mockReturnValue({
       data: {
@@ -421,8 +478,8 @@ describe("PeopleScreen", () => {
 
     // Your own row reads "Name (You)", as the web's lists do; nobody else's.
     expect(screen.getAllByText("(You)")).toHaveLength(1);
-    expect(screen.getByLabelText("Mina Diaz (You)")).toBeInTheDocument();
-    expect(screen.getByLabelText("Ava Cole")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Mina Diaz\s*\(You\)/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Ava Cole/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Mina Diaz"));
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/profile");

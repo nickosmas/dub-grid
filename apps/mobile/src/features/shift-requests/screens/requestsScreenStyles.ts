@@ -111,21 +111,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileText.body,
       color: mobileColors.textMuted,
     },
-    managerNote: {
-      gap: mobileSpace.xs,
-      padding: mobileSpace.md,
-      borderRadius: mobileRadii.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: mobileColors.border,
-    },
-    managerNoteHeading: {
-      ...mobileTextWeighted("meta", "semibold"),
-      color: mobileColors.textSecondary,
-    },
-    managerNoteText: {
-      ...mobileText.body,
-      color: mobileColors.textPrimary,
-    },
     // A tinted fill with no outline, as Home draws the same tag.
     jobPill: {
       ...mobilePillOverflow.displayContainer,

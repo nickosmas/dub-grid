@@ -1,6 +1,6 @@
 import type { MobileOpenShift, MobileShiftRequest } from "@dubgrid/contracts";
 import { describe, expect, it } from "vitest";
-import { buildSeeAllView, countActiveFilters, toSeeAllRow } from "./see-all";
+import { buildSeeAllView, offersFilters, countActiveFilters, toSeeAllRow } from "./see-all";
 
 const TODAY = "2026-12-09";
 const AREAS = new Map([
@@ -82,6 +82,14 @@ describe("buildSeeAllView", () => {
     );
   });
 
+  it("offers filters only when one would split the list, or is on", () => {
+    const alone = toSeeAllRow({ kind: "open_shift", openShift: openShift("o1", TODAY, 1) });
+    expect(offersFilters(rows, {}, AREAS)).toBe(true);
+    expect(offersFilters([], {}, AREAS)).toBe(false);
+    expect(offersFilters([alone], {}, AREAS)).toBe(false);
+    expect(offersFilters([alone], { types: ["pickup"] }, AREAS)).toBe(true);
+  });
+
   it("counts each filter's choices against the other filters", () => {
     const view = buildSeeAllView(rows, { focusAreaIds: [2] }, 25, AREAS, TODAY);
     expect(view.matches.map((row) => row.id)).toEqual(["bb"]);
@@ -91,6 +99,7 @@ describe("buildSeeAllView", () => {
       ["Aisha Khan", 1],
       ["Ben Ito", 1],
     ]);
+    expect(view.people.map((p) => p.avatarColor)).toEqual([null, null]);
     // The focus area choices ignore their own filter, so another can be added.
     expect(view.focusAreas.map((a) => [a.label, a.count])).toEqual([
       ["East Wing", 1],

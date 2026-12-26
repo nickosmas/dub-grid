@@ -15,7 +15,8 @@ import {
 } from "../../../shared/theme/tokens";
 import { REQUEST_ROW_AVATAR_SIZE } from "./RequestRow";
 
-const CHIP_HEIGHT = 40;
+/** The smallest comfortable touch target. */
+const CHIP_HEIGHT = 44;
 
 /**
  * The search before anything is typed: days, kinds and people that would find
@@ -49,7 +50,7 @@ export function RequestSearchStart({
           accessibilityLabel={`Search ${label}`}
           accessibilityRole="button"
           onPress={() => onPick(label)}
-          style={styles.chip}
+          style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}
         >
           <Text fit="compact" numberOfLines={1} style={styles.chipText}>
             {label}
@@ -113,7 +114,11 @@ export function RequestSearchEmpty({
         {title}
       </Text>
       {meant ? (
-        <Pressable accessibilityRole="button" style={styles.meant} onPress={() => onPick(meant)}>
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.meant, pressed && styles.meantPressed]}
+          onPress={() => onPick(meant)}
+        >
           <Text fit="compact" numberOfLines={1} style={styles.meantText}>
             {`Did you mean ${meant}?`}
           </Text>
@@ -152,6 +157,9 @@ const createStyles = (mobileColors: MobileColors) =>
       borderColor: mobileColors.border,
       backgroundColor: mobileColors.surface,
     },
+    chipPressed: {
+      backgroundColor: mobileColors.selectedRowBg,
+    },
     chipText: {
       ...mobileText.body,
       color: mobileColors.textPrimary,
@@ -188,9 +196,12 @@ const createStyles = (mobileColors: MobileColors) =>
       minHeight: 44,
       justifyContent: "center",
     },
+    meantPressed: {
+      opacity: 0.6,
+    },
     meantText: {
       ...mobileTextWeighted("body", "semibold"),
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
     emptyBody: {
       ...mobileText.body,

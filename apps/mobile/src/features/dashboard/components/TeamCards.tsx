@@ -43,6 +43,7 @@ type OpenShift = MobileDashboardResponse["openShifts"][number];
 type TeamHours = MobileDashboardResponse["teamHours"][number];
 
 const HOURS_FACE_SIZE = 28;
+const SQUARE_EDGE = 1.5;
 
 /**
  * How much of the week isn't published. Its one row says it all, so the card
@@ -292,7 +293,7 @@ export function TeamHoursList({
   );
 }
 
-/** "Published Fri, Dec 11 at 4:12 PM by Sam Lee", quiet under the cards. */
+/** "Published Fri, Dec 11, 4:12 PM by Sam Lee", quiet under the cards. */
 export function LastPublishedLine({ text }: { text: string | null }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -346,6 +347,7 @@ const createStyles = (mobileColors: MobileColors) =>
       flex: 1,
       alignItems: "center",
       paddingBottom: mobileSpace.xs,
+      paddingHorizontal: SQUARE_EDGE,
     },
     headText: {
       ...mobileText.caption,
@@ -361,15 +363,17 @@ const createStyles = (mobileColors: MobileColors) =>
       borderRadius: 7,
       alignItems: "center",
       justifyContent: "center",
+      // On every square, drawn or not: one with an edge comes out wider, and
+      // the days would drift from the letters above them.
+      borderWidth: SQUARE_EDGE,
+      borderColor: "transparent",
     },
     squareOff: {
-      borderWidth: 1.5,
       borderStyle: "dashed",
       borderColor: mobileColors.hoursOffEdge,
     },
     squareOver: {
       backgroundColor: mobileColors.dangerSoft,
-      borderWidth: 1.5,
       borderColor: mobileColors.danger,
     },
     squareText: {
