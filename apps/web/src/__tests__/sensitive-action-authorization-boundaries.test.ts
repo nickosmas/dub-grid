@@ -149,6 +149,13 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /if \(action === "start"\)[\s\S]*?const assurance = \(await startAssurance\) \?\? \(await requireSensitiveActionAuth\(req\)\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.rpc\("start_impersonation"/,
     ],
   },
+  // Ending a view needs no proof, so it returns before the check.
+  "apps/web/src/app/api/gridmaster/organization-view/route.ts": {
+    policy: "conditional-sensitive",
+    assertions: [
+      /requirePlatformPermission\(req, "impersonation\.view"\)[\s\S]*?const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.from\("organization_view_sessions"\)\s*\.insert\(/,
+    ],
+  },
   // Trial, grace, and reminder lengths decide when organizations lock.
   "apps/web/src/app/api/gridmaster/billing-policy/route.ts": {
     policy: "sensitive",
