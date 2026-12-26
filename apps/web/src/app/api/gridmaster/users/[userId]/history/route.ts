@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireGridmasterSession } from "@/lib/api-auth";
+import { requirePlatformPermission } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 import { loadPersonHistory } from "@/features/gridmaster/server/person-history";
@@ -11,7 +11,7 @@ const NOT_FOUND = "We couldn't find that account. Refresh the page and try again
 
 export async function GET(req: NextRequest, context: { params: Promise<{ userId: string }> }) {
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "people.history.read");
     if ("response" in auth) return auth.response;
 
     const parsed = paramsSchema.safeParse(await context.params);

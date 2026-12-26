@@ -10,7 +10,7 @@ import {
   resumedTrialEndsAt,
   trialControls,
 } from "@dubgrid/domain";
-import { requireGridmasterSession, requireSensitiveActionAuth } from "@/lib/api-auth";
+import { requirePlatformPermission, requireSensitiveActionAuth } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
   const csrfError = validateCsrfOrigin(req);
   if (csrfError) return csrfError;
 
-  const auth = await requireGridmasterSession(req);
+  const auth = await requirePlatformPermission(req, "billing.manage");
   if ("response" in auth) return auth.response;
   const { user } = auth;
 

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { platformRoleCan, type PlatformPermission, type PlatformTeamRole } from "@dubgrid/authz";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
 const loadPersonTarget = vi.fn();
 const endPersonSession = vi.fn();
@@ -14,7 +15,12 @@ const validateCsrfOrigin = vi.fn();
 const serviceClient = { service: true };
 
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: (auth: { role: PlatformTeamRole }, permission: PlatformPermission) =>
+    platformRoleCan(auth.role, permission) ? null : NextResponse.json({}, { status: 403 }),
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: () => validateCsrfOrigin() }));
@@ -56,7 +62,7 @@ function post(body: unknown) {
 beforeEach(() => {
   vi.clearAllMocks();
   validateCsrfOrigin.mockReturnValue(null);
-  requireGridmasterSession.mockResolvedValue({ user: { id: "gm", email: "gm@dubgrid.com" } });
+  requirePlatformPermission.mockResolvedValue({ user: { id: "gm", email: "gm@dubgrid.com" } });
   requireSensitiveActionAuth.mockResolvedValue({ user: { id: "gm" }, sessionId: "s" });
   loadPersonTarget.mockResolvedValue({ userId: USER, email: "ada@example.com" });
   for (const helper of [
@@ -156,8 +162,23 @@ describe("POST /api/gridmaster/users/[userId]/security", () => {
       NextResponse.json({ error: "Invalid origin" }, { status: 403 }),
     );
     expect((await post({ action: "clearLoginLock" })).status).toBe(403);
-    expect(requireGridmasterSession).not.toHaveBeenCalled();
+    expect(requirePlatformPermission).not.toHaveBeenCalled();
     expect(clearLoginLock).not.toHaveBeenCalled();
     expect(writeAudit).not.toHaveBeenCalled();
+  });
+});
+
+describe("each team role's own changes", () => {
+  it("lets Support clear a sign-in lock and nothing else here", async () => {
+    requirePlatformPermission.mockResolvedValueOnce({
+      user: { id: "staff" },
+      role: "support",
+    });
+    expect((await post({ action: "endSession", sessionId: ROW })).status).toBe(403);
+    requirePlatformPermission.mockResolvedValueOnce({
+      user: { id: "staff" },
+      role: "support",
+    });
+    expect((await post({ action: "clearLoginLock" })).status).not.toBe(403);
   });
 });

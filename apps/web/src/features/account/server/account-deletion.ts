@@ -1,3 +1,4 @@
+import { isPlatformTeamAccount } from "@/lib/platform-team";
 import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
@@ -47,13 +48,7 @@ export async function deleteUserAccountWithCleanup({
   reason,
   requestId = null,
 }: DeleteUserAccountInput): Promise<DeleteUserAccountResult> {
-  const { data: profile } = await serviceClient
-    .from("profiles")
-    .select("platform_role")
-    .eq("id", userId)
-    .single();
-
-  if (profile?.platform_role === "gridmaster") {
+  if (await isPlatformTeamAccount(serviceClient, userId)) {
     throw new Error("Gridmaster accounts cannot be deleted through this flow.");
   }
 

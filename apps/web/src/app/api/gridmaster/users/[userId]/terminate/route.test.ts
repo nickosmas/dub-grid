@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
 const validateCsrfOrigin = vi.fn();
 const requestRpc = vi.fn();
@@ -9,7 +9,11 @@ const auditInsert = vi.fn();
 const endUserSessions = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 vi.mock("@/lib/csrf", () => ({
@@ -46,7 +50,7 @@ describe("POST /api/gridmaster/users/[userId]/terminate", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
-    requireGridmasterSession.mockResolvedValue(gridmaster);
+    requirePlatformPermission.mockResolvedValue(gridmaster);
     requireSensitiveActionAuth.mockResolvedValue({
       ...gridmaster,
       claims: { platform_role: "gridmaster" },

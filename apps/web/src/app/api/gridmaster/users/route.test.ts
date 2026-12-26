@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const validateCsrfOrigin = vi.fn();
 const requestRpc = vi.fn();
 const serviceFrom = vi.fn();
@@ -23,7 +23,14 @@ vi.mock("@/lib/api-auth", () => ({
   createRequestSupabaseClient: () => ({
     rpc: requestRpc,
   }),
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  platformRpcClient: () => ({
+    rpc: requestRpc,
+  }),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 
@@ -67,7 +74,7 @@ function makePatchRequest(body: unknown) {
 describe("GET /api/gridmaster/users", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    requireGridmasterSession.mockResolvedValue({
+    requirePlatformPermission.mockResolvedValue({
       user: { id: "gridmaster-user", email: "gm@example.com" },
       session: { access_token: "token" },
     });
@@ -151,7 +158,7 @@ describe("GET /api/gridmaster/users", () => {
   });
 
   it("rejects non-gridmaster sessions before loading users", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
 
@@ -211,7 +218,7 @@ describe("PATCH /api/gridmaster/users", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
-    requireGridmasterSession.mockResolvedValue({
+    requirePlatformPermission.mockResolvedValue({
       user: { id: "gridmaster-user", email: "gm@example.com" },
       session: { access_token: "token" },
     });
@@ -262,12 +269,12 @@ describe("PATCH /api/gridmaster/users", () => {
     );
 
     expect(response.status).toBe(403);
-    expect(requireGridmasterSession).not.toHaveBeenCalled();
+    expect(requirePlatformPermission).not.toHaveBeenCalled();
     expect(serviceFrom).not.toHaveBeenCalled();
   });
 
   it("rejects non-gridmaster sessions before validation", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
 

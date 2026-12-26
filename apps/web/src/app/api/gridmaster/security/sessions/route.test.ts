@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const requestRpc = vi.fn();
 const serviceFrom = vi.fn();
 
@@ -9,7 +9,14 @@ vi.mock("@/lib/api-auth", () => ({
   createRequestSupabaseClient: () => ({
     rpc: requestRpc,
   }),
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  platformRpcClient: () => ({
+    rpc: requestRpc,
+  }),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
 }));
 
 vi.mock("@/lib/supabase-service", () => ({
@@ -70,7 +77,7 @@ function makeServiceBuilder(table: string, rows: Record<string, unknown>[]) {
 describe("GET /api/gridmaster/security/sessions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    requireGridmasterSession.mockResolvedValue({
+    requirePlatformPermission.mockResolvedValue({
       user: { id: "gridmaster-user" },
       session: { access_token: "token" },
     });
@@ -162,7 +169,7 @@ describe("GET /api/gridmaster/security/sessions", () => {
   });
 
   it("requires a gridmaster session before reading all user sessions", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
 

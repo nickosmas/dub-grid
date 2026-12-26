@@ -107,6 +107,7 @@ export async function GET(req: NextRequest) {
       req,
       parsed.data.orgId,
       (permissions) => permissions.isSuperAdmin || permissions.isGridmaster,
+      { platformPermission: "people.lookup" },
     );
     if ("response" in orgAuth) {
       return orgAuth.response;

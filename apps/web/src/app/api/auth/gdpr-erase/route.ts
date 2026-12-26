@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isPlatformTeamAccount } from "@/lib/platform-team";
 import { getServiceClient } from "@/lib/supabase-service";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { canDeleteAccountDirectly } from "@/features/account/server";
@@ -75,14 +76,8 @@ export async function POST(req: NextRequest) {
 
     const userId = user.id;
 
-    // Prevent gridmaster self-erasure
-    const { data: profile } = await serviceClient
-      .from("profiles")
-      .select("platform_role")
-      .eq("id", userId)
-      .single();
-
-    if (profile?.platform_role === "gridmaster") {
+    // A DubGrid team account goes only when the Owner removes it.
+    if (await isPlatformTeamAccount(serviceClient, userId)) {
       return NextResponse.json(
         { error: "Gridmaster accounts cannot be self-erased. Contact support." },
         { status: 403 },

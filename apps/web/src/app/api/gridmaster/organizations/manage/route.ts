@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import type { PlatformPermission } from "@dubgrid/authz";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import type { DbOrganization } from "@dubgrid/db-types";
 import { storedOrganizationLabel } from "@dubgrid/domain";
 import {
-  createRequestSupabaseClient,
-  requireGridmasterSession,
+  platformRpcClient,
+  refusePlatformAction,
+  requirePlatformPermission,
   requireSensitiveActionAuth,
   stepUpResponseForRefusal,
 } from "@/lib/api-auth";
@@ -99,6 +101,15 @@ const requestSchema = z.discriminatedUnion("action", [
   }),
 ]);
 
+const ACTION_PERMISSIONS = {
+  archiveOrganization: "organizations.archive",
+  restoreOrganization: "organizations.manage",
+  suspendOrganization: "organizations.manage",
+  unsuspendOrganization: "organizations.manage",
+  assignOrgRoleByEmail: "people.access.manage",
+  createOrganizationSetup: "organizations.manage",
+} as const satisfies Record<z.infer<typeof requestSchema>["action"], PlatformPermission>;
+
 // The organization cache and the login page's slug lookup (including its
 // suspended/archived state, kept for up to a day) would otherwise let members
 // keep passing the gate after a suspension and the sign-in page keep treating
@@ -147,7 +158,11 @@ export async function POST(req: NextRequest) {
     return csrfError;
   }
 
-  const auth = await requireGridmasterSession(req);
+  const auth = await requirePlatformPermission(req, [
+    "organizations.manage",
+    "organizations.archive",
+    "people.access.manage",
+  ]);
   if ("response" in auth) {
     return auth.response;
   }
@@ -164,6 +179,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
   }
 
+  const refusal = refusePlatformAction(auth, ACTION_PERMISSIONS[parsed.data.action]);
+  if (refusal) return refusal;
+
   // Assigning a role can make any account Super Admin of any organization,
   // so it needs fresh proof, as Gridmaster account changes do (41d3, F-16).
   // Setup grants Super Admin too when it names one (41d4, F-55), and asks
@@ -178,7 +196,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const requestClient = createRequestSupabaseClient(req);
+  const rpcClient = platformRpcClient(req, auth);
   const serviceClient = getServiceClient();
 
   // Defense in depth: the gridmaster dashboard's organization list already
@@ -310,7 +328,7 @@ export async function POST(req: NextRequest) {
       }
 
       case "assignOrgRoleByEmail": {
-        const { error } = await requestClient.rpc("assign_org_role_by_email", {
+        const { error } = await rpcClient.rpc("assign_org_role_by_email", {
           p_email: parsed.data.email,
           p_org_id: parsed.data.orgId,
           p_org_role: parsed.data.role,
@@ -465,7 +483,7 @@ export async function POST(req: NextRequest) {
           }
 
           const displayName = `${firstName} ${lastName}`.trim();
-          const assignResult = await requestClient.rpc("assign_org_role_by_email", {
+          const assignResult = await rpcClient.rpc("assign_org_role_by_email", {
             p_email: email,
             p_org_id: org.id,
             p_org_role: "super_admin",
@@ -567,6 +585,12 @@ export async function POST(req: NextRequest) {
       error instanceof Error
         ? error.message
         : String((error as { message?: unknown })?.message ?? "");
+    if (message.includes("TEAM_ACCOUNT_IN_ORGANIZATION")) {
+      return NextResponse.json(
+        { error: "That account is on the DubGrid team, so it can't join an organization." },
+        { status: 409 },
+      );
+    }
     if (message.includes("ACCOUNT_TERMINATED")) {
       return apiErrorResponse(error, "We couldn't update that organization. Try again.", 409);
     }

@@ -199,6 +199,7 @@ describe("DELETE /api/organizations/access", () => {
       expect.anything(),
       REQUESTED_ORG_ID,
       expect.any(Function),
+      { platformPermission: "people.access.manage" },
     );
     // Every downstream call must use the SANDBOX org, never the raw requested org.
     expect(membershipSelectEq2).toHaveBeenCalledWith(TARGET_USER_ID, SANDBOX_ORG_ID);

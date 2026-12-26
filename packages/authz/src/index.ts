@@ -8,6 +8,7 @@ import {
 } from "./permission-sets";
 
 export * from "./assurance";
+export * from "./platform-permissions";
 export * from "./schedule-visibility";
 // Kept apart from this file so permission-modules can read them without a require cycle.
 export { ADMIN_DEFAULT_PERMS, READ_ONLY_PERMS, VIEW_IMPLICATIONS } from "./permission-sets";

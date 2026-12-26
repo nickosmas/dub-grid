@@ -71,7 +71,7 @@ import {
   requireAuthenticatedUser,
   requireAuthenticatedUserWithClaims,
   requireAuthenticatedUserWithTokenClaims,
-  requireGridmasterSession,
+  requirePlatformPermission,
   requireSensitiveActionAuth,
   createTokenScopedClient,
 } from "./api-auth";
@@ -491,7 +491,7 @@ describe("api auth helpers", () => {
         }),
       });
       const token = await signToken({ claims: { platform_role: "gridmaster" } });
-      const result = await requireGridmasterSession(bearerRequest(token));
+      const result = await requirePlatformPermission(bearerRequest(token), "team.manage");
 
       expect("response" in result).toBe(false);
       if (!("response" in result)) {
@@ -501,15 +501,75 @@ describe("api auth helpers", () => {
 
     it("rejects a stale gridmaster claim when the live profile no longer has that role", async () => {
       const token = await signToken({ claims: { platform_role: "gridmaster" } });
-      const result = await requireGridmasterSession(bearerRequest(token));
+      const result = await requirePlatformPermission(bearerRequest(token), "team.manage");
 
       expect("response" in result && result.response.status).toBe(403);
     });
 
     it("rejects a non-gridmaster from a gridmaster-only route", async () => {
       const token = await signToken();
-      const result = await requireGridmasterSession(bearerRequest(token));
+      const result = await requirePlatformPermission(bearerRequest(token), "team.manage");
       expect("response" in result && result.response.status).toBe(403);
+    });
+  });
+
+  describe("platform permissions", () => {
+    const activeProfile = {
+      platform_role: "none",
+      deactivated_at: null,
+      scheduled_deletion_at: null,
+      terminated_at: null,
+    };
+
+    function mockTeam(profile: object | null, assignment: object | null) {
+      authMocks.serviceFrom.mockImplementation((table: string) => {
+        const data = table === "profiles" ? profile : assignment;
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          is: () => chain,
+          maybeSingle: () => Promise.resolve({ data, error: null }),
+        };
+        return chain;
+      });
+    }
+
+    async function ask(
+      claims: Record<string, unknown>,
+      permission: "billing.read" | "team.manage",
+    ) {
+      const result = await requirePlatformPermission(
+        bearerRequest(await signToken({ claims })),
+        permission,
+      );
+      return "response" in result ? result.response.status : result.role;
+    }
+
+    it("admits the Owner everywhere", async () => {
+      mockTeam({ ...activeProfile, platform_role: "gridmaster" }, null);
+      expect(await ask({ platform_role: "gridmaster" }, "team.manage")).toBe("owner");
+    });
+
+    it("admits a team member only for what their role holds", async () => {
+      mockTeam(activeProfile, { role: "billing" });
+      expect(await ask({ platform_staff_role: "billing" }, "billing.read")).toBe("billing");
+      expect(await ask({ platform_staff_role: "billing" }, "team.manage")).toBe(403);
+    });
+
+    it("goes by the live role, not the one in the token", async () => {
+      mockTeam(activeProfile, { role: "support" });
+      expect(await ask({ platform_staff_role: "billing" }, "billing.read")).toBe(403);
+      mockTeam(activeProfile, null);
+      expect(await ask({ platform_staff_role: "billing" }, "billing.read")).toBe(403);
+      mockTeam(activeProfile, null);
+      expect(await ask({ platform_role: "gridmaster" }, "billing.read")).toBe(403);
+    });
+
+    it("refuses a deactivated team member and everyone else", async () => {
+      mockTeam({ ...activeProfile, deactivated_at: "2026-12-26T00:00:00Z" }, { role: "billing" });
+      expect(await ask({ platform_staff_role: "billing" }, "billing.read")).toBe(403);
+      mockTeam(activeProfile, { role: "billing" });
+      expect(await ask({}, "billing.read")).toBe(403);
     });
   });
 
