@@ -58,6 +58,9 @@ beforeAll(async () => {
   if (!reachable) return;
   db = new Client(DB_CONFIG);
   await db.connect();
+  // A test that times out keeps running after its rollback. Refusing writes outside
+  // the test's own transaction keeps those late statements off the shared database.
+  await db.query("SET default_transaction_read_only = on");
   calmHaven = (
     await one<{ id: string }>(`SELECT id FROM public.organizations WHERE slug = 'calmhaven'`)
   ).id;
@@ -75,25 +78,30 @@ afterAll(async () => {
 
 describe.runIf(reachable)("private Broadcast topics (140 and 141, live DB)", () => {
   beforeEach(async () => {
-    await db.query("BEGIN");
-    await db.query(migration("140_realtime_private_broadcast.sql"));
-    await db.query(migration("141_postgres_changes_publication_empty.sql"));
-    // A keyed table and NOT EXISTS: NOT IN against a large realtime.messages spills past
-    // work_mem into a per-row scan that ran for an hour while holding 140's locks.
-    await db.query(`CREATE TEMP TABLE seen (id uuid PRIMARY KEY) ON COMMIT DROP`);
-    await db.query(`INSERT INTO seen SELECT id FROM realtime.messages`);
+    // One message, so a slow start can't leave a migration running outside the transaction.
+    await db.query(`
+      BEGIN READ WRITE;
+      ${migration("140_realtime_private_broadcast.sql")}
+      ${migration("141_postgres_changes_publication_empty.sql")}
+      CREATE TEMP TABLE seen (id uuid PRIMARY KEY) ON COMMIT DROP;
+    `);
   });
   afterEach(async () => {
     await db.query("RESET ROLE").catch(() => undefined);
     await db.query("ROLLBACK");
   });
 
+  // Everything this transaction sends carries its start time, so older messages are never read.
+  const OWN = "inserted_at = LOCALTIMESTAMP";
+
   async function sent() {
     const { rows } = await db.query<{ topic: string; payload: Record<string, unknown> }>(
       `SELECT topic, payload FROM realtime.messages m
-        WHERE NOT EXISTS (SELECT 1 FROM seen s WHERE s.id = m.id) ORDER BY topic`,
+        WHERE ${OWN} AND NOT EXISTS (SELECT 1 FROM seen s WHERE s.id = m.id) ORDER BY topic`,
     );
-    await db.query(`INSERT INTO seen SELECT id FROM realtime.messages ON CONFLICT DO NOTHING`);
+    await db.query(
+      `INSERT INTO seen SELECT id FROM realtime.messages WHERE ${OWN} ON CONFLICT DO NOTHING`,
+    );
     return rows.map(({ topic, payload }) => ({
       topic,
       table: payload.table,
@@ -133,7 +141,7 @@ describe.runIf(reachable)("private Broadcast topics (140 and 141, live DB)", () 
     );
     const { rows } = await db.query<{ payload: { view_stamps?: { user_id: string }[] } }>(
       `SELECT payload FROM realtime.messages m
-        WHERE NOT EXISTS (SELECT 1 FROM seen s WHERE s.id = m.id) AND topic = $1`,
+        WHERE ${OWN} AND NOT EXISTS (SELECT 1 FROM seen s WHERE s.id = m.id) AND topic = $1`,
       [`org:${calmHaven}`],
     );
     expect(rows[0]?.payload.view_stamps?.map((stamp) => stamp.user_id)).toEqual([viewer]);
@@ -171,9 +179,10 @@ describe.runIf(reachable)("private Broadcast topics (140 and 141, live DB)", () 
       ...claims,
     });
     await db.query(`SELECT set_config('realtime.topic', $1, true)`, [topic]);
-    const { rowCount } = await db.query(`SELECT 1 FROM realtime.messages WHERE topic = $1`, [
-      topic,
-    ]);
+    const { rowCount } = await db.query(
+      `SELECT 1 FROM realtime.messages WHERE ${OWN} AND topic = $1`,
+      [topic],
+    );
     await db.query("RESET ROLE");
     await db.query("RESET request.jwt.claims");
     return (rowCount ?? 0) > 0;
