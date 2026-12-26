@@ -64,7 +64,9 @@ export function usePersonSecurityActions(userId: string | null, onChanged: () =>
   function button(label: string, next: Pending): ReactNode {
     return (
       <Button
-        className={next.destructive ? "dg-btn dg-btn-danger" : "dg-btn dg-btn-secondary"}
+        className={
+          next.destructive ? "dg-btn dg-btn-danger dg-btn-sm" : "dg-btn dg-btn-secondary dg-btn-sm"
+        }
         disabled={busy}
         onClick={() => setPending(next)}
       >
@@ -138,7 +140,7 @@ export function usePersonSecurityActions(userId: string | null, onChanged: () =>
         success: "Calendar feed revoked",
         destructive: true,
       }),
-    loginLockActions: button("Clear sign-in lock", {
+    loginLockActions: button("Clear lock", {
       input: { action: "clearLoginLock" },
       title: "Clear this sign-in lock?",
       message:

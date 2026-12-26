@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import GridmasterPersonView from "@/components/gridmaster/person/GridmasterPersonView";
@@ -8,6 +8,9 @@ import type {
   GridmasterPersonRecord,
   GridmasterStaffRecord,
 } from "@/features/gridmaster/person-record";
+import type { PlatformTeamRole } from "@dubgrid/authz";
+import type { PersonTab } from "@/features/gridmaster/portal-areas";
+import { TestPortal } from "@/components/gridmaster/portal/portal-test-utils";
 import type { Invitation } from "@/types";
 
 const SAFARI_ON_MAC =
@@ -29,6 +32,7 @@ const fetchGridmasterPersonNotifications = vi.fn();
 const fetchGridmasterStaffActivity = vi.fn();
 
 vi.mock("@/features/gridmaster/client", () => ({
+  fetchPlatformOrganizations: async () => ({ organizations: [] }),
   fetchGridmasterPerson: (...args: unknown[]) => fetchGridmasterPerson(...args),
   forceLogoutGridmasterUser: (...args: unknown[]) => forceLogoutGridmasterUser(...args),
   sendGridmasterPasswordReset: (...args: unknown[]) => sendGridmasterPasswordReset(...args),
@@ -199,28 +203,32 @@ function linkedRecord(overrides: Partial<GridmasterPersonRecord> = {}): Gridmast
 function renderView(
   record: GridmasterPersonRecord,
   target: GridmasterPersonTarget = { kind: "user", userId: USER },
+  { tab, role }: { tab?: PersonTab; role?: PlatformTeamRole } = {},
 ) {
   fetchGridmasterPerson.mockResolvedValue({ person: record });
   fetchGridmasterPersonNotifications.mockResolvedValue({
     notifications: { preferences: null, notifications: [] },
   });
-  const onBack = vi.fn();
-  const onImpersonate = vi.fn();
-  const onOpenOrganization = vi.fn();
+  const back = vi.fn();
+  const go = vi.fn();
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const tree = () => (
     <QueryClientProvider client={queryClient}>
-      <GridmasterPersonView
-        target={target}
-        onBack={onBack}
-        onImpersonate={onImpersonate}
-        onOpenOrganization={onOpenOrganization}
-      />
+      <TestPortal role={role} start={{ page: "person", target, tab }} go={go} back={back}>
+        {(place) => (
+          <GridmasterPersonView
+            target={target}
+            tab={place.page === "person" ? place.tab : undefined}
+          />
+        )}
+      </TestPortal>
     </QueryClientProvider>
   );
   const view = render(tree());
-  return { onBack, onImpersonate, onOpenOrganization, rerender: () => view.rerender(tree()) };
+  return { back, go, rerender: () => view.rerender(tree()) };
 }
+
+const onTab = (tab: PersonTab) => [undefined, { tab }] as const;
 
 describe("GridmasterPersonView", () => {
   beforeEach(() => {
@@ -256,7 +264,6 @@ describe("GridmasterPersonView", () => {
 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
     const states = screen.getByLabelText("Account state");
-    expect(within(states).getByText("No platform role")).toBeInTheDocument();
     expect(within(states).getByText(/^Deactivated/)).toBeInTheDocument();
     expect(within(states).getByText(/^Deletion scheduled/)).toBeInTheDocument();
     expect(within(states).getByText("Sign-in locked")).toBeInTheDocument();
@@ -267,7 +274,7 @@ describe("GridmasterPersonView", () => {
   it("shows the sign-in record, profile and consent history", async () => {
     renderView(linkedRecord());
 
-    expect(await screen.findByText("Sign-in email")).toBeInTheDocument();
+    expect(await screen.findByText("Email")).toBeInTheDocument();
     expect(screen.getAllByText("ada@example.com").length).toBeGreaterThan(0);
     expect(screen.getByText("Accepted terms 2026-05")).toBeInTheDocument();
     expect(screen.getByText("Safari on Mac")).toBeInTheDocument();
@@ -284,11 +291,9 @@ describe("GridmasterPersonView", () => {
       },
     );
 
-    expect(
-      await screen.findByText(/has a staff record but has never signed in/),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText("No account").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Force logout" })).not.toBeInTheDocument();
+    expect(await screen.findByText(/never got an account/)).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Devices" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Terminate" })).not.toBeInTheDocument();
     expect(fetchGridmasterPerson).toHaveBeenCalledWith({
       kind: "staff",
       employeeId: "44444444-4444-4444-8444-444444444444",
@@ -296,14 +301,14 @@ describe("GridmasterPersonView", () => {
   });
 
   it("runs force logout through step-up after the credential check", async () => {
-    renderView(linkedRecord());
+    renderView(linkedRecord(), ...onTab("devices"));
 
-    fireEvent.click(await screen.findByRole("button", { name: "Force logout" }));
+    fireEvent.click(await screen.findByRole("button", { name: "End all sessions" }));
     fireEvent.click(
       within(
         screen.getByRole("alertdialog", { name: "End every session for this person?" }),
       ).getByRole("button", {
-        name: "Force logout",
+        name: "End all sessions",
       }),
     );
 
@@ -313,35 +318,38 @@ describe("GridmasterPersonView", () => {
     expect(requireCredentialAssurance.mock.invocationCallOrder[0]).toBeLessThan(
       forceLogoutGridmasterUser.mock.invocationCallOrder[0],
     );
-    expect(toast.success).toHaveBeenCalledWith("User sessions terminated");
+    expect(toast.success).toHaveBeenCalledWith("Sessions ended");
   });
 
   it("refreshes the person's other sections after an action, not only the record (F-91)", async () => {
-    renderView(linkedRecord());
+    renderView(linkedRecord(), ...onTab("notifications"));
     await waitFor(() => expect(fetchGridmasterPersonNotifications).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("tab", { name: "Devices" }));
 
-    fireEvent.click(await screen.findByRole("button", { name: "Force logout" }));
+    fireEvent.click(await screen.findByRole("button", { name: "End all sessions" }));
     fireEvent.click(
       within(
         screen.getByRole("alertdialog", { name: "End every session for this person?" }),
       ).getByRole("button", {
-        name: "Force logout",
+        name: "End all sessions",
       }),
     );
 
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("tab", { name: "Notifications" }));
     await waitFor(() => expect(fetchGridmasterPersonNotifications).toHaveBeenCalledTimes(2));
   });
 
   it("changes nothing when step-up is cancelled", async () => {
     stepUpRun.mockResolvedValueOnce(false);
-    renderView(linkedRecord());
+    renderView(linkedRecord(), ...onTab("devices"));
 
-    fireEvent.click(await screen.findByRole("button", { name: "Force logout" }));
+    fireEvent.click(await screen.findByRole("button", { name: "End all sessions" }));
     fireEvent.click(
       within(
         screen.getByRole("alertdialog", { name: "End every session for this person?" }),
       ).getByRole("button", {
-        name: "Force logout",
+        name: "End all sessions",
       }),
     );
 
@@ -351,12 +359,12 @@ describe("GridmasterPersonView", () => {
   });
 
   it("goes back and impersonates in the person's active organization", async () => {
-    const { onBack, onImpersonate } = renderView(linkedRecord());
+    const { back, go } = renderView(linkedRecord());
 
     fireEvent.click(await screen.findByRole("button", { name: "Impersonate" }));
-    expect(onImpersonate).toHaveBeenCalledWith(USER, ORG);
-    fireEvent.click(screen.getByRole("button", { name: "All users" }));
-    expect(onBack).toHaveBeenCalled();
+    expect(go).toHaveBeenCalledWith({ page: "impersonate", userId: USER, orgId: ORG });
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(back).toHaveBeenCalled();
   });
 
   it("offers reinstate rather than impersonation for a terminated account", async () => {
@@ -373,14 +381,14 @@ describe("GridmasterPersonView", () => {
 
     expect(await screen.findByRole("button", { name: "Reinstate" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Impersonate" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Terminate account" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Terminate" })).not.toBeInTheDocument();
     expect(screen.getByText("Fraud")).toBeInTheDocument();
   });
 
-  it("shows one card per organization with its membership, staff record and invitations", async () => {
+  it("shows each organization with its access, invitations and staff record", async () => {
     const base = linkedRecord();
     const calm = base.organizations[0];
-    const { onOpenOrganization } = renderView(
+    const { go } = renderView(
       linkedRecord({
         organizations: [
           {
@@ -415,37 +423,86 @@ describe("GridmasterPersonView", () => {
       }),
     );
 
-    const calmCard = (await screen.findByRole("heading", { name: "Calm Haven" })).closest(
+    const organizations = (await screen.findByRole("heading", { name: "Organizations" })).closest(
       "section",
     ) as HTMLElement;
-    const card = within(calmCard);
-    expect(card.getByText("Admin")).toBeInTheDocument();
-    expect(card.getAllByText("Units")).toHaveLength(2);
-    expect(card.getByText("Wings")).toBeInTheDocument();
-    expect(card.getByText("East Wing")).toBeInTheDocument();
-    expect(card.getByText("Positions")).toBeInTheDocument();
-    expect(card.getByText("Charge")).toBeInTheDocument();
-    expect(card.getByText("Skill Levels")).toBeInTheDocument();
-    expect(card.getByText("RN")).toBeInTheDocument();
-    expect(card.getByText(/^Away since/)).toBeInTheDocument();
-    expect(card.getByText("On leave")).toBeInTheDocument();
-    expect(card.getByText("Part-time")).toBeInTheDocument();
-    expect(card.getByText("Prefers text")).toBeInTheDocument();
+    const card = within(organizations);
+    expect(card.getByText(/^Admin since/)).toBeInTheDocument();
+    expect(card.getByText(/^Access ended/)).toBeInTheDocument();
+    fireEvent.click(card.getAllByRole("button", { name: "Details" })[0]);
+    expect(card.getAllByText("Units").length).toBeGreaterThan(0);
     expect(card.getByText(/^Completed/)).toBeInTheDocument();
     expect(card.getByText("schedule")).toBeInTheDocument();
-    expect(card.getAllByText(/by admin@example\.com/).length).toBeGreaterThan(1);
+    fireEvent.click(card.getAllByRole("button", { name: "Open" })[0]);
+    expect(go).toHaveBeenCalledWith({ page: "organization", orgId: ORG });
+
+    const invitations = within(
+      screen
+        .getByRole("heading", { name: "Invitations from Calm Haven" })
+        .closest("section") as HTMLElement,
+    );
     for (const state of ["Accepted", "Revoked", "Expired", "Pending"]) {
-      expect(card.getByText(state)).toBeInTheDocument();
+      expect(invitations.getByText(state)).toBeInTheDocument();
     }
 
-    const birchCard = screen
-      .getByRole("heading", { name: "Birch Court" })
-      .closest("section") as HTMLElement;
-    expect(within(birchCard).getByText(/by admin@example\.com/)).toBeInTheDocument();
-    expect(within(birchCard).getByText("No staff record")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Staff record" }));
+    const staff = within(
+      screen.getByRole("heading", { name: "Calm Haven" }).closest("section") as HTMLElement,
+    );
+    for (const fact of [
+      "Wings",
+      "East Wing",
+      "Positions",
+      "Charge",
+      "Skill Levels",
+      "RN",
+      "On leave",
+      "Part-time",
+      "Prefers text",
+    ]) {
+      expect(staff.getByText(fact)).toBeInTheDocument();
+    }
+    expect(staff.getByText(/^Away since/)).toBeInTheDocument();
+    expect(staff.getAllByText(/by admin@example\.com/).length).toBeGreaterThan(0);
+  });
 
-    fireEvent.click(card.getByRole("button", { name: "Open organization employees" }));
-    expect(onOpenOrganization).toHaveBeenCalledWith(ORG);
+  it("gives each role only its own sections and actions", async () => {
+    const base = linkedRecord();
+    const record = linkedRecord({
+      organizations: [{ ...base.organizations[0], employees: [staffRecord()] }],
+    });
+    renderView(record, undefined, { role: "support" });
+    expect(await screen.findByRole("button", { name: "Edit name" })).toBeInTheDocument();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Overview",
+      "Staff record",
+      "Schedule",
+      "Notifications",
+    ]);
+    for (const name of [
+      "Change email",
+      "Reset two-factor",
+      "Deactivate",
+      "Terminate",
+      "Hide from clients",
+      "Impersonate",
+      "Add to an organization",
+    ]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
+    cleanup();
+
+    renderView(record, undefined, { role: "security" });
+    expect(await screen.findByRole("button", { name: "Change email" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Deactivate" })).toBeInTheDocument();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Overview",
+      "Devices",
+      "History",
+    ]);
+    for (const name of ["Edit name", "Terminate", "Hide from clients", "Impersonate", "Open"]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
   });
 
   it("shows an unlinked staff record's organization without a membership", async () => {
@@ -466,9 +523,10 @@ describe("GridmasterPersonView", () => {
       { kind: "staff", employeeId: "44444444-4444-4444-8444-444444444444" },
     );
 
-    expect(await screen.findByText(/No membership/)).toBeInTheDocument();
+    expect(await screen.findByText("On staff, without access to the app")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^Invitations from/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Staff record" }));
     expect(screen.getAllByText("Grace Lovelace").length).toBeGreaterThan(1);
-    expect(screen.getByText("No invitations sent")).toBeInTheDocument();
   });
 
   it("saves the account name through step-up", async () => {
@@ -496,7 +554,7 @@ describe("GridmasterPersonView", () => {
     changeGridmasterPersonEmail.mockResolvedValue({ success: true });
     renderView(linkedRecord());
 
-    fireEvent.click(await screen.findByRole("button", { name: "Change sign-in email" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change email" }));
     const dialog = screen.getByRole("alertdialog", {
       name: "Change this account's sign-in email?",
     });
@@ -523,7 +581,7 @@ describe("GridmasterPersonView", () => {
     );
     renderView(linkedRecord());
 
-    fireEvent.click(await screen.findByRole("button", { name: "Change sign-in email" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change email" }));
     const dialog = screen.getByRole("alertdialog", {
       name: "Change this account's sign-in email?",
     });
@@ -546,7 +604,7 @@ describe("GridmasterPersonView", () => {
     stepUpRun.mockResolvedValueOnce(false);
     renderView(linkedRecord());
 
-    fireEvent.click(await screen.findByRole("button", { name: "Change sign-in email" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change email" }));
     const dialog = screen.getByRole("alertdialog", {
       name: "Change this account's sign-in email?",
     });
@@ -633,6 +691,7 @@ describe("GridmasterPersonView", () => {
           ],
         },
       }),
+      ...onTab("devices"),
     );
 
     const security = (await screen.findByRole("heading", { name: "Security" })).closest(
@@ -654,7 +713,7 @@ describe("GridmasterPersonView", () => {
   });
 
   it("shows empty states, and no security or sessions for a staff record", async () => {
-    renderView(linkedRecord());
+    renderView(linkedRecord(), ...onTab("devices"));
     expect(await screen.findByText("No factors enrolled")).toBeInTheDocument();
     expect(screen.getByText(/No devices remembered/)).toBeInTheDocument();
     expect(screen.getByText("No sessions")).toBeInTheDocument();
@@ -666,17 +725,14 @@ describe("GridmasterPersonView", () => {
       kind: "staff",
       employeeId: "44444444-4444-4444-8444-444444444444",
     });
-    expect(
-      await screen.findByText(/has a staff record but has never signed in/),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Security" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Sessions and devices" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Notifications" })).not.toBeInTheDocument();
+    expect(await screen.findByText(/never got an account/)).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Devices" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Notifications" })).not.toBeInTheDocument();
     expect(fetchGridmasterPersonNotifications).not.toHaveBeenCalled();
   });
 
   it("loads the account's notifications into their own card", async () => {
-    renderView(linkedRecord());
+    renderView(linkedRecord(), ...onTab("notifications"));
     expect(await screen.findByRole("heading", { name: "Notifications" })).toBeInTheDocument();
     expect(await screen.findByText("No notifications")).toBeInTheDocument();
     expect(fetchGridmasterPersonNotifications).toHaveBeenCalledWith(USER);
@@ -707,7 +763,7 @@ describe("GridmasterPersonView", () => {
 
   it("ends one session through step-up after the credential check", async () => {
     runGridmasterPersonSecurityAction.mockResolvedValue({ success: true });
-    renderView(withSessionAndLock(false));
+    renderView(withSessionAndLock(false), ...onTab("devices"));
 
     fireEvent.click(await screen.findByRole("button", { name: "End session" }));
     fireEvent.click(
@@ -727,12 +783,12 @@ describe("GridmasterPersonView", () => {
       runGridmasterPersonSecurityAction.mock.invocationCallOrder[0],
     );
     expect(toast.success).toHaveBeenCalledWith("Session ended");
-    expect(screen.queryByRole("button", { name: "Clear sign-in lock" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clear lock" })).not.toBeInTheDocument();
   });
 
   it("ends nothing when step-up is cancelled", async () => {
     stepUpRun.mockResolvedValueOnce(false);
-    renderView(withSessionAndLock(false));
+    renderView(withSessionAndLock(false), ...onTab("devices"));
 
     fireEvent.click(await screen.findByRole("button", { name: "End session" }));
     fireEvent.click(
@@ -752,7 +808,7 @@ describe("GridmasterPersonView", () => {
     });
     renderView(withSessionAndLock(true));
 
-    fireEvent.click(await screen.findByRole("button", { name: "Clear sign-in lock" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Clear lock" }));
     fireEvent.click(
       within(screen.getByRole("alertdialog", { name: "Clear this sign-in lock?" })).getByRole(
         "button",
@@ -836,7 +892,7 @@ describe("GridmasterPersonView", () => {
     it("terminates with the reason given, after the credential check", async () => {
       renderView(linkedRecord());
 
-      fireEvent.click(await screen.findByRole("button", { name: "Terminate account" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Terminate" }));
       confirmIn("Terminate this account?", "Terminate account");
       expect(toast.error).toHaveBeenCalledWith("Give a reason for the termination.");
       expect(terminateGridmasterUser).not.toHaveBeenCalled();
@@ -857,7 +913,7 @@ describe("GridmasterPersonView", () => {
       terminateGridmasterUser.mockResolvedValueOnce({ success: true, sessionsEnded: false });
       renderView(linkedRecord());
 
-      fireEvent.click(await screen.findByRole("button", { name: "Terminate account" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Terminate" }));
       fireEvent.change(screen.getByLabelText("Termination reason"), {
         target: { value: "Fraud" },
       });
@@ -865,7 +921,7 @@ describe("GridmasterPersonView", () => {
 
       await waitFor(() =>
         expect(toast.warning).toHaveBeenCalledWith(
-          "Account terminated, but some devices may still be signed in. Use Force logout to finish.",
+          "Account terminated, but some devices may still be signed in. Use End all sessions to finish.",
         ),
       );
       expect(toast.success).not.toHaveBeenCalled();
@@ -917,36 +973,39 @@ describe("GridmasterPersonView", () => {
       ],
     ])("%s runs its security action through step-up", async (button, dialog, confirm, input) => {
       const record = linkedRecord();
-      renderView({
-        ...record,
-        security: {
-          ...record.security!,
-          knownDevices: [
-            {
-              id: "d-1",
-              platform: "ios",
-              firstSeenAt: "2026-09-01T00:00:00.000Z",
-              lastSeenAt: "2026-09-20T00:00:00.000Z",
-            },
-          ],
+      renderView(
+        {
+          ...record,
+          security: {
+            ...record.security!,
+            knownDevices: [
+              {
+                id: "d-1",
+                platform: "ios",
+                firstSeenAt: "2026-09-01T00:00:00.000Z",
+                lastSeenAt: "2026-09-20T00:00:00.000Z",
+              },
+            ],
+          },
+          sessions: {
+            sessions: [],
+            pushDevices: [
+              {
+                id: "p-1",
+                orgId: ORG,
+                platform: "android",
+                lastSeenAt: null,
+                disabledAt: null,
+                createdAt: "2026-09-02T00:00:00.000Z",
+              },
+            ],
+            calendarFeeds: [
+              { id: "c-1", orgId: ORG, issuedAt: "2026-09-03T00:00:00.000Z", revokedAt: null },
+            ],
+          },
         },
-        sessions: {
-          sessions: [],
-          pushDevices: [
-            {
-              id: "p-1",
-              orgId: ORG,
-              platform: "android",
-              lastSeenAt: null,
-              disabledAt: null,
-              createdAt: "2026-09-02T00:00:00.000Z",
-            },
-          ],
-          calendarFeeds: [
-            { id: "c-1", orgId: ORG, issuedAt: "2026-09-03T00:00:00.000Z", revokedAt: null },
-          ],
-        },
-      });
+        ...onTab("devices"),
+      );
 
       fireEvent.click(await screen.findByRole("button", { name: button }));
       confirmIn(dialog, confirm);
@@ -957,9 +1016,9 @@ describe("GridmasterPersonView", () => {
     });
 
     it("hides the confirmation while the step-up prompt is open", async () => {
-      const { rerender } = renderView(linkedRecord());
+      const { rerender } = renderView(linkedRecord(), ...onTab("devices"));
 
-      fireEvent.click(await screen.findByRole("button", { name: "Force logout" }));
+      fireEvent.click(await screen.findByRole("button", { name: "End all sessions" }));
       expect(
         screen.getByRole("alertdialog", { name: "End every session for this person?" }),
       ).toBeInTheDocument();

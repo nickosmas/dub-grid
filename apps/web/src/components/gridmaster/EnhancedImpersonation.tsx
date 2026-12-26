@@ -228,21 +228,6 @@ export default function EnhancedImpersonation({
 
   return (
     <div>
-      <h1 className="dg-type-page-title" style={{ margin: "0 0 4px" }}>
-        User Impersonation
-      </h1>
-      <p
-        style={{
-          margin: "0 0 20px",
-          fontSize: "var(--dg-fs-label)",
-          color: "var(--dg-color-text-muted)",
-        }}
-      >
-        {preSelected
-          ? "Provide a justification to start the impersonation session. Sessions are capped at 30 minutes."
-          : "Select an organization, then choose a user to impersonate. Sessions are capped at 30 minutes."}
-      </p>
-
       {/* Active session */}
       {sessionId && (
         <Banner

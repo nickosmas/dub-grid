@@ -2677,6 +2677,15 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 .dg-activity-details + .dg-activity-record {
   margin-top: 16px;
 }
+/* Nothing to summarize, so the record starts the popup. */
+.dg-activity-details:empty {
+  display: none;
+}
+.dg-activity-details:empty + .dg-activity-record {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
 .dg-activity-record dd {
   min-width: 0;
   overflow-wrap: anywhere;

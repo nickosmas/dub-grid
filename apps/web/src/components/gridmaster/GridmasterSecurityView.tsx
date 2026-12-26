@@ -7,7 +7,6 @@ import { useSlideoverClose } from "@/hooks/useSlideoverClose";
 import { useQuery } from "@tanstack/react-query";
 import CustomSelect from "@/components/CustomSelect";
 import { Pagination } from "@/components/ui/pagination";
-import GridmasterAccountsView from "@/components/gridmaster/GridmasterAccountsView";
 import { fetchGridmasterSecurity, fetchGridmasterSessions } from "@/features/gridmaster/client";
 import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
 import { CloseButton } from "@/components/ui/CloseButton";
@@ -526,15 +525,17 @@ function GridmasterSessionsPanel({ organizations }: { organizations: Organizatio
             borderBottom: "1px solid var(--dg-color-border-light)",
           }}
         >
-          <CustomSelect
-            value={orgFilter}
-            options={[
-              { value: "all", label: "All Organizations" },
-              ...organizations.map((org) => ({ value: org.id, label: org.name })),
-            ]}
-            onChange={updateOrgFilter}
-            fontSize={12}
-          />
+          {organizations.length > 0 ? (
+            <CustomSelect
+              value={orgFilter}
+              options={[
+                { value: "all", label: "All Organizations" },
+                ...organizations.map((org) => ({ value: org.id, label: org.name })),
+              ]}
+              onChange={updateOrgFilter}
+              fontSize={12}
+            />
+          ) : null}
           <CustomSelect
             value={platformFilter}
             options={[
@@ -637,10 +638,8 @@ function GridmasterSessionsPanel({ organizations }: { organizations: Organizatio
 
 export default function GridmasterSecurityView({
   organizations,
-  currentUserId,
 }: {
   organizations: Organization[];
-  currentUserId: string | null | undefined;
 }) {
   const securityQuery = useQuery({
     queryKey: queryKeys.gridmaster.security(),
@@ -651,10 +650,6 @@ export default function GridmasterSecurityView({
 
   return (
     <>
-      <h1 className="dg-type-page-title" style={{ margin: "0 0 16px" }}>
-        Security Oversight
-      </h1>
-
       {securityQuery.error instanceof Error && (
         <Banner tone="danger" className="mb-4">
           {formatClientErrorMessage(
@@ -688,72 +683,10 @@ export default function GridmasterSecurityView({
               detail="Recent audited actions"
             />
           </div>
-
-          <div style={{ ...sectionStyle, marginBottom: 24 }}>
-            <div style={sectionHeaderStyle}>Impersonation Governance</div>
-            {security.impersonation.recent.length === 0 ? (
-              <div style={{ padding: 16 }}>
-                <EmptyState size="compact" title="No impersonation sessions" />
-              </div>
-            ) : (
-              <div style={{ overflowX: "auto" }}>
-                <table style={gmTableStyle}>
-                  <thead>
-                    <tr>
-                      <th style={gmHeaderStyle("Status")}>Status</th>
-                      <th style={gmHeaderStyle("Target")}>Target</th>
-                      <th style={gmHeaderStyle("Justification")}>Justification</th>
-                      <th style={gmHeaderStyle("Started")}>Started</th>
-                      <th style={gmHeaderStyle("Ended")}>Ended</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {security.impersonation.recent.slice(0, 8).map((entry) => {
-                      const active =
-                        !entry.endedAt && new Date(entry.expiresAt).getTime() > Date.now();
-                      return (
-                        <tr key={entry.sessionId}>
-                          <td
-                            style={{
-                              ...gmTdStyle,
-                              fontWeight: 700,
-                              color: active
-                                ? "var(--dg-color-warning-text)"
-                                : "var(--dg-color-text-muted)",
-                            }}
-                          >
-                            {active ? "Active" : entry.endedAt ? "Ended" : "Expired"}
-                          </td>
-                          <td style={gmTdStyle}>
-                            {entry.targetUserEmail ? (
-                              <Hint content={hint(`User ID ${entry.targetUserId}`)}>
-                                <span>{entry.targetUserEmail}</span>
-                              </Hint>
-                            ) : (
-                              <Hint content={hint("No email found for this user ID")}>
-                                <span style={{ fontFamily: "var(--font-dm-mono), monospace" }}>
-                                  {entry.targetUserId}
-                                </span>
-                              </Hint>
-                            )}
-                          </td>
-                          <td style={gmTdStyle}>{entry.justification || "-"}</td>
-                          <td style={gmTdStyle}>{formatDateTime(entry.createdAt)}</td>
-                          <td style={gmTdStyle}>{formatDateTime(entry.endedAt)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
         </>
       )}
 
       <GridmasterSessionsPanel organizations={organizations} />
-
-      <GridmasterAccountsView organizations={organizations} currentUserId={currentUserId} />
     </>
   );
 }

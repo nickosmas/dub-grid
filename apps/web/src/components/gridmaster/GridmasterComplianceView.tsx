@@ -120,7 +120,8 @@ function ComplianceSkeleton() {
 export default function GridmasterComplianceView({
   onSelectOrg,
 }: {
-  onSelectOrg: (orgId: string) => void;
+  /** Absent for a role that can't open organizations. */
+  onSelectOrg?: (orgId: string) => void;
 }) {
   const stepUp = useStepUpAction();
   const [exporting, setExporting] = useState(false);
@@ -163,22 +164,17 @@ export default function GridmasterComplianceView({
       <div
         style={{
           display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
+          justifyContent: "flex-end",
           marginBottom: 16,
         }}
       >
-        <h1 className="dg-type-page-title" style={{ margin: 0 }}>
-          Compliance Oversight
-        </h1>
         <Button
           className="dg-btn dg-btn-secondary"
           onClick={() => setExportConfirm(true)}
           disabled={exporting}
         >
           <ButtonLoading loading={exporting} spinnerSize={16}>
-            Export High-Risk Audit
+            Export high-risk activity
           </ButtonLoading>
         </Button>
       </div>
@@ -242,9 +238,9 @@ export default function GridmasterComplianceView({
                             disabled={!atRisk}
                           >
                             <tr
-                              onClick={() => onSelectOrg(org.orgId)}
+                              onClick={onSelectOrg ? () => onSelectOrg(org.orgId) : undefined}
                               style={{
-                                cursor: "pointer",
+                                cursor: onSelectOrg ? "pointer" : undefined,
                                 background: atRisk ? "var(--dg-color-warning-bg)" : undefined,
                               }}
                             >

@@ -10,18 +10,24 @@ import {
 } from "@/features/gridmaster/client";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/Button";
-import { Hint } from "@/components/ui/hint";
-import { hint } from "@/components/ui/hint.types";
+import { Banner } from "@/components/ui/Banner";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import Modal from "@/components/Modal";
-
-import { EmptyState } from "@/components/EmptyState";
 import { formatClientErrorMessage, formatClientLabel } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
-import { sectionStyle, sectionHeaderStyle, sectionBodyStyle } from "@/lib/styles";
 import type { PlatformFeatureFlag } from "@/types";
 import { ButtonLoading } from "@/components/ButtonSpinner";
+import { PlatformHealth } from "./portal/PlatformHealth";
+import {
+  PortalCard,
+  PortalEmptyRow,
+  PortalHeading,
+  PortalLoadingRows,
+  PortalRow,
+} from "./portal/PortalCard";
+
+const JOB_PREFIX = "cron_";
 
 // Plain-language label + explanation for each flag, shown instead of the raw
 // database key/description (which are written for engineers debugging a
@@ -127,7 +133,7 @@ export default function PlatformFeatureFlagsView() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.gridmaster.platformFlags() });
     },
     onError: (err: unknown) => {
-      toast.error(formatClientErrorMessage(err, "We couldn't update that control. Try again."));
+      toast.error(formatClientErrorMessage(err, "We couldn't change that feature. Try again."));
       void queryClient.invalidateQueries({ queryKey: queryKeys.gridmaster.platformFlags() });
     },
     onSettled: () => setPendingFlag(null),
@@ -136,12 +142,12 @@ export default function PlatformFeatureFlagsView() {
   const createMutation = useMutation({
     mutationFn: createPlatformFeatureFlag,
     onSuccess: () => {
-      toast.success("Feature control added");
+      toast.success("Feature added");
       void queryClient.invalidateQueries({ queryKey: queryKeys.gridmaster.platformFlags() });
       closeAddModal();
     },
     onError: (err: unknown) => {
-      toast.error(formatClientErrorMessage(err, "We couldn't add that control. Try again."));
+      toast.error(formatClientErrorMessage(err, "We couldn't add that feature. Try again."));
     },
   });
 
@@ -185,137 +191,87 @@ export default function PlatformFeatureFlagsView() {
     });
   }
 
+  const row = (flag: PlatformFeatureFlag) => {
+    const info = getFlagInfo(flag);
+    return (
+      <PortalRow
+        key={flag.key}
+        title={info.label}
+        subtitle={info.description}
+        meta={flag.enabled ? "On" : "Off"}
+        actions={
+          <Switch
+            checked={flag.enabled}
+            disabled={mutation.isPending}
+            ariaLabel={`${info.label}: ${info.description}`}
+            onChange={() => setPendingFlag(flag)}
+          />
+        }
+      />
+    );
+  };
+  const features = flags.filter((flag) => !flag.key.startsWith(JOB_PREFIX));
+  const jobs = flags.filter((flag) => flag.key.startsWith(JOB_PREFIX));
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <h1 className="dg-type-page-title" style={{ margin: 0 }}>
-        Kill Switches
-      </h1>
-      <div style={sectionStyle}>
-        <div
-          style={{
-            ...sectionHeaderStyle,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-          }}
-        >
-          Platform Feature Controls
-          <Button className="dg-btn dg-btn-secondary dg-btn-sm" onClick={() => openAddModal()}>
-            Add Feature Control
+    <div className="flex flex-col gap-[18px]">
+      <PortalHeading
+        title="Features and jobs"
+        subtitle="A switch here affects every organization at once."
+        actions={
+          <Button className="dg-btn dg-btn-primary" onClick={() => openAddModal()}>
+            Add a feature
           </Button>
-        </div>
-        {suggestedKeys.length > 0 && (
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: 8,
-              padding: "14px 20px 0",
-            }}
-          >
-            <span
-              style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}
-            >
-              Quick add:
-            </span>
-            {suggestedKeys.map((key) => (
-              <Hint key={key} content={hint(FLAG_INFO[key].description)}>
-                <Button
-                  type="button"
-                  className="dg-btn dg-btn-secondary dg-btn-sm"
-                  onClick={() => openAddModal({ key, description: FLAG_INFO[key].description })}
-                >
-                  {FLAG_INFO[key].label}
-                </Button>
-              </Hint>
-            ))}
-          </div>
+        }
+      />
+      {flagsQuery.error ? (
+        <Banner tone="danger">
+          {formatClientErrorMessage(flagsQuery.error, "We couldn't load features. Try again.")}
+        </Banner>
+      ) : null}
+      <PlatformHealth />
+      <PortalCard title="Features">
+        {flagsQuery.isLoading ? (
+          <PortalLoadingRows />
+        ) : features.length === 0 ? (
+          <PortalEmptyRow>No features yet.</PortalEmptyRow>
+        ) : (
+          features.map(row)
         )}
-        <div style={sectionBodyStyle}>
-          {flagsQuery.isLoading ? (
-            <div style={{ color: "var(--dg-color-text-muted)" }}>Loading feature controls</div>
-          ) : flags.length === 0 ? (
-            <EmptyState size="compact" title="No feature controls configured" />
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              {flags.map((flag, index) => {
-                const info = getFlagInfo(flag);
-                return (
-                  <div
-                    key={flag.key}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 16,
-                      padding: "14px 0",
-                      borderTop: index === 0 ? undefined : "1px solid var(--dg-color-border-light)",
-                    }}
-                  >
-                    <Switch
-                      checked={flag.enabled}
-                      disabled={mutation.isPending}
-                      ariaLabel={`${info.label}: ${info.description}`}
-                      onChange={() => setPendingFlag(flag)}
-                    />
-                    <div style={{ flex: 1 }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "baseline",
-                          gap: 8,
-                          fontSize: "var(--dg-fs-label)",
-                          fontWeight: 600,
-                          color: "var(--dg-color-text-primary)",
-                        }}
-                      >
-                        {info.label}
-                        <span
-                          style={{
-                            fontSize: "var(--dg-fs-footnote)",
-                            fontWeight: 400,
-                            fontFamily: "var(--font-mono, monospace)",
-                            color: "var(--dg-color-text-muted)",
-                          }}
-                        >
-                          {flag.key}
-                        </span>
-                      </div>
-                      <div
-                        style={{
-                          fontSize: "var(--dg-fs-footnote)",
-                          color: "var(--dg-color-text-muted)",
-                        }}
-                      >
-                        {info.description}
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "var(--dg-fs-footnote)",
-                        fontWeight: 600,
-                        color: flag.enabled
-                          ? "var(--dg-color-success-text)"
-                          : "var(--dg-color-danger-text)",
-                      }}
-                    >
-                      {flag.enabled ? "On" : "Off"}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+      </PortalCard>
+      <PortalCard title="Jobs">
+        {flagsQuery.isLoading ? (
+          <PortalLoadingRows />
+        ) : jobs.length === 0 ? (
+          <PortalEmptyRow>No jobs yet.</PortalEmptyRow>
+        ) : (
+          jobs.map(row)
+        )}
+      </PortalCard>
+      {flagsQuery.data && suggestedKeys.length > 0 ? (
+        <PortalCard title="Not set up yet">
+          {suggestedKeys.map((key) => (
+            <PortalRow
+              key={key}
+              title={FLAG_INFO[key]!.label}
+              subtitle={FLAG_INFO[key]!.description}
+              actions={
+                <Button
+                  className="dg-btn dg-btn-secondary dg-btn-sm"
+                  onClick={() => openAddModal({ key, description: FLAG_INFO[key]!.description })}
+                >
+                  Add
+                </Button>
+              }
+            />
+          ))}
+        </PortalCard>
+      ) : null}
 
       {pendingFlag && pendingInfo && (
         <ConfirmDialog
           title={
-            pendingFlag.enabled
-              ? `Turn Off "${pendingInfo.label}"?`
-              : `Turn On "${pendingInfo.label}"?`
+            pendingFlag.enabled ? `Turn off ${pendingInfo.label}?` : `Turn on ${pendingInfo.label}?`
           }
           message={pendingInfo.description}
           summary={{
@@ -342,7 +298,7 @@ export default function PlatformFeatureFlagsView() {
 
       {addModalOpen && (
         <Modal
-          title="Add Feature Control"
+          title="Add a feature"
           onClose={closeAddModal}
           onRequestClose={requestAddClose}
           style={{ maxWidth: 480 }}
@@ -358,9 +314,7 @@ export default function PlatformFeatureFlagsView() {
                   createMutation.isPending || !newKey.trim() || !newDescription.trim() || !!keyError
                 }
               >
-                <ButtonLoading loading={createMutation.isPending}>
-                  Add Feature Control
-                </ButtonLoading>
+                <ButtonLoading loading={createMutation.isPending}>Add a feature</ButtonLoading>
               </Button>
             </div>
           }
