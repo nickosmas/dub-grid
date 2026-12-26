@@ -51,7 +51,7 @@ export function EmployeesTab({
 
       <div style={sectionStyle}>
         <div style={{ overflowX: "auto" }}>
-          <table style={gmTableStyle}>
+          <table style={{ ...gmTableStyle, minWidth: 660 }}>
             <thead>
               <tr>
                 <th style={gmHeaderStyle("Name")}>Name</th>

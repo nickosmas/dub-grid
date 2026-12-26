@@ -324,7 +324,7 @@ export default function AllUsersView({
       {filtered.length > 0 ? (
         <div style={sectionStyle}>
           <div style={{ overflowX: "auto" }}>
-            <table style={gmTableStyle}>
+            <table style={{ ...gmTableStyle, minWidth: 1180 }}>
               <thead>
                 <tr>
                   <th style={gmHeaderStyle("Email")}>Email</th>

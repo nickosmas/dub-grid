@@ -480,11 +480,11 @@ function panelChipColors(tag: ShiftTag): React.CSSProperties {
   const tone = getPublishDiffTone(tag.tone);
   return tag.source === "draft"
     ? {
-        color: tone.background,
+        color: tone.ink,
         background: "var(--dg-color-surface)",
         border: `1px dashed ${tone.background}`,
       }
-    : { color: tone.text, background: tone.background };
+    : { color: tone.text, background: tone.fill };
 }
 
 const CORNER_CHIP: React.CSSProperties = {
@@ -3180,7 +3180,9 @@ export default function ShiftEditPanel({
                         background: active
                           ? "var(--dg-color-bg-secondary)"
                           : "var(--dg-color-surface)",
-                        color: active ? "var(--dg-color-brand)" : "var(--dg-color-text-primary)",
+                        color: active
+                          ? "var(--dg-color-today-text)"
+                          : "var(--dg-color-text-primary)",
                         display: "flex",
                         flexDirection: "column",
                         alignItems: "center",
@@ -3942,7 +3944,6 @@ export default function ShiftEditPanel({
                   style={{
                     fontSize: "var(--dg-fs-footnote)",
                     color: s.text,
-                    opacity: 0.7,
                     lineHeight: 1.3,
                     maxWidth: "90%",
                     overflowWrap: "anywhere",
@@ -3958,7 +3959,6 @@ export default function ShiftEditPanel({
                 style={{
                   fontSize: "var(--dg-fs-footnote)",
                   color: s.text,
-                  opacity: 0.78,
                   lineHeight: 1.3,
                   maxWidth: "90%",
                   overflowWrap: "anywhere",
@@ -4061,7 +4061,6 @@ export default function ShiftEditPanel({
                         style={{
                           fontSize: "var(--dg-fs-badge)",
                           color: s.text,
-                          opacity: 0.65,
                           lineHeight: 1.3,
                           marginTop: 4,
                           overflowWrap: "anywhere",
@@ -4076,7 +4075,6 @@ export default function ShiftEditPanel({
                       style={{
                         fontSize: "var(--dg-fs-badge)",
                         color: s.text,
-                        opacity: 0.78,
                         lineHeight: 1.3,
                         marginTop: 2,
                         overflowWrap: "anywhere",

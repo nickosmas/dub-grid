@@ -327,18 +327,14 @@ describe("Gridmaster Users tab: removal (F-96)", () => {
     updatedAt: "2026-09-27T00:00:00.000Z",
   } as unknown as React.ComponentProps<typeof UsersTab>["users"][number];
 
-  function openRemoveConfirm() {
-    const { container } = render(
-      <UsersTab users={[member]} orgId={ORG_ID} onUsersChanged={vi.fn()} />,
-    );
-    // The row menu is an icon-only button, found by its three-dot icon.
-    const menu = container.querySelector('button svg circle[cy="5"]')?.closest("button");
-    fireEvent.click(menu as HTMLButtonElement);
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  async function openRemoveConfirm() {
+    render(<UsersTab users={[member]} orgId={ORG_ID} onUsersChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^More actions for/ }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
   }
 
   it("removes with the assured token after the credential check", async () => {
-    openRemoveConfirm();
+    await openRemoveConfirm();
     fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
 
     await waitFor(() =>
@@ -353,7 +349,7 @@ describe("Gridmaster Users tab: removal (F-96)", () => {
 
   it("removes nothing when step-up is cancelled", async () => {
     stepUpRun.mockResolvedValue(false);
-    openRemoveConfirm();
+    await openRemoveConfirm();
     fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
 
     await waitFor(() => expect(stepUpRun).toHaveBeenCalled());

@@ -3,8 +3,13 @@ import type { ComponentPropsWithoutRef, CSSProperties } from "react";
 export type PublishDiffPillKind = "new" | "modified" | "time" | "deleted" | "given";
 
 type PublishDiffTone = {
+  /** The grid's mark for the kind: its rings, outlines and the banner's key. */
   background: string;
+  /** A shade deep enough to carry `text`, for a filled chip. */
+  fill: string;
   text: string;
+  /** The kind's own words on the page, for an outlined chip. */
+  ink: string;
 };
 
 export function getPublishDiffTone(kind: PublishDiffPillKind): PublishDiffTone {
@@ -12,28 +17,38 @@ export function getPublishDiffTone(kind: PublishDiffPillKind): PublishDiffTone {
     case "new":
       return {
         background: "rgba(22, 163, 74, 0.94)",
+        fill: "#15803d",
         text: "var(--dg-color-text-inverse)",
+        ink: "var(--dg-color-success-text)",
       };
     case "modified":
     case "time":
       return {
         background: "rgba(217, 119, 6, 0.94)",
+        fill: "#b45309",
         text: "var(--dg-color-text-inverse)",
+        ink: "var(--dg-color-warning-text)",
       };
     case "deleted":
       return {
         background: "rgba(220, 38, 38, 0.94)",
+        fill: "#dc2626",
         text: "var(--dg-color-text-inverse)",
+        ink: "var(--dg-color-danger-text)",
       };
     case "given":
       return {
         background: "rgba(82, 82, 91, 0.94)",
+        fill: "#52525b",
         text: "var(--dg-color-text-inverse)",
+        ink: "var(--dg-color-text-secondary)",
       };
     default:
       return {
         background: "rgba(22, 163, 74, 0.94)",
+        fill: "#15803d",
         text: "var(--dg-color-text-inverse)",
+        ink: "var(--dg-color-success-text)",
       };
   }
 }
@@ -73,11 +88,11 @@ export function PublishDiffPill({
   const tone = getPublishDiffTone(kind);
   const colors = outlined
     ? {
-        color: tone.background,
+        color: tone.ink,
         background: "var(--dg-color-surface)",
         border: `1px dashed ${tone.background}`,
       }
-    : { color: tone.text, background: tone.background };
+    : { color: tone.text, background: tone.fill };
 
   return (
     <span

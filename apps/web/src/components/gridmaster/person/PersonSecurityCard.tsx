@@ -80,14 +80,14 @@ export function PersonSecurityCard({
           {knownDevices.map((device) => (
             <li
               key={device.id}
-              className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+              className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
             >
-              <span className="dg-tabular-nums text-[13px] text-[var(--dg-color-text-primary)]">
+              <span className="dg-tabular-nums min-w-0 text-[13px] first-letter:uppercase text-[var(--dg-color-text-primary)]">
                 {device.platform ?? "Unknown device"} · first seen {formatDay(device.firstSeenAt)} ·
                 last seen {formatMoment(device.lastSeenAt)}
               </span>
               {renderDeviceActions ? (
-                <div className="flex gap-2">{renderDeviceActions(device)}</div>
+                <div className="flex shrink-0 gap-2">{renderDeviceActions(device)}</div>
               ) : null}
             </li>
           ))}

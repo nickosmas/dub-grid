@@ -14,6 +14,7 @@ import {
   MOBILE,
 } from "@/hooks";
 import { useAuth } from "@/components/AuthProvider";
+import { BackButton } from "@/components/gridmaster/BackButton";
 import { Button } from "@/components/Button";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
@@ -181,6 +182,8 @@ function OrgSearchCombobox({
       <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
         {selectedOrg && (
           <span
+            // The page's own title names the organization where there is no room here.
+            className="max-sm:hidden"
             style={{
               fontSize: "var(--dg-fs-caption)",
               fontWeight: 600,
@@ -1171,34 +1174,16 @@ export default function GridmasterPortal() {
 
             {view === "organization" && selectedOrg && (
               <>
-                <Button
-                  onClick={() => {
-                    setView("dashboard");
-                    setSelectedId(null);
-                  }}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    fontFamily: "inherit",
-                    fontSize: "var(--dg-fs-label)",
-                    color: "var(--dg-color-text-muted)",
-                    padding: "0 0 12px",
-                    transition: "color var(--dg-duration-fast) ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.color = "var(--dg-color-text-primary)";
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.color = "var(--dg-color-text-muted)";
-                  }}
-                >
-                  <ChevronLeft size={14} />
-                  All Organizations
-                </Button>
+                <div className="mb-2 flex">
+                  <BackButton
+                    onClick={() => {
+                      setView("dashboard");
+                      setSelectedId(null);
+                    }}
+                  >
+                    All organizations
+                  </BackButton>
+                </div>
                 <OrganizationDetail
                   organization={selectedOrg}
                   stats={stats.get(selectedOrg.id)}

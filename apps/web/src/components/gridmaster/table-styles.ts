@@ -6,9 +6,12 @@ import { tdStyle, thStyle } from "@/lib/styles";
  * tables do: every column gets an equal track and nothing truncates. Fixed
  * layout is what makes the tracks equal; wrapping is what keeps ids, emails
  * and justifications fully readable instead of clipped or ellipsised.
+ * The minimum width keeps columns readable on a phone, where the table scrolls
+ * inside its `overflowX: "auto"` wrapper. A table with more columns raises it.
  */
 export const gmTableStyle: CSSProperties = {
   width: "100%",
+  minWidth: 520,
   tableLayout: "fixed",
   borderCollapse: "collapse",
 };

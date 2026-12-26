@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { toast } from "sonner";
+import { BackButton } from "@/components/gridmaster/BackButton";
 import { Button } from "@/components/Button";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
@@ -95,12 +96,7 @@ export default function GridmasterPersonView({
     void queryClient.invalidateQueries({ queryKey: queryKeys.gridmaster.allUsers() });
   }
 
-  const back = (
-    <Button className="dg-btn dg-btn-ghost self-start" onClick={onBack}>
-      <ArrowLeft size={16} aria-hidden />
-      Back to all users
-    </Button>
-  );
+  const back = <BackButton onClick={onBack}>All users</BackButton>;
 
   if (personQuery.isLoading) {
     return (

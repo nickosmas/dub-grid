@@ -206,7 +206,9 @@ export default function AuditLogView({
   return (
     <>
       {title ? (
-        <h2 className="dg-type-page-title mb-4">{title}</h2>
+        <h2 className="dg-card-title" style={{ marginBottom: 12 }}>
+          {title}
+        </h2>
       ) : (
         <h1 className="dg-type-page-title mb-4">Audit Log</h1>
       )}

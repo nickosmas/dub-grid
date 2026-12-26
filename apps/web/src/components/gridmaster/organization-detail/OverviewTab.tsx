@@ -6,7 +6,11 @@ import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import OrganizationChangeReviewModal from "@/components/organization/OrganizationChangeReviewModal";
 import OrganizationLocationFields from "@/components/organization/OrganizationLocationFields";
-import { InfoRow, MiniStat } from "@/components/gridmaster/organization-detail/shared";
+import {
+  InfoRow,
+  MiniStat,
+  miniStatGridStyle,
+} from "@/components/gridmaster/organization-detail/shared";
 import { getEditorDismissLabel } from "@/components/ui/editor-action-labels";
 import { EditorActionRow } from "@/components/ui/editor-action-row";
 import { NumberField } from "@/components/ui/number-field";
@@ -19,7 +23,7 @@ import {
 } from "@/features/gridmaster/client";
 import { saveOrganizationSettingsWithRecovery } from "@/features/organization/client";
 import { useEmployeeCount } from "@/hooks";
-import { formatClientErrorMessage } from "@/lib/client-facing";
+import { formatBillingStatusLabel, formatClientErrorMessage } from "@/lib/client-facing";
 import {
   getOrganizationAddressFields,
   withComposedOrganizationAddress,
@@ -296,7 +300,7 @@ export function OverviewTab({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {/* Stats */}
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+      <div style={miniStatGridStyle}>
         <MiniStat label="Org users" value={stats?.userCount ?? 0} />
         <MiniStat label="Employees" value={employeeCount} />
       </div>
@@ -531,9 +535,16 @@ export function OverviewTab({
       <div style={sectionStyle}>
         <div style={sectionHeaderStyle}>Billing &amp; Subscription</div>
         <div style={sectionBodyStyle}>
-          <InfoRow label="Status" value={organization.subscriptionStatus ?? "No subscription"} />
           <InfoRow
-            label="Trial Ends"
+            label="Status"
+            value={
+              organization.subscriptionStatus
+                ? formatBillingStatusLabel(organization.subscriptionStatus)
+                : "No subscription"
+            }
+          />
+          <InfoRow
+            label="Trial ends"
             value={
               organization.trialEndsAt
                 ? new Date(organization.trialEndsAt).toLocaleDateString()
@@ -543,7 +554,7 @@ export function OverviewTab({
             }
           />
           <InfoRow
-            label="Stripe Customer"
+            label="Stripe customer"
             value={
               organization.stripeCustomerId ? (
                 <a
@@ -590,6 +601,7 @@ export function OverviewTab({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: 16,
           }}
         >
           <div>
@@ -682,6 +694,7 @@ export function OverviewTab({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: 16,
           }}
         >
           {organization.suspendedAt ? (

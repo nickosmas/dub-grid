@@ -355,7 +355,7 @@ describe("GridmasterPersonView", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Impersonate" }));
     expect(onImpersonate).toHaveBeenCalledWith(USER, ORG);
-    fireEvent.click(screen.getByRole("button", { name: "Back to all users" }));
+    fireEvent.click(screen.getByRole("button", { name: "All users" }));
     expect(onBack).toHaveBeenCalled();
   });
 

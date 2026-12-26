@@ -301,7 +301,7 @@ export default function GridmasterDashboard({
                 tone={overview.platformHealth.staleSessionCount > 0 ? "warning" : "good"}
               />
               <OversightCard
-                label="Mobile Devices"
+                label="Mobile devices"
                 value={overview.platformHealth.activeMobileTokenCount}
                 detail="Active push tokens"
               />
