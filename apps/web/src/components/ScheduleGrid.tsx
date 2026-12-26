@@ -1798,7 +1798,7 @@ const SectionBlock = memo(function SectionBlock({
                   style={{
                     marginLeft: 4,
                     whiteSpace: "nowrap",
-                    overflow: "hidden",
+                    overflowX: "clip",
                     textOverflow: "ellipsis",
                     minWidth: 0,
                   }}
@@ -2317,13 +2317,14 @@ const SectionBlock = memo(function SectionBlock({
                                   gap: hasSecondaryLabel ? 1 : 0,
                                   minWidth: 0,
                                   maxWidth: "100%",
-                                  overflow: "hidden",
+                                  overflowX: "clip",
                                 }}
                               >
                                 <span
                                   style={{
                                     maxWidth: "100%",
-                                    overflow: "hidden",
+                                    minWidth: 0,
+                                    overflowX: "clip",
                                     textOverflow: "ellipsis",
                                     whiteSpace: "nowrap",
                                     fontWeight: 600,
@@ -2336,7 +2337,8 @@ const SectionBlock = memo(function SectionBlock({
                                   <span
                                     style={{
                                       maxWidth: "100%",
-                                      overflow: "hidden",
+                                      minWidth: 0,
+                                      overflowX: "clip",
                                       textOverflow: "ellipsis",
                                       whiteSpace: "nowrap",
                                       fontSize: "var(--dg-fs-footnote)",
@@ -2600,7 +2602,7 @@ const SectionBlock = memo(function SectionBlock({
                           flex: 1,
                           minWidth: 0,
                           position: "relative",
-                          overflow: "hidden",
+                          overflowX: "clip",
                           display: "flex",
                           flexDirection: "column",
                           justifyContent: "center",
@@ -2617,7 +2619,8 @@ const SectionBlock = memo(function SectionBlock({
                                     ? "var(--dg-color-brand)"
                                     : "var(--dg-color-text-secondary)",
                                 whiteSpace: "nowrap",
-                                overflow: "hidden",
+                                minWidth: 0,
+                                overflowX: "clip",
                                 textOverflow: "ellipsis",
                                 lineHeight: "var(--dg-lh-tight)",
                               }}
@@ -2643,7 +2646,8 @@ const SectionBlock = memo(function SectionBlock({
                                   fontSize: "var(--dg-fs-badge)",
                                   color: "var(--dg-color-text-subtle)",
                                   whiteSpace: "nowrap",
-                                  overflow: "hidden",
+                                  minWidth: 0,
+                                  overflowX: "clip",
                                   textOverflow: "ellipsis",
                                   lineHeight: "var(--dg-lh-tight)",
                                 }}
@@ -2667,7 +2671,8 @@ const SectionBlock = memo(function SectionBlock({
                                 fontSize: "var(--dg-fs-caption)",
                                 color: "var(--dg-color-text-muted)",
                                 whiteSpace: "nowrap",
-                                overflow: "hidden",
+                                minWidth: 0,
+                                overflowX: "clip",
                                 textOverflow: "ellipsis",
                                 lineHeight: "var(--dg-lh-tight)",
                               }}
@@ -4025,7 +4030,7 @@ const SectionBlock = memo(function SectionBlock({
                                                       ? 1
                                                       : 0,
                                                   minWidth: 0,
-                                                  overflow: "hidden",
+                                                  overflowX: "clip",
                                                 }}
                                               >
                                                 <span
@@ -4707,7 +4712,7 @@ const SectionBlock = memo(function SectionBlock({
                                                             }
                                                           : null),
                                                         minWidth: 0,
-                                                        overflow: "hidden",
+                                                        overflowX: "clip",
                                                       }}
                                                     >
                                                       <span
@@ -5512,7 +5517,8 @@ const SectionBlock = memo(function SectionBlock({
                         <span
                           style={{
                             whiteSpace: "nowrap",
-                            overflow: "hidden",
+                            minWidth: 0,
+                            overflowX: "clip",
                             textOverflow: "ellipsis",
                           }}
                         >

@@ -832,7 +832,7 @@ export default function Toolbar({
             style={{
               color: "var(--dg-color-text-secondary)",
               minWidth: 0,
-              overflow: "hidden",
+              overflowX: "clip",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
               textAlign: "center",

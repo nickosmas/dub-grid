@@ -17,7 +17,8 @@ export function TruncatedText({ text, style, className }: TruncatedTextProps) {
         className={className}
         style={{
           display: "block",
-          overflow: "hidden",
+          minWidth: 0,
+          overflowX: "clip",
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
           ...style,

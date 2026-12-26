@@ -361,7 +361,8 @@ export function RequestWouldGetOutline({
           fontWeight: 600,
           color: "var(--dg-color-text-muted)",
           whiteSpace: "nowrap",
-          overflow: "hidden",
+          minWidth: 0,
+          overflowX: "clip",
           textOverflow: "ellipsis",
         }}
       >
@@ -437,7 +438,7 @@ export function AuthorBadge({
           <span
             style={{
               minWidth: 0,
-              overflow: "hidden",
+              overflowX: "clip",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
             }}

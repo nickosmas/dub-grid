@@ -591,6 +591,8 @@ function RecurringPillFace({
                   fontSize: "var(--dg-fs-caption)",
                   fontWeight: 600,
                   lineHeight: 1.2,
+                  paddingTop: "0.1em",
+                  marginTop: "-0.1em",
                   textAlign: "center" as const,
                   maxWidth: "100%",
                   overflowWrap: "break-word" as const,
@@ -604,7 +606,8 @@ function RecurringPillFace({
                   fontWeight: 600,
                   lineHeight: 1.2,
                   whiteSpace: "nowrap",
-                  overflow: "hidden",
+                  minWidth: 0,
+                  overflowX: "clip",
                   textOverflow: "ellipsis",
                   maxWidth: "100%",
                 }
@@ -620,7 +623,8 @@ function RecurringPillFace({
               lineHeight: 1.3,
               opacity: 0.78,
               whiteSpace: "nowrap",
-              overflow: "hidden",
+              minWidth: 0,
+              overflowX: "clip",
               textOverflow: "ellipsis",
               maxWidth: "100%",
             }}
@@ -1504,7 +1508,7 @@ export function RecurringScheduleSection({
                         fontSize: "var(--dg-fs-body-sm)",
                         color: "var(--dg-color-text-secondary)",
                         whiteSpace: "nowrap",
-                        overflow: "hidden",
+                        overflowX: "clip",
                         textOverflow: "ellipsis",
                       }}
                     >
@@ -1520,7 +1524,8 @@ export function RecurringScheduleSection({
                           fontSize: "var(--dg-fs-caption)",
                           color: "var(--dg-color-text-muted)",
                           whiteSpace: "nowrap",
-                          overflow: "hidden",
+                          minWidth: 0,
+                          overflowX: "clip",
                           textOverflow: "ellipsis",
                         }}
                       >

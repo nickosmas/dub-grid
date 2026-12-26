@@ -212,7 +212,8 @@ export default function CoverageByAreaCard({
                         color: "var(--dg-color-text-primary)",
                         fontSize: 14,
                         fontWeight: 600,
-                        overflow: "hidden",
+                        minWidth: 0,
+                        overflowX: "clip",
                         textOverflow: "ellipsis",
                         whiteSpace: "nowrap",
                       }}

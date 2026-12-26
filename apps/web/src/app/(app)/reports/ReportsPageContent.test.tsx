@@ -620,7 +620,8 @@ describe("ReportsPageContent", () => {
     expect(screen.getByLabelText("Range")).not.toHaveTextContent("May 4 - May 8");
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(screen.getByText("May 4 - May 8, 2026")).toHaveStyle({
-      overflow: "hidden",
+      minWidth: "0",
+      overflowX: "clip",
       textOverflow: "ellipsis",
       whiteSpace: "nowrap",
     });
