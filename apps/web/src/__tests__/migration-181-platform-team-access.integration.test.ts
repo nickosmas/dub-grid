@@ -111,7 +111,7 @@ beforeAll(async () => {
   regular = await userId("qa-regular@dubgrid.test");
   const { rows } = await db.query<{ org_id: string }>(
     `SELECT org_id FROM public.organization_memberships
-      WHERE user_id = $1 AND archived_at IS NULL LIMIT 1`,
+      WHERE user_id = $1 AND archived_at IS NULL ORDER BY org_id LIMIT 1`,
     [regular],
   );
   orgId = rows[0]!.org_id;
