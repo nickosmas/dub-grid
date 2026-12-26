@@ -259,7 +259,11 @@ export function BillingTab({ organization }: { organization: Organization }) {
       </div>
 
       <div
-        style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16 }}
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+          gap: 16,
+        }}
       >
         <div style={sectionStyle}>
           <div style={sectionHeaderStyle}>Subscription State</div>

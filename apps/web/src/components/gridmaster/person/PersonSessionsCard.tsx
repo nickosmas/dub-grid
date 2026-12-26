@@ -10,7 +10,7 @@ import type {
   GridmasterSession,
 } from "@/features/gridmaster/person-record";
 import { PersonSection, PersonSubheading } from "./PersonField";
-import { formatDay, formatMoment } from "./person-format";
+import { formatDay, formatMoment, formatPlatform } from "./person-format";
 
 function orgName(record: GridmasterPersonRecord, orgId: string | null): string | null {
   if (!orgId) return null;
@@ -83,11 +83,11 @@ export function PersonSessionsCard({
               ]
                 .filter(Boolean)
                 .join(" · ") ||
-              session.platform ||
+              (session.platform && formatPlatform(session.platform)) ||
               "Unknown device"
             }
             secondary={[
-              session.platform,
+              session.platform && formatPlatform(session.platform),
               orgName(record, session.orgId),
               session.location,
               `started ${formatDay(session.createdAt)}`,
@@ -107,7 +107,7 @@ export function PersonSessionsCard({
             key={device.id}
             primary={
               <span className="inline-flex items-center gap-2">
-                {device.platform}
+                {formatPlatform(device.platform)}
                 {device.disabledAt ? (
                   <StatusPill tone="neutral">Off since {formatDay(device.disabledAt)}</StatusPill>
                 ) : null}

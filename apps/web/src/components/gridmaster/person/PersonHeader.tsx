@@ -23,7 +23,7 @@ export function PersonHeader({
     <header className="dg-card">
       <div className="dg-card-body flex flex-col gap-3">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="dg-type-page-title min-w-0 max-w-full [overflow-wrap:anywhere]">{name}</h2>
+          <h1 className="dg-type-page-title min-w-0 max-w-full [overflow-wrap:anywhere]">{name}</h1>
           {email && email !== name ? (
             <span className="min-w-0 max-w-full text-[13px] text-[var(--dg-color-text-muted)] [overflow-wrap:anywhere]">
               {email}

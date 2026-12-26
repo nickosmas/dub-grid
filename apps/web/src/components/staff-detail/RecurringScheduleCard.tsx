@@ -226,12 +226,12 @@ export function RecurringScheduleCard({
                               {pill.name}
                             </span>
                             {pill.jobName ? (
-                              <span className="text-[length:var(--dg-type-metadata-size)] font-medium opacity-80">
+                              <span className="text-[length:var(--dg-type-metadata-size)] font-medium">
                                 {pill.jobName}
                               </span>
                             ) : null}
                             {pill.focusArea ? (
-                              <span className="text-[length:var(--dg-type-metadata-size)] font-medium opacity-80">
+                              <span className="text-[length:var(--dg-type-metadata-size)] font-medium">
                                 {pill.focusArea}
                               </span>
                             ) : null}

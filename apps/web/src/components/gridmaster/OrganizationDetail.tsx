@@ -3,7 +3,12 @@ import { useConfirmLeave } from "@/components/NavigationGuardProvider";
 import CustomSelect from "@/components/CustomSelect";
 import { SpanTabs } from "@/components/ui/span-tabs";
 import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
-import { StatusDot, InfoRow, MiniStat } from "@/components/gridmaster/organization-detail/shared";
+import {
+  StatusDot,
+  InfoRow,
+  MiniStat,
+  miniStatGridStyle,
+} from "@/components/gridmaster/organization-detail/shared";
 import { ConfigTab } from "./organization-detail/ConfigTab";
 
 import { EmployeesTab } from "./organization-detail/EmployeesTab";
@@ -341,7 +346,7 @@ export default function OrganizationDetail({
 
       {orgHealthQuery.data && (
         <div style={{ display: "grid", gap: 16, marginBottom: 20 }}>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <div style={miniStatGridStyle}>
             <MiniStat
               label="Oversight"
               value={orgHealthQuery.data.oversightScore}
@@ -353,15 +358,15 @@ export default function OrganizationDetail({
             />
             <MiniStat label="Sessions" value={orgHealthQuery.data.supportSnapshot.activeSessions} />
             <MiniStat
-              label="Open Requests"
+              label="Open requests"
               value={orgHealthQuery.data.supportSnapshot.openShiftRequests}
             />
             <MiniStat
-              label="Pending Invites"
+              label="Pending invites"
               value={orgHealthQuery.data.supportSnapshot.pendingInvitations}
             />
             <MiniStat
-              label="Mobile Devices"
+              label="Mobile devices"
               value={orgHealthQuery.data.supportSnapshot.mobileDevices}
             />
           </div>
@@ -398,6 +403,7 @@ export default function OrganizationDetail({
               }}
             >
               <InfoRow
+                stacked
                 label="Last sign-in"
                 value={
                   orgHealthQuery.data.supportSnapshot.lastLoginAt
@@ -406,6 +412,7 @@ export default function OrganizationDetail({
                 }
               />
               <InfoRow
+                stacked
                 label="Last publish"
                 value={
                   orgHealthQuery.data.supportSnapshot.lastSchedulePublishAt
@@ -414,6 +421,7 @@ export default function OrganizationDetail({
                 }
               />
               <InfoRow
+                stacked
                 label="Settings change"
                 value={
                   orgHealthQuery.data.supportSnapshot.recentSettingsChangeAt
@@ -424,10 +432,12 @@ export default function OrganizationDetail({
                 }
               />
               <InfoRow
+                stacked
                 label="Cells created 30d"
                 value={String(orgHealthQuery.data.supportSnapshot.scheduleCellsCreated30d)}
               />
               <InfoRow
+                stacked
                 label="Risk flags"
                 value={
                   orgHealthQuery.data.riskFlags.length

@@ -133,97 +133,100 @@ export function ConfigTab({
               None configured
             </span>
           ) : (
-            <table style={gmTableStyle}>
-              <thead>
-                <tr>
-                  {["Shift", "Short code", "Times", "Schedule area"].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        ...gmHeaderStyle(h),
-                        padding: "8px 14px",
-                        borderBottom: "1px solid var(--dg-color-border-light)",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {activeShiftCategories.map((shift) => {
-                  const faName = focusAreas.find((fa) => fa.id === shift.focusAreaId)?.name;
-                  const hasTime = shift.startTime || shift.endTime;
-                  return (
-                    <tr key={shift.id}>
-                      <td
+            <div style={{ overflowX: "auto" }}>
+              <table style={gmTableStyle}>
+                <thead>
+                  <tr>
+                    {["Shift", "Short code", "Times", "Schedule area"].map((h) => (
+                      <th
+                        key={h}
                         style={{
+                          ...gmHeaderStyle(h),
                           padding: "8px 14px",
                           borderBottom: "1px solid var(--dg-color-border-light)",
                         }}
                       >
-                        <span
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeShiftCategories.map((shift) => {
+                    const faName = focusAreas.find((fa) => fa.id === shift.focusAreaId)?.name;
+                    const hasTime = shift.startTime || shift.endTime;
+                    return (
+                      <tr key={shift.id}>
+                        <td
                           style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            minWidth: 48,
-                            height: 26,
-                            padding: "0 8px",
-                            borderRadius: "var(--dg-radius-md)",
-                            fontSize: "var(--dg-fs-caption)",
-                            fontWeight: 700,
-                            background: "var(--dg-color-bg-secondary)",
-                            color: "var(--dg-color-text-primary)",
-                            border: "1.5px solid var(--dg-color-border-light)",
+                            padding: "8px 14px",
+                            borderBottom: "1px solid var(--dg-color-border-light)",
                           }}
                         >
-                          {shift.name}
-                        </span>
-                      </td>
-                      <td
-                        style={{
-                          padding: "8px 14px",
-                          fontSize: "var(--dg-fs-label)",
-                          fontWeight: 600,
-                          color: "var(--dg-color-text-primary)",
-                          borderBottom: "1px solid var(--dg-color-border-light)",
-                        }}
-                      >
-                        {shift.abbr?.trim() || "-"}
-                      </td>
-                      <td
-                        style={{
-                          padding: "8px 14px",
-                          fontSize: "var(--dg-fs-caption)",
-                          fontFamily: "var(--font-dm-mono), monospace",
-                          color: "var(--dg-color-text-muted)",
-                          borderBottom: "1px solid var(--dg-color-border-light)",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {hasTime
-                          ? `${shift.startTime ? fmt12h(shift.startTime) : "-"} - ${shift.endTime ? fmt12h(shift.endTime) : "-"}`
-                          : "-"}
-                      </td>
-                      <td
-                        style={{
-                          padding: "8px 14px",
-                          fontSize: "var(--dg-fs-caption)",
-                          color: faName
-                            ? "var(--dg-color-text-secondary)"
-                            : "var(--dg-color-text-subtle)",
-                          fontWeight: faName ? 600 : 400,
-                          borderBottom: "1px solid var(--dg-color-border-light)",
-                        }}
-                      >
-                        {faName ?? "Global"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              minWidth: 48,
+                              whiteSpace: "nowrap",
+                              height: 26,
+                              padding: "0 8px",
+                              borderRadius: "var(--dg-radius-md)",
+                              fontSize: "var(--dg-fs-caption)",
+                              fontWeight: 700,
+                              background: "var(--dg-color-bg-secondary)",
+                              color: "var(--dg-color-text-primary)",
+                              border: "1.5px solid var(--dg-color-border-light)",
+                            }}
+                          >
+                            {shift.name}
+                          </span>
+                        </td>
+                        <td
+                          style={{
+                            padding: "8px 14px",
+                            fontSize: "var(--dg-fs-label)",
+                            fontWeight: 600,
+                            color: "var(--dg-color-text-primary)",
+                            borderBottom: "1px solid var(--dg-color-border-light)",
+                          }}
+                        >
+                          {shift.abbr?.trim() || "-"}
+                        </td>
+                        <td
+                          style={{
+                            padding: "8px 14px",
+                            fontSize: "var(--dg-fs-caption)",
+                            fontFamily: "var(--font-dm-mono), monospace",
+                            color: "var(--dg-color-text-muted)",
+                            borderBottom: "1px solid var(--dg-color-border-light)",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {hasTime
+                            ? `${shift.startTime ? fmt12h(shift.startTime) : "-"} - ${shift.endTime ? fmt12h(shift.endTime) : "-"}`
+                            : "-"}
+                        </td>
+                        <td
+                          style={{
+                            padding: "8px 14px",
+                            fontSize: "var(--dg-fs-caption)",
+                            color: faName
+                              ? "var(--dg-color-text-secondary)"
+                              : "var(--dg-color-text-subtle)",
+                            fontWeight: faName ? 600 : 400,
+                            borderBottom: "1px solid var(--dg-color-border-light)",
+                          }}
+                        >
+                          {faName ?? "Global"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>
@@ -258,76 +261,78 @@ export function ConfigTab({
               None configured
             </span>
           ) : (
-            <table style={gmTableStyle}>
-              <thead>
-                <tr>
-                  {["Job", "Short code", "Assignment", "Grid display"].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        ...gmHeaderStyle(h),
-                        padding: "8px 14px",
-                        borderBottom: "1px solid var(--dg-color-border-light)",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {activeJobs.map((job) => (
-                  <tr key={job.id}>
-                    <td
-                      style={{
-                        padding: "8px 14px",
-                        fontSize: "var(--dg-fs-label)",
-                        fontWeight: 600,
-                        color: "var(--dg-color-text-primary)",
-                        borderBottom: "1px solid var(--dg-color-border-light)",
-                      }}
-                    >
-                      {job.name}
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 14px",
-                        fontSize: "var(--dg-fs-caption)",
-                        fontFamily: "var(--font-dm-mono), monospace",
-                        color: "var(--dg-color-text-muted)",
-                        borderBottom: "1px solid var(--dg-color-border-light)",
-                      }}
-                    >
-                      {job.abbr}
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 14px",
-                        fontSize: "var(--dg-fs-caption)",
-                        color: "var(--dg-color-text-secondary)",
-                        borderBottom: "1px solid var(--dg-color-border-light)",
-                      }}
-                    >
-                      {job.assignmentMode === "shiftless"
-                        ? "Job-only"
-                        : job.assignmentMode === "both"
-                          ? "Shift + job or job-only"
-                          : "Shift + job"}
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 14px",
-                        fontSize: "var(--dg-fs-caption)",
-                        color: "var(--dg-color-text-secondary)",
-                        borderBottom: "1px solid var(--dg-color-border-light)",
-                      }}
-                    >
-                      {job.showOnGrid ? "Shown on grid" : "Hidden on grid"}
-                    </td>
+            <div style={{ overflowX: "auto" }}>
+              <table style={gmTableStyle}>
+                <thead>
+                  <tr>
+                    {["Job", "Short code", "Assignment", "Grid display"].map((h) => (
+                      <th
+                        key={h}
+                        style={{
+                          ...gmHeaderStyle(h),
+                          padding: "8px 14px",
+                          borderBottom: "1px solid var(--dg-color-border-light)",
+                        }}
+                      >
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {activeJobs.map((job) => (
+                    <tr key={job.id}>
+                      <td
+                        style={{
+                          padding: "8px 14px",
+                          fontSize: "var(--dg-fs-label)",
+                          fontWeight: 600,
+                          color: "var(--dg-color-text-primary)",
+                          borderBottom: "1px solid var(--dg-color-border-light)",
+                        }}
+                      >
+                        {job.name}
+                      </td>
+                      <td
+                        style={{
+                          padding: "8px 14px",
+                          fontSize: "var(--dg-fs-caption)",
+                          fontFamily: "var(--font-dm-mono), monospace",
+                          color: "var(--dg-color-text-muted)",
+                          borderBottom: "1px solid var(--dg-color-border-light)",
+                        }}
+                      >
+                        {job.abbr}
+                      </td>
+                      <td
+                        style={{
+                          padding: "8px 14px",
+                          fontSize: "var(--dg-fs-caption)",
+                          color: "var(--dg-color-text-secondary)",
+                          borderBottom: "1px solid var(--dg-color-border-light)",
+                        }}
+                      >
+                        {job.assignmentMode === "shiftless"
+                          ? "Job-only"
+                          : job.assignmentMode === "both"
+                            ? "Shift + job or job-only"
+                            : "Shift + job"}
+                      </td>
+                      <td
+                        style={{
+                          padding: "8px 14px",
+                          fontSize: "var(--dg-fs-caption)",
+                          color: "var(--dg-color-text-secondary)",
+                          borderBottom: "1px solid var(--dg-color-border-light)",
+                        }}
+                      >
+                        {job.showOnGrid ? "Shown on grid" : "Hidden on grid"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>
@@ -362,91 +367,93 @@ export function ConfigTab({
               None configured
             </span>
           ) : (
-            <table style={gmTableStyle}>
-              <thead>
-                <tr>
-                  {["Label", "Name", "Color"].map((h) => (
-                    <th
-                      key={h}
-                      style={{
-                        ...gmHeaderStyle(h),
-                        padding: "8px 14px",
-                        borderBottom: "1px solid var(--dg-color-border-light)",
-                      }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {activeAbsenceTypes.map((at0) => {
-                  const at = { ...at0, ...absenceStripeFill(at0.color, isDarkTheme) };
-                  return (
-                    <tr key={at0.id}>
-                      <td
+            <div style={{ overflowX: "auto" }}>
+              <table style={gmTableStyle}>
+                <thead>
+                  <tr>
+                    {["Label", "Name", "Color"].map((h) => (
+                      <th
+                        key={h}
                         style={{
+                          ...gmHeaderStyle(h),
                           padding: "8px 14px",
                           borderBottom: "1px solid var(--dg-color-border-light)",
                         }}
                       >
-                        <span
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeAbsenceTypes.map((at0) => {
+                    const at = { ...at0, ...absenceStripeFill(at0.color, isDarkTheme) };
+                    return (
+                      <tr key={at0.id}>
+                        <td
                           style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            minWidth: 32,
-                            height: 26,
-                            padding: "0 8px",
-                            borderRadius: "var(--dg-radius-md)",
-                            fontSize: "var(--dg-fs-caption)",
-                            fontWeight: 700,
-                            background: at.background,
-                            color: at.text,
-                            border: "1.5px solid transparent",
+                            padding: "8px 14px",
+                            borderBottom: "1px solid var(--dg-color-border-light)",
                           }}
                         >
-                          {at.label}
-                        </span>
-                      </td>
-                      <td
-                        style={{
-                          padding: "8px 14px",
-                          fontSize: "var(--dg-fs-label)",
-                          fontWeight: 600,
-                          color: "var(--dg-color-text-primary)",
-                          borderBottom: "1px solid var(--dg-color-border-light)",
-                        }}
-                      >
-                        {at.name}
-                      </td>
-                      <td
-                        style={{
-                          padding: "8px 14px",
-                          borderBottom: "1px solid var(--dg-color-border-light)",
-                        }}
-                      >
-                        <Hint content={hint(`${at.name} color`)}>
                           <span
-                            role="img"
-                            aria-label={`${at.name} color`}
                             style={{
-                              display: "inline-block",
-                              width: 20,
-                              height: 20,
-                              borderRadius: "var(--dg-radius-xs)",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              minWidth: 32,
+                              height: 26,
+                              padding: "0 8px",
+                              borderRadius: "var(--dg-radius-md)",
+                              fontSize: "var(--dg-fs-caption)",
+                              fontWeight: 700,
                               background: at.background,
-                              border: `1px solid ${at.border}`,
-                              verticalAlign: "middle",
+                              color: at.text,
+                              border: "1.5px solid transparent",
                             }}
-                          />
-                        </Hint>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                          >
+                            {at.label}
+                          </span>
+                        </td>
+                        <td
+                          style={{
+                            padding: "8px 14px",
+                            fontSize: "var(--dg-fs-label)",
+                            fontWeight: 600,
+                            color: "var(--dg-color-text-primary)",
+                            borderBottom: "1px solid var(--dg-color-border-light)",
+                          }}
+                        >
+                          {at.name}
+                        </td>
+                        <td
+                          style={{
+                            padding: "8px 14px",
+                            borderBottom: "1px solid var(--dg-color-border-light)",
+                          }}
+                        >
+                          <Hint content={hint(`${at.name} color`)}>
+                            <span
+                              role="img"
+                              aria-label={`${at.name} color`}
+                              style={{
+                                display: "inline-block",
+                                width: 20,
+                                height: 20,
+                                borderRadius: "var(--dg-radius-xs)",
+                                background: at.background,
+                                border: `1px solid ${at.border}`,
+                                verticalAlign: "middle",
+                              }}
+                            />
+                          </Hint>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>

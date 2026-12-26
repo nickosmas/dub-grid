@@ -43,3 +43,10 @@ export function getPrimaryOrgId(record: GridmasterPersonRecord): string | null {
   );
   return active?.org.id ?? null;
 }
+
+const PLATFORM_NAMES: Record<string, string> = { web: "Web", ios: "iOS", android: "Android" };
+
+/** The platform's own spelling, or the stored value when it isn't one we know. */
+export function formatPlatform(platform: string): string {
+  return PLATFORM_NAMES[platform.toLowerCase()] ?? platform;
+}

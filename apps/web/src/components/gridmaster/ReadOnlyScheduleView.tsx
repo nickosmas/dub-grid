@@ -144,6 +144,8 @@ export default function ReadOnlyScheduleView({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 8,
           marginBottom: 16,
         }}
       >
@@ -160,7 +162,7 @@ export default function ReadOnlyScheduleView({
             style={{ fontSize: "var(--dg-fs-caption)", padding: "4px 10px" }}
             onClick={() => setPeriodOffset(0)}
           >
-            Current Period
+            Current period
           </Button>
           <Button
             className="dg-btn dg-btn-secondary"

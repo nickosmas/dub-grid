@@ -200,7 +200,6 @@ const documentedOpacityTextCounts = {
   "components/PublishHistoryPanel.tsx": 1,
   "components/RepeatForm.tsx": 1,
   "components/ScheduleGrid.tsx": 8,
-  "components/ShiftEditPanel.tsx": 4,
   "components/settings/DisplayMode.tsx": 1,
   "components/settings/Jobs.tsx": 1,
   "components/staff/RecurringScheduleSection.tsx": 1,

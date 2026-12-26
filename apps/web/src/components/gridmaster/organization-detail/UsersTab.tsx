@@ -1,4 +1,5 @@
-import { User, Trash2 } from "lucide-react";
+import { MoreVertical, Settings, Trash2, User } from "lucide-react";
+import { Menu, MenuContent, MenuItem } from "@/components/ui/menu";
 import { useNavigationGuard } from "@/components/NavigationGuardProvider";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { changedElsewhereMessage, REMOVE_FROM_ORGANIZATION_MESSAGE } from "@dubgrid/domain";
@@ -28,7 +29,7 @@ import {
   type OrganizationRole,
   type OrganizationUser,
 } from "@/types";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { permissionLevels } from "@dubgrid/authz";
 import { toast } from "sonner";
 import { ButtonLoading } from "@/components/ButtonSpinner";
@@ -61,6 +62,77 @@ export function formatPermissions(p: AdminPermissions): string {
   return granted.join("; ");
 }
 
+/** One user's actions. The menu is portalled, so the table's horizontal scroll can't clip it. */
+function UserRowMenu({
+  user,
+  onImpersonate,
+  onEditPermissions,
+  onRemove,
+}: {
+  user: OrganizationUser;
+  onImpersonate?: () => void;
+  onEditPermissions?: () => void;
+  onRemove?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  if (!onImpersonate && !onEditPermissions && !onRemove) return null;
+
+  return (
+    <>
+      <Hint content={hint("More actions")}>
+        <Button
+          ref={triggerRef}
+          className="dg-btn dg-btn-ghost"
+          style={{ padding: "4px 8px", lineHeight: 1 }}
+          aria-label={`More actions for ${user.email ?? "this user"}`}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <MoreVertical size={16} aria-hidden />
+        </Button>
+      </Hint>
+      {open && (
+        <Menu open onOpenChange={(nextOpen) => setOpen(nextOpen)}>
+          <MenuContent
+            anchor={triggerRef}
+            side="bottom"
+            align="end"
+            sideOffset={4}
+            positionMethod="fixed"
+            collisionPadding={8}
+            finalFocus={triggerRef}
+            style={{ minWidth: 150 }}
+          >
+            {onImpersonate && (
+              <MenuItem onClick={onImpersonate}>
+                <User size={13} aria-hidden />
+                Impersonate
+              </MenuItem>
+            )}
+            {onEditPermissions && (
+              <MenuItem onClick={onEditPermissions}>
+                <Settings size={13} aria-hidden />
+                Permissions
+              </MenuItem>
+            )}
+            {onRemove && (
+              <>
+                {(onImpersonate || onEditPermissions) && <div className="dg-menu-divider" />}
+                <MenuItem className="dg-menu-item--danger" onClick={onRemove}>
+                  <Trash2 size={13} aria-hidden />
+                  Remove
+                </MenuItem>
+              </>
+            )}
+          </MenuContent>
+        </Menu>
+      )}
+    </>
+  );
+}
+
 export function UsersTab({
   users,
   orgId,
@@ -90,18 +162,6 @@ export function UsersTab({
   } | null>(null);
   const [adding, setAdding] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!openMenuId) return;
-    function handleClickOutside(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpenMenuId(null);
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [openMenuId]);
-
   function handleRoleChange(userId: string, newRole: OrganizationRole) {
     const target = users.find((u) => u.id === userId);
     if (!target || target.orgRole === newRole) return;
@@ -302,9 +362,9 @@ export function UsersTab({
       )}
 
       {/* Users table */}
-      <div style={{ ...sectionStyle, overflow: "visible" }}>
-        <div>
-          <table style={gmTableStyle}>
+      <div style={sectionStyle}>
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ ...gmTableStyle, minWidth: 660 }}>
             <thead>
               <tr>
                 <th style={gmHeaderStyle("Email")}>Email</th>
@@ -369,118 +429,20 @@ export function UsersTab({
                       )}
                     </td>
                     <td style={gmTdStyle}>
-                      {(onImpersonate && u.platformRole !== "gridmaster") ||
-                      u.orgRole !== "super_admin" ? (
-                        <div
-                          style={{ position: "relative" }}
-                          ref={openMenuId === u.id ? menuRef : undefined}
-                        >
-                          <Hint content={hint("More actions")}>
-                            <Button
-                              className="dg-btn dg-btn-ghost"
-                              style={{ padding: "4px 8px", lineHeight: 1 }}
-                              aria-label={`More actions for ${u.email ?? "this user"}`}
-                              aria-haspopup="menu"
-                              aria-expanded={openMenuId === u.id}
-                              onClick={() => setOpenMenuId(openMenuId === u.id ? null : u.id)}
-                            >
-                              <svg
-                                width="16"
-                                height="16"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              >
-                                <circle cx="12" cy="5" r="1" />
-                                <circle cx="12" cy="12" r="1" />
-                                <circle cx="12" cy="19" r="1" />
-                              </svg>
-                            </Button>
-                          </Hint>
-                          {openMenuId === u.id && (
-                            <div
-                              className="dg-menu"
-                              style={{
-                                position: "absolute",
-                                top: "calc(100% + 4px)",
-                                right: 0,
-                                zIndex: 200,
-                                minWidth: 150,
-                              }}
-                            >
-                              {onImpersonate && u.platformRole !== "gridmaster" && (
-                                <Button
-                                  className="dg-menu-item"
-                                  onClick={() => {
-                                    setOpenMenuId(null);
-                                    onImpersonate(u.id, orgId);
-                                  }}
-                                >
-                                  <User size={13} />
-                                  Impersonate
-                                </Button>
-                              )}
-                              {u.orgRole === "admin" && (
-                                <Button
-                                  className="dg-menu-item"
-                                  onClick={() => {
-                                    setOpenMenuId(null);
-                                    setEditingPerms(u);
-                                  }}
-                                >
-                                  <svg
-                                    width="13"
-                                    height="13"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  >
-                                    <circle cx="12" cy="12" r="3" />
-                                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                                  </svg>
-                                  Permissions
-                                </Button>
-                              )}
-                              {u.orgRole !== "super_admin" && (
-                                <>
-                                  <div className="dg-menu-divider" />
-                                  <Button
-                                    className="dg-menu-item dg-menu-item--danger"
-                                    onClick={() => {
-                                      setOpenMenuId(null);
-                                      setRemoveConfirm(u);
-                                    }}
-                                  >
-                                    <svg
-                                      width="13"
-                                      height="13"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="2"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                    >
-                                      <polyline points="3 6 5 6 21 6" />
-                                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                                      <path d="M10 11v6" />
-                                      <path d="M14 11v6" />
-                                      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                                    </svg>
-                                    Remove
-                                  </Button>
-                                </>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      ) : null}
+                      <UserRowMenu
+                        user={u}
+                        onImpersonate={
+                          onImpersonate && u.platformRole !== "gridmaster"
+                            ? () => onImpersonate(u.id, orgId)
+                            : undefined
+                        }
+                        onEditPermissions={
+                          u.orgRole === "admin" ? () => setEditingPerms(u) : undefined
+                        }
+                        onRemove={
+                          u.orgRole !== "super_admin" ? () => setRemoveConfirm(u) : undefined
+                        }
+                      />
                     </td>
                   </tr>
                 ))

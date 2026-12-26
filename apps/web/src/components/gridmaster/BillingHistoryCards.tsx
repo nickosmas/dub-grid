@@ -87,36 +87,38 @@ export function BillingHistoryCard() {
           />
         </div>
       ) : (
-        <table style={gmTableStyle}>
-          <thead>
-            <tr>
-              <th style={gmThStyle}>Month</th>
-              <th style={gmThStyle}>Revenue</th>
-              <th style={gmThStyle}>Failed invoices</th>
-              <th style={gmThStyle}>Billed seats</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...report.months].reverse().map((month) => (
-              <tr key={month.month}>
-                <td style={gmTdStyle}>{formatMonth(month.month)}</td>
-                <td className="dg-tabular-nums" style={gmTdStyle}>
-                  {month.revenue.length === 0
-                    ? "None"
-                    : month.revenue
-                        .map((entry) => formatMoney(entry.paidCents, entry.currency))
-                        .join(", ")}
-                </td>
-                <td className="dg-tabular-nums" style={gmTdStyle}>
-                  {month.failedInvoices}
-                </td>
-                <td className="dg-tabular-nums" style={gmTdStyle}>
-                  {month.billedSeats}
-                </td>
+        <div style={{ overflowX: "auto" }}>
+          <table style={gmTableStyle}>
+            <thead>
+              <tr>
+                <th style={gmThStyle}>Month</th>
+                <th style={gmThStyle}>Revenue</th>
+                <th style={gmThStyle}>Failed invoices</th>
+                <th style={gmThStyle}>Billed seats</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {[...report.months].reverse().map((month) => (
+                <tr key={month.month}>
+                  <td style={gmTdStyle}>{formatMonth(month.month)}</td>
+                  <td className="dg-tabular-nums" style={gmTdStyle}>
+                    {month.revenue.length === 0
+                      ? "None"
+                      : month.revenue
+                          .map((entry) => formatMoney(entry.paidCents, entry.currency))
+                          .join(", ")}
+                  </td>
+                  <td className="dg-tabular-nums" style={gmTdStyle}>
+                    {month.failedInvoices}
+                  </td>
+                  <td className="dg-tabular-nums" style={gmTdStyle}>
+                    {month.billedSeats}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
@@ -143,32 +145,34 @@ export function OrgSeatHistoryCard({ orgId }: { orgId: string }) {
           <EmptyState size="compact" title="No seat changes recorded yet" />
         </div>
       ) : (
-        <table style={gmTableStyle}>
-          <thead>
-            <tr>
-              <th style={gmThStyle}>Date</th>
-              <th style={gmThStyle}>Billed seats</th>
-              <th style={gmThStyle}>App users</th>
-              <th style={gmThStyle}>Source</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={`${row.recorded_at}-${row.source}`}>
-                <td className="dg-tabular-nums" style={gmTdStyle}>
-                  {formatDay(row.recorded_at)}
-                </td>
-                <td className="dg-tabular-nums" style={gmTdStyle}>
-                  {row.seats}
-                </td>
-                <td className="dg-tabular-nums" style={gmTdStyle}>
-                  {row.billable_app_users ?? "Not counted"}
-                </td>
-                <td style={gmTdStyle}>{SEAT_SOURCE_LABELS[row.source] ?? row.source}</td>
+        <div style={{ overflowX: "auto" }}>
+          <table style={gmTableStyle}>
+            <thead>
+              <tr>
+                <th style={gmThStyle}>Date</th>
+                <th style={gmThStyle}>Billed seats</th>
+                <th style={gmThStyle}>App users</th>
+                <th style={gmThStyle}>Source</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={`${row.recorded_at}-${row.source}`}>
+                  <td className="dg-tabular-nums" style={gmTdStyle}>
+                    {formatDay(row.recorded_at)}
+                  </td>
+                  <td className="dg-tabular-nums" style={gmTdStyle}>
+                    {row.seats}
+                  </td>
+                  <td className="dg-tabular-nums" style={gmTdStyle}>
+                    {row.billable_app_users ?? "Not counted"}
+                  </td>
+                  <td style={gmTdStyle}>{SEAT_SOURCE_LABELS[row.source] ?? row.source}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

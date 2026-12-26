@@ -8,7 +8,7 @@ import type {
   GridmasterPersonRecord,
 } from "@/features/gridmaster/person-record";
 import { PersonField, PersonFieldGrid, PersonSection, PersonSubheading } from "./PersonField";
-import { formatDay, formatMoment } from "./person-format";
+import { formatDay, formatMoment, formatPlatform } from "./person-format";
 
 const FACTOR_TYPES: Record<string, string> = { totp: "Authenticator app", phone: "Phone" };
 
@@ -80,14 +80,14 @@ export function PersonSecurityCard({
           {knownDevices.map((device) => (
             <li
               key={device.id}
-              className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+              className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
             >
-              <span className="dg-tabular-nums text-[13px] text-[var(--dg-color-text-primary)]">
-                {device.platform ?? "Unknown device"} · first seen {formatDay(device.firstSeenAt)} ·
-                last seen {formatMoment(device.lastSeenAt)}
+              <span className="dg-tabular-nums min-w-0 text-[13px] text-[var(--dg-color-text-primary)]">
+                {device.platform ? formatPlatform(device.platform) : "Unknown device"} · first seen{" "}
+                {formatDay(device.firstSeenAt)} · last seen {formatMoment(device.lastSeenAt)}
               </span>
               {renderDeviceActions ? (
-                <div className="flex gap-2">{renderDeviceActions(device)}</div>
+                <div className="flex shrink-0 gap-2">{renderDeviceActions(device)}</div>
               ) : null}
             </li>
           ))}
