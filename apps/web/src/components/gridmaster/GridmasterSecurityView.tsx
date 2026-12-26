@@ -14,6 +14,7 @@ import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/cli
 import { queryKeys } from "@/lib/query-keys";
 import type { GridmasterUserSession, Organization } from "@/types";
 import { formatMoment, formatPlatform } from "./person/person-format";
+import { plural } from "./portal/labels";
 import { usePortal } from "./portal/navigation";
 import {
   FactRow,
@@ -96,7 +97,9 @@ function SessionRow({ session, team = false }: { session: GridmasterUserSession;
               team || !session.userEmail ? null : (
                 <Button
                   className="dg-btn dg-btn-secondary dg-btn-sm"
-                  onClick={() => go({ page: "person", target: { userId: session.userId } })}
+                  onClick={() =>
+                    go({ page: "person", target: { kind: "user", userId: session.userId } })
+                  }
                 >
                   Open person
                 </Button>
@@ -150,11 +153,15 @@ function Totals() {
     <PortalCard title="Totals">
       {data ? (
         <>
-          <FactRow label="Last 24 hours">{data.sessionSummary.active24h} sessions used</FactRow>
-          <FactRow label="Over 30 days">{data.sessionSummary.stale30d} sessions not used</FactRow>
-          <FactRow label="Phones">
-            {data.mobileDeviceSummary.active} get push alerts, {data.mobileDeviceSummary.disabled}{" "}
-            turned off
+          <FactRow label="Used in 24 hours">
+            {plural(data.sessionSummary.active24h, "session")}
+          </FactRow>
+          <FactRow label="Unused for 30 days">
+            {plural(data.sessionSummary.stale30d, "session")}
+          </FactRow>
+          <FactRow label="Push alerts">
+            On for {plural(data.mobileDeviceSummary.active, "phone")}, off for{" "}
+            {data.mobileDeviceSummary.disabled}
           </FactRow>
         </>
       ) : (

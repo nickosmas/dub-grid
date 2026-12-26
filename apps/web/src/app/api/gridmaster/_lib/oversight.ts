@@ -166,7 +166,24 @@ export async function loadGridmasterOrgHealth(
 export async function loadGridmasterSecurity(
   serviceClient: QueryClient,
 ): Promise<GridmasterSecuritySummary> {
-  return buildSecuritySummary(await loadOversightFacts(serviceClient));
+  const [facts, owners, staff] = await Promise.all([
+    loadOversightFacts(serviceClient),
+    serviceClient.from("profiles").select("id").eq("platform_role", "gridmaster").then(toRows),
+    serviceClient
+      .from("platform_role_assignments")
+      .select("user_id")
+      .is("revoked_at", null)
+      .then(toRows),
+  ]);
+  // The team's own sign-ins aren't an organization's, and only the Owner sees them.
+  const team = new Set([
+    ...owners.map((row: Row) => row.id),
+    ...staff.map((row: Row) => row.user_id),
+  ]);
+  return buildSecuritySummary({
+    ...facts,
+    userSessions: facts.userSessions.filter((row) => !team.has(row.user_id)),
+  });
 }
 
 export async function loadGridmasterBilling(

@@ -85,6 +85,15 @@ const FLAG_INFO: Record<string, { label: string; description: string }> = {
     description:
       "A daily background job that applies dated status changes: returns from Away, planned Away starts, offboarding after a last day, suspensions starting and ending, and planned restores. It also brings staff emails back in step with sign-ins. Turning this off leaves everyone in their current status until someone changes it by hand.",
   },
+  cron_purge_archived_orgs: {
+    label: "Archived Organization Deletion",
+    description:
+      "A daily background job that deletes organizations for good 90 days after they were archived. Turning this off keeps them until it's turned back on.",
+  },
+  cron_reconcile_org_domains: {
+    label: "Organization Address Check",
+    description: "A background job that no longer runs. This switch changes nothing.",
+  },
   cron_sandbox_cleanup: {
     label: "Practice Mode Cleanup",
     description:

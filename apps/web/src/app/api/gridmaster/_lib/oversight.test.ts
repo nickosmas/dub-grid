@@ -6,6 +6,7 @@ import {
   loadGridmasterCompliance,
   loadGridmasterOrgHealth,
   loadGridmasterOverview,
+  loadGridmasterSecurity,
   resetOversightFactsMemoForTests,
 } from "./oversight";
 
@@ -446,6 +447,26 @@ describe("gridmaster organization health facts", () => {
     await loadGridmasterOrgHealth(client);
 
     expect(client.reads.length).toBe(readsAfterFirst);
+  });
+});
+
+describe("loadGridmasterSecurity", () => {
+  it("leaves the current team's own sessions out of the totals", async () => {
+    const usedAt = new Date().toISOString();
+    const session = (user_id: string) => ({ user_id, platform: "web", last_active_at: usedAt });
+
+    const security = await loadGridmasterSecurity(
+      mockServiceClient({
+        profiles: [{ id: "owner" }],
+        platform_role_assignments: [
+          { user_id: "support", revoked_at: null },
+          { user_id: "left", revoked_at: usedAt },
+        ],
+        user_sessions: [session("owner"), session("support"), session("left")],
+      }),
+    );
+
+    expect(security.sessionSummary).toMatchObject({ active24h: 1, web: 1 });
   });
 });
 

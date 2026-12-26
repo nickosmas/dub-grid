@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:fd2a11f9254ad60fbedb8b8dab1ed68f5af6b0590a133163be48783caaebbdcc",
+  "sourceDigest": "sha256:8346d4f196dc4487ddaf59809b684604ce0985b0a3bb93874da12da251c66152",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5994,7 +5994,7 @@
       "version": "182",
       "name": "activity_origin",
       "file": "182_activity_origin.sql",
-      "sha256": "3812160bd552458e7797e1b63c20c4065011067d6a2cfc377d73b2ab2f4330c2",
+      "sha256": "f40e9f5404388886672d78f8aa06127476b1432760ceebe84066655478b0dece",
       "source": {
         "path": "supabase/migrations/182_activity_origin.sql"
       }
