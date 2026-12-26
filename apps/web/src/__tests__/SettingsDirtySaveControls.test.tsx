@@ -77,6 +77,7 @@ vi.mock("@/features/settings/client", () => ({
   upsertJobDefinition: vi.fn(),
   deleteJobDefinition: vi.fn(),
   checkJobDependencies: vi.fn(),
+  fetchShiftWithoutJobUsage: vi.fn(async () => null),
 }));
 
 vi.mock("@/lib/sentry", () => ({
@@ -3150,6 +3151,73 @@ describe("settings dirty save controls", () => {
     expect(within(preview!).getByText(/^D$/)).toBeInTheDocument();
     expect(within(preview!).queryByText(/^SHIFT$/)).not.toBeInTheDocument();
     expect(within(preview!).queryByText(/^Default shift job$/)).not.toBeInTheDocument();
+  });
+
+  function renderJobsWithSwitch(defaultShiftEnabled: boolean) {
+    render(
+      <JobsSettings
+        jobs={[]}
+        orgId="org-1"
+        orgRoles={[]}
+        certifications={[]}
+        departments={[]}
+        focusAreas={[]}
+        shiftCategories={[]}
+        roleLabel="Roles"
+        certificationLabel="Certifications"
+        onChange={vi.fn()}
+        organization={{ ...baseOrganization, defaultShiftEnabled }}
+        onOrganizationSave={vi.fn()}
+        canManageScheduleDefinitions
+      />,
+    );
+    return screen.getByRole("switch", { name: "Allow shifts without a job" });
+  }
+
+  it("allows shifts without a job at once", async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateOrganizationSettings).mockResolvedValue(baseOrganization);
+    const toggle = renderJobsWithSwitch(false);
+
+    await user.click(toggle);
+
+    expect(saveOrganizationSettingsWithRecovery).toHaveBeenCalledWith(
+      expect.objectContaining({ input: expect.objectContaining({ defaultShiftEnabled: true }) }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("puts the switch back when allowing shifts without a job fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(saveOrganizationSettingsWithRecovery).mockRejectedValue(new Error("offline"));
+    const toggle = renderJobsWithSwitch(false);
+
+    await user.click(toggle);
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("asks before requiring a job on every shift", async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateOrganizationSettings).mockResolvedValue({
+      ...baseOrganization,
+      defaultShiftEnabled: false,
+    });
+    const toggle = renderJobsWithSwitch(true);
+
+    await user.click(toggle);
+
+    expect(screen.getByText("Require a job on every shift?")).toBeInTheDocument();
+    expect(saveOrganizationSettingsWithRecovery).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Require a job" }));
+
+    expect(saveOrganizationSettingsWithRecovery).toHaveBeenCalledWith(
+      expect.objectContaining({ input: expect.objectContaining({ defaultShiftEnabled: false }) }),
+    );
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
   });
 
   it("scheduled jobs can override one shift while still applying to all matching shifts", async () => {
