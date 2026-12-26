@@ -7,6 +7,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 import { USER_SESSION_ACTIVE_WINDOW_MS } from "@/features/account/server";
 import { RECENT_SESSION_WINDOW_DAYS } from "@/features/gridmaster/gridmaster-hints";
+import { resolveActors } from "@/features/gridmaster/server/person-record";
 import type { GridmasterUserSession, GridmasterUserSessionOrg } from "@/types";
 
 type Row = Record<string, unknown>;
@@ -61,6 +62,23 @@ export async function GET(req: NextRequest) {
     const requestClient = platformRpcClient(req, auth);
     const serviceClient = getServiceClient();
 
+    // Team accounts have platform_role 'none', so only this table tells them apart.
+    const [gridmasterAccountsResult, assignmentsResult] = await Promise.all([
+      requestClient.rpc("get_gridmaster_accounts"),
+      serviceClient.from("platform_role_assignments").select("user_id"),
+    ]);
+    if (gridmasterAccountsResult.error) throw gridmasterAccountsResult.error;
+    if (assignmentsResult.error) throw assignmentsResult.error;
+    const staffIds = ((assignmentsResult.data ?? []) as Row[])
+      .map((row) => stringOrNull(row.user_id))
+      .filter((id): id is string => Boolean(id));
+    const teamUserIds = [
+      ...((gridmasterAccountsResult.data ?? []) as Row[])
+        .map((row) => stringOrNull(row.id))
+        .filter((id): id is string => Boolean(id)),
+      ...staffIds,
+    ];
+
     let sessionsQuery = serviceClient
       .from("user_sessions")
       .select(SESSION_SELECT)
@@ -71,6 +89,9 @@ export async function GET(req: NextRequest) {
       .order("last_active_at", { ascending: false })
       .range(offset, offset + limit - 1);
 
+    if (teamUserIds.length > 0) {
+      sessionsQuery = sessionsQuery.not("user_id", "in", `(${teamUserIds.join(",")})`);
+    }
     if (parsed.data.orgId) {
       sessionsQuery = sessionsQuery.eq("org_id", parsed.data.orgId);
     }
@@ -82,14 +103,14 @@ export async function GET(req: NextRequest) {
 
     const [
       usersResult,
-      gridmasterAccountsResult,
+      staffEmails,
       sessionsResult,
       membershipsResult,
       orgsResult,
       profilesResult,
     ] = await Promise.all([
       requestClient.rpc("get_all_users_with_profiles"),
-      requestClient.rpc("get_gridmaster_accounts"),
+      resolveActors(serviceClient, staffIds),
       sessionsQuery,
       serviceClient
         .from("organization_memberships")
@@ -101,7 +122,6 @@ export async function GET(req: NextRequest) {
 
     for (const result of [
       usersResult,
-      gridmasterAccountsResult,
       sessionsResult,
       membershipsResult,
       orgsResult,
@@ -112,20 +132,15 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Platform-account sessions are few (a handful of gridmaster operators),
-    // so they're fetched separately and in full rather than paginated - the
-    // "Gridmaster sessions" panel should never look truncated.
-    const gridmasterUserIds = ((gridmasterAccountsResult.data ?? []) as Row[])
-      .map((row) => stringOrNull(row.id))
-      .filter((id): id is string => Boolean(id));
-
+    // The team's sessions are few, and who on it is signed in is the Owner's to
+    // see, so they're read in full, and only for the Owner.
     let gridmasterSessionRows: Row[] = [];
-    if (gridmasterUserIds.length > 0) {
+    if (auth.role === "owner" && teamUserIds.length > 0) {
       const { data, error } = await serviceClient
         .from("user_sessions")
         .select(SESSION_SELECT)
         .not("refresh_token_hash", "is", null)
-        .in("user_id", gridmasterUserIds)
+        .in("user_id", teamUserIds)
         .order("last_active_at", { ascending: false });
       if (error) {
         throw error;
@@ -136,6 +151,7 @@ export async function GET(req: NextRequest) {
     const mapArgs = {
       users: (usersResult.data ?? []) as Row[],
       gridmasterAccounts: (gridmasterAccountsResult.data ?? []) as Row[],
+      staffEmails,
       memberships: (membershipsResult.data ?? []) as Row[],
       organizations: (orgsResult.data ?? []) as Row[],
       profiles: (profilesResult.data ?? []) as Row[],
@@ -147,8 +163,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       sessions: sessions.filter((session) => session.userPlatformRole !== "gridmaster"),
-      // Who on the team is signed in is the Owner's to see.
-      gridmasterSessions: auth.role === "owner" ? gridmasterSessions : [],
+      gridmasterSessions,
     });
   } catch (error) {
     logger.error({ error }, "gridmaster security sessions GET failed");
@@ -163,6 +178,7 @@ function mapSessions(input: {
   sessions: Row[];
   users: Row[];
   gridmasterAccounts: Row[];
+  staffEmails: Record<string, string>;
   memberships: Row[];
   organizations: Row[];
   profiles: Row[];
@@ -195,6 +211,10 @@ function mapSessions(input: {
       email: stringOrNull(row.email),
       platformRole: "gridmaster",
     });
+  }
+
+  for (const [id, email] of Object.entries(input.staffEmails)) {
+    usersById.set(id, { name: namesByUserId.get(id) ?? null, email, platformRole: null });
   }
 
   const orgsById = new Map<string, OrgLookup>();

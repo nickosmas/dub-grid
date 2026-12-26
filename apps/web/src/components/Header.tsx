@@ -265,7 +265,14 @@ export default function Header({ orgName }: HeaderProps) {
     enabled: Boolean(authUser),
   });
   const isInSandbox = sandboxBootstrapQuery.data?.org?.workspaceKind === "sandbox";
-  const canOpenSandbox = Boolean(authUser) && !isImpersonating && !isUserViewActive && !isInSandbox;
+  // A team account has no organization, so there is nothing of theirs to copy or tour.
+  const ownsNoOrganization = onTeam && !isImpersonating && !isInSandbox;
+  const canOpenSandbox =
+    Boolean(authUser) &&
+    !ownsNoOrganization &&
+    !isImpersonating &&
+    !isUserViewActive &&
+    !isInSandbox;
   // Read as the menu opens, so choosing Practice Mode waits for nothing.
   const { knowsSandbox, isLoading: isCheckingSandbox } = useKnowsSandbox(
     orgId,
@@ -276,25 +283,26 @@ export default function Header({ orgName }: HeaderProps) {
     sandboxBootstrapQuery.data?.org?.openShiftVisibility?.coverageGap !== "hidden" ||
     canSeeAllOpenShifts({ isSuperAdmin, canManageEmployees, canEditShifts });
   const opens = (page: string) => visibleNavItems.some(({ id }) => id === page);
-  const learnTopics = isImpersonating
-    ? []
-    : guidesFor({
-        canViewSchedule,
-        canEditShifts,
-        canApproveShiftRequests,
-        canPublishSchedule,
-        isOnSchedule,
-        canViewStaff,
-        canViewEmployeeDetails,
-        canManageEmployees,
-        canOpenDashboard: opens("dashboard"),
-        canOpenReports: opens("reports"),
-        canOpenSettings: opens("settings"),
-        canOpenSandbox: canOpenSandbox || isInSandbox,
-        isInSandbox,
-        isPhone: isMobile,
-        hiddenLessons: seesShortShifts ? missingLessons : [...missingLessons, "pick-up-shift"],
-      });
+  const learnTopics =
+    isImpersonating || ownsNoOrganization
+      ? []
+      : guidesFor({
+          canViewSchedule,
+          canEditShifts,
+          canApproveShiftRequests,
+          canPublishSchedule,
+          isOnSchedule,
+          canViewStaff,
+          canViewEmployeeDetails,
+          canManageEmployees,
+          canOpenDashboard: opens("dashboard"),
+          canOpenReports: opens("reports"),
+          canOpenSettings: opens("settings"),
+          canOpenSandbox: canOpenSandbox || isInSandbox,
+          isInSandbox,
+          isPhone: isMobile,
+          hiddenLessons: seesShortShifts ? missingLessons : [...missingLessons, "pick-up-shift"],
+        });
 
   // Hydrate cached name from sessionStorage after mount
   useEffect(() => {
