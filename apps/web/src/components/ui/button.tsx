@@ -25,7 +25,7 @@ const buttonVariants = cva(
         warningFilled:
           "border-[var(--dg-color-warning)] bg-[var(--dg-color-warning)] text-[var(--dg-color-on-warning-text)] hover:brightness-95 active:brightness-90",
         dangerFilled:
-          "border-[var(--dg-color-danger)] bg-[var(--dg-color-danger)] text-[var(--dg-color-text-inverse)] hover:brightness-95 active:brightness-90",
+          "border-[var(--dg-color-danger-solid)] bg-[var(--dg-color-danger-solid)] text-[var(--dg-color-text-inverse)] hover:brightness-95 active:brightness-90",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

@@ -108,7 +108,9 @@ describe("shared chrome theming", () => {
     expect(buttonVariants({ size: "sm" })).toContain("sm:h-[var(--dg-btn-h-sm)]");
     expect(buttonVariants({ size: "sm" })).toContain("px-[var(--dg-btn-px-sm)]");
     expect(buttonVariants({ variant: "warningFilled" })).toContain("bg-[var(--dg-color-warning)]");
-    expect(buttonVariants({ variant: "dangerFilled" })).toContain("bg-[var(--dg-color-danger)]");
+    expect(buttonVariants({ variant: "dangerFilled" })).toContain(
+      "bg-[var(--dg-color-danger-solid)]",
+    );
   });
 
   it("keeps secondary actions distinct from neutral footers and visibly interactive", () => {

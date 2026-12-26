@@ -1,7 +1,7 @@
 "use client";
 import { ChevronDown, CircleHelp, Compass, User, LogOut } from "lucide-react";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -178,7 +178,23 @@ export default function Header({ orgName }: HeaderProps) {
     isOnSchedule,
     ownAvatarColor,
     isManagementUser,
+    isLoading: permsLoading,
   } = usePermissions();
+  const queryClient = useQueryClient();
+  // Reaching for the tab starts its grid, so the click usually finds it ready.
+  const primeSchedule = () => {
+    if (permsLoading || pathname === "/schedule") return;
+    void import("@/app/(app)/schedule/_lib/schedule-arrival")
+      .then(({ loadScheduleArrival }) =>
+        loadScheduleArrival(queryClient, {
+          orgId,
+          canEditShifts,
+          initialDate: null,
+          isDay: false,
+        }),
+      )
+      .catch(() => undefined);
+  };
   // In a sandbox, permissions name the sandbox copy, whose billing is not real
   // and which /api/billing refuses (it reads the source organization only).
   const sandboxSourceOrgId = useSandboxSourceOrgId();
@@ -603,6 +619,8 @@ export default function Header({ orgName }: HeaderProps) {
                   className={`dg-nav-tab${active ? " active" : ""}`}
                   aria-current={active ? "page" : undefined}
                   style={{ paddingInline: isTablet ? 8 : 14 }}
+                  onPointerEnter={item.id === "schedule" ? primeSchedule : undefined}
+                  onFocus={item.id === "schedule" ? primeSchedule : undefined}
                 >
                   {/* Tablet widths keep the words and drop the icons, so the
                       bar fits without pushing the account button off the edge. */}

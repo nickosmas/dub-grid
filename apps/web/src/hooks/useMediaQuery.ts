@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect } from "react";
+import { useState, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 
 // useLayoutEffect runs synchronously before the browser paints, so the
 // corrected match lands before the client's first paint instead of one
@@ -29,12 +29,21 @@ export const COMPACT_TOOLBAR = "(max-width: 1439px)";
 // Wide enough for Sort staff and the staff search field in full on the same row.
 export const ROOMY_TOOLBAR = "(min-width: 1700px)";
 
+const subscribeToNothing = () => () => {};
+
 /**
  * Returns true when the given media query matches.
- * Falls back to false during SSR.
+ * Falls back to false during SSR and hydration. A component mounted later
+ * starts from the real answer, so a page opened inside the app isn't drawn
+ * for a wide screen first and again for the one it is on.
  */
 export function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(false);
+  const isPastHydration = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+  const [matches, setMatches] = useState(() => isPastHydration && window.matchMedia(query).matches);
 
   useIsomorphicLayoutEffect(() => {
     const mql = window.matchMedia(query);

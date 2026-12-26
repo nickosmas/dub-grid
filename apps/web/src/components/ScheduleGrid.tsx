@@ -268,6 +268,8 @@ const SECTION_LABEL_STYLE = {
 } as const;
 
 interface LegacyScheduleGridProps {
+  /** The width the page will give the grid; measured when unknown. */
+  expectedWidth?: number;
   filteredEmployees: Employee[];
   allEmployees: Employee[];
   week1: Date[];
@@ -662,6 +664,8 @@ function gridDrawsChip(tag: ShiftTag | null | undefined): tag is ShiftTag {
 
 const ESTIMATED_SECTION_CHROME_PX = 120;
 const ESTIMATED_ROW_PX = 52;
+/** Rows mounted at a time below the first screen. */
+const ROWS_PER_STEP = 8;
 
 /**
  * Runs `callback` once the main thread is idle, and within 300 ms regardless, so
@@ -2167,8 +2171,8 @@ const SectionBlock = memo(function SectionBlock({
                           minWidth: 18,
                           height: 18,
                           borderRadius: 9,
-                          background: "var(--dg-color-warning)",
-                          color: "var(--dg-color-text-inverse)",
+                          background: "var(--dg-color-warning-text)",
+                          color: "var(--dg-color-surface)",
                           fontSize: "var(--dg-fs-badge)",
                           fontWeight: 700,
                           display: "inline-flex",
@@ -2355,8 +2359,8 @@ const SectionBlock = memo(function SectionBlock({
                                 label={`${needed} needed`}
                                 count={needed}
                                 style={{
-                                  background: scPill?.text ?? "var(--dg-color-warning)",
-                                  color: scPill?.color ?? "var(--dg-color-text-inverse)",
+                                  background: scPill?.text ?? "var(--dg-color-warning-text)",
+                                  color: scPill?.color ?? "var(--dg-color-surface)",
                                 }}
                               />
                             </Button>
@@ -5571,7 +5575,7 @@ const SectionBlock = memo(function SectionBlock({
                             alignItems: "center",
                             justifyContent: "center",
                             fontWeight: 600,
-                            fontFamily: "var(--font-dm-mono), 'DM Mono', monospace",
+                            fontVariantNumeric: "tabular-nums",
                           }}
                         >
                           <div className="dg-grid-slot__chrome" aria-hidden="true" />
@@ -5601,6 +5605,7 @@ const SectionBlock = memo(function SectionBlock({
 }, sectionBlockPropsAreEqual);
 
 const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
+  expectedWidth,
   filteredEmployees,
   allEmployees,
   week1,
@@ -5729,10 +5734,11 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   );
 
   const containerRef = useRef<HTMLDivElement>(null);
-  // Null until measured. The column widths depend on it, and rendering every
+  // Null until known. The column widths depend on it, and rendering every
   // section at a guessed width only to render them all again once it is known
-  // doubled the work before the grid first showed.
-  const [containerWidth, setContainerWidth] = useState<number | null>(null);
+  // doubled the work before the grid first showed. The page passes the width
+  // it will give, which lets the grid draw with the page rather than after it.
+  const [containerWidth, setContainerWidth] = useState<number | null>(expectedWidth ?? null);
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -5962,10 +5968,10 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
     return order;
   }, [renderedDepartmentSections, sectionRenderData]);
 
-  // The first render mounts what fills the screen, and half as much again for
-  // a quick scroll. The rest mounts after the first paint, a section a step,
-  // each when the main thread is next idle: mounting every cell at once held
-  // it for seconds on a slow machine before the grid showed. Not transitions:
+  // The first render mounts what fills the screen. The rest mounts after the
+  // first paint, a few rows a step, each when the main thread is next idle:
+  // mounting every cell at once held it for seconds on a slow machine before
+  // the grid showed, and a whole section at once is still a visible pause. Not transitions:
   // the updates still landing then would restart one over and over, redoing
   // its work. Nothing mounted is ever unmounted again.
   const [gridMount, setGridMount] = useState<GridMount>(() =>
@@ -5975,18 +5981,23 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
           [...sectionIndexById.keys()].map(
             (id) => sectionRenderData.get(id)?.employees.length ?? 0,
           ),
-          window.innerHeight * 1.5,
+          window.innerHeight,
           ESTIMATED_SECTION_CHROME_PX,
           ESTIMATED_ROW_PX,
         ),
   );
   // A search scrolls to its first match, wherever that is.
   if (hasHighlightedSearch && gridMount !== "all") setGridMount("all");
-  const sectionCount = sectionIndexById.size;
+  const sectionRowCounts = [...sectionIndexById.keys()].map(
+    (id) => sectionRenderData.get(id)?.employees.length ?? 0,
+  );
+  const sectionRowCountsRef = useLatestRef(sectionRowCounts);
   useEffect(() => {
     if (gridMount === "all" || containerWidth === null) return;
-    return whenIdle(() => setGridMount((mount) => nextGridMount(mount, sectionCount)));
-  }, [gridMount, containerWidth, sectionCount]);
+    return whenIdle(() =>
+      setGridMount((mount) => nextGridMount(mount, sectionRowCountsRef.current, ROWS_PER_STEP)),
+    );
+  }, [gridMount, containerWidth, sectionRowCountsRef]);
 
   // Highlight changes brings its first marked cell into view once the
   // highlighted days have loaded. A key that marks nothing stops waiting
@@ -6192,12 +6203,15 @@ export interface ScheduleGridProps {
   model: ScheduleGridModel;
   interactionState: ScheduleGridInteractionState;
   handlers: ScheduleGridHandlers;
+  /** The width the page will give the grid, so its first render needs no measuring. */
+  expectedWidth?: number;
 }
 
 const ScheduleGrid = memo(function ScheduleGrid({
   model,
   interactionState,
   handlers,
+  expectedWidth,
 }: ScheduleGridProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -6362,6 +6376,7 @@ const ScheduleGrid = memo(function ScheduleGrid({
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
       <ActiveCellContext.Provider value={activeCellId}>
         <LegacyScheduleGrid
+          expectedWidth={expectedWidth}
           filteredEmployees={model.filteredEmployees}
           allEmployees={model.allEmployees}
           week1={model.week1}

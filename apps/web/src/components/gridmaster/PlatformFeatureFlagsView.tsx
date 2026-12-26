@@ -186,7 +186,10 @@ export default function PlatformFeatureFlagsView() {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <h1 className="dg-type-page-title" style={{ margin: 0 }}>
+        Kill Switches
+      </h1>
       <div style={sectionStyle}>
         <div
           style={{

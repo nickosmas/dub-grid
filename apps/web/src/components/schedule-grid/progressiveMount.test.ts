@@ -29,25 +29,31 @@ describe("initialGridMount", () => {
 });
 
 describe("nextGridMount", () => {
-  it("completes the partly mounted section, then adds one section a step", () => {
+  it("adds a few rows a step, finishing one section before the next", () => {
     const steps: GridMount[] = [{ sections: 1, rows: 4 }];
     while (steps[steps.length - 1] !== "all") {
-      steps.push(nextGridMount(steps[steps.length - 1], 4));
+      steps.push(nextGridMount(steps[steps.length - 1], [3, 20, 5, 9], 8));
     }
     expect(steps).toEqual([
       { sections: 1, rows: 4 },
+      { sections: 1, rows: 12 },
       { sections: 2, rows: 0 },
       { sections: 3, rows: 0 },
+      { sections: 3, rows: 8 },
       "all",
     ]);
   });
 
+  it("mounts a section with no rows of its own", () => {
+    expect(nextGridMount({ sections: 0, rows: 0 }, [0, 4], 8)).toEqual({ sections: 1, rows: 0 });
+  });
+
   it("stays at all", () => {
-    expect(nextGridMount("all", 3)).toBe("all");
+    expect(nextGridMount("all", [1, 2, 3], 8)).toBe("all");
   });
 
   it("finishes when sections were removed meanwhile", () => {
-    expect(nextGridMount({ sections: 3, rows: 2 }, 2)).toBe("all");
+    expect(nextGridMount({ sections: 3, rows: 2 }, [4, 4], 8)).toBe("all");
   });
 });
 

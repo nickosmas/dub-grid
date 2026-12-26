@@ -187,16 +187,9 @@ export default function AllUsersView({
 
   return (
     <>
-      <h2
-        style={{
-          margin: "0 0 16px",
-          fontSize: "var(--dg-type-page-title-size)",
-          fontWeight: 700,
-          color: "var(--dg-color-text-primary)",
-        }}
-      >
+      <h1 className="dg-type-page-title" style={{ margin: "0 0 16px" }}>
         All Users
-      </h2>
+      </h1>
 
       {usersQuery.error instanceof Error && (
         <Banner tone="danger" className="mb-4">
@@ -378,7 +371,7 @@ export default function AllUsersView({
                             style={{
                               background: "none",
                               border: "none",
-                              color: "var(--dg-color-info)",
+                              color: "var(--dg-color-link)",
                               cursor: "pointer",
                               fontSize: "var(--dg-fs-label)",
                               fontWeight: 500,
@@ -399,7 +392,7 @@ export default function AllUsersView({
                         style={{
                           ...gmTdStyle,
                           fontSize: "var(--dg-fs-caption)",
-                          fontFamily: "var(--font-dm-mono), monospace",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         {u.activeSessionCount ?? 0}
@@ -408,7 +401,7 @@ export default function AllUsersView({
                         style={{
                           ...gmTdStyle,
                           fontSize: "var(--dg-fs-caption)",
-                          fontFamily: "var(--font-dm-mono), monospace",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         {u.mobileDeviceCount ?? 0}
@@ -417,7 +410,7 @@ export default function AllUsersView({
                         style={{
                           ...gmTdStyle,
                           fontSize: "var(--dg-fs-caption)",
-                          fontFamily: "var(--font-dm-mono), monospace",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         {u.membershipCount ?? (u.orgId ? 1 : 0)}
@@ -428,7 +421,7 @@ export default function AllUsersView({
                           fontSize: "var(--dg-fs-caption)",
                           color: "var(--dg-color-text-muted)",
                           whiteSpace: "nowrap",
-                          fontFamily: "var(--font-dm-mono), monospace",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         <MaybeHint
@@ -444,7 +437,7 @@ export default function AllUsersView({
                           fontSize: "var(--dg-fs-caption)",
                           color: "var(--dg-color-text-muted)",
                           whiteSpace: "nowrap",
-                          fontFamily: "var(--font-dm-mono), monospace",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         {new Date(u.createdAt).toLocaleDateString("en-US", {

@@ -50,7 +50,7 @@ export function InvitationsTab({
     if (inv.accepted_at)
       return {
         label: "Accepted",
-        color: "var(--dg-color-success)",
+        color: "var(--dg-color-success-text)",
         bg: "var(--dg-color-success-bg)",
       };
     if (inv.revoked_at)
@@ -62,7 +62,7 @@ export function InvitationsTab({
     if (new Date(inv.expires_at) < new Date())
       return {
         label: "Expired",
-        color: "var(--dg-color-warning)",
+        color: "var(--dg-color-warning-text)",
         bg: "var(--dg-color-warning-bg)",
       };
     return {

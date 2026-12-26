@@ -75,9 +75,8 @@ test.describe("gridmaster portal states", () => {
       },
       {
         item: "New Organization",
-        marker: (c) => c.getByRole("heading", { name: "Create Organization" }),
+        marker: (c) => c.getByRole("heading", { name: "New Organization" }),
       },
-      // PlatformFeatureFlagsView has no heading; its first flag row is the marker.
       { item: "Kill Switches", marker: (c) => c.getByText("Error Reporting") },
       {
         item: "Gridmaster Accounts",

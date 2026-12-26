@@ -577,7 +577,9 @@ export function OverviewTab({
             borderBottomColor: organization.archivedAt
               ? "var(--dg-color-warning)"
               : "var(--dg-color-danger)",
-            color: organization.archivedAt ? "var(--dg-color-warning)" : "var(--dg-color-danger)",
+            color: organization.archivedAt
+              ? "var(--dg-color-warning-text)"
+              : "var(--dg-color-danger-text)",
           }}
         >
           Danger Zone
@@ -667,7 +669,9 @@ export function OverviewTab({
           style={{
             ...sectionHeaderStyle,
             borderBottomColor: organization.suspendedAt ? "var(--dg-color-warning)" : undefined,
-            color: organization.suspendedAt ? "var(--dg-color-warning)" : sectionHeaderStyle.color,
+            color: organization.suspendedAt
+              ? "var(--dg-color-warning-text)"
+              : sectionHeaderStyle.color,
           }}
         >
           Suspension
@@ -687,7 +691,7 @@ export function OverviewTab({
                   style={{
                     fontSize: "var(--dg-fs-label)",
                     fontWeight: 600,
-                    color: "var(--dg-color-warning)",
+                    color: "var(--dg-color-warning-text)",
                     marginBottom: 4,
                   }}
                 >

@@ -228,16 +228,9 @@ export default function EnhancedImpersonation({
 
   return (
     <div>
-      <h2
-        style={{
-          margin: "0 0 4px",
-          fontSize: "var(--dg-type-page-title-size)",
-          fontWeight: 700,
-          color: "var(--dg-color-text-primary)",
-        }}
-      >
+      <h1 className="dg-type-page-title" style={{ margin: "0 0 4px" }}>
         User Impersonation
-      </h2>
+      </h1>
       <p
         style={{
           margin: "0 0 20px",
@@ -367,7 +360,7 @@ export default function EnhancedImpersonation({
                         <span
                           style={{
                             fontSize: "var(--dg-fs-caption)",
-                            color: "var(--dg-color-info)",
+                            color: "var(--dg-color-link)",
                             fontWeight: 600,
                           }}
                         >
@@ -641,7 +634,7 @@ export default function EnhancedImpersonation({
                           <span
                             style={{
                               fontSize: "var(--dg-fs-caption)",
-                              color: "var(--dg-color-info)",
+                              color: "var(--dg-color-link)",
                               fontWeight: 600,
                             }}
                           >

@@ -134,7 +134,9 @@ const CoveragePanel = dynamic(() => import("@/components/CoveragePanel"), {
 });
 
 import ShiftEditPanel from "@/components/schedule/ShiftEditPanelLazy";
+import { ScheduleArrival } from "./ScheduleArrival";
 import { ScheduleLoadingScreen } from "./ScheduleLoadingScreen";
+import { openingScheduleView } from "./_lib/schedule-arrival";
 import {
   addDays,
   formatDate,
@@ -506,7 +508,7 @@ import {
   loadApprovalDraftWarning,
   NO_APPROVAL_WARNING,
 } from "@/components/shift-requests/approval-draft-warning";
-import { readScheduleWindow, writeScheduleWindow } from "./_lib/schedule-cache";
+import { readCoveringWindow, writeScheduleWindow } from "./_lib/schedule-cache";
 import { useScheduleImport } from "./_hooks/useScheduleImport";
 import {
   Employee,
@@ -687,6 +689,16 @@ function coverageFixesNeedNow(
     before.dateKeys.join() !== after.dateKeys.join() ||
     before.rows.map((row) => row.rowKey).join() !== after.rows.map((row) => row.rowKey).join()
   );
+}
+
+const GRID_MARGIN = 16;
+const PHONE_GRID_MARGIN = 12;
+
+/** The grid's width on a page this wide; undefined where there is no layout to read. */
+function gridWidthFor(pageWidth: number): number | undefined {
+  if (pageWidth <= 0) return undefined;
+  const isPhone = window.matchMedia(MOBILE).matches;
+  return pageWidth - 2 * (isPhone ? PHONE_GRID_MARGIN : GRID_MARGIN);
 }
 
 function newEditorSessionId(): string {
@@ -928,10 +940,31 @@ function SchedulerContent({
   // navigates — see the sync effect below. Every existing reader of
   // shiftFetchStart/shiftFetchEnd keeps the same name so it transparently
   // tracks the live window instead of the fixed default.
-  const [loadedShiftWindow, setLoadedShiftWindow] = useState(() => ({
-    start: defaultShiftFetchStart,
-    end: defaultShiftFetchEnd,
-  }));
+  const [opening] = useState(() =>
+    openingScheduleView({
+      initialDate,
+      isDay: initialView === "day",
+      payPeriodStartDate,
+      today: todayAnchor,
+    }),
+  );
+  // What ScheduleArrival, or the previous visit, left ready. Starting from it
+  // puts the grid in the page's first render, which React can draw in slices.
+  const [openingSnapshot] = useState(() =>
+    org && !permsLoading
+      ? readCoveringWindow(queryClient, org.id, canEditShifts, opening.window)
+      : null,
+  );
+  const [openingGridWidth] = useState(() =>
+    gridWidthFor(typeof document === "undefined" ? 0 : document.documentElement.clientWidth),
+  );
+  const [loadedShiftWindow, setLoadedShiftWindow] = useState(
+    () =>
+      openingSnapshot?.window ?? {
+        start: defaultShiftFetchStart,
+        end: defaultShiftFetchEnd,
+      },
+  );
   const shiftFetchStart = loadedShiftWindow.start;
   const shiftFetchEnd = loadedShiftWindow.end;
   // The live window for fetches that outlast a render: a handler's closure can
@@ -977,11 +1010,9 @@ function SchedulerContent({
   const publishedNeeds = useMemo(() => publishedDatedNeeds(staffingNeeds), [staffingNeeds]);
   const hasCoverageRules = coverageRequirements.length > 0 || datedNeeds.length > 0;
 
-  const [weekStart, setWeekStart] = useState<Date>(() =>
-    getWeekStart(initialDate ? parseLocalDateKey(initialDate) : todayAnchor),
-  );
+  const [weekStart, setWeekStart] = useState<Date>(opening.weekStart);
   const [activeFocusArea, setActiveFocusArea] = useState<number | null>(null);
-  const [shifts, setShifts] = useState<ShiftMap>({});
+  const [shifts, setShifts] = useState<ShiftMap>(() => openingSnapshot?.shifts ?? {});
   // Ref always points to the latest shifts — used in setShift to read fresh version
   // numbers even when the useCallback closure captures a stale `shifts` object.
   const shiftsRef = useRef(shifts);
@@ -990,7 +1021,7 @@ function SchedulerContent({
   // firing before the edit's DB write completes, causing an optimistic lock conflict).
   const pendingShiftWrites = useRef<Map<string, Promise<void>>>(new Map());
   const localWrites = useRef(createLocalWriteLedger());
-  const [notes, setNotes] = useState<ScheduleNoteMap>({});
+  const [notes, setNotes] = useState<ScheduleNoteMap>(() => openingSnapshot?.notes ?? {});
   // Each corrected past day's latest correction (53c), for the grid's mark.
   const [corrections, setCorrections] = useState<ReadonlyMap<string, CellCorrection>>(
     () => new Map(),
@@ -1034,7 +1065,7 @@ function SchedulerContent({
   // fetch is in flight" — the draft-visibility and window-sync effects below
   // both gate on it to avoid racing the initial load, so clearing it early
   // would let them fire mid-flight and fight over setShifts.
-  const [paintedFromSnapshot, setPaintedFromSnapshot] = useState(false);
+  const [paintedFromSnapshot, setPaintedFromSnapshot] = useState(openingSnapshot !== null);
   const [staffSearch, setStaffSearch] = useState("");
   const [scheduleSortBy, setScheduleSortBy] = useState<"seniority" | "name">(() => {
     if (typeof window === "undefined") return "seniority";
@@ -1859,7 +1890,7 @@ function SchedulerContent({
   const fullWindowLoadedRef = useRef(false);
   const fullWindowFailuresRef = useRef(0);
   const fullWindowRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const prevOrgIdRef = useRef<string | null>(null);
+  const prevOrgIdRef = useRef<string | null>(openingSnapshot && org ? org.id : null);
   // The initial load reads edit, recurring and publish-history permissions, and
   // with them unresolved it fetched as staff: no recurring shifts, staff-mode
   // history, and a snapshot tagged as a viewer's. So it waits for them, up to
@@ -1910,10 +1941,8 @@ function SchedulerContent({
     // same edit permission, so a stale or wrong-shaped grid never shows. A
     // snapshot of other weeks would show the ones on screen as empty, so it
     // must also cover them.
-    const snapshot = readScheduleWindow(queryClient, orgId, canEditShifts);
-    const cachedWindow =
-      snapshot && fetchWindowContains(snapshot.window, firstWindow) ? snapshot : null;
-    if (cachedWindow) {
+    const cachedWindow = readCoveringWindow(queryClient, orgId, canEditShifts, firstWindow);
+    if (cachedWindow && cachedWindow !== openingSnapshot) {
       shiftsRef.current = cachedWindow.shifts;
       notesRef.current = cachedWindow.notes;
       setShifts(cachedWindow.shifts);
@@ -10866,7 +10895,7 @@ function SchedulerContent({
 
           <div
             className="dg-content-arrive"
-            style={{ padding: isMobile ? "8px 12px" : "16px 16px" }}
+            style={{ padding: isMobile ? `8px ${PHONE_GRID_MARGIN}px` : `16px ${GRID_MARGIN}px` }}
           >
             {scheduleLoadFailed && (
               <EmptyState
@@ -10978,6 +11007,7 @@ function SchedulerContent({
                   model={scheduleGridModel}
                   interactionState={scheduleGridInteractionState}
                   handlers={scheduleGridHandlers}
+                  expectedWidth={openingGridWidth}
                 />
               </div>
             )}
@@ -12173,14 +12203,16 @@ export default function SchedulerPageClient() {
   return (
     <ProtectedRoute>
       <SetupGuard>
-        <SchedulerContent
-          initialDate={initialDate}
-          initialView={initialView}
-          openRequests={openRequests}
-          openRequestId={openRequestId}
-          openShiftRequest={openShiftRequest}
-          onDeepLinkHandled={clearDeepLink}
-        />
+        <ScheduleArrival initialDate={initialDate} isDay={initialView === "day"}>
+          <SchedulerContent
+            initialDate={initialDate}
+            initialView={initialView}
+            openRequests={openRequests}
+            openRequestId={openRequestId}
+            openShiftRequest={openShiftRequest}
+            onDeepLinkHandled={clearDeepLink}
+          />
+        </ScheduleArrival>
       </SetupGuard>
     </ProtectedRoute>
   );

@@ -36,14 +36,14 @@ function StatusBadge({ entry, now }: { entry: ImpersonationHistoryEntry; now: nu
   const config = isActive
     ? {
         bg: "var(--dg-color-warning-bg)",
-        text: "var(--dg-color-warning)",
+        text: "var(--dg-color-warning-text)",
         border: "var(--dg-color-warning-border)",
         label: "Active",
       }
     : isEnded
       ? {
           bg: "var(--dg-color-success-bg)",
-          text: "var(--dg-color-success)",
+          text: "var(--dg-color-success-text)",
           border: "var(--dg-color-success-border)",
           label: "Ended",
         }
@@ -129,16 +129,9 @@ export default function ImpersonationHistory() {
 
   return (
     <>
-      <h2
-        style={{
-          margin: "0 0 4px",
-          fontSize: "var(--dg-type-page-title-size)",
-          fontWeight: 700,
-          color: "var(--dg-color-text-primary)",
-        }}
-      >
+      <h1 className="dg-type-page-title" style={{ margin: "0 0 4px" }}>
         Impersonation History
-      </h2>
+      </h1>
       <p
         style={{
           margin: "0 0 16px",

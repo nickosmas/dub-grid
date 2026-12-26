@@ -368,6 +368,8 @@
      Mirrors insigniaGold in @dubgrid/design-tokens. */
   --dg-color-insignia-gold: #c9920a;
   --dg-color-danger: #ef4444;
+  /* A red fill under white text, which --dg-color-danger is too light for. */
+  --dg-color-danger-solid: #dc2626;
   --dg-color-danger-bg: #fef2f2;
   --dg-color-danger-text: #b91c1c;
   --dg-color-danger-border: #fecaca;

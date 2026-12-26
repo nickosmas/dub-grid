@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import StepLayout from "../StepLayout";
 import CompositeSection from "./CompositeSection";
 import DepartmentsSettings from "@/components/settings/DepartmentsSettings";
+import { SectionCard } from "@/components/settings/shared";
 import StringListSettings from "@/components/settings/StringListSettings";
 import { useOrganizationData } from "@/hooks";
 import {
@@ -123,51 +124,55 @@ export default function StructureStep({ onNext, onBack }: StructureStepProps) {
           title={roleLabel}
           description={`Decide which roles are schedule-eligible. Schedule-eligible roles can gate jobs; any others stay as visible titles. You control which is which.`}
         >
-          <StringListSettings
-            label={roleLabel}
-            items={orgRoles}
-            onSave={async (items, hardDeleteIds) => {
-              const saved = await saveOrganizationRoles(
-                org.id,
-                items,
-                rolesRef.current,
-                hardDeleteIds,
-              );
-              rolesRef.current = saved;
-              setOrgRoles(saved);
-            }}
-            placeholder={`Add ${indefiniteArticle(roleNoun)} ${roleNoun}...`}
-            canEdit={true}
-            initialEditing
-            departments={departments}
-            showScheduleRoleToggle
-            onCheckDependencies={(id) => checkRoleDependencies(id, org.id)}
-          />
+          <SectionCard noPadding>
+            <StringListSettings
+              label={roleLabel}
+              items={orgRoles}
+              onSave={async (items, hardDeleteIds) => {
+                const saved = await saveOrganizationRoles(
+                  org.id,
+                  items,
+                  rolesRef.current,
+                  hardDeleteIds,
+                );
+                rolesRef.current = saved;
+                setOrgRoles(saved);
+              }}
+              placeholder={`Add ${indefiniteArticle(roleNoun)} ${roleNoun}...`}
+              canEdit={true}
+              initialEditing
+              departments={departments}
+              showScheduleRoleToggle
+              onCheckDependencies={(id) => checkRoleDependencies(id, org.id)}
+            />
+          </SectionCard>
         </CompositeSection>
 
         <CompositeSection
           title={certLabel}
           description={`The ${certLabel.toLowerCase()} your staff hold. Jobs can require them, so the right people are scheduled.`}
         >
-          <StringListSettings
-            label={certLabel}
-            items={certifications}
-            onSave={async (updated, hardDeleteIds) => {
-              const saved = await saveCertifications(
-                org.id,
-                updated,
-                certsRef.current,
-                hardDeleteIds,
-              );
-              certsRef.current = saved;
-              handleCertificationsChange(saved);
-            }}
-            placeholder={`Add ${indefiniteArticle(certNoun)} ${certNoun}...`}
-            canEdit={true}
-            initialEditing
-            hideAbbr
-            onCheckDependencies={(id) => checkCertificationDependencies(id, org.id)}
-          />
+          <SectionCard noPadding>
+            <StringListSettings
+              label={certLabel}
+              items={certifications}
+              onSave={async (updated, hardDeleteIds) => {
+                const saved = await saveCertifications(
+                  org.id,
+                  updated,
+                  certsRef.current,
+                  hardDeleteIds,
+                );
+                certsRef.current = saved;
+                handleCertificationsChange(saved);
+              }}
+              placeholder={`Add ${indefiniteArticle(certNoun)} ${certNoun}...`}
+              canEdit={true}
+              initialEditing
+              hideAbbr
+              onCheckDependencies={(id) => checkCertificationDependencies(id, org.id)}
+            />
+          </SectionCard>
         </CompositeSection>
       </Provider>
 

@@ -1,7 +1,7 @@
 /**
  * How much of the grid is mounted. The first render mounts what fills the
  * screen: whole sections, then the first rows of the section the screen ends
- * in. The rest mounts afterwards one step at a time, and stays mounted.
+ * in. The rest mounts afterwards a few rows at a time, and stays mounted.
  */
 export type GridMount = "all" | { sections: number; rows: number };
 
@@ -31,11 +31,17 @@ export function initialGridMount(
   return "all";
 }
 
-/** One step on: the partly mounted section in full, else the next section. */
-export function nextGridMount(mount: GridMount, sectionCount: number): GridMount {
-  if (mount === "all") return "all";
+/** One step on: up to `rowsPerStep` more rows of the section being mounted, or of the next. */
+export function nextGridMount(
+  mount: GridMount,
+  rowCounts: readonly number[],
+  rowsPerStep: number,
+): GridMount {
+  if (mount === "all" || mount.sections >= rowCounts.length) return "all";
+  const rows = mount.rows + rowsPerStep;
+  if (rows < rowCounts[mount.sections]) return { sections: mount.sections, rows };
   const sections = mount.sections + 1;
-  return sections >= sectionCount ? "all" : { sections, rows: 0 };
+  return sections >= rowCounts.length ? "all" : { sections, rows: 0 };
 }
 
 export function sectionMount(mount: GridMount, index: number): SectionMount {
