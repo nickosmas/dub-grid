@@ -16,6 +16,7 @@ on:
       - "packages/**"
       - "scripts/guide-pictures/**"
       - "scripts/landing-pictures/**"
+      - ".github/workflows/refresh-pictures.yml"
       - "!**/*.test.*"
       - "!apps/web/src/app/api/**"
       - "!apps/web/src/components/landing/captures/**"
