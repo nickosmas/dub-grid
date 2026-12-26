@@ -187,7 +187,7 @@ function ModuleRow({
   return (
     <div className="flex items-center gap-2.5 py-3 md:gap-3">
       <div
-        className={`grid size-8 shrink-0 place-items-center rounded-lg ${isActive ? "bg-[var(--dg-color-brand-bg)] text-[var(--dg-color-brand)]" : "bg-[var(--dg-color-bg-secondary)] text-[var(--dg-color-text-faint)]"}`}
+        className={`grid size-8 shrink-0 place-items-center rounded-lg ${isActive ? "bg-[var(--dg-color-brand-bg)] text-[var(--dg-color-link)]" : "bg-[var(--dg-color-bg-secondary)] text-[var(--dg-color-text-faint)]"}`}
       >
         <Icon />
       </div>

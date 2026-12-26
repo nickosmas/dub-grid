@@ -339,7 +339,7 @@ export default function StaffView({
               <SidebarMenuItem>
                 <SidebarMenuButton
                   onClick={() => handleSidebarOpenChange(!sidebarOpen)}
-                  tooltip={sidebarOpen ? "Collapse Menu" : "Expand Menu"}
+                  tooltip={sidebarOpen ? "Collapse menu" : "Expand menu"}
                   className="h-9 text-[var(--dg-type-navigation-color)] transition-all duration-150 ease-in-out"
                 >
                   <span className="flex shrink-0 items-center justify-center">
@@ -354,7 +354,7 @@ export default function StaffView({
                       strokeLinejoin="round"
                       style={{
                         transform: sidebarOpen ? "rotate(180deg)" : "none",
-                        transition: "transform 150ms ease",
+                        transition: "transform var(--dg-duration-fast) ease",
                       }}
                     >
                       <polyline points="13 17 18 12 13 7" />
@@ -362,7 +362,7 @@ export default function StaffView({
                     </svg>
                   </span>
                   <span className="ml-2 text-[length:var(--dg-type-navigation-size)] font-medium tracking-normal">
-                    Collapse Menu
+                    Collapse menu
                   </span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -413,7 +413,7 @@ export default function StaffView({
         )}
 
         {activeSection !== "directory" && (
-          <div className="px-[var(--dg-page-gutter)] py-4 md:py-6 lg:py-10">
+          <div className="px-[var(--dg-page-gutter)] py-4 md:py-6 lg:py-8">
             {activeSection === "requests" && canAccessPeopleAdminSurfaces && orgId && (
               <ProfileChangeRequestQueue
                 orgId={orgId}

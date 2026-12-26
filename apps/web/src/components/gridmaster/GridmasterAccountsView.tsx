@@ -57,7 +57,7 @@ function StatusBadge({ deactivatedAt }: { deactivatedAt: string | null | undefin
           padding: "2px 8px",
           borderRadius: "var(--dg-radius-xs)",
           background: "var(--dg-color-danger-bg)",
-          color: "var(--dg-color-danger)",
+          color: "var(--dg-color-danger-text)",
           textTransform: "uppercase",
         }}
       >

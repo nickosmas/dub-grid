@@ -535,7 +535,7 @@ export default function AddEmployeeModal({
                     >
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         <label style={fieldLabelStyle}>
-                          First name <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                          First name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                         </label>
                         <input
                           ref={idx === rows.length - 1 ? newRowFirstNameRef : undefined}
@@ -557,7 +557,7 @@ export default function AddEmployeeModal({
                             role="alert"
                             style={{
                               fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger)",
+                              color: "var(--dg-color-danger-text)",
                             }}
                           >
                             {errors.firstName}
@@ -567,7 +567,7 @@ export default function AddEmployeeModal({
 
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         <label style={fieldLabelStyle}>
-                          Last name <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                          Last name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                         </label>
                         <input
                           className="dg-input"
@@ -587,7 +587,7 @@ export default function AddEmployeeModal({
                             role="alert"
                             style={{
                               fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger)",
+                              color: "var(--dg-color-danger-text)",
                             }}
                           >
                             {errors.lastName}
@@ -671,7 +671,7 @@ export default function AddEmployeeModal({
                             role="alert"
                             style={{
                               fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger)",
+                              color: "var(--dg-color-danger-text)",
                             }}
                           >
                             {errors.email}
@@ -718,7 +718,7 @@ export default function AddEmployeeModal({
                       >
                         <label style={fieldLabelStyle}>
                           {focusAreaLabel}{" "}
-                          <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                          <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                         </label>
                         <span
                           style={{
@@ -751,7 +751,7 @@ export default function AddEmployeeModal({
                           role="alert"
                           style={{
                             fontSize: "var(--dg-fs-footnote)",
-                            color: "var(--dg-color-danger)",
+                            color: "var(--dg-color-danger-text)",
                           }}
                         >
                           {errors.focusAreaIds}

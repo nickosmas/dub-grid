@@ -189,7 +189,8 @@ export default function NotificationBell({
             cursor: "pointer",
             position: "relative",
             color: "var(--dg-color-text-muted)",
-            transition: "background 150ms ease, border-color 150ms ease",
+            transition:
+              "background var(--dg-duration-fast) ease, border-color var(--dg-duration-fast) ease",
           }}
           onMouseEnter={(e) => {
             if (!open) {
@@ -377,7 +378,7 @@ const ROW_STYLE = {
   textAlign: "left",
   textDecoration: "none",
   color: "inherit",
-  transition: "background 150ms ease",
+  transition: "background var(--dg-duration-fast) ease",
 } as const;
 
 function BellRow({

@@ -406,7 +406,7 @@ export default function CoveragePanel({
                 <History
                   size={16}
                   aria-hidden
-                  className="mt-px shrink-0 text-[var(--dg-color-brand)]"
+                  className="mt-px shrink-0 text-[var(--dg-color-link)]"
                 />
                 <span>{comparisonSentence(totals, isPartial)}</span>
               </div>

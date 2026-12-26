@@ -14,7 +14,7 @@ export function SortIcon({ active, dir }: { active: boolean; dir: "asc" | "desc"
       style={{
         opacity: active ? 1 : 0.25,
         transform: dir === "desc" ? "rotate(180deg)" : undefined,
-        transition: "transform 120ms ease",
+        transition: "transform var(--dg-duration-fast) ease",
       }}
     >
       {/* Solid triangle pointing up; rotates 180° via CSS transform for desc. */}

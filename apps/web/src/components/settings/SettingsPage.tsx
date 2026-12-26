@@ -32,7 +32,7 @@ import {
   getMaxWidth,
   type NavPermissions,
 } from "./nav-config";
-import dynamic from "next/dynamic";
+import { lazySection } from "@/lib/lazy-section";
 import { PageTour } from "@/features/guides/PageTour";
 import { settingsTourSteps } from "@/features/guides/settings-tour";
 import type { PageView } from "@/features/guides/coach-steps";
@@ -77,71 +77,38 @@ function SettingsSectionSkeleton() {
   );
 }
 
-const settingsSectionLoading = () => <SettingsSectionSkeleton />;
-
 // Each section is loaded when its tab is opened, not when Settings mounts.
 //
 // Exactly one of these renders at a time — the JSX below is a chain of
 // `activeSection === "..."` guards — but importing them statically meant
 // opening any single section downloaded all fourteen, over 11k lines, most of
 // which the reader never looks at in that visit.
-//
-// ssr: false matches the treatment ShiftEditPanel and the print views already
-// get: these are authenticated, force-dynamic screens, so nothing is gained by
-// rendering them on the server first.
-const OrganizationGeneral = dynamic(() => import("./OrganizationGeneral"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
-const OrganizationLabels = dynamic(() => import("./OrganizationLabels"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
-const BillingSettings = dynamic(() => import("./BillingSettings"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
-const DisplayMode = dynamic(() => import("./DisplayMode"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
-const ScheduleRules = dynamic(() => import("./ScheduleRules"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
-const ShiftCategories = dynamic(() => import("./ShiftCategories"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
-const Jobs = dynamic(() => import("./Jobs"), { ssr: false, loading: settingsSectionLoading });
-const AbsenceTypes = dynamic(() => import("./AbsenceTypes"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
-const Coverage = dynamic(() => import("./Coverage"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
-const StringListSettings = dynamic(() => import("./StringListSettings"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
-const DepartmentsSettings = dynamic(() => import("./DepartmentsSettings"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
-const Indicators = dynamic(() => import("./Indicators"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
-const OrgActivityLog = dynamic(() => import("./ActivityLog"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
-const DangerZone = dynamic(() => import("./DangerZone"), {
-  ssr: false,
-  loading: settingsSectionLoading,
-});
+const OrganizationGeneral = lazySection(
+  () => import("./OrganizationGeneral"),
+  SettingsSectionSkeleton,
+);
+const OrganizationLabels = lazySection(
+  () => import("./OrganizationLabels"),
+  SettingsSectionSkeleton,
+);
+const BillingSettings = lazySection(() => import("./BillingSettings"), SettingsSectionSkeleton);
+const DisplayMode = lazySection(() => import("./DisplayMode"), SettingsSectionSkeleton);
+const ScheduleRules = lazySection(() => import("./ScheduleRules"), SettingsSectionSkeleton);
+const ShiftCategories = lazySection(() => import("./ShiftCategories"), SettingsSectionSkeleton);
+const Jobs = lazySection(() => import("./Jobs"), SettingsSectionSkeleton);
+const AbsenceTypes = lazySection(() => import("./AbsenceTypes"), SettingsSectionSkeleton);
+const Coverage = lazySection(() => import("./Coverage"), SettingsSectionSkeleton);
+const StringListSettings = lazySection(
+  () => import("./StringListSettings"),
+  SettingsSectionSkeleton,
+);
+const DepartmentsSettings = lazySection(
+  () => import("./DepartmentsSettings"),
+  SettingsSectionSkeleton,
+);
+const Indicators = lazySection(() => import("./Indicators"), SettingsSectionSkeleton);
+const OrgActivityLog = lazySection(() => import("./ActivityLog"), SettingsSectionSkeleton);
+const DangerZone = lazySection(() => import("./DangerZone"), SettingsSectionSkeleton);
 
 // ── Props ────────────────────────────────────────────────────────────────────
 export interface SettingsPageProps {

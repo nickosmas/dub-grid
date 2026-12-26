@@ -36,7 +36,7 @@ export function Switch(props: SwitchProps) {
     background: checked ? "var(--dg-color-brand)" : "var(--dg-color-switch-track-off)",
     opacity: disabled ? 0.55 : 1,
     position: "relative",
-    transition: "background 0.2s",
+    transition: "background-color var(--dg-duration-standard) ease",
     flexShrink: 0,
     padding: 0,
     ...style,
@@ -51,8 +51,9 @@ export function Switch(props: SwitchProps) {
         background: "var(--dg-color-text-inverse)",
         position: "absolute",
         top: 3,
-        left: checked ? 23 : 3,
-        transition: "left 0.2s",
+        left: 3,
+        transform: checked ? "translateX(20px)" : "none",
+        transition: "transform var(--dg-duration-standard) var(--dg-ease-out)",
         boxShadow: "0 1px 3px rgba(0,0,0,.2)",
       }}
     />

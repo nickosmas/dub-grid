@@ -531,7 +531,7 @@ function AlertRow({
           style={{
             color: "var(--dg-color-text-faint)",
             transform: unfolds && expanded ? "rotate(90deg)" : undefined,
-            transition: "transform 120ms ease",
+            transition: "transform var(--dg-duration-fast) ease",
           }}
         />
       </Button>
@@ -570,7 +570,7 @@ function ShiftChangeDays({ days, href }: { days: ShiftChangeAlertDay[]; href: st
           alignSelf: "flex-start",
           fontSize: "var(--dg-fs-label)",
           fontWeight: 600,
-          color: "var(--dg-color-brand)",
+          color: "var(--dg-color-link)",
           textDecoration: "none",
         }}
       >

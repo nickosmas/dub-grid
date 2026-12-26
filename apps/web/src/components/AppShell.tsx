@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -130,6 +130,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const headerRef = useRef<HTMLDivElement>(null);
   useClipPageTrailingWhitespace();
 
+  // The first page paints whole at once; every page opened after it fades in.
+  const [firstPathname] = useState(pathname);
+  const [hasNavigated, setHasNavigated] = useState(false);
+  if (!hasNavigated && pathname !== firstPathname) setHasNavigated(true);
+
   // Banners are conditional, so a fixed 56px offset is wrong whenever one is
   // visible. Measure the sticky shell itself and publish its real height for
   // page-level toolbars and section bars that stick beneath it. Set on this
@@ -203,7 +208,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         )}
         {showHeader && <AppHeader />}
       </div>
-      <div key={effectiveOrgKey} className="contents">
+      <div
+        key={effectiveOrgKey}
+        className="contents dg-page-stage"
+        data-navigated={hasNavigated ? "" : undefined}
+      >
         {children}
       </div>
       {/* Authenticated app routes only: the modal reads organization data,

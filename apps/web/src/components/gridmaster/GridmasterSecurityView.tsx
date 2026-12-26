@@ -503,7 +503,7 @@ function GridmasterSessionsPanel({ organizations }: { organizations: Organizatio
           <div
             style={{
               padding: "12px 16px",
-              color: "var(--dg-color-danger)",
+              color: "var(--dg-color-danger-text)",
               fontSize: "var(--dg-fs-label)",
               fontWeight: 600,
             }}

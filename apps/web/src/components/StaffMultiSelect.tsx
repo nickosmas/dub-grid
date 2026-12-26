@@ -93,7 +93,7 @@ export default function StaffMultiSelect({
             fontFamily: "inherit",
             whiteSpace: "nowrap",
             textAlign: "left",
-            transition: "box-shadow 150ms ease",
+            transition: "box-shadow var(--dg-duration-fast) ease",
             boxShadow: open ? "0 0 0 3px rgba(59,130,246,0.15)" : undefined,
             borderColor: open ? "var(--dg-color-border-focus)" : "var(--dg-color-border)",
           }}
@@ -107,7 +107,7 @@ export default function StaffMultiSelect({
             style={{
               color: "var(--dg-color-text-faint)",
               flexShrink: 0,
-              transition: "transform 150ms ease",
+              transition: "transform var(--dg-duration-fast) ease",
               transform: open ? "rotate(180deg)" : "rotate(0deg)",
             }}
           />

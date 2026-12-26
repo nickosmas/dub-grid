@@ -87,7 +87,8 @@ export function SelectableTag({
           fontSize,
           fontWeight: selected ? selectedFontWeight : fontWeight,
           cursor: disabled ? "default" : "pointer",
-          transition: "border-color 150ms ease, background 150ms ease, color 150ms ease",
+          transition:
+            "border-color var(--dg-duration-fast) ease, background var(--dg-duration-fast) ease, color var(--dg-duration-fast) ease",
           fontFamily: "inherit",
           lineHeight: 1.2,
           textAlign: "left",

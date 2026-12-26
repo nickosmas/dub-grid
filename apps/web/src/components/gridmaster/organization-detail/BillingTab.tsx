@@ -341,7 +341,7 @@ export function BillingTab({ organization }: { organization: Organization }) {
                     href={stripeDashboardUrl(mode, "customers", billingOrg.stripeCustomerId)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "var(--dg-color-brand)", fontWeight: 700 }}
+                    style={{ color: "var(--dg-color-link)", fontWeight: 700 }}
                   >
                     {billingOrg.stripeCustomerId}
                   </a>
@@ -362,7 +362,7 @@ export function BillingTab({ organization }: { organization: Organization }) {
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "var(--dg-color-brand)", fontWeight: 700 }}
+                    style={{ color: "var(--dg-color-link)", fontWeight: 700 }}
                   >
                     {billingOrg.stripeSubscriptionId}
                   </a>

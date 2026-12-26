@@ -107,7 +107,7 @@ function ForgotPasswordContent() {
                   spinnerColor="var(--dg-color-text-inverse)"
                   spinnerSize={20}
                 >
-                  Send Reset Link
+                  Send reset link
                 </ButtonLoading>
               </button>
             </Form>

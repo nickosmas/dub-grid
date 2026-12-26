@@ -59,7 +59,7 @@ export default function ScheduleOperationModal({
               fontSize: "calc(var(--dg-fs-section-title) + 8px)",
               fontWeight: 600,
               lineHeight: 1,
-              color: "var(--dg-color-brand)",
+              color: "var(--dg-color-link)",
             }}
           >
             {safeProgress}%
@@ -86,7 +86,7 @@ export default function ScheduleOperationModal({
               width: `${safeProgress}%`,
               background:
                 "linear-gradient(90deg, var(--dg-color-brand) 0%, var(--dg-color-primary) 100%)",
-              transition: "width 180ms ease",
+              transition: "width var(--dg-duration-standard) var(--dg-ease-out)",
             }}
           />
         </div>

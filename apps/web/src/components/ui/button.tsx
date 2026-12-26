@@ -11,9 +11,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-[var(--dg-color-brand)] text-[var(--dg-color-text-inverse)] hover:bg-[var(--dg-color-brand-light)]",
+          "bg-[var(--dg-color-brand)] text-[var(--dg-color-text-inverse)] hover:bg-[var(--dg-color-brand-hover)]",
         brand:
-          "bg-[var(--dg-color-brand)] text-[var(--dg-color-text-inverse)] hover:bg-[var(--dg-color-brand-light)]",
+          "bg-[var(--dg-color-brand)] text-[var(--dg-color-text-inverse)] hover:bg-[var(--dg-color-brand-hover)]",
         outline:
           "border-[var(--dg-color-border)] bg-[var(--dg-color-surface)] text-[var(--dg-type-control-color)] hover:bg-[var(--dg-color-bg-secondary)] aria-expanded:bg-[var(--dg-color-bg-secondary)]",
         secondary:

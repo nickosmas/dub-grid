@@ -439,7 +439,7 @@ describe("productive typography contract", () => {
       "--dg-type-attention-secondary-color: var(--dg-color-text-label);",
     );
     expect(globalsCss).toContain("--dg-type-attention-muted-color: var(--dg-color-text-label);");
-    expect(globalsCss).toContain("--dg-color-text-quiet: #858585;");
+    expect(globalsCss).toContain("--dg-color-text-quiet: #737373;");
     expect(globalsCss).toContain("--dg-color-text-label: #666666;");
     expect(globalsCss).toMatch(/\.dark\s*\{[\s\S]*?--dg-color-text-quiet:\s*#9797a0;/);
     expect(globalsCss).toMatch(/\.dark\s*\{[\s\S]*?--dg-color-text-label:\s*#a1a1aa;/);

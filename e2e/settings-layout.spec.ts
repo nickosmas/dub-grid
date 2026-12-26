@@ -52,6 +52,10 @@ test("settings layouts stay contained as the desktop viewport narrows", async ({
           !!card &&
           !!heading &&
           Math.abs(card.getBoundingClientRect().left - heading.getBoundingClientRect().left) <= 1,
+        rightEdgesAligned:
+          !!card &&
+          !!heading &&
+          Math.abs(card.getBoundingClientRect().right - heading.getBoundingClientRect().right) <= 1,
         columnWidthSpread:
           columnWidths.length > 0 ? Math.max(...columnWidths) - Math.min(...columnWidths) : null,
       };
@@ -64,6 +68,7 @@ test("settings layouts stay contained as the desktop viewport narrows", async ({
     expect(rolesLayout.rolePills).toBe(0);
     expect(rolesLayout.plainNames).toBeGreaterThan(0);
     expect(rolesLayout.leftEdgesAligned).toBe(true);
+    expect(rolesLayout.rightEdgesAligned).toBe(true);
     expect(rolesLayout.columnWidthSpread).not.toBeNull();
     expect(rolesLayout.columnWidthSpread!).toBeLessThanOrEqual(1);
 
@@ -78,7 +83,7 @@ test("settings layouts stay contained as the desktop viewport narrows", async ({
         const longNameFields = nameFields.filter((field) => field.value.length > 30);
         return {
           mode: table?.dataset.settingsTableMode,
-          maxWidth: table ? Number.parseFloat(getComputedStyle(table).maxWidth) : 0,
+          width: table?.getBoundingClientRect().width ?? 0,
           pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
           longNameCount: longNameFields.length,
           longNameMeasurements: longNameFields.map((field) => ({
@@ -96,8 +101,8 @@ test("settings layouts stay contained as the desktop viewport narrows", async ({
         };
       });
       expect(editLayout.mode).toBe("edit");
-      expect(editLayout.maxWidth).toBeGreaterThan(rolesLayout.maxWidth);
-      expect(editLayout.maxWidth).toBeLessThanOrEqual(1280);
+      // Selecting Edit never changes the table's width, so nothing jumps.
+      expect(Math.abs(editLayout.width - rolesLayout.width)).toBeLessThanOrEqual(1);
       expect(editLayout.pageOverflow).toBe(false);
       expect(editLayout.longNameCount).toBeGreaterThan(0);
       expect(

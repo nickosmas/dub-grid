@@ -4,6 +4,9 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
+/** Room around an empty state, so its outline never sits on the card's edge. */
+export const TEAM_EMPTY_BODY: CSSProperties = { padding: "16px 18px" };
+
 /** A dashboard card: its title with a quiet count, an optional line under it, then its body. */
 export function TeamCard({
   title,
@@ -230,7 +233,7 @@ export function FootLink({
     alignItems: "center",
     background: "none",
     border: "none",
-    color: "var(--dg-color-brand)",
+    color: "var(--dg-color-link)",
     cursor: "pointer",
     display: "inline-flex",
     font: "inherit",

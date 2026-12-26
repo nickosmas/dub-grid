@@ -1092,7 +1092,7 @@ export function MembersSection({
 
   return (
     <>
-      <div className="px-[var(--dg-page-gutter)] py-4 md:py-6 lg:py-10">
+      <div className="px-[var(--dg-page-gutter)] py-4 md:py-6 lg:py-8">
         <div className="space-y-8">
           <div>
             <h1 className="text-[length:var(--dg-type-page-title-size)] font-bold tracking-tight text-[var(--dg-color-text-primary)]">
@@ -1351,40 +1351,6 @@ export function MembersSection({
                 </Button>
               </MaybeHint>
 
-              {canShowReorder && (
-                <MaybeHint
-                  content={
-                    !hasReorderableStaffRows
-                      ? "Needs at least 2 staff in the list"
-                      : isMobile
-                        ? "Reorder staff"
-                        : null
-                  }
-                >
-                  <Button
-                    onClick={() => {
-                      if (!hasReorderableStaffRows) return;
-                      handleEnterReorder();
-                      setExpandedEmpId(null);
-                      setPage(1);
-                    }}
-                    className="dg-btn dg-btn-secondary"
-                    aria-label="Reorder"
-                    disabled={!hasReorderableStaffRows}
-                  >
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-                      <rect x="3" y="2" width="2" height="2" rx="1" />
-                      <rect x="9" y="2" width="2" height="2" rx="1" />
-                      <rect x="3" y="6" width="2" height="2" rx="1" />
-                      <rect x="9" y="6" width="2" height="2" rx="1" />
-                      <rect x="3" y="10" width="2" height="2" rx="1" />
-                      <rect x="9" y="10" width="2" height="2" rx="1" />
-                    </svg>
-                    {isMobile ? "" : "Reorder"}
-                  </Button>
-                </MaybeHint>
-              )}
-
               <div
                 data-testid="people-search"
                 data-tour="people-search"
@@ -1435,6 +1401,40 @@ export function MembersSection({
                 flexShrink: 0,
               }}
             >
+              {canShowReorder && (
+                <MaybeHint
+                  content={
+                    !hasReorderableStaffRows
+                      ? "Needs at least 2 staff in the list"
+                      : isMobile
+                        ? "Reorder staff"
+                        : null
+                  }
+                >
+                  <Button
+                    onClick={() => {
+                      if (!hasReorderableStaffRows) return;
+                      handleEnterReorder();
+                      setExpandedEmpId(null);
+                      setPage(1);
+                    }}
+                    className="dg-btn dg-btn-secondary"
+                    aria-label="Reorder"
+                    disabled={!hasReorderableStaffRows}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                      <rect x="3" y="2" width="2" height="2" rx="1" />
+                      <rect x="9" y="2" width="2" height="2" rx="1" />
+                      <rect x="3" y="6" width="2" height="2" rx="1" />
+                      <rect x="9" y="6" width="2" height="2" rx="1" />
+                      <rect x="3" y="10" width="2" height="2" rx="1" />
+                      <rect x="9" y="10" width="2" height="2" rx="1" />
+                    </svg>
+                    {isMobile ? "" : "Reorder"}
+                  </Button>
+                </MaybeHint>
+              )}
+
               {!showManagement && canManageEmployees && orgId && !isMobile && (
                 <MaybeHint
                   content={
@@ -1742,6 +1742,7 @@ export function MembersSection({
                                 {canManageEmployees && (
                                   <input
                                     type="checkbox"
+                                    aria-label="Select everyone on this page"
                                     checked={
                                       paginatedList.length > 0 &&
                                       paginatedList.every((employee) =>
@@ -1750,7 +1751,7 @@ export function MembersSection({
                                     }
                                     onChange={() => toggleSelectAll(paginatedList)}
                                     onClick={(event) => event.stopPropagation()}
-                                    className="h-3.5 w-3.5 cursor-pointer accent-[var(--dg-color-brand)]"
+                                    className="dg-checkbox"
                                   />
                                 )}
                                 <Hint content={hint("Sort by seniority")}>
