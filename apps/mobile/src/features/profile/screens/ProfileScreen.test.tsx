@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createScreenModule } from "../../../test/native";
 
@@ -239,14 +239,13 @@ const bootstrapData = {
   unreadNotificationCount: 0,
 };
 
-async function chooseHiddenClinic() {
+function chooseHiddenClinic() {
   fireEvent.click(screen.getByRole("button", { name: /^Switch organization/ }));
   fireEvent.click(screen.getByRole("button", { name: "Hidden Clinic" }));
 
-  // The picker has to leave before iOS can present the confirmation.
+  // The picker leaves, and the switch starts without asking again.
   expect(screen.queryByRole("button", { name: "Hidden Clinic" })).not.toBeInTheDocument();
-  const confirmation = await screen.findByRole("alert");
-  return within(confirmation).getByRole("button", { name: "Switch" });
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 }
 
 const singleOrgBootstrapData = {
@@ -677,7 +676,7 @@ describe("ProfileScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Switch organization/ }));
 
     // The current org is a status, not an option: no pressable row, so it can't
-    // raise a confirmation for a switch to where you already are.
+    // start a switch to where you already are.
     expect(screen.queryByRole("button", { name: "DubGrid Health" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("DubGrid Health, current organization")).toBeInTheDocument();
 
@@ -730,9 +729,8 @@ describe("ProfileScreen", () => {
   });
 
   it("covers the screen for the whole organization switch, then hands off to Home", async () => {
-    // Held open so the assertions below land mid-switch: the picker and the
-    // confirmation are both closed by then, so this overlay is the only thing
-    // telling the user anything is happening.
+    // Held open so the assertions below land mid-switch: the picker is
+    // closed by then, so this overlay is the only thing telling the user anything is happening.
     let resolveSwitch: (result: { error: null }) => void = () => undefined;
     const rpc = vi.fn().mockReturnValue(
       new Promise((resolve) => {
@@ -750,7 +748,7 @@ describe("ProfileScreen", () => {
 
     render(<ProfileScreen />);
 
-    fireEvent.click(await chooseHiddenClinic());
+    chooseHiddenClinic();
 
     expect(await screen.findByText("Switching to Hidden Clinic")).toBeInTheDocument();
     expect(rpc).toHaveBeenCalledWith("switch_org", {
@@ -774,7 +772,7 @@ describe("ProfileScreen", () => {
     expect(screen.queryByText("Switching to Hidden Clinic")).not.toBeInTheDocument();
   });
 
-  it("coalesces concurrent organization-switch confirmations", async () => {
+  it("switches once when an organization is pressed twice", async () => {
     let resolveSwitch: (result: { error: null }) => void = () => undefined;
     const rpc = vi.fn().mockReturnValue(
       new Promise((resolve) => {
@@ -792,9 +790,12 @@ describe("ProfileScreen", () => {
     getSupabaseClient.mockReturnValue({ rpc, auth: { refreshSession } } as never);
 
     render(<ProfileScreen />);
-    const confirm = await chooseHiddenClinic();
-    fireEvent.click(confirm);
-    fireEvent.click(confirm);
+    fireEvent.click(screen.getByRole("button", { name: /^Switch organization/ }));
+    const row = screen.getByRole("button", { name: "Hidden Clinic" });
+    act(() => {
+      row.click();
+      row.click();
+    });
 
     await screen.findByText("Switching to Hidden Clinic");
     expect(rpc).toHaveBeenCalledTimes(1);
@@ -817,7 +818,7 @@ describe("ProfileScreen", () => {
     getSupabaseClient.mockReturnValue({ rpc, auth: { refreshSession } } as never);
 
     render(<ProfileScreen />);
-    fireEvent.click(await chooseHiddenClinic());
+    chooseHiddenClinic();
 
     await waitFor(() => expect(refreshSession).toHaveBeenCalledTimes(1));
     expect(replaceAuthSession).not.toHaveBeenCalled();
@@ -842,7 +843,7 @@ describe("ProfileScreen", () => {
     getSupabaseClient.mockReturnValue({ rpc, auth: { refreshSession } } as never);
 
     render(<ProfileScreen />);
-    fireEvent.click(await chooseHiddenClinic());
+    chooseHiddenClinic();
 
     await waitFor(() => expect(handleExpiredMobileSession).toHaveBeenCalled());
     expect(queryClientCancel).toHaveBeenCalled();
@@ -862,7 +863,7 @@ describe("ProfileScreen", () => {
     getSupabaseClient.mockReturnValue({ rpc, auth: { refreshSession } } as never);
 
     render(<ProfileScreen />);
-    fireEvent.click(await chooseHiddenClinic());
+    chooseHiddenClinic();
 
     await waitFor(() => expect(handleExpiredMobileSession).toHaveBeenCalled());
     expect(queryClientClear).toHaveBeenCalled();
@@ -883,7 +884,7 @@ describe("ProfileScreen", () => {
     getSupabaseClient.mockReturnValue({ rpc, auth: { refreshSession } } as never);
 
     render(<ProfileScreen />);
-    fireEvent.click(await chooseHiddenClinic());
+    chooseHiddenClinic();
 
     await waitFor(() => expect(routerReplace).toHaveBeenCalledWith("/(tabs)/home"));
     expect(saveLastOrg).toHaveBeenCalledWith({ slug: "hidden-clinic", name: "Hidden Clinic" });
@@ -896,7 +897,7 @@ describe("ProfileScreen", () => {
 
     render(<ProfileScreen />);
 
-    fireEvent.click(await chooseHiddenClinic());
+    chooseHiddenClinic();
 
     await waitFor(() => {
       expect(pushToast).toHaveBeenCalled();

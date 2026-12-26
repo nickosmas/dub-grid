@@ -205,7 +205,72 @@ describe("settings dirty save controls", () => {
     await user.type(phoneInput, "123");
 
     expect(screen.getByText("Enter a 10-digit US phone number")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /review & save/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
+  });
+
+  it("organization settings save a phone number without a review", async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateOrganizationSettings).mockResolvedValue(baseOrganization);
+
+    render(<OrganizationGeneral organization={baseOrganization} onSave={vi.fn()} />);
+
+    const phoneInput = screen.getByLabelText("Phone");
+    await user.clear(phoneInput);
+    await user.type(phoneInput, "4155550199");
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+    await waitFor(() => expect(updateOrganizationSettings).toHaveBeenCalledOnce());
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("closes a new absence type nobody filled in without asking, and asks once it has a name", async () => {
+    const user = userEvent.setup();
+    render(
+      <AbsenceTypesSettings
+        absenceTypes={[]}
+        orgId="org-1"
+        onChange={vi.fn()}
+        canManageScheduleDefinitions
+        shiftDisplayMode="name"
+      />,
+    );
+    const row = () =>
+      document.querySelector<HTMLElement>('button.dg-hover-row[aria-expanded="true"]');
+
+    await user.click(screen.getByRole("button", { name: "Add Absence Type" }));
+    await user.click(row()!);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(row()).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Add Absence Type" }));
+    await user.type(screen.getAllByRole("textbox")[0], "Jury duty");
+    await user.click(row()!);
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("drops a new shift nobody filled in when another is opened", async () => {
+    const user = userEvent.setup();
+    render(
+      <ShiftCategoriesSettings
+        shiftCategories={[
+          makeShiftCategory({ id: 10, orgId: "org-1", name: "Days", focusAreaId: 1 }),
+        ]}
+        focusAreas={[makeFocusArea({ id: 1, orgId: "org-1", name: "ICU" })]}
+        orgId="org-1"
+        onChange={vi.fn()}
+        canManageScheduleDefinitions
+      />,
+    );
+    const editors = () => screen.queryAllByRole("button", { name: /^save$/i });
+
+    await user.click(screen.getByRole("button", { name: "Add Shift" }));
+    await user.click(screen.getByRole("button", { name: "Add Shift" }));
+    expect(editors()).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("Days")).toBeInTheDocument();
+    expect(editors()).toHaveLength(1);
   });
 
   it("organization labels show the Unsaved changes bar only while the labels are dirty", async () => {
@@ -388,7 +453,7 @@ describe("settings dirty save controls", () => {
     expect(screen.getByText(/still need approval\./)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^save$/i }));
-    const dialog = await screen.findByRole("alertdialog", { name: /save schedule rule/i });
+    const dialog = await screen.findByRole("alertdialog", { name: /turn off approval/i });
     expect(dialog).toHaveTextContent("Requests already waiting for approval still need an answer.");
     await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
 
@@ -467,8 +532,7 @@ describe("settings dirty save controls", () => {
     );
 
     await user.click(screen.getByRole("button", { name: /^save$/i }));
-    const ruleDialog = await screen.findByRole("alertdialog", { name: /save schedule rule/i });
-    await user.click(within(ruleDialog).getByRole("button", { name: /^save$/i }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
     await waitFor(() => {
       expect(updateOrganizationSettings).toHaveBeenCalledWith(

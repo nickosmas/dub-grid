@@ -69,7 +69,6 @@ import { useClientFeatureFlags, useDirectory, useMediaQuery, MOBILE } from "@/ho
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import InviteEmployeeModal from "@/components/InviteEmployeeModal";
 import Modal from "@/components/Modal";
-import ConfirmDialog from "@/components/ConfirmDialog";
 import CustomSelect from "@/components/CustomSelect";
 import {
   SEARCH_CLEAR_PADDING,
@@ -539,7 +538,7 @@ export function MembersSection({
   const [, setRevokingId] = useState<string | null>(null);
   const [bulkStatus, setBulkStatus] = useState<BulkStatusDialogState | null>(null);
   const [bulkStatusRunning, setBulkStatusRunning] = useState(false);
-  const [exportConfirm, setExportConfirm] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const replacePendingInvitationRole = (
     pendingInvitation: Invitation | null | undefined,
@@ -698,7 +697,8 @@ export function MembersSection({
   const addBtnRef = useRef<HTMLButtonElement>(null);
 
   async function handleExport() {
-    if (!orgId) return;
+    if (!orgId || exporting) return;
+    setExporting(true);
     try {
       const res = await fetch(`/api/export?type=staff&orgId=${orgId}`);
       if (!res.ok) {
@@ -724,6 +724,8 @@ export function MembersSection({
       toast.success("Staff data exported");
     } catch {
       toast.error("We couldn't export the staff directory. Try again.");
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -1464,7 +1466,8 @@ export function MembersSection({
                 >
                   <Button
                     data-tour="people-export"
-                    onClick={() => setExportConfirm(true)}
+                    onClick={() => handleExport()}
+                    loading={exporting}
                     className="dg-btn dg-btn-secondary"
                     disabled={!hasExportableStaffRows || !featureFlags.csvExport}
                   >
@@ -2617,26 +2620,6 @@ export function MembersSection({
           onClose={() => {
             if (!bulkStatusRunning) setBulkStatus(null);
           }}
-        />
-      ) : null}
-
-      {exportConfirm ? (
-        <ConfirmDialog
-          title="Export the staff directory?"
-          message="You'll get a CSV file of your staff."
-          confirmLabel="Export"
-          variant="info"
-          // Closing first unmounted the dialog before the export started, so
-          // its confirm button never got to spin. Let the latch hold the
-          // dialog open for the request and close once it settles.
-          onConfirm={async () => {
-            try {
-              await handleExport();
-            } finally {
-              setExportConfirm(false);
-            }
-          }}
-          onCancel={() => setExportConfirm(false)}
         />
       ) : null}
     </>

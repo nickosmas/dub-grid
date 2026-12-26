@@ -82,6 +82,8 @@ export default function OrganizationGeneral({
   );
 
   const isModified = changes.length > 0;
+  // A new name or time zone reaches everyone, so those are read over first.
+  const needsReview = changes.some((change) => change.key === "name" || change.key === "timezone");
   const nameError = getLineTextError(form.name, {
     label: "Organization name",
     maxLength: 60,
@@ -160,10 +162,11 @@ export default function OrganizationGeneral({
     phoneError,
   ]);
 
-  const handleReview = useCallback(() => {
+  const requestSave = useCallback(() => {
     if (!isModified || saving || hasValidationErrors) return;
-    setReviewOpen(true);
-  }, [hasValidationErrors, isModified, saving]);
+    if (needsReview) setReviewOpen(true);
+    else return handleSave();
+  }, [handleSave, hasValidationErrors, isModified, needsReview, saving]);
 
   // Wizard mode: expose save() so the wizard's Continue button can save this
   // section without the user clicking Review & Save first. The review modal
@@ -192,11 +195,11 @@ export default function OrganizationGeneral({
         isWizardMode ? null : (
           <UnsavedChangesBar
             dirty={isModified}
-            saveLabel="Review & Save"
+            saveLabel={needsReview ? "Review & Save" : "Save"}
             saving={saving}
             saveDisabled={hasValidationErrors}
             onDiscard={handleDiscard}
-            onSave={handleReview}
+            onSave={requestSave}
           />
         )
       }
