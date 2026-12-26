@@ -367,7 +367,7 @@ export function buildHeroSummary(input: {
     return {
       statusLabel: "Approval",
       title: `${input.pendingApprovalsCount} ${input.pendingApprovalsCount === 1 ? "request" : "requests"} awaiting approval`,
-      description: "Approve or reject them in Requests.",
+      description: "Approve or decline them in Requests.",
     };
   }
   if (input.coverageWindow === "unpublished") {

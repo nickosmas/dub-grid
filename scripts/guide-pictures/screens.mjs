@@ -26,7 +26,7 @@ const PAGE_MARGIN = 17;
 const PAST_DAY_HEIGHT = 380;
 const TOOLBAR_GAP = 14;
 
-const boxOf = async (page, selector) => {
+export const boxOf = async (page, selector) => {
   const box = await page.locator(selector).first().boundingBox();
   if (!box) throw new Error(`Nothing on the page matches ${selector}`);
   return [box.x, box.y, box.width, box.height];
@@ -216,7 +216,7 @@ async function takeBuilt(page, take, name = "built") {
   await takeSchedule(page, take, name);
 }
 
-async function chooseView(page, name) {
+export async function chooseView(page, name) {
   await page.locator(".dg-view-picker button").first().click();
   await page.getByRole("option", { name, exact: true }).click();
   await page.waitForTimeout(1_200);
@@ -234,7 +234,7 @@ async function takeViews(page, take) {
   }
 }
 
-const panelCrop = async (page) => {
+export const panelCrop = async (page) => {
   await page.waitForTimeout(800);
   await nameDialog(page);
   const [x, y, width] = await boxOf(page, DIALOG);
@@ -351,7 +351,7 @@ async function takePerson(page, take) {
 }
 
 /** Shows the page as a regular user sees it: the account is an administrator's. */
-const asRegularUser = (page) =>
+export const asRegularUser = (page) =>
   page.addInitScript(() => sessionStorage.setItem("dg_user_view", "1"));
 
 /** A regular user's Home, and their profile. */
