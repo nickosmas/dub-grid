@@ -4,7 +4,11 @@ import {
   createSensitiveActionStepUpRequired,
   evaluateMfaClaimState,
   evaluateSensitiveActionAssurance,
+  isPlatformStaffRole,
+  platformRoleCan,
   resolveVerifiedTotpFactorPresence,
+  type PlatformPermission,
+  type PlatformTeamRole,
 } from "@dubgrid/authz";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { NextRequest, NextResponse } from "next/server";
@@ -26,6 +30,10 @@ type Claims = JwtPayload & {
 };
 
 type AuthResult = { session: Session; user: User; sessionId: string } | { response: NextResponse };
+
+export type PlatformAuthResult =
+  | { session: Session; user: User; sessionId: string; role: PlatformTeamRole }
+  | { response: NextResponse };
 
 type UserAuthResult =
   { user: User; sessionId: string; sessionOrgId: string | null } | { response: NextResponse };
@@ -507,4 +515,74 @@ export async function requireGridmasterSession(req: NextRequest): Promise<AuthRe
   }
 
   return { session: auth.session, user: auth.user, sessionId: auth.sessionId };
+}
+
+function platformForbiddenResponse(): NextResponse {
+  return NextResponse.json(
+    { error: "You don't have permission to use that area." },
+    { status: 403 },
+  );
+}
+
+/**
+ * Admits a DubGrid team member whose role holds `permission`, the Owner
+ * included. The role is read live, so taking one away works on the next
+ * request, whatever the token still says.
+ *
+ * A staff role is refused by is_gridmaster(), so a route that admits one must
+ * read and write through the service client after this check.
+ */
+export async function requirePlatformPermission(
+  req: NextRequest,
+  permission: PlatformPermission | readonly PlatformPermission[],
+): Promise<PlatformAuthResult> {
+  const auth = await requireAuthenticatedUserWithTokenClaims(req);
+  if ("response" in auth) return auth;
+
+  const role = await readPlatformTeamRole(auth.user.id, auth.claims);
+  const accepted = typeof permission === "string" ? [permission] : permission;
+  if (!role || !accepted.some((key) => platformRoleCan(role, key))) {
+    return { response: platformForbiddenResponse() };
+  }
+  return { session: auth.session, user: auth.user, sessionId: auth.sessionId, role };
+}
+
+async function readPlatformTeamRole(
+  userId: string,
+  claims: Claims,
+): Promise<PlatformTeamRole | null> {
+  const isOwnerToken = claims.platform_role === "gridmaster";
+  if (!isOwnerToken && !isPlatformStaffRole(claims.platform_staff_role)) return null;
+
+  const serviceClient = getServiceClient();
+  const [profile, assignment] = await Promise.all([
+    serviceClient
+      .from("profiles")
+      .select("platform_role, deactivated_at, scheduled_deletion_at, terminated_at")
+      .eq("id", userId)
+      .maybeSingle(),
+    isOwnerToken
+      ? null
+      : serviceClient
+          .from("platform_role_assignments")
+          .select("role")
+          .eq("user_id", userId)
+          .is("revoked_at", null)
+          .maybeSingle(),
+  ]);
+
+  const account = profile.data;
+  if (
+    profile.error ||
+    !account ||
+    account.deactivated_at != null ||
+    account.scheduled_deletion_at != null ||
+    account.terminated_at != null
+  ) {
+    return null;
+  }
+  if (isOwnerToken) return account.platform_role === "gridmaster" ? "owner" : null;
+  if (!assignment || assignment.error) return null;
+  const role = assignment.data?.role;
+  return isPlatformStaffRole(role) ? role : null;
 }

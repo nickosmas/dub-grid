@@ -28,7 +28,7 @@ function makeClient(deleteError: unknown = null) {
   for (const method of ["select", "eq", "is", "delete", "update", "insert"]) {
     chain[method] = vi.fn(() => chain);
   }
-  chain.single = vi.fn().mockResolvedValue({ data: { platform_role: "none" }, error: null });
+  chain.maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
   chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: [], error: null });
   const deleteUser = vi.fn().mockResolvedValue({ error: deleteError });
   const client = {

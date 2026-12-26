@@ -22,6 +22,10 @@ vi.mock("@/features/account/server", () => ({
   canManageProfileChangeRequests: (...args: unknown[]) => canManageProfileChangeRequests(...args),
   canDeleteAccountDirectly: (...args: unknown[]) => canDeleteAccountDirectly(...args),
 }));
+const isPlatformTeamAccount = vi.fn();
+vi.mock("@/lib/platform-team", () => ({
+  isPlatformTeamAccount: (...args: unknown[]) => isPlatformTeamAccount(...args),
+}));
 vi.mock("@/lib/logger", () => ({
   default: { error: vi.fn(), info: vi.fn() },
 }));
@@ -40,6 +44,7 @@ describe("POST /api/auth/gdpr-erase", () => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
     forbidIfSandboxCookie.mockReturnValue(null);
+    isPlatformTeamAccount.mockResolvedValue(false);
   });
 
   it("returns STEP_UP_REQUIRED before reading or erasing personal data", async () => {
@@ -117,6 +122,16 @@ describe("POST /api/auth/gdpr-erase", () => {
         user: { id: USER_ID, email: "u@test.com" },
         claims: { org_id: "11111111-1111-1111-1111-111111111111" },
       });
+    });
+
+    it("refuses a DubGrid team account", async () => {
+      const { client, deleteUser } = buildClient({ erasureStarted: false });
+      getServiceClient.mockReturnValue(client);
+      isPlatformTeamAccount.mockResolvedValue(true);
+      const { POST } = await import("./route");
+
+      expect((await POST(erase())).status).toBe(403);
+      expect(deleteUser).not.toHaveBeenCalled();
     });
 
     it("records that the erasure began before erasing anything", async () => {

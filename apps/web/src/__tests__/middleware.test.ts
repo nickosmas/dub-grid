@@ -388,6 +388,16 @@ describe("middleware: JWT verification", () => {
     expect((res as { _redirectUrl: string })._redirectUrl).toContain("/login");
   });
 
+  it("blocks a team role from unverified tokens", async () => {
+    mockGetSession.mockResolvedValue({
+      data: { session: { access_token: "fake-jwt", user: { id: "user-1" } } },
+    });
+    mockJwtVerify.mockRejectedValue(new Error("expired"));
+    mockDecodeJwt.mockReturnValue({ platform_role: "none", platform_staff_role: "security" });
+    const res = await runMiddleware(makeNextRequest("http://gridmaster.localhost:3000/gridmaster"));
+    expect((res as { _redirectUrl: string })._redirectUrl).toContain("/login");
+  });
+
   it("redirects to /login when both jwtVerify and decodeJwt fail", async () => {
     const session = { access_token: "fake-jwt", user: { id: "user-1" } };
     mockGetSession.mockResolvedValue({ data: { session } });
@@ -1087,6 +1097,43 @@ describe("middleware: route guards", () => {
     const res = await runMiddleware(req);
     expect((res as { _type: string })._type).toBe("redirect");
     expect((res as { _redirectUrl: string })._redirectUrl).toContain("/schedule");
+  });
+
+  describe("a DubGrid team member", () => {
+    const claims = { platform_role: "none", platform_staff_role: "support", sub: "team-1" };
+    const visit = (host: string, path: string) =>
+      runMiddleware(makeNextRequest(`http://${host}${path}`, { host }));
+
+    it.each(["/gridmaster", "/profile"])("opens %s on the Gridmaster host", async (path) => {
+      mockSessionWithClaims(claims);
+      const res = await visit("gridmaster.localhost:3000", path);
+      expect((res as { _type: string })._type).toBe("next");
+    });
+
+    it.each(["/schedule", "/settings", "/dashboard", "/people", "/gridmasters"])(
+      "sends %s back to the portal",
+      async (path) => {
+        mockSessionWithClaims(claims);
+        const res = await visit("gridmaster.localhost:3000", path);
+        expect((res as { _redirectUrl: string })._redirectUrl).toBe(
+          "http://gridmaster.localhost:3000/gridmaster",
+        );
+      },
+    );
+
+    it("leaves an organization's address for the portal", async () => {
+      mockSessionWithClaims(claims);
+      const res = await visit("acme.localhost:3000", "/gridmaster");
+      expect((res as { _redirectUrl: string })._redirectUrl).toBe(
+        "http://gridmaster.localhost:3000/gridmaster",
+      );
+    });
+
+    it("can't open the portal with a role that isn't on the team", async () => {
+      mockSessionWithClaims({ ...claims, platform_staff_role: "owner", org_role: "user" });
+      const res = await visit("gridmaster.localhost:3000", "/gridmaster");
+      expect((res as { _redirectUrl: string })._redirectUrl).toContain("/login");
+    });
   });
 
   it("redirects gridmaster from the apex to the Gridmaster subdomain", async () => {
