@@ -7,5 +7,11 @@ export const INHERITED =
     " ",
   );
 
-/** Linux rounds letter widths unless told not to, which moves text off where a Mac draws it. */
-export const BROWSER = { channel: "chrome", args: ["--font-render-hinting=none"] };
+/**
+ * Linux rounds letter widths and tints the edges of letters unless told not to,
+ * which draws text otherwise than a Mac does.
+ */
+export const BROWSER = {
+  channel: "chrome",
+  args: ["--font-render-hinting=none", "--disable-lcd-text"],
+};

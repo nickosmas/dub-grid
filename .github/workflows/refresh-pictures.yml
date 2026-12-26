@@ -106,17 +106,10 @@ jobs:
           failed=0
           for set in landing guides help; do npm run "$set:pictures" || failed=1; done
           mkdir -p /tmp/first && cp -R --parents $PICTURES /tmp/first
-          git diff -U0 -- apps/web/src/features/help/pictures/pictures.css | head -60
-          node -e '
-            const { execSync } = require("child_process");
-            const file = "apps/web/src/features/help/pictures/pictures.json";
-            const was = JSON.parse(execSync("git show HEAD:" + file, { maxBuffer: 1e9 })), now = require("./" + file);
-            const flat = (v) => typeof v === "string" ? v.split(/(?=<div)/) : v && typeof v === "object" ? Object.values(v).flatMap(flat) : [String(v)];
-            const [a, b] = [flat(was), flat(now)];
-            console.log("pieces", a.length, b.length);
-            a.map((x, i) => [x, b[i]]).filter(([x, y]) => x !== y).slice(0, 25).forEach((pair) => console.log(pair.join("\n  -> ")));'
+          node scripts/trial.mjs || true
           for set in landing guides help; do npm run "$set:pictures" > /dev/null || failed=1; done
           for folder in $PICTURES; do diff -rq "/tmp/first/$folder" "$folder" && echo "SAME TWICE $folder"; done
+          node scripts/trial.mjs /tmp/first || true
           exit $failed
       - name: See whether any changed
         id: compare
