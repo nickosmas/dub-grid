@@ -65,6 +65,8 @@ type FitTextProps = Omit<TextProps, "style" | "numberOfLines" | "children"> & {
    * tell a width half a point too small from its own rounding.
    */
   fill?: boolean;
+  /** Shows the label only once it is at its size: for a large figure, whose cut-off first frame shows. */
+  waitsForFit?: boolean;
 };
 
 export function FitText(props: FitTextProps) {
@@ -87,10 +89,12 @@ function FittedText({
   containerWidth,
   align,
   fill = false,
+  waitsForFit = false,
   children,
   ...props
 }: FitTextProps) {
   const [scale, setScale] = useState(1);
+  const [isMeasured, setIsMeasured] = useState(!waitsForFit);
   const naturalWidth = useRef<number | null>(null);
   const slotWidth = useRef<number | null>(null);
   const scaleRef = useRef(1);
@@ -107,6 +111,7 @@ function FittedText({
       shrunkAtWidth.current = containerWidth ?? null;
       setScale(next);
     }
+    if (naturalWidth.current != null && slotWidth.current != null) setIsMeasured(true);
   }, [containerWidth, fill]);
 
   const onSlotLayout = useCallback(
@@ -161,7 +166,11 @@ function FittedText({
       onLayout={onSlotLayout}
       style={[styles.slot, align === "start" && styles.slotStart, fill && styles.slotFill]}
     >
-      <Text {...props} fit={props.fit ?? "compact"} style={[style, scaledStyle]}>
+      <Text
+        {...props}
+        fit={props.fit ?? "compact"}
+        style={[style, scaledStyle, !isMeasured && styles.unmeasured]}
+      >
         {children}
       </Text>
       <View
@@ -190,6 +199,10 @@ const styles = StyleSheet.create({
   },
   slotFill: {
     flex: 1,
+  },
+  // Above the 0.01 under which iOS leaves a view out for VoiceOver (see `FitLines`).
+  unmeasured: {
+    opacity: 0.02,
   },
   // Wide enough that the copy inside never truncates, invisible, and out of
   // the slot's own layout so it cannot hold the slot open.

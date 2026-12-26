@@ -14,7 +14,12 @@ import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { Pressable } from "../../../shared/components/Pressable";
 import { ToneSymbol } from "../../../shared/components/ToneSymbol";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { mobileRadii, mobileSpace, type MobileColors } from "../../../shared/theme/tokens";
+import {
+  mobileRadii,
+  mobileSpace,
+  mobileTypography,
+  type MobileColors,
+} from "../../../shared/theme/tokens";
 
 const FACE_SIZE = 32;
 const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
@@ -178,5 +183,5 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     on: { backgroundColor: mobileColors.surface },
     off: { borderColor: mobileColors.textSubtle, borderStyle: "dashed", borderWidth: 1 },
-    strong: { fontFamily: "Inter_600SemiBold" },
+    strong: { fontFamily: mobileTypography.fontFamily.semibold },
   });

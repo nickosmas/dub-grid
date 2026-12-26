@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   StyleSheet,
   View,
@@ -43,6 +43,19 @@ export function textForLines(lineCount: number, text: string, wrapAs?: string): 
   return lineCount > 1 && wrapAs != null ? wrapAs : text;
 }
 
+type Fit = { text: string; scale: number };
+
+/** Fits already measured, so the same words in the same place never measure again in view. */
+const knownFits = new Map<string, Fit>();
+const MAX_KNOWN_FITS = 200;
+/** Words never stay hidden for want of a measure. */
+const HIDDEN_MAX_MS = 150;
+
+function rememberFit(key: string, fit: Fit) {
+  if (knownFits.size >= MAX_KNOWN_FITS) knownFits.clear();
+  knownFits.set(key, fit);
+}
+
 type FitLinesProps = Omit<TextProps, "style" | "numberOfLines" | "children"> & {
   children: string;
   style?: StyleProp<TextStyle>;
@@ -61,6 +74,7 @@ type FitLinesProps = Omit<TextProps, "style" | "numberOfLines" | "children"> & {
  * shrinks together until it fits, floored at `MIN_FIT_SCALE`, where it
  * ellipsizes. Measured from the laid-out lines, as `FitText` measures, never
  * with `adjustsFontSizeToFit`, which the new architecture fits against height.
+ * The words show once they are at their size, never while they are finding it.
  */
 export function FitLines(props: FitLinesProps) {
   const fontScale = useFontScale();
@@ -68,13 +82,10 @@ export function FitLines(props: FitLinesProps) {
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     setSlotWidth(Math.round(event.nativeEvent.layout.width));
   }, []);
+  const fitKey = `${props.children}|${props.wrapAs ?? ""}|${slotWidth ?? ""}|${fontScale}|${readFontSize(props.style) ?? ""}|${props.maxLines}`;
   return (
     <View onLayout={onLayout} style={styles.slot}>
-      <FittedLines
-        key={`${props.children}|${props.wrapAs ?? ""}|${slotWidth ?? ""}|${fontScale}`}
-        slotWidth={slotWidth}
-        {...props}
-      />
+      <FittedLines key={fitKey} fitKey={fitKey} slotWidth={slotWidth} {...props} />
     </View>
   );
 }
@@ -84,11 +95,19 @@ function FittedLines({
   style,
   maxLines,
   slotWidth,
+  fitKey,
   wrapAs,
   ...props
-}: FitLinesProps & { slotWidth: number | null }) {
-  const [text, setText] = useState(children);
-  const [scale, setScale] = useState(1);
+}: FitLinesProps & { slotWidth: number | null; fitKey: string }) {
+  const known = knownFits.get(fitKey);
+  const [text, setText] = useState(known?.text ?? children);
+  const [scale, setScale] = useState(known?.scale ?? 1);
+  const [isFitted, setIsFitted] = useState(known != null);
+  useEffect(() => {
+    if (isFitted || slotWidth == null) return;
+    const timer = setTimeout(() => setIsFitted(true), HIDDEN_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [isFitted, slotWidth]);
   const onTextLayout = useCallback(
     (event: TextLayoutEvent) => {
       const widths = event.nativeEvent.lines.map((line) => line.width);
@@ -100,9 +119,14 @@ function FittedLines({
         }
       }
       const next = nextLinesScale(widths, slotWidth, maxLines, scale);
-      if (next != null) setScale(next);
+      if (next != null) {
+        setScale(next);
+      } else if (slotWidth != null) {
+        rememberFit(fitKey, { text, scale });
+        setIsFitted(true);
+      }
     },
-    [children, maxLines, scale, slotWidth, text, wrapAs],
+    [children, fitKey, maxLines, scale, slotWidth, text, wrapAs],
   );
 
   const fontSize = readFontSize(style);
@@ -122,7 +146,7 @@ function FittedLines({
       {...props}
       numberOfLines={scale <= MIN_FIT_SCALE ? maxLines : undefined}
       onTextLayout={onTextLayout}
-      style={[style, scaled]}
+      style={[style, scaled, !isFitted && styles.finding]}
     >
       {text}
     </Text>
@@ -130,6 +154,11 @@ function FittedLines({
 }
 
 const styles = StyleSheet.create({
+  // Unseen, but above the 0.01 under which iOS leaves a view out for VoiceOver:
+  // a headline that began there stayed left out once it showed.
+  finding: {
+    opacity: 0.02,
+  },
   slot: {
     alignSelf: "stretch",
     minWidth: 0,

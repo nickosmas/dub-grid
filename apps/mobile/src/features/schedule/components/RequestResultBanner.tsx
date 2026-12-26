@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
 import { REQUEST_GLYPH_PATHS, type RequestGlyph } from "@dubgrid/design-tokens";
 import {
@@ -8,7 +8,9 @@ import {
   type ShiftRequestResultLines,
 } from "@dubgrid/domain";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { Text } from "../../../shared/components/Text";
 import { PressableRow } from "../../../shared/components/PressableRow";
+import { requestToneFill, requestToneTint } from "../../shift-requests/lib/request-tones";
 import type { PendingRequestBanner as PendingBanner } from "../lib/pending-request-days";
 import {
   MAX_FONT_SCALE,
@@ -26,24 +28,6 @@ const GLYPHS: Record<ShiftRequestResultKind, RequestGlyph> = {
   called_off: "arrow_down",
 };
 
-// The same in both themes, deep enough to carry the white glyph, as on web.
-const FILL = {
-  gained: "#16A34A",
-  changed: "#D97706",
-  handed_on: "#737373",
-  lost: "#DC2626",
-} as const;
-const TINT = {
-  gained: "successSoft",
-  changed: "warningSoft",
-  handed_on: "surfaceSecondary",
-  lost: "dangerSoft",
-} as const;
-
-// A waiting request: slate while a teammate must answer, amber while a manager must.
-const WAITING_FILL = { teammate: "#64748B", manager: "#D97706" } as const;
-const WAITING_TINT = { teammate: "surfaceSecondary", manager: "warningSoft" } as const;
-
 function GlyphIcon({ glyph, fill }: { glyph: RequestGlyph; fill: string }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24">
@@ -58,7 +42,7 @@ function GlyphIcon({ glyph, fill }: { glyph: RequestGlyph; fill: string }) {
 }
 
 function ResultIcon({ kind }: { kind: ShiftRequestResultKind }) {
-  return <GlyphIcon fill={FILL[shiftRequestResultTone(kind)]} glyph={GLYPHS[kind]} />;
+  return <GlyphIcon fill={requestToneFill(shiftRequestResultTone(kind))} glyph={GLYPHS[kind]} />;
 }
 
 /**
@@ -79,7 +63,7 @@ export function PendingRequestBanner({
   const styles = useMemo(() => createStyles(colors), [colors]);
   const body = (
     <>
-      <GlyphIcon fill={WAITING_FILL[banner.tone]} glyph={banner.glyph} />
+      <GlyphIcon fill={requestToneFill(banner.tone)} glyph={banner.glyph} />
       <View style={styles.copy}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
           {banner.title}
@@ -94,7 +78,7 @@ export function PendingRequestBanner({
     styles.banner,
     styles.waiting,
     {
-      backgroundColor: colors[WAITING_TINT[banner.tone]],
+      backgroundColor: requestToneTint(banner.tone, colors),
       borderColor: banner.tone === "manager" ? colors.warningText : colors.textSubtle,
     },
   ];
@@ -134,7 +118,7 @@ export function RequestResultBanner({
       accessibilityLabel={`${result.title}. ${result.approvedLine}`}
       style={[
         styles.banner,
-        { backgroundColor: colors[TINT[shiftRequestResultTone(result.kind)]] },
+        { backgroundColor: requestToneTint(shiftRequestResultTone(result.kind), colors) },
       ]}
       testID={testID}
     >

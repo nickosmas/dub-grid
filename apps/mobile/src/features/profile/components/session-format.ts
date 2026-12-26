@@ -1,4 +1,15 @@
 import type { MobileProfileSession } from "@dubgrid/contracts";
+import type { AppIconName } from "../../../shared/components/app-icons";
+
+const PLATFORM_ICONS: Record<string, AppIconName> = {
+  ios: "phone",
+  android: "phone",
+  web: "computer",
+};
+
+export function sessionPlatformIcon(platform: string | null): AppIconName {
+  return PLATFORM_ICONS[platform ?? ""] ?? "unknownDevice";
+}
 
 /**
  * The short platform tag shown in a session row's icon tile.

@@ -12,13 +12,16 @@ export type MineEmptyState = {
 export function getMineEmptyState(input: {
   canViewScheduleTab: boolean;
   hasOwnShifts: boolean;
+  /** A manager's page fills with requests to approve, not shifts to claim. */
+  canApprove?: boolean;
 }): MineEmptyState {
   const where = !input.hasOwnShifts ? null : input.canViewScheduleTab ? "in Schedule" : "on Home";
+  const what = input.canApprove
+    ? "Requests to approve show here."
+    : "Open shifts you can pick up show here.";
 
   return {
     title: "Nothing needs you",
-    body: where
-      ? `Open shifts you can pick up show here. To drop or swap a shift, open it ${where}.`
-      : "Open shifts you can pick up show here.",
+    body: where ? `${what} To drop or swap a shift, open it ${where}.` : what,
   };
 }

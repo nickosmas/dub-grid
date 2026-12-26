@@ -22,7 +22,7 @@ export function SegmentedSwitch<Value extends string>({
   const { resolvedTheme } = useThemeMode();
   const colors = {
     activeContainerColor: mobileColors.brandSoft,
-    activeContentColor: mobileColors.brand,
+    activeContentColor: mobileColors.controlSecondaryFg,
     activeBorderColor: mobileColors.brandBorder,
     inactiveContainerColor: mobileColors.surface,
     inactiveContentColor: mobileColors.textPrimary,

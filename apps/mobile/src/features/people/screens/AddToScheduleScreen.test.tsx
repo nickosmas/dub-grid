@@ -194,6 +194,8 @@ describe("AddToScheduleScreen", () => {
     const mutationCalls = renderScreen({});
 
     expect(screen.getByRole("button", { name: "Add to schedule" })).toBeDisabled();
+    // Nothing is wrong before anything has been answered.
+    expect(screen.queryByText(/^Select at least one/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add to schedule" }));
     expect(allMutatePayloads(mutationCalls)).toHaveLength(0);
   });

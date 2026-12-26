@@ -105,6 +105,7 @@ describe("buildDayOpenShifts", () => {
         id: "open-1",
         title: "Day Shift · RN",
         detail: "3 East · 7:00 AM - 3:00 PM",
+        needed: 1,
         canClaim: true,
       },
     ]);

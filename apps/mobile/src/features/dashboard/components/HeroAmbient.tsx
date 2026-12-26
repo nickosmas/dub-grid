@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   StyleSheet,
   View,
@@ -6,13 +6,19 @@ import {
   type LayoutChangeEvent,
   type LayoutRectangle,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { SvgXml } from "react-native-svg";
 import type { HolidayArt } from "@dubgrid/domain";
-import { mobileSpace } from "../../../shared/theme/tokens";
+import { fadeIn } from "../../../shared/motion/entrance";
+import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
+import { mobileMotion, mobileSpace } from "../../../shared/theme/tokens";
 import { heroAmbient, type AmbientRect } from "../art/hero-ambient";
 
 // The room over the week, under a header with its own pieces.
 const ABOVE_WEEK = mobileSpace.md;
+
+/** The header's parts report over a few frames; once they hold this long, the pieces can be placed. */
+const PLACED_MS = 60;
 
 type AmbientPart = "greeting" | "week" | "drawing" | "switch";
 
@@ -71,6 +77,15 @@ export function useHeroAmbient(art: HolidayArt | null, night: boolean, underHead
     };
   }, []);
 
+  // Drawn as each part reported, the pieces reshuffled several times in view.
+  const [isPlaced, setIsPlaced] = useState(false);
+  useEffect(() => {
+    if (isPlaced || !art || !origin) return;
+    const timer = setTimeout(() => setIsPlaced(true), PLACED_MS);
+    return () => clearTimeout(timer);
+  }, [art, isPlaced, origin, parts, rootHeight]);
+  const { d } = useMotionPreference();
+
   const text = useMemo(() => {
     if (!origin) return [];
     const { greeting, week, drawing, switch: viewSwitch } = parts;
@@ -108,19 +123,21 @@ export function useHeroAmbient(art: HolidayArt | null, night: boolean, underHead
 
   const height = origin ? origin.y + rootHeight : 0;
   const xml = useMemo(
-    () => (art && origin ? heroAmbient(art, night, windowWidth, height, text, focus) : null),
-    [art, night, origin, windowWidth, height, text, focus],
+    () =>
+      isPlaced && art && origin ? heroAmbient(art, night, windowWidth, height, text, focus) : null,
+    [art, isPlaced, night, origin, windowWidth, height, text, focus],
   );
   const layer =
     xml && origin ? (
-      <View
+      <Animated.View
+        entering={fadeIn(d(mobileMotion.duration.slow))}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
         style={[styles.layer, { left: -origin.x, top: -origin.y, width: windowWidth, height }]}
       >
         <SvgXml height="100%" width="100%" xml={xml} />
-      </View>
+      </Animated.View>
     ) : null;
   return { rootRef, onRootLayout, track, layer };
 }

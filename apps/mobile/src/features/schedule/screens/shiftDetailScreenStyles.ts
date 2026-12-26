@@ -550,11 +550,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     selectorSegmentActive: {
       backgroundColor: mobileColors.surface,
       borderColor: mobileColors.brand,
-      shadowColor: mobileColors.shadow,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 1,
-      shadowRadius: 10,
-      elevation: 2,
     },
     selectorSegmentContent: {
       width: "100%",
@@ -576,7 +571,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       color: mobileColors.textSubtle,
     },
     selectorChipTextActive: {
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
     selectorSegmentCheckmark: {
       width: 22,
@@ -640,7 +635,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       color: mobileColors.textPrimary,
     },
     swapDateChipTextActive: {
-      color: mobileColors.brand,
+      color: mobileColors.controlSecondaryFg,
     },
     swapDateCount: {
       flexDirection: "row",
@@ -653,7 +648,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       color: mobileColors.textMuted,
     },
     swapDateCountTextActive: {
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
     // One list: rows sit edge to edge in the panel, parted by hairlines.
     swapOptions: {

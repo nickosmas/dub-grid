@@ -78,11 +78,7 @@ function KindOption({
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (
-    <PressableRow
-      accessibilityLabel={label}
-      style={[styles.option, divider && styles.optionDivider]}
-      onPress={onPress}
-    >
+    <PressableRow style={[styles.option, divider && styles.optionDivider]} onPress={onPress}>
       <ProfileIcon name={iconName} />
       <View style={styles.optionCopy}>
         <Text style={styles.optionLabel}>{label}</Text>

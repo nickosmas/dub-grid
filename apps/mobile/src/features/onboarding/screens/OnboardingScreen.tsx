@@ -148,7 +148,12 @@ export default function OnboardingScreen() {
   }, [activeIndex, goToSlide]);
 
   const dots = (
-    <OnboardingPagination count={SLIDES.length} pageWidth={pageWidth} scrollX={scrollX} />
+    <OnboardingPagination
+      activeIndex={activeIndex}
+      count={SLIDES.length}
+      pageWidth={pageWidth}
+      scrollX={scrollX}
+    />
   );
   const lastIndex = SLIDES.length - 1;
   const isLast = activeIndex >= lastIndex;

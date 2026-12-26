@@ -8,6 +8,7 @@ import {
   getScheduleRangeForDate,
 } from "@dubgrid/schedule-core";
 import { Screen } from "../../../shared/components/Screen";
+import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { PUSHED_BY_FOLD_PARAM, shouldReturnToSplit } from "../../../shared/layout/fold-rule";
 import { useSplitLayout } from "../../../shared/layout/SplitView";
@@ -15,6 +16,7 @@ import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
 import { useMyHomeSections } from "../../dashboard/hooks/useMyHomeSections";
 import { HomeDayPane } from "../components/HomeDayPane";
 import { AbsenceDayPage } from "../components/AbsenceDayPage";
+import { ScheduleMeSkeleton } from "../components/ScheduleSkeleton";
 import { FreeDayPage } from "../components/FreeDayPage";
 import { homeDayItems } from "../lib/home-day";
 import { requestHomePick } from "../lib/home-pick";
@@ -41,6 +43,7 @@ export function HomeDayScreen() {
   const now = useRealtimeNow();
   const range = useMemo(() => getScheduleRangeForDate(date), [date]);
   const mine = useMyHomeSections({ accessToken, range, enabled: true });
+  const showSkeleton = useSkeletonGate(!mine.isResolved);
   const todayDate = getIsoDateInTimeZone(now, mine.timeZone);
   useLeaveOnNewDay(
     mine.timeZone,
@@ -97,7 +100,9 @@ export function HomeDayScreen() {
           onOpenEntry={openEntry}
         />
       ) : (
-        <Screen bottomPaddingMode="tabbed" scrollEnabled={false} />
+        <Screen bottomPaddingMode="tabbed" scrollEnabled={false}>
+          {showSkeleton ? <ScheduleMeSkeleton rows={2} /> : null}
+        </Screen>
       )}
     </>
   );

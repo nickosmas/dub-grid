@@ -416,13 +416,13 @@ export const mobileOnAccent = {
 
 export const mobileColors = {
   ...colorTokens,
-  /** Brand blue as words, which need a lighter blue than a fill does in a dark sheet. */
+  /** Brand blue as words, which need a lighter blue than a fill does in the dark theme. */
   brandText: colorTokens.brand,
   ...MOBILE_LIGHT,
 } as const;
 export const darkMobileColors = {
   ...darkColorTokens,
-  brandText: darkColorTokens.brand,
+  brandText: "#4A8FFF",
   ...MOBILE_DARK,
 } as const;
 /**
@@ -452,9 +452,13 @@ export const raisedDarkMobileColors = {
   controlSecondaryFg: "#9CC3FF",
   brandSoft: "#29487C",
   brandText: "#5FA6FF",
+  brandBorder: "#33589A",
   successSoft: "#1F5535",
+  successBorder: "#27673F",
   warningSoft: "#52400F",
+  warningBorder: "#645014",
   dangerSoft: "#743030",
+  dangerBorder: "#873A3A",
   inputBackgroundError: "#743030",
   dangerText: "#FF9A9A",
 } as const;
@@ -473,12 +477,19 @@ export const calmGlassColors: MobileColors = {
   cardBorder: "rgba(255, 255, 255, 0.2)",
   border: "rgba(255, 255, 255, 0.2)",
   borderSubtle: "rgba(255, 255, 255, 0.16)",
+  // See-through, so the lightest steps rise off whatever sky the glass takes on.
+  hoursShade1: "rgba(138, 168, 247, 0.24)",
+  hoursShade2: "rgba(84, 132, 238, 0.45)",
   hoursOffEdge: "#8AA8F7",
   textPrimary: "#FFFFFF",
   textSecondary: "rgba(255, 255, 255, 0.9)",
   textMuted: "rgba(255, 255, 255, 0.82)",
   textSubtle: "rgba(255, 255, 255, 0.82)",
   brandLight: "#C2D6FF",
+  brandText: "#C2D6FF",
+  // Paler than the dark theme's, which sank into a bright sky behind the glass.
+  dangerText: "#FFD0D0",
+  todayText: "#FF9A94",
   surfaceSecondary: "rgba(255, 255, 255, 0.14)",
   surfaceMuted: "rgba(255, 255, 255, 0.14)",
   controlNeutralBg: "rgba(255, 255, 255, 0.14)",

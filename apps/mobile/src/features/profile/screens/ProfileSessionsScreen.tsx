@@ -47,9 +47,9 @@ import {
   formatSessionLastActive,
   formatSessionPlatform,
   formatSessionLocation,
+  sessionPlatformIcon,
 } from "../components/session-format";
 import { AppIcon } from "../../../shared/components/AppIcon";
-import type { AppIconName } from "../../../shared/components/app-icons";
 
 type SessionConfirmation =
   { kind: "scope"; scope: SignOutScope } | { kind: "revoke"; session: MobileProfileSession };
@@ -352,7 +352,6 @@ function SessionRow({
 
   return (
     <PressableRow
-      accessibilityLabel={label}
       style={[styles.sessionRow, !isLast && !IS_NATIVE_LIST && styles.sessionRowDivider]}
       onPress={onPress}
     >
@@ -361,7 +360,7 @@ function SessionRow({
         <View style={styles.sessionGlyph}>
           <AppIcon
             color={mobileColors.textSecondary}
-            name={SESSION_PLATFORM_ICONS[session.platform ?? ""] ?? "unknownDevice"}
+            name={sessionPlatformIcon(session.platform)}
             size={24}
           />
         </View>
@@ -392,12 +391,6 @@ function SessionRow({
     </PressableRow>
   );
 }
-
-const SESSION_PLATFORM_ICONS: Record<string, AppIconName> = {
-  ios: "phone",
-  android: "phone",
-  web: "computer",
-};
 
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
@@ -473,7 +466,7 @@ const createStyles = (mobileColors: MobileColors) =>
       paddingVertical: mobileSpace.xs,
     },
     sessionCurrentBadgeText: IS_NATIVE_LIST
-      ? { ...mobileTextWeighted("meta", "semibold"), color: mobileColors.brand }
+      ? { ...mobileTextWeighted("meta", "semibold"), color: mobileColors.controlSecondaryFg }
       : { ...mobileTextWeighted("meta", "bold"), color: mobileColors.textInverse },
     sessionBody: {
       ...mobileText.body,

@@ -2,7 +2,7 @@ import { View } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
 import { REQUEST_GLYPH_PATHS } from "@dubgrid/design-tokens";
 import type { ShiftRequestMark } from "@dubgrid/domain";
-import { requestToneFill } from "./RequestStatusBanner";
+import { requestToneFill } from "../lib/request-tones";
 
 const RING = 2;
 

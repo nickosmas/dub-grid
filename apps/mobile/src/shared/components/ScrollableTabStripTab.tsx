@@ -107,7 +107,7 @@ const createStyles = (mobileColors: MobileColors) =>
       backgroundColor: mobileColors.controlNeutralBg,
     },
     fallbackActive: {
-      backgroundColor: mobileColors.brand,
+      backgroundColor: mobileColors.buttonPrimaryBg,
     },
     label: {
       ...mobileTextWeighted("body", "semibold"),
@@ -127,13 +127,13 @@ const createStyles = (mobileColors: MobileColors) =>
       backgroundColor: COUNT_FILL,
     },
     countPillOnTint: {
-      backgroundColor: "rgba(255, 255, 255, 0.24)",
+      backgroundColor: mobileColors.onBrandText,
     },
     count: {
       ...mobileTextWeighted("caption", "bold"),
       color: mobileColors.textSecondary,
     },
     countOnTint: {
-      color: mobileColors.onBrandText,
+      color: mobileColors.buttonPrimaryBg,
     },
   });

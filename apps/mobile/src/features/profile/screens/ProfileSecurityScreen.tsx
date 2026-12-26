@@ -152,7 +152,14 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
       {embedded ? <PaneTitle title="Security & sessions" /> : null}
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
-          <ProfileSkeleton rowVariant="nav" rowsPerSection={2} sections={3} showHero={false} />
+          <ProfileSkeleton
+            sections={[
+              { rows: 2, rowVariant: "nav" },
+              { rows: 1, rowVariant: "nav" },
+              ...(appLockUnsupported ? [] : [{ rows: 1, rowVariant: "toggle" as const }]),
+            ]}
+            showHero={false}
+          />
         ) : null
       ) : contentState.kind === "error" ? (
         <StatusBanner

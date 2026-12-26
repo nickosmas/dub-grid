@@ -13,9 +13,10 @@ import {
   UPCOMING_SHORT_TITLE,
 } from "../../../src/features/dashboard/lib/team-week";
 import { useManualRefresh } from "../../../src/shared/hooks/useManualRefresh";
+import { formatStaffNeeded } from "../../../src/shared/lib/staff-needed";
 import { useMobileContentState } from "../../../src/shared/hooks/useMobileContentState";
 
-/** The week's short shifts by day; a shift opens where it can be offered to someone. */
+/** The week's short shifts by day; a shift opens the open shifts in Requests. */
 export default function OpenShiftsExpandedScreen() {
   const { dashboardQuery, bootstrapQuery, heading, todayDate } = useExpandedDashboardQuery();
   const manualRefresh = useManualRefresh(() => dashboardQuery.refetch());
@@ -69,6 +70,7 @@ export default function OpenShiftsExpandedScreen() {
       {title}
       {shifts.length === 0 ? (
         <EmptyStateCard
+          fillScreen
           {...getOpenShiftsEmptyCopy(dashboardQuery.data.metrics.coverageWindow)}
           scene={
             dashboardQuery.data.metrics.coverageWindow === "unpublished"
@@ -77,9 +79,7 @@ export default function OpenShiftsExpandedScreen() {
           }
         />
       ) : (
-        <DashboardListSection
-          caption={`${needed} staff needed · ${heading.dates}. Tap a shift to offer it to someone.`}
-        >
+        <DashboardListSection caption={`${formatStaffNeeded(needed)} · ${heading.dates}`}>
           <DashboardRowList
             items={shifts}
             keyExtractor={(shift) => shift.id}

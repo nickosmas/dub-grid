@@ -32,7 +32,9 @@ export function useMobileContentState(input: ContentStateInput): MobileContentSt
   const state = getMobileQueryContentState(input);
   const showSkeleton = useSkeletonGate(state.kind === "loading");
 
-  if (state.kind === "loading") {
+  // A skeleton once shown stays its minimum time, so content that lands just
+  // after it holds back rather than strobe it.
+  if (state.kind === "loading" || (showSkeleton && state.kind !== "error")) {
     return { kind: "loading", showSkeleton };
   }
 

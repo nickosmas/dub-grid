@@ -14,6 +14,7 @@ import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
 import { useMobileContentState } from "../../../shared/hooks/useMobileContentState";
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
 import { useToast } from "../../../shared/providers/ToastProvider";
+import { mobileSpacing } from "../../../shared/theme/tokens";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { usePushRegistration } from "../../notifications/hooks/usePushRegistration";
@@ -195,7 +196,13 @@ export default function ProfileNotificationsScreen({
       {embedded ? <PaneTitle title="Notifications" /> : null}
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
-          <ProfileSkeleton rowVariant="toggle" rowsPerSection={3} sections={2} showHero={false} />
+          <ProfileSkeleton
+            sections={[
+              { rows: 1, rowVariant: "switch" },
+              { rows: CATEGORIES.length, rowVariant: "nav" },
+            ]}
+            showHero={false}
+          />
         ) : null
       ) : contentState.kind === "error" ? (
         <StatusBanner
@@ -280,6 +287,6 @@ export default function ProfileNotificationsScreen({
 
 const styles = StyleSheet.create({
   body: {
-    gap: 16,
+    gap: mobileSpacing.sectionGap,
   },
 });

@@ -207,3 +207,30 @@ describe("the calm pictures' nature", () => {
     expect(wrong).toEqual([]);
   });
 });
+
+describe("a picture run on past both edges", () => {
+  /** What falls in each of the three widths, by its height: mirrored, two would read alike. */
+  const falls = (svg: string) => {
+    const drop =
+      /<circle cx="[^"]*" cy="([^"]*)" r="[^"]*" fill="#(?:E6ECFA|FFFFFF)" opacity="0\.95"\/>/g;
+    return svg
+      .split('<g clip-path="')
+      .slice(1)
+      .map((part) => [...part.matchAll(drop)].map((d) => d[1]).join());
+  };
+
+  it("lets snow fall its own way on each side", () => {
+    let seen = 0;
+    for (const time of ["day", "night"] as const) {
+      for (const deal of hand("off", "winter", time).keys()) {
+        const widths = falls(
+          picture("off", "winter", time, deal, false, undefined, undefined, true).svg,
+        );
+        if (widths.length !== 3 || widths.some((width) => !width)) continue;
+        seen += 1;
+        expect(new Set(widths).size).toBe(3);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});

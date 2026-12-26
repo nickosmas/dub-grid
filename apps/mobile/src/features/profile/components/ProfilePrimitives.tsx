@@ -28,6 +28,7 @@ import { AccessInsignia } from "../../../shared/components/AccessInsignia";
 import { SelectionCheck } from "../../../shared/components/SelectionCheck";
 import { SelectionCheckbox } from "../../../shared/components/SelectionCheckbox";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
+import { getNameInitials } from "../../../shared/lib/name-initials";
 import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { useIsMeasuringSheet } from "../../../shared/components/BottomSheetModal";
@@ -44,6 +45,7 @@ import {
   mobileTextWeighted,
   type MobileColors,
   mobileSpace,
+  mobileSpacing,
 } from "../../../shared/theme/tokens";
 import { useCardSurface } from "../../../shared/theme/useCardSurface";
 import { AppIcon } from "../../../shared/components/AppIcon";
@@ -60,14 +62,7 @@ export const QUICK_ACTION_SIZE = 58;
 const QUICK_ACTION_HIT_SLOP = { bottom: 32, left: 8, right: 8, top: 4 };
 
 export function getProfileInitials(name: string, fallback = "DG") {
-  const initials = name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
-
-  return initials || fallback;
+  return name.trim() ? getNameInitials(name) : fallback;
 }
 
 export function formatProfileValue(value: string | null | undefined) {
@@ -198,11 +193,14 @@ export function ProfileHeroMeta({ label, value }: { label: string; value: string
 export function ProfileSection({
   title,
   description,
+  holdsGroups = false,
   children,
   style,
 }: {
   title?: string;
   description?: string;
+  /** Holds several labelled choice groups, each headed and spaced like a section of its own. */
+  holdsGroups?: boolean;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -211,7 +209,7 @@ export function ProfileSection({
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
 
   return (
-    <View style={[styles.section, style]}>
+    <View style={[styles.section, holdsGroups && IS_NATIVE_LIST && styles.sectionOfGroups, style]}>
       {title ? (
         <Text style={[styles.sectionTitle, IS_NATIVE_LIST && styles.sectionTitleIos]}>{title}</Text>
       ) : null}
@@ -360,12 +358,17 @@ export function ProfileNavRow({
   value,
   isLast = false,
   selected,
+  disabled = false,
+  loading = false,
   onPress,
 }: {
   iconName: RowIconName;
   label: string;
   value?: string;
   isLast?: boolean;
+  disabled?: boolean;
+  /** A spinner in the chevron's place while what the row opens is made. */
+  loading?: boolean;
   /**
    * Set only in a split view, true for the setting shown beside the list. A
    * split row picks rather than opens, so it has no chevron.
@@ -379,6 +382,7 @@ export function ProfileNavRow({
 
   return (
     <PressableRow
+      disabled={disabled || loading}
       onPress={onPress}
       style={[
         styles.row,
@@ -398,7 +402,9 @@ export function ProfileNavRow({
         <Text style={styles.navLabel}>{label}</Text>
         {value ? <Text style={styles.rowDetail}>{value}</Text> : null}
       </View>
-      {selected === undefined ? (
+      {loading ? (
+        <ActivityIndicator color={mobileColors.textSecondary} size="small" />
+      ) : selected === undefined ? (
         <AppIcon color={mobileColors.textSubtle} name="forward" size={22} />
       ) : null}
       {!isLast && IS_NATIVE_LIST && !selected ? (
@@ -619,7 +625,7 @@ export function ProfileChoiceGroup<TId extends string | number>({
   );
 
   return (
-    <View style={styles.choiceGroup}>
+    <View style={[styles.choiceGroup, Boolean(label) && IS_NATIVE_LIST && styles.section]}>
       {label ? (
         <Text
           style={
@@ -678,13 +684,7 @@ export function ProfileChoiceGroup<TId extends string | number>({
                     <SelectionCheckbox checked={selected} />
                   )
                 ) : (
-                  <View
-                    style={[
-                      styles.choiceMark,
-                      selection === "multiple" && !selected && styles.choiceMarkRing,
-                      selected && styles.choiceMarkSelected,
-                    ]}
-                  >
+                  <View style={[styles.choiceMark, selected && styles.choiceMarkSelected]}>
                     {selected ? (
                       <AppIcon color={mobileColors.onBrandText} name="check" size={14} />
                     ) : null}
@@ -982,7 +982,7 @@ export function ProfileListAction({
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const color = tone === "danger" ? mobileColors.dangerText : mobileColors.brand;
+  const color = tone === "danger" ? mobileColors.dangerText : mobileColors.brandText;
 
   return (
     <PressableRow
@@ -1227,6 +1227,9 @@ const createStyles = (
     },
     section: {
       gap: mobileSpace.md,
+    },
+    sectionOfGroups: {
+      gap: mobileSpacing.sectionGap,
     },
     // Sentence case, like every other heading in the app; the small caps
     // read as a different voice above a card of sentence-case rows. Inset
@@ -1478,18 +1481,13 @@ const createStyles = (
     choiceLabelSelected: {
       ...mobileTextWeighted("body", "medium"),
     },
-    // The 22pt mark at the row's end. A ring is the pick-many group's idle
-    // state; the fill is the chosen row in either kind of group.
+    // The 22pt mark at the row's end, filled on a chosen row.
     choiceMark: {
       alignItems: "center",
       borderRadius: 11,
       height: 22,
       justifyContent: "center",
       width: 22,
-    },
-    choiceMarkRing: {
-      borderColor: mobileColors.border,
-      borderWidth: 1.5,
     },
     choiceMarkSelected: {
       backgroundColor: mobileColors.brand,

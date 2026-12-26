@@ -1,15 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { MobileScheduleRange } from "@dubgrid/contracts";
 import { addDaysToIsoDate } from "@dubgrid/schedule-core";
-import {
-  getDashboard,
-  getMySchedule,
-  getOrgSchedule,
-  getShiftRequests,
-} from "../../../shared/lib/api";
-import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
-import { queryClient } from "../../../shared/lib/query-client";
-import { getAdminDashboardQueryKey } from "./useAdminDashboard";
+import { prefetchWeek, type HomeWeekReads } from "../lib/prefetch-week";
 
 /**
  * How long after Home's first week lands before its neighbours are fetched.
@@ -19,46 +11,11 @@ import { getAdminDashboardQueryKey } from "./useAdminDashboard";
  */
 export const ADJACENT_WEEKS_PREFETCH_DELAY_MS = 1_500;
 
-/** The reads a Home week is drawn from; each one shown must be warmed. */
-export interface HomeWeekReads {
-  dashboard?: boolean;
-  mySchedule?: boolean;
-  teamSchedule?: boolean;
-  requests?: boolean;
-}
-
 function shiftWeek(range: MobileScheduleRange, days: number): MobileScheduleRange {
   return {
     startDate: addDaysToIsoDate(range.startDate, days),
     endDate: addDaysToIsoDate(range.endDate, days),
   };
-}
-
-function prefetchWeek(accessToken: string, week: MobileScheduleRange, reads: HomeWeekReads) {
-  if (reads.dashboard) {
-    void queryClient.prefetchQuery({
-      queryKey: getAdminDashboardQueryKey(accessToken, week),
-      queryFn: ({ signal }) => getDashboard(accessToken, week, signal),
-    });
-  }
-  if (reads.mySchedule) {
-    void queryClient.prefetchQuery({
-      queryKey: mobileQueryKeys.mySchedule(accessToken, week),
-      queryFn: ({ signal }) => getMySchedule(accessToken, week, signal),
-    });
-  }
-  if (reads.teamSchedule) {
-    void queryClient.prefetchQuery({
-      queryKey: mobileQueryKeys.schedule(accessToken, "team", week),
-      queryFn: ({ signal }) => getOrgSchedule(accessToken, week, signal),
-    });
-  }
-  if (reads.requests) {
-    void queryClient.prefetchQuery({
-      queryKey: mobileQueryKeys.shiftRequests(accessToken, week),
-      queryFn: ({ signal }) => getShiftRequests(accessToken, week, signal),
-    });
-  }
 }
 
 /**

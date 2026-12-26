@@ -57,7 +57,8 @@ import { isRevealedWeek, useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmPlaced } from "../../calm-home/hooks/useCalmPlaced";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { useCalmPageMoved } from "../../calm-home/lib/foot";
-import { HomeGlassWash } from "../../dashboard/components/HomeGlassWash";
+import { BackdropFade } from "../../../shared/motion/BackdropFade";
+import { HomeGlassWash, homeWashId } from "../../dashboard/components/HomeGlassWash";
 import { HomeTopSkeleton } from "../../dashboard/components/HomeTopSkeleton";
 import { useHomeGreeting } from "../../dashboard/hooks/useHomeGreeting";
 import { countScheduledShifts } from "../../dashboard/lib/home-glass-header";
@@ -114,6 +115,7 @@ import {
 } from "../../../shared/lib/mobile-query-keys";
 import { useMobileContentState } from "../../../shared/hooks/useMobileContentState";
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
+import { usePrefetchNextShiftWeek } from "../../dashboard/hooks/usePrefetchNextShiftWeek";
 import { usePrefetchAdjacentHomeWeeks } from "../../dashboard/hooks/usePrefetchAdjacentHomeWeeks";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
@@ -1032,6 +1034,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     currentTime: currentTimeValue,
     shownWeek: calmShownWeek,
   });
+  usePrefetchNextShiftWeek({
+    accessToken,
+    nextShiftDate: canBeCalm ? (calmDecision.calm?.next?.date ?? null) : null,
+    teamSchedule: canLoadMeTeamSchedule,
+  });
   const calmDeciding = canBeCalm && calmDecision.deciding;
   const contentState = useMobileContentState({
     hasData:
@@ -1103,7 +1110,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     : `No shifts for ${emptyStateDateLabel}`;
   const emptyStateBody =
     isTeamScope && activeTeamFocusAreaTab
-      ? `${activeTeamFocusAreaTab.label} shifts show here once they're published.`
+      ? activeTeamFocusAreaTab.key === "general"
+        ? "General shifts show here once they're published."
+        : `Shifts in ${activeTeamFocusAreaTab.label} show here once they're published.`
       : "Shifts show here once they're published.";
 
   // Opening or folding the week starts the page at its top, so the calm page measures it at rest.
@@ -2062,10 +2071,16 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       bottomPaddingMode="tabbed"
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
-        isSplit || homeSplit.split ? undefined : calmLook ? (
-          <CalmHomeGround isVeiled={openCalm != null} sky={calmSky} />
-        ) : isTopUndecided ? undefined : homeGlass ? (
-          <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
+        isSplit || homeSplit.split ? undefined : homeGlass ? (
+          <BackdropFade
+            id={calmLook ? calmSky.art.markup : isTopUndecided ? "plain" : homeWashId(homeGreeting)}
+          >
+            {calmLook ? (
+              <CalmHomeGround isVeiled={openCalm != null} sky={calmSky} />
+            ) : isTopUndecided ? null : (
+              <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
+            )}
+          </BackdropFade>
         ) : (
           pageWash
         )
@@ -2179,12 +2194,16 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         <FoldFade entering={foldEntering}>
           <DuoHomeLayout
             background={
-              homeMonthView ? undefined : calm ? (
-                <CalmHomeGround sky={calmSky} wide />
-              ) : homeDayCalm ? (
-                <CalmHomeGround sky={calmSky} wide />
-              ) : (
-                <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
+              homeMonthView ? undefined : (
+                <BackdropFade
+                  id={calm || homeDayCalm ? calmSky.art.markup : homeWashId(homeGreeting)}
+                >
+                  {calm || homeDayCalm ? (
+                    <CalmHomeGround sky={calmSky} wide />
+                  ) : (
+                    <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
+                  )}
+                </BackdropFade>
               )
             }
             look={homeGreeting.look}
@@ -2398,7 +2417,11 @@ function TeamShiftMemberRow({
   // moves the pill under it, so the name keeps whole words. Measured: a name
   // that breaks beside the pill stacks it, and the name's one-line width
   // then decides whether it can come back.
-  const [fit, setFit] = useState<RoleRowFit>({ broke: false });
+  const fitKey = `${useWindowDimensions().width}|${memberName}|${roleChip?.label ?? ""}|${isMentored}`;
+  const [fit, setFit] = useState<RoleRowFit>(() => knownRoleFits.get(fitKey) ?? { broke: false });
+  useEffect(() => {
+    knownRoleFits.set(fitKey, fit);
+  }, [fit, fitKey]);
   const pillDoesntFit =
     fit.broke ||
     (fit.name != null &&
@@ -2505,6 +2528,9 @@ function TeamShiftMemberRow({
 
 /** The role pill's gap from the name, as `teamMemberHeaderRow` sets it. */
 const TEAM_MEMBER_HEADER_GAP = 12;
+
+/** Rows already measured, so a pill that sits under its name starts there when the list is drawn again. */
+const knownRoleFits = new Map<string, RoleRowFit>();
 
 type RoleRowFit = { name?: number; pill?: number; row?: number; broke: boolean };
 

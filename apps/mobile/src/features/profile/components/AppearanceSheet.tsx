@@ -66,7 +66,7 @@ export function AppearanceSheet({
   return (
     <BottomSheetModal
       // The title sits in the sheet's drag region so the whole header drags.
-      header={<SheetHeader title="Display mode" />}
+      header={<SheetHeader title="Appearance" />}
       onDismiss={onDismiss}
       visible={visible}
     >

@@ -95,10 +95,10 @@ export const TEAM_MEMBER_AVATAR_SIZE = 48;
 const TEAM_MEMBER_ROW_GAP = 16;
 
 /**
- * A group's header: the platforms' prominent 17pt semibold on device, the
- * larger drawn heading on the web build.
+ * A group's header: a section title on device, so it leads the names under it,
+ * and the larger drawn heading on the web build.
  */
-const meGroupTitle = IS_NATIVE_LIST ? mobileText.cardTitle : mobileTextWeighted("title", "bold");
+const meGroupTitle = IS_NATIVE_LIST ? mobileText.sectionTitle : mobileTextWeighted("title", "bold");
 
 export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
@@ -607,7 +607,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     upcomingShiftTitle: {
       flexShrink: 1,
       minWidth: 0,
-      ...mobileTextWeighted("cardTitle", "bold"),
+      ...mobileText.cardTitle,
       color: mobileColors.textPrimary,
     },
     // An absence's own time, standing in for a shift's line.
@@ -637,7 +637,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     meSectionLink: {
       ...mobileText.bodyStrong,
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
     requestCard: {
       gap: mobileSpace.md,
@@ -1018,7 +1018,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     teamMemberAvatarText: {
       ...mobileAvatarText(48),
-      color: mobileColors.brand,
     },
     teamMemberCopy: {
       flex: 1,
@@ -1039,7 +1038,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       gap: 8,
     },
     teamMemberName: {
-      ...mobileText.sectionTitle,
+      ...mobileText.rowTitle,
       color: mobileColors.textPrimary,
     },
     teamMemberTime: {
