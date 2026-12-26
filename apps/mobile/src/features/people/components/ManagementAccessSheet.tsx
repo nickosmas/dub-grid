@@ -71,6 +71,7 @@ export function ManagementAccessSheet({
     managementAccessBaseline(person),
   );
   const [draft, setDraft] = useState(baseline);
+  const [departmentsTouched, setDepartmentsTouched] = useState(false);
   const [wasVisible, setWasVisible] = useState(visible);
   const [error, setError] = useState<string | null>(null);
   const [showRemoveConfirmation, setShowRemoveConfirmation] = useState(false);
@@ -85,6 +86,7 @@ export function ManagementAccessSheet({
       const opened = managementAccessBaseline(person);
       setBaseline(opened);
       setDraft(opened);
+      setDepartmentsTouched(false);
       setError(null);
     }
   }
@@ -196,6 +198,7 @@ export function ManagementAccessSheet({
     : [];
 
   function toggleDepartment(departmentId: number) {
+    setDepartmentsTouched(true);
     setDraft((current) => ({
       ...current,
       managementDepartmentIds: current.managementDepartmentIds.includes(departmentId)
@@ -312,11 +315,12 @@ export function ManagementAccessSheet({
             />
           ) : null}
 
-          {/* Only the missing answer stays by the list. The removal is a
-                consequence of the save, raised once at the top of the sheet. */}
+          {/* Only the missing answer stays by the list, once one was picked and
+              cleared. The removal is a consequence of the save, raised once at
+              the top of the sheet. */}
           <ProfileChoiceGroup
             error={
-              !isRemoval && draft.managementDepartmentIds.length === 0
+              departmentsTouched && !isRemoval && draft.managementDepartmentIds.length === 0
                 ? `Select at least one ${ADMINISTRATIVE_TEAM_LABELS.singularLower}`
                 : null
             }

@@ -130,7 +130,10 @@ describe("getMobileRequestActionFeedback", () => {
       "Laura already claimed it. Canceling withdraws it for both of you, and the schedule stays as it is.",
     );
     expect(cancel({ type: "calloff", targetEmpId: null, targetName: null })).toBe(
-      "It will no longer be available for review.",
+      "Your manager won't see it, and the schedule stays as it is.",
+    );
+    expect(cancel({ type: "pickup", status: "open", targetEmpId: null, targetName: null })).toBe(
+      "Nobody will be able to claim it, and the schedule stays as it is.",
     );
   });
 

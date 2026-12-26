@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BRAND_ANIMATED_LOGO_SIZE,
+  BRAND_MOTION_DURATION,
   BRAND_SYMBOL_CARD_BOX,
   BRAND_SYMBOL_CARDS,
   BRAND_SYMBOL_COLORS,
@@ -8,7 +9,7 @@ import {
   brandMotionFrames,
   brandRestFrame,
 } from "@dubgrid/design-tokens";
-import { layoutBrandFrame, mixHex } from "./brand-frame-layout";
+import { layoutBrandFrame, layoutBrandLoop, mixHex } from "./brand-frame-layout";
 
 const COLORS = BRAND_SYMBOL_COLORS.light;
 const SURFACE = "#FFFFFF";
@@ -68,5 +69,43 @@ describe("layoutBrandFrame", () => {
     const pieces = layoutBrandFrame(brandMotionFrames.shuffle(0.5), SIZE, COLORS, SURFACE);
     const tints = pieces.filter((p) => p.image === "card").map((p) => p.tint);
     expect(tints.some((t) => t !== COLORS.side && t !== COLORS.center)).toBe(true);
+  });
+});
+
+describe("layoutBrandLoop", () => {
+  it("plays every frame of each animation exactly as it is laid out one at a time", () => {
+    for (const animation of ["breathe", "shuffle", "climb"] as const) {
+      const duration = BRAND_MOTION_DURATION[animation];
+      const samples = 24;
+      const tracks = layoutBrandLoop(
+        brandMotionFrames[animation],
+        duration,
+        samples,
+        SIZE,
+        COLORS,
+        SURFACE,
+      );
+      for (let at = 0; at < samples; at++) {
+        const pieces = layoutBrandFrame(
+          brandMotionFrames[animation]((at / samples) * duration),
+          SIZE,
+          COLORS,
+          SURFACE,
+        );
+        const shown = tracks.filter((track) => track.opacity[at]! > 0);
+        expect(shown.map((track) => track.image)).toEqual(pieces.map((piece) => piece.image));
+        shown.forEach((track, index) => {
+          const piece = pieces[index]!;
+          const width = track.width * track.scale[at]!;
+          expect(width).toBeCloseTo(piece.width, 6);
+          expect(track.x[at]! + (track.width - width) / 2).toBeCloseTo(piece.left, 6);
+          expect(track.y[at]! + (track.height * (1 - track.scale[at]!)) / 2).toBeCloseTo(
+            piece.top,
+            6,
+          );
+          expect(track.tint[at]).toBe(piece.tint);
+        });
+      }
+    }
   });
 });

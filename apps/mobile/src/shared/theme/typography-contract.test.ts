@@ -122,4 +122,20 @@ describe("mobile typography contract", () => {
       .map(relative);
     expect(violations).toEqual([]);
   });
+
+  // The brand blue is a fill: as words it falls short of AA in the dark theme,
+  // where `brandText` is the readable step. A style built on a text token is
+  // words, so icons and fills never match.
+  it("writes blue words in brandText, never the brand fill", () => {
+    const textStyle = /\{[^{}]*\.\.\.mobileText(?:Weighted)?\b[^{}]*\}/g;
+    const violations = productionFiles
+      .filter((filePath) =>
+        (readFileSync(filePath, "utf8").match(textStyle) ?? []).some((style) =>
+          /\bcolor: \w+\.brand,/.test(style),
+        ),
+      )
+      .map(relative);
+
+    expect(violations).toEqual([]);
+  });
 });

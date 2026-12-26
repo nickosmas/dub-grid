@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { mayHavePasswordUpdateCommitted } from "@dubgrid/client-errors";
+import {
+  isRetryableAuthRecoveryError,
+  mayHavePasswordUpdateCommitted,
+} from "@dubgrid/client-errors";
 import {
   EMAIL_OTP_LENGTH,
   PASSWORD_MISMATCH_MESSAGE,
@@ -20,10 +23,12 @@ import {
   AuthActions,
   AuthFields,
   AuthHeader,
+  AuthProgress,
   AuthShell,
   AuthStage,
 } from "../components/AuthShell";
 import { AuthField } from "../components/AuthField";
+import { CodeBoxes } from "../components/CodeBoxes";
 import { PasswordStrengthHints } from "../components/PasswordStrengthHints";
 import { getRecoveryErrorMessage } from "../lib/recovery-errors";
 import { settleMobileAuthAction } from "../lib/request-deadline";
@@ -115,13 +120,8 @@ export default function ResetPasswordScreen() {
     return () => clearTimeout(timer);
   }, [cooldown]);
 
-  async function verifyCode() {
-    if (submitting) return;
-
-    if (code.length !== EMAIL_OTP_LENGTH) {
-      setError(`Enter the ${EMAIL_OTP_LENGTH}-digit code from your email.`);
-      return;
-    }
+  async function verifyCode(entered: string) {
+    if (submitting || entered.length !== EMAIL_OTP_LENGTH) return;
 
     setError(null);
     setSubmitting(true);
@@ -132,7 +132,7 @@ export default function ResetPasswordScreen() {
         const { data, error: verifyError } = await settleMobileAuthAction(
           supabase.auth.verifyOtp({
             email,
-            token: code,
+            token: entered,
             type: "recovery",
           }),
         );
@@ -148,6 +148,12 @@ export default function ResetPasswordScreen() {
       setTimeout(() => passwordInputRef.current?.focus(), 0);
     } catch (caught) {
       setError(getRecoveryErrorMessage(caught));
+      // A refused code clears for the next one. A connection failure, or a code
+      // already spent on a lookup that failed, stays to be sent again.
+      if (!recoveryAccessTokenRef.current && !isRetryableAuthRecoveryError(caught)) {
+        setCode("");
+        setTimeout(() => codeInputRef.current?.focus(), 0);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -181,20 +187,15 @@ export default function ResetPasswordScreen() {
     setTimeout(() => factorInputRef.current?.focus(), 0);
   }
 
-  async function verifyFactor() {
-    if (submitting) return;
+  async function verifyFactor(entered: string) {
     const factorId = factorIdRef.current;
-    if (!factorId) return;
-    if (factorCode.length !== TOTP_CODE_LENGTH) {
-      setError(`Enter the ${TOTP_CODE_LENGTH}-digit code from your authenticator app.`);
-      return;
-    }
+    if (submitting || !factorId || entered.length !== TOTP_CODE_LENGTH) return;
 
     setError(null);
     setSubmitting(true);
     try {
       const { data, error: verifyError } = await settleMobileAuthAction(
-        supabase.auth.mfa.challengeAndVerify({ factorId, code: factorCode }),
+        supabase.auth.mfa.challengeAndVerify({ factorId, code: entered }),
       );
       if (verifyError) throw verifyError;
       // The promoted session is the one the recovery sign-out must present.
@@ -208,6 +209,10 @@ export default function ResetPasswordScreen() {
           ? WRONG_FACTOR_CODE_MESSAGE
           : getRecoveryErrorMessage(caught),
       );
+      if (!isRetryableAuthRecoveryError(caught)) {
+        setFactorCode("");
+        setTimeout(() => factorInputRef.current?.focus(), 0);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -340,35 +345,30 @@ export default function ResetPasswordScreen() {
           />
 
           <AuthFields>
-            <AuthField
+            <CodeBoxes
               accessibilityLabel="Reset code"
-              autoComplete="one-time-code"
               hasError={Boolean(error)}
               inputAccessoryViewID={inputAccessoryViewID}
-              keyboardType="number-pad"
-              maxLength={EMAIL_OTP_LENGTH}
-              onChangeText={(value) => {
-                setCode(value.replace(/\D/g, ""));
-                if (error) setError(null);
-              }}
-              onSubmitEditing={() => void verifyCode()}
-              placeholder="000000"
               ref={codeInputRef}
-              returnKeyType="go"
               value={code}
-              variant="code"
+              onChangeCode={(entered) => {
+                if (submitting) return;
+                setCode(entered);
+                setError(null);
+                // Verifies on the last digit, typed, pasted or autofilled.
+                if (entered.length === EMAIL_OTP_LENGTH) void verifyCode(entered);
+              }}
             />
             {error ? <AuthError message={error} /> : null}
           </AuthFields>
 
           <AuthActions
             primaryAction={
-              <Button
-                label="Verify code"
-                loading={submitting}
-                onPress={() => verifyCode()}
-                size="lg"
-              />
+              // A whole code at rest is one a connection failure kept, with no
+              // last digit left to type.
+              code.length === EMAIL_OTP_LENGTH && !submitting ? (
+                <Button label="Try again" onPress={() => verifyCode(code)} size="lg" />
+              ) : undefined
             }
           >
             <Button
@@ -385,6 +385,7 @@ export default function ResetPasswordScreen() {
               tone="link"
             />
           </AuthActions>
+          {submitting ? <AuthProgress>Checking your code</AuthProgress> : null}
         </AuthStage>
       ) : stage === "no-factor" ? (
         <AuthStage key="no-factor">
@@ -400,7 +401,7 @@ export default function ResetPasswordScreen() {
           <AuthHeader
             subtitle={
               <>
-                Your account uses two-step verification. Enter the {TOTP_CODE_LENGTH}-digit code
+                Your account uses two-factor authentication. Enter the {TOTP_CODE_LENGTH}-digit code
                 from your authenticator app.
               </>
             }
@@ -408,35 +409,30 @@ export default function ResetPasswordScreen() {
           />
 
           <AuthFields>
-            <AuthField
+            <CodeBoxes
               accessibilityLabel="Authenticator code"
-              autoComplete="one-time-code"
               hasError={Boolean(error)}
               inputAccessoryViewID={inputAccessoryViewID}
-              keyboardType="number-pad"
-              maxLength={TOTP_CODE_LENGTH}
-              onChangeText={(value) => {
-                setFactorCode(value.replace(/\D/g, ""));
-                if (error) setError(null);
-              }}
-              onSubmitEditing={() => void verifyFactor()}
-              placeholder="000000"
               ref={factorInputRef}
-              returnKeyType="go"
               value={factorCode}
-              variant="code"
+              onChangeCode={(entered) => {
+                if (submitting) return;
+                setFactorCode(entered);
+                setError(null);
+                // Verifies on the last digit, typed, pasted or autofilled.
+                if (entered.length === TOTP_CODE_LENGTH) void verifyFactor(entered);
+              }}
             />
             {error ? <AuthError message={error} /> : null}
           </AuthFields>
 
           <AuthActions
             primaryAction={
-              <Button
-                label="Verify authenticator code"
-                loading={submitting}
-                onPress={() => verifyFactor()}
-                size="lg"
-              />
+              // A whole code at rest is one a connection failure kept, with no
+              // last digit left to type.
+              factorCode.length === TOTP_CODE_LENGTH && !submitting ? (
+                <Button label="Try again" onPress={() => verifyFactor(factorCode)} size="lg" />
+              ) : undefined
             }
           >
             <Button
@@ -446,6 +442,7 @@ export default function ResetPasswordScreen() {
               tone="link"
             />
           </AuthActions>
+          {submitting ? <AuthProgress>Checking your code</AuthProgress> : null}
         </AuthStage>
       ) : (
         <AuthStage key="password">

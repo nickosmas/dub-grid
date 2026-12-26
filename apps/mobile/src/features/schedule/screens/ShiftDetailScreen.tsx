@@ -103,6 +103,7 @@ import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesG
 import {
   useIsDarkMode,
   useMobileColors,
+  useSheetColors,
   useThemeMode,
 } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
@@ -244,6 +245,8 @@ export default function ShiftDetailScreen({
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const sheetColors = useSheetColors();
+  const sheetStyles = useMemo(() => createStyles(sheetColors, isDark), [sheetColors, isDark]);
   const routeParams = useLocalSearchParams<{
     employeeId?: string;
     date?: string;
@@ -1203,7 +1206,7 @@ export default function ShiftDetailScreen({
     </>
   ) : undefined;
   const requestSheetBody = (
-    <View style={styles.modalContent}>
+    <View style={sheetStyles.modalContent}>
       {actionSegmentOptions.length > 1 && !hasSplitShift && shiftEntry ? (
         <ActionSegmentSelector
           disabled={createRequestMutation.isPending}
@@ -1217,10 +1220,10 @@ export default function ShiftDetailScreen({
         />
       ) : null}
       {requestMode === "coverage" ? (
-        <View style={styles.subsection}>
+        <View style={sheetStyles.subsection}>
           {/* Once one is picked the other steps aside, so the sheet holds
               only what that choice still asks; Back brings both back. */}
-          <View style={styles.coverageOptionList}>
+          <View style={sheetStyles.coverageOptionList}>
             {coverageRequestType !== "calloff" ? (
               <CoverageOptionCard
                 active={coverageRequestType === "pickup"}
@@ -1249,8 +1252,8 @@ export default function ShiftDetailScreen({
             ) : null}
           </View>
           {coverageRequestType == null && activeAbsenceTypes.length === 0 ? (
-            <Text style={styles.coverageNotice}>
-              {"Calling off isn't set up for your organization yet. Ask an Admin."}
+            <Text style={sheetStyles.coverageNotice}>
+              {"Calling off isn't set up for your organization yet. Ask an admin."}
             </Text>
           ) : null}
           {coverageRequestType === "pickup" ? (
@@ -1263,8 +1266,8 @@ export default function ShiftDetailScreen({
                 disabled={createRequestMutation.isPending}
                 label="Everyone"
                 leading={
-                  <View style={styles.everyoneFace}>
-                    <AppIcon color={mobileColors.textSecondary} filled name="people" size={18} />
+                  <View style={sheetStyles.everyoneFace}>
+                    <AppIcon color={sheetColors.textSecondary} filled name="people" size={18} />
                   </View>
                 }
                 onPress={() => setSelectedTargetedPickupEmployeeId(null)}
@@ -1315,10 +1318,10 @@ export default function ShiftDetailScreen({
       ) : null}
 
       {requestMode === "swap" ? (
-        <View style={styles.subsection}>
+        <View style={sheetStyles.subsection}>
           {shiftEntry ? (
             <>
-              <View style={styles.swapSummaryList}>
+              <View style={sheetStyles.swapSummaryList}>
                 <SwapSummaryCard
                   entry={shiftEntry}
                   label={selectedTargetEntry ? "You give" : "Your shift"}
@@ -1336,8 +1339,8 @@ export default function ShiftDetailScreen({
               {/* Once a teammate's shift is picked, the trade above says it
                   all; Back reopens the list. */}
               {selectedTargetEntry ? null : (
-                <View style={styles.modalInlinePanel}>
-                  <Text style={styles.subsectionLabel}>Eligible teammates</Text>
+                <View style={sheetStyles.modalInlinePanel}>
+                  <Text style={sheetStyles.subsectionLabel}>Eligible teammates</Text>
                   {/* The app's only text-based loading state and only
                     icon-less, retry-less error lived here. Both now read
                     like every other surface. */}
@@ -1364,8 +1367,8 @@ export default function ShiftDetailScreen({
                       body="Teammates' shifts you could swap with show here once published."
                     />
                   ) : (
-                    <View style={styles.swapDateFilteredList}>
-                      <View style={styles.swapWeekNav}>
+                    <View style={sheetStyles.swapDateFilteredList}>
+                      <View style={sheetStyles.swapWeekNav}>
                         <Button
                           accessibilityLabel="Go to previous week"
                           disabled={previousEligibleSwapWeekStart == null}
@@ -1375,7 +1378,7 @@ export default function ShiftDetailScreen({
                           tone="secondary"
                           onPress={() => handleSwapWeek(-1)}
                         />
-                        <Text style={styles.swapWeekRangeLabel}>
+                        <Text style={sheetStyles.swapWeekRangeLabel}>
                           {activeSwapWeekStart ? formatWeekRangeLabel(activeSwapWeekStart) : ""}
                         </Text>
                         <Button
@@ -1388,13 +1391,17 @@ export default function ShiftDetailScreen({
                           onPress={() => handleSwapWeek(1)}
                         />
                       </View>
-                      <View accessibilityLabel="Eligible swap dates" style={styles.swapDateGrid}>
+                      <View
+                        accessibilityLabel="Eligible swap dates"
+                        style={sheetStyles.swapDateGrid}
+                      >
                         {swapWeekDates.map((date) => (
                           <SwapDateChip
                             key={date}
                             active={date === activeSwapDate}
                             count={swapSectionsByDate.get(date)?.entries.length ?? 0}
                             date={date}
+                            disabled={!swapSectionsByDate.has(date)}
                             onPress={() => {
                               setSelectedSwapDate(date);
                               setSelectedTargetShift(null);
@@ -1403,7 +1410,7 @@ export default function ShiftDetailScreen({
                         ))}
                       </View>
                       {activeSwapSection ? (
-                        <View style={styles.swapOptions}>
+                        <View style={sheetStyles.swapOptions}>
                           {visibleSwapTargetOptions
                             .flatMap((entry) => {
                               const options = getActionSegmentOptions(entry);
@@ -1460,7 +1467,7 @@ export default function ShiftDetailScreen({
               )}
             </>
           ) : (
-            <Text style={styles.subsectionBody}>Refreshing shift details.</Text>
+            <Text style={sheetStyles.subsectionBody}>Refreshing shift details.</Text>
           )}
         </View>
       ) : null}
@@ -2048,6 +2055,7 @@ function SelectorChip({
     >
       <View style={isSegment ? styles.selectorSegmentContent : undefined}>
         <Text
+          fit="compact"
           style={[
             styles.selectorChipText,
             isSegment && styles.selectorSegmentText,
@@ -2179,7 +2187,7 @@ function SwapDateChip({
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const dateParts = getCompactScheduleDateParts(date);
-  const countColor = active ? mobileColors.brand : mobileColors.textMuted;
+  const countColor = active ? mobileColors.brandText : mobileColors.textMuted;
 
   // The count sits under the tile rather than inside it: seven tiles share
   // the row, and a pill squeezed into one of them cut "12" to "1..". Under
@@ -2276,7 +2284,7 @@ function SwapOptionCard({
           {focusArea ? <Text style={styles.swapOptionArea}>{focusArea}</Text> : null}
         </View>
         {active ? (
-          <AppIcon color={mobileColors.brand} name="check" size={20} />
+          <AppIcon color={mobileColors.controlSecondaryFg} name="check" size={20} />
         ) : (
           <AppIcon color={mobileColors.textSubtle} name="forward" size={18} />
         )}

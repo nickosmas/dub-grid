@@ -162,6 +162,6 @@ const createStyles = (mobileColors: MobileColors, insetLeft: number, insetRight:
     },
     actionLabel: {
       ...mobileText.bodyStrong,
-      color: mobileColors.brand,
+      color: mobileColors.controlSecondaryFg,
     },
   });

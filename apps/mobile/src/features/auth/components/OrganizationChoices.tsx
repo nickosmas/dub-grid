@@ -242,7 +242,7 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     showAllLabel: {
       ...mobileTextWeighted("body", "semibold"),
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
     sheetBody: {
       gap: mobileSpace.md,

@@ -213,7 +213,7 @@ export function formatLastPublished(
     timeZone: zone,
   }).format(at);
   const by = lastPublished.publisherName ? ` by ${lastPublished.publisherName}` : "";
-  return `Published ${day} at ${time}${by}`;
+  return `Published ${day}, ${time}${by}`;
 }
 
 /** "Wed, Dec 16". */

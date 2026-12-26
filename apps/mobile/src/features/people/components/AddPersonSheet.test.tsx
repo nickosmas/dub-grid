@@ -333,7 +333,7 @@ describe("AddPersonSheet", () => {
     expect(onDismiss).toHaveBeenCalled();
   });
 
-  it("shows an error toast when creation fails", async () => {
+  it("says why in the sheet when creation fails", async () => {
     createMobilePerson.mockRejectedValue(new Error("boom"));
     renderWithMutation();
 
@@ -342,11 +342,9 @@ describe("AddPersonSheet", () => {
     fireEvent.click(screen.getByText("Skilled Nursing"));
     fireEvent.click(screen.getByRole("button", { name: "Add person" }));
 
-    await waitFor(() => {
-      expect(pushToast).toHaveBeenCalledWith(
-        expect.objectContaining({ tone: "error", title: "Couldn't add person" }),
-      );
-    });
+    // A toast would paint behind the sheet.
+    expect(await screen.findByText("boom")).toBeInTheDocument();
+    expect(pushToast).not.toHaveBeenCalled();
     expect(onDismiss).not.toHaveBeenCalled();
   });
 

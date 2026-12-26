@@ -35,20 +35,9 @@ export const AuthField = forwardRef<
     suffix?: string;
     /** Rendered inside the trailing edge, e.g. the password visibility toggle. */
     trailingAccessory?: ReactNode;
-    /** Centred, wide-tracked input for one-time codes. */
-    variant?: "text" | "code";
   }
 >(function AuthField(
-  {
-    hasError = false,
-    suffix,
-    trailingAccessory,
-    variant = "text",
-    onBlur,
-    onFocus,
-    style,
-    ...inputProps
-  },
+  { hasError = false, suffix, trailingAccessory, onBlur, onFocus, style, ...inputProps },
   ref,
 ) {
   const mobileColors = useMobileColors();
@@ -60,7 +49,6 @@ export const AuthField = forwardRef<
       style={[
         styles.row,
         IS_NATIVE_LIST && styles.rowNative,
-        variant === "code" && styles.rowCode,
         focused && !IS_NATIVE_LIST && styles.rowFocused,
         hasError && styles.rowError,
       ]}
@@ -78,7 +66,7 @@ export const AuthField = forwardRef<
         }}
         placeholderTextColor={mobileColors.textMuted}
         selectionColor={mobileColors.brand}
-        style={[styles.input, variant === "code" ? styles.inputCode : styles.inputFlex, style]}
+        style={[styles.input, style]}
       />
       {suffix ? (
         <View style={styles.suffix}>
@@ -109,11 +97,6 @@ const createStyles = (mobileColors: MobileColors) =>
       borderColor: mobileColors.inputEdgeOnHalo,
       backgroundColor: mobileColors.inputBackgroundOnHalo,
     },
-    rowCode: {
-      // The code's 32pt line plus its padding already clears the floor; this
-      // only keeps an empty field on the same scale as the text variant.
-      minHeight: mobileControl.lg,
-    },
     rowFocused: {
       borderColor: mobileColors.inputBorderFocused,
     },
@@ -123,6 +106,7 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     input: {
       ...mobileInputText("regular"),
+      flex: 1,
       // Fills the row: iOS clips typed text to the field's own padded area, and
       // one sized to its line has no room for an accent.
       alignSelf: "stretch",
@@ -130,19 +114,6 @@ const createStyles = (mobileColors: MobileColors) =>
       color: mobileColors.textPrimary,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md,
-    },
-    inputFlex: {
-      flex: 1,
-      // Explicit, because iOS keeps a native field's tracking when the prop is
-      // removed: a stage that reused the code field's input read "E m a i l".
-      letterSpacing: 0,
-    },
-    inputCode: {
-      ...mobileInputText("semibold"),
-      flex: 1,
-      textAlign: "center",
-      fontSize: mobileText.display.fontSize,
-      letterSpacing: 10,
     },
     suffix: {
       alignSelf: "stretch",

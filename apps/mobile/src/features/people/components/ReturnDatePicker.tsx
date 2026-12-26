@@ -341,7 +341,7 @@ function createStyles(mobileColors: MobileColors, isDark: boolean, cardSurface: 
       justifyContent: "center",
     },
     daySelected: {
-      backgroundColor: mobileColors.brand,
+      backgroundColor: mobileColors.buttonPrimaryBg,
     },
     dayDisabled: {
       opacity: 0.35,

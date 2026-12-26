@@ -14,6 +14,8 @@ import {
 } from "../../../shared/theme/tokens";
 import { describeShortShift, describeShortShiftMeta, relativeDayWord } from "../lib/team-week";
 import { AppIcon } from "../../../shared/components/AppIcon";
+import { formatStaffNeeded } from "../../../shared/lib/staff-needed";
+import { ScheduleDateTile } from "../../schedule/components/ScheduleDateTile";
 import type { AppIconName } from "../../../shared/components/app-icons";
 
 type OpenShift = MobileDashboardResponse["openShifts"][number];
@@ -21,7 +23,7 @@ type OpenShift = MobileDashboardResponse["openShifts"][number];
 const TILE = 44;
 
 /**
- * A Team row: a 44pt tile that says what the row is (a day, or what
+ * A Team row: a tile that says what the row is (a day, or what
  * waits), a bold title with its line under it, then whatever sits at the end.
  * Rows that open something end in a chevron.
  */
@@ -118,11 +120,11 @@ export function ShortShiftRow({
   const when = relativeDayWord(shift.date, todayDate);
   return (
     <TileRow
-      accessibilityLabel={`${weekday} ${day}, ${title}, ${meta}, ${shift.needed} needed`}
+      accessibilityLabel={`${weekday} ${day}, ${title}, ${meta}, ${formatStaffNeeded(shift.needed)}`}
       end={
         <View style={styles.figure}>
           <Text style={styles.needed}>{shift.needed}</Text>
-          <Text style={styles.neededLabel}>needed</Text>
+          <Text style={styles.neededLabel}>staff needed</Text>
         </View>
       }
       meta={
@@ -135,16 +137,7 @@ export function ShortShiftRow({
           meta
         )
       }
-      tile={
-        <View style={[styles.tile, styles.dayTile]}>
-          <Text fit="compact" style={styles.tileWeekday}>
-            {weekday}
-          </Text>
-          <Text fit="compact" style={styles.tileDay}>
-            {day}
-          </Text>
-        </View>
-      }
+      tile={<ScheduleDateTile date={shift.date} todayDate={todayDate} />}
       title={title}
       onPress={onPress}
     />
@@ -166,17 +159,6 @@ const createStyles = (mobileColors: MobileColors) =>
       alignItems: "center",
       justifyContent: "center",
       flexShrink: 0,
-    },
-    dayTile: {
-      backgroundColor: mobileColors.surfaceMuted,
-    },
-    tileWeekday: {
-      ...mobileTextWeighted("micro", "semibold"),
-      color: mobileColors.textMuted,
-    },
-    tileDay: {
-      ...mobileText.bodyStrong,
-      color: mobileColors.textPrimary,
     },
     copy: {
       flex: 1,

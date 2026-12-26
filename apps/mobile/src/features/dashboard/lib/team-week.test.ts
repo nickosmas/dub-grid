@@ -125,12 +125,12 @@ describe("formatLastPublished", () => {
         { publishedAt: "2026-12-12T00:12:00.000Z", publisherName: "Sam Lee" },
         "America/Los_Angeles",
       ),
-    ).toBe("Published Fri, Dec 11 at 4:12 PM by Sam Lee");
+    ).toBe("Published Fri, Dec 11, 4:12 PM by Sam Lee");
   });
   it("leaves the publisher out where hidden, and says nothing with no publish", () => {
     expect(
       formatLastPublished({ publishedAt: "2026-12-12T00:12:00.000Z", publisherName: null }, "UTC"),
-    ).toBe("Published Sat, Dec 12 at 12:12 AM");
+    ).toBe("Published Sat, Dec 12, 12:12 AM");
     expect(formatLastPublished(null, "UTC")).toBeNull();
   });
 });

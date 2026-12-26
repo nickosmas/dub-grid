@@ -43,7 +43,15 @@ export function NotificationRow({
 
   return (
     <PressableRow
-      accessibilityLabel={`${fresh ? "New: " : ""}${notification.title}`}
+      accessibilityLabel={[
+        `${fresh ? "New: " : ""}${notification.title}`,
+        opensToBeforeAndAfter ? null : notification.message,
+        ...notes.map((note) => `${note.label}: ${note.value}`),
+        time,
+      ]
+        .filter(Boolean)
+        .map((part) => String(part).replace(/\.$/, ""))
+        .join(". ")}
       onPress={onPress}
       style={styles.row}
     >

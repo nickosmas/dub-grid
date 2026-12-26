@@ -334,6 +334,7 @@ describe("ProfilePasswordScreen", () => {
     // The retry's identity check must not be offered the old password.
     expect(clearSavedStepUpPassword).toHaveBeenCalled();
 
+    expect(screen.queryByText("Couldn't change password")).not.toBeInTheDocument();
     const dialog = screen.getByRole("alert");
     expect(
       within(dialog).getByText(

@@ -65,7 +65,8 @@ export default function StaffHoursExpandedScreen() {
       {title}
       {rows.length === 0 ? (
         <EmptyStateCard
-          body="Hours show here once someone is scheduled this week."
+          body="Hours show here once someone is scheduled."
+          fillScreen
           scene="hours-clear"
           title="Nobody scheduled"
         />

@@ -288,8 +288,8 @@ describe("NotificationsScreen", () => {
     await waitFor(() => expect(markAllNotificationsRead).toHaveBeenCalledWith("token-123"));
     expect(markAllNotificationsRead).toHaveBeenCalledTimes(1);
     expect(bulkUpdateNotifications).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("New: Pickup available")).toBeInTheDocument();
-    expect(screen.getByLabelText("Seen before")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^New: Pickup available\. /)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Seen before\. /)).toBeInTheDocument();
   });
 
   it("marks an alert archived unread by id, since mark all skips archived ones", async () => {

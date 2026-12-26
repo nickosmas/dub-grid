@@ -88,7 +88,6 @@ function ScopeOption({
 
   return (
     <PressableRow
-      accessibilityLabel={label}
       disabled={disabled}
       style={[styles.option, divider && !IS_NATIVE_LIST && styles.optionDivider]}
       onPress={onPress}

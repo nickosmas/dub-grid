@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import * as SplashScreen from "expo-splash-screen";
 import { useBootstrap } from "../../features/auth/hooks/useBootstrap";
 import { isManagementOnly } from "../../features/auth/hooks/employmentStatus";
@@ -11,7 +12,10 @@ import { useSessionState } from "../providers/AuthSessionProvider";
 import { useAppLockState } from "../providers/AppLockProvider";
 import { appLockUnsupported } from "../lib/app-lock";
 import { getUserIdFromAccessToken } from "../lib/access-token";
+import { fadeOut } from "../motion/entrance";
+import { useMotionPreference } from "../motion/useMotionPreference";
 import { useStartupHold } from "../lib/startup-hold";
+import { mobileMotion } from "../theme/tokens";
 import { AppSplashScreen } from "./AppSplashScreen";
 
 const MAX_BOOTSTRAP_SPLASH_MS = 15_000;
@@ -39,6 +43,7 @@ export function StartupSplashGate({ children }: PropsWithChildren) {
   const { accessToken, isLoading: isSessionLoading } = useSessionState();
   const bootstrapQuery = useBootstrap(accessToken);
   const onboardingQuery = useHasSeenOnboarding();
+  const { d } = useMotionPreference();
   const lockState = useAppLockState();
   const [bootstrapBudgetElapsed, setBootstrapBudgetElapsed] = useState(false);
   const userId = getUserIdFromAccessToken(accessToken);
@@ -156,9 +161,13 @@ export function StartupSplashGate({ children }: PropsWithChildren) {
     <View style={styles.root}>
       {children}
       {hasCompletedRef.current ? null : (
-        <View style={styles.overlay}>
+        <Animated.View
+          exiting={fadeOut(d(mobileMotion.duration.base))}
+          pointerEvents="none"
+          style={styles.overlay}
+        >
           <AppSplashScreen />
-        </View>
+        </Animated.View>
       )}
     </View>
   );

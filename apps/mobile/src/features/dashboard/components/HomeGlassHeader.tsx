@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -48,6 +48,8 @@ export type HomeHolidayDrawing = {
 // The drawing's space beside the week: taller than the week's own type, so a
 // week with no figure keeps the same height and nothing moves between weeks.
 const DRAWING_SIZE = 152;
+/** Dates up to this long ("Dec 20 - 26") always fit beside the arrows; longer ones may shrink. */
+const SHORT_DATES = 14;
 
 export type HomeViewSwitch<Value extends string> = {
   options: ReadonlyArray<{ value: Value; label: string }>;
@@ -177,6 +179,15 @@ export function HomeGlassWeek({
   const weekLabel = coveragePercent != null ? `${heading.title} · Coverage` : heading.title;
   const openCoverage = coveragePercent != null ? coverage?.onOpen : undefined;
   const ink = useLightInk();
+  // While another week loads its figure isn't known, only its dates, so the
+  // caption's line stays empty rather than close up: the arrows would move
+  // under the finger that is stepping with them.
+  const hadCaption = useRef(false);
+  const hasFigure = figure != null;
+  useEffect(() => {
+    if (!loading) hadCaption.current = hasFigure;
+  }, [hasFigure, loading]);
+  const holdsCaption = loading && !hasFigure && hadCaption.current;
   // On a holiday the drawing stands beside the week, and any arrows move under it.
   const beside = drawing != null;
 
@@ -275,7 +286,12 @@ export function HomeGlassWeek({
                 {caption}
               </Text>
             ) : (
-              <FitText align="start" fit="fixed" style={[styles.dates, ink.primary(tone)]}>
+              <FitText
+                align="start"
+                fit="fixed"
+                waitsForFit={caption.length > SHORT_DATES}
+                style={[styles.dates, ink.primary(tone)]}
+              >
                 {caption}
               </FitText>
             )
@@ -297,6 +313,8 @@ export function HomeGlassWeek({
             </Pressable>
           )}
         </WashInk>
+      ) : holdsCaption ? (
+        <View style={styles.captionPlace} testID="week-caption-place" />
       ) : null}
     </>
   );
@@ -592,6 +610,9 @@ const styles = StyleSheet.create({
   dates: {
     ...mobileHomeGlass.type.dates,
     color: mobileHomeGlass.text,
+  },
+  captionPlace: {
+    height: mobileHomeGlass.type.caption.lineHeight,
   },
   figureSpacer: {
     flex: 1,

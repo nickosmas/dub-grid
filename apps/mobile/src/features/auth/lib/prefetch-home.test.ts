@@ -68,6 +68,7 @@ describe("prefetchHomeQueries", () => {
 
     const range = getScheduleRangeForDate(getIsoDateInTimeZone(new Date(), "America/New_York"));
     expect(prefetchedKeys()).toEqual([
+      JSON.stringify(mobileQueryKeys.scheduleChanges(TOKEN)),
       aheadKey(),
       JSON.stringify(getAdminDashboardQueryKey(TOKEN, range)),
       JSON.stringify(mobileQueryKeys.mySchedule(TOKEN, range)),
@@ -80,6 +81,7 @@ describe("prefetchHomeQueries", () => {
 
     const range = getScheduleRangeForDate(getIsoDateInTimeZone(new Date(), "America/New_York"));
     expect(prefetchedKeys()).toEqual([
+      JSON.stringify(mobileQueryKeys.scheduleChanges(TOKEN)),
       aheadKey(),
       JSON.stringify(getAdminDashboardQueryKey(TOKEN, range)),
       JSON.stringify(mobileQueryKeys.schedule(TOKEN, "team", range)),
@@ -93,6 +95,7 @@ describe("prefetchHomeQueries", () => {
 
     const range = getScheduleRangeForDate(getIsoDateInTimeZone(new Date(), "America/New_York"));
     expect(prefetchedKeys()).toEqual([
+      JSON.stringify(mobileQueryKeys.scheduleChanges(TOKEN)),
       aheadKey(),
       JSON.stringify(mobileQueryKeys.schedule(TOKEN, "mine", range)),
       JSON.stringify(mobileQueryKeys.shiftRequests(TOKEN, range)),
@@ -104,6 +107,7 @@ describe("prefetchHomeQueries", () => {
 
     const range = getScheduleRangeForDate(getIsoDateInTimeZone(new Date(), "America/New_York"));
     expect(prefetchedKeys()).toEqual([
+      JSON.stringify(mobileQueryKeys.scheduleChanges(TOKEN)),
       aheadKey(),
       JSON.stringify(mobileQueryKeys.schedule(TOKEN, "mine", range)),
       JSON.stringify(mobileQueryKeys.schedule(TOKEN, "team", range)),

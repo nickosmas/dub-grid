@@ -56,7 +56,7 @@ import {
   inviteMobileManagementUser,
   updateProfileChangeRequest,
 } from "../../../shared/lib/api";
-import { getAvatarTone, resolveAvatarSeed } from "../../../shared/lib/avatar-tone";
+import { resolveAvatarSeed } from "../../../shared/lib/avatar-tone";
 import { getDepartmentNames } from "../../../shared/lib/departments";
 import { matchesAnyChoice, toggleFilterChoice } from "../../../shared/lib/filter-choices";
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
@@ -65,14 +65,9 @@ import {
   pushClientFriendlyErrorToast,
 } from "../../../shared/lib/errors";
 import { useMobileContentState } from "../../../shared/hooks/useMobileContentState";
-import {
-  useIsDarkMode,
-  useMobileColors,
-  useThemeMode,
-} from "../../../shared/providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
-  mobileAvatarText,
   mobileElevation,
   mobileRadii,
   mobileText,
@@ -93,11 +88,11 @@ import { PersonListSkeleton } from "../components/PersonListSkeleton";
 import { AccessInsignia } from "../../../shared/components/AccessInsignia";
 import { ORG_ROLE_LABELS } from "../lib/orgRoleBadges";
 import { getMobileStatusPill } from "../lib/statusPill";
+import { requestedName } from "../lib/requestedName";
 import { statusForViewer } from "../lib/statusForViewer";
 import { StatusMarkIcon } from "../components/StatusMark";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { ProfileList, ProfileSection } from "../../profile/components/ProfilePrimitives";
-import { AvatarFill } from "../../../shared/components/AvatarFill";
 import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 
 const EMPLOYEE_STATUSES: readonly EmployeeStatus[] = ["active", "inactive", "removed"];
@@ -604,7 +599,10 @@ export default function PeopleScreen() {
   ]);
   const countWithStatus = (status: EmployeeStatus) =>
     visiblePeople.filter((person) => person.status === status).length;
-  const peopleError = peopleQuery.error ?? bootstrapQuery.error;
+  const peopleError =
+    peopleQuery.error ??
+    bootstrapQuery.error ??
+    (canSeeManagementRoster ? managementUsersQuery.error : null);
   const filteredManagementUsers = useMemo(() => {
     const normalizedSearch = searchValue.trim().toLowerCase();
     return managementUsers
@@ -843,6 +841,10 @@ export default function PeopleScreen() {
     );
   };
 
+  const confirmedName = profileRequestConfirmation
+    ? requestedName(profileRequestConfirmation.request)
+    : null;
+
   const listScreen = (
     <Screen
       // The only field here is the search bar at the top, which the keyboard
@@ -890,7 +892,9 @@ export default function PeopleScreen() {
               {managementDepartments.map((department) => (
                 <SelectionRow
                   key={department.id}
-                  detail={`${countManagementUsersInDepartment(managementUsers, department.id)} people`}
+                  detail={formatPeopleCount(
+                    countManagementUsersInDepartment(managementUsers, department.id),
+                  )}
                   label={department.name}
                   multiple
                   onPress={() =>
@@ -905,7 +909,7 @@ export default function PeopleScreen() {
               {ORG_ROLE_PRIVILEGE_ORDER.map((role) => (
                 <SelectionRow
                   key={role}
-                  detail={`${countManagementUsersWithRole(managementUsers, role)} people`}
+                  detail={formatPeopleCount(countManagementUsersWithRole(managementUsers, role))}
                   label={ORG_ROLE_LABELS[role]}
                   multiple
                   onPress={() => toggleManagementChoice("orgRoles", role, ORG_ROLE_PRIVILEGE_ORDER)}
@@ -1024,7 +1028,7 @@ export default function PeopleScreen() {
                 {ORG_ROLE_PRIVILEGE_ORDER.map((role) => (
                   <SelectionRow
                     key={role}
-                    detail={`${countPeopleWithRole(visiblePeople, role)} people`}
+                    detail={formatPeopleCount(countPeopleWithRole(visiblePeople, role))}
                     label={ORG_ROLE_LABELS[role]}
                     multiple
                     onPress={() => toggleStaffChoice("orgRoles", role, ORG_ROLE_PRIVILEGE_ORDER)}
@@ -1038,7 +1042,7 @@ export default function PeopleScreen() {
               <SelectionSection label="Status">
                 {EMPLOYEE_STATUSES.map((status) => (
                   <SelectionRow
-                    detail={`${countWithStatus(status)} people`}
+                    detail={formatPeopleCount(countWithStatus(status))}
                     key={status}
                     label={EMPLOYMENT_STATUS_LABELS[status]}
                     onPress={() => setStaffFilter("status", status)}
@@ -1094,8 +1098,8 @@ export default function PeopleScreen() {
       )}
 
       {canManageEmployees && profileRequests.length > 0 ? (
-        // One grouped section on the phones: each request a row, with Decline
-        // and Approve compact at its end, as Mail answers an invitation.
+        // One grouped section on the phones: each request a row, its answers
+        // under it so a long name keeps the row's width.
         <ProfileSection title="People requests">
           <ProfileList>
             {profileRequests.map((request: MobileProfileChangeRequest, index: number) => (
@@ -1103,11 +1107,10 @@ export default function PeopleScreen() {
                 key={request.id}
                 style={[
                   styles.requestRow,
-                  IS_NATIVE_LIST && styles.requestRowNative,
                   index < profileRequests.length - 1 && !IS_NATIVE_LIST && styles.rowDivider,
                 ]}
               >
-                <View style={[styles.requestWho, IS_NATIVE_LIST && styles.requestWhoNative]}>
+                <View style={styles.requestWho}>
                   <PersonAvatar
                     {...requesterFace(request)}
                     name={request.requesterName}
@@ -1115,64 +1118,39 @@ export default function PeopleScreen() {
                   />
                   <View style={styles.requestCopy}>
                     <Text style={styles.personName}>{request.requesterName}</Text>
-                    <Text style={styles.personSubtitle}>
-                      {request.type === "account_deletion" ? "Account deletion" : "Name change"}
-                    </Text>
+                    <Text style={styles.personSubtitle}>{describeProfileRequest(request)}</Text>
                   </View>
                 </View>
-                {IS_NATIVE_LIST ? (
-                  <View style={styles.requestActions}>
-                    <Button
-                      compact
-                      disabled={resolveRequestMutation.isPending}
-                      label="Decline"
-                      onPress={() => {
-                        setProfileRequestConfirmation({ request, action: "reject" });
-                      }}
-                      tone="neutral"
-                    />
+                <ActionButtons
+                  primaryAction={
                     <Button
                       compact
                       disabled={resolveRequestMutation.isPending}
                       label="Approve"
                       tone={request.type === "account_deletion" ? "danger" : "primary"}
                       onPress={() => {
-                        setProfileRequestConfirmation({ request, action: "approve" });
-                      }}
-                    />
-                  </View>
-                ) : (
-                  <ActionButtons
-                    primaryAction={
-                      <Button
-                        compact
-                        disabled={resolveRequestMutation.isPending}
-                        label="Approve"
-                        tone={request.type === "account_deletion" ? "danger" : "primary"}
-                        onPress={() => {
-                          setProfileRequestConfirmation({
-                            request,
-                            action: "approve",
-                          });
-                        }}
-                      />
-                    }
-                    style={styles.requestActions}
-                  >
-                    <Button
-                      compact
-                      disabled={resolveRequestMutation.isPending}
-                      label="Decline"
-                      onPress={() => {
                         setProfileRequestConfirmation({
                           request,
-                          action: "reject",
+                          action: "approve",
                         });
                       }}
-                      tone="neutral"
                     />
-                  </ActionButtons>
-                )}
+                  }
+                  style={styles.requestActions}
+                >
+                  <Button
+                    compact
+                    disabled={resolveRequestMutation.isPending}
+                    label="Decline"
+                    onPress={() => {
+                      setProfileRequestConfirmation({
+                        request,
+                        action: "reject",
+                      });
+                    }}
+                    tone="neutral"
+                  />
+                </ActionButtons>
                 {index < profileRequests.length - 1 && IS_NATIVE_LIST ? (
                   <View style={styles.requestDivider} />
                 ) : null}
@@ -1205,6 +1183,8 @@ export default function PeopleScreen() {
           variant="centered"
           onAction={() => {
             void peopleQuery.refetch();
+            void bootstrapQuery.refetch();
+            if (canSeeManagementRoster) void managementUsersQuery.refetch();
           }}
         />
       ) : isManagementTab ? (
@@ -1218,7 +1198,7 @@ export default function PeopleScreen() {
         ) : filteredManagementUsers.length === 0 ? (
           <EmptyStateCard
             fillScreen
-            {...noMatchCopy("Check the spelling, or search by email or access role.")}
+            {...noMatchCopy("Check the spelling, or search by email or phone.")}
           />
         ) : null
       ) : visiblePeople.length === 0 ? (
@@ -1229,7 +1209,7 @@ export default function PeopleScreen() {
           {...noMatchCopy(
             regularUserMode
               ? `Check the spelling, or search by ${singularLabelNoun(focusAreaLabel)}, ${singularLabelNoun(certificationLabel)} or ${singularLabelNoun(roleLabel)}.`
-              : `Check the spelling, or search by email, phone, ${singularLabelNoun(focusAreaLabel)} or ${singularLabelNoun(roleLabel)}.`,
+              : "Check the spelling, or search by email or phone.",
           )}
         />
       ) : null}
@@ -1272,7 +1252,9 @@ export default function PeopleScreen() {
           profileRequestConfirmation.action === "approve"
             ? "Their account is deleted and they're removed from your organization. This can't be undone."
             : profileRequestConfirmation?.action === "approve"
-              ? "Their profile changes right away."
+              ? confirmedName
+                ? `Their name changes to ${confirmedName} right away.`
+                : "Their profile changes right away."
               : "Their profile stays as it is."
         }
         confirmLabel={profileRequestConfirmation?.action === "approve" ? "Approve" : "Decline"}
@@ -1280,16 +1262,14 @@ export default function PeopleScreen() {
           profileRequestConfirmation?.request.type === "account_deletion" &&
           profileRequestConfirmation.action === "approve"
             ? "danger"
-            : profileRequestConfirmation?.action === "reject"
-              ? "danger"
-              : "primary"
+            : "primary"
         }
         loading={resolveRequestMutation.isPending}
         onCancel={() => setProfileRequestConfirmation(null)}
         onConfirm={confirmProfileRequestAction}
-        title={
-          profileRequestConfirmation?.action === "approve" ? "Approve request?" : "Decline request?"
-        }
+        title={`${profileRequestConfirmation?.action === "approve" ? "Approve" : "Decline"} ${
+          profileRequestConfirmation?.request.requesterName ?? "this person"
+        }'s request?`}
         visible={profileRequestConfirmation != null}
       />
     </Screen>
@@ -1324,6 +1304,17 @@ export default function PeopleScreen() {
       }
     />
   );
+}
+
+/** What a People request asks for, naming the new name so nobody approves it unseen. */
+function describeProfileRequest(request: MobileProfileChangeRequest): string {
+  if (request.type === "account_deletion") return "Account deletion";
+  const name = requestedName(request);
+  return name ? `Change name to ${name}` : "Name change";
+}
+
+function formatPeopleCount(count: number): string {
+  return count === 1 ? "1 person" : `${count} people`;
 }
 
 function countManagementUsersInDepartment(
@@ -1388,37 +1379,27 @@ function PersonRow({
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const { resolvedTheme } = useThemeMode();
-  const avatarTone = getAvatarTone(avatarSeed, resolvedTheme === "dark", avatarColor);
   const statusPill = staffStatus ? getMobileStatusPill(mobileColors, staffStatus) : null;
   // A change planned for later (51g) or a first day still ahead (51g4) leaves
   // them Active, and a planned return (51l) leaves them Offboarded, so it
   // reads beside the name.
   const today = useOrgToday();
   const plannedLabel = staffStatus ? describeUpcomingStatus(staffStatus, today) : null;
-  const initials =
-    name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part.charAt(0).toUpperCase())
-      .join("") || "?";
 
   return (
     <View>
       <PressableRow
-        accessibilityLabel={isSelf ? `${name} (You)` : name}
         selected={selected}
         disabled={!navigable}
         onPress={onPress}
         style={[styles.personRow, selected === true && splitSelectedRowStyle(mobileColors)]}
       >
-        <View style={styles.personAvatar}>
-          <AvatarFill size={44} tone={avatarTone} />
-          <Text fit="fixed" style={[styles.personAvatarText, { color: avatarTone.textColor }]}>
-            {initials}
-          </Text>
-        </View>
+        <PersonAvatar
+          avatarColor={avatarColor}
+          id={avatarSeed}
+          name={name}
+          size={PERSON_AVATAR_SIZE}
+        />
         <View style={styles.personCopy}>
           {/* A status that doesn't fit beside the name takes the next line,
               so neither is cut short. */}
@@ -1493,18 +1474,10 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingHorizontal: 16,
       paddingVertical: mobileSpace.md,
     },
-    requestRowNative: {
-      alignItems: "center",
-      flexDirection: "row",
-    },
     requestWho: {
       alignItems: "center",
       flexDirection: "row",
       gap: PERSON_ROW_GAP,
-    },
-    requestWhoNative: {
-      flex: 1,
-      minWidth: 0,
     },
     requestCopy: {
       flex: 1,
@@ -1524,16 +1497,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flexDirection: "row",
       flexWrap: "wrap",
       gap: 8,
-    },
-    personAvatar: {
-      alignItems: "center",
-      borderRadius: 22,
-      height: 44,
-      justifyContent: "center",
-      width: 44,
-    },
-    personAvatarText: {
-      ...mobileAvatarText(44),
     },
     personCopy: {
       flex: 1,

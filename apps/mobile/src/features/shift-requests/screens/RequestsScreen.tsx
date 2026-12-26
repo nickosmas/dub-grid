@@ -15,7 +15,6 @@ import {
   isOwnShiftRequest,
   isRequestNeedingYou,
   groupPastByPeriod,
-  managerNoteOf,
   parseRequestSearch,
   pluralLabelNoun,
   REQUEST_PAGE_SIZE,
@@ -147,7 +146,11 @@ import { OpenShiftListRow, RequestListRow } from "../components/RequestListRow";
 import { RequestSearchEmpty, RequestSearchStart } from "../components/RequestSearchPage";
 import { isPastRequest, PastRequestReceipt, RequestSheet } from "../components/RequestSheet";
 import { RequestTiles } from "../components/RequestTiles";
-import { RequestStatusBanner, requestToneFill } from "../components/RequestStatusBanner";
+import { ManagerNote } from "../components/ManagerNote";
+import { RequestStatusBanner } from "../components/RequestStatusBanner";
+import { requestToneFill } from "../lib/request-tones";
+import { formatStaffNeeded } from "../../../shared/lib/staff-needed";
+import { useLastValue } from "../../../shared/hooks/useLastValue";
 import { RequestTicket, lowerFirst } from "../components/RequestTicket";
 import {
   RequestListActionRow,
@@ -158,7 +161,7 @@ import {
 } from "../components/RequestListSection";
 import { createStyles } from "./requestsScreenStyles";
 import { RequestFilterSheet } from "../components/RequestFilterSheet";
-import { buildSeeAllView, countActiveFilters, toSeeAllRow } from "../lib/see-all";
+import { buildSeeAllView, offersFilters, countActiveFilters, toSeeAllRow } from "../lib/see-all";
 import { ScreenSearch, type SearchFieldHandle } from "../../../shared/components/ScreenSearch";
 import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { PaneSearch } from "../../../shared/layout/PaneSearch";
@@ -866,6 +869,8 @@ export default function RequestsScreen({
     });
   }, [pickRequest, requestActionConfirmation, requestActionMutation, resolveNote, split]);
 
+  // The popup and the sheet keep their words while they close.
+  const shownConfirmation = useLastValue(requestActionConfirmation);
   const isResolveConfirmation = Boolean(requestActionConfirmation?.takesNote);
   // A typed note asks before it is dropped. No Save: the only way to keep it is
   // the decision itself, which is the person's to make on the sheet.
@@ -879,11 +884,11 @@ export default function RequestsScreen({
     onClose: () => setRequestActionConfirmation(null),
   });
   const resolveNoteRecipients = useMemo(() => {
-    const confirmation = requestActionConfirmation;
+    const confirmation = shownConfirmation;
     if (!confirmation?.takesNote) return "";
     const request = findRequest(confirmation.requestId);
     return request ? describeShiftRequestNoteRecipients(request) : "the staff involved";
-  }, [requestActionConfirmation, findRequest]);
+  }, [shownConfirmation, findRequest]);
 
   const openShifts = requestsQuery.data?.openShifts ?? [];
   const availabilityScheduleEntries = availabilityScheduleQuery.data?.entries ?? [];
@@ -1116,6 +1121,16 @@ export default function RequestsScreen({
       focusAreaNames,
       todayDate,
     ],
+  );
+  const showsFilter = useMemo(
+    () =>
+      isSectionView(view) &&
+      offersFilters(
+        sectionItems[view].map((item) => toSeeAllRow(item)),
+        seeAllFilters,
+        focusAreaNames,
+      ),
+    [view, sectionItems, seeAllFilters, focusAreaNames],
   );
   const changeSeeAllFilters = useCallback((filters: RequestFilters) => {
     setPickStays(false);
@@ -1666,15 +1681,15 @@ export default function RequestsScreen({
       {/* A decision that takes a note is a small form, so it gets a sheet;
         the confirmation modal stays for the one-tap actions. */}
       <ConfirmationModal
-        body={requestActionConfirmation?.feedback.message}
-        cancelLabel={requestActionConfirmation?.feedback.dismissLabel}
-        confirmLabel={requestActionConfirmation?.feedback.confirmLabel ?? "Confirm"}
+        body={shownConfirmation?.feedback.message}
+        cancelLabel={shownConfirmation?.feedback.dismissLabel}
+        confirmLabel={shownConfirmation?.feedback.confirmLabel ?? "Confirm"}
         confirmTone={
-          requestActionConfirmation?.feedback.confirmStyle === "destructive" ? "danger" : "primary"
+          shownConfirmation?.feedback.confirmStyle === "destructive" ? "danger" : "primary"
         }
         onCancel={() => setRequestActionConfirmation(null)}
         onConfirm={confirmRequestAction}
-        title={requestActionConfirmation?.feedback.title ?? "Confirm action?"}
+        title={shownConfirmation?.feedback.title ?? "Confirm action?"}
         visible={Boolean(requestActionConfirmation) && !isResolveConfirmation}
       />
       <BottomSheetModal
@@ -1682,18 +1697,16 @@ export default function RequestsScreen({
           <SheetActions
             primaryAction={
               <Button
-                label={requestActionConfirmation?.feedback.confirmLabel ?? "Confirm"}
+                label={shownConfirmation?.feedback.confirmLabel ?? "Confirm"}
                 onPress={confirmRequestAction}
                 tone={
-                  requestActionConfirmation?.feedback.confirmStyle === "destructive"
-                    ? "danger"
-                    : "primary"
+                  shownConfirmation?.feedback.confirmStyle === "destructive" ? "danger" : "primary"
                 }
               />
             }
           >
             <Button
-              label={requestActionConfirmation?.feedback.dismissLabel ?? "Cancel"}
+              label={shownConfirmation?.feedback.dismissLabel ?? "Cancel"}
               onPress={decisionNoteGuard.requestClose}
               tone="neutral"
             />
@@ -1701,8 +1714,8 @@ export default function RequestsScreen({
         }
         header={
           <SheetHeader
-            subtitle={requestActionConfirmation?.feedback.message}
-            title={requestActionConfirmation?.feedback.title ?? "Confirm action?"}
+            subtitle={shownConfirmation?.feedback.message}
+            title={shownConfirmation?.feedback.title ?? "Confirm action?"}
           />
         }
         hasUnsavedChanges={decisionNoteGuard.isDirty}
@@ -1712,11 +1725,8 @@ export default function RequestsScreen({
         visible={isResolveConfirmation}
         onDismiss={decisionNoteGuard.requestClose}
       >
-        <SectionNotice
-          messages={requestActionConfirmation?.feedback.warning ?? []}
-          tone="warning"
-        />
-        <WorkLimitBox people={requestActionConfirmation?.feedback.workLimits ?? []} />
+        <SectionNotice messages={shownConfirmation?.feedback.warning ?? []} tone="warning" />
+        <WorkLimitBox people={shownConfirmation?.feedback.workLimits ?? []} />
         {/* A multiline field shows its placeholder in place of its label, so
           the placeholder says who reads the note and that it's optional, in
           the web's own words. */}
@@ -1851,11 +1861,13 @@ export default function RequestsScreen({
       <Stack.Screen options={requestsStackOptions} />
       {isSectionView(view) ? (
         <>
-          <HeaderFilterAction
-            accessibilityLabel="Filter requests"
-            activeCount={seeAllFilterCount}
-            onPress={() => setFilterSheetVisible(true)}
-          />
+          {showsFilter ? (
+            <HeaderFilterAction
+              accessibilityLabel="Filter requests"
+              activeCount={seeAllFilterCount}
+              onPress={() => setFilterSheetVisible(true)}
+            />
+          ) : null}
           <RequestFilterSheet
             filters={seeAllFilters}
             focusAreaTitle={focusAreaTitle}
@@ -1963,6 +1975,7 @@ export default function RequestsScreen({
           {contentState.kind === "ready" ? overview() : null}
           {contentState.kind === "empty" ? (
             <OverviewEmptyState
+              canApprove={canApprove}
               canViewScheduleTab={canViewScheduleTab}
               hasOwnShifts={hasOwnShifts}
             />
@@ -2288,9 +2301,7 @@ export function RequestCard({
   const accessToken = useAccessToken();
   const absenceTypes = useBootstrap(accessToken).data?.absenceTypes;
   const todayDate = getIsoDateInTimeZone(now, timeZone);
-  // It leads with what the request did, or who it waits on, and gives a
-  // manager's own words a box of their own.
-  const managerNote = managerNoteOf(request.adminNote);
+  // It leads with what the request did, or who it waits on.
   const banner = describeShiftRequestBanner(request, {
     employeeId: linkedEmployeeId,
     canApprove: viewerCanApprove,
@@ -2353,14 +2364,7 @@ export function RequestCard({
           todayDate={todayDate}
         />
       )}
-      {managerNote ? (
-        <View style={styles.managerNote}>
-          <Text style={styles.managerNoteHeading}>
-            {request.adminName ? `Note from ${request.adminName}` : "Manager note"}
-          </Text>
-          <Text style={styles.managerNoteText}>{managerNote}</Text>
-        </View>
-      ) : null}
+      <ManagerNote request={request} />
     </View>
   );
 }
@@ -2499,7 +2503,7 @@ function OpenShiftCard({
   );
   const volunteerBlockReason =
     openShift.canVolunteer === false
-      ? (openShift.volunteerBlockReason ?? "You can't volunteer for this shift right now.")
+      ? (openShift.volunteerBlockReason ?? "You can't claim this shift right now.")
       : null;
 
   const ticket = (
@@ -2511,7 +2515,7 @@ function OpenShiftCard({
       }
       date={openShift.date}
       todayDate={todayDate}
-      meta={[splitSegments.length <= 1 ? focusAreaName : null, `${openShift.needed} needed`]
+      meta={[splitSegments.length <= 1 ? focusAreaName : null, formatStaffNeeded(openShift.needed)]
         .filter(Boolean)
         .join(" · ")}
       segments={

@@ -37,7 +37,10 @@ function windowMark() {
  * where Team's cards begin, and where the pill last was, which the opened week
  * grows out of and folds back into. `words` is how tall the open iPhone Duo's
  * sentence is, which moves the page under it. `moved` counts the times the
- * page came to rest somewhere new.
+ * page came to rest somewhere new. `settled` is set once the foot and the open
+ * space have held still, when the picture may show. `frame` is where the last
+ * picture lay, so the next one is whole in its first frame rather than blank
+ * until it has measured itself.
  */
 export function createCalmMarks() {
   return {
@@ -46,6 +49,8 @@ export function createCalmMarks() {
     pill: windowMark(),
     words: windowMark(),
     moved: windowMark(),
+    settled: windowMark(),
+    frame: { current: null as { width: number; height: number; y: number } | null },
   };
 }
 
@@ -103,6 +108,9 @@ export function headerSlack(top: {
 /** Clear space between the picture's foot and the pill. */
 export const FOOT_CLEARANCE = 8;
 
+/** Less than this past a whole point is rounding, not width. */
+const WIDTH_ROUNDING = 1e-3;
+
 /**
  * The picture drawn down to `bottom`, and under it its last row stretched to
  * the foot of the screen, as wide as the picture is drawn, so the ground runs
@@ -110,8 +118,13 @@ export const FOOT_CLEARANCE = 8;
  */
 export function liftedFrame(size: { width: number; height: number }, bottom: number) {
   const pictureHeight = Math.max(bottom, 0);
-  const scale = Math.max(size.width / SCENE_WIDTH, pictureHeight / SCENE_HEIGHT);
-  const width = SCENE_WIDTH * scale;
+  // The SVG renderer drops a width's part of a point, and the picture and the
+  // ground under it, a different width, each lost a different share: a post
+  // that crossed from one to the other broke. Whole points draw as asked.
+  const width = Math.ceil(
+    Math.max(size.width, (pictureHeight / SCENE_HEIGHT) * SCENE_WIDTH) - WIDTH_ROUNDING,
+  );
+  const scale = width / SCENE_WIDTH;
   return {
     pictureHeight,
     groundHeight: size.height - pictureHeight,

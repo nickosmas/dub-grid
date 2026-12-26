@@ -283,14 +283,14 @@ describe("ProfileWorkScreen", () => {
     render(<ProfileWorkScreen />);
 
     expect(screen.getByText("Personal details")).toBeInTheDocument();
-    expect(screen.getByText("Work")).toBeInTheDocument();
+    expect(screen.getByText("Employment")).toBeInTheDocument();
     expect(screen.getByText("Staff profile")).toBeInTheDocument();
     expect(screen.getByText("Employment")).toBeInTheDocument();
     expect(screen.getAllByText("Supervisor").length).toBeGreaterThan(0);
     expect(screen.getByLabelText("First name")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "RN" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Contact notes")).toBeInTheDocument();
+    expect(screen.getByLabelText("Internal notes")).toBeInTheDocument();
     // No Edit/view toggle: the screen opens straight into the editor, with no
     // separate "start editing" step. Its "Cancel" (asserted elsewhere) leaves
     // the screen entirely, unlike PersonDetailScreen's, which exits back to a
@@ -408,7 +408,7 @@ describe("ProfileWorkScreen", () => {
     });
     render(<ProfileWorkScreen />);
 
-    expect(screen.getByText("Work")).toBeInTheDocument();
+    expect(screen.getByText("Employment")).toBeInTheDocument();
     expect(screen.getByText("Employment")).toBeInTheDocument();
     expect(screen.getByText("Part-time")).toBeInTheDocument();
     expect(screen.getByText("Skill Level")).toBeInTheDocument();
@@ -420,7 +420,7 @@ describe("ProfileWorkScreen", () => {
     expect(screen.getByText("Supervisor, Charge")).toBeInTheDocument();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Contact notes")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Internal notes")).not.toBeInTheDocument();
   });
 
   it("uses the organization's short names when it prefers them, and None when unset", () => {

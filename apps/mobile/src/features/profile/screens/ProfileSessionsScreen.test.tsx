@@ -145,21 +145,21 @@ describe("ProfileSessionsScreen", () => {
     expect(screen.getByText("198.51.100.4 (Nairobi, Kenya)")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Revoke" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Pixel 8" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Pixel 8/ }));
 
     expect(screen.getAllByText("198.51.100.4 (Nairobi, Kenya)")).toHaveLength(2);
     expect(screen.getAllByText("Mobile app 1.3.9")).toHaveLength(2);
     expect(screen.getByText("First signed in")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign out this device" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 
   it("offers no per-device sign-out for the device you are on", () => {
     render(<ProfileSessionsScreen />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Mina's iPhone" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mina's iPhone/ }));
 
     expect(screen.getAllByText("This device")).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: "Sign out this device" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
   });
 
   it("revokes one device from its detail sheet, after confirming", async () => {
@@ -168,8 +168,8 @@ describe("ProfileSessionsScreen", () => {
 
     render(<ProfileSessionsScreen />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Pixel 8" }));
-    fireEvent.click(screen.getByRole("button", { name: "Sign out this device" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Pixel 8/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     // The confirmation names the same device the row did.
     expect(screen.getByText("Sign out Pixel 8?")).toBeInTheDocument();
@@ -192,8 +192,8 @@ describe("ProfileSessionsScreen", () => {
     stepUpRun.mockResolvedValue(false);
 
     render(<ProfileSessionsScreen />);
-    fireEvent.click(screen.getByRole("button", { name: "Pixel 8" }));
-    fireEvent.click(screen.getByRole("button", { name: "Sign out this device" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Pixel 8/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await act(async () => {
       fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Sign out" }));
     });
@@ -201,7 +201,7 @@ describe("ProfileSessionsScreen", () => {
     // On a phone the confirmation is the system alert: left set, it would pop
     // straight back up after the person cancelled.
     expect(screen.queryByText("Sign out Pixel 8?")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign out this device" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 
@@ -211,13 +211,13 @@ describe("ProfileSessionsScreen", () => {
     render(<ProfileSessionsScreen />);
 
     // Neither destructive action is on the page until it is asked for.
-    expect(screen.queryByRole("button", { name: "All devices" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^All devices/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Sign out devices" }));
 
     expect(screen.getByText("You stay signed in here.")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "All devices" }));
+    fireEvent.click(screen.getByRole("button", { name: /^All devices/ }));
 
     expect(screen.getByText("Sign out all devices?")).toBeInTheDocument();
 
@@ -239,7 +239,7 @@ describe("ProfileSessionsScreen", () => {
     render(<ProfileSessionsScreen />);
 
     fireEvent.click(screen.getByRole("button", { name: "Sign out devices" }));
-    fireEvent.click(screen.getByRole("button", { name: "Other devices" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Other devices/ }));
 
     await act(async () => {
       fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Sign out" }));
@@ -258,7 +258,7 @@ describe("ProfileSessionsScreen", () => {
     render(<ProfileSessionsScreen />);
 
     fireEvent.click(screen.getByRole("button", { name: "Sign out devices" }));
-    fireEvent.click(screen.getByRole("button", { name: "All devices" }));
+    fireEvent.click(screen.getByRole("button", { name: /^All devices/ }));
     await act(async () => {
       fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Sign out" }));
     });
@@ -275,9 +275,9 @@ describe("ProfileSessionsScreen", () => {
     render(<ProfileSessionsScreen />);
     fireEvent.click(screen.getByRole("button", { name: "Sign out devices" }));
 
-    expect(screen.getByRole("button", { name: "Other devices" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Other devices/ })).toBeDisabled();
     expect(screen.getByText("No other devices are signed in.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "All devices" })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: /^All devices/ })).not.toBeDisabled();
   });
 
   it("collapses stale sessions behind a disclosure instead of listing them", () => {
