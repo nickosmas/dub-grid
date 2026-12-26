@@ -685,26 +685,17 @@ describe("RequestsScreen", () => {
     );
     unmount();
 
-    // Its page is the open shift's card. The day is the card's tile: Sunday is
-    // next week, so the tile names the month and the time names the weekday.
+    // Its page is the sheet's card: how many it needs, then the shift with its
+    // job and area, and its day and time beside it.
     useLocalSearchParams.mockReturnValue({ id: "coverage-gap-1" });
     render(<RequestsScreen page />);
-    expect(screen.getByLabelText("Sun, Apr 19")).toHaveTextContent("APR19");
-    expect(screen.queryByText("Sun, Apr 19")).not.toBeInTheDocument();
+    expect(screen.getByText("1 staff needed")).toBeInTheDocument();
     expect(screen.getByText("Day Shift")).toBeInTheDocument();
-    const mentoredJobPill = screen.getByLabelText("Job Nurse mentored assignment");
-    expect(mentoredJobPill).toHaveTextContent("Nurse");
-    expect(mentoredJobPill).toHaveTextContent("(Mentored)");
-    expect(mentoredJobPill).not.toHaveTextContent("(MENTORED)");
-    expect(screen.queryByLabelText("Mentored assignment")).not.toBeInTheDocument();
-    expect(screen.getByText(/^Skilled Nursing · \d+ staff needed$/)).toBeInTheDocument();
-    expect(screen.getAllByText("Sun 7:00 AM - 3:00 PM")).toHaveLength(1);
+    expect(screen.getByText("Nurse · Mentored · Skilled Nursing")).toBeInTheDocument();
+    expect(screen.getByText("Sun, Apr 19")).toBeInTheDocument();
+    expect(screen.getByText("7:00 AM - 3:00 PM")).toBeInTheDocument();
     const pageText = document.body.textContent ?? "";
-    // Shift name, then its job pill on the same row, then the time, then the
-    // focus area and how many are needed.
-    expect(pageText.indexOf("Day Shift")).toBeLessThan(pageText.indexOf("Nurse"));
-    expect(pageText.indexOf("Nurse")).toBeLessThan(pageText.indexOf("Sun 7:00 AM - 3:00 PM"));
-    expect(pageText.indexOf("7:00 AM - 3:00 PM")).toBeLessThan(pageText.indexOf("Skilled Nursing"));
+    expect(pageText.indexOf("Day Shift")).toBeLessThan(pageText.indexOf("Sun, Apr 19"));
   });
 
   it("lists a claim waiting on a manager once, with your requests", () => {
@@ -1186,26 +1177,21 @@ describe("RequestsScreen", () => {
     useLocalSearchParams.mockReturnValue({ id: "split-request" });
     render(<RequestsScreen page />);
 
-    // A swap's page holds both shifts: a sentence says who asked whom, and
-    // each panel says whose shift it is, with "you" wherever the viewer is
+    // A swap's page holds both shifts: who asked and what, then each part of
+    // each shift named for whose it is, with "Your" wherever the viewer is
     // that person.
-    expect(screen.getByText("Mina Diaz asked you to swap shifts")).toBeInTheDocument();
-    expect(screen.getByText("Mina Diaz's shift")).toBeInTheDocument();
-    expect(screen.getByText("Your shift")).toBeInTheDocument();
-    expect(screen.getByText("Morning Shift")).toBeInTheDocument();
-    expect(screen.getByText("Desk Shift")).toBeInTheDocument();
-    expect(screen.getByText("Target Day")).toBeInTheDocument();
-    expect(screen.getByText("Target Evening")).toBeInTheDocument();
+    expect(screen.getByText("Mina Diaz")).toBeInTheDocument();
+    expect(screen.getByText("asked you to swap shifts")).toBeInTheDocument();
+    expect(screen.getByText("Mina Diaz's Morning Shift")).toBeInTheDocument();
+    expect(screen.getByText("Mina Diaz's Desk Shift")).toBeInTheDocument();
+    expect(screen.getByText("Your Target Day")).toBeInTheDocument();
+    expect(screen.getByText("Your Target Evening")).toBeInTheDocument();
     // Each shift shows by its own name, never "Shift 1" or "Shift 2".
-    expect(screen.queryByText(/^Shift \d$/)).toBeNull();
-    // While open, the sentence names the kind, so the card carries no pill;
-    // "Open" on a swap read as an open shift.
-    expect(screen.queryByText("Swap request")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Shift \d$/)).toBeNull();
     expect(screen.queryByText("Open")).not.toBeInTheDocument();
-    expect(screen.getByTestId("request-swap-disc")).toBeInTheDocument();
   });
 
-  it("uses the org timezone to mark today's tile on an open shift's page", () => {
+  it("names an open shift's day in the organization's time zone on its page", () => {
     useBootstrap.mockReturnValue({
       data: {
         linkedEmployee: {
@@ -1268,14 +1254,13 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen page />);
 
-    // Apr 16 in UTC, but still Apr 15 in Los Angeles: the tile isn't today's.
-    expect(screen.getByLabelText("Thu, Apr 16")).toBeInTheDocument();
-    expect(screen.queryByTestId("request-ticket-today")).not.toBeInTheDocument();
+    // Apr 16 in UTC, but still Apr 15 in Los Angeles: the shift is tomorrow.
+    expect(screen.getByText("Tomorrow, Apr 16")).toBeInTheDocument();
 
     vi.setSystemTime(new Date("2026-04-16T09:00:00.000Z"));
     cleanup();
     render(<RequestsScreen page />);
-    expect(screen.getByTestId("request-ticket-today")).toHaveAccessibleName("Thu, Apr 16");
+    expect(screen.getByText("Today, Apr 16")).toBeInTheDocument();
   });
 
   it("does not render an inline error card when mutation state carries an error", () => {
@@ -1331,10 +1316,10 @@ describe("RequestsScreen", () => {
     useLocalSearchParams.mockReturnValue({ id: "req-1" });
     render(<RequestsScreen page />);
     expect(screen.queryByText("Couldn't update request")).not.toBeInTheDocument();
-    expect(screen.getByText(/Mina Diaz/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Mentored assignment")).toHaveTextContent("Mentored");
+    expect(screen.getByText("Mina Diaz")).toBeInTheDocument();
+    expect(screen.getByText("Mentored")).toBeInTheDocument();
     expect(screen.queryByText("(Mentored)")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Fri, Apr 17")).toBeInTheDocument();
+    expect(screen.getByText(/Apr 17$/)).toBeInTheDocument();
     expect(screen.getByText("7:00 AM - 3:00 PM")).toBeInTheDocument();
   });
 
@@ -1477,7 +1462,7 @@ describe("RequestsScreen", () => {
     );
   });
 
-  it("says where a request stands only in its banner, and answers it at the page's foot", () => {
+  it("answers a request at the page's foot, which already says who it waits on", () => {
     useMutation.mockReturnValue({ error: null, isPending: false, mutate: vi.fn() });
     useQuery.mockReturnValue({
       data: {
@@ -1506,11 +1491,11 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen page />);
 
-    const banner = screen.getByText("Waiting for you to decide");
+    // As in the phone's sheet: with Approve at the foot, no banner repeats it.
+    expect(screen.queryByText("Waiting for you to decide")).not.toBeInTheDocument();
     expect(screen.queryByText("Pending approval")).not.toBeInTheDocument();
     const approve = screen.getByRole("button", { name: "Approve" });
     const shift = screen.getByText("Day Shift");
-    expect(banner.compareDocumentPosition(shift)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(shift.compareDocumentPosition(approve)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getAllByRole("button", { name: "Decline" })).toHaveLength(1);
   });
@@ -2498,7 +2483,7 @@ describe("RequestsScreen", () => {
 
       serve([], { data: { requests: [waitingCalloff(REQUEST, "Mina Diaz")] } });
       openPage();
-      expect(screen.getByText("Waiting for you to decide")).toBeInTheDocument();
+      expect(screen.getByText("Mina Diaz")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
     });
 

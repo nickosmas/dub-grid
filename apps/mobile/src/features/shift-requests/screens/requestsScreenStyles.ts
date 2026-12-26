@@ -35,18 +35,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     outcomeSwitch: {
       paddingBottom: mobileSpace.sm,
     },
-    // One inset grouped card per request: the details, the shift and the
-    // actions are rows of the same card, never a box inside it.
-    requestCard: {
-      backgroundColor: mobileColors.surface,
-      borderRadius: mobileRadii.card,
-      // The shadow draws the card on the white page; dark keeps a hairline,
-      // where the page and the card are close.
-      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-      borderColor: mobileColors.borderSubtle,
-      overflow: "hidden",
-      ...mobileElevation("card", isDark),
-    },
     // A long list runs straight on the page, edge to edge (owner, 2026-12-21).
     plainRows: {
       marginHorizontal: -getScreenGutter(),
@@ -73,43 +61,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     emptyPane: {
       flex: 1,
-    },
-    // A ticket card: who asked, the shift as a ticket and the buttons, each
-    // separated by space rather than a hairline.
-    ticketCard: {
-      gap: mobileSpace.md,
-      paddingHorizontal: mobileSpace.lg,
-      paddingVertical: mobileSpace.md + mobileSpace.xs,
-    },
-    // Centred on the seam between the two panels; the surface-coloured ring
-    // lifts the disc off both.
-    swapSeam: {
-      height: mobileSpace.xs,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "visible",
-      zIndex: 1,
-    },
-    // A true circle: React Native sizes the box with its border inside it.
-    swapArrow: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      borderWidth: 3,
-      borderColor: mobileColors.surface,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    // On the page, the disc's ring is the page itself.
-    swapArrowOnPage: {
-      borderColor: mobileColors.background,
-    },
-    detailStack: {
-      gap: mobileSpace.md,
-    },
-    metaText: {
-      ...mobileText.body,
-      color: mobileColors.textMuted,
     },
     // A tinted fill with no outline, as Home draws the same tag.
     jobPill: {

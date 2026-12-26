@@ -728,7 +728,10 @@ one it names.
   (`RevealSheet`). The faces beside that line fade little by little the
   whole time they fold away to the left, and the line follows at the same
   pace, so its words never touch them (owner, 2026-12-21). Alerts and Home still open the request's page, and the open
-  iPhone Duo keeps its right pane. Design: "Requests, many and few" boards,
+  iPhone Duo keeps its right pane. Both show the same card, with who else
+  works the request's shifts always open under it, since there is room
+  (owner, 2026-12-26, option B on the "Request pane on the open iPhone Duo"
+  canvas). Design: "Requests, many and few" boards,
   phone option B (https://claude.ai/artifact/UuQp1vaXSfLRK31vTCXxig).
 - Every step a request takes is recorded with who took it and when: asked,
   a teammate's yes or no, a manager's approval or no, canceled, expired

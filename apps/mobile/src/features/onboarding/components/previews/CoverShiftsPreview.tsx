@@ -9,28 +9,18 @@ import { useSplitLayout } from "../../../../shared/layout/SplitView";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
 import { mobileSpace } from "../../../../shared/theme/tokens";
 import { RequestCardActions } from "../../../shift-requests/components/RequestCardActions";
-import {
-  RequestDetailHeading,
-  ShiftRosterList,
-  describeRequestAsked,
-  requestDays,
-  shiftRosterTitle,
-} from "../../../shift-requests/components/RequestDetail";
+import { RequestPaneView } from "../../../shift-requests/components/RequestSheet";
 import {
   PastRequestsButton,
   RequestListSection,
 } from "../../../shift-requests/components/RequestListSection";
 import { RequestListRow } from "../../../shift-requests/components/RequestListRow";
 import { RequestTiles } from "../../../shift-requests/components/RequestTiles";
-import { buildDayRoster, withRequestParties } from "../../../shift-requests/lib/day-roster";
-import { requestParties } from "../../../shift-requests/lib/request-parties";
+import { buildWorkingShifts } from "../../../shift-requests/lib/day-roster";
+import { requestDays } from "../../../shift-requests/lib/request-parties";
 import { REQUEST_SEARCH_PLACEHOLDER } from "../../../shift-requests/lib/request-search-placeholder";
 import { formatRequestRowWhen } from "../../../shift-requests/lib/request-shift-label";
-import {
-  RequestCard,
-  buildRequestActions,
-  describeRequestHeading,
-} from "../../../shift-requests/screens/RequestsScreen";
+import { buildRequestActions } from "../../../shift-requests/screens/RequestsScreen";
 import { createStyles as createRequestsStyles } from "../../../shift-requests/screens/requestsScreenStyles";
 import { DuoPane } from "./DuoHomePreview";
 import { OpenDuoFrame, PhoneFrame } from "./PreviewFrames";
@@ -142,19 +132,23 @@ export function CoverShiftsPreview() {
   );
 }
 
-/** The swap as the Duo's right pane opens it, then who works its two days. */
+/** The swap as the Duo's right pane opens it: the phone's card, with who else works its shifts. */
 function SwapDetail({ request, today }: { request: MobileShiftRequest; today: string }) {
   const now = useMemo(() => new Date(`${today}T09:41:00`), [today]);
-  const rosters = useMemo(() => {
+  const working = useMemo(() => {
     const entries = buildPreviewSwapRoster(today);
-    const parties = requestParties(request, PREVIEW_REQUEST_EMPLOYEE_ID);
-    return requestDays(request).map((day) => ({
-      date: day.date,
-      shifts: withRequestParties(
-        buildDayRoster(entries, day.date, day.shifts),
-        parties.filter((party) => party.date === day.date),
-      ),
-    }));
+    const parties = new Set(
+      [request.requesterEmpId, request.targetEmpId].filter((id) => id != null),
+    );
+    return {
+      days: requestDays(request)
+        .map((day) => ({
+          date: day.date,
+          shifts: buildWorkingShifts(entries, day.date, day.shifts, parties),
+        }))
+        .filter((day) => day.shifts.length > 0),
+      hidden: false,
+    };
   }, [request, today]);
   const actions = buildRequestActions(request, {
     canApprove: false,
@@ -166,24 +160,16 @@ function SwapDetail({ request, today }: { request: MobileShiftRequest; today: st
   return (
     <>
       <View style={styles.detail}>
-        <RequestDetailHeading
-          asked={describeRequestAsked(request, PREVIEW_REQUEST_EMPLOYEE_ID, null, null)}
-          heading={describeRequestHeading(request, PREVIEW_REQUEST_EMPLOYEE_ID)}
-          request={request}
-        />
-        <RequestCard
+        <RequestPaneView
+          absenceName={null}
+          answerable
+          item={{ kind: "request", request }}
           linkedEmployeeId={PREVIEW_REQUEST_EMPLOYEE_ID}
           now={now}
-          request={request}
           timeZone={null}
+          viewerCanApprove={false}
+          working={working}
         />
-        {rosters.map((day) => (
-          <ShiftRosterList
-            key={day.date}
-            shifts={day.shifts}
-            title={shiftRosterTitle(day.date, now, null)}
-          />
-        ))}
       </View>
       <RequestCardActions actions={actions} />
     </>
@@ -200,7 +186,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 0,
     overflow: "hidden",
-    gap: mobileSpace.lg,
   },
   spacer: {
     flex: 1,

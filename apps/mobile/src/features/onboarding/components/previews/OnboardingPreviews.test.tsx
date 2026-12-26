@@ -183,7 +183,10 @@ describe("CoverShiftsPreview", () => {
     render(<CoverShiftsPreview />);
 
     expect(screen.getByRole("button", { name: "Needs you, 2", hidden: true })).toBeInTheDocument();
-    expect(screen.getByText("Chloe Park asked you to swap shifts")).toBeInTheDocument();
+    // The phone's card, with who else works the two shifts always open under it.
+    expect(screen.getByText("Chloe Park")).toBeInTheDocument();
+    expect(screen.getByText("asked you to swap shifts")).toBeInTheDocument();
+    expect(screen.getByText(/others? on these shifts$/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Accept", hidden: true })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Decline", hidden: true })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve", hidden: true })).not.toBeInTheDocument();
