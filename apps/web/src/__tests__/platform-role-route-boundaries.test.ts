@@ -40,6 +40,7 @@ const routes = routeFiles(root).map((file) => {
 const OPEN_TO: Record<PlatformStaffRole, string[]> = {
   support: [
     "invitations",
+    "organization-view",
     "organizations",
     "password-reset",
     "staff",
@@ -56,6 +57,7 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "audit-log/full",
     "compliance",
     "impersonation",
+    "organization-view",
     "organizations/manage",
     "password-reset",
     "security",
