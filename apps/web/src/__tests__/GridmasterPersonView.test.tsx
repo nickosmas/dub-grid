@@ -641,7 +641,7 @@ describe("GridmasterPersonView", () => {
     expect(within(security).getByText("Work phone")).toBeInTheDocument();
     expect(within(security).getByText("Verified")).toBeInTheDocument();
     expect(within(security).getByText(/never used/)).toBeInTheDocument();
-    expect(within(security).getByText(/^ios · first seen/)).toBeInTheDocument();
+    expect(within(security).getByText(/^iOS · first seen/)).toBeInTheDocument();
     expect(within(security).getByText("Not locked.")).toBeInTheDocument();
 
     const sessions = screen

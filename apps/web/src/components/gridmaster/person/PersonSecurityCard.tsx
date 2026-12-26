@@ -3,13 +3,12 @@
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusPill } from "@/components/ui/status-pill";
-import { formatClientLabel } from "@/lib/client-facing";
 import type {
   GridmasterKnownDevice,
   GridmasterPersonRecord,
 } from "@/features/gridmaster/person-record";
 import { PersonField, PersonFieldGrid, PersonSection, PersonSubheading } from "./PersonField";
-import { formatDay, formatMoment } from "./person-format";
+import { formatDay, formatMoment, formatPlatform } from "./person-format";
 
 const FACTOR_TYPES: Record<string, string> = { totp: "Authenticator app", phone: "Phone" };
 
@@ -84,8 +83,8 @@ export function PersonSecurityCard({
               className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
             >
               <span className="dg-tabular-nums min-w-0 text-[13px] text-[var(--dg-color-text-primary)]">
-                {device.platform ? formatClientLabel(device.platform) : "Unknown device"} · first
-                seen {formatDay(device.firstSeenAt)} · last seen {formatMoment(device.lastSeenAt)}
+                {device.platform ? formatPlatform(device.platform) : "Unknown device"} · first seen{" "}
+                {formatDay(device.firstSeenAt)} · last seen {formatMoment(device.lastSeenAt)}
               </span>
               {renderDeviceActions ? (
                 <div className="flex shrink-0 gap-2">{renderDeviceActions(device)}</div>
