@@ -47,6 +47,15 @@ describe("auditOrigin", () => {
     await expect(auditOrigin()).resolves.toEqual({ ip_address: null, user_agent: null });
   });
 
+  it("keeps the entry when the address has a zone, and caps the browser's text", async () => {
+    headers.mockResolvedValue(
+      new Headers({ "x-forwarded-for": "fe80::1%eth0", "user-agent": "x".repeat(5000) }),
+    );
+    const origin = await auditOrigin();
+    expect(origin.ip_address).toBeNull();
+    expect(origin.user_agent).toHaveLength(512);
+  });
+
   it("adds nothing outside a request", async () => {
     headers.mockRejectedValue(new Error("outside a request scope"));
     await expect(auditOrigin()).resolves.toEqual({});

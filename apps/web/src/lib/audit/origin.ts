@@ -5,6 +5,8 @@ import { headers } from "next/headers";
 import { getImpersonationFromCookie } from "@/lib/impersonation";
 import { isUuid } from "./details";
 
+const MAX_USER_AGENT = 512;
+
 /** The `audit_log` columns that say where an action came from. */
 export interface AuditOriginColumns {
   ip_address?: string | null;
@@ -30,8 +32,10 @@ export async function auditOrigin(): Promise<AuditOriginColumns> {
     "";
   const sessionId = getImpersonationFromCookie(requestHeaders.get("cookie") ?? "")?.sessionId;
   return {
-    ip_address: isIP(address) ? address : null,
-    user_agent: requestHeaders.get("user-agent"),
+    // Node accepts a zoned address (fe80::1%eth0) that Postgres refuses, which
+    // would lose the whole entry.
+    ip_address: isIP(address) && !address.includes("%") ? address : null,
+    user_agent: requestHeaders.get("user-agent")?.slice(0, MAX_USER_AGENT) ?? null,
     ...(sessionId && isUuid(sessionId) ? { impersonation_session_id: sessionId } : {}),
   };
 }
