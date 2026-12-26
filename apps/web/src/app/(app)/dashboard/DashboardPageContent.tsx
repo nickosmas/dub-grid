@@ -1,6 +1,6 @@
 "use client";
 
-import { isTeamAccount } from "@/features/gridmaster/team";
+import { opensPortal } from "@/features/gridmaster/team";
 import { useCallback, useEffect, useMemo } from "react";
 import { useOrganizationConfigGuard } from "@/hooks/useOrganizationConfigGuard";
 import dynamic from "next/dynamic";
@@ -155,7 +155,7 @@ export default function DashboardPageContent() {
 
   // The team also sees its portal from the default post-login route, unless it
   // has an organization open.
-  if (isTeamAccount({ isGridmaster, teamRole }) && !isImpersonating) {
+  if (opensPortal({ isGridmaster, isImpersonating, teamRole })) {
     return <GridmasterPortal />;
   }
 

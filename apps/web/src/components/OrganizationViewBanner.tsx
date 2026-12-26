@@ -73,7 +73,9 @@ export default function OrganizationViewBanner() {
       tone="info"
       action={
         <span className="flex items-center gap-3">
-          <span className="dg-tabular-nums whitespace-nowrap">{minutes} min left</span>
+          <span className="dg-tabular-nums hidden whitespace-nowrap sm:inline">
+            {minutes} min left
+          </span>
           <Button onClick={end} disabled={ending} className="dg-btn dg-btn-secondary dg-btn-sm">
             <ButtonLoading loading={ending}>Stop viewing</ButtonLoading>
           </Button>
@@ -83,6 +85,7 @@ export default function OrganizationViewBanner() {
       <span>
         View only. You see <strong>{view.organizationName}</strong> as{" "}
         {view.personName ? `${view.personName} (${role})` : role}.
+        <span className="dg-tabular-nums sm:hidden"> {minutes} min left.</span>
       </span>
     </Banner>
   );

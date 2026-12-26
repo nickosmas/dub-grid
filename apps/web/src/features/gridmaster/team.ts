@@ -40,6 +40,18 @@ export function isTeamAccount(permissions: {
   return permissions.isGridmaster || Boolean(permissions.teamRole);
 }
 
+/**
+ * Whether the app is this person's portal rather than an organization's app. A
+ * team account viewing or impersonating an organization is in that organization.
+ */
+export function opensPortal(permissions: {
+  isGridmaster: boolean;
+  isImpersonating: boolean;
+  teamRole?: PlatformTeamRole | null;
+}): boolean {
+  return isTeamAccount(permissions) && !permissions.isImpersonating;
+}
+
 /** What each role does, said where a role is given out. */
 export const TEAM_ROLE_DUTIES: Record<PlatformTeamRole, string> = {
   owner: "Everything, this page included",
