@@ -422,12 +422,12 @@ function WeekPill({ pill }: { pill: DayPill }) {
         {pill.name}
       </span>
       {pill.jobName ? (
-        <span className="mt-px text-[length:var(--dg-type-metadata-size)] font-medium leading-[1.25] opacity-80">
+        <span className="mt-px text-[length:var(--dg-type-metadata-size)] font-medium leading-[1.25]">
           {pill.jobName}
         </span>
       ) : null}
       {pill.focusArea ? (
-        <span className="mt-px text-[length:var(--dg-type-metadata-size)] font-medium leading-[1.25] opacity-80">
+        <span className="mt-px text-[length:var(--dg-type-metadata-size)] font-medium leading-[1.25]">
           {pill.focusArea}
         </span>
       ) : null}

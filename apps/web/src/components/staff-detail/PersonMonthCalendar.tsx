@@ -287,7 +287,7 @@ export function PersonMonthCalendar({
                             {[pill.detail, pill.focusArea].filter(Boolean).map((line) => (
                               <div
                                 key={line}
-                                className="truncate text-[length:var(--dg-type-metadata-size)] font-medium opacity-80"
+                                className="truncate text-[length:var(--dg-type-metadata-size)] font-medium"
                               >
                                 {line}
                               </div>

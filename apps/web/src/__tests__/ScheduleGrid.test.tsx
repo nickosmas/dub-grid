@@ -806,7 +806,7 @@ describe("ScheduleGrid", () => {
     expect(badge).not.toBeNull();
     expect(badge?.textContent).toBe("Changed");
     expect(badge).toHaveStyle({
-      background: "rgba(217, 119, 6, 0.94)",
+      background: "#b45309",
     });
     expect(pill?.style.overflow).toBe("visible");
     expect(
@@ -4980,7 +4980,7 @@ describe("ScheduleGrid", () => {
     expect(firstCell.style.minHeight).not.toBe("72px");
     expect(badge?.textContent).toBe("Removed");
     expect(badge).toHaveStyle({
-      background: "rgba(220, 38, 38, 0.94)",
+      background: "#dc2626",
     });
     expect(deletedPill?.style.overflow).toBe("visible");
     expect(deletedPill?.style.boxShadow).toMatch(/^(?:0 0 0 2px |rgb\([^)]*\) 0px 0px 0px 2px)/);

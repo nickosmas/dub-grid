@@ -76,7 +76,6 @@ export default function DraftBanner({
             onClick={onCancel}
             disabled={isDisabled}
             className="dg-btn dg-btn-danger dg-btn-sm"
-            style={{ color: "var(--dg-color-danger-dark)" }}
           >
             <ButtonLoading loading={Boolean(isCanceling)} spinnerSize={12}>
               Discard

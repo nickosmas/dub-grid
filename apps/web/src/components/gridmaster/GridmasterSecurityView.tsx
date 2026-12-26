@@ -673,7 +673,7 @@ export default function GridmasterSecurityView({
               detail={`${security.sessionSummary.stale30d} stale over 30d`}
             />
             <SecurityCard
-              label="Mobile Devices"
+              label="Mobile devices"
               value={security.mobileDeviceSummary.active}
               detail={`${security.mobileDeviceSummary.disabled} disabled`}
             />

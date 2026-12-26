@@ -1,5 +1,5 @@
 import { describeEmploymentStatus } from "@dubgrid/domain";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 
@@ -32,9 +32,24 @@ export function StatusDot({ status }: { status: string }) {
   );
 }
 
-export function InfoRow({ label, value }: { label: string; value: ReactNode }) {
+export function InfoRow({
+  label,
+  value,
+  stacked = false,
+}: {
+  label: string;
+  value: ReactNode;
+  /** The label above its value, for a grid whose tracks are too narrow for both. */
+  stacked?: boolean;
+}) {
   return (
-    <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+    <div
+      style={
+        stacked
+          ? { display: "grid", gap: 2, alignContent: "start" }
+          : { display: "flex", gap: 8, marginBottom: 10 }
+      }
+    >
       <span
         style={{
           fontSize: "var(--dg-fs-caption)",
@@ -46,12 +61,26 @@ export function InfoRow({ label, value }: { label: string; value: ReactNode }) {
       >
         {label}
       </span>
-      <span style={{ fontSize: "var(--dg-fs-label)", color: "var(--dg-color-text-primary)" }}>
+      <span
+        style={{
+          minWidth: 0,
+          overflowWrap: "anywhere",
+          fontSize: "var(--dg-fs-label)",
+          color: "var(--dg-color-text-primary)",
+        }}
+      >
         {value || "-"}
       </span>
     </div>
   );
 }
+
+/** Equal tiles, three across on a phone. */
+export const miniStatGridStyle: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))",
+  gap: 12,
+};
 
 export function MiniStat({
   label,
@@ -69,7 +98,6 @@ export function MiniStat({
         padding: "12px 16px",
         background: "var(--dg-color-bg)",
         borderRadius: "var(--dg-radius-md)",
-        minWidth: 80,
       }}
     >
       <Hint content={(valueHint ?? []).map(hint)} disabled={!valueHint}>
