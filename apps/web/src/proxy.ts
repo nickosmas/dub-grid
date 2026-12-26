@@ -185,6 +185,9 @@ interface JWTClaims {
 /** Pages a DubGrid team member can open; everything else is the portal. */
 const TEAM_STAFF_PATHS = [GRIDMASTER_POST_LOGIN_DESTINATION, "/profile", "/accept-terms"];
 
+/** An organization's own pages, empty to the Owner outside a view, a sample or an impersonation. */
+const ORGANIZATION_PATHS = ["/schedule", "/people", "/reports", "/settings"];
+
 function isWithinPath(pathname: string, path: string): boolean {
   return pathname === path || pathname.startsWith(`${path}/`);
 }
@@ -788,6 +791,18 @@ export async function proxy(req: NextRequest) {
     isTeamStaff &&
     !isImpersonating &&
     !TEAM_STAFF_PATHS.some((path) => isWithinPath(pathname, path))
+  ) {
+    return redirectWithCookies(new URL(GRIDMASTER_POST_LOGIN_DESTINATION, req.url), res);
+  }
+
+  // An impersonation that can't be checked right now keeps its page: opening the
+  // portal would end it.
+  if (
+    isGridmaster &&
+    !isImpersonating &&
+    subdomain === "gridmaster" &&
+    !req.cookies.get("dubgrid-impersonation") &&
+    ORGANIZATION_PATHS.some((path) => isWithinPath(pathname, path))
   ) {
     return redirectWithCookies(new URL(GRIDMASTER_POST_LOGIN_DESTINATION, req.url), res);
   }
