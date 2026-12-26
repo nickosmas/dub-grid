@@ -920,7 +920,14 @@ async function authorize(req: NextRequest, orgId: string, permission: SettingsPe
           );
       }
     },
-    { allowDuringSetup: true, gridmasterNeedsImpersonation: permission.endsWith("Manage") },
+    permission.endsWith("Manage")
+      ? {
+          allowDuringSetup: true,
+          gridmasterNeedsImpersonation: true,
+          impersonationWaivedDuringSetup: true,
+          platformPermission: "organizations.manage",
+        }
+      : { allowDuringSetup: true, platformPermission: "organizations.read" },
   );
   if ("response" in auth) {
     return { response: auth.response } as const;

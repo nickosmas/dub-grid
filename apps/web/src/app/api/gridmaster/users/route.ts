@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { platformRoleCan } from "@dubgrid/authz";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import {
-  createRequestSupabaseClient,
-  requireGridmasterSession,
+  platformRpcClient,
+  requirePlatformPermission,
   requireSensitiveActionAuth,
 } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
@@ -40,13 +41,12 @@ function mapPlatformUser(row: Record<string, unknown>): PlatformUser {
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "people.lookup");
     if ("response" in auth) {
       return auth.response;
     }
-    void auth;
 
-    const result = await createRequestSupabaseClient(req).rpc("get_all_users_with_profiles");
+    const result = await platformRpcClient(req, auth).rpc("get_all_users_with_profiles");
     if (result.error) {
       throw result.error;
     }
@@ -141,13 +141,14 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    const seesSessions = platformRoleCan(auth.role, "sessions.read");
     return NextResponse.json({
       users: users.map((user: PlatformUser) => ({
         ...user,
         membershipCount: membershipsByUser.get(user.id) ?? 0,
-        activeSessionCount: activeSessionsByUser.get(user.id) ?? 0,
-        mobileDeviceCount: mobileDevicesByUser.get(user.id) ?? 0,
-        lastForceLogoutAt: lastForceLogoutByUser.get(user.id) ?? null,
+        activeSessionCount: seesSessions ? (activeSessionsByUser.get(user.id) ?? 0) : 0,
+        mobileDeviceCount: seesSessions ? (mobileDevicesByUser.get(user.id) ?? 0) : 0,
+        lastForceLogoutAt: seesSessions ? (lastForceLogoutByUser.get(user.id) ?? null) : null,
         terminatedAt: terminationByUser.get(user.id)?.at ?? null,
         terminatedReason: terminationByUser.get(user.id)?.reason ?? null,
       })),
@@ -177,7 +178,7 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "people.access.manage");
     if ("response" in auth) {
       return auth.response;
     }
@@ -203,7 +204,7 @@ export async function PATCH(req: NextRequest) {
 
     const { userId, deactivate } = parsed.data;
     const serviceClient = getServiceClient();
-    const target = await loadPersonTarget(serviceClient, userId);
+    const target = await loadPersonTarget(serviceClient, userId, auth.role);
     if (!target) {
       return NextResponse.json(
         { error: "We couldn't find that account. Refresh the page and try again." },

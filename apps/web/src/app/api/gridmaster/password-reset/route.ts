@@ -10,11 +10,13 @@ import {
 import { retryAfterSeconds } from "@/lib/retry-after";
 import {
   createAnonClient,
-  requireGridmasterSession,
+  requirePlatformPermission,
   requireSensitiveActionAuth,
 } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { getServiceClient } from "@/lib/supabase-service";
+import { isPlatformTeamAccount } from "@/lib/platform-team";
+import { findAuthUserByEmail } from "@/lib/supabase-admin-users";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
@@ -27,7 +29,7 @@ export async function POST(req: NextRequest) {
   const csrfError = validateCsrfOrigin(req);
   if (csrfError) return csrfError;
 
-  const auth = await requireGridmasterSession(req);
+  const auth = await requirePlatformPermission(req, "people.recover");
   if ("response" in auth) return auth.response;
   const { user } = auth;
 
@@ -69,6 +71,23 @@ export async function POST(req: NextRequest) {
   }
 
   const { email } = parsed.data;
+
+  // A reset link for a team account is a way into it, so only the Owner sends one.
+  if (auth.role !== "owner") {
+    const account = await findAuthUserByEmail(email);
+    if (!account) {
+      return NextResponse.json(
+        { success: false, error: "We couldn't find an account with that email." },
+        { status: 404 },
+      );
+    }
+    if (await isPlatformTeamAccount(getServiceClient(), account.id)) {
+      return NextResponse.json(
+        { success: false, error: "Only the Owner can reset a team member's password." },
+        { status: 403 },
+      );
+    }
+  }
 
   // ── Per-target-email rate limit ───────────────────────────────────────
   // The per-actor limit above is keyed by the gridmaster; without this a single

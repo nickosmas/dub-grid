@@ -91,6 +91,8 @@ describe("Gridmaster writes through the routes need an impersonation (F-75)", ()
 
   it("flags settings changes, not settings reads", () => {
     const [call] = permissionCalls("settings/config/route.ts");
-    expect(call?.call).toContain('gridmasterNeedsImpersonation: permission.endsWith("Manage")');
+    expect(call?.call).toMatch(
+      /permission\.endsWith\("Manage"\)\s*\?\s*\{[^}]*gridmasterNeedsImpersonation: true/,
+    );
   });
 });

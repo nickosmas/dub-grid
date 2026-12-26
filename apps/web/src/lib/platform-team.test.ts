@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
-import { isPlatformTeamAccount } from "./platform-team";
+import { isPlatformTeamAccount, platformActorCan } from "./platform-team";
 
 type Result = { data: unknown; error: unknown };
 
@@ -34,5 +34,24 @@ describe("isPlatformTeamAccount", () => {
     const failed = { data: null, error: new Error("offline") };
     await expect(isPlatformTeamAccount(client(failed, none), "u")).rejects.toThrow("offline");
     await expect(isPlatformTeamAccount(client(member, failed), "u")).rejects.toThrow("offline");
+  });
+});
+
+describe("platformActorCan", () => {
+  const active = { platform_role: "none", deactivated_at: null };
+  const holds = (role: string): Result => ({ data: { role }, error: null });
+
+  it("answers from the live role", async () => {
+    const support = client({ data: active, error: null }, holds("support"));
+    expect(await platformActorCan(support, "u", "people.record.manage")).toBe(true);
+    expect(await platformActorCan(support, "u", "people.access.manage")).toBe(false);
+    const owner = client({ data: { ...active, platform_role: "gridmaster" }, error: null }, none);
+    expect(await platformActorCan(owner, "u", "team.manage")).toBe(true);
+  });
+
+  it("refuses someone with no role, and a deactivated team member", async () => {
+    expect(await platformActorCan(client(member, none), "u", "people.lookup")).toBe(false);
+    const off = { data: { ...active, deactivated_at: "2026-12-01" }, error: null };
+    expect(await platformActorCan(client(off, holds("support")), "u", "people.lookup")).toBe(false);
   });
 });

@@ -6,6 +6,8 @@ import { createNameMismatchResponseBody } from "@/lib/account-linking";
 import { getServiceClient } from "@/lib/supabase-service";
 import type { NameMismatchDetails } from "@/types";
 import { canGrantOrgRole } from "@dubgrid/domain";
+import type { PlatformPermission } from "@dubgrid/authz";
+import { isPlatformTeamAccount, platformActorCan } from "@/lib/platform-team";
 
 export type ServiceClient = ReturnType<typeof getServiceClient>;
 
@@ -29,7 +31,16 @@ export async function isOrgSuperAdminOrGridmaster(
 /**
  * A Gridmaster can grant any role in any organization, so the invitations it
  * sends or changes need fresh proof, as its direct role grants do (F-16, F-59).
+ * The same holds for anyone else on the DubGrid team.
  */
+export function actsForThePlatform(
+  serviceClient: ServiceClient,
+  actorId: string,
+): Promise<boolean> {
+  return isPlatformTeamAccount(serviceClient, actorId);
+}
+
+/** The Owner alone, whose session belongs to no organization. */
 export async function isGridmasterActor(
   serviceClient: ServiceClient,
   actorId: string,
@@ -57,7 +68,10 @@ export async function canAssignOrgRole(
   role: string,
 ): Promise<boolean> {
   if (role === "user") return true;
-  const elevated = await isOrgSuperAdminOrGridmaster(serviceClient, actorId, orgId);
+  // Operations sets organizations up, first Super Admin included.
+  const elevated =
+    (await isOrgSuperAdminOrGridmaster(serviceClient, actorId, orgId)) ||
+    (await platformActorCan(serviceClient, actorId, "organizations.manage"));
   return canGrantOrgRole({ isSuperAdmin: elevated, isGridmaster: false }, role);
 }
 
@@ -95,12 +109,17 @@ export async function isActingInSessionOrg(
   return employee?.suspended_at == null;
 }
 
+/** `platformPermission` lets a DubGrid team role that holds it act without a membership. */
 export async function canManageEmployees(
   req: NextRequest,
   serviceClient: ServiceClient,
   actorId: string,
   orgId: string,
+  platformPermission?: PlatformPermission,
 ): Promise<boolean> {
+  if (platformPermission && (await platformActorCan(serviceClient, actorId, platformPermission))) {
+    return true;
+  }
   if (!(await isActingInSessionOrg(req, serviceClient, actorId, orgId))) return false;
 
   const [{ data: membership }, { data: profile }, { data: organization }] = await Promise.all([

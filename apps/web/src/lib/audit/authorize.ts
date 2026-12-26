@@ -1,7 +1,7 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { audienceForViewer, type Audience } from "@dubgrid/domain";
 import { requireOrgPermissions } from "@/app/api/shared/permissions";
-import { requireGridmasterSession } from "@/lib/api-auth";
+import { requirePlatformPermission } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 
 type ServiceClient = ReturnType<typeof getServiceClient>;
@@ -23,7 +23,7 @@ export async function authorizeAuditLogRead(
   orgId: string | undefined,
 ): Promise<AuditLogReader | { response: NextResponse }> {
   if (!orgId) {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "activity.read");
     if ("response" in auth) {
       return { response: auth.response };
     }
@@ -34,6 +34,7 @@ export async function authorizeAuditLogRead(
     req,
     orgId,
     (permissions) => permissions.isGridmaster || permissions.isSuperAdmin,
+    { platformPermission: "activity.read" },
   );
   if ("response" in auth) {
     return { response: auth.response };

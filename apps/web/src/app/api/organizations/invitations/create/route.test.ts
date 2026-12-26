@@ -12,7 +12,12 @@ const checkRateLimit = vi.fn();
 const sendPendingInvitationEmail = vi.fn();
 const getInvitationEmailConfig = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
-const isGridmasterActor = vi.fn();
+const actsForThePlatform = vi.fn();
+
+vi.mock("@/lib/platform-team", () => ({
+  platformActorCan: async () => false,
+  isPlatformTeamAccount: async () => false,
+}));
 
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
@@ -27,7 +32,7 @@ vi.mock("@/lib/supabase-service", () => ({
 }));
 vi.mock("@/app/api/employees/shared", () => ({
   canManageEmployees: (...args: unknown[]) => canManageEmployees(...args),
-  isGridmasterActor: (...args: unknown[]) => isGridmasterActor(...args),
+  actsForThePlatform: (...args: unknown[]) => actsForThePlatform(...args),
   isOrgSuperAdminOrGridmaster: (...args: unknown[]) => isOrgSuperAdminOrGridmaster(...args),
   // The shared ceiling helper, driven by the tier check these cases set
   // (shared.test.ts covers the helper itself).
@@ -84,7 +89,7 @@ beforeEach(() => {
   checkRateLimit.mockResolvedValue({ limited: false });
   getInvitationEmailConfig.mockReturnValue({ apiKey: "re_test", from: "DubGrid <t@test>" });
   sendPendingInvitationEmail.mockResolvedValue(undefined);
-  isGridmasterActor.mockResolvedValue(false);
+  actsForThePlatform.mockResolvedValue(false);
   requireSensitiveActionAuth.mockResolvedValue({ user: { id: "actor-1" } });
 });
 
@@ -97,7 +102,7 @@ function invitationRpc() {
 
 describe("a Gridmaster's invitation (41d4, F-59)", () => {
   it("sends nothing on a stale session and answers the step-up response", async () => {
-    isGridmasterActor.mockResolvedValue(true);
+    actsForThePlatform.mockResolvedValue(true);
     isOrgSuperAdminOrGridmaster.mockResolvedValue(true);
     requireSensitiveActionAuth.mockResolvedValue({
       response: NextResponse.json({ code: "STEP_UP_REQUIRED" }, { status: 403 }),
@@ -117,7 +122,7 @@ describe("a Gridmaster's invitation (41d4, F-59)", () => {
   });
 
   it("invites as Super Admin once the session is fresh", async () => {
-    isGridmasterActor.mockResolvedValue(true);
+    actsForThePlatform.mockResolvedValue(true);
     isOrgSuperAdminOrGridmaster.mockResolvedValue(true);
     const rpc = invitationRpc();
     getServiceClient.mockReturnValue({ rpc });

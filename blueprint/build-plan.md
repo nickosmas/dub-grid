@@ -1575,7 +1575,7 @@
       canvas.
   - [x] 69a. **Team roles underneath** - the role record, who may do what, and
         sign-in at the Gridmaster address only. No screen gives out a role yet.
-  - [ ] 69b. **Every Gridmaster endpoint asks for its exact permission** and
+  - [x] 69b. **Every Gridmaster endpoint asks for its exact permission** and
         returns only what that role may see; nobody but the Owner can change a
         team account.
   - [ ] 69c. **The portals** - the Owner's Home, Organizations, People, Billing,

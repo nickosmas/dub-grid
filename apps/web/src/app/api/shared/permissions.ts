@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   buildPermissionContext,
   scheduleViewerVisibility,
+  type PlatformPermission,
+  type PlatformTeamRole,
   type ScheduleVisibility,
 } from "@dubgrid/authz";
 import { fetchHiddenEmployeeIds, fetchHiddenInternalUserIds } from "@dubgrid/data-access";
@@ -12,6 +14,7 @@ import {
   createRequestSupabaseClient,
   readSessionOrgId,
   requireAuthenticatedUser,
+  requirePlatformPermission,
 } from "@/lib/api-auth";
 import { sandboxEndedResponse } from "@/lib/sandbox-ended";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -73,6 +76,18 @@ interface OrgPermissionOptions {
    * the same auth session, matching migration 075 in the database (F-75).
    */
   gridmasterNeedsImpersonation?: boolean;
+  /**
+   * `gridmasterNeedsImpersonation`, except while the organization is still being
+   * set up: nobody works in it yet, so whoever creates it saves its first
+   * configuration without impersonating anyone.
+   */
+  impersonationWaivedDuringSetup?: boolean;
+  /**
+   * What a DubGrid team role needs to make this request in an organization it
+   * doesn't belong to. Such a caller then passes as a Gridmaster for this
+   * request only; without it, every team role but the Owner's is refused.
+   */
+  platformPermission?: PlatformPermission;
 }
 
 export const GRIDMASTER_IMPERSONATION_REQUIRED =
@@ -100,6 +115,8 @@ async function hasActiveImpersonation(
 export interface AuthorizedOrgRequest {
   actor: User;
   permissions: PermissionContext;
+  /** The caller's DubGrid team role, when that is what admitted them. */
+  platformRole: PlatformTeamRole | null;
   serviceClient: ReturnType<typeof getServiceClient>;
   userClient: ReturnType<typeof createRequestSupabaseClient>;
   /**
@@ -531,7 +548,15 @@ export async function requireOrgPermissions(
     };
   }
 
-  const isGridmaster = profile?.platform_role === "gridmaster";
+  let platformRole: PlatformTeamRole | null =
+    profile?.platform_role === "gridmaster" ? "owner" : null;
+  if (!platformRole && !membership && options?.platformPermission) {
+    const platform = await requirePlatformPermission(req, options.platformPermission);
+    if (!("response" in platform) && platform.user.id === auth.user.id) {
+      platformRole = platform.role;
+    }
+  }
+  const isGridmaster = platformRole != null;
   if (!isGridmaster && !membership) {
     return { response: forbiddenResponse(API_ERRORS.NOT_ORG_MEMBER) };
   }
@@ -561,7 +586,11 @@ export async function requireOrgPermissions(
     }
   }
 
-  if (options?.gridmasterNeedsImpersonation && isGridmaster && !membership) {
+  const settingUp =
+    options?.impersonationWaivedDuringSetup === true &&
+    isGridmaster &&
+    !(await isOrganizationSetupComplete(serviceClient, orgId));
+  if (options?.gridmasterNeedsImpersonation && isGridmaster && !membership && !settingUp) {
     // A caller passed as `actor` came without its session; verify the token once more.
     if (auth.sessionId == null) {
       const sessionAuth = await requireAuthenticatedUser(req);
@@ -621,6 +650,7 @@ export async function requireOrgPermissions(
   return {
     actor: auth.user,
     permissions,
+    platformRole,
     serviceClient,
     userClient,
     orgId,

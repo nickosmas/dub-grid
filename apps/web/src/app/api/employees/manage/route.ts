@@ -17,6 +17,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DbEmployee, DbInvitation, DbScheduleCell } from "@dubgrid/db-types";
 import { API_ERRORS } from "@dubgrid/client-errors";
+import type { PlatformPermission } from "@dubgrid/authz";
 import { scheduleCellStateSchema } from "@dubgrid/contracts";
 import type { Employee } from "@/types";
 import {
@@ -92,9 +93,11 @@ function requireEmployeeSetupPermissions(
   req: NextRequest,
   orgId: string,
   isAllowed: OrgPermissionPredicate,
+  platformPermission?: PlatformPermission,
 ) {
   return requireOrgPermissions(req, orgId, isAllowed, {
     allowDuringSetup: true,
+    platformPermission,
   });
 }
 
@@ -572,6 +575,7 @@ export async function POST(req: NextRequest) {
             permissions.isSuperAdmin ||
             permissions.canViewStaff ||
             permissions.canManageEmployees,
+          "people.record.read",
         );
         if ("response" in auth) {
           return auth.response;
@@ -699,6 +703,7 @@ export async function POST(req: NextRequest) {
           data.orgId,
           (permissions) =>
             permissions.isGridmaster || permissions.isSuperAdmin || permissions.canManageEmployees,
+          "organizations.manage",
         );
         if ("response" in auth) {
           return auth.response;
@@ -721,6 +726,7 @@ export async function POST(req: NextRequest) {
           data.orgId,
           (permissions) =>
             permissions.isGridmaster || permissions.isSuperAdmin || permissions.canManageEmployees,
+          "people.record.manage",
         );
         if ("response" in auth) {
           return auth.response;
@@ -1163,6 +1169,7 @@ export async function POST(req: NextRequest) {
           data.orgId,
           (permissions) =>
             permissions.isGridmaster || permissions.isSuperAdmin || permissions.canManageEmployees,
+          "people.record.read",
         );
         if ("response" in auth) {
           return auth.response;

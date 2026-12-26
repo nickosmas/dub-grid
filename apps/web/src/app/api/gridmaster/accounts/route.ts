@@ -3,7 +3,7 @@ import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import {
   createRequestSupabaseClient,
-  requireGridmasterSession,
+  requirePlatformPermission,
   requireSensitiveActionAuth,
   stepUpResponseForRefusal,
 } from "@/lib/api-auth";
@@ -82,7 +82,7 @@ async function loadGridmasterAccounts(): Promise<GridmasterAccount[]> {
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "team.manage");
     if ("response" in auth) {
       return auth.response;
     }
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "team.manage");
     if ("response" in auth) {
       return auth.response;
     }

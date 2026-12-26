@@ -1,3 +1,9 @@
+import {
+  isPlatformStaffRole,
+  platformRoleCan,
+  type PlatformPermission,
+  type PlatformTeamRole,
+} from "@dubgrid/authz";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
@@ -23,4 +29,51 @@ export async function isPlatformTeamAccount(
   if (profile.data?.platform_role === "gridmaster") return true;
   if (assignment.error) throw assignment.error;
   return Boolean(assignment.data);
+}
+
+/**
+ * Whether an already authenticated account may do this for the platform, read
+ * live. For the organization routes that both members and the team use; the
+ * Gridmaster routes use `requirePlatformPermission`.
+ */
+export async function platformActorCan(
+  serviceClient: SupabaseClient,
+  actorId: string,
+  permission: PlatformPermission,
+): Promise<boolean> {
+  const role = await readLivePlatformRole(serviceClient, actorId);
+  return platformRoleCan(role, permission);
+}
+
+async function readLivePlatformRole(
+  serviceClient: SupabaseClient,
+  actorId: string,
+): Promise<PlatformTeamRole | null> {
+  const [profile, assignment] = await Promise.all([
+    serviceClient
+      .from("profiles")
+      .select("platform_role, deactivated_at, scheduled_deletion_at, terminated_at")
+      .eq("id", actorId)
+      .maybeSingle(),
+    serviceClient
+      .from("platform_role_assignments")
+      .select("role")
+      .eq("user_id", actorId)
+      .is("revoked_at", null)
+      .maybeSingle(),
+  ]);
+  if (profile.error) throw profile.error;
+  if (assignment.error) throw assignment.error;
+  const account = profile.data;
+  if (
+    !account ||
+    account.deactivated_at != null ||
+    account.scheduled_deletion_at != null ||
+    account.terminated_at != null
+  ) {
+    return null;
+  }
+  if (account.platform_role === "gridmaster") return "owner";
+  const role = assignment.data?.role;
+  return isPlatformStaffRole(role) ? role : null;
 }

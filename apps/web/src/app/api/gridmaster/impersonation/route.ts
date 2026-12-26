@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import {
-  createRequestSupabaseClient,
-  requireGridmasterSession,
+  platformRpcClient,
+  requirePlatformPermission,
   requireSensitiveActionAuth,
   stepUpResponseForRefusal,
 } from "@/lib/api-auth";
@@ -79,11 +79,10 @@ function startConflictResponse(error: { message?: string }): NextResponse | null
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "impersonation.history");
     if ("response" in auth) {
       return auth.response;
     }
-    void auth;
 
     const parsed = historyQuerySchema.safeParse({
       limit: req.nextUrl.searchParams.get("limit") ?? undefined,
@@ -93,13 +92,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: API_ERRORS.INVALID_REQUEST }, { status: 400 });
     }
 
-    const { data, error } = await createRequestSupabaseClient(req).rpc(
-      "get_impersonation_history",
-      {
-        p_limit: parsed.data.limit ?? 50,
-        p_offset: parsed.data.offset ?? 0,
-      },
-    );
+    const { data, error } = await platformRpcClient(req, auth).rpc("get_impersonation_history", {
+      p_limit: parsed.data.limit ?? 50,
+      p_offset: parsed.data.offset ?? 0,
+    });
     if (error) {
       throw error;
     }
@@ -153,7 +149,7 @@ export async function POST(req: NextRequest) {
     );
     startAssurance.catch(() => {});
 
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "impersonation.change");
     if ("response" in auth) {
       return auth.response;
     }
@@ -169,7 +165,7 @@ export async function POST(req: NextRequest) {
         ? (body as { action?: unknown }).action
         : undefined;
 
-    const requestClient = createRequestSupabaseClient(req);
+    const requestClient = platformRpcClient(req, auth);
     const service = getServiceClient();
 
     if (action === "start") {

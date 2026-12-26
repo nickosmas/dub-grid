@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
-import { requireGridmasterSession } from "@/lib/api-auth";
+import { requirePlatformPermission } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   const csrfError = validateCsrfOrigin(req);
   if (csrfError) return csrfError;
 
-  const auth = await requireGridmasterSession(req);
+  const auth = await requirePlatformPermission(req, "billing.manage");
   if ("response" in auth) return auth.response;
   const { user } = auth;
 

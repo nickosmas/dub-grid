@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireGridmasterSession } from "@/lib/api-auth";
+import { requirePlatformPermission } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 
 /**
@@ -10,7 +10,7 @@ import { validateCsrfOrigin } from "@/lib/csrf";
 export async function POST(req: NextRequest) {
   const csrfError = validateCsrfOrigin(req);
   if (csrfError) return csrfError;
-  const auth = await requireGridmasterSession(req);
+  const auth = await requirePlatformPermission(req, "impersonation.change");
   if ("response" in auth) return auth.response;
 
   return NextResponse.json(

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
-import { requireGridmasterSession, requireSensitiveActionAuth } from "@/lib/api-auth";
+import { requirePlatformPermission, requireSensitiveActionAuth } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
   if (csrfError) return csrfError;
 
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "people.access.manage");
     if ("response" in auth) return auth.response;
 
     const assurance = await requireSensitiveActionAuth(req);
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
     }
 
     const serviceClient = getServiceClient();
-    const target = await loadPersonTarget(serviceClient, params.data.userId);
+    const target = await loadPersonTarget(serviceClient, params.data.userId, auth.role);
     if (!target) return NextResponse.json({ error: NOT_FOUND }, { status: 404 });
 
     const recordReset = async (factorsRemoved: number, partial: boolean) => {

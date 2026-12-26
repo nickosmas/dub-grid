@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createRequestSupabaseClient, requireGridmasterSession } from "@/lib/api-auth";
+import { platformRpcClient, requirePlatformPermission } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 import { ORGANIZATION_WITH_BILLING_COLS } from "@/lib/db/shared";
 import { rowToOrganization } from "@/lib/db/mappers";
@@ -8,13 +8,13 @@ import type { DbOrganization } from "@/lib/db/types";
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "numbers.read");
     if ("response" in auth) {
       return auth.response;
     }
 
     const service = getServiceClient();
-    const userClient = createRequestSupabaseClient(req);
+    const userClient = platformRpcClient(req, auth);
     const [organizationsResult, statsResult, platformUsersResult] = await Promise.all([
       service
         .from("organizations")

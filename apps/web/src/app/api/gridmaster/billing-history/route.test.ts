@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const results = new Map<string, { data: unknown; error: unknown }>();
 const orgFilter = vi.fn();
 
@@ -20,7 +20,11 @@ function builder(key: string) {
 
 let invoiceCalls = 0;
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
 }));
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
 vi.mock("@/lib/supabase-service", () => ({
@@ -44,12 +48,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   results.clear();
   invoiceCalls = 0;
-  requireGridmasterSession.mockResolvedValue({ user: { id: "gm-1" } });
+  requirePlatformPermission.mockResolvedValue({ user: { id: "gm-1" } });
 });
 
 describe("GET /api/gridmaster/billing-history", () => {
   it("stays Gridmaster-only", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:54dfc83c5d449622ffb5199c26eaf3642fc27c08fcb7db57ce773c2f25fc26d8",
+  "sourceDigest": "sha256:08ee829dc3dc687aec7d674beb1b550d392750daaf48d2d312e04004043dc83e",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1529,6 +1529,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/org-health/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/organizations",
+      "method": "GET",
+      "path": "/api/gridmaster/organizations",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/organizations/route.ts"
       }
     },
     {
@@ -5950,6 +5959,16 @@
       "sha256": "bf4ad01ae5e81c410ad1994462cf7a3725cc3ece0dce8d8d8f022244e851cbf3",
       "source": {
         "path": "supabase/migrations/180_platform_team_roles.sql"
+      }
+    },
+    {
+      "id": "migration:181_platform_team_access.sql",
+      "version": "181",
+      "name": "platform_team_access",
+      "file": "181_platform_team_access.sql",
+      "sha256": "8e9dc83615485710ede321745e153dac7767e59b820e2eae7a264e6b24c69617",
+      "source": {
+        "path": "supabase/migrations/181_platform_team_access.sql"
       }
     }
   ],

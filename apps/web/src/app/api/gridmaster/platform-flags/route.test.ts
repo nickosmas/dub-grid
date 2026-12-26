@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const validateCsrfOrigin = vi.fn();
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const checkRateLimit = vi.fn();
 const serviceFrom = vi.fn();
 const invalidatePlatformFlagsCache = vi.fn();
@@ -14,7 +14,11 @@ vi.mock("@/lib/csrf", () => ({
 }));
 
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
 }));
 
 vi.mock("@/lib/rate-limit", () => ({
@@ -71,13 +75,13 @@ describe("/api/gridmaster/platform-flags", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
-    requireGridmasterSession.mockResolvedValue({ user: GRIDMASTER });
+    requirePlatformPermission.mockResolvedValue({ user: GRIDMASTER });
     checkRateLimit.mockResolvedValue({ limited: false });
   });
 
   describe("GET", () => {
     it("rejects non-gridmasters", async () => {
-      requireGridmasterSession.mockResolvedValue({
+      requirePlatformPermission.mockResolvedValue({
         response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
       });
 
@@ -119,7 +123,7 @@ describe("/api/gridmaster/platform-flags", () => {
       );
 
       expect(response.status).toBe(403);
-      expect(requireGridmasterSession).not.toHaveBeenCalled();
+      expect(requirePlatformPermission).not.toHaveBeenCalled();
     });
 
     it("returns 409 when expectedUpdatedAt is stale", async () => {
@@ -200,7 +204,7 @@ describe("/api/gridmaster/platform-flags", () => {
       );
 
       expect(response.status).toBe(403);
-      expect(requireGridmasterSession).not.toHaveBeenCalled();
+      expect(requirePlatformPermission).not.toHaveBeenCalled();
     });
 
     it("rejects a malformed key before touching the database", async () => {

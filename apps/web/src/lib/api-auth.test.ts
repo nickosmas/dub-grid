@@ -71,7 +71,6 @@ import {
   requireAuthenticatedUser,
   requireAuthenticatedUserWithClaims,
   requireAuthenticatedUserWithTokenClaims,
-  requireGridmasterSession,
   requirePlatformPermission,
   requireSensitiveActionAuth,
   createTokenScopedClient,
@@ -492,7 +491,7 @@ describe("api auth helpers", () => {
         }),
       });
       const token = await signToken({ claims: { platform_role: "gridmaster" } });
-      const result = await requireGridmasterSession(bearerRequest(token));
+      const result = await requirePlatformPermission(bearerRequest(token), "team.manage");
 
       expect("response" in result).toBe(false);
       if (!("response" in result)) {
@@ -502,14 +501,14 @@ describe("api auth helpers", () => {
 
     it("rejects a stale gridmaster claim when the live profile no longer has that role", async () => {
       const token = await signToken({ claims: { platform_role: "gridmaster" } });
-      const result = await requireGridmasterSession(bearerRequest(token));
+      const result = await requirePlatformPermission(bearerRequest(token), "team.manage");
 
       expect("response" in result && result.response.status).toBe(403);
     });
 
     it("rejects a non-gridmaster from a gridmaster-only route", async () => {
       const token = await signToken();
-      const result = await requireGridmasterSession(bearerRequest(token));
+      const result = await requirePlatformPermission(bearerRequest(token), "team.manage");
       expect("response" in result && result.response.status).toBe(403);
     });
   });

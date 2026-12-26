@@ -21,10 +21,11 @@ import {
 } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
 import { getServiceClient } from "@/lib/supabase-service";
+import { platformActorCan } from "@/lib/platform-team";
 import {
   canAssignOrgRole,
   canManageEmployees,
-  isGridmasterActor,
+  actsForThePlatform,
   isOrgSuperAdminOrGridmaster,
 } from "@/app/api/employees/shared";
 import { writeInvitationAuditEntry } from "@/lib/audit/invitation";
@@ -247,7 +248,13 @@ export async function POST(req: NextRequest) {
   let chosenPermissions: Record<string, boolean> | null = null;
 
   try {
-    const hasPermission = await canManageEmployees(req, serviceClient, user.id, orgId);
+    const hasPermission = await canManageEmployees(
+      req,
+      serviceClient,
+      user.id,
+      orgId,
+      "organizations.manage",
+    );
     if (!hasPermission) {
       return NextResponse.json({ error: API_ERRORS.CANNOT_MANAGE_EMPLOYEES }, { status: 403 });
     }
@@ -280,7 +287,8 @@ export async function POST(req: NextRequest) {
       requested: adminPermissions,
       canConfigure:
         adminPermissions !== undefined &&
-        (await isOrgSuperAdminOrGridmaster(serviceClient, user.id, orgId)),
+        ((await isOrgSuperAdminOrGridmaster(serviceClient, user.id, orgId)) ||
+          (await platformActorCan(serviceClient, user.id, "organizations.manage"))),
     });
     if ("response" in chosen) return chosen.response;
     chosenPermissions = chosen.permissions;
@@ -295,7 +303,7 @@ export async function POST(req: NextRequest) {
       return buildStaffValidationErrorResponse(fieldErrors);
     }
 
-    if (await isGridmasterActor(serviceClient, user.id)) {
+    if (await actsForThePlatform(serviceClient, user.id)) {
       const assurance = await requireSensitiveActionAuth(req);
       if ("response" in assurance) return assurance.response;
     }

@@ -124,13 +124,13 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
   "apps/web/src/app/api/gridmaster/accounts/route.ts": {
     policy: "sensitive",
     assertions: [
-      /export async function POST[\s\S]*?\brequireGridmasterSession\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\.rpc\("promote_gridmaster_by_email"[\s\S]*?\.rpc\("demote_gridmaster_account"[\s\S]*?\.rpc\("set_gridmaster_account_deactivated"/,
+      /export async function POST[\s\S]*?\brequirePlatformPermission\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\.rpc\("promote_gridmaster_by_email"[\s\S]*?\.rpc\("demote_gridmaster_account"[\s\S]*?\.rpc\("set_gridmaster_account_deactivated"/,
     ],
   },
   "apps/web/src/app/api/gridmaster/audit-log/export/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\([\s\S]*?const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) \{\s*return assurance\.response;[\s\S]*?\bfetchFilteredAuditRows\s*\(/,
+      /\brequirePlatformPermission\s*\([\s\S]*?const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) \{\s*return assurance\.response;[\s\S]*?\bfetchFilteredAuditRows\s*\(/,
     ],
   },
   "apps/web/src/app/api/gridmaster/organizations/manage/route.ts": {
@@ -153,7 +153,7 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
   "apps/web/src/app/api/gridmaster/billing-policy/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\([\s\S]*?const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.from\("platform_billing_settings"\)\s*\.update\(/,
+      /\brequirePlatformPermission\s*\([\s\S]*?const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.from\("platform_billing_settings"\)\s*\.update\(/,
     ],
   },
   // Locking an organization or rewriting its billing needs a recent sign-in;
@@ -161,19 +161,19 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
   "apps/web/src/app/api/gridmaster/subscription/route.ts": {
     policy: "conditional-sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\([\s\S]*?if \(\s*action === "expire_trial" \|\|\s*action === "cancel" \|\|\s*action === "override_status" \|\|\s*action === "pause_billing" \|\|\s*action === "extend_grace"\s*\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\bcancelSubscription\(/,
+      /\brequirePlatformPermission\s*\([\s\S]*?if \(\s*action === "expire_trial" \|\|\s*action === "cancel" \|\|\s*action === "override_status" \|\|\s*action === "pause_billing" \|\|\s*action === "extend_grace"\s*\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\bcancelSubscription\(/,
     ],
   },
   "apps/web/src/app/api/gridmaster/password-reset/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\.resetPasswordForEmail\(/,
+      /\brequirePlatformPermission\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\.resetPasswordForEmail\(/,
     ],
   },
   "apps/web/src/app/api/gridmaster/users/[userId]/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\(/,
+      /\brequirePlatformPermission\s*\(/,
       /\brequireSensitiveActionAuth\s*\(/,
       /\bsyncLinkedLoginEmail\s*\(/,
     ],
@@ -181,7 +181,7 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
   "apps/web/src/app/api/gridmaster/users/[userId]/security/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\(/,
+      /\brequirePlatformPermission\s*\(/,
       /\brequireSensitiveActionAuth\s*\(/,
       /\bendPersonSession\s*\(/,
       /\bclearLoginLock\s*\(/,
@@ -190,19 +190,19 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
   "apps/web/src/app/api/gridmaster/staff/[employeeId]/history/export/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\([\s\S]*?const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\bloadPersonHistory\s*\(/,
+      /\brequirePlatformPermission\s*\([\s\S]*?const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\bloadPersonHistory\s*\(/,
     ],
   },
   "apps/web/src/app/api/gridmaster/users/[userId]/history/export/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\([\s\S]*?const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\bloadPersonHistory\s*\(/,
+      /\brequirePlatformPermission\s*\([\s\S]*?const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\bloadPersonHistory\s*\(/,
     ],
   },
   "apps/web/src/app/api/gridmaster/users/[userId]/two-factor-reset/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\(/,
+      /\brequirePlatformPermission\s*\(/,
       /\brequireSensitiveActionAuth\s*\(/,
       /\bresetPersonTwoFactor\s*\(/,
     ],
@@ -210,14 +210,14 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
   "apps/web/src/app/api/gridmaster/users/[userId]/internal/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\(/,
+      /\brequirePlatformPermission\s*\(/,
       /const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.update\(\{ is_internal:/,
     ],
   },
   "apps/web/src/app/api/gridmaster/users/[userId]/force-logout/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\(/,
+      /\brequirePlatformPermission\s*\(/,
       /\brequireSensitiveActionAuth\s*\(/,
       /force_logout_user/,
     ],
@@ -225,7 +225,7 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
   "apps/web/src/app/api/gridmaster/users/[userId]/terminate/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\(/,
+      /\brequirePlatformPermission\s*\(/,
       /\brequireSensitiveActionAuth\s*\(/,
       /terminate_user_account/,
       /endUserSessions\(userId\)/,
@@ -234,7 +234,7 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
   "apps/web/src/app/api/gridmaster/users/[userId]/reinstate/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\(/,
+      /\brequirePlatformPermission\s*\(/,
       /\brequireSensitiveActionAuth\s*\(/,
       /reinstate_user_account/,
     ],
@@ -244,7 +244,7 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
     // like the other account actions (F-80), and refuses a Gridmaster target.
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\(/,
+      /\brequirePlatformPermission\s*\(/,
       /\brequireSensitiveActionAuth\s*\(/,
       /\bloadPersonTarget\s*\(/,
       /if \(deactivate\) \{[\s\S]*?endUserSessions\(userId\)/,
@@ -299,14 +299,14 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
   "apps/web/src/app/api/organizations/invitations/create/route.ts": {
     policy: "conditional-sensitive",
     assertions: [
-      /if \(await isGridmasterActor\(serviceClient, user\.id\)\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.rpc\("send_invitation"/,
+      /if \(await actsForThePlatform\(serviceClient, user\.id\)\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.rpc\("send_invitation"/,
     ],
   },
   "apps/web/src/app/api/organizations/invitations/route.ts": {
     policy: "conditional-sensitive",
     assertions: [
-      /\(roleChanged \|\| emailChanged \|\| scopeChanged\) &&\s*\(await isGridmasterActor\(getServiceClient\(\), user\.id\)\)\s*\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.update\(/,
-      /parsed\.data\.action === "replace_access" &&\s*\(await isGridmasterActor\(serviceClient, user\.id\)\)\s*\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*\}\s*const targetLimit[\s\S]*?"replace_pending_invitation_access"/,
+      /\(roleChanged \|\| emailChanged \|\| scopeChanged\) &&\s*\(await actsForThePlatform\(getServiceClient\(\), user\.id\)\)\s*\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.update\(/,
+      /parsed\.data\.action === "replace_access" &&\s*\(await actsForThePlatform\(serviceClient, user\.id\)\)\s*\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*\}\s*const targetLimit[\s\S]*?"replace_pending_invitation_access"/,
       // Neither resend nor replacement hands the new token back to the caller.
       /^(?![\s\S]*\btoken: replacement\.token,\s*expiresAt)(?![\s\S]*invitation: latestInvitation,\s*token,)/,
     ],
@@ -335,7 +335,7 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
   "apps/web/src/app/api/gridmaster/organizations/export/route.ts": {
     policy: "sensitive",
     assertions: [
-      /\brequireGridmasterSession\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\bbuildOrganizationArchive\s*\([\s\S]*?\bwriteGridmasterAuditLog\s*\(/,
+      /\brequirePlatformPermission\s*\([\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\bbuildOrganizationArchive\s*\([\s\S]*?\bwriteGridmasterAuditLog\s*\(/,
     ],
   },
   // Deletes organizations archived 90 days ago and the accounts they leave

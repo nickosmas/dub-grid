@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const validateCsrfOrigin = vi.fn();
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
 }));
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
 }));
 
 import { POST } from "./route";
@@ -25,7 +29,7 @@ describe("POST /api/notify-impersonation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
-    requireGridmasterSession.mockResolvedValue({ user: { id: "gridmaster-user" } });
+    requirePlatformPermission.mockResolvedValue({ user: { id: "gridmaster-user" } });
   });
 
   it("is retired and sends nothing", async () => {
@@ -35,7 +39,7 @@ describe("POST /api/notify-impersonation", () => {
   });
 
   it("still refuses anyone but a Gridmaster", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
 

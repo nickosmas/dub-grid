@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
-import { requireGridmasterSession, requireSensitiveActionAuth } from "@/lib/api-auth";
+import {
+  refusePlatformAction,
+  requirePlatformPermission,
+  requireSensitiveActionAuth,
+} from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 import { emailContactConflict } from "@/lib/employee-contact-conflicts";
 import { writeGridmasterAuditLogAfterCommit } from "@/app/api/gridmaster/_lib/audit";
 import { buildPersonRecordForUser } from "@/features/gridmaster/server/person-record";
+import { personRecordFor } from "@/features/gridmaster/server/person-record-view";
 import { loadPersonTarget, loadPrimaryOrgId } from "@/features/gridmaster/server/person-target";
 import { checkEmployeeEmailConflict } from "@/features/employees/server/contact-conflicts";
 import {
@@ -34,15 +39,19 @@ const NOT_FOUND = "We couldn't find that account. Refresh the page and try again
 
 export async function GET(req: NextRequest, context: { params: Promise<{ userId: string }> }) {
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "people.lookup");
     if ("response" in auth) return auth.response;
 
     const parsed = paramsSchema.safeParse(await context.params);
     if (!parsed.success) return NextResponse.json({ error: NOT_FOUND }, { status: 400 });
 
-    const person = await buildPersonRecordForUser(getServiceClient(), parsed.data.userId);
+    const person = await buildPersonRecordForUser(
+      getServiceClient(),
+      parsed.data.userId,
+      auth.role,
+    );
     if (!person) return NextResponse.json({ error: NOT_FOUND }, { status: 404 });
-    return NextResponse.json({ person });
+    return NextResponse.json({ person: personRecordFor(auth.role, person) });
   } catch (error) {
     logger.error({ error }, "gridmaster person GET failed");
     return NextResponse.json(
@@ -57,7 +66,10 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ userI
   if (csrfError) return csrfError;
 
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, [
+      "people.record.manage",
+      "people.access.manage",
+    ]);
     if ("response" in auth) return auth.response;
 
     const assurance = await requireSensitiveActionAuth(req);
@@ -77,8 +89,14 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ userI
       return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
     }
 
+    const refusal = refusePlatformAction(
+      auth,
+      parsed.data.action === "editName" ? "people.record.manage" : "people.access.manage",
+    );
+    if (refusal) return refusal;
+
     const serviceClient = getServiceClient();
-    const target = await loadPersonTarget(serviceClient, params.data.userId);
+    const target = await loadPersonTarget(serviceClient, params.data.userId, auth.role);
     if (!target) return NextResponse.json({ error: NOT_FOUND }, { status: 404 });
 
     if (parsed.data.action === "editName") {

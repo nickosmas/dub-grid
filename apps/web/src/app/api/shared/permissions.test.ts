@@ -4,6 +4,7 @@ import { encodeSandboxCookieValue, SANDBOX_COOKIE_NAME } from "@/lib/sandbox-coo
 
 const requireAuthenticatedUser = vi.fn();
 const readSessionOrgId = vi.fn();
+const requirePlatformPermission = vi.fn();
 const createRequestSupabaseClient = vi.fn();
 const getServiceClient = vi.fn();
 
@@ -11,6 +12,7 @@ vi.mock("@/lib/api-auth", () => ({
   createRequestSupabaseClient: (req: NextRequest) => createRequestSupabaseClient(req),
   requireAuthenticatedUser: (req: NextRequest) => requireAuthenticatedUser(req),
   readSessionOrgId: (req: NextRequest) => readSessionOrgId(req),
+  requirePlatformPermission: (...args: unknown[]) => requirePlatformPermission(...args),
 }));
 
 vi.mock("@/lib/supabase-service", () => ({
@@ -292,6 +294,73 @@ describe("requireOrgPermissions", () => {
   // That matters more now that tokens are verified locally: a token can be up
   // to an hour old, so its org claims must never be the thing that grants
   // access. These lock that in.
+  describe("a DubGrid team role in an organization (69b)", () => {
+    const ORG = "11111111-1111-4111-8111-111111111111";
+    const STAFF = "8af6f242-c060-4920-a7db-91b4cb66fd26";
+    const activeOrg = { suspended_at: null, subscription_status: "active", trial_ends_at: null };
+
+    const ask = async (
+      options: Record<string, unknown>,
+      rows: Partial<MockAccessRow> = {},
+      isAllowed: (permissions: { isGridmaster: boolean }) => boolean = (p) => p.isGridmaster,
+    ) => {
+      getServiceClient.mockReturnValue(
+        createServiceClientMock({
+          membership: null,
+          profile: { platform_role: "none" },
+          organization: activeOrg,
+          impersonation: null,
+          ...rows,
+        }),
+      );
+      const { requireOrgPermissions } = await import("./permissions");
+      return requireOrgPermissions(makeRequest("POST"), ORG, isAllowed, options);
+    };
+
+    beforeEach(() => {
+      requirePlatformPermission.mockImplementation(async (_req, permission) =>
+        permission === "people.lookup"
+          ? { user: { id: STAFF }, role: "support" }
+          : { response: Response.json({}, { status: 403 }) },
+      );
+    });
+
+    it("admits a role that holds the permission the endpoint names", async () => {
+      const result = await ask({ platformPermission: "people.lookup" });
+      expect("response" in result).toBe(false);
+      if (!("response" in result)) expect(result.platformRole).toBe("support");
+    });
+
+    it("refuses a role that doesn't hold it, and any endpoint that names none", async () => {
+      const lacking = await ask({ platformPermission: "people.access.manage" });
+      expect("response" in lacking && lacking.response.status).toBe(403);
+      const unnamed = await ask({});
+      expect("response" in unnamed && unnamed.response.status).toBe(403);
+    });
+
+    it("never raises an organization member who asks", async () => {
+      const result = await ask(
+        { platformPermission: "people.lookup" },
+        { membership: { org_role: "user", admin_permissions: null } },
+      );
+      expect("response" in result && result.response.status).toBe(403);
+      expect(requirePlatformPermission).not.toHaveBeenCalled();
+    });
+
+    it("saves a new organization's configuration without impersonating until it is set up", async () => {
+      const options = {
+        allowDuringSetup: true,
+        gridmasterNeedsImpersonation: true,
+        impersonationWaivedDuringSetup: true,
+      };
+      const owner = { profile: { platform_role: "gridmaster" } };
+      const settingUp = await ask(options, { ...owner, setup: { departments: [] } });
+      expect("response" in settingUp).toBe(false);
+      const ready = await ask(options, owner);
+      expect("response" in ready && ready.response.status).toBe(403);
+    });
+  });
+
   describe("the session's organization (F-194)", () => {
     const USER_ID = "8af6f242-c060-4920-a7db-91b4cb66fd26";
     const SESSION_ORG = "11111111-1111-4111-8111-111111111111";

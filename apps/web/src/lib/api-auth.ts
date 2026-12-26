@@ -479,44 +479,6 @@ export async function requireAuthenticatedUserWithClaims(
   return { ...auth, claims };
 }
 
-export async function requireGridmasterSession(req: NextRequest): Promise<AuthResult> {
-  const auth = await requireAuthenticatedUserWithClaims(req);
-  if ("response" in auth) {
-    return auth;
-  }
-
-  if (auth.claims.platform_role !== "gridmaster") {
-    return {
-      response: NextResponse.json(
-        { error: "You don't have permission to use that area." },
-        { status: 403 },
-      ),
-    };
-  }
-
-  const { data: profile, error } = await getServiceClient()
-    .from("profiles")
-    .select("platform_role, deactivated_at, scheduled_deletion_at")
-    .eq("id", auth.user.id)
-    .maybeSingle();
-
-  if (
-    error ||
-    profile?.platform_role !== "gridmaster" ||
-    profile.deactivated_at != null ||
-    profile.scheduled_deletion_at != null
-  ) {
-    return {
-      response: NextResponse.json(
-        { error: "You don't have permission to use that area." },
-        { status: 403 },
-      ),
-    };
-  }
-
-  return { session: auth.session, user: auth.user, sessionId: auth.sessionId };
-}
-
 function platformForbiddenResponse(): NextResponse {
   return NextResponse.json(
     { error: "You don't have permission to use that area." },
@@ -545,6 +507,26 @@ export async function requirePlatformPermission(
     return { response: platformForbiddenResponse() };
   }
   return { session: auth.session, user: auth.user, sessionId: auth.sessionId, role };
+}
+
+/**
+ * For a route whose actions belong to different roles: after the route's guard,
+ * refuses a role that may not take this one. Null when it may.
+ */
+export function refusePlatformAction(
+  auth: { role: PlatformTeamRole },
+  permission: PlatformPermission,
+): NextResponse | null {
+  return platformRoleCan(auth.role, permission) ? null : platformForbiddenResponse();
+}
+
+/**
+ * The client for a platform function: the Owner's own token, so the function's
+ * identity and fresh-proof checks run too, and the service role for a team
+ * role, which the database doesn't know as a Gridmaster.
+ */
+export function platformRpcClient(req: NextRequest, auth: { role: PlatformTeamRole }) {
+  return auth.role === "owner" ? createRequestSupabaseClient(req) : getServiceClient();
 }
 
 async function readPlatformTeamRole(

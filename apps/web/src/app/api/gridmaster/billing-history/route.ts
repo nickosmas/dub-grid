@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireGridmasterSession } from "@/lib/api-auth";
+import { requirePlatformPermission } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 import {
   summarizeBillingHistory,
@@ -17,7 +17,7 @@ const ORG_SEAT_ROWS = 20;
 const SEAT_ROW_CAP = 10_000;
 
 export async function GET(req: NextRequest) {
-  const auth = await requireGridmasterSession(req);
+  const auth = await requirePlatformPermission(req, "billing.read");
   if ("response" in auth) return auth.response;
 
   try {
