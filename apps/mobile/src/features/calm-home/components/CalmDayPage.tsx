@@ -7,7 +7,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import { FitLines } from "../../../shared/components/FitLines";
 import { Screen } from "../../../shared/components/Screen";
-import { getScreenBottomPadding, getScreenGutter } from "../../../shared/components/screen-layout";
+import {
+  getFootPillInset,
+  getScreenBottomPadding,
+  getScreenGutter,
+} from "../../../shared/components/screen-layout";
 import { Text } from "../../../shared/components/Text";
 import { fadeIn } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
@@ -229,7 +233,11 @@ function CalmDayScreen(props: CalmDayPageProps) {
           </View>
           <View style={styles.foot}>
             {/* The picture ends above what sits at the foot, so nothing there covers it. */}
-            <View ref={footRef} style={styles.footItems} onLayout={markFoot}>
+            <View
+              ref={footRef}
+              style={[styles.footItems, inTabs && { marginHorizontal: getFootPillInset() }]}
+              onLayout={markFoot}
+            >
               {foot}
               {pillNode}
             </View>

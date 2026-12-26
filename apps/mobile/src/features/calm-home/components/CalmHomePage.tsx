@@ -18,6 +18,7 @@ import {
 import { NumericBadge } from "../../../shared/components/NumericBadge";
 import { useScreenVisibleBottom } from "../../../shared/components/ScreenVisibleBottom";
 import {
+  getFootPillInset,
   getScreenBottomPadding,
   getSideColumnTopOffset,
 } from "../../../shared/components/screen-layout";
@@ -192,7 +193,7 @@ export function CalmHomePage<Value extends string>({
           <View
             ref={foot}
             onLayout={() => measureSettled(foot, marks.foot.set)}
-            style={pillStyles.place}
+            style={[pillStyles.place, { marginHorizontal: getFootPillInset() }]}
           >
             {pill ? (
               <CalmPill
