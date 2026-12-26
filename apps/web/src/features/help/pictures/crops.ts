@@ -78,7 +78,7 @@ export const HELP_PICTURES = {
   reports: top(guide("reports", [0, 14, 1317, 590], [0, 14, 634, 238])),
   alerts: whole(help("alerts", 860, 480, [0, 0, 484, 183])),
   alertSettings: whole(help("alertSettings", 868, 575)),
-  people: top(guide("people", [0, 0, 997, 470], [0, 0, 996, 380])),
+  people: top(guide("people", [0, 8, 997, 462], [0, 8, 996, 372])),
   memberPeople: top(help("memberPeople", 960, 470, [0, 0, 960, 352])),
   person: top(guide("person", [0, 65, 1024, 420])),
   addStaff: opened(guide("addStaff", [0, 0, 976, 505])),
