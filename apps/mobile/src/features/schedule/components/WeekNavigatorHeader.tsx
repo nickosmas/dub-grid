@@ -161,7 +161,6 @@ export function WeekNavigatorHeader({
           <View style={styles.meWeekNavigatorActions}>
             <ChromeButtonGroup
               buttons={[
-                headerGlyphButton("previous", "Previous week", "back", onPreviousWeek),
                 ...(heading.isThisWeek
                   ? []
                   : [
@@ -172,6 +171,7 @@ export function WeekNavigatorHeader({
                         onToday,
                       ),
                     ]),
+                headerGlyphButton("previous", "Previous week", "back", onPreviousWeek),
                 headerGlyphButton("next", "Next week", "forward", onNextWeek),
               ]}
             />
