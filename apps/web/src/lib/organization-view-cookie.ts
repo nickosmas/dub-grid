@@ -52,6 +52,15 @@ function safeDecode(value: string): string {
   }
 }
 
+/**
+ * The organization whose live changes this browser may follow. None in a view:
+ * the database refuses the viewer, and every refusal would retry and be
+ * reported. They read the page again to see what changed.
+ */
+export function liveUpdatesOrgId(orgId: string | null): string | null {
+  return readOrganizationViewCookie() ? null : orgId;
+}
+
 /** The view this browser is in, or null once it has run out. Browser only. */
 export function readOrganizationViewCookie(): OrganizationViewCookie | null {
   if (typeof document === "undefined") return null;
