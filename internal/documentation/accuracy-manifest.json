@@ -1056,7 +1056,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:bf3cbcf6ee537795150a0d3b0453db22ede28edf2177fb15c0eecb6270579434"
+      "evidenceFingerprint": "sha256:de7bffd23dbe11715a26aba3f2076b1a53afb1b04256c98d9a3c314691a1b1d5"
     },
     {
       "id": "coverage",
@@ -1109,7 +1109,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6a7b4db2c5fca7ab029276ace1ea814eb2ae15c9fa150dbef9dd037ae8d1d365"
+      "evidenceFingerprint": "sha256:9aa1b794963916c0ee8e118c4ce8d0e21ae908f1397145406dd1c5d2e331b54a"
     },
     {
       "id": "terminology",
@@ -1159,7 +1159,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b167221bcaf313be0bcbaa01cfaef51caa8dd96f3cd640061a3078ad48086ccb"
+      "evidenceFingerprint": "sha256:6d1dd9ab5a4985d0eb6531253a7631e8a714b8b261d6f6ea484c0c0e0e45c4d3"
     },
     {
       "id": "roles",
@@ -1829,7 +1829,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:05450eb093012750cf5929129c35b74d123dc4f638098eccb1b68f9d58993aaf"
+      "evidenceFingerprint": "sha256:363c130a8ac95e61a6f817a4a8d1b6b038ca5eb4c1d7a4d4d857147cd5a6caf5"
     },
     {
       "id": "roles-certifications-indicators",
@@ -1883,7 +1883,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f4d256d31e6d6cdcd407b820b2ebd6e6e4ec1caac69a0077c5eb318f494cd187"
+      "evidenceFingerprint": "sha256:b375953c4a668aeae3e40e917f551bd988c1d66003565558a3e1c81bb28d3d9c"
     },
     {
       "id": "organization-activity-controls",
@@ -1949,7 +1949,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3fa67a776ec925683e747a1b4cf86fa5b59d63c5c400275b6db05fe05ea44db9"
+      "evidenceFingerprint": "sha256:e029d7d5c83ff70c3b63a719102bfbca52a89ee2e1d62cebd980f9eda59d8c6a"
     },
     {
       "id": "departments-focus-areas",
@@ -2002,7 +2002,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:98416877b0f37d57f316785b3904748a17f33ada5ad3479a9dc42b6136d60457"
+      "evidenceFingerprint": "sha256:25e531ccf804c71db4d86c5b20080511b5edbcd041faaeb47d59b6fe59fd08f5"
     },
     {
       "id": "shifts-jobs-absences",
@@ -2060,7 +2060,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a4b5d602ebf9013e057c5fe893358a587956a0bc9035a8218774a373d63d52f9"
+      "evidenceFingerprint": "sha256:a946b99f80e4a30518aae776e2d9c5534fc2be5a8f0da5be93581ea0e61396c5"
     },
     {
       "id": "schedule-tools",
