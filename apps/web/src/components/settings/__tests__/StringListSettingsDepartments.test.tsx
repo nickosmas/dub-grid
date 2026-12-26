@@ -426,7 +426,7 @@ describe("StringListSettings — role certification requirements", () => {
     expect(row?.style.gridTemplateColumns).toBe("minmax(0px, 1fr) minmax(0px, 1fr)");
   });
 
-  it("widens the table envelope only while edit controls are visible", async () => {
+  it("fills the page column, and keeps that width while editing", async () => {
     const user = userEvent.setup();
     const { container } = render(
       <StringListSettings
@@ -443,13 +443,13 @@ describe("StringListSettings — role certification requirements", () => {
 
     const table = () =>
       container.querySelector<HTMLElement>('[data-settings-table-layout="adaptive"]');
-    const readWidth = Number.parseFloat(table()?.style.maxWidth ?? "0");
+    expect(table()).toHaveStyle({ maxWidth: "1280px" });
     expect(table()).toHaveAttribute("data-settings-table-mode", "read");
 
     await user.click(screen.getByRole("button", { name: "Edit" }));
 
     expect(table()).toHaveAttribute("data-settings-table-mode", "edit");
-    expect(Number.parseFloat(table()?.style.maxWidth ?? "0")).toBeGreaterThan(readWidth);
+    expect(table()).toHaveStyle({ maxWidth: "1280px" });
     expect(
       container.querySelector<HTMLElement>(".dg-settings-reorder-item")?.style.gridTemplateColumns,
     ).toMatch(/^24px .* 72px$/);

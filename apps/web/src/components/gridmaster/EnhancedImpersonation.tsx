@@ -337,7 +337,7 @@ export default function EnhancedImpersonation({
                         fontFamily: "inherit",
                         textAlign: "left",
                         marginBottom: 2,
-                        transition: "background 150ms ease",
+                        transition: "background var(--dg-duration-fast) ease",
                       }}
                     >
                       <div style={{ flex: 1 }}>
@@ -418,7 +418,7 @@ export default function EnhancedImpersonation({
               <div
                 style={{
                   padding: 20,
-                  color: "var(--dg-color-danger)",
+                  color: "var(--dg-color-danger-text)",
                   fontSize: "var(--dg-fs-label)",
                 }}
               >
@@ -431,7 +431,7 @@ export default function EnhancedImpersonation({
               <div
                 style={{
                   padding: 20,
-                  color: "var(--dg-color-danger)",
+                  color: "var(--dg-color-danger-text)",
                   fontSize: "var(--dg-fs-label)",
                 }}
               >
@@ -475,7 +475,7 @@ export default function EnhancedImpersonation({
                       color: "var(--dg-color-text-primary)",
                     }}
                   >
-                    Justification <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                    Justification <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                   </label>
                   <textarea
                     className="dg-input"
@@ -489,7 +489,7 @@ export default function EnhancedImpersonation({
                     <div
                       style={{
                         fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-danger)",
+                        color: "var(--dg-color-danger-text)",
                         marginTop: 4,
                       }}
                     >
@@ -571,7 +571,7 @@ export default function EnhancedImpersonation({
               <div
                 style={{
                   padding: 20,
-                  color: "var(--dg-color-danger)",
+                  color: "var(--dg-color-danger-text)",
                   fontSize: "var(--dg-fs-label)",
                 }}
               >
@@ -614,7 +614,7 @@ export default function EnhancedImpersonation({
                           fontFamily: "inherit",
                           textAlign: "left",
                           marginBottom: 2,
-                          transition: "background 150ms ease",
+                          transition: "background var(--dg-duration-fast) ease",
                         }}
                       >
                         <div style={{ flex: 1 }}>
@@ -666,7 +666,7 @@ export default function EnhancedImpersonation({
                       color: "var(--dg-color-text-primary)",
                     }}
                   >
-                    Justification <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                    Justification <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                   </label>
                   <textarea
                     className="dg-input"
@@ -680,7 +680,7 @@ export default function EnhancedImpersonation({
                     <div
                       style={{
                         fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-danger)",
+                        color: "var(--dg-color-danger-text)",
                         marginTop: 4,
                       }}
                     >

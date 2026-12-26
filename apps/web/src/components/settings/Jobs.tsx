@@ -485,7 +485,7 @@ function SectionBlock({
             style={{
               color: "var(--dg-color-text-faint)",
               flexShrink: 0,
-              transition: "transform 150ms ease",
+              transition: "transform var(--dg-duration-fast) ease",
               transform: open ? "rotate(180deg)" : "none",
             }}
           />
@@ -1406,7 +1406,7 @@ function JobRow({
               {placementSummary}
             </span>
             {isLockedIdentityJob && !isDefaultShiftJob ? (
-              <span style={{ fontSize: "var(--dg-fs-caption)", color: "var(--dg-color-brand)" }}>
+              <span style={{ fontSize: "var(--dg-fs-caption)", color: "var(--dg-color-link)" }}>
                 System default
               </span>
             ) : null}
@@ -1419,7 +1419,7 @@ function JobRow({
           style={{
             color: "var(--dg-color-text-faint)",
             flexShrink: 0,
-            transition: "transform 150ms ease",
+            transition: "transform var(--dg-duration-fast) ease",
             transform: expanded ? "rotate(180deg)" : "none",
           }}
         />
@@ -1485,7 +1485,7 @@ function JobRow({
                       style={{
                         margin: "4px 0 0",
                         fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-danger)",
+                        color: "var(--dg-color-danger-text)",
                       }}
                     >
                       {nameError}
@@ -1520,7 +1520,7 @@ function JobRow({
                         style={{
                           margin: "4px 0 0",
                           fontSize: "var(--dg-fs-footnote)",
-                          color: "var(--dg-color-danger)",
+                          color: "var(--dg-color-danger-text)",
                         }}
                       >
                         {abbrError}
@@ -2453,7 +2453,7 @@ function JobRow({
           {duplicateName || duplicateAbbr ? (
             <p
               style={{
-                color: "var(--dg-color-danger)",
+                color: "var(--dg-color-danger-text)",
                 fontSize: "var(--dg-fs-caption)",
                 margin: 0,
               }}
@@ -2467,7 +2467,7 @@ function JobRow({
           {isScheduledLikeSection(section) && form.departmentIds.length === 0 ? (
             <p
               style={{
-                color: "var(--dg-color-danger)",
+                color: "var(--dg-color-danger-text)",
                 fontSize: "var(--dg-fs-caption)",
                 margin: 0,
               }}
@@ -2481,7 +2481,7 @@ function JobRow({
           form.focusAreaIds.length === 0 ? (
             <p
               style={{
-                color: "var(--dg-color-danger)",
+                color: "var(--dg-color-danger-text)",
                 fontSize: "var(--dg-fs-caption)",
                 margin: 0,
               }}
@@ -2495,7 +2495,7 @@ function JobRow({
           form.applicableShiftIds.length === 0 ? (
             <p
               style={{
-                color: "var(--dg-color-danger)",
+                color: "var(--dg-color-danger-text)",
                 fontSize: "var(--dg-fs-caption)",
                 margin: 0,
               }}
@@ -2507,7 +2507,7 @@ function JobRow({
           {incompleteShiftOverride ? (
             <p
               style={{
-                color: "var(--dg-color-danger)",
+                color: "var(--dg-color-danger-text)",
                 fontSize: "var(--dg-fs-caption)",
                 margin: 0,
               }}
@@ -2519,7 +2519,7 @@ function JobRow({
           {incompleteGeneralJobTime ? (
             <p
               style={{
-                color: "var(--dg-color-danger)",
+                color: "var(--dg-color-danger-text)",
                 fontSize: "var(--dg-fs-caption)",
                 margin: 0,
               }}
@@ -2531,7 +2531,7 @@ function JobRow({
           {missingGeneralJobTiming ? (
             <p
               style={{
-                color: "var(--dg-color-danger)",
+                color: "var(--dg-color-danger-text)",
                 fontSize: "var(--dg-fs-caption)",
                 margin: 0,
               }}

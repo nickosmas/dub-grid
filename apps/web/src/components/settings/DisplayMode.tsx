@@ -519,7 +519,8 @@ export default function DisplayMode({
                     textAlign: "left",
                     whiteSpace: "normal",
                     overflow: "hidden",
-                    transition: "border-color 150ms ease, background 150ms ease",
+                    transition:
+                      "border-color var(--dg-duration-fast) ease, background var(--dg-duration-fast) ease",
                   }}
                 >
                   {/* Radio indicator + title */}

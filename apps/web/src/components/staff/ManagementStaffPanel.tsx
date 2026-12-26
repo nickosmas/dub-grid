@@ -647,7 +647,7 @@ export function ManagementStaffPanel({
               >
                 <div>
                   <label style={labelStyle}>
-                    First name <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                    First name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                   </label>
                   <input
                     value={firstName}
@@ -663,7 +663,7 @@ export function ManagementStaffPanel({
                     <div
                       style={{
                         fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-danger)",
+                        color: "var(--dg-color-danger-text)",
                         marginTop: 4,
                       }}
                       role="alert"
@@ -674,7 +674,7 @@ export function ManagementStaffPanel({
                 </div>
                 <div>
                   <label style={labelStyle}>
-                    Last name <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                    Last name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                   </label>
                   <input
                     value={lastName}
@@ -690,7 +690,7 @@ export function ManagementStaffPanel({
                     <div
                       style={{
                         fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-danger)",
+                        color: "var(--dg-color-danger-text)",
                         marginTop: 4,
                       }}
                       role="alert"
@@ -735,7 +735,7 @@ export function ManagementStaffPanel({
                 {fieldErrors.email && (
                   <div
                     style={{
-                      color: "var(--dg-color-danger)",
+                      color: "var(--dg-color-danger-text)",
                       fontSize: "var(--dg-fs-footnote)",
                       marginTop: 4,
                     }}
@@ -768,7 +768,7 @@ export function ManagementStaffPanel({
                 {fieldErrors.phone && (
                   <div
                     style={{
-                      color: "var(--dg-color-danger)",
+                      color: "var(--dg-color-danger-text)",
                       fontSize: "var(--dg-fs-footnote)",
                       marginTop: 4,
                     }}
@@ -798,7 +798,7 @@ export function ManagementStaffPanel({
                     <div
                       style={{
                         fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-danger)",
+                        color: "var(--dg-color-danger-text)",
                         marginTop: 4,
                       }}
                       role="alert"
@@ -1083,7 +1083,7 @@ export function ManagementStaffPanel({
                     onClick={handleRevoke}
                     disabled={revoking}
                     className="dg-btn dg-btn-danger"
-                    style={{ width: "100%", color: "var(--dg-color-danger)" }}
+                    style={{ width: "100%", color: "var(--dg-color-danger-text)" }}
                   >
                     <ButtonLoading loading={revoking} spinnerSize={14}>
                       Revoke invitation

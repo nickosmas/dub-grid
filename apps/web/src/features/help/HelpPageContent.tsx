@@ -504,7 +504,7 @@ function HelpContent() {
   return (
     <div className="relative flex h-[calc(100dvh-var(--dg-app-shell-header-height))] min-w-0 flex-1 overflow-hidden">
       {!isMobile && (
-        <aside className="flex w-[264px] flex-none flex-col border-r border-[var(--dg-color-border)] bg-[var(--dg-color-surface)]">
+        <aside className="flex w-64 flex-none flex-col border-r border-[var(--dg-color-border)] bg-[var(--dg-color-surface)]">
           {page && (
             <div className="px-3 pt-4">
               <HelpSearch value={typed} onChange={setTyped} />
@@ -515,7 +515,7 @@ function HelpContent() {
       )}
       <div
         ref={scrollerRef}
-        className="dg-own-scroll flex min-w-0 flex-1 items-start justify-center gap-12 px-[var(--dg-page-gutter)] pt-5 pb-10 md:px-8 md:pt-10 md:pb-16"
+        className="dg-own-scroll flex min-w-0 flex-1 items-start justify-center gap-12 px-[var(--dg-page-gutter)] pt-5 pb-10 md:px-8 md:pt-8 md:pb-16"
       >
         <main className={`${isHome ? "max-w-[960px]" : "max-w-[720px]"} min-w-0 flex-1`}>
           {content}

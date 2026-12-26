@@ -250,6 +250,10 @@
   --dg-grid-name-col-mobile: 160px;
   --dg-duration-fast: 150ms;
   --dg-duration-standard: 200ms;
+  /* Something arriving slows into place; something leaving speeds away. Color
+     and border changes under the pointer use plain ease. */
+  --dg-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --dg-ease-in: cubic-bezier(0.4, 0, 1, 1);
   /* 4px was the app's de-facto smallest radius long before it had a name:
      76 call sites used the literal. Naming it is what lets them join the
      scale rather than drift off it. */
@@ -309,8 +313,8 @@
   --dg-color-text-secondary: #262626;
   --dg-color-text-muted: #525252;
   --dg-color-text-subtle: #737373;
-  --dg-color-text-faint: #858585;
-  --dg-color-text-quiet: #858585;
+  --dg-color-text-faint: #737373;
+  --dg-color-text-quiet: #737373;
   --dg-color-text-label: #666666;
   --dg-color-text-inverse: #ffffff;
   --dg-color-on-brand-text: #ffffff;
@@ -320,6 +324,7 @@
   --dg-color-on-warning-text: #451a03;
   --dg-color-on-brand-surface: #ffffff;
   --dg-color-brand: #2563eb;
+  --dg-color-brand-hover: #1d4ed8;
   --dg-color-brand-light: #3b82f6;
   /* The stacked logo: the stronger card in front, and a back card that
      recedes by the same 2.16:1 to its surface in both themes. */
@@ -515,7 +520,9 @@
   --dg-color-text-quiet: #9797a0;
   --dg-color-text-label: #a1a1aa;
   --dg-color-text-inverse: #ffffff;
-  --dg-color-brand: #2075ff;
+  /* White text on it clears AA; brand-colored words use the lighter link. */
+  --dg-color-brand: #1a6bf0;
+  --dg-color-brand-hover: #155bd0;
   --dg-color-brand-light: #4a9bff;
   --dg-color-brand-mark-side: #1e40af;
   --dg-color-brand-mark-center: #3b82f6;
@@ -523,10 +530,10 @@
   --dg-color-past-wash: color-mix(in srgb, var(--dg-color-text-primary) 4%, transparent);
   --dg-color-brand-border: #1e3a5f;
   --dg-color-nav-active-bg: #26262b;
-  --dg-color-primary: #2075ff;
+  --dg-color-primary: #1a6bf0;
   --dg-color-primary-bg: #152238;
-  --dg-color-link: #2075ff;
-  --dg-color-accent-text: #2075ff;
+  --dg-color-link: #5a9bff;
+  --dg-color-accent-text: #5a9bff;
   --dg-color-control-primary: #26262b;
   --dg-color-control-primary-hover: #323238;
   --dg-color-control-active-bg: #1c1c1f;
@@ -593,19 +600,19 @@
   --dg-shadow-sidebar-toggle: 0 1px 4px rgba(0, 0, 0, 0.5);
   --dg-shadow-staff-detail: 0 8px 40px rgba(0, 0, 0, 0.7), 0 2px 12px rgba(0, 0, 0, 0.5);
   --dg-shadow-auth-card: none;
-  --background: oklch(0 0 0);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.09 0 0);
-  --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.09 0 0);
-  --popover-foreground: oklch(0.97 0 0);
-  --primary: #2075ff;
-  --secondary: oklch(0.17 0 0);
-  --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.17 0 0);
-  --muted-foreground: oklch(0.65 0 0);
-  --accent: oklch(0.17 0 0);
-  --accent-foreground: oklch(0.97 0 0);
+  --background: var(--dg-color-bg);
+  --foreground: var(--dg-color-text-primary);
+  --card: var(--dg-color-surface);
+  --card-foreground: var(--dg-color-text-primary);
+  --popover: var(--dg-color-surface);
+  --popover-foreground: var(--dg-color-text-primary);
+  --primary: #1a6bf0;
+  --secondary: var(--dg-color-bg-secondary);
+  --secondary-foreground: var(--dg-color-text-secondary);
+  --muted: var(--dg-color-bg-secondary);
+  --muted-foreground: var(--dg-color-text-label);
+  --accent: var(--dg-color-bg-secondary);
+  --accent-foreground: var(--dg-color-text-primary);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 16%);
   --ring: #4a9bff;
@@ -616,7 +623,7 @@
   --chart-5: oklch(0.92 0 0);
   --sidebar: #121214;
   --sidebar-foreground: oklch(0.97 0 0);
-  --sidebar-primary: #2075ff;
+  --sidebar-primary: #1a6bf0;
   --sidebar-accent: #26262b;
   --sidebar-accent-foreground: #f1f1f3;
   --sidebar-border: oklch(1 0 0 / 12%);
@@ -686,13 +693,13 @@ button {
   padding: 0 var(--dg-btn-px);
   border-radius: var(--dg-btn-radius);
   transition:
-    background 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
+    background var(--dg-duration-fast) ease,
+    border-color var(--dg-duration-fast) ease,
+    color var(--dg-duration-fast) ease,
     transform 80ms ease,
-    opacity 150ms ease,
-    filter 150ms ease,
-    outline-color 150ms ease;
+    opacity var(--dg-duration-fast) ease,
+    filter var(--dg-duration-fast) ease,
+    outline-color var(--dg-duration-fast) ease;
   white-space: nowrap;
   text-decoration: none;
 }
@@ -726,10 +733,10 @@ button {
   border: none;
 }
 .dg-btn-primary:hover:not(:where([aria-disabled="true"])) {
-  background: var(--dg-color-brand-light);
+  background: var(--dg-color-brand-hover);
 }
 .dg-btn-primary:active:not(:where([aria-disabled="true"])) {
-  background: var(--dg-color-brand-light);
+  background: var(--dg-color-brand-hover);
 }
 /* Secondary */
 .dg-btn-secondary {
@@ -797,7 +804,7 @@ button {
 /* ── Input System ───────────────────────────────────────── */
 /* ── Label System ──────────────────────────────────────── */
 .dg-form-error {
-  color: var(--dg-color-danger);
+  color: var(--dg-color-danger-text);
   font-size: var(--dg-fs-footnote);
   margin: 4px 0 0;
 }
@@ -867,7 +874,7 @@ button {
   text-align: left;
   line-height: 1;
   font-family: inherit;
-  transition: background 150ms ease;
+  transition: background var(--dg-duration-fast) ease;
 }
 /* Tailwind's `truncate` clips above and below too, which cuts tails and accents
    wherever a control sets a tight line height. This clips sideways only. The
@@ -1157,7 +1164,7 @@ input[type="color"]::-moz-color-swatch {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  transition: flex 220ms ease;
+  transition: flex var(--dg-duration-standard) var(--dg-ease-out);
 }
 /* ── Sidebar collapse ────────────────────────────────────────── */
 .dg-sidebar.collapsed {
@@ -1393,14 +1400,14 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   border-radius: var(--dg-radius-md) !important;
   background: transparent !important;
   transition:
-    background-color 150ms ease,
-    color 150ms ease !important;
+    background-color var(--dg-duration-fast) ease,
+    color var(--dg-duration-fast) ease !important;
 }
 [data-sonner-toast] [data-button] {
   /* 2px from the close button rather than the card's 12px gap. */
   margin-right: -10px !important;
   padding: 0 8px !important;
-  color: var(--dg-color-brand) !important;
+  color: var(--dg-color-link) !important;
   font-size: 14px !important;
   line-height: 20px !important;
   font-weight: 600 !important;
@@ -1437,10 +1444,10 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
 }
 /* ── Modal / Panel Exit Animations ─────────────────────── */
 .dg-modal-overlay.closing {
-  animation: fade-out var(--dg-duration-fast) ease forwards;
+  animation: fade-out var(--dg-duration-fast) var(--dg-ease-in) forwards;
 }
 .dg-modal-overlay.closing .dg-modal {
-  animation: modal-out var(--dg-duration-fast) ease forwards;
+  animation: modal-out var(--dg-duration-fast) var(--dg-ease-in) forwards;
 }
 @keyframes fade-out {
   to {
@@ -1454,10 +1461,10 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   }
 }
 .dg-panel.closing {
-  animation: panel-out var(--dg-duration-standard) ease forwards;
+  animation: panel-out var(--dg-duration-standard) var(--dg-ease-in) forwards;
 }
 .dg-panel-overlay.closing {
-  animation: fade-out var(--dg-duration-standard) ease forwards;
+  animation: fade-out var(--dg-duration-standard) var(--dg-ease-in) forwards;
 }
 @keyframes panel-out {
   to {
@@ -1566,8 +1573,8 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   color: var(--dg-color-text-primary);
   background: var(--dg-color-field);
   transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
+    border-color var(--dg-duration-fast) ease,
+    box-shadow var(--dg-duration-fast) ease;
 }
 .dg-auth-textarea {
   min-height: 92px;
@@ -1575,7 +1582,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   resize: vertical;
 }
 .dg-auth-required {
-  color: var(--dg-color-danger);
+  color: var(--dg-color-danger-text);
 }
 .dg-auth-input::placeholder {
   color: var(--dg-color-text-faint);
@@ -1600,7 +1607,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   height: 56px;
   border-radius: 50%;
   background: var(--dg-color-brand-bg);
-  color: var(--dg-color-brand);
+  color: var(--dg-color-link);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1717,8 +1724,8 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   color: var(--dg-color-text-muted);
   cursor: pointer;
   transition:
-    background 150ms ease,
-    border-color 150ms ease;
+    background var(--dg-duration-fast) ease,
+    border-color var(--dg-duration-fast) ease;
 }
 .dg-header-icon-btn:hover {
   background: var(--dg-color-bg-secondary);
@@ -1754,7 +1761,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   background: var(--dg-color-success);
 }
 .dg-password-strength--level-0 .dg-password-strength__label.is-active {
-  color: var(--dg-color-danger);
+  color: var(--dg-color-danger-text);
 }
 .dg-password-strength--level-1 .dg-password-strength__label.is-active {
   color: var(--dg-color-warning);
@@ -1855,7 +1862,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   }
   .dg-mobile-section-chip.active {
     background: var(--dg-color-brand-bg);
-    color: var(--dg-color-brand);
+    color: var(--dg-color-link);
     border-color: var(--dg-color-brand-border);
   }
   /* ── Bottom sheet navigation (Vercel-style) ──────────── */
@@ -1966,6 +1973,50 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   padding: 0;
   vertical-align: middle;
   flex-shrink: 0;
+}
+/* The one loading bar, at the very top of the window (TopProgressBar). */
+.dg-top-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  z-index: 9999;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dg-top-progress-fill {
+  height: 100%;
+  background: var(--dg-color-brand);
+  transform-origin: left;
+  animation: dg-top-progress-run 12s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+.dg-top-progress[data-phase="finishing"] {
+  opacity: 0;
+  transition: opacity var(--dg-duration-fast) var(--dg-ease-out) 200ms;
+}
+.dg-top-progress[data-phase="finishing"] .dg-top-progress-fill {
+  animation-play-state: paused;
+}
+/* The finish sweeps over the paused bar, so it completes from wherever it was. */
+.dg-top-progress[data-phase="finishing"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--dg-color-brand);
+  transform-origin: left;
+  animation: dg-top-progress-finish var(--dg-duration-standard) var(--dg-ease-out) both;
+}
+@keyframes dg-top-progress-finish {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes dg-top-progress-run {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
 }
 /* ── Reduced motion ────────────────────────────────────────────────────────
  * Disables non-essential animations and transitions for users who have

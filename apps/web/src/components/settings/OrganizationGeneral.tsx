@@ -213,8 +213,11 @@ export default function OrganizationGeneral({
           }}
         >
           <div>
-            <label style={labelStyle}>Organization name</label>
+            <label htmlFor="organization-name" style={labelStyle}>
+              Organization name
+            </label>
             <input
+              id="organization-name"
               value={form.name}
               onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
               maxLength={60}
@@ -226,7 +229,7 @@ export default function OrganizationGeneral({
                 style={{
                   margin: "6px 0 0",
                   fontSize: "var(--dg-fs-footnote)",
-                  color: "var(--dg-color-danger)",
+                  color: "var(--dg-color-danger-text)",
                 }}
               >
                 {nameError}

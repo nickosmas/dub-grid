@@ -62,7 +62,7 @@ export default function DraggableShift({ id, data, disabled, children }: Draggab
         display: "flex",
         opacity: isDragging ? 0.5 : 1,
         transform: isDragging ? "scale(0.95)" : "none",
-        transition: "opacity 150ms ease, transform 150ms ease",
+        transition: "opacity var(--dg-duration-fast) ease, transform var(--dg-duration-fast) ease",
         cursor: disabled ? undefined : "grab",
       }}
     >

@@ -117,8 +117,8 @@ describe("theme architecture", () => {
       "--dg-color-text-secondary: #262626;",
       "--dg-color-text-muted: #525252;",
       "--dg-color-text-subtle: #737373;",
-      "--dg-color-text-faint: #858585;",
-      "--dg-color-text-quiet: #858585;",
+      "--dg-color-text-faint: #737373;",
+      "--dg-color-text-quiet: #737373;",
       "--dg-color-text-label: #666666;",
       "--dg-color-surface-alt: #eeeeee;",
       "--dg-color-surface-hover: #e5e5e5;",
@@ -198,7 +198,21 @@ describe("theme architecture", () => {
       expect(contrastRatio("#666666", surface)).toBeGreaterThanOrEqual(4.5);
     }
 
-    expect(contrastRatio("#858585", "#ffffff")).toBeGreaterThanOrEqual(3);
+    for (const surface of ["#ffffff", "#fcfcfc", "#fafafa"]) {
+      expect(contrastRatio("#737373", surface)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps brand fills and brand words readable in the dark theme", () => {
+    const darkThemeCss = globalsCss.slice(globalsCss.indexOf(".dark {"));
+    const token = (name: string) =>
+      darkThemeCss.match(new RegExp(`--dg-color-${name}: (#[0-9a-f]{6});`))?.[1] ?? "";
+    for (const fill of ["brand", "brand-hover"]) {
+      expect(contrastRatio("#ffffff", token(fill)), fill).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const surface of [token("bg"), token("surface"), token("brand-bg")]) {
+      expect(contrastRatio(token("link"), surface), surface).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("keeps the off switch track visible on every standard light surface", () => {

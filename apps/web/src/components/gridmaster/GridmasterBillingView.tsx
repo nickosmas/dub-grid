@@ -590,7 +590,7 @@ export default function GridmasterBillingView({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(event) => event.stopPropagation()}
-                                  style={{ color: "var(--dg-color-brand)", fontWeight: 700 }}
+                                  style={{ color: "var(--dg-color-link)", fontWeight: 700 }}
                                 >
                                   Connected
                                 </a>

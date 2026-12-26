@@ -168,7 +168,7 @@ export function MFAVerify({
               marginBottom: 8,
             }}
           >
-            <ShieldCheck size={32} style={{ color: "var(--dg-color-brand)", flexShrink: 0 }} />
+            <ShieldCheck size={32} style={{ color: "var(--dg-color-link)", flexShrink: 0 }} />
             <h1 className="dg-auth-heading" style={{ marginBottom: 0 }}>
               Two-factor authentication
             </h1>

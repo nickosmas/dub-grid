@@ -222,6 +222,48 @@ export function PersonPageSkeleton({
 
 const DIRECTORY_ROW_WIDTHS = ["w-36", "w-32", "w-40", "w-28", "w-36", "w-44", "w-32", "w-28"];
 
+const SIDEBAR_LABELS = ["w-20", "w-24", "w-28", "w-20"];
+
+function SidebarSkeleton({ items, collapsed }: { items: number; collapsed: boolean }) {
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        "flex shrink-0 flex-col gap-2 border-r border-[var(--dg-color-border)] bg-[var(--dg-color-surface)] px-2 pt-4",
+        collapsed ? "w-12" : "w-64",
+      )}
+    >
+      {Array.from({ length: items }, (_, item) => (
+        <div key={item} className="flex h-9 items-center gap-2 px-2">
+          <Skeleton className="h-4 w-4 shrink-0" />
+          {collapsed ? null : <Skeleton className={cn("h-3.5", pick(SIDEBAR_LABELS, item))} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Settings: the section list, then a title over one card of fields. */
+export function SettingsPageSkeleton({ withSidebar }: { withSidebar: boolean }) {
+  return (
+    <div aria-hidden className="flex min-h-[calc(100dvh-var(--dg-app-shell-header-height))]">
+      {withSidebar ? <SidebarSkeleton items={10} collapsed={false} /> : null}
+      <div className="min-w-0 flex-1 px-[var(--dg-page-gutter)] py-4 md:py-6 lg:py-8">
+        <Skeleton className="h-7 w-52" />
+        <Skeleton className="mt-2.5 mb-8 h-3.5 w-72 max-w-full" />
+        <div className="dg-card flex flex-col gap-4 p-5">
+          {[0, 1, 2].map((field) => (
+            <div key={field} className="flex flex-col gap-2">
+              <Skeleton className="h-3.5 w-32" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * The People directory before its roster loads: the sub-navigation, title,
  * summary cards, toolbar and table rows, at the loaded page's sizes.
@@ -243,28 +285,11 @@ export function PeopleDirectorySkeleton({
 }) {
   return (
     <div className="flex min-h-[calc(100dvh-var(--dg-app-shell-header-height))]" aria-busy="true">
-      {withSidebar ? (
-        <div
-          aria-hidden
-          className={cn(
-            "flex shrink-0 flex-col gap-2 border-r border-[var(--dg-color-border)] bg-[var(--dg-color-surface)] px-2 pt-4",
-            sidebarCollapsed ? "w-12" : "w-64",
-          )}
-        >
-          {[0, 1, 2].map((item) => (
-            <div key={item} className="flex h-9 items-center gap-2 px-2">
-              <Skeleton className="h-4 w-4 shrink-0" />
-              {sidebarCollapsed ? null : (
-                <Skeleton className={cn("h-3.5", item === 2 ? "w-28" : "w-20")} />
-              )}
-            </div>
-          ))}
-        </div>
-      ) : null}
+      {withSidebar ? <SidebarSkeleton items={3} collapsed={sidebarCollapsed} /> : null}
 
       {showDirectory ? (
         <div
-          className="min-w-0 flex-1 px-[var(--dg-page-gutter)] py-4 md:py-6 lg:py-10"
+          className="min-w-0 flex-1 px-[var(--dg-page-gutter)] py-4 md:py-6 lg:py-8"
           aria-label="Loading the directory"
         >
           <div className="space-y-8">

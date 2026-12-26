@@ -667,6 +667,7 @@ export default function Toolbar({
   const actionsZoneRef = useRef<HTMLDivElement>(null);
   const [wrapStacked, setWrapStacked] = useState(false);
   const stackedAtWidthRef = useRef(0);
+  const measuredRef = useRef(false);
   const stackedLayout = isTablet || wrapStacked;
   const tabsGrow = !stackedLayout && !searchingInline;
   useLayoutEffect(() => {
@@ -683,6 +684,15 @@ export default function Toolbar({
       const wrapped = [filterZoneRef.current, actionsZoneRef.current].some(
         (zone) => zone != null && zone.offsetTop > nav.offsetTop + 4,
       );
+      if (wrapped && !measuredRef.current) {
+        // The tabs and the width queries set their own size as they mount, a
+        // render after this one. Judging the row before that stacked it for a
+        // moment on every visit. A microtask still runs before the paint.
+        measuredRef.current = true;
+        queueMicrotask(check);
+        return;
+      }
+      measuredRef.current = true;
       if (wrapped) {
         stackedAtWidthRef.current = width;
         setWrapStacked(true);
@@ -958,7 +968,7 @@ export default function Toolbar({
                 aria-hidden
                 style={{
                   color: "var(--dg-color-text-faint)",
-                  transition: "transform 150ms ease",
+                  transition: "transform var(--dg-duration-fast) ease",
                   transform: toolsOpen ? "rotate(180deg)" : "rotate(0deg)",
                 }}
               />
@@ -1398,7 +1408,7 @@ export default function Toolbar({
                   aria-hidden
                   style={{
                     color: "var(--dg-color-text-faint)",
-                    transition: "transform 150ms ease",
+                    transition: "transform var(--dg-duration-fast) ease",
                     transform: toolsOpen ? "rotate(180deg)" : "rotate(0deg)",
                   }}
                 />

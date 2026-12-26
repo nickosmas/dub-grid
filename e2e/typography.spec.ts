@@ -299,12 +299,14 @@ test("every lazy settings panel renders under the typography contract", async ({
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${organizationOrigin}/settings?section=${section}`);
     const sectionHref = section === "org-general" ? "/settings" : `/settings?section=${section}`;
-    await expect(page.locator(`a[href="${sectionHref}"][aria-current="page"]`)).toBeVisible({
-      timeout: 15_000,
-    });
-    await expect(page.locator("[data-settings-section-loading]")).toHaveCount(0, {
-      timeout: 15_000,
-    });
+    // The top tab links to /settings too, so look only in the section list.
+    await expect(
+      page.locator(`[data-sidebar="menu-button"][href="${sectionHref}"][aria-current="page"]`),
+    ).toBeVisible({ timeout: 15_000 });
+    // The placeholder shows only for a slow load; the section itself says it's ready.
+    await expect(
+      page.locator('[data-tour="settings-content"] .dg-content-arrive').first(),
+    ).toBeVisible({ timeout: 15_000 });
     await auditRenderedTypography(page, `/settings?section=${section}`);
   }
 });

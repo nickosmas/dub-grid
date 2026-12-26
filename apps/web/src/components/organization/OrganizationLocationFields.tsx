@@ -493,7 +493,7 @@ export default function OrganizationLocationFields({
             style={{
               margin: "6px 0 0",
               fontSize: "var(--dg-fs-footnote)",
-              color: "var(--dg-color-danger)",
+              color: "var(--dg-color-danger-text)",
             }}
           >
             {phoneError}

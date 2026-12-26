@@ -590,7 +590,7 @@ function ShiftCategoriesSettings({
                 style={{
                   margin: "4px 0 0",
                   fontSize: "var(--dg-fs-footnote)",
-                  color: "var(--dg-color-danger)",
+                  color: "var(--dg-color-danger-text)",
                 }}
               >
                 {nameError ?? `Another shift in this ${focusAreaTerm} already uses that name.`}
@@ -618,7 +618,7 @@ function ShiftCategoriesSettings({
                   style={{
                     margin: "4px 0 0",
                     fontSize: "var(--dg-fs-footnote)",
-                    color: "var(--dg-color-danger)",
+                    color: "var(--dg-color-danger-text)",
                   }}
                 >
                   {abbrError ?? `Another shift in this ${focusAreaTerm} already uses that code.`}

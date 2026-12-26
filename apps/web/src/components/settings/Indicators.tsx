@@ -207,7 +207,7 @@ function IndicatorRow({
       style={{
         borderBottom: isLast ? "none" : "1px solid",
         borderBottomColor: expanded || isLast ? "transparent" : "var(--dg-color-border-light)",
-        transition: "border-bottom-color 220ms ease",
+        transition: "border-bottom-color var(--dg-duration-standard) var(--dg-ease-out)",
       }}
     >
       <Button
@@ -263,7 +263,7 @@ function IndicatorRow({
           style={{
             color: "var(--dg-color-text-faint)",
             flexShrink: 0,
-            transition: "transform 150ms ease",
+            transition: "transform var(--dg-duration-fast) ease",
             transform: expanded ? "rotate(180deg)" : "none",
           }}
         />
@@ -275,7 +275,7 @@ function IndicatorRow({
         style={{
           display: "grid",
           gridTemplateRows: expanded ? "1fr" : "0fr",
-          transition: "grid-template-rows 220ms ease",
+          transition: "grid-template-rows var(--dg-duration-standard) var(--dg-ease-out)",
         }}
       >
         {/* The floating footer turns this `overflow` into `clip`, which no longer
@@ -294,7 +294,7 @@ function IndicatorRow({
               flexDirection: "column",
               gap: 12,
               opacity: expanded ? 1 : 0,
-              transition: "opacity 180ms ease",
+              transition: "opacity var(--dg-duration-standard) var(--dg-ease-out)",
               pointerEvents: expanded ? "auto" : "none",
             }}
             onClick={(event) => event.stopPropagation()}
@@ -318,7 +318,7 @@ function IndicatorRow({
                   style={{
                     margin: "4px 0 0",
                     fontSize: "var(--dg-fs-footnote)",
-                    color: "var(--dg-color-danger)",
+                    color: "var(--dg-color-danger-text)",
                   }}
                 >
                   {nameError}
@@ -329,7 +329,7 @@ function IndicatorRow({
                   style={{
                     margin: "4px 0 0",
                     fontSize: "var(--dg-fs-footnote)",
-                    color: "var(--dg-color-danger)",
+                    color: "var(--dg-color-danger-text)",
                   }}
                 >
                   Another schedule note already uses that name.

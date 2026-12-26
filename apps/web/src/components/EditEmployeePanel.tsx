@@ -908,7 +908,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
           <div
             style={{
               fontSize: "var(--dg-fs-footnote)",
-              color: "var(--dg-color-danger)",
+              color: "var(--dg-color-danger-text)",
               marginTop: 4,
             }}
             role="alert"
@@ -968,7 +968,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                     >
                       <div>
                         <label htmlFor={`${identityFieldIdPrefix}-first-name`} style={fieldLabel}>
-                          First name <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                          First name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                         </label>
                         <input
                           id={`${identityFieldIdPrefix}-first-name`}
@@ -990,7 +990,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                           <div
                             style={{
                               fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger)",
+                              color: "var(--dg-color-danger-text)",
                               marginTop: 4,
                             }}
                             role="alert"
@@ -1001,7 +1001,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                       </div>
                       <div>
                         <label htmlFor={`${identityFieldIdPrefix}-last-name`} style={fieldLabel}>
-                          Last name <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                          Last name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                         </label>
                         <input
                           id={`${identityFieldIdPrefix}-last-name`}
@@ -1023,7 +1023,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                           <div
                             style={{
                               fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger)",
+                              color: "var(--dg-color-danger-text)",
                               marginTop: 4,
                             }}
                             role="alert"
@@ -1078,7 +1078,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                           <div
                             style={{
                               fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger)",
+                              color: "var(--dg-color-danger-text)",
                               marginTop: 4,
                             }}
                             role="alert"
@@ -1090,7 +1090,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                           <div
                             style={{
                               fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger)",
+                              color: "var(--dg-color-danger-text)",
                               marginTop: 4,
                             }}
                             role="alert"
@@ -1150,7 +1150,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                           <div
                             style={{
                               fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger)",
+                              color: "var(--dg-color-danger-text)",
                               marginTop: 4,
                             }}
                             role="alert"
@@ -1162,7 +1162,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                           <div
                             style={{
                               fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger)",
+                              color: "var(--dg-color-danger-text)",
                               marginTop: 4,
                             }}
                             role="alert"
@@ -1266,7 +1266,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                       <label style={fieldLabel}>
                         {focusAreaLabel}
                         {!isManagementUser && (
-                          <span style={{ color: "var(--dg-color-danger)" }}> *</span>
+                          <span style={{ color: "var(--dg-color-danger-text)" }}> *</span>
                         )}
                       </label>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -1292,7 +1292,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                         <div
                           style={{
                             fontSize: "var(--dg-fs-footnote)",
-                            color: "var(--dg-color-danger)",
+                            color: "var(--dg-color-danger-text)",
                             marginTop: 4,
                           }}
                           role="alert"

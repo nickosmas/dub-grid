@@ -43,9 +43,8 @@ export function dashboardFrameStyles(isMobile: boolean, isTablet: boolean) {
     paddingTop: locked ? 16 : isMobile ? 16 : isTablet ? 24 : 32,
     paddingBottom: locked ? 0 : isMobile ? 16 : isTablet ? 24 : 32,
     // The canonical page gutter, shared with the header logo and every other
-    // page so the logo stays put across routes (see globals.css). The Home's
-    // card sits at the window's left edge, inset like the canvas (item 61a).
-    paddingLeft: locked ? 20 : "var(--dg-page-gutter)",
+    // page so the logo stays put across routes (see globals.css).
+    paddingLeft: "var(--dg-page-gutter)",
     paddingRight: "var(--dg-page-gutter)",
     maxWidth: locked ? "none" : 1560,
     margin: "0 auto",

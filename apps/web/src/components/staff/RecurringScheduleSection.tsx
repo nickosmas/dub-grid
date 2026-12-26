@@ -291,7 +291,7 @@ function ShiftCellPopover({
                 }}
                 className="dg-btn dg-btn-ghost"
                 style={{
-                  color: "var(--dg-color-danger)",
+                  color: "var(--dg-color-danger-text)",
                   fontSize: "var(--dg-fs-caption)",
                   fontWeight: 600,
                 }}
@@ -1267,7 +1267,7 @@ export function RecurringScheduleSection({
               style={{
                 padding: "6px 14px",
                 fontSize: "var(--dg-fs-caption)",
-                color: "var(--dg-color-danger)",
+                color: "var(--dg-color-danger-text)",
               }}
             >
               Discard
@@ -1344,6 +1344,7 @@ export function RecurringScheduleSection({
             onChange={(event) => setSearchQuery(event.target.value)}
             onKeyDown={clearSearchOnEscape(() => setSearchQuery(""))}
             aria-label="Search people"
+            className="placeholder:text-[var(--dg-color-text-faint)]"
             style={{
               padding: `7px ${searchQuery ? SEARCH_CLEAR_PADDING : 10}px 7px 32px`,
               border: "1px solid var(--dg-color-border)",
@@ -1353,7 +1354,7 @@ export function RecurringScheduleSection({
               width: isMobile ? "100%" : 180,
               background: "var(--dg-color-field)",
               fontFamily: "inherit",
-              transition: "border-color 150ms ease",
+              transition: "border-color var(--dg-duration-fast) ease",
             }}
             onFocus={(event) => {
               event.currentTarget.style.borderColor = "var(--dg-color-border-focus)";
@@ -1481,7 +1482,7 @@ export function RecurringScheduleSection({
                   minWidth: isMobile ? 576 : undefined,
                   borderTop: index === 0 ? "none" : "1px solid var(--dg-color-border-light)",
                   background: rowBg,
-                  transition: "background 150ms ease",
+                  transition: "background var(--dg-duration-fast) ease",
                 }}
               >
                 <div

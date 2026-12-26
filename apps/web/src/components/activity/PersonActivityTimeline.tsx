@@ -156,7 +156,7 @@ export function PersonActivityTimeline({
     return (
       <p
         role="alert"
-        className="py-10 text-center text-[length:var(--dg-fs-body-sm)] text-[var(--dg-color-danger)]"
+        className="py-10 text-center text-[length:var(--dg-fs-body-sm)] text-[var(--dg-color-danger-text)]"
       >
         {error}
       </p>

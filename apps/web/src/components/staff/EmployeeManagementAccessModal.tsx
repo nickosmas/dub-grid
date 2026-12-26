@@ -426,7 +426,7 @@ export const EmployeeManagementAccessEditor = forwardRef<
         <label style={fieldLabelStyle}>
           {ADMINISTRATIVE_TEAM_LABELS.plural}
           {!hasExistingManagementAccess && (
-            <span style={{ color: "var(--dg-color-danger)" }}> *</span>
+            <span style={{ color: "var(--dg-color-danger-text)" }}> *</span>
           )}
         </label>
         {managementDepartments.length === 0 ? (
@@ -491,7 +491,7 @@ function FieldError({ message }: { message: string }) {
   return (
     <div
       style={{
-        color: "var(--dg-color-danger)",
+        color: "var(--dg-color-danger-text)",
         fontSize: "var(--dg-fs-footnote)",
         marginTop: 4,
       }}

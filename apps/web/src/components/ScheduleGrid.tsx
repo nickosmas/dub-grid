@@ -2344,7 +2344,7 @@ const SectionBlock = memo(function SectionBlock({
                                       fontSize: "var(--dg-fs-footnote)",
                                       fontWeight: 700,
                                       lineHeight: 1.3,
-                                      opacity: 0.78,
+                                      opacity: 0.9,
                                     }}
                                   >
                                     {displayParts.secondaryLabel}
@@ -2564,7 +2564,8 @@ const SectionBlock = memo(function SectionBlock({
                       zIndex: 4,
                       background: rowBg,
                       opacity: isHighlighted ? 1 : 0.35,
-                      transition: "opacity 150ms ease, background 150ms ease",
+                      transition:
+                        "opacity var(--dg-duration-fast) ease, background var(--dg-duration-fast) ease",
                       alignItems: "stretch",
                       ...(grownCellHeights.size > 0
                         ? {
@@ -4087,7 +4088,7 @@ const SectionBlock = memo(function SectionBlock({
                                                             gridFitSize("var(--dg-fs-footnote)"),
                                                           fontWeight: 700,
                                                           color:
-                                                            "color-mix(in srgb, currentColor 78%, transparent)",
+                                                            "color-mix(in srgb, currentColor 90%, transparent)",
                                                         }}
                                                       >
                                                         {displayParts.secondaryLabel}
@@ -4107,7 +4108,7 @@ const SectionBlock = memo(function SectionBlock({
                                                       ),
                                                       fontWeight: 700,
                                                       lineHeight: singleIsThreeRow ? 1.2 : 1.3,
-                                                      opacity: 0.78,
+                                                      opacity: 0.9,
                                                     }}
                                                   >
                                                     {displayParts.secondaryLabel}
@@ -4126,7 +4127,7 @@ const SectionBlock = memo(function SectionBlock({
                                                     fontWeight: 500,
                                                     lineHeight: 1,
                                                     marginTop: singleTimeMarginTop,
-                                                    opacity: 0.7,
+                                                    opacity: 0.85,
                                                     letterSpacing: "0.02em",
                                                   }}
                                                 >
@@ -4771,7 +4772,7 @@ const SectionBlock = memo(function SectionBlock({
                                                                   ),
                                                                 fontWeight: 700,
                                                                 color:
-                                                                  "color-mix(in srgb, currentColor 78%, transparent)",
+                                                                  "color-mix(in srgb, currentColor 90%, transparent)",
                                                               }}
                                                             >
                                                               {displayParts.secondaryLabel}
@@ -4790,7 +4791,7 @@ const SectionBlock = memo(function SectionBlock({
                                                                 : "var(--dg-fs-footnote)",
                                                             ),
                                                             fontWeight: 700,
-                                                            opacity: 0.78,
+                                                            opacity: 0.9,
                                                             // A split shift is half the width but the
                                                             // full cell height, so three rows fit on
                                                             // the same budget as the single pill.
@@ -4811,7 +4812,7 @@ const SectionBlock = memo(function SectionBlock({
                                                               : "var(--dg-fs-footnote)",
                                                           ),
                                                           fontWeight: 500,
-                                                          opacity: 0.7,
+                                                          opacity: 0.85,
                                                           lineHeight: 1,
                                                         }}
                                                       >
@@ -4968,7 +4969,7 @@ const SectionBlock = memo(function SectionBlock({
                                                           style={{
                                                             ...gridFitLine("var(--dg-fs-footnote)"),
                                                             fontWeight: 500,
-                                                            opacity: 0.7,
+                                                            opacity: 0.85,
                                                             lineHeight: 1,
                                                           }}
                                                         >

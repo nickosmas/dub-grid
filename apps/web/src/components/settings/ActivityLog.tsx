@@ -228,7 +228,7 @@ export default function ActivityLog({
       </div>
 
       {error ? (
-        <p role="alert" className="py-10 text-center text-[var(--dg-color-danger)]">
+        <p role="alert" className="py-10 text-center text-[var(--dg-color-danger-text)]">
           {error}
         </p>
       ) : activityQuery.isPending ? (

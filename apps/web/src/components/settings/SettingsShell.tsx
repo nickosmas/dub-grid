@@ -247,7 +247,7 @@ export function SettingsShell<TId extends string = string>({
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     onClick={() => handleSidebarOpenChange(!sidebarOpen)}
-                    tooltip={sidebarOpen ? "Collapse Menu" : "Expand Menu"}
+                    tooltip={sidebarOpen ? "Collapse menu" : "Expand menu"}
                     className="h-9 text-[var(--dg-type-navigation-color)] transition-all ease-in-out duration-150"
                   >
                     <span className="flex shrink-0 items-center justify-center">
@@ -262,7 +262,7 @@ export function SettingsShell<TId extends string = string>({
                         strokeLinejoin="round"
                         style={{
                           transform: sidebarOpen ? "rotate(180deg)" : "none",
-                          transition: "transform 150ms ease",
+                          transition: "transform var(--dg-duration-fast) ease",
                         }}
                       >
                         <polyline points="13 17 18 12 13 7" />
@@ -270,7 +270,7 @@ export function SettingsShell<TId extends string = string>({
                       </svg>
                     </span>
                     <span className="text-[length:var(--dg-type-navigation-size)] tracking-normal">
-                      Collapse Menu
+                      Collapse menu
                     </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

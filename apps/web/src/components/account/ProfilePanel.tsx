@@ -672,7 +672,7 @@ export function ProfilePanel({
             className="flex flex-col gap-4"
           >
             {canEditProfileDirectly ? (
-              <div className="grid gap-3 sm:grid-cols-2" data-tour="profile-name">
+              <div className="grid gap-4 sm:grid-cols-2" data-tour="profile-name">
                 <div>
                   <label className="dg-label">First name</label>
                   <input
@@ -986,7 +986,7 @@ export function ProfilePanel({
           }
         >
           <div className="flex flex-col gap-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="dg-label" htmlFor="profile-requested-first-name">
                   First name

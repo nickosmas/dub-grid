@@ -335,7 +335,7 @@ export default function ReadOnlyScheduleView({
                                 style={{
                                   fontSize: "var(--dg-fs-footnote)",
                                   fontWeight: 600,
-                                  color: "var(--dg-color-danger)",
+                                  color: "var(--dg-color-danger-text)",
                                   background: "var(--dg-color-danger-bg)",
                                   padding: "1px 6px",
                                   borderRadius: "var(--dg-radius-xs)",
