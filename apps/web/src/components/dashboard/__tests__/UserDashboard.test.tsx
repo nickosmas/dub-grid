@@ -682,9 +682,14 @@ describe("UserDashboard", () => {
   });
 
   it("offers no pickup the viewer already works through, and says so under Always", () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-05-08T16:00:00.000Z"));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const base = makeProps({ openShifts: [] });
     const [offered] = base.shiftRequests.openPickups;
-    // Late enough today not to have started, and inside the viewer's own shift.
+    // Later today, and inside the viewer's own shift.
     const clash = {
       ...offered,
       parentRequestId: "call-off",

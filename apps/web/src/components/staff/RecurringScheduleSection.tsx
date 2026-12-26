@@ -833,9 +833,7 @@ export function RecurringScheduleSection({
   // A restored or saved draft is already on the server; only edits made since
   // would be lost by leaving.
   const [editedSinceDraft, setEditedSinceDraft] = useState(false);
-  const [pendingRecurringAction, setPendingRecurringAction] = useState<"save" | "discard" | null>(
-    null,
-  );
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterFocusArea, setFilterFocusArea] = useState<number | "">("");
 
@@ -1260,7 +1258,7 @@ export function RecurringScheduleSection({
               </ButtonLoading>
             </Button>
             <Button
-              onClick={() => setPendingRecurringAction("discard")}
+              onClick={() => setConfirmingDiscard(true)}
               className="dg-btn dg-btn-ghost"
               style={{
                 padding: "6px 14px",
@@ -1271,7 +1269,7 @@ export function RecurringScheduleSection({
               Discard
             </Button>
             <Button
-              onClick={() => setPendingRecurringAction("save")}
+              onClick={() => handleSaveAll()}
               disabled={saving}
               className="dg-btn dg-btn-primary"
               style={{ padding: "6px 18px", fontSize: "var(--dg-fs-caption)" }}
@@ -1707,27 +1705,17 @@ export function RecurringScheduleSection({
           );
         })()}
 
-      {pendingRecurringAction ? (
+      {confirmingDiscard ? (
         <ConfirmDialog
-          title={
-            pendingRecurringAction === "save"
-              ? `Save ${dirtyCount} recurring schedule change${dirtyCount === 1 ? "" : "s"}?`
-              : `Discard ${dirtyCount} unsaved recurring schedule change${dirtyCount === 1 ? "" : "s"}?`
-          }
-          message={
-            pendingRecurringAction === "save"
-              ? "Auto-build and Fill from Recurring Schedules use them from now on."
-              : "This can't be undone."
-          }
-          confirmLabel={pendingRecurringAction === "save" ? "Save" : "Discard"}
-          variant={pendingRecurringAction === "save" ? "info" : "danger"}
-          isLoading={saving}
+          title={`Discard ${dirtyCount} unsaved recurring schedule change${dirtyCount === 1 ? "" : "s"}?`}
+          message="This can't be undone."
+          confirmLabel="Discard"
+          variant="danger"
           onConfirm={() => {
-            const action = pendingRecurringAction;
-            setPendingRecurringAction(null);
-            return action === "save" ? handleSaveAll() : handleDiscardDraft();
+            setConfirmingDiscard(false);
+            return handleDiscardDraft();
           }}
-          onCancel={() => setPendingRecurringAction(null)}
+          onCancel={() => setConfirmingDiscard(false)}
         />
       ) : null}
     </div>

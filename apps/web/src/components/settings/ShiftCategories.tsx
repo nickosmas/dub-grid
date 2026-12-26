@@ -172,9 +172,10 @@ function ShiftCategoriesSettings({
   };
 
   const isCategoryDirty = (cat: ShiftCategory & { isNew?: boolean }) => {
-    const orig = originalRef.current.get(cat.id);
+    const orig = cat.isNew
+      ? newCategoryDefaultsRef.current.get(cat.id)
+      : originalRef.current.get(cat.id);
     return (
-      cat.isNew ||
       !orig ||
       cat.name !== orig.name ||
       normalizeShiftAbbreviation(cat.abbr, cat.name) !==
@@ -253,6 +254,11 @@ function ShiftCategoriesSettings({
     save: currentEditingCategory ? () => handleSave(currentEditingCategory) : undefined,
   });
 
+  // A new shift nobody filled in goes without asking when someone moves on.
+  const dropUntouchedDraft = () => {
+    if (currentEditingCategory?.isNew) discardCategoryChanges(currentEditingCategory, true);
+  };
+
   const attemptOpenCategory = (categoryId: number) => {
     if (editingId === categoryId) return;
     if (hasUnsavedEditingChanges) {
@@ -260,6 +266,7 @@ function ShiftCategoriesSettings({
       if (!requestEditorClose()) return;
       pendingExitRef.current = null;
     }
+    dropUntouchedDraft();
     setEditingId(categoryId);
   };
 
@@ -269,6 +276,9 @@ function ShiftCategoriesSettings({
       if (!requestEditorClose()) return;
       pendingExitRef.current = null;
     }
+    // The empty shift already open here is the one being asked for.
+    if (currentEditingCategory?.isNew && currentEditingCategory.focusAreaId === focusAreaId) return;
+    dropUntouchedDraft();
     createDraftCategory(focusAreaId);
   };
 
