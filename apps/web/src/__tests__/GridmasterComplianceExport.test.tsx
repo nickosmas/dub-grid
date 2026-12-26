@@ -47,7 +47,7 @@ async function exportHighRisk() {
       <GridmasterComplianceView onSelectOrg={vi.fn()} />
     </QueryClientProvider>,
   );
-  await screen.findByText("Terms Acceptances");
+  await screen.findByText("Accepted 0 times");
   fireEvent.click(screen.getByRole("button", { name: "Export high-risk activity" }));
   fireEvent.click(await screen.findByRole("button", { name: "Export" }));
 }

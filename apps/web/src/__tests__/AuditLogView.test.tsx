@@ -75,15 +75,14 @@ describe("AuditLogView", () => {
     await user.click(await screen.findByText("Canceled the subscription"));
 
     const dialog = await screen.findByRole("dialog", { name: "Activity details" });
-    // The Stripe payload is never flattened raw; a cancellation has no rows to add.
-    expect(within(dialog).queryByText("Stripe Event Type")).not.toBeInTheDocument();
-    expect(within(dialog).queryByText("Customer Subscription Deleted")).not.toBeInTheDocument();
+    // Gridmaster's log shows everything recorded, Stripe's event included.
+    expect(within(dialog).getByText("Stripe Event Type")).toBeInTheDocument();
     expect(within(dialog).queryByText(/No additional details/)).not.toBeInTheDocument();
     // One organization's own log doesn't name it again.
     expect(dialog.querySelector(".dg-activity-details-meta")).not.toHaveTextContent("Acme Health");
     expect(screen.queryByText("Billing sub_123")).not.toBeInTheDocument();
     expect(screen.queryByText("sub_123")).not.toBeInTheDocument();
-    expect(screen.queryByText("billing.subscription_canceled")).not.toBeInTheDocument();
+    expect(within(dialog).getByText("billing.subscription_canceled")).toBeInTheDocument();
   });
 
   it("names the organization before the time in the platform-wide log", async () => {
