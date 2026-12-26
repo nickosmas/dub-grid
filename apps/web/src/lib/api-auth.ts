@@ -16,6 +16,7 @@ import type { JwtPayload, Session, User } from "@supabase/supabase-js";
 import { getServiceClient } from "@/lib/supabase-service";
 import { findUsableSandbox } from "@/lib/sandbox-access";
 import { getSandboxFromCookie, SANDBOX_COOKIE_NAME } from "@/lib/sandbox-cookie";
+import { readOrganizationView, refuseWhileViewing } from "@/lib/organization-view-request";
 import { sandboxEndedResponse } from "@/lib/sandbox-ended";
 import { requireSupabasePublishableKey, requireSupabaseUrl } from "@/lib/supabase-keys";
 import { extractBearerToken, verifyAccessToken } from "@/lib/auth/verify-token";
@@ -155,7 +156,10 @@ async function authenticateRequest(
 ): Promise<AuthenticatedRequest | { response: NextResponse }> {
   const token = await verifyRequestToken(req);
   if ("response" in token) return token;
-  return admitVerifiedToken(token);
+  const auth = await admitVerifiedToken(token);
+  if ("response" in auth) return auth;
+  const refusal = await refuseWhileViewing(req);
+  return refusal ? { response: refusal } : auth;
 }
 
 interface VerifiedRequestToken {
@@ -299,6 +303,11 @@ export async function requireLiveAuthenticatedSession(
     void liveLookup.catch(() => {});
     return auth;
   }
+  const refusal = await refuseWhileViewing(req);
+  if (refusal) {
+    void liveLookup.catch(() => {});
+    return { response: refusal };
+  }
 
   const {
     data: { user },
@@ -427,6 +436,22 @@ export async function requireAuthenticatedUserWithClaims(
   // The verified JWT payload IS the claims: `getClaims()` used to re-derive
   // them over a second round trip, which local verification makes redundant.
   const { claims, ...auth } = result;
+
+  // A team member viewing an organization reads it as the role they chose.
+  const viewing = await readOrganizationView(req, auth.user.id, auth.sessionId);
+  if (viewing) {
+    if ("response" in viewing) return viewing;
+    return {
+      ...auth,
+      claims: {
+        ...claims,
+        platform_role: "none",
+        org_id: viewing.view.orgId,
+        org_slug: viewing.view.orgSlug,
+        org_role: viewing.view.orgRole,
+      },
+    };
+  }
 
   // ── Sandbox claim override ─────────────────────────────────────────────
   // When the caller has a valid sandbox cookie, rewrite claims.org_id to

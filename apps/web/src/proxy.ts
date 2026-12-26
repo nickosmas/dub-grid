@@ -3,6 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify, decodeJwt } from "jose";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { endOrganizationView, verifyOrganizationView } from "@/lib/organization-view";
+import {
+  ORGANIZATION_VIEW_COOKIE_NAME,
+  parseOrganizationView,
+} from "@/lib/organization-view-cookie";
 import { getSandboxFromCookie, SANDBOX_COOKIE_NAME } from "@/lib/sandbox-cookie";
 import { clearEndedSandboxCookies } from "@/lib/sandbox-ended";
 import { endImpersonationOnEscape, verifyImpersonationSession } from "@/lib/impersonation-server";
@@ -638,6 +643,51 @@ export async function proxy(req: NextRequest) {
     }
   }
 
+  // ── Viewing an organization ─────────────────────────────────────────────
+  // The Owner or Support, looking at the app without a way to change it. As
+  // with an impersonation, the pages open as the role shown and the portal
+  // ends it; every API call checks the session again for itself.
+  const viewCookie = req.cookies.get(ORGANIZATION_VIEW_COOKIE_NAME)?.value;
+  if ((isGridmaster || isTeamStaff) && !isImpersonating && viewCookie !== undefined) {
+    const viewUrl = getSupabaseUrl();
+    const viewKey = getSupabaseSecretKey();
+    const sessionId = parseOrganizationView(viewCookie)?.sessionId;
+    const client =
+      viewUrl && viewKey
+        ? createClient(viewUrl, viewKey, {
+            auth: { autoRefreshToken: false, persistSession: false },
+          })
+        : null;
+    try {
+      const view =
+        client && sessionId && typeof claims.session_id === "string"
+          ? await timer.time("mw_organization_view", () =>
+              verifyOrganizationView(client, {
+                sessionId,
+                viewerId: session.user.id,
+                authSessionId: claims.session_id as string,
+              }),
+            )
+          : null;
+      if (view && !pathname.startsWith("/gridmaster")) {
+        isImpersonating = true;
+        claims = {
+          ...claims,
+          org_id: view.orgId,
+          org_slug: view.orgSlug,
+          org_role: view.orgRole,
+        };
+        effectiveRole = view.orgRole;
+      } else {
+        res.cookies.set(ORGANIZATION_VIEW_COOKIE_NAME, "", { path: "/", maxAge: 0 });
+        if (view && client) await endOrganizationView(client, view.sessionId);
+      }
+    } catch (error) {
+      Sentry.captureException(error, { extra: { context: "middleware-organization-view" } });
+      res.cookies.set(ORGANIZATION_VIEW_COOKIE_NAME, "", { path: "/", maxAge: 0 });
+    }
+  }
+
   // The organization the caller's token names, before a sandbox swaps in the
   // copy: RLS answers visibility from the token's claim, never the sandbox.
   const memberOrgId = claims.org_id;
@@ -730,7 +780,11 @@ export async function proxy(req: NextRequest) {
 
   // A team member has the portal and their own account, never an
   // organization's screens.
-  if (isTeamStaff && !TEAM_STAFF_PATHS.some((path) => isWithinPath(pathname, path))) {
+  if (
+    isTeamStaff &&
+    !isImpersonating &&
+    !TEAM_STAFF_PATHS.some((path) => isWithinPath(pathname, path))
+  ) {
     return redirectWithCookies(new URL(GRIDMASTER_POST_LOGIN_DESTINATION, req.url), res);
   }
 

@@ -1534,8 +1534,10 @@ export async function POST(req: NextRequest) {
         if ("response" in auth) {
           return auth.response;
         }
+        // Asked as the service role, the database answers as it does an editor.
+        const client = auth.viewing ? auth.serviceClient : auth.userClient;
         const rows = await fetchAllRows<DbDayStaffingNeed>((from, to) =>
-          auth.userClient
+          client
             .rpc("day_staffing_needs_in_range", {
               p_org_id: data.orgId,
               p_start_date: data.startDate,
@@ -1543,7 +1545,11 @@ export async function POST(req: NextRequest) {
             })
             .range(from, to),
         );
-        return NextResponse.json({ needs: rows.map(dayStaffingNeedFromRow) });
+        const seen =
+          auth.viewing && !auth.permissions.canEditShifts
+            ? rows.map((row) => ({ ...row, draft_needed: null }))
+            : rows;
+        return NextResponse.json({ needs: seen.map(dayStaffingNeedFromRow) });
       }
 
       case "addOpenShifts":
@@ -1797,6 +1803,7 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
+        if (auth.viewing) return NextResponse.json({ lastViewed: null });
         const { data: value, error } = await auth.userClient.rpc("get_schedule_last_viewed", {
           p_org_id: data.orgId,
         });

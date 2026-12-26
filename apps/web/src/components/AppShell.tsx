@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClipPageTrailingWhitespace } from "@/hooks/useClipTrailingWhitespace";
 import Header from "@/components/Header";
 import ImpersonationBanner from "@/components/ImpersonationBanner";
+import OrganizationViewBanner from "@/components/OrganizationViewBanner";
 import UserViewBanner from "@/components/UserViewBanner";
 import InactiveAccountBanner from "@/components/InactiveAccountBanner";
 import SandboxBanner from "@/components/test-sandbox/SandboxBanner";
@@ -201,6 +202,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {isAppRoute(pathname) && (
           <>
             <ImpersonationBanner />
+            <OrganizationViewBanner />
             {!onTeam && <SandboxBanner />}
             <UserViewBanner />
             <InactiveAccountBanner />

@@ -24,6 +24,7 @@ import {
 } from "@/features/gridmaster/client";
 import { requireCredentialAssurance } from "@/features/account/client";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
+import { ViewAppButton } from "@/components/gridmaster/ViewAppButton";
 import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
 import { personTabs, type PersonTab } from "@/features/gridmaster/portal-areas";
 import { PersonAvatar } from "@/components/ui/person-avatar";
@@ -159,6 +160,7 @@ export default function GridmasterPersonView({
   const profile = record.profile;
   const name = getPersonName(record);
   const primaryOrgId = getPrimaryOrgId(record);
+  const primaryOrgName = record.organizations.find(({ org }) => org.id === primaryOrgId)?.org.name;
   const terminated = Boolean(profile?.terminatedAt);
   const deactivated = Boolean(profile?.deactivatedAt);
   const signInEmail = account?.email ?? "";
@@ -491,19 +493,31 @@ export default function GridmasterPersonView({
         title={name}
         subtitle={subtitle}
         actions={
-          account && !terminated && can("impersonation.change") ? (
-            <Button
-              className="dg-btn dg-btn-primary"
-              onClick={() =>
-                go({
-                  page: "impersonate",
-                  userId: account.userId,
-                  orgId: primaryOrgId ?? undefined,
-                })
-              }
-            >
-              Impersonate
-            </Button>
+          account && !terminated && can("impersonation.view") ? (
+            <>
+              {primaryOrgId && !deactivated ? (
+                <ViewAppButton
+                  orgId={primaryOrgId}
+                  organizationName={primaryOrgName ?? "the organization"}
+                  person={{ userId: account.userId, name }}
+                  primary={!can("impersonation.change")}
+                />
+              ) : null}
+              {can("impersonation.change") ? (
+                <Button
+                  className="dg-btn dg-btn-primary"
+                  onClick={() =>
+                    go({
+                      page: "impersonate",
+                      userId: account.userId,
+                      orgId: primaryOrgId ?? undefined,
+                    })
+                  }
+                >
+                  Impersonate
+                </Button>
+              ) : null}
+            </>
           ) : null
         }
       />
@@ -546,7 +560,7 @@ export default function GridmasterPersonView({
             ))
           ) : (
             <PortalCard>
-              <PortalEmptyRow>Impersonate {name} to see this.</PortalEmptyRow>
+              <PortalEmptyRow>Choose View app to see it.</PortalEmptyRow>
             </PortalCard>
           )
         ) : null}

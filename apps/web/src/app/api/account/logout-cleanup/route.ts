@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { fetchLiveImpersonationSessionsForGridmaster } from "@/features/account/server";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
 import { scheduleImpersonationNotice } from "@/app/api/gridmaster/_lib/impersonation-notice";
+import { endOpenOrganizationViews } from "@/app/api/gridmaster/_lib/organization-view";
 import { createRequestSupabaseClient, requireAuthenticatedUserWithClaims } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
+import { ORGANIZATION_VIEW_COOKIE_NAME } from "@/lib/organization-view-cookie";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 
@@ -17,7 +19,17 @@ export async function POST(req: NextRequest) {
       return auth.response;
     }
 
-    // This endpoint only ends gridmaster impersonation sessions. Logout calls
+    // Signing out closes a view-only look too, whichever team role opened it.
+    if (req.cookies.has(ORGANIZATION_VIEW_COOKIE_NAME)) {
+      await endOpenOrganizationViews(getServiceClient(), {
+        req,
+        viewer: auth.user,
+        authSessionId: auth.sessionId,
+        trigger: "sign_out",
+      });
+    }
+
+    // The rest only ends gridmaster impersonation sessions. Logout calls
     // it for every user (fire-and-forget), so for non-gridmasters it's an
     // explicit no-op rather than running gridmaster-scoped cleanup as them.
     if (auth.claims.platform_role !== "gridmaster") {

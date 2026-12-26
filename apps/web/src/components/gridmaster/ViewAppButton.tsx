@@ -1,0 +1,114 @@
+"use client";
+
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Button } from "@/components/Button";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { SpanTabs } from "@/components/ui/span-tabs";
+import { startOrganizationView } from "@/features/gridmaster/client";
+import { useStepUpAction } from "@/hooks/useStepUpAction";
+import { markAuthTransition } from "@/lib/auth-transition";
+import { formatClientErrorMessage } from "@/lib/client-facing";
+import type { OrganizationViewRole } from "@/lib/organization-view-cookie";
+
+const MIN_REASON_LENGTH = 10;
+
+const ROLES: { value: OrganizationViewRole; label: string }[] = [
+  { value: "super_admin", label: "Super Admin" },
+  { value: "admin", label: "Admin" },
+  { value: "user", label: "User" },
+];
+
+/** Opens the real app in an organization with nothing changeable: as a role, or as one person. */
+export function ViewAppButton({
+  orgId,
+  organizationName,
+  person,
+  primary = false,
+}: {
+  orgId: string;
+  organizationName: string;
+  person?: { userId: string; name: string };
+  primary?: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const stepUp = useStepUpAction();
+  const [open, setOpen] = useState(false);
+  const [role, setRole] = useState<OrganizationViewRole>("super_admin");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function start() {
+    if (reason.trim().length < MIN_REASON_LENGTH) {
+      toast.error("Add a reason, at least 10 characters.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const completed = await stepUp.run(async (accessToken) => {
+        await startOrganizationView(
+          {
+            orgId,
+            reason: reason.trim(),
+            ...(person ? { targetUserId: person.userId } : { role }),
+          },
+          accessToken,
+        );
+      });
+      if (!completed) {
+        setBusy(false);
+        return;
+      }
+      markAuthTransition();
+      queryClient.clear();
+      window.location.replace("/schedule");
+    } catch (error) {
+      toast.error(formatClientErrorMessage(error, "We couldn't open that view. Try again."));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <Button
+        className={`dg-btn ${primary ? "dg-btn-primary" : "dg-btn-secondary"}`}
+        onClick={() => setOpen(true)}
+      >
+        View app
+      </Button>
+      {open && !stepUp.dialog ? (
+        <ConfirmDialog
+          title={person ? `View the app as ${person.name}` : `View ${organizationName}`}
+          message={
+            <div className="flex flex-col gap-4">
+              <span>
+                {person
+                  ? `You see ${organizationName} with ${person.name}'s access, and can't change anything. They get an email about it.`
+                  : "You see the app as they do, and can't change anything. It closes after 30 minutes."}
+              </span>
+              {person ? null : (
+                <SpanTabs aria-label="View as" value={role} onChange={setRole} items={ROLES} />
+              )}
+              <textarea
+                className="dg-input min-h-[76px]"
+                aria-label="Reason"
+                placeholder="Reason"
+                maxLength={500}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </div>
+          }
+          confirmLabel="View app"
+          variant="info"
+          isLoading={busy}
+          onConfirm={start}
+          onCancel={() => setOpen(false)}
+          hasUnsavedChanges={Boolean(reason.trim())}
+        />
+      ) : null}
+      {stepUp.dialog}
+    </>
+  );
+}

@@ -964,6 +964,8 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
+        // Answered only to an approver by name; the approval it warns about can't happen here.
+        if (auth.viewing) return NextResponse.json({ success: true, draftCells: [] });
         const { data: rows, error } = await auth.userClient.rpc("shift_request_draft_cells", {
           p_request_id: data.requestId,
         });
