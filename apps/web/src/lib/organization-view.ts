@@ -124,3 +124,22 @@ export async function endOrganizationView(
   if (error) throw error;
   return (data ?? []).length > 0;
 }
+
+/** Ends a view when its viewer goes back to the portal's own address, and records it. */
+export async function endOrganizationViewOnEscape(
+  serviceClient: SupabaseClient,
+  view: Pick<OrganizationView, "sessionId" | "orgId">,
+  viewer: { id: string; email?: string | null },
+): Promise<void> {
+  if (!(await endOrganizationView(serviceClient, view.sessionId))) return;
+  const { error } = await serviceClient.from("audit_log").insert({
+    org_id: view.orgId,
+    actor_id: viewer.id,
+    actor_email: viewer.email ?? null,
+    action: "impersonation.view_ended",
+    resource_type: "organization_view_session",
+    resource_id: view.sessionId,
+    details: { initiated_by: "gridmaster", reason: "navigation" },
+  });
+  if (error) throw error;
+}

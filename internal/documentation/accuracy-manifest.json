@@ -1056,7 +1056,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:60323af67970f0cba6291310bec97d31e20f860849694263e3284ea72aad8ff9"
+      "evidenceFingerprint": "sha256:7f0dc1dedcc4818f410e47eb481e5e8d86ef3e07cf44d91a618e43d9d99e5a89"
     },
     {
       "id": "coverage",
@@ -1327,7 +1327,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:0e620e974471acfda09ef9ef0c25f5e74f57ab938ebc798541d3fc25577c0321"
+      "evidenceFingerprint": "sha256:6d40cbcdf4d5943c54ceba0fd59e67e69ee1887dbd4241565d8e4360d90df829"
     },
     {
       "id": "mobile-navigation",

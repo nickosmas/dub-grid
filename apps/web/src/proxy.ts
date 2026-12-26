@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify, decodeJwt } from "jose";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { endOrganizationView, verifyOrganizationView } from "@/lib/organization-view";
+import { endOrganizationViewOnEscape, verifyOrganizationView } from "@/lib/organization-view";
 import {
   ORGANIZATION_VIEW_COOKIE_NAME,
   parseOrganizationView,
@@ -680,7 +680,7 @@ export async function proxy(req: NextRequest) {
         effectiveRole = view.orgRole;
       } else {
         res.cookies.set(ORGANIZATION_VIEW_COOKIE_NAME, "", { path: "/", maxAge: 0 });
-        if (view && client) await endOrganizationView(client, view.sessionId);
+        if (view && client) await endOrganizationViewOnEscape(client, view, session.user);
       }
     } catch (error) {
       Sentry.captureException(error, { extra: { context: "middleware-organization-view" } });
