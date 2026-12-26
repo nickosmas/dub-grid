@@ -46,6 +46,8 @@ async function trySignIn(browser, origin) {
     await page.goto(`${origin}/login`, { timeout: 60_000 });
     // Until React takes the form over, it loses what is typed.
     await page.locator('[data-hydrated="true"] #auth-email').waitFor({ timeout: 60_000 });
+    // The server's copy of the form can still be on the page beside the live one.
+    await page.waitForFunction(() => document.querySelectorAll("#auth-email").length === 1);
     await page.locator("#auth-email").fill(ACCOUNT.email);
     await page.locator("#auth-password").fill(ACCOUNT.password);
     await page

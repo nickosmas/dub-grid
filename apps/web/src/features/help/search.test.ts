@@ -5,6 +5,7 @@ import type { HelpGroup } from "./types";
 const groups: HelpGroup[] = [
   {
     title: "Schedule",
+    summary: "What it covers.",
     pages: [
       {
         slug: "shift-requests",

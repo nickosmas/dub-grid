@@ -1,3 +1,5 @@
+import type { HelpPictureName } from "./pictures/crops";
+
 export interface HelpRun {
   text: string;
   style?: "bold" | "italic" | "code";
@@ -16,7 +18,8 @@ export type HelpBlock =
   | (Placed & { type: "paragraph"; runs: HelpRun[] })
   | (Placed & { type: "item"; runs: HelpRun[]; number?: number; nested?: true })
   | (Placed & { type: "step"; runs: HelpRun[]; number: number })
-  | (Placed & { type: "table"; head: HelpRun[][]; rows: HelpRun[][][] });
+  | (Placed & { type: "table"; head: HelpRun[][]; rows: HelpRun[][][] })
+  | (Placed & { type: "pictures"; names: HelpPictureName[] });
 
 export interface HelpPageContent {
   /** What the address names, as in `/help?page=shift-requests`. */
@@ -28,6 +31,9 @@ export interface HelpPageContent {
 
 export interface HelpGroup {
   title: string;
+  /** What the group's pages cover for this person, in one line. */
+  summary: string;
+  picture?: HelpPictureName;
   pages: HelpPageContent[];
 }
 
