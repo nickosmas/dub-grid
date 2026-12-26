@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { FullAuditLogEntry } from "@/types";
+import type { AuditOrigin, FullAuditLogEntry } from "@/types";
 
 export type AuditRow = Record<string, unknown>;
 
@@ -24,6 +24,8 @@ function cellEmployeeId(resourceId: string): string {
 export async function enrichAuditRows<TId = number>(
   serviceClient: SupabaseClient,
   rows: AuditRow[],
+  /** Gridmaster's logs also say where each action came from. */
+  { includeOrigin = false }: { includeOrigin?: boolean } = {},
 ): Promise<EnrichedAuditEntry<TId>[]> {
   const actorIds = new Set<string>();
   const profileTargetIds = new Set<string>();
@@ -58,6 +60,14 @@ export async function enrichAuditRows<TId = number>(
     } else if (resourceType === "organization") {
       organizationTargetIds.add(resourceId);
     }
+  }
+
+  const impersonations = includeOrigin
+    ? await fetchImpersonations(serviceClient, rows)
+    : new Map<string, AuditRow>();
+  for (const session of impersonations.values()) {
+    const targetId = stringOrNull(session.target_user_id);
+    if (targetId) profileTargetIds.add(targetId);
   }
 
   const profileLabels = await fetchProfileLabels(serviceClient, [
@@ -102,8 +112,48 @@ export async function enrichAuditRows<TId = number>(
       }),
       details,
       createdAt: row.created_at as string,
+      ...(includeOrigin ? { origin: originOf(row, impersonations, profileLabels) } : {}),
     };
   });
+}
+
+async function fetchImpersonations(serviceClient: SupabaseClient, rows: AuditRow[]) {
+  const ids = [
+    ...new Set(rows.map((row) => stringOrNull(row.impersonation_session_id)).filter(Boolean)),
+  ] as string[];
+  const sessions = await selectByIds(
+    serviceClient,
+    "impersonation_sessions",
+    "session_id, gridmaster_id, target_user_id, justification, created_at",
+    ids,
+    "session_id",
+  );
+  return new Map(sessions.map((session) => [String(session.session_id), session] as const));
+}
+
+function originOf(
+  row: AuditRow,
+  impersonations: Map<string, AuditRow>,
+  profileLabels: Map<string, AuditEntityLabel>,
+): AuditOrigin {
+  const sessionId = stringOrNull(row.impersonation_session_id);
+  const session = sessionId ? impersonations.get(sessionId) : undefined;
+  // The id came from a browser cookie, so it counts only for the account that
+  // really opened that session.
+  const isTheirs = Boolean(session && session.gridmaster_id === row.actor_id);
+  return {
+    ipAddress: stringOrNull(row.ip_address),
+    userAgent: stringOrNull(row.user_agent),
+    impersonation:
+      sessionId && session && isTheirs
+        ? {
+            sessionId,
+            reason: stringOrNull(session.justification),
+            startedAt: stringOrNull(session.created_at),
+            targetName: profileLabels.get(String(session.target_user_id))?.name ?? null,
+          }
+        : null,
+  };
 }
 
 // One request per 100 ids keeps the PostgREST URL under its length limit.

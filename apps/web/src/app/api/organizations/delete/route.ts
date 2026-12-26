@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import { auditOrigin } from "@/lib/audit/origin";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireOrgPermissions } from "@/app/api/shared/permissions";
@@ -152,6 +153,7 @@ export async function POST(req: NextRequest) {
 
   try {
     await serviceClient.from("audit_log").insert({
+      ...(await auditOrigin()),
       org_id: effectiveOrgId,
       actor_id: actor.id,
       actor_email: actor.email,

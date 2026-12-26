@@ -133,6 +133,7 @@ export function PersonHistoryCard({
               error={null}
               categories={ALL_CATEGORIES}
               organizations={organizations}
+              showFullRecord
               emptyDescription="Nothing has been recorded by or about this person yet."
             />
           )}

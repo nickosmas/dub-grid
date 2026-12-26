@@ -327,6 +327,7 @@ export default function AuditLogView({
           item={selectedItem}
           timeZone={timeZone}
           showOrganization={!orgId}
+          showFullRecord
           onClose={() => setSelectedItem(null)}
         />
       ) : null}

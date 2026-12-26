@@ -2666,6 +2666,21 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   color: var(--dg-color-change-after-text);
   font-weight: 600;
 }
+/* Gridmaster's full record, set apart from the summary above it. */
+.dg-activity-record {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--dg-color-border-light);
+}
+.dg-activity-details + .dg-activity-record {
+  margin-top: 16px;
+}
+.dg-activity-record dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .dg-activity-facts {
   display: flex;
   flex-direction: column;

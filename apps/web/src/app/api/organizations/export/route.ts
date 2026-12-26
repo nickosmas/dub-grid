@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditOrigin } from "@/lib/audit/origin";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { fetchHiddenPeople, requireOrgPermissions } from "@/app/api/shared/permissions";
@@ -62,6 +63,7 @@ export async function GET(req: NextRequest) {
     const archive = await buildOrganizationArchive(serviceClient, orgId, hiddenUserIds);
 
     await serviceClient.from("audit_log").insert({
+      ...(await auditOrigin()),
       org_id: orgId,
       actor_id: user.id,
       actor_email: user.email ?? null,

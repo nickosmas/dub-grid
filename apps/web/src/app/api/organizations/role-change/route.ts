@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditOrigin } from "@/lib/audit/origin";
 import { z } from "zod";
 import {
   createRequestSupabaseClient,
@@ -139,6 +140,7 @@ export async function POST(req: NextRequest) {
         .maybeSingle();
 
       const { error: auditError } = await serviceClient.from("audit_log").insert({
+        ...(await auditOrigin()),
         org_id: effectiveOrgId,
         actor_id: auth.user.id,
         actor_email: auth.user.email ?? null,

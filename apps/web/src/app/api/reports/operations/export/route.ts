@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditOrigin } from "@/lib/audit/origin";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -91,6 +92,7 @@ export async function GET(req: NextRequest) {
 
     // An export of staff contact details always leaves a record, or it doesn't happen.
     const { error: auditError } = await auth.serviceClient.from("audit_log").insert({
+      ...(await auditOrigin()),
       org_id: auth.orgId,
       actor_id: auth.actor.id,
       actor_email: auth.actor.email,

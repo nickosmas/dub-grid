@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { auditOrigin } from "@/lib/audit/origin";
 import type { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 
@@ -35,6 +36,7 @@ export async function writeGridmasterAuditLog({
   request,
 }: GridmasterAuditInput): Promise<void> {
   const { error } = await serviceClient.from("audit_log").insert({
+    ...(await auditOrigin()),
     org_id: orgId,
     actor_id: actor.id,
     actor_email: actor.email ?? null,
