@@ -1587,11 +1587,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         </View>
         <View style={styles.teamHeaderActions}>
           {/* Split, the month steps with arrows in one capsule, as Home's
-              week does, with Today between them; otherwise Today stands alone. */}
+              week does, with Today before them; otherwise Today stands alone. */}
           {isSplit && !sideColumn ? (
             <ChromeButtonGroup
               buttons={[
-                headerGlyphButton("previous", "Previous month", "back", () => stepSplitMonth(-1)),
                 ...(isSelectedToday
                   ? []
                   : [
@@ -1602,6 +1601,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                         handleGoToToday,
                       ),
                     ]),
+                headerGlyphButton("previous", "Previous month", "back", () => stepSplitMonth(-1)),
                 headerGlyphButton("next", "Next month", "forward", () => stepSplitMonth(1)),
               ]}
             />

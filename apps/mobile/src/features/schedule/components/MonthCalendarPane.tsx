@@ -112,6 +112,13 @@ export function MonthCalendarPane({
           <MonthTitle monthStart={month} style={styles.teamHeaderTitle} />
         </View>
         <View style={styles.teamHeaderActions}>
+          {selectedDate !== todayDate ? (
+            <IconControlButton
+              accessibilityLabel="Today"
+              iconName={TODAY_ICON[todayLiesFromMonth(month, selectedDate, todayDate)]}
+              onPress={() => onSelectDate(null)}
+            />
+          ) : null}
           <IconControlButton
             accessibilityLabel="Previous month"
             iconName="back"
@@ -122,13 +129,6 @@ export function MonthCalendarPane({
             iconName="forward"
             onPress={() => browseMonth(1)}
           />
-          {selectedDate !== todayDate ? (
-            <IconControlButton
-              accessibilityLabel="Today"
-              iconName={TODAY_ICON[todayLiesFromMonth(month, selectedDate, todayDate)]}
-              onPress={() => onSelectDate(null)}
-            />
-          ) : null}
         </View>
       </View>
       <View style={styles.calendarPlain}>
