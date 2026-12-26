@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
-import { requireGridmasterSession, requireSensitiveActionAuth } from "@/lib/api-auth";
+import { requirePlatformPermission, requireSensitiveActionAuth } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "activity.read");
     if ("response" in auth) {
       return auth.response;
     }

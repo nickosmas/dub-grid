@@ -92,6 +92,7 @@ async function requirePrivilegedActor(
     req,
     orgId,
     (permissions) => permissions.isGridmaster || permissions.isSuperAdmin,
+    { platformPermission: "people.access.manage" },
   );
   if ("response" in auth) {
     return { ok: false, response: auth.response };
@@ -103,7 +104,10 @@ async function requirePrivilegedActor(
   return {
     ok: true,
     orgId: auth.orgId,
-    userClient: auth.userClient,
+    // The database knows only the Owner as a Gridmaster, so a team role's change
+    // runs through the server, which names the actor for it to check.
+    userClient:
+      auth.platformRole && auth.platformRole !== "owner" ? auth.serviceClient : auth.userClient,
     isGridmaster: auth.permissions.isGridmaster,
   };
 }

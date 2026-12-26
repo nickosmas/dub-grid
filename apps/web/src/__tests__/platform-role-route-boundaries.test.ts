@@ -1,0 +1,122 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import {
+  PLATFORM_STAFF_ROLES,
+  platformRoleCan,
+  type PlatformPermission,
+  type PlatformStaffRole,
+} from "@dubgrid/authz";
+import { describe, expect, it } from "vitest";
+
+const root = path.resolve(process.cwd(), "src/app/api/gridmaster");
+
+function routeFiles(directory: string): string[] {
+  return readdirSync(directory).flatMap((name) => {
+    const file = path.join(directory, name);
+    if (statSync(file).isDirectory()) return routeFiles(file);
+    return name === "route.ts" ? [file] : [];
+  });
+}
+
+const routes = routeFiles(root).map((file) => {
+  const source = readFileSync(file, "utf8");
+  const handlers = [
+    ...source.matchAll(/export (?:async function|const) (GET|POST|PUT|PATCH|DELETE)\b/g),
+  ];
+  const guards = [...source.matchAll(/requirePlatformPermission\(req, (\[[^\]]+\]|"[^"]+")/g)];
+  const permissions = guards.flatMap((guard) =>
+    [...guard[1].matchAll(/"([^"]+)"/g)].map((match) => match[1] as PlatformPermission),
+  );
+  return {
+    name: path.relative(root, path.dirname(file)),
+    source,
+    handlers: handlers.length,
+    guards: guards.length,
+    permissions,
+  };
+});
+
+/** Routes a role may open at all. Anything a role gains has to be added here. */
+const OPEN_TO: Record<PlatformStaffRole, string[]> = {
+  support: [
+    "invitations",
+    "organizations",
+    "password-reset",
+    "staff",
+    "staff/[employeeId]",
+    "users",
+    "users/[userId]",
+    "users/[userId]/notifications",
+    "users/[userId]/security",
+  ],
+  security: [
+    "audit-log",
+    "audit-log/day-counts",
+    "audit-log/export",
+    "audit-log/full",
+    "compliance",
+    "impersonation",
+    "organizations/manage",
+    "password-reset",
+    "security",
+    "security/sessions",
+    "staff/[employeeId]/history",
+    "staff/[employeeId]/history/export",
+    "users",
+    "users/[userId]",
+    "users/[userId]/force-logout",
+    "users/[userId]/history",
+    "users/[userId]/history/export",
+    "users/[userId]/security",
+    "users/[userId]/two-factor-reset",
+  ],
+  operations: ["invitations", "org-health", "organizations", "organizations/manage"],
+  billing: ["billing", "billing-history", "billing-policy", "stripe-sync", "subscription"],
+  engineering: ["platform-flags"],
+};
+
+describe("Gridmaster routes by team role", () => {
+  it("guards every handler with a named permission", () => {
+    const unguarded = routes
+      .filter((route) => !/authorizeAuditLogRead\(/.test(route.source))
+      .filter((route) => route.handlers === 0 || route.guards < route.handlers)
+      .map((route) => route.name);
+    expect(unguarded).toEqual([]);
+  });
+
+  it("opens to each role only the routes its work needs", () => {
+    for (const role of PLATFORM_STAFF_ROLES) {
+      const open = routes
+        .filter((route) => {
+          const permissions: PlatformPermission[] = /authorizeAuditLogRead\(/.test(route.source)
+            ? ["activity.read"]
+            : route.permissions;
+          return permissions.some((permission) => platformRoleCan(role, permission));
+        })
+        .map((route) => route.name)
+        .sort();
+      expect({ role, open }).toEqual({ role, open: [...OPEN_TO[role]].sort() });
+    }
+  });
+
+  it("checks each action again where one handler serves several roles", () => {
+    const unchecked = routes
+      .filter((route) => /requirePlatformPermission\(req, \[/.test(route.source))
+      .filter((route) => !/refusePlatformAction\(/.test(route.source))
+      .map((route) => route.name);
+    expect(unchecked).toEqual([]);
+  });
+
+  it("never hands a team role a client the database would refuse", () => {
+    const userClient = routes
+      .filter((route) => /createRequestSupabaseClient\(req\)/.test(route.source))
+      .filter((route) => !/auth\.role === "owner"/.test(route.source))
+      .filter((route) =>
+        route.permissions.some((permission) =>
+          PLATFORM_STAFF_ROLES.some((role) => platformRoleCan(role, permission)),
+        ),
+      )
+      .map((route) => route.name);
+    expect(userClient).toEqual([]);
+  });
+});

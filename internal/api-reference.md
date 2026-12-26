@@ -229,7 +229,7 @@ All four are behind the `stripe` platform kill switch (503 when disabled).
 
 ### Gridmaster Only
 
-All gridmaster routes require `platform_role = 'gridmaster'` in the JWT. They are served by `apps/web/src/features/gridmaster/`.
+Every gridmaster route calls `requirePlatformPermission(req, permission)`, which reads the caller's team role live and refuses a role that doesn't hold the permission. The Owner (`platform_role = 'gridmaster'`) holds them all; `packages/authz/src/platform-permissions.ts` says which role holds what, and `platform-role-route-boundaries.test.ts` lists the routes each role may open. A route whose actions belong to different roles checks each one again with `refusePlatformAction`. A team role is not a Gridmaster to the database, so its reads and writes run through the service client. They are served by `apps/web/src/features/gridmaster/`.
 
 | Method         | Path                                          | Purpose                                                                                                                                                     |
 | -------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -245,6 +245,7 @@ All gridmaster routes require `platform_role = 'gridmaster'` in the JWT. They ar
 | POST           | `/api/gridmaster/users/[userId]/force-logout` | Terminate all sessions for a user (fresh sensitive-action auth)                                                                                             |
 | POST           | `/api/gridmaster/users/[userId]/terminate`    | Terminate an account platform-wide: memberships archived, employee rows removed, sessions cut, org-side reinstatement blocked (fresh sensitive-action auth) |
 | POST           | `/api/gridmaster/users/[userId]/reinstate`    | Lift a platform termination; access is granted again explicitly by a gridmaster (fresh sensitive-action auth)                                               |
+| GET            | `/api/gridmaster/organizations`               | Organizations by name and state (active, locked, suspended, archived); with `orgId`, one organization's details without billing                             |
 | POST           | `/api/gridmaster/organizations/manage`        | Manage org lifecycle (suspend, restore, archive)                                                                                                            |
 | GET            | `/api/gridmaster/organizations/export`        | The same ZIP as `/api/organizations/export`, for any real organization including one archived within 90 days (fresh sensitive-action auth)                  |
 | GET            | `/api/gridmaster/invitations`                 | List invitations across all orgs                                                                                                                            |

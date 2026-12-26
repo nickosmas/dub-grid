@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireGridmasterSession } from "@/lib/api-auth";
+import { requirePlatformPermission } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 import { stripeMode } from "@/lib/stripe";
 import {
@@ -13,7 +13,7 @@ const orgIdSchema = z.guid();
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "billing.read");
     if ("response" in auth) {
       return auth.response;
     }

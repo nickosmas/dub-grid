@@ -1568,3 +1568,17 @@
   - [x] 68o. **Lessons are learned by doing** - each step says what to do and
         waits for the person to do it; Show me is gone, and help is offered only
         to someone who is stuck (owner, 2026-12-25).
+- [ ] 69. **Gridmaster roles and one portal per role** - the one Gridmaster
+      account becomes the Owner; Support, Security, Operations, Billing and
+      Engineering each see only what their job needs, and nothing the portal
+      does today is lost (owner, 2026-12-26). Design: "Gridmaster by role"
+      canvas.
+  - [x] 69a. **Team roles underneath** - the role record, who may do what, and
+        sign-in at the Gridmaster address only. No screen gives out a role yet.
+  - [x] 69b. **Every Gridmaster endpoint asks for its exact permission** and
+        returns only what that role may see; nobody but the Owner can change a
+        team account.
+  - [ ] 69c. **The portals** - the Owner's Home, Organizations, People, Billing,
+        Security, Features and jobs, and Team; one page for each other role.
+  - [ ] 69d. **Support's view-only sessions**, alerts by role, and who has each
+        piece of work on the Owner's Home.

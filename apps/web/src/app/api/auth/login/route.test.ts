@@ -9,6 +9,7 @@ const fetchTermsAcceptanceStatus = vi.fn();
 const rpc = vi.fn();
 const refreshSession = vi.fn();
 const serviceFrom = vi.fn();
+const isPlatformTeamAccount = vi.fn();
 const deleteEndedSessionSandboxes = vi.fn();
 const after = vi.fn((task: () => unknown) => {
   void task();
@@ -46,6 +47,10 @@ vi.mock("@/lib/api-auth", () => ({
 
 vi.mock("@/features/account/server", () => ({
   fetchTermsAcceptanceStatus: (userId: string) => fetchTermsAcceptanceStatus(userId),
+}));
+
+vi.mock("@/lib/platform-team", () => ({
+  isPlatformTeamAccount: (...args: unknown[]) => isPlatformTeamAccount(...args),
 }));
 
 vi.mock("@/lib/supabase-service", () => ({
@@ -173,6 +178,7 @@ function makeRequest(
 
 describe("POST /api/auth/login", () => {
   beforeEach(() => {
+    isPlatformTeamAccount.mockReset().mockResolvedValue(false);
     vi.clearAllMocks();
     deleteEndedSessionSandboxes.mockResolvedValue(0);
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
@@ -523,14 +529,29 @@ describe("POST /api/auth/login", () => {
     expect(body).not.toHaveProperty("session");
   });
 
+  it("rejects a team member on an organization login too", async () => {
+    signInWithPassword.mockResolvedValueOnce({
+      data: {
+        session: makeSession({ platform_role: "none", platform_staff_role: "support" }),
+        user: {
+          id: USER_ID,
+          email: "team@example.com",
+          email_confirmed_at: "2026-01-01T00:00:00Z",
+          factors: [],
+        },
+      },
+      error: null,
+    });
+
+    const res = await POST(makeRequest("acme.localhost"));
+
+    expect(res.status).toBe(403);
+    await expect(res.json()).resolves.toMatchObject({ code: "GRIDMASTER_PORTAL_REQUIRED" });
+    expect(isPlatformTeamAccount).not.toHaveBeenCalled();
+  });
+
   it("uses the profile role to block a gridmaster whose newly-issued token is stale", async () => {
-    serviceFrom.mockImplementation(() => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: { platform_role: "gridmaster" }, error: null }),
-        }),
-      }),
-    }));
+    isPlatformTeamAccount.mockResolvedValue(true);
     signInWithPassword.mockResolvedValueOnce({
       data: {
         session: makeSession({ org_id: ORG_ID, org_slug: "acme", org_role: "admin" }),
@@ -884,13 +905,7 @@ describe("POST /api/auth/login", () => {
   }
 
   function stubGridmasterProfile() {
-    serviceFrom.mockImplementation(() => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: { platform_role: "gridmaster" }, error: null }),
-        }),
-      }),
-    }));
+    isPlatformTeamAccount.mockResolvedValue(true);
   }
 
   it("gridmaster: lands on the portal without a second mint when the token says Gridmaster", async () => {
@@ -902,6 +917,16 @@ describe("POST /api/auth/login", () => {
     expect(res.status).toBe(200);
     expect(refreshSession).not.toHaveBeenCalled();
     expect(body.session.access_token).toBe(session.access_token);
+    expect(body.destination).toBe("/gridmaster");
+  });
+
+  it("team member: lands on the portal without a second mint", async () => {
+    signInGridmaster({ platform_role: "none", platform_staff_role: "billing" });
+
+    const body = await (await POST(makeRequest("gridmaster.localhost"))).json();
+
+    expect(refreshSession).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
     expect(body.destination).toBe("/gridmaster");
   });
 

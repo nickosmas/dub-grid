@@ -13,6 +13,31 @@ explicitly handed off. It does not authorize Operations Console separation,
 customer API convergence, Worker/eventing, or any other wider-rearchitecture
 work.
 
+## 0. As built (item 69, 2026-12-26)
+
+This section replaces the parts of the plan below that it contradicts.
+
+- **The Owner is the account whose `platform_role` is `gridmaster`.** Nothing
+  about that account changes: `is_gridmaster()`, every policy and every function
+  still recognize it, and only it.
+- **Every other team member has a row in `platform_role_assignments`** (migration 180) and `platform_role = 'none'`. The database therefore refuses them
+  everywhere by default. The plan below kept `gridmaster` on every team account
+  as a compatibility marker; that would have left about sixty migrations'
+  worth of policies open to anyone on the team until each was rewritten.
+- **The catalogue is `packages/authz/src/platform-permissions.ts`**, and its test
+  holds the approved split, role by role.
+- **A route opens to a team member only through `requirePlatformPermission`**,
+  which reads the live assignment. Such a route reads and writes through the
+  service client, because row-level security refuses the caller.
+- **The token carries `platform_staff_role`** for the proxy and for choosing what
+  to draw. It grants nothing.
+- **A team account belongs to no organization**, signs in only at the Gridmaster
+  address, and can't delete itself. Changing a role ends its sessions.
+- **Only the Owner may change a team account.** Support and Security can reset
+  passwords, sign-in emails and two-factor for customers, so without this rule
+  either could take over the Owner's account.
+- Ownership transfer is not built. There is one Owner.
+
 ## 1. Decision
 
 DubGrid will replace the all-powerful Gridmaster authorization model with a

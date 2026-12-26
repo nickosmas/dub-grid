@@ -8,7 +8,7 @@ const webSourceRoot = path.join(repoRoot, "apps", "web", "src");
 const serviceAccess =
   /from\s+["']@\/lib\/supabase-service["']|\bgetSupabaseSecretKey\b|\bSUPABASE_SERVICE_ROLE_KEY\b/;
 const canonicalPrivilegedAuthorization =
-  /\b(?:requireOrgPermissions|requireGridmasterSession|canManageEmployees)\s*\(/;
+  /\b(?:requireOrgPermissions|requirePlatformPermission|canManageEmployees)\s*\(/;
 
 const INDEPENDENTLY_AUTHENTICATED_ROUTES: Record<string, string> = {
   "apps/web/src/app/api/auth/login/route.ts":
@@ -235,7 +235,7 @@ describe("privileged service-role authorization boundaries", () => {
     expect(employeeGuard).toMatch(/from\("organizations"\)[\s\S]*?\.is\("archived_at", null\)/);
     expect(employeeGuard).toMatch(/adminPerms\?\.canManageEmployees === true/);
     expect(gridmasterGuard).toMatch(
-      /requireGridmasterSession[\s\S]*?from\("profiles"\)[\s\S]*?profile\?\.platform_role !== "gridmaster"/,
+      /requirePlatformPermission[\s\S]*?from\("profiles"\)[\s\S]*?from\("platform_role_assignments"\)[\s\S]*?platform_role === "gridmaster" \? "owner" : null/,
     );
   });
 });

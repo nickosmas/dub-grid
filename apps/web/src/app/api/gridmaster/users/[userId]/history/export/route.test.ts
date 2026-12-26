@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const validateCsrfOrigin = vi.fn();
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
 const loadHistory = vi.fn();
 const writeAudit = vi.fn();
@@ -11,7 +11,11 @@ vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
 }));
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({ service: true }) }));
@@ -40,7 +44,7 @@ describe("POST /api/gridmaster/users/[userId]/history/export", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
-    requireGridmasterSession.mockResolvedValue({ user: { id: "gm", email: "gm@dubgrid.com" } });
+    requirePlatformPermission.mockResolvedValue({ user: { id: "gm", email: "gm@dubgrid.com" } });
     requireSensitiveActionAuth.mockResolvedValue({ user: { id: "gm" } });
     loadHistory.mockResolvedValue({ entries: [ENTRY], truncated: false });
     writeAudit.mockResolvedValue(undefined);
@@ -51,7 +55,7 @@ describe("POST /api/gridmaster/users/[userId]/history/export", () => {
       NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     );
     expect((await call()).status).toBe(403);
-    expect(requireGridmasterSession).not.toHaveBeenCalled();
+    expect(requirePlatformPermission).not.toHaveBeenCalled();
   });
 
   it("exports nothing and records nothing on a stale session", async () => {

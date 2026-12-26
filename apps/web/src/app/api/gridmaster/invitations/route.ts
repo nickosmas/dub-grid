@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { z } from "zod";
-import { requireGridmasterSession } from "@/lib/api-auth";
+import { requirePlatformPermission } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 
@@ -11,7 +11,7 @@ const querySchema = z.object({
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "invitations.manage");
     if ("response" in auth) {
       return auth.response;
     }

@@ -31,6 +31,11 @@ const endUserSessionsInOrganization = vi.fn();
 const disableMobilePushTokensForOrg = vi.fn();
 
 const scheduleSuspensionNotice = vi.fn();
+vi.mock("@/lib/platform-team", () => ({
+  platformActorCan: async () => false,
+  isPlatformTeamAccount: async () => false,
+}));
+
 vi.mock("@/features/employees/server/suspension-notice", () => ({
   scheduleSuspensionNotice: (...args: unknown[]) => scheduleSuspensionNotice(...args),
 }));

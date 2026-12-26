@@ -1,6 +1,7 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { decodeJwt } from "jose";
 import { z } from "zod";
+import { platformRoleFromClaims } from "@dubgrid/authz";
 import {
   ACCOUNT_DISABLED_CODE,
   ACCOUNT_DISABLED_MESSAGE,
@@ -20,6 +21,7 @@ import {
 import { retryAfterSeconds } from "@/lib/retry-after";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { createAnonClient, createTokenScopedClient } from "@/lib/api-auth";
+import { isPlatformTeamAccount } from "@/lib/platform-team";
 import { getServiceClient } from "@/lib/supabase-service";
 import { SANDBOX_COOKIE_NAME } from "@/lib/sandbox-cookie";
 import { deleteEndedSessionSandboxes } from "@/features/test-sandbox/server";
@@ -94,11 +96,12 @@ const GRIDMASTER_PORTAL_REQUIRED_CODE = "GRIDMASTER_PORTAL_REQUIRED";
 const GRIDMASTER_PORTAL_REQUIRED_MESSAGE =
   "Gridmaster accounts must sign in through the Gridmaster Portal before impersonating an organization.";
 
+/** The Owner or anyone on the DubGrid team: they sign in at the portal only. */
 async function isGridmasterAccount(
   userId: string,
   claims: ReturnType<typeof decodeJwt>,
 ): Promise<boolean> {
-  if (claims.platform_role === "gridmaster") return true;
+  if (platformRoleFromClaims(claims)) return true;
   // A present non-gridmaster claim came from the same access-token hook and is
   // already authoritative for this session. Avoid an extra profile lookup on
   // the normal organization-login path.
@@ -107,12 +110,7 @@ async function isGridmasterAccount(
   // A newly issued token can occasionally predate the custom access-token
   // hook. Check the authoritative profile so that stale claims cannot let a
   // Gridmaster enter an organization login flow before the token is refreshed.
-  const { data } = await getServiceClient()
-    .from("profiles")
-    .select("platform_role")
-    .eq("id", userId)
-    .maybeSingle();
-  return data?.platform_role === "gridmaster";
+  return isPlatformTeamAccount(getServiceClient(), userId);
 }
 
 /**
@@ -355,7 +353,7 @@ async function orchestratePostSignIn(
     // The token predates the access-token hook (isGridmasterAccount fell back
     // to the profile): refresh once so the hook stamps platform_role before we
     // navigate. A token that already carries it needs no second mint.
-    if (claims.platform_role !== "gridmaster") {
+    if (!platformRoleFromClaims(claims)) {
       const refreshed = await refreshGridmasterSession(session);
       if (!refreshed.ok) return refreshed;
       session = refreshed.session;

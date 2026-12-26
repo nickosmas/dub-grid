@@ -6,7 +6,7 @@ const repoRoot = path.resolve(process.cwd(), "..", "..");
 const apiRoot = path.join(repoRoot, "apps", "web", "src", "app", "api");
 
 const canonicalAuthorizationCall =
-  /\b(?:requireAuthenticatedSession|requireAuthenticatedUserWithClaims|requireAuthenticatedUserWithTokenClaims|requireAuthenticatedUser|requireLiveAuthenticatedSession|requireSensitiveActionAuth|requireGridmasterSession|requireOrgPermissions|requireSelfServiceOrg)\s*\(/;
+  /\b(?:requireAuthenticatedSession|requireAuthenticatedUserWithClaims|requireAuthenticatedUserWithTokenClaims|requireAuthenticatedUser|requireLiveAuthenticatedSession|requireSensitiveActionAuth|requirePlatformPermission|requireOrgPermissions|requireSelfServiceOrg)\s*\(/;
 const delegatedAuthorizationCall = /\b(?:authorizeAuditLogRead|createMfaLifecycleHandler)\s*\(/;
 
 /**
@@ -108,7 +108,7 @@ describe("web API authorization boundaries", () => {
   it("keeps the audit-log delegation behind canonical live authorization", () => {
     const source = readFileSync(path.join(repoRoot, "apps/web/src/lib/audit/authorize.ts"), "utf8");
 
-    expect(source).toMatch(/\brequireGridmasterSession\s*\(/);
+    expect(source).toMatch(/\brequirePlatformPermission\s*\(/);
     expect(source).toMatch(/\brequireOrgPermissions\s*\(/);
   });
 

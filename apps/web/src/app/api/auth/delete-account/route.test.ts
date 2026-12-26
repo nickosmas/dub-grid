@@ -28,6 +28,10 @@ vi.mock("@/lib/supabase-service", () => ({
 vi.mock("@/features/account/server", () => ({
   canDeleteAccountDirectly: (...args: unknown[]) => canDeleteAccountDirectly(...args),
 }));
+const isPlatformTeamAccount = vi.fn();
+vi.mock("@/lib/platform-team", () => ({
+  isPlatformTeamAccount: (...args: unknown[]) => isPlatformTeamAccount(...args),
+}));
 vi.mock("@/lib/sentry", () => ({
   captureException: (...args: unknown[]) => captureException(...args),
 }));
@@ -61,6 +65,7 @@ type ServiceOpts = {
 };
 
 function buildServiceClient(opts: ServiceOpts) {
+  isPlatformTeamAccount.mockResolvedValue(opts.platformRole === "gridmaster");
   const memberships = opts.memberships ?? [];
   const counts = opts.superAdminCountByOrg ?? {};
   const cleanup = opts.cleanupFailures ?? new Set<string>();

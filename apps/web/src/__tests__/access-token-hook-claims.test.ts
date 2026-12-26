@@ -20,6 +20,7 @@ const HOOK_MINTED_CLAIMS = [
   "org_role",
   "org_slug",
   "platform_role",
+  "platform_staff_role",
 ] as const;
 
 describe("the live access token hook keeps minting every claim the app gates on", () => {
@@ -38,7 +39,7 @@ describe("the live access token hook keeps minting every claim the app gates on"
   });
 
   it("resolves the newest definition rather than a fixed migration", () => {
-    expect(hook.file).toBe("128_web_session_idle_limit.sql");
+    expect(hook.file).toBe("180_platform_team_roles.sql");
   });
 });
 

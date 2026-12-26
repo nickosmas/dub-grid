@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { z } from "zod";
-import { createRequestSupabaseClient, requireGridmasterSession } from "@/lib/api-auth";
+import { platformRpcClient, requirePlatformPermission } from "@/lib/api-auth";
 import logger from "@/lib/logger";
 
 const querySchema = z.object({
@@ -12,11 +12,10 @@ const querySchema = z.object({
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "activity.read");
     if ("response" in auth) {
       return auth.response;
     }
-    void auth;
 
     const parsed = querySchema.safeParse({
       orgId: req.nextUrl.searchParams.get("orgId") ?? undefined,
@@ -27,7 +26,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: API_ERRORS.INVALID_REQUEST }, { status: 400 });
     }
 
-    const { data, error } = await createRequestSupabaseClient(req).rpc("get_audit_log", {
+    const { data, error } = await platformRpcClient(req, auth).rpc("get_audit_log", {
       p_org_id: parsed.data.orgId ?? null,
       p_limit: parsed.data.limit ?? 50,
       p_offset: parsed.data.offset ?? 0,

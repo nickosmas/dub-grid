@@ -10,7 +10,7 @@ import type {
   DbShiftCategory,
 } from "@dubgrid/db-types";
 import { getServiceClient } from "@/lib/supabase-service";
-import { requireGridmasterSession } from "@/lib/api-auth";
+import { requirePlatformPermission } from "@/lib/api-auth";
 import { buildScheduleAssignmentOptions } from "@/lib/assignable-shifts";
 import { buildShiftDisplayParts } from "@/lib/assignable-shifts";
 import {
@@ -127,7 +127,7 @@ type ShiftRow = {
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "impersonation.change");
     if ("response" in auth) {
       return auth.response;
     }

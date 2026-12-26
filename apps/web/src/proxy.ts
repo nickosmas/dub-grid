@@ -15,7 +15,7 @@ import {
   hostedSupabaseConnectSources,
   localSupabaseConnectSources,
 } from "@/lib/local-supabase-csp";
-import { evaluateMfaClaimState } from "@dubgrid/authz";
+import { evaluateMfaClaimState, platformRoleFromClaims } from "@dubgrid/authz";
 import { buildSubdomainHost, parseHost } from "@/lib/subdomain";
 import { THEME_COOKIE_NAME, withThemeParam } from "@/lib/theme-preference";
 import { cacheThrough, CacheKey, TTL } from "@/lib/cache";
@@ -168,11 +168,20 @@ const ROLE_HIERARCHY: Record<string, number> = {
 interface JWTClaims {
   session_id?: string;
   platform_role?: string;
+  /** A DubGrid team member's role; the Owner has platform_role instead. */
+  platform_staff_role?: string;
   org_role?: string;
   org_id?: string;
   org_slug?: string;
   aal?: string;
   mfa_enrolled?: boolean;
+}
+
+/** Pages a DubGrid team member can open; everything else is the portal. */
+const TEAM_STAFF_PATHS = [GRIDMASTER_POST_LOGIN_DESTINATION, "/profile", "/accept-terms"];
+
+function isWithinPath(pathname: string, path: string): boolean {
+  return pathname === path || pathname.startsWith(`${path}/`);
 }
 
 /**
@@ -411,7 +420,7 @@ export async function proxy(req: NextRequest) {
       // Don't trust gridmaster from unverified tokens — a forged JWT could
       // claim platform-level access. Org-level roles (super_admin/admin) are
       // safe to pass through because RLS enforces all data access anyway.
-      if (claims.platform_role === "gridmaster") {
+      if (platformRoleFromClaims(claims)) {
         const loginUrl = new URL("/login", req.url);
         loginUrl.searchParams.set("error", "session_invalid");
         return NextResponse.redirect(loginUrl);
@@ -422,7 +431,7 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  if (claims.platform_role === "gridmaster" && !claimsVerified) {
+  if (platformRoleFromClaims(claims) && !claimsVerified) {
     const loginUrl = new URL("/login", req.url);
     loginUrl.searchParams.set("error", "session_invalid");
     return NextResponse.redirect(loginUrl);
@@ -446,14 +455,18 @@ export async function proxy(req: NextRequest) {
   // from the caller's profile so route guards still work.
   // Gridmaster legitimately has no org_id/org_slug — skip fallback for them.
   let isGridmaster = claims.platform_role === "gridmaster";
+  // A team member has no organization either. Their data comes only from
+  // routes that ask for their exact permission.
+  const isTeamStaff = !isGridmaster && platformRoleFromClaims(claims) !== null;
   const subdomainMismatch =
     !isGridmaster && subdomain && subdomain !== "gridmaster" && claims.org_slug !== subdomain;
 
   if (
-    !claims.platform_role ||
-    !claims.org_role ||
-    (!isGridmaster && (!claims.org_id || !claims.org_slug)) ||
-    subdomainMismatch
+    !isTeamStaff &&
+    (!claims.platform_role ||
+      !claims.org_role ||
+      (!isGridmaster && (!claims.org_id || !claims.org_slug)) ||
+      subdomainMismatch)
   ) {
     const userId = session.user.id;
 
@@ -694,20 +707,31 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  // Only platform gridmasters may use the reserved Gridmaster host.
-  if (subdomain === "gridmaster" && effectiveRole !== "gridmaster" && !isImpersonating) {
+  // Only the DubGrid team may use the reserved Gridmaster host.
+  if (
+    subdomain === "gridmaster" &&
+    effectiveRole !== "gridmaster" &&
+    !isTeamStaff &&
+    !isImpersonating
+  ) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
   // Gridmasters use their dedicated wildcard subdomain on every authenticated
   // route. This also fixes a Gridmaster login that began from the apex host.
-  if (isGridmaster && !isImpersonating && subdomain !== "gridmaster") {
+  if ((isGridmaster || isTeamStaff) && !isImpersonating && subdomain !== "gridmaster") {
     const url = new URL(req.url);
     url.host = buildSubdomainHost("gridmaster", parsedHost);
     // In dev the theme cookie is host-only, so the hop hands the theme over in
     // the URL, as the subdomain login page does when it bounces to the apex.
     const theme = req.cookies.get(THEME_COOKIE_NAME)?.value;
     return redirectWithCookies(new URL(withThemeParam(url.toString(), theme)), res);
+  }
+
+  // A team member has the portal and their own account, never an
+  // organization's screens.
+  if (isTeamStaff && !TEAM_STAFF_PATHS.some((path) => isWithinPath(pathname, path))) {
+    return redirectWithCookies(new URL(GRIDMASTER_POST_LOGIN_DESTINATION, req.url), res);
   }
 
   // Keep regular organization users on the host named by their active-org
@@ -844,7 +868,7 @@ export async function proxy(req: NextRequest) {
 
   // Gridmaster-only route — always allow actual gridmasters (even during impersonation,
   // since /gridmaster access auto-ends impersonation above)
-  if (pathname.startsWith("/gridmaster") && !isGridmaster) {
+  if (pathname.startsWith("/gridmaster") && !isGridmaster && !isTeamStaff) {
     return NextResponse.redirect(new URL("/schedule", req.url));
   }
 

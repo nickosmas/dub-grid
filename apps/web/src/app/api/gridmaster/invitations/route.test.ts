@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const select = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
 }));
 
 vi.mock("@/lib/supabase-service", () => ({
@@ -23,7 +27,7 @@ const ORG_ID = "22222222-2222-4222-8222-222222222222";
 describe("GET /api/gridmaster/invitations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    requireGridmasterSession.mockResolvedValue({ user: { id: "gm-1" } });
+    requirePlatformPermission.mockResolvedValue({ user: { id: "gm-1" } });
     select.mockReturnValue({
       eq: () => ({
         order: async () => ({
@@ -35,7 +39,7 @@ describe("GET /api/gridmaster/invitations", () => {
   });
 
   it("rejects non-gridmaster sessions", async () => {
-    requireGridmasterSession.mockResolvedValue({
+    requirePlatformPermission.mockResolvedValue({
       response: NextResponse.json({ error: "forbidden" }, { status: 403 }),
     });
     const response = await GET(

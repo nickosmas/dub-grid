@@ -11,7 +11,11 @@ import {
   type BillingPolicy,
   type BillingPolicyKey,
 } from "@dubgrid/domain";
-import { requireGridmasterSession, requireSensitiveActionAuth } from "@/lib/api-auth";
+import {
+  refusePlatformAction,
+  requirePlatformPermission,
+  requireSensitiveActionAuth,
+} from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -104,7 +108,7 @@ async function readPlatform(serviceClient: ReturnType<typeof getServiceClient>) 
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await requireGridmasterSession(req);
+  const auth = await requirePlatformPermission(req, "billing.read");
   if ("response" in auth) return auth.response;
 
   try {
@@ -123,7 +127,7 @@ export async function POST(req: NextRequest) {
   const csrfError = validateCsrfOrigin(req);
   if (csrfError) return csrfError;
 
-  const auth = await requireGridmasterSession(req);
+  const auth = await requirePlatformPermission(req, ["billing.manage", "billing.defaults"]);
   if ("response" in auth) return auth.response;
   const { user } = auth;
 
@@ -137,6 +141,12 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
   }
+
+  const refusal = refusePlatformAction(
+    auth,
+    parsed.data.scope === "organization" ? "billing.manage" : "billing.defaults",
+  );
+  if (refusal) return refusal;
 
   // Either write changes when organizations lock, for one organization or all.
   const assurance = await requireSensitiveActionAuth(req);

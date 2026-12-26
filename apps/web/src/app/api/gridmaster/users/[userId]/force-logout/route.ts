@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
   createRequestSupabaseClient,
-  requireGridmasterSession,
+  requirePlatformPermission,
   requireSensitiveActionAuth,
   stepUpResponseForRefusal,
 } from "@/lib/api-auth";
@@ -12,6 +12,7 @@ import logger from "@/lib/logger";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
 import { scheduleSecurityAlert } from "@/features/account/server/security-alerts";
 import { endUserSessions } from "@/lib/auth/revocation";
+import { loadPersonTarget } from "@/features/gridmaster/server/person-target";
 
 const paramsSchema = z.object({
   userId: z.guid(),
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
   }
 
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "people.access.manage");
     if ("response" in auth) {
       return auth.response;
     }
@@ -58,14 +59,21 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
     }
 
     const serviceClient = getServiceClient();
-    const result = await createRequestSupabaseClient(req).rpc("force_logout_user", {
-      p_target_user_id: parsed.data.userId,
-    });
+    if (auth.role === "owner") {
+      const result = await createRequestSupabaseClient(req).rpc("force_logout_user", {
+        p_target_user_id: parsed.data.userId,
+      });
 
-    if (result.error) {
-      const stepUp = await stepUpResponseForRefusal(req, result.error);
-      if (stepUp) return stepUp;
-      throw result.error;
+      if (result.error) {
+        const stepUp = await stepUpResponseForRefusal(req, result.error);
+        if (stepUp) return stepUp;
+        throw result.error;
+      }
+    } else if (!(await loadPersonTarget(serviceClient, parsed.data.userId, auth.role))) {
+      return NextResponse.json(
+        { error: "We couldn't find that account. Refresh the page and try again." },
+        { status: 404 },
+      );
     }
 
     // The SQL function removes tracked database sessions and blocks refresh,

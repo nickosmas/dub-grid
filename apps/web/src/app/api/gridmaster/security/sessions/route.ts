@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { z } from "zod";
 import type { OrganizationRole, PlatformRole } from "@dubgrid/domain";
-import { createRequestSupabaseClient, requireGridmasterSession } from "@/lib/api-auth";
+import { platformRpcClient, requirePlatformPermission } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 import { USER_SESSION_ACTIVE_WINDOW_MS } from "@/features/account/server";
@@ -40,7 +40,7 @@ const querySchema = z.object({
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, "sessions.read");
     if ("response" in auth) {
       return auth.response;
     }
@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
     const limit = parsed.data.limit ?? DEFAULT_PAGE_SIZE;
     const offset = parsed.data.offset ?? 0;
 
-    const requestClient = createRequestSupabaseClient(req);
+    const requestClient = platformRpcClient(req, auth);
     const serviceClient = getServiceClient();
 
     let sessionsQuery = serviceClient
@@ -147,7 +147,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       sessions: sessions.filter((session) => session.userPlatformRole !== "gridmaster"),
-      gridmasterSessions,
+      // Who on the team is signed in is the Owner's to see.
+      gridmasterSessions: auth.role === "owner" ? gridmasterSessions : [],
     });
   } catch (error) {
     logger.error({ error }, "gridmaster security sessions GET failed");
