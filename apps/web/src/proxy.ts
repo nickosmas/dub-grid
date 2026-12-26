@@ -355,6 +355,10 @@ export async function proxy(req: NextRequest) {
     requestHeaders.set("Content-Security-Policy", publicCsp);
     const res = NextResponse.next({ request: { headers: requestHeaders } });
     res.headers.set("Content-Security-Policy", publicCsp);
+    // Whoever signs in next must not be held to a view the last person left open.
+    if (isSignInPage && req.cookies.get(ORGANIZATION_VIEW_COOKIE_NAME)) {
+      res.cookies.set(ORGANIZATION_VIEW_COOKIE_NAME, "", { path: "/", maxAge: 0 });
+    }
     return res;
   }
 
@@ -683,8 +687,8 @@ export async function proxy(req: NextRequest) {
         if (view && client) await endOrganizationViewOnEscape(client, view, session.user);
       }
     } catch (error) {
+      // The cookie stays: while it can't be checked, every API call refuses it.
       Sentry.captureException(error, { extra: { context: "middleware-organization-view" } });
-      res.cookies.set(ORGANIZATION_VIEW_COOKIE_NAME, "", { path: "/", maxAge: 0 });
     }
   }
 

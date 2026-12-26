@@ -96,6 +96,13 @@ vi.mock("@/lib/impersonation-server", () => ({
   verifyImpersonationSession: (...args: unknown[]) => mockVerifyImpersonationSession(...args),
 }));
 
+const mockVerifyOrganizationView = vi.fn();
+const mockEndOrganizationViewOnEscape = vi.fn();
+vi.mock("@/lib/organization-view", () => ({
+  verifyOrganizationView: (...args: unknown[]) => mockVerifyOrganizationView(...args),
+  endOrganizationViewOnEscape: (...args: unknown[]) => mockEndOrganizationViewOnEscape(...args),
+}));
+
 // ── Mock @/lib/cache ────────────────────────────────────────────────────────
 // Pass-through mock: cacheThrough just calls the fetcher directly, and
 // cacheGet misses unless a test says otherwise.
@@ -123,6 +130,7 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_BASE_DOMAIN = "localhost";
   process.env.SUPABASE_SECRET_KEY = "test-service-role-key";
   mockVerifyImpersonationSession.mockResolvedValue(null);
+  mockVerifyOrganizationView.mockResolvedValue(null);
   mockCacheSet.mockResolvedValue(undefined);
   mockCacheGet.mockResolvedValue(null);
   mockServiceFrom.mockImplementation((table: string) => mockSupabaseFrom(table));
@@ -1203,6 +1211,78 @@ describe("middleware: role headers", () => {
     // The mocked NextResponse.next exposes the forwarded request headers.
     expect((res as { headers: Headers }).headers.get("x-dubgrid-role")).toBeNull();
     expect((res as { headers: Headers }).headers.get("x-dubgrid-org-id")).toBeNull();
+  });
+});
+
+describe("middleware: viewing an organization", () => {
+  const VIEW_COOKIE = "dubgrid-organization-view";
+  const view = { sessionId: "view-1", orgId: "org-2", orgSlug: "acme", orgRole: "admin" };
+  const cookie = {
+    name: VIEW_COOKIE,
+    value: JSON.stringify({ sessionId: "view-1", expiresAt: "2999-01-01T00:00:00Z" }),
+  };
+  const support = { platform_role: "none", platform_staff_role: "support", sub: "team-1" };
+  const visit = async (path: string) =>
+    (await runMiddleware(
+      makeNextRequest(`http://gridmaster.localhost:3000${path}`, { cookies: [cookie] }),
+    )) as {
+      _type: string;
+      _redirectUrl?: string;
+      cookies: { _jar: Record<string, { value: string }> };
+    };
+
+  it.each([
+    ["the Owner", { platform_role: "gridmaster", org_role: "user", sub: "team-1" }],
+    ["Support", support],
+  ])("opens the organization's pages to %s as the role shown", async (_name, claims) => {
+    mockSessionWithClaims(claims);
+    mockVerifyOrganizationView.mockResolvedValue(view);
+    for (const path of ["/schedule", "/settings", "/people"]) {
+      const res = await visit(path);
+      expect(res._type).toBe("next");
+      expect(res.cookies._jar[VIEW_COOKIE]).toBeUndefined();
+    }
+    expect(mockVerifyOrganizationView).toHaveBeenCalledWith(expect.anything(), {
+      sessionId: "view-1",
+      viewerId: "team-1",
+      authSessionId: "auth-session-1",
+    });
+
+    mockVerifyOrganizationView.mockResolvedValue({ ...view, orgRole: "user" });
+    expect((await visit("/settings"))._redirectUrl).toContain("/schedule");
+  });
+
+  it("ends the view on the way into the portal", async () => {
+    mockSessionWithClaims(support);
+    mockVerifyOrganizationView.mockResolvedValue(view);
+    const res = await visit("/gridmaster");
+    expect(res._type).toBe("next");
+    expect(res.cookies._jar[VIEW_COOKIE].value).toBe("");
+    expect(mockEndOrganizationViewOnEscape).toHaveBeenCalledWith(
+      expect.anything(),
+      view,
+      expect.objectContaining({ id: "team-1" }),
+    );
+  });
+
+  it("goes back to the portal once the view has ended", async () => {
+    mockSessionWithClaims(support);
+    const res = await visit("/schedule");
+    expect(res._redirectUrl).toBe("http://gridmaster.localhost:3000/gridmaster");
+    expect(res.cookies._jar[VIEW_COOKIE].value).toBe("");
+    expect(mockEndOrganizationViewOnEscape).not.toHaveBeenCalled();
+  });
+
+  it("opens no organization, and keeps refusing changes, while the view can't be checked", async () => {
+    mockSessionWithClaims(support);
+    mockVerifyOrganizationView.mockRejectedValue(new Error("db down"));
+    const res = await visit("/schedule");
+    expect(res._redirectUrl).toBe("http://gridmaster.localhost:3000/gridmaster");
+    expect(res.cookies._jar[VIEW_COOKIE]).toBeUndefined();
+  });
+
+  it("isn't left for whoever signs in next", async () => {
+    expect((await visit("/login")).cookies._jar[VIEW_COOKIE].value).toBe("");
   });
 });
 

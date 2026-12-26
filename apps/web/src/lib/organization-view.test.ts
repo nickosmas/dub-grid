@@ -123,16 +123,17 @@ describe("a request made while viewing", () => {
       const answer = await readOrganizationView(request("/api/billing", { cookie }), "v1", "a1");
       if (!answer || !("response" in answer)) throw new Error("expected a refusal");
       expect(answer.response.status).toBe(403);
-      expect(answer.response.cookies.get(ORGANIZATION_VIEW_COOKIE_NAME)?.value).toBe("");
+      // Still set: the page still says "view only", so its next save must be refused too.
+      expect(answer.response.cookies.get(ORGANIZATION_VIEW_COOKIE_NAME)).toBeUndefined();
     }
   });
 
-  it("doesn't touch the team's own tools", async () => {
-    const answer = await readOrganizationView(
-      request("/api/gridmaster/team", { cookie: COOKIE }),
-      "v1",
-      "a1",
-    );
-    expect(answer).toBeNull();
-  });
+  it.each(["/api/gridmaster/team", "/api/account/logout-cleanup"])(
+    "answers %s to the team member as themselves",
+    async (path) => {
+      tables.delete("organization_view_sessions");
+      const answer = await readOrganizationView(request(path, { cookie: COOKIE }), "v1", "a1");
+      expect(answer).toBeNull();
+    },
+  );
 });

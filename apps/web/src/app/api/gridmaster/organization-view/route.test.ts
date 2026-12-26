@@ -8,6 +8,7 @@ const inserts: Array<{ table: string; row: Record<string, unknown> }> = [];
 const updates: string[] = [];
 const rows = new Map<string, unknown>();
 let auditError: unknown = null;
+let history: Array<Record<string, unknown>> = [];
 
 vi.mock("@/app/api/gridmaster/_lib/impersonation-notice", () => ({
   scheduleImpersonationNotice: (input: unknown) => notice(input),
@@ -16,6 +17,9 @@ vi.mock("@/lib/api-auth", () => ({
   requirePlatformPermission: (...args: unknown[]) => requirePlatformPermission(...args),
   requireSensitiveActionAuth: (...args: unknown[]) => requireSensitiveActionAuth(...args),
 }));
+vi.mock("@/features/gridmaster/server/person-record", () => ({
+  resolveActors: async () => ({ v1: "support@dubgrid.test", p1: "janet@calm.test" }),
+}));
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: () => null }));
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
 vi.mock("@/lib/audit/origin", () => ({ auditOrigin: async () => ({ ip_address: "203.0.113.7" }) }));
@@ -23,7 +27,7 @@ vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
     from(table: string) {
       const query: Record<string, unknown> = {};
-      for (const name of ["select", "eq", "is"]) query[name] = () => query;
+      for (const name of ["select", "eq", "is", "order", "range"]) query[name] = () => query;
       query.maybeSingle = async () => ({ data: rows.get(table) ?? null, error: null });
       query.single = query.maybeSingle;
       query.update = () => {
@@ -35,13 +39,16 @@ vi.mock("@/lib/supabase-service", () => ({
         return query;
       };
       query.then = (resolve: (value: unknown) => void) =>
-        resolve({ data: [], error: table === "audit_log" ? auditError : null });
+        resolve({
+          data: table === "organization_view_sessions" ? history : [],
+          error: table === "audit_log" ? auditError : null,
+        });
       return query;
     },
   }),
 }));
 
-import { POST } from "./route";
+import { GET, POST } from "./route";
 
 const ORG_ID = "22222222-2222-4222-8222-222222222222";
 const PERSON_ID = "11111111-1111-4111-8111-111111111111";
@@ -60,6 +67,7 @@ beforeEach(() => {
   updates.length = 0;
   rows.clear();
   auditError = null;
+  history = [];
   requirePlatformPermission.mockResolvedValue({
     user: { id: "viewer", email: "support@example.com" },
     sessionId: "auth-session",
@@ -92,6 +100,8 @@ describe("POST /api/gridmaster/organization-view", () => {
       role: "admin",
       personName: null,
     });
+    // It refuses changes, so it must outlast the view on a page left open.
+    expect(response.cookies.get("dubgrid-organization-view")!.maxAge).toBeGreaterThan(30 * 60);
     expect(notice).not.toHaveBeenCalled();
   });
 
@@ -132,5 +142,58 @@ describe("POST /api/gridmaster/organization-view", () => {
     expect(response.status).toBe(500);
     expect(response.cookies.get("dubgrid-organization-view")).toBeUndefined();
     expect(updates.at(-1)).toBe("organization_view_sessions");
+  });
+});
+
+describe("GET /api/gridmaster/organization-view", () => {
+  const session = {
+    session_id: "s1",
+    viewer_id: "v1",
+    org_id: ORG_ID,
+    org_role: "admin",
+    target_user_id: null,
+    reason,
+    ip_address: null,
+    user_agent: null,
+    created_at: "2026-12-26T10:00:00.000Z",
+    expires_at: "2026-12-26T10:30:00.000Z",
+    ended_at: null,
+    organizations: { name: "Calm Haven" },
+  };
+  const read = (query = "") =>
+    GET(new NextRequest(`http://localhost/api/gridmaster/organization-view${query}`));
+
+  it("lists who looked, as whom, and how each look ended", async () => {
+    history = [
+      session,
+      { ...session, session_id: "s2", target_user_id: "p1", ended_at: "2026-12-26T10:05:00.000Z" },
+      { ...session, session_id: "s3", ended_at: "2026-12-26T11:00:00.000Z" },
+      { ...session, session_id: "s4", viewer_id: "gone" },
+    ];
+    const { entries } = await (await read()).json();
+    expect(entries[0]).toMatchObject({
+      gridmasterEmail: "support@dubgrid.test",
+      targetEmail: "Admin",
+      targetOrgName: "Calm Haven",
+      justification: reason,
+      endedAt: null,
+      endReason: null,
+    });
+    expect(entries[1]).toMatchObject({ targetEmail: "janet@calm.test", endReason: "manual" });
+    // Closed late, so it ended when it ran out.
+    expect(entries[2]).toMatchObject({ endedAt: session.expires_at, endReason: "expired" });
+    expect(entries[3].gridmasterEmail).toBe("Unknown account");
+  });
+
+  it("needs the history permission and sensible paging", async () => {
+    expect((await read("?limit=5000")).status).toBe(400);
+    requirePlatformPermission.mockResolvedValueOnce({
+      response: NextResponse.json({}, { status: 403 }),
+    });
+    expect((await read()).status).toBe(403);
+    expect(requirePlatformPermission).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "impersonation.history",
+    );
   });
 });

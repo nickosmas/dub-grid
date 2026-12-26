@@ -9,7 +9,7 @@ import {
   ORGANIZATION_VIEW_ONLY_CODE,
   parseOrganizationView,
 } from "./organization-view-cookie";
-import { isTeamToolPath, organizationViewAllows } from "./organization-view-rules";
+import { isOutsideOrganizationView, organizationViewAllows } from "./organization-view-rules";
 
 function cookieValue(req: NextRequest): string | undefined {
   return req.cookies?.get(ORGANIZATION_VIEW_COOKIE_NAME)?.value;
@@ -46,13 +46,15 @@ export function clearOrganizationView(response: NextResponse): void {
   response.cookies.set(ORGANIZATION_VIEW_COOKIE_NAME, "", { path: "/", maxAge: 0 });
 }
 
+/**
+ * Leaves the cookie alone. Until the browser opens another page, this one still
+ * says "view only", and without the cookie its next save would be the Owner's own.
+ */
 function endedResponse(): NextResponse {
-  const response = NextResponse.json(
+  return NextResponse.json(
     { error: "That view has ended.", code: ORGANIZATION_VIEW_ENDED_CODE },
     { status: 403 },
   );
-  clearOrganizationView(response);
-  return response;
 }
 
 /**
@@ -67,7 +69,7 @@ export async function readOrganizationView(
   authSessionId: string,
 ): Promise<{ view: OrganizationView } | { response: NextResponse } | null> {
   const value = cookieValue(req);
-  if (value === undefined || isTeamToolPath(new URL(req.url).pathname)) return null;
+  if (value === undefined || isOutsideOrganizationView(new URL(req.url).pathname)) return null;
   const cookie = parseOrganizationView(value);
   if (!cookie) return { response: endedResponse() };
   try {

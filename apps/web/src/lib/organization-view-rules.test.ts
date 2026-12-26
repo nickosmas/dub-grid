@@ -29,6 +29,7 @@ describe("organizationViewAllows", () => {
     ["POST", "constructor", null],
     ["GET", "/api/organizations/export", null],
     ["GET", "/api/reports/operations/export", null],
+    ["GET", "/api/auth/data-export", null],
     ["POST", "/api/gridmaster/audit-log/anything", null],
   ])("refuses %s %s %s", async (method, path, action) => {
     await expect(allows(method, path, action)).resolves.toBe(false);

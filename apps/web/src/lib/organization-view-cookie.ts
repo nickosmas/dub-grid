@@ -7,6 +7,12 @@ export const ORGANIZATION_VIEW_COOKIE_NAME = "dubgrid-organization-view";
 export const ORGANIZATION_VIEW_ONLY_CODE = "ORGANIZATION_VIEW_ONLY";
 export const ORGANIZATION_VIEW_ENDED_CODE = "ORGANIZATION_VIEW_ENDED";
 
+/**
+ * Longer than any view lasts. The cookie is what refuses changes, so it must
+ * still be there when the view runs out; opening any page then clears it.
+ */
+export const ORGANIZATION_VIEW_COOKIE_MAX_AGE_SECONDS = 24 * 60 * 60;
+
 export type OrganizationViewRole = "super_admin" | "admin" | "user";
 
 export interface OrganizationViewCookie {

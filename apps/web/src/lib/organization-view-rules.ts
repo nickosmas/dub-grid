@@ -48,16 +48,22 @@ const DOWNLOAD_PATHS: ReadonlySet<string> = new Set([
   "/api/export",
   "/api/organizations/export",
   "/api/reports/operations/export",
+  "/api/auth/data-export",
 ]);
 
 /**
  * The team's own tools check their own permissions and never act as the view.
  * The audit log is also the organization's own Activity Log, so there it does.
  */
-export function isTeamToolPath(pathname: string): boolean {
+function isTeamToolPath(pathname: string): boolean {
   return (
     pathname.startsWith("/api/gridmaster/") && !pathname.startsWith("/api/gridmaster/audit-log")
   );
+}
+
+/** Requests the view has no part in: they are answered to the team member as themselves. */
+export function isOutsideOrganizationView(pathname: string): boolean {
+  return isTeamToolPath(pathname) || OWN_SESSION_PATHS.has(pathname);
 }
 
 export function organizationViewAllows(
@@ -65,7 +71,7 @@ export function organizationViewAllows(
   pathname: string,
   readAction: () => Promise<string | null>,
 ): boolean | Promise<boolean> {
-  if (isTeamToolPath(pathname) || OWN_SESSION_PATHS.has(pathname)) return true;
+  if (isOutsideOrganizationView(pathname)) return true;
   if (DOWNLOAD_PATHS.has(pathname)) return false;
   if (method === "GET" || method === "HEAD") return true;
   if (method !== "POST") return false;

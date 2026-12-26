@@ -12,6 +12,7 @@ import { orgDb } from "@/lib/db/org-db";
 import logger from "@/lib/logger";
 import { endOrganizationView } from "@/lib/organization-view";
 import {
+  ORGANIZATION_VIEW_COOKIE_MAX_AGE_SECONDS,
   ORGANIZATION_VIEW_COOKIE_NAME,
   type OrganizationViewCookie,
   type OrganizationViewRole,
@@ -172,7 +173,7 @@ export async function POST(req: NextRequest) {
       path: "/",
       sameSite: "lax",
       secure: req.nextUrl.protocol === "https:",
-      expires: new Date(cookie.expiresAt),
+      maxAge: ORGANIZATION_VIEW_COOKIE_MAX_AGE_SECONDS,
     });
     return response;
   } catch (error) {
