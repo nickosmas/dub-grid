@@ -32,7 +32,8 @@ export function gridFitSize(token: string): string {
  * A fit line at `baseSize` (a type token): full width, its overflow measured
  * rather than shown. One line unless `wrap`, which lets a name break between
  * words; a word wider than the line still overflows, so it shrinks instead of
- * breaking.
+ * breaking. Clipped sideways only: these lines are set as tight as 1, where
+ * `overflow: hidden` would cut the letters' tails and accents.
  */
 export function gridFitLine(baseSize: string, { wrap = false } = {}): CSSProperties {
   return {
@@ -41,7 +42,7 @@ export function gridFitLine(baseSize: string, { wrap = false } = {}): CSSPropert
     minWidth: 0,
     whiteSpace: wrap ? "normal" : "nowrap",
     overflowWrap: "normal",
-    overflow: "hidden",
+    overflowX: "clip",
     textAlign: "center",
     fontSize: gridFitSize(baseSize),
   };

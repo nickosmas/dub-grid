@@ -175,7 +175,7 @@ export default function CalendarDatePicker({
               style={{
                 flex: 1,
                 minWidth: 0,
-                overflow: "hidden",
+                overflowX: "clip",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
               }}

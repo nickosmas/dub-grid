@@ -1,0 +1,181 @@
+# Retakes the app's screens shown on the landing page, in Learn DubGrid and on
+# the Help page whenever a merge into dev could have changed one, and opens a
+# pull request when a picture came out different. Nothing is merged here: the
+# landing page is public, so someone looks at the pictures first.
+
+name: Refresh Pictures
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - "apps/web/src/**"
+      - "apps/mobile/app/**"
+      - "apps/mobile/src/**"
+      - "packages/**"
+      - "scripts/guide-pictures/**"
+      - "scripts/landing-pictures/**"
+      - ".github/workflows/refresh-pictures.yml"
+      - "!**/*.test.*"
+      - "!apps/web/src/app/api/**"
+      - "!apps/web/src/components/landing/captures/**"
+      - "!apps/web/src/features/guides/pictures/pictures.*"
+      - "!apps/web/src/features/help/pictures/pictures.*"
+
+permissions:
+  contents: read
+
+# Only the newest dev matters, so a second merge replaces a run still going.
+concurrency:
+  group: refresh-pictures
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  PICTURES: >-
+    apps/web/src/components/landing/captures
+    apps/web/src/features/guides/pictures
+    apps/web/src/features/help/pictures
+
+jobs:
+  take:
+    name: Take the pictures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    env:
+      TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      # Well-known Supabase CLI local dev keys (deterministic, not secrets).
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
+      SUPABASE_SECRET_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_BASE_DOMAIN: localhost
+      CACHE_KEY_PREFIX: "pictures-${{ github.run_id }}-${{ github.run_attempt }}:"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Downloads drop now and then; e2e.yml explains this and the next two steps.
+      - run: |
+          for attempt in 1 2 3; do
+            npm run deps:rebuild && exit 0
+            sleep $((attempt * 10))
+          done
+          exit 1
+      - name: Reserve Supabase's local ports
+        run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          sudo ss -tnpK '( sport >= :54320 and sport <= :54329 )'
+      - name: Start Supabase
+        run: |
+          for attempt in 1 2 3 4; do
+            npx supabase start && exit 0
+            npx supabase stop --no-backup || true
+            sleep $((attempt * 30))
+          done
+          exit 1
+      - name: Seed database
+        run: npx tsx seed.ts
+        env:
+          FORCE_LOCAL_DB: "1"
+      # The phones use packages the web app doesn't, so its build leaves them out.
+      - run: npm run build:packages
+      - name: Build the app
+        run: npm run build
+        env:
+          UPSTASH_REDIS_REST_URL: ${{ secrets.E2E_UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.E2E_UPSTASH_REDIS_REST_TOKEN }}
+      - name: Start the app
+        run: |
+          npm run start > server.log 2>&1 &
+          timeout 60 bash -c 'until curl -s http://localhost:3000 > /dev/null; do sleep 1; done'
+        env:
+          UPSTASH_REDIS_REST_URL: ${{ secrets.E2E_UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.E2E_UPSTASH_REDIS_REST_TOKEN }}
+      # Chrome comes with the runner image.
+      - name: Take the pictures
+        run: npm run pictures
+      - name: See whether any changed
+        id: compare
+        run: |
+          if [ -n "$(git status --porcelain -- $PICTURES)" ]; then
+            git diff --stat -- $PICTURES
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Every picture still matches the app."
+          fi
+      - name: Keep the pictures
+        if: steps.compare.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pictures
+          # The archive holds these from the folder they share, apps/web/src.
+          path: |
+            apps/web/src/components/landing/captures
+            apps/web/src/features/guides/pictures
+            apps/web/src/features/help/pictures
+          retention-days: 7
+      - name: Keep the server log
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: server-log
+          path: server.log
+          retention-days: 7
+
+  # A job of its own, so the token that can write never meets installed packages.
+  propose:
+    name: Open a pull request
+    needs: take
+    if: needs.take.outputs.changed == 'true' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: chore/refresh-pictures
+      TITLE: "chore(web): the pictures match the app again"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures
+      - name: Commit the pictures
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(gh pr list --head "$BRANCH" --base dev --state open --json number -q '.[].number')" ]; then
+            # Pictures already waiting are replaced by these, on the newest dev.
+            git switch "$BRANCH"
+            git merge --no-edit -X theirs "$GITHUB_SHA"
+          else
+            # What is left of one already merged or closed.
+            git push origin --delete "$BRANCH" 2> /dev/null || true
+            git switch -c "$BRANCH"
+          fi
+          cp -R "$RUNNER_TEMP/pictures/." apps/web/src/
+          git add -- $PICTURES
+          git diff --cached --quiet || git commit -m "$TITLE"
+          git push origin "$BRANCH"
+      - name: Open the pull request
+        run: |
+          if [ -z "$(gh pr list --head "$BRANCH" --base dev --state open --json number -q '.[].number')" ]; then
+            gh pr create --base dev --head "$BRANCH" --title "$TITLE" \
+              --body "A change in the app reached the pictures on the landing page, in Learn DubGrid or in Help, so they were taken again. Look at them in the preview, in both themes, before merging."
+          fi
+          # A pull request opened by a workflow starts no checks by itself.
+          gh workflow run ci.yml --ref "$BRANCH"
+          gh workflow run e2e.yml --ref "$BRANCH"

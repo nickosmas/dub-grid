@@ -18,7 +18,7 @@
 .dg-pill-action-label {
   display: block;
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -549,10 +549,11 @@
   gap: 4px;
   padding: 0 7px;
 }
-/* A tab's label truncates rather than pushing the control past its row. */
+/* A tab's label truncates rather than pushing the control past its row. It
+   clips sideways only, so `line-height: 1` never cuts a "g" or an accent. */
 .dg-span-tab-label {
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 /* Hover darkens an unselected label a step short of the chosen one. */
@@ -2999,7 +3000,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-activity-identity-primary {
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   color: var(--dg-color-text-primary);
 }
@@ -3862,7 +3863,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-draft-banner-label {
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -5456,7 +5457,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   flex: 1 0 auto;
   max-width: 100%;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--dg-fs-footnote);
@@ -6089,7 +6090,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   z-index: 1;
   min-width: 0;
   padding-right: 8px;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
   background: var(--dg-color-bg);

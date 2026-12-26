@@ -10,6 +10,7 @@ import { chromium } from "@playwright/test";
 import { compose } from "./compose.mjs";
 import { capturePhones } from "./phones/capture.mjs";
 import { captureWeb } from "./web/capture.mjs";
+import { BROWSER } from "./shared.mjs";
 import { SCENES } from "./web/scenes.mjs";
 
 const OUTPUT = path.resolve(import.meta.dirname, "../../apps/web/src/components/landing/captures");
@@ -29,7 +30,7 @@ const origin = `http://calmhaven.localhost:${process.env.PORT || 3000}`;
 const webOnly = only.filter((name) => name !== "phones");
 
 fs.mkdirSync(WORK, { recursive: true });
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch(BROWSER);
 try {
   console.log(`Capturing in ${WORK}`);
   if (!only.length || only.includes("phones")) await capturePhones(browser, WORK);

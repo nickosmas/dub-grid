@@ -1219,7 +1219,7 @@ const targetDropdownSummaryStyle: CSSProperties = {
   fontSize: "var(--dg-type-control-size)",
   fontWeight: 500,
   minWidth: 0,
-  overflow: "hidden",
+  overflowX: "clip",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
 };

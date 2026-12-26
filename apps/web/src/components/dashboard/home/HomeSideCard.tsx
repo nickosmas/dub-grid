@@ -258,7 +258,14 @@ function RowLine({
         >
           <RequestResultIcon kind={line.result.kind} size={14} />
           <TruncationHint content={line.result.title}>
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <span
+              style={{
+                minWidth: 0,
+                overflowX: "clip",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
               {line.result.title}
             </span>
           </TruncationHint>
@@ -807,7 +814,8 @@ function HomeBand(props: HomeSideCardProps) {
                         fontSize: 12,
                         fontWeight: 600,
                         maxWidth: "100%",
-                        overflow: "hidden",
+                        minWidth: 0,
+                        overflowX: "clip",
                         textOverflow: "ellipsis",
                         whiteSpace: "nowrap",
                       }}
@@ -949,7 +957,7 @@ function HomeFloatingCard(props: HomeSideCardProps) {
               fontSize: 14,
               fontWeight: 600,
               minWidth: 0,
-              overflow: "hidden",
+              overflowX: "clip",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
             }}

@@ -235,7 +235,7 @@ export default function TimezoneSelect({
           }}
         >
           <TruncationHint content={triggerLabel}>
-            <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+            <span style={{ flex: 1, minWidth: 0, overflowX: "clip", textOverflow: "ellipsis" }}>
               {triggerLabel}
             </span>
           </TruncationHint>

@@ -267,8 +267,9 @@ class Roster {
     dateKey: string,
     taken: ReadonlySet<Placed | undefined>,
     attempt: () => T | null,
+    clearings: number[][] = [[0], [-1, 0, 1]],
   ): T | null {
-    for (const offsets of [[0], [-1, 0, 1]]) {
+    for (const offsets of clearings) {
       const cleared = offsets.flatMap(
         (offset) => this.on(employeeId, addDaysToIsoDate(dateKey, offset)) ?? [],
       );
@@ -715,17 +716,30 @@ function givePastShift(
     ...people.filter((person) => person !== owner),
     ...(owner ? [owner] : []),
   ];
-  for (const dateKey of [...pastDays].reverse()) {
-    for (const person of teammatesFirst) {
-      if (person.focusAreaIds.length === 0) continue;
-      const option = assignments.find(
-        (assignment) =>
-          assignment.shiftId != null &&
-          qualified(person, assignment) &&
-          roster.canTake(person.id, dateKey, assignment),
-      );
-      if (!option) continue;
-      roster.add(person.id, dateKey, option.focusAreaId ?? null, option);
+  const give = (person: SamplePerson, dateKey: string): Placed | null => {
+    const option = assignments.find(
+      (assignment) =>
+        assignment.shiftId != null &&
+        qualified(person, assignment) &&
+        roster.canTake(person.id, dateKey, assignment),
+    );
+    return option ? roster.add(person.id, dateKey, option.focusAreaId ?? null, option) : null;
+  };
+  const candidates = [...pastDays]
+    .reverse()
+    .flatMap((dateKey) =>
+      teammatesFirst
+        .filter((person) => person.focusAreaIds.length > 0)
+        .map((person) => ({ person, dateKey })),
+    );
+  if (candidates.some(({ person, dateKey }) => give(person, dateKey))) return;
+  // Everyone's week is full, so someone gives up the days after it until it fits.
+  for (const { person, dateKey } of candidates) {
+    const daysLeft = WEEK_DAYS - 1 - parseIsoDate(dateKey).getUTCDay();
+    const clearings = Array.from({ length: daysLeft }, (_, last) =>
+      Array.from({ length: last + 1 }, (_day, index) => index + 1),
+    );
+    if (roster.withRoom(person.id, dateKey, new Set(), () => give(person, dateKey), clearings)) {
       return;
     }
   }

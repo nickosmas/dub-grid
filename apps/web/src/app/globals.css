@@ -869,17 +869,26 @@ button {
   font-family: inherit;
   transition: background 150ms ease;
 }
-/* An option's label stays on one line and truncates at the menu's cap. The
-   block padding, taken back by the margin, keeps descenders from being
-   clipped at the row's `line-height: 1`. */
+/* Tailwind's `truncate` clips above and below too, which cuts tails and accents
+   wherever a control sets a tight line height. This clips sideways only. The
+   base layer's `min-width` keeps it shrinking in a row, as `hidden` did. */
+.truncate {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+@layer base {
+  .truncate {
+    min-width: 0;
+  }
+}
+/* An option's label stays on one line and truncates at the menu's cap. It
+   clips sideways only, so the row's `line-height: 1` never cuts a letter. */
 .dg-menu-item-label {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-block: 0.15em;
-  margin-block: -0.15em;
 }
 /* A filter row's dropdowns hug their labels on wider screens. Once the row
    wraps on a phone, they share each line so the lines end flush. */

@@ -435,7 +435,8 @@ export default function MobileDayView({
                               ? "var(--dg-color-brand)"
                               : "var(--dg-color-text-secondary)",
                           whiteSpace: "nowrap",
-                          overflow: "hidden",
+                          minWidth: 0,
+                          overflowX: "clip",
                           textOverflow: "ellipsis",
                         }}
                       >
@@ -666,7 +667,8 @@ export default function MobileDayView({
                                 <MaybeHint content={pill.fullName} side="top">
                                   <span
                                     style={{
-                                      overflow: "hidden",
+                                      minWidth: 0,
+                                      overflowX: "clip",
                                       display: "block",
                                       textOverflow: "ellipsis",
                                       whiteSpace: "nowrap",

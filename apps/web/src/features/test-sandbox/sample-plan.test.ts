@@ -131,6 +131,23 @@ describe("planSampleSchedule", () => {
     expect(planSampleSchedule(withoutShifts, STAFF).missingLessons).toEqual(STAFF);
   });
 
+  it("has a past shift to correct when full weeks of long shifts leave nobody room", () => {
+    const input = inputWith({
+      ...LONG_SHIFTS,
+      people: [me()],
+      requirements: needs([
+        { dayOfWeek: 6, minStaff: 5 },
+        { dayOfWeek: 1, minStaff: 2 },
+        { dayOfWeek: 5, minStaff: 5 },
+        { preferredShiftId: 12, dayOfWeek: 1, minStaff: 3 },
+      ]),
+      todayKey: "2026-12-21",
+      dayOffAbsenceTypeId: null,
+    });
+    expect(planSampleSchedule(input, STAFF).missingLessons).toEqual([]);
+    expect(planSampleSchedule(input, SCHEDULER).missingLessons).toEqual([]);
+  });
+
   it("has every example whoever the staff are", { timeout: 60_000 }, () => {
     const areaIds = fc.constantFrom<number[][]>([1], [2], [1, 2]);
     const staff = fc.record({
