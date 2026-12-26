@@ -33,12 +33,16 @@ function lastGradient() {
 describe("GradientBackdrop", () => {
   it("defaults to the brandWash kind", () => {
     render(<GradientBackdrop />);
-    expect(lastGradient().colors).toEqual(mobileSoftGradientStops("brandWash", false));
+    expect(lastGradient().colors).toEqual(
+      expect.arrayContaining([...mobileSoftGradientStops("brandWash", false)]),
+    );
   });
 
   it("passes the requested kind's stops through", () => {
     render(<GradientBackdrop kind="aurora" />);
-    expect(lastGradient().colors).toEqual(mobileSoftGradientStops("aurora", false));
+    expect(lastGradient().colors).toEqual(
+      expect.arrayContaining([...mobileSoftGradientStops("aurora", false)]),
+    );
   });
 
   it("fills its parent by default and caps the aurora halo", () => {

@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type PropsWithChildren, type ReactNode } fro
 import type { StyleProp, ViewStyle } from "react-native";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { smoothGradient } from "@dubgrid/design-tokens";
 import Animated, { FadeOut, interpolate, useAnimatedStyle } from "react-native-reanimated";
 import { useMotionPreference } from "../../motion/useMotionPreference";
 import { useIsDarkMode, useMobileColors } from "../../providers/ThemeModeProvider";
@@ -67,8 +68,11 @@ export function SkeletonBlock({
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const bandColors = useMemo(
-    () => skeletonBandColors(mobileColors.skeletonHighlight),
+  const band = useMemo(
+    () =>
+      smoothGradient(skeletonBandColors(mobileColors.skeletonHighlight), [0, 0.5, 1], {
+        startsFlat: true,
+      }),
     [mobileColors.skeletonHighlight],
   );
   const { wave, bandWidth, bandStartX, bandEndX, enabled } = useSkeletonWave();
@@ -106,8 +110,9 @@ export function SkeletonBlock({
       {enabled ? (
         <Animated.View pointerEvents="none" style={[styles.band, { width: bandWidth }, bandStyle]}>
           <LinearGradient
-            colors={bandColors}
+            colors={band.colors}
             end={{ x: 1, y: 0 }}
+            locations={band.locations}
             start={{ x: 0, y: 0 }}
             style={StyleSheet.absoluteFill}
           />

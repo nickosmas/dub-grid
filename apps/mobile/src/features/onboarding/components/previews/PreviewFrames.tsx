@@ -12,7 +12,7 @@ import {
 import { HomeGlassWash } from "../../../dashboard/components/HomeGlassWash";
 import { getPreviewDevice } from "../../lib/preview-device";
 import { PreviewGroundContext } from "./preview-ground";
-import { transparent } from "./preview-home";
+import { fadeInto } from "./preview-home";
 import { PreviewStatusIcons, StatusInkContext } from "./PreviewStatusIcons";
 
 /** The frame's share of the slot's width, as the board draws it (316 of 420). */
@@ -135,7 +135,7 @@ export function PhoneFrame({
       </View>
       {frameHeight > 0 ? (
         <LinearGradient
-          colors={[transparent(ground), ground]}
+          {...fadeInto(ground)}
           end={{ x: 0.5, y: 1 }}
           start={{ x: 0.5, y: 0 }}
           style={[styles.fade, { height: frameHeight * FADE_SHARE }]}

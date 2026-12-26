@@ -45,7 +45,8 @@ describe("getHeroBackgroundCss", () => {
     const { backgroundImage } = getHeroBackgroundCss(false);
     expect(backgroundImage).not.toContain("transparent");
     // #60A5FA -> 96, 165, 250
-    expect(backgroundImage).toContain("#60A5FA 0%, rgba(96, 165, 250, 0) 100%");
+    expect(backgroundImage).toContain("#60A5FA 0%, rgba(96, 165, 250, ");
+    expect(backgroundImage).toContain("rgba(96, 165, 250, 0) 100%");
   });
 
   it("sits the mesh on each theme's base colour", () => {

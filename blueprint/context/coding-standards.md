@@ -114,6 +114,10 @@
   the padding with it. Between a page's title, its caption and the card
   under it, the caption sits close under the title as its subtitle and the
   card a clear step below (`mobileSpace.lg`).
+- A gradient fades as one smooth curve, on web and mobile (owner,
+  2026-12-26). Straight runs between three or more colors show a line at each
+  one, so a gradient through several colors, or a fade over plain ground, goes
+  through `smoothGradient` in `@dubgrid/design-tokens`; CSS holds its output.
 - Neutral grays use one consistent family: light mode is hue-neutral and dark
   mode uses zinc. Brand and status colors retain their semantic hue. New
   interface grays must use the existing semantic tokens instead of introducing
