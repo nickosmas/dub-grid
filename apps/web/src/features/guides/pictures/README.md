@@ -25,12 +25,22 @@ organization's Settings.
 
 ## Refreshing them
 
-When a screen shown here changes in the app, take the pictures again. With the
-local database and `npm run dev` running, from the repository root:
+`.github/workflows/refresh-pictures.yml` does this by itself. When a merge into
+`dev` changes the app's screens, it takes these, Help's and the landing page's
+again, and opens a pull request if any came out different. Look at them in the
+preview before merging. A picture in Help that would now cut through words fails
+`crops.test.ts`, which names it.
+
+The committed pictures are the ones it takes. A Mac measures letters a few
+hundredths of a pixel differently, so pictures taken by hand on one are for
+looking at, not for committing. To take them by hand, with the local database
+and `npm run dev` running, from the repository root:
 
 ```bash
 npm run guides:pictures
 ```
+
+`npm run pictures` takes all three sets.
 
 The Help page (`/help`) shows these too, and has more of its own in
 `features/help/pictures/`, taken with `npm run help:pictures`, which takes the

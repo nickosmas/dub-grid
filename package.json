@@ -47,6 +47,7 @@
     "help:pictures": "node scripts/guide-pictures/index.mjs help",
     "guides:jar": "node scripts/guide-pictures/jar.mjs",
     "landing:pictures": "node scripts/landing-pictures/index.mjs",
+    "pictures": "npm run landing:pictures && npm run guides:pictures && npm run help:pictures",
     "docs:inventory": "npx --yes tsx@4.23.15 scripts/documentation/generate.ts --write",
     "docs:check": "npx --yes tsx@4.23.15 scripts/documentation/check.ts",
     "docs:check:closed": "npm run docs:check -- --require-closed",

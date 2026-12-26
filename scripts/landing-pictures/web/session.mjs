@@ -114,6 +114,9 @@ function defaultAnswers({ shifts, staff, needs, coverage }) {
     "/schedule/recurring:fetchJobPreferences": { preferences: [] },
     "/trial-welcome": { shouldShowWelcome: false, trialEndsAt: null, trialGraceDays: 3 },
     "/people/change-requests": { requests: [] },
+    "/account/change-requests": { requests: [] },
+    "/organizations/invitations": { invitations: [] },
+    "/schedule/changes": { seenAt: NOW, entries: [] },
     "/schedule/actor-names": { names: {} },
     "editor-session": { ended: false, endedAt: null, sessions: [], otherSessions: 0 },
   };
@@ -145,6 +148,12 @@ export async function openScene(browser, { theme, width, height, session, scene 
     await context.addCookies([{ name: "dg-theme", value: theme, domain, path: "/" }]);
   }
   await context.addInitScript((value) => localStorage.setItem("theme", value), theme);
+  // Linux gives a scroll bar width of its own, which a Mac doesn't.
+  await context.addInitScript(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync("*{scrollbar-width:none!important;scrollbar-gutter:auto!important}");
+    document.adoptedStyleSheets = [sheet];
+  });
 
   const answers = Object.entries({
     "/api/onboarding": {

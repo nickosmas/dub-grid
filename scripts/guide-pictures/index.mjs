@@ -7,6 +7,7 @@ import path from "node:path";
 import { chromium } from "@playwright/test";
 import * as prettier from "prettier";
 
+import { BROWSER } from "../landing-pictures/shared.mjs";
 import { openScene, signIn, tidy } from "../landing-pictures/web/session.mjs";
 import { compose } from "./compose.mjs";
 import { flatten } from "./flatten.mjs";
@@ -94,7 +95,7 @@ async function captureScreens(browser, session, theme, { scene, size, run }) {
   return pictures;
 }
 
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch(BROWSER);
 try {
   const session = await signIn(browser, origin);
   const [light, dark] = await Promise.all(
