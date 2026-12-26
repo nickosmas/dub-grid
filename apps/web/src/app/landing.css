@@ -5,7 +5,7 @@
   --landing-ink: #16181d;
   --landing-muted: #454a54;
   --landing-struck: #666b76;
-  --landing-rule: #cfd3db;
+  --landing-rule: rgba(15, 35, 75, 0.2);
   --landing-soft: #eef2f9;
   --landing-panel: #dbe7fe;
   --landing-brand: #143a9e;
@@ -24,7 +24,7 @@
   --landing-ink: #f1f1f3;
   --landing-muted: #b4b7c0;
   --landing-struck: #9a9ea9;
-  --landing-rule: #2e3340;
+  --landing-rule: rgba(191, 211, 255, 0.22);
   --landing-soft: #0c1222;
   --landing-panel: #101b36;
   --landing-brand: #123084;
@@ -34,24 +34,66 @@
 
   background: #050609;
 }
+/* Both big gradients are one curve through a few brand colors, sampled closely:
+   straight runs between far-apart stops show a line at each stop. */
 .landing-hero-gradient {
   position: absolute;
   z-index: -1;
   top: 0;
   right: 0;
   left: 0;
-  height: 1180px;
+  height: 1480px;
   pointer-events: none;
   background: linear-gradient(
     180deg,
     #0b2d75 0%,
-    #4a83ef 42%,
-    #dbeafe 70%,
+    #143a89 5%,
+    #1d479f 10%,
+    #2553b6 15%,
+    #2e60cc 20%,
+    #376dde 25%,
+    #427aea 30%,
+    #4e87f0 35%,
+    #5f94f3 40%,
+    #73a1f5 45%,
+    #87aff6 50%,
+    #9bbdf8 55%,
+    #b1ccfa 60%,
+    #c6dcfc 65%,
+    #d6e7fe 70%,
+    #e1edfe 75%,
+    #eaf3fe 80%,
+    #f2f8ff 85%,
+    #f9fcff 90%,
+    #fdfeff 95%,
     var(--dg-color-on-brand-surface) 100%
   );
 }
 .dark .landing-hero-gradient {
-  background: linear-gradient(180deg, #1d3aa0 0%, #0b2d75 38%, #071535 68%, #050609 100%);
+  background: linear-gradient(
+    180deg,
+    #1d3aa0 0%,
+    #1a3899 5%,
+    #173693 10%,
+    #13348d 15%,
+    #103286 20%,
+    #0d3080 25%,
+    #0b2e78 30%,
+    #0a2b70 35%,
+    #0a2866 40%,
+    #09245b 45%,
+    #081f50 50%,
+    #081b45 55%,
+    #07173c 60%,
+    #071433 65%,
+    #07122b 70%,
+    #060f23 75%,
+    #060c1b 80%,
+    #050a14 85%,
+    #05080e 90%,
+    #05060a 95%,
+    #050609 100%
+  );
 }
 .landing-page [hidden] {
   display: none !important;
@@ -1348,9 +1390,11 @@ html:not(.dark) .landing-dark {
   line-height: 1.6;
   color: var(--landing-muted);
 }
-/* The hero's colors the other way up, so the page ends as it began. */
+/* The hero's colors the other way up, so the page ends as it began. Its fade
+   starts behind the last question, so it lies under what comes before it. */
 .landing-ending {
-  --ending-fade: 200px;
+  --ending-rise: 320px;
+  --ending-fade: 500px;
   --ending-schedule: 1442px;
   --ending-footer: 80px;
   --ending-quiet: 46% 36% at 50% 53%;
@@ -1358,21 +1402,60 @@ html:not(.dark) .landing-dark {
   --dg-color-text-primary: var(--dg-color-on-brand-text);
 
   position: relative;
-  isolation: isolate;
+  z-index: -1;
   color: var(--dg-color-on-brand-text);
+}
+.landing-ending::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: calc(-1 * var(--ending-rise)) 0 0;
   background: linear-gradient(
     180deg,
     var(--dg-color-on-brand-surface) 0%,
-    #eef4ff calc(var(--ending-fade) * 0.2),
-    #cfe0fd calc(var(--ending-fade) * 0.45),
-    #8fb4f7 calc(var(--ending-fade) * 0.72),
+    #fafcff calc(var(--ending-fade) * 0.1),
+    #eff6ff calc(var(--ending-fade) * 0.2),
+    #e1eefe calc(var(--ending-fade) * 0.3),
+    #d1e3fd calc(var(--ending-fade) * 0.4),
+    #bbd4fb calc(var(--ending-fade) * 0.5),
+    #a2c2f9 calc(var(--ending-fade) * 0.6),
+    #8ab1f7 calc(var(--ending-fade) * 0.7),
+    #71a0f5 calc(var(--ending-fade) * 0.8),
+    #5a90f2 calc(var(--ending-fade) * 0.9),
     #4a83ef var(--ending-fade),
-    #17429f calc(100% - 170px),
+    #3f76e7 calc(var(--ending-fade) * 0.875 + 12.5%),
+    #356adb calc(var(--ending-fade) * 0.75 + 25%),
+    #2d5fcd calc(var(--ending-fade) * 0.625 + 37.5%),
+    #2655bc calc(var(--ending-fade) * 0.5 + 50%),
+    #1f4baa calc(var(--ending-fade) * 0.375 + 62.5%),
+    #194197 calc(var(--ending-fade) * 0.25 + 75%),
+    #123785 calc(var(--ending-fade) * 0.125 + 87.5%),
     #0b2d75 100%
   );
 }
-.dark .landing-ending {
-  background: linear-gradient(180deg, #050609 0%, #071535 32%, #0b2d75 62%, #1d3aa0 100%);
+.dark .landing-ending::after {
+  background: linear-gradient(
+    180deg,
+    #050609 0%,
+    #05060a calc(var(--ending-fade) * 0.1),
+    #05070c calc(var(--ending-fade) * 0.2),
+    #050810 calc(var(--ending-fade) * 0.3),
+    #050a14 calc(var(--ending-fade) * 0.4),
+    #060c1a calc(var(--ending-fade) * 0.5),
+    #060e20 calc(var(--ending-fade) * 0.6),
+    #061027 calc(var(--ending-fade) * 0.7),
+    #07132e calc(var(--ending-fade) * 0.8),
+    #071535 calc(var(--ending-fade) * 0.9),
+    #07183e var(--ending-fade),
+    #081f50 calc(var(--ending-fade) * 0.875 + 12.5%),
+    #092764 calc(var(--ending-fade) * 0.75 + 25%),
+    #0b2d74 calc(var(--ending-fade) * 0.625 + 37.5%),
+    #0d307e calc(var(--ending-fade) * 0.5 + 50%),
+    #103388 calc(var(--ending-fade) * 0.375 + 62.5%),
+    #153590 calc(var(--ending-fade) * 0.25 + 75%),
+    #193898 calc(var(--ending-fade) * 0.125 + 87.5%),
+    #1d3aa0 100%
+  );
 }
 /* Two weeks with the weekends free, faintest behind the words. */
 .landing-ending::before {
@@ -1512,7 +1595,8 @@ html:not(.dark) .landing-dark {
       repeat(14, calc(90px * var(--landing-scale)));
   }
   .landing-ending {
-    --ending-fade: 140px;
+    --ending-rise: 280px;
+    --ending-fade: 420px;
     /* One week across, not two. */
     --ending-schedule: 200%;
     --ending-footer: 185px;
