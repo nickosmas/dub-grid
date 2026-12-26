@@ -4,10 +4,11 @@ import { ChevronDown, CircleHelp, Compass, User, LogOut } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { DubGridLockup, DubGridLogo } from "@/components/Logo";
 import { Button } from "@/components/Button";
+import { getPendingPath, subscribeTopProgress } from "@/lib/top-progress";
 import {
   DashboardIcon,
   ScheduleIcon,
@@ -130,7 +131,7 @@ function HamburgerIcon({ open }: { open: boolean }) {
       stroke="var(--dg-color-text-primary)"
       strokeWidth="1.8"
       strokeLinecap="round"
-      style={{ transition: "transform 150ms ease" }}
+      style={{ transition: "transform var(--dg-duration-fast) ease" }}
     >
       {open ? (
         <>
@@ -202,17 +203,11 @@ export default function Header({ orgName }: HeaderProps) {
   // Match each top-nav route explicitly. Routes like /profile and
   // /alerts aren't top-nav items and should leave every tab
   // un-highlighted — don't fall through to "schedule".
-  const activeTab = pathname.startsWith("/dashboard")
-    ? "dashboard"
-    : pathname.startsWith("/schedule")
-      ? "schedule"
-      : pathname.startsWith("/people")
-        ? "people"
-        : pathname.startsWith("/reports")
-          ? "reports"
-          : pathname.startsWith("/settings")
-            ? "settings"
-            : "";
+  // The tab follows the click, not the page: the one being opened is marked
+  // while the page before it is still on screen.
+  const pendingPath = useSyncExternalStore(subscribeTopProgress, getPendingPath, () => null);
+  const activeTab =
+    NAV_ITEMS.find((item) => (pendingPath ?? pathname).startsWith(item.href))?.id ?? "";
 
   const visibleNavItems = NAV_ITEMS.filter((item) => {
     // A gridmaster has no organization of their own: on /profile the org tabs
@@ -606,6 +601,7 @@ export default function Header({ orgName }: HeaderProps) {
                   key={item.id}
                   href={item.href}
                   className={`dg-nav-tab${active ? " active" : ""}`}
+                  aria-current={active ? "page" : undefined}
                   style={{ paddingInline: isTablet ? 8 : 14 }}
                 >
                   {/* Tablet widths keep the words and drop the icons, so the
@@ -634,7 +630,8 @@ export default function Header({ orgName }: HeaderProps) {
                   letterSpacing: "var(--dg-type-navigation-letter-spacing)",
                   marginLeft: 8,
                   fontFamily: "inherit",
-                  transition: "background 150ms ease, border-color 150ms ease",
+                  transition:
+                    "background var(--dg-duration-fast) ease, border-color var(--dg-duration-fast) ease",
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = "var(--dg-color-bg-secondary)";
@@ -697,7 +694,8 @@ export default function Header({ orgName }: HeaderProps) {
                   minHeight: 44,
                   cursor: "pointer",
                   fontFamily: "inherit",
-                  transition: "background 150ms ease, border-color 150ms ease",
+                  transition:
+                    "background var(--dg-duration-fast) ease, border-color var(--dg-duration-fast) ease",
                 }}
                 onMouseEnter={(e) => {
                   if (!menuOpen) {
@@ -770,7 +768,7 @@ export default function Header({ orgName }: HeaderProps) {
                       color="var(--dg-color-text-muted)"
                       style={{
                         flexShrink: 0,
-                        transition: "transform 150ms ease",
+                        transition: "transform var(--dg-duration-fast) ease",
                         transform: menuOpen ? "rotate(180deg)" : "rotate(0deg)",
                       }}
                     />

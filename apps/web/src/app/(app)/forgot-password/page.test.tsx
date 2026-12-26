@@ -26,7 +26,7 @@ describe("ForgotPasswordPage", () => {
   async function submit(email = "nurse@dubgrid.test") {
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Send Reset Link" }));
+      fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
     });
   }
 
@@ -68,7 +68,7 @@ describe("ForgotPasswordPage", () => {
         "Too many requests. Wait a few minutes and try again.",
       );
     });
-    expect(screen.getByRole("button", { name: "Send Reset Link" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Send reset link" })).toBeEnabled();
   });
 
   it("keeps the request form available after a transport failure", async () => {
@@ -82,7 +82,7 @@ describe("ForgotPasswordPage", () => {
         "We couldn't reach DubGrid. Check your connection and try again.",
       );
     });
-    expect(screen.getByRole("button", { name: "Send Reset Link" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Send reset link" })).toBeEnabled();
   });
 
   it("settles a timeout without clearing the email", async () => {
@@ -99,7 +99,7 @@ describe("ForgotPasswordPage", () => {
       );
     });
     expect(screen.getByLabelText("Email")).toHaveValue("nurse@dubgrid.test");
-    expect(screen.getByRole("button", { name: "Send Reset Link" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Send reset link" })).toBeEnabled();
   });
 
   it("does not start a second reset request while the first is pending", () => {

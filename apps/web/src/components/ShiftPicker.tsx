@@ -269,7 +269,8 @@ export default function ShiftPicker({
       color: disabled ? "var(--dg-color-text-subtle)" : text,
       cursor: disabled ? "not-allowed" : "pointer",
       textAlign: "center",
-      transition: "border-color 150ms ease, box-shadow 150ms ease",
+      transition:
+        "border-color var(--dg-duration-fast) ease, box-shadow var(--dg-duration-fast) ease",
     };
   }
 
@@ -406,6 +407,8 @@ export default function ShiftPicker({
     fontSize: "var(--dg-fs-label)",
     lineHeight: 1.2,
     overflowWrap: "anywhere",
+    // A tile has room for two lines; a button's nowrap would cut long names off.
+    whiteSpace: "normal",
   };
 
   const tileSecondaryStyle: React.CSSProperties = {
@@ -414,6 +417,7 @@ export default function ShiftPicker({
     fontWeight: 600,
     lineHeight: 1.2,
     overflowWrap: "anywhere",
+    whiteSpace: "normal",
   };
 
   const tileGrid: React.CSSProperties = {

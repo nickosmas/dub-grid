@@ -297,7 +297,7 @@ export function PillTimeEditor({
               onClick={() => startEditing()}
               style={{
                 fontSize: "var(--dg-fs-badge)",
-                color: "var(--dg-color-brand)",
+                color: "var(--dg-color-link)",
                 background: "var(--dg-color-brand-bg)",
                 border: "1px solid var(--dg-color-brand-border)",
                 borderRadius: "var(--dg-radius-sm)",
@@ -382,7 +382,7 @@ export function PillTimeEditor({
               }}
               style={{
                 fontSize: "var(--dg-fs-badge)",
-                color: "var(--dg-color-danger)",
+                color: "var(--dg-color-danger-text)",
                 background: "var(--dg-color-surface)",
                 border: "1px solid var(--dg-color-border)",
                 borderRadius: "var(--dg-radius-sm)",
@@ -505,7 +505,7 @@ export function PillTimeEditor({
       {hasTimeError && (
         <div
           style={{
-            color: "var(--dg-color-danger)",
+            color: "var(--dg-color-danger-text)",
             fontSize: "var(--dg-fs-badge)",
             fontWeight: 600,
             marginTop: 6,
@@ -517,7 +517,7 @@ export function PillTimeEditor({
       {isStartTooEarly && minTime && (
         <div
           style={{
-            color: "var(--dg-color-danger)",
+            color: "var(--dg-color-danger-text)",
             fontSize: "var(--dg-fs-badge)",
             fontWeight: 600,
             marginTop: 6,
@@ -529,7 +529,7 @@ export function PillTimeEditor({
       {isEndTooLate && maxTime && (
         <div
           style={{
-            color: "var(--dg-color-danger)",
+            color: "var(--dg-color-danger-text)",
             fontSize: "var(--dg-fs-badge)",
             fontWeight: 600,
             marginTop: 6,

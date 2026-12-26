@@ -473,7 +473,8 @@ export default function StringListSettings({
     background: "var(--dg-color-field)",
     color: "var(--dg-color-text-primary)",
     outline: "none",
-    transition: "border-color 150ms ease, box-shadow 150ms ease",
+    transition:
+      "border-color var(--dg-duration-fast) ease, box-shadow var(--dg-duration-fast) ease",
   };
 
   const addBtnClass = "dg-btn dg-btn-dashed dg-btn-sm";
@@ -650,7 +651,7 @@ export default function StringListSettings({
             style={
               {
                 width: "100%",
-                maxWidth: tableLayout.maxWidth,
+                maxWidth: maxWidth ?? tableLayout.maxWidth,
                 "--dg-settings-table-min": `${tableMinWidth}px`,
               } as React.CSSProperties
             }
@@ -817,7 +818,7 @@ export default function StringListSettings({
                           style={{
                             marginTop: 4,
                             fontSize: "var(--dg-fs-footnote)",
-                            color: "var(--dg-color-danger)",
+                            color: "var(--dg-color-danger-text)",
                           }}
                         >
                           {currentErrors.name}
@@ -891,7 +892,7 @@ export default function StringListSettings({
                             style={{
                               marginTop: 4,
                               fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-danger)",
+                              color: "var(--dg-color-danger-text)",
                             }}
                           >
                             {currentErrors.abbr}
@@ -1023,7 +1024,7 @@ export default function StringListSettings({
                               fontWeight: 600,
                               background: "var(--dg-color-brand-bg)",
                               border: "1px solid var(--dg-color-brand-border)",
-                              color: "var(--dg-color-brand)",
+                              color: "var(--dg-color-link)",
                               whiteSpace: "nowrap",
                             }}
                           >
@@ -1087,7 +1088,7 @@ export default function StringListSettings({
                         border: "1px solid var(--dg-color-danger-border, #FECACA)",
                         borderRadius: "var(--dg-radius-md)",
                         cursor: "pointer",
-                        color: "var(--dg-color-danger)",
+                        color: "var(--dg-color-danger-text)",
                         padding: "5px 10px",
                         fontSize: "var(--dg-fs-caption)",
                         fontWeight: 600,
@@ -1201,7 +1202,7 @@ export default function StringListSettings({
 
   if (sectionTitle) {
     return (
-      <SectionCard noPadding maxWidth={tableLayout.maxWidth} align="start">
+      <SectionCard noPadding maxWidth={maxWidth ?? tableLayout.maxWidth} align="start">
         {content}
       </SectionCard>
     );

@@ -352,7 +352,7 @@ export default function CookiePolicyPage() {
             described in our{" "}
             <Link
               href="/privacy"
-              style={{ color: "var(--dg-color-brand)", textDecoration: "underline" }}
+              style={{ color: "var(--dg-color-link)", textDecoration: "underline" }}
             >
               Privacy Policy
             </Link>
@@ -368,7 +368,7 @@ export default function CookiePolicyPage() {
             <Link
               href="/privacy"
               style={{
-                color: "var(--dg-color-brand)",
+                color: "var(--dg-color-link)",
                 textDecoration: "underline",
               }}
             >
@@ -377,7 +377,7 @@ export default function CookiePolicyPage() {
             . DubGrid is operated by DubGrid LLC. Questions about cookies? Email us at{" "}
             <a
               href="mailto:support@dubgrid.com"
-              style={{ color: "var(--dg-color-brand)", textDecoration: "underline" }}
+              style={{ color: "var(--dg-color-link)", textDecoration: "underline" }}
             >
               support@dubgrid.com
             </a>

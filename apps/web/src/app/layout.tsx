@@ -27,6 +27,7 @@ import CookieConsent from "@/components/CookieConsent";
 
 import AppToaster from "@/components/AppToaster";
 import WebVitals from "@/components/WebVitals";
+import TopProgressBar from "@/components/TopProgressBar";
 import ThemeProvider from "@/components/ThemeProvider";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {/* Only what every page needs. The auth, query and nav-shell
               providers moved to (app)/layout.tsx so the marketing pages stop
               paying for a session they do not have — see the note there. */}
+          <TopProgressBar />
           {children}
           <AppToaster />
           <CookieConsent />

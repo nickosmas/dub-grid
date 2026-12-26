@@ -326,7 +326,7 @@ export default function InviteEmployeeModal({
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <div>
                 <label style={labelStyle}>
-                  First name <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                  First name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                 </label>
                 <input
                   type="text"
@@ -343,7 +343,7 @@ export default function InviteEmployeeModal({
                 {fieldErrors.firstName && (
                   <div
                     style={{
-                      color: "var(--dg-color-danger)",
+                      color: "var(--dg-color-danger-text)",
                       fontSize: "var(--dg-fs-footnote)",
                       marginTop: 4,
                     }}
@@ -355,7 +355,7 @@ export default function InviteEmployeeModal({
               </div>
               <div>
                 <label style={labelStyle}>
-                  Last name <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                  Last name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                 </label>
                 <input
                   type="text"
@@ -372,7 +372,7 @@ export default function InviteEmployeeModal({
                 {fieldErrors.lastName && (
                   <div
                     style={{
-                      color: "var(--dg-color-danger)",
+                      color: "var(--dg-color-danger-text)",
                       fontSize: "var(--dg-fs-footnote)",
                       marginTop: 4,
                     }}
@@ -403,7 +403,7 @@ export default function InviteEmployeeModal({
               {fieldErrors.email && (
                 <div
                   style={{
-                    color: "var(--dg-color-danger)",
+                    color: "var(--dg-color-danger-text)",
                     fontSize: "var(--dg-fs-footnote)",
                     marginTop: 4,
                   }}
@@ -427,7 +427,7 @@ export default function InviteEmployeeModal({
               role="alert"
               style={{
                 fontSize: "var(--dg-fs-footnote)",
-                color: "var(--dg-color-danger)",
+                color: "var(--dg-color-danger-text)",
               }}
             >
               Add an email address in Profile details before sending an invitation.
@@ -463,7 +463,7 @@ export default function InviteEmployeeModal({
               {fieldErrors.phone && (
                 <div
                   style={{
-                    color: "var(--dg-color-danger)",
+                    color: "var(--dg-color-danger-text)",
                     fontSize: "var(--dg-fs-footnote)",
                     marginTop: 4,
                   }}
@@ -475,7 +475,7 @@ export default function InviteEmployeeModal({
               {!fieldErrors.phone && employeePhoneConflict && (
                 <div
                   style={{
-                    color: "var(--dg-color-danger)",
+                    color: "var(--dg-color-danger-text)",
                     fontSize: "var(--dg-fs-footnote)",
                     marginTop: 4,
                   }}
@@ -492,7 +492,7 @@ export default function InviteEmployeeModal({
             <div>
               <label style={labelStyle}>
                 {ADMINISTRATIVE_TEAM_LABELS.plural}{" "}
-                <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
               </label>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 {managementDepts.map((department) => (
@@ -516,7 +516,7 @@ export default function InviteEmployeeModal({
               {fieldErrors.departmentIds && (
                 <div
                   style={{
-                    color: "var(--dg-color-danger)",
+                    color: "var(--dg-color-danger-text)",
                     fontSize: "var(--dg-fs-footnote)",
                     marginTop: 4,
                   }}

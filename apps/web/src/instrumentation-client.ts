@@ -13,6 +13,7 @@ import {
   captureRouterTransitionStart,
   loadReplayIntegration,
 } from "@/lib/sentry";
+import { beginNavigation } from "@/lib/top-progress";
 import { getAnalyticsConsentSnapshot, subscribeToConsentChanges } from "@/components/CookieConsent";
 
 function beforeSend(event: Record<string, unknown>) {
@@ -97,4 +98,7 @@ subscribeToConsentChanges(() => {
   attachReplayOnce();
 });
 
-export const onRouterTransitionStart = captureRouterTransitionStart;
+export const onRouterTransitionStart: typeof captureRouterTransitionStart = (href, ...rest) => {
+  beginNavigation(href);
+  return captureRouterTransitionStart(href, ...rest);
+};

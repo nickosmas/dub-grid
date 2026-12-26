@@ -138,7 +138,6 @@ function SessionRow({
         gap: 12,
         padding: "11px 16px",
         borderBottom: isLast ? "none" : "1px solid var(--dg-color-border-light)",
-        opacity: muted ? 0.65 : 1,
       }}
     >
       <div style={{ color: "var(--dg-color-text-muted)", flexShrink: 0 }}>
@@ -208,7 +207,7 @@ function SessionRow({
           onClick={() => onRevoke(session)}
           disabled={revoking}
           className="dg-btn dg-btn-ghost dg-btn-xs"
-          style={{ color: "var(--dg-color-danger)", flexShrink: 0 }}
+          style={{ color: "var(--dg-color-danger-text)", flexShrink: 0 }}
         >
           <ButtonLoading loading={revoking} spinnerSize={14}>
             Sign out
@@ -236,8 +235,7 @@ function SectionHeading({ children, count }: { children: React.ReactNode; count:
         style={{
           fontSize: "var(--dg-fs-footnote)",
           fontWeight: 600,
-          color: "var(--dg-color-text-subtle)",
-          fontFamily: "var(--font-dm-mono), monospace",
+          color: "var(--dg-color-text-muted)",
         }}
       >
         {count}

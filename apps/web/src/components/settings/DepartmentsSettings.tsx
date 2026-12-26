@@ -67,7 +67,7 @@ const fieldStyle: React.CSSProperties = {
   background: "var(--dg-color-surface)",
   color: "var(--dg-color-text-primary)",
   outline: "none",
-  transition: "border-color 150ms ease, box-shadow 150ms ease",
+  transition: "border-color var(--dg-duration-fast) ease, box-shadow var(--dg-duration-fast) ease",
 };
 
 const DragHandle = ({
@@ -223,7 +223,7 @@ function FocusAreaRows({
                     style={{
                       marginTop: 4,
                       fontSize: "var(--dg-fs-footnote)",
-                      color: "var(--dg-color-danger)",
+                      color: "var(--dg-color-danger-text)",
                     }}
                   >
                     {focusAreaErrors[fa.id]}
@@ -258,7 +258,7 @@ function FocusAreaRows({
                   border: "1px solid var(--dg-color-danger-border, #FECACA)",
                   borderRadius: "var(--dg-radius-md)",
                   cursor: "pointer",
-                  color: "var(--dg-color-danger)",
+                  color: "var(--dg-color-danger-text)",
                   padding: "5px 10px",
                   fontSize: "var(--dg-fs-caption)",
                   fontWeight: 600,
@@ -1055,7 +1055,7 @@ function DepartmentSection({
                           style={{
                             marginTop: 4,
                             fontSize: "var(--dg-fs-footnote)",
-                            color: "var(--dg-color-danger)",
+                            color: "var(--dg-color-danger-text)",
                           }}
                         >
                           {departmentErrors[i]?.name}
@@ -1114,7 +1114,7 @@ function DepartmentSection({
                         border: "1px solid var(--dg-color-danger-border, #FECACA)",
                         borderRadius: "var(--dg-radius-md)",
                         cursor: "pointer",
-                        color: "var(--dg-color-danger)",
+                        color: "var(--dg-color-danger-text)",
                         padding: "5px 10px",
                         fontSize: "var(--dg-fs-caption)",
                         fontWeight: 600,

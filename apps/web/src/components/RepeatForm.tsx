@@ -665,7 +665,8 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
                     cursor: "pointer",
                     flexShrink: 0,
                     fontFamily: "inherit",
-                    transition: "background 150ms ease, border-color 150ms ease",
+                    transition:
+                      "background var(--dg-duration-fast) ease, border-color var(--dg-duration-fast) ease",
                   }}
                 >
                   {name}
@@ -677,7 +678,7 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
             <div
               style={{
                 fontSize: "var(--dg-fs-footnote)",
-                color: "var(--dg-color-danger)",
+                color: "var(--dg-color-danger-text)",
                 marginTop: 4,
               }}
             >
@@ -774,7 +775,7 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
           <div
             style={{
               fontSize: "var(--dg-fs-footnote)",
-              color: "var(--dg-color-danger)",
+              color: "var(--dg-color-danger-text)",
               marginTop: 4,
             }}
           >
@@ -785,7 +786,7 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
           <div
             style={{
               fontSize: "var(--dg-fs-footnote)",
-              color: "var(--dg-color-danger)",
+              color: "var(--dg-color-danger-text)",
               marginTop: 4,
             }}
           >

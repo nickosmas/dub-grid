@@ -69,7 +69,7 @@ describe("shared chrome theming", () => {
   it("uses brand blue for the default button variant", () => {
     expect(buttonVariants({ variant: "default" })).toContain("bg-[var(--dg-color-brand)]");
     expect(buttonVariants({ variant: "default" })).toContain(
-      "hover:bg-[var(--dg-color-brand-light)]",
+      "hover:bg-[var(--dg-color-brand-hover)]",
     );
     expect(buttonVariants({ variant: "default" })).toContain("sm:h-[var(--dg-btn-h)]");
   });

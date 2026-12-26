@@ -44,14 +44,14 @@ describe("ScheduleLoadingScreen", () => {
     expect(captureException).toHaveBeenCalledTimes(1);
     expect(captureException.mock.calls[0][1]).toMatchObject({
       tags: { component: "schedule_loading" },
-      extra: { source: "page", pending: ["shifts#0"] },
+      extra: { pending: ["shifts#0"] },
     });
   });
 
-  it("counts the route fallback and the page's screen as one wait", () => {
-    const { rerender } = render(<ScheduleLoadingScreen key="route" source="route" />);
+  it("counts a screen that takes over from another as one wait", () => {
+    const { rerender } = render(<ScheduleLoadingScreen key="first" />);
     advance(10_000);
-    rerender(<ScheduleLoadingScreen key="page" />);
+    rerender(<ScheduleLoadingScreen key="second" />);
     advance(5_000);
     expect(screen.getByText("This is taking longer than usual.")).toBeInTheDocument();
   });

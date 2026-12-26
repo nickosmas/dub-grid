@@ -282,7 +282,7 @@ export default function CookieConsent() {
     <div
       role="dialog"
       aria-label="Cookie consent"
-      className="fixed inset-x-0 bottom-0 z-[9999] flex flex-col gap-3 border-t p-4 pr-12 sm:flex-row sm:items-center sm:justify-center sm:gap-4 sm:p-5 sm:pr-14"
+      className="fixed inset-x-0 bottom-0 z-[9999] flex flex-col gap-3 border-t p-4 sm:flex-row sm:items-center sm:justify-center sm:gap-4 sm:px-14 sm:py-5"
       style={{
         background: "var(--dg-color-surface)",
         borderColor: "var(--dg-color-border)",
@@ -294,12 +294,12 @@ export default function CookieConsent() {
         onClick={handleClose}
         aria-label="Close and keep essential cookies only"
         title="Close"
-        className="absolute right-2 top-2 sm:right-3 sm:top-3"
+        className="absolute right-2 top-2 sm:right-3 sm:top-1/2 sm:-translate-y-1/2"
       />
       {view === "summary" ? (
         <>
           <p
-            className="m-0 max-w-[540px] leading-relaxed"
+            className="m-0 max-w-[540px] pr-10 leading-relaxed sm:pr-0"
             style={{
               fontSize: "var(--dg-fs-body-sm)",
               color: "var(--dg-color-text-secondary)",
@@ -309,7 +309,7 @@ export default function CookieConsent() {
             cookies to help us improve.{" "}
             <a
               href="/cookie-policy"
-              style={{ color: "var(--dg-color-brand)", textDecoration: "underline" }}
+              style={{ color: "var(--dg-color-link)", textDecoration: "underline" }}
             >
               Cookie policy
             </a>
@@ -341,7 +341,7 @@ export default function CookieConsent() {
       ) : (
         <div className="flex w-full max-w-[640px] flex-col gap-4">
           <p
-            className="m-0 font-semibold"
+            className="m-0 pr-10 font-semibold sm:pr-0"
             style={{ fontSize: "var(--dg-fs-body)", color: "var(--dg-color-text-primary)" }}
           >
             Cookie preferences

@@ -174,7 +174,7 @@ export default function PrivacyPolicyPage() {
               ID and email address. This data is not collected until you provide consent. See our{" "}
               <Link
                 href="/cookie-policy"
-                style={{ color: "var(--dg-color-brand)", textDecoration: "underline" }}
+                style={{ color: "var(--dg-color-link)", textDecoration: "underline" }}
               >
                 Cookie Policy
               </Link>{" "}
@@ -452,7 +452,7 @@ export default function PrivacyPolicyPage() {
             request, email us at{" "}
             <a
               href="mailto:support@dubgrid.com"
-              style={{ color: "var(--dg-color-brand)", textDecoration: "underline" }}
+              style={{ color: "var(--dg-color-link)", textDecoration: "underline" }}
             >
               support@dubgrid.com
             </a>
@@ -555,7 +555,7 @@ export default function PrivacyPolicyPage() {
             For a full list of cookies and how to manage them, see our{" "}
             <Link
               href="/cookie-policy"
-              style={{ color: "var(--dg-color-brand)", textDecoration: "underline" }}
+              style={{ color: "var(--dg-color-link)", textDecoration: "underline" }}
             >
               Cookie Policy
             </Link>
@@ -644,7 +644,7 @@ export default function PrivacyPolicyPage() {
           >
             <a
               href="mailto:support@dubgrid.com"
-              style={{ color: "var(--dg-color-brand)", textDecoration: "underline" }}
+              style={{ color: "var(--dg-color-link)", textDecoration: "underline" }}
             >
               support@dubgrid.com
             </a>

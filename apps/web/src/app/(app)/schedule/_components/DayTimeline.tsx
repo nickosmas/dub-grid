@@ -188,7 +188,7 @@ function barStyle(bar: DayTimelineBar, axisEnd: number, colors: DayTimelineColor
 const TAG_TONES: Record<DayTimelineTag["kind"], { background: string; color: string }> = {
   note: { background: "var(--dg-color-surface)", color: "var(--dg-color-text-primary)" },
   request: { background: "var(--dg-color-surface)", color: "var(--dg-color-text-secondary)" },
-  draft: { background: "var(--dg-color-brand-bg)", color: "var(--dg-color-brand)" },
+  draft: { background: "var(--dg-color-brand-bg)", color: "var(--dg-color-link)" },
 };
 
 function Tag({ tag, removed }: { tag: DayTimelineTag; removed: boolean }) {
@@ -449,7 +449,7 @@ function GroupHeader({
             flex: "none",
             color: "var(--dg-color-text-muted)",
             transform: open ? "rotate(90deg)" : undefined,
-            transition: "transform 120ms ease",
+            transition: "transform var(--dg-duration-fast) ease",
           }}
         />
         <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
@@ -540,7 +540,7 @@ function DayTimelineChart({
         <button
           type="button"
           className="dg-btn dg-btn-ghost dg-btn-sm"
-          style={{ color: "var(--dg-color-brand)", paddingInline: compact ? 0 : undefined }}
+          style={{ color: "var(--dg-color-link)", paddingInline: compact ? 0 : undefined }}
           aria-label={`Claim, ${[row.bars[0]?.label, row.name].filter(Boolean).join(", ")}`}
           onClick={() => onClaimOpenShift(claimable)}
         >
@@ -595,7 +595,7 @@ function DayTimelineChart({
     },
     {
       text: counted(model.unpublishedCount, "change not published", "changes not published"),
-      color: "var(--dg-color-brand)",
+      color: "var(--dg-color-link)",
     },
   ].filter((callout) => callout.text);
 
@@ -806,7 +806,7 @@ function DayTimelineChart({
                             className="dg-btn dg-btn-ghost dg-btn-sm"
                             // Its label lines up with the names above.
                             style={{
-                              color: "var(--dg-color-brand)",
+                              color: "var(--dg-color-link)",
                               marginLeft: "calc(36px - var(--dg-btn-px-sm))",
                             }}
                             aria-label={`Add open shift, ${area.name}`}

@@ -709,7 +709,10 @@ export default function GridmasterDashboard({
                     <tr
                       key={c.id}
                       onClick={() => onSelectOrg(c.id)}
-                      style={{ cursor: "pointer", transition: "background 150ms ease" }}
+                      style={{
+                        cursor: "pointer",
+                        transition: "background var(--dg-duration-fast) ease",
+                      }}
                       onMouseEnter={(e) => {
                         (e.currentTarget as HTMLElement).style.background =
                           "var(--dg-color-bg-secondary)";
@@ -751,7 +754,7 @@ export default function GridmasterDashboard({
                           <span
                             style={{
                               fontWeight: 600,
-                              color: "var(--dg-color-danger)",
+                              color: "var(--dg-color-danger-text)",
                               background: "var(--dg-color-danger-bg)",
                               padding: "1px 6px",
                               borderRadius: "var(--dg-radius-xs)",

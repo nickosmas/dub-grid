@@ -5,6 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import SettingsPage from "@/components/settings/SettingsPage";
 import dynamic from "next/dynamic";
+import { SettingsPageSkeleton } from "@/components/LoadingSkeletons";
+import { useSkeletonGate } from "@/hooks/useSkeletonGate";
+import { MOBILE, useMediaQuery } from "@/hooks/useMediaQuery";
 import ProgressBar from "@/components/ProgressBar";
 import { ProtectedRoute } from "@/components/RouteGuards";
 import { fetchOrganizationBilling } from "@/features/billing/client";
@@ -15,60 +18,6 @@ import OrganizationBootstrapRecovery from "@/components/onboarding/OrganizationB
 // Shown only on the billing-locked screen. A static import here also put it in
 // every Settings load, defeating SettingsPage's own lazy load (F-140).
 const BillingSettings = dynamic(() => import("@/components/settings/BillingSettings"));
-
-function SettingsPageSkeleton() {
-  return (
-    <main
-      aria-busy="true"
-      aria-label="Loading settings"
-      style={{
-        width: "100%",
-        maxWidth: 1120,
-        margin: "0 auto",
-        padding: "32px var(--dg-page-gutter)",
-        display: "flex",
-        flexDirection: "column",
-        gap: 20,
-      }}
-    >
-      <div
-        className="dg-skeleton"
-        style={{ width: 180, height: 28, borderRadius: "var(--dg-radius-sm)" }}
-      />
-      <div
-        className="dg-skeleton"
-        style={{ width: 360, maxWidth: "80%", height: 16, borderRadius: "var(--dg-radius-xs)" }}
-      />
-      <div
-        style={{
-          border: "1px solid var(--dg-color-border-light)",
-          borderRadius: "var(--dg-radius-lg)",
-          padding: 20,
-          display: "flex",
-          flexDirection: "column",
-          gap: 16,
-        }}
-      >
-        <div
-          className="dg-skeleton"
-          style={{ width: "38%", height: 14, borderRadius: "var(--dg-radius-xs)" }}
-        />
-        <div
-          className="dg-skeleton"
-          style={{ width: "100%", height: 36, borderRadius: "var(--dg-radius-sm)" }}
-        />
-        <div
-          className="dg-skeleton"
-          style={{ width: "72%", height: 14, borderRadius: "var(--dg-radius-xs)" }}
-        />
-        <div
-          className="dg-skeleton"
-          style={{ width: "100%", height: 36, borderRadius: "var(--dg-radius-sm)" }}
-        />
-      </div>
-    </main>
-  );
-}
 
 function BillingRecoverySettings({ orgId }: { orgId: string }) {
   return (
@@ -165,6 +114,8 @@ function SettingsPageContent() {
     enabled: canViewSettingsPage && !isCheckingBillingRecovery && !billingRecoveryOrgId,
   });
   const isLoading = permissionsLoading || isCheckingBillingRecovery || loading || !org;
+  const showSkeleton = useSkeletonGate(isLoading);
+  const isMobile = useMediaQuery(MOBILE);
   const queryClient = useQueryClient();
   const retryOrganizationBootstrap = useCallback(async () => {
     await queryClient.resetQueries({ queryKey: queryKeys.org.bootstrap() });
@@ -206,8 +157,10 @@ function SettingsPageContent() {
     >
       <ProgressBar loading={isLoading} />
 
-      {isLoading ? (
-        <SettingsPageSkeleton />
+      {isLoading || showSkeleton ? (
+        <main aria-busy="true" aria-label="Loading settings">
+          {showSkeleton ? <SettingsPageSkeleton withSidebar={!isMobile} /> : null}
+        </main>
       ) : (
         <SettingsPage
           organization={org}

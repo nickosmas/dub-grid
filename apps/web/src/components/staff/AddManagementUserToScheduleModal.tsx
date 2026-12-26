@@ -222,7 +222,7 @@ export function AddManagementUserToScheduleModal({
 
           <div>
             <label style={fieldLabelStyle}>
-              {focusAreaLabel} <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+              {focusAreaLabel} <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
             </label>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {focusAreas.map((focusArea) => {
@@ -283,7 +283,7 @@ function FieldError({ message }: { message: string }) {
   return (
     <div
       style={{
-        color: "var(--dg-color-danger)",
+        color: "var(--dg-color-danger-text)",
         fontSize: "var(--dg-fs-footnote)",
         marginTop: 4,
       }}
