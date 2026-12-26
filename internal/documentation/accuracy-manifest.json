@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7313fad3bb7e155c182953b227e88f51e8b76660617b62e7008669c68ddc1c3d"
+      "evidenceFingerprint": "sha256:59da0a15c8f1bd08cc55c3ffe16164fdbd827e140372c4c07baa09e04760d788"
     },
     {
       "id": "introduction",
@@ -264,7 +264,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:969f2ea3b25086c9e818caa439ee038fbc36cbbc5c67c1483ab1468acae41a87"
+      "evidenceFingerprint": "sha256:c4edbc4ab1fc009842f26ac47d03a956dcdb777905352e7f89322bfeec8127b5"
     },
     {
       "id": "onboarding",

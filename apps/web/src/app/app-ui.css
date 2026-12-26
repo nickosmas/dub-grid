@@ -5812,6 +5812,16 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   margin: 0 auto;
   padding: 0 24px 24px;
 }
+/* On a phone six names can't fit side by side, so only the current step's shows. */
+@media (max-width: 767px) {
+  .dg-stepper-label:not([data-current]) {
+    visibility: hidden;
+  }
+  .dg-stepper-label[data-current] {
+    max-width: none !important;
+    overflow: visible !important;
+  }
+}
 .dg-onb-body {
   display: flex;
   flex: 1;

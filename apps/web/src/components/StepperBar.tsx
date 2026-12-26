@@ -80,6 +80,8 @@ export default function StepperBar({ steps, currentStepIndex, complete = false }
               </div>
               <TruncationHint content={step.label}>
                 <span
+                  className="dg-stepper-label"
+                  data-current={isCurrent || undefined}
                   style={{
                     fontSize: "var(--dg-type-field-title-size)",
                     fontWeight: isCurrent ? 600 : 500,
