@@ -3,6 +3,8 @@ import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "r
 import { LinearGradient } from "expo-linear-gradient";
 import { AppIcon } from "../../../../shared/components/AppIcon";
 import { Text } from "../../../../shared/components/Text";
+import type { AppIconName } from "../../../../shared/components/app-icons";
+import { APP_TABS, type AppTab } from "../../../../shared/navigation/app-tabs";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
 import {
   mobileSpace,
@@ -32,6 +34,14 @@ export function previewBezel(isDark: boolean): string {
 /** The share of the frame the fade covers at its foot. */
 const FADE_SHARE = 0.24;
 const device = getPreviewDevice();
+// Each tab's meaning in the app's icon map, as the tab bar draws it.
+const TAB_ICONS: Record<AppTab["name"], AppIconName> = {
+  home: "home",
+  team: "calendar",
+  requests: "swap",
+  people: "people",
+  profile: "account",
+};
 
 // The iPhone Duo's inner screen, open and held wide, in points.
 export const DUO_OPEN = { width: 951, height: 669, radius: 55 };
@@ -39,7 +49,6 @@ export const DUO_OPEN = { width: 951, height: 669, radius: 55 };
 // buttons and the tab bar stand.
 export const DUO_COLUMN = 64;
 const DUO_BEZEL = 6;
-const TABS = ["home", "calendar", "swap", "people", "account"] as const;
 
 /**
  * A phone standing on the page, showing one of the app's screens at the
@@ -218,7 +227,7 @@ export function OpenDuoFrame({
   list: ReactNode;
   detail: ReactNode;
   /** Which tab is open. */
-  tab: (typeof TABS)[number];
+  tab: AppTab["name"];
   /** The page's own round buttons, at the top of the side column. */
   tools?: ReadonlyArray<"alerts" | "back" | "forward" | "search">;
   /** Home's colors behind the list half, with white over them. */
@@ -248,15 +257,24 @@ export function OpenDuoFrame({
           </View>
         ) : null}
         <View style={styles.spacer} />
+        {/* The tab bar's own symbols, the chosen one on its lens, as iOS draws it. */}
         <View style={[styles.tabs, isDark ? styles.tabsDark : null]}>
-          {TABS.map((name) => (
-            <AppIcon
-              key={name}
-              color={name === tab ? mobileColors.brand : mobileColors.textPrimary}
-              filled={name === tab}
-              name={name}
-              size={22}
-            />
+          {APP_TABS.map(({ name }) => (
+            <View key={name} style={[styles.tab, name === tab ? styles.tabChosen : null]}>
+              {name === tab && name === "requests" ? (
+                // Requests' chosen symbol is its arrows on a filled disc.
+                <View style={styles.tabDisc}>
+                  <AppIcon color="#FFFFFF" name="swap" size={16} strong />
+                </View>
+              ) : (
+                <AppIcon
+                  color={name === tab ? mobileColors.brand : mobileColors.textPrimary}
+                  filled={name === tab}
+                  name={TAB_ICONS[name]}
+                  size={24}
+                />
+              )}
+            </View>
           ))}
         </View>
       </View>
@@ -378,14 +396,39 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flex: 1,
     },
     tabs: {
-      width: 48,
-      borderRadius: 24,
-      paddingVertical: mobileSpace.lg,
-      gap: mobileSpace.xl,
+      width: 52,
+      borderRadius: 26,
+      padding: mobileSpace.xs,
+      gap: mobileSpace.xs,
       alignItems: "center",
-      backgroundColor: "rgba(255, 255, 255, 0.9)",
+      backgroundColor: "rgba(255, 255, 255, 0.92)",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: "rgba(0, 0, 0, 0.12)",
+      shadowColor: "#000000",
+      shadowOpacity: 0.08,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 2 },
     },
     tabsDark: {
-      backgroundColor: "rgba(44, 44, 48, 0.9)",
+      backgroundColor: "rgba(44, 44, 48, 0.92)",
+      borderColor: "rgba(255, 255, 255, 0.14)",
+    },
+    tab: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    tabDisc: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: mobileColors.brand,
+    },
+    tabChosen: {
+      backgroundColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.07)",
     },
   });

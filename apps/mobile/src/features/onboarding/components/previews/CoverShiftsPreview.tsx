@@ -103,8 +103,9 @@ export function CoverShiftsPreview() {
       </RequestListSection>
     </View>
   );
+  // The tab's large title, as iOS draws it over the list, at the ramp's largest step.
   const title = (
-    <AppText accessibilityRole="header" variant="screenTitle">
+    <AppText accessibilityRole="header" variant="display">
       Requests
     </AppText>
   );
@@ -136,7 +137,7 @@ export function CoverShiftsPreview() {
           <PastRequestsButton onPress={noop} />
         </DuoPane>
       }
-      tab="swap"
+      tab="requests"
     />
   );
 }
