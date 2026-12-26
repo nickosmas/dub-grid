@@ -95,7 +95,8 @@ describe("describeRequestListRow", () => {
 
   it("names both people on a swap and the shift traded for", () => {
     expect(row(swap)).toMatchObject({
-      title: "Jane Morgan \u2194 Owen Lee",
+      title: "Jane Morgan",
+      swapsWith: "Owen Lee",
       detail: "Swap \u00b7 Evening Shift for Day Shift, Wed, Dec 30",
     });
   });
@@ -113,7 +114,17 @@ describe("describeRequestListRow", () => {
   });
 
   it("calls the reader You", () => {
-    expect(row(swap, { linkedEmployeeId: "emp-owen" }).title).toBe("Jane Morgan \u2194 You");
+    expect(row(swap, { linkedEmployeeId: "emp-owen" })).toMatchObject({
+      title: "Jane Morgan",
+      swapsWith: "You",
+    });
+  });
+
+  it("points a pickup offered to one person one way, with no swap symbol", () => {
+    expect(row({ type: "pickup", targetEmpId: "emp-owen", targetName: "Owen Lee" })).toMatchObject({
+      title: "Jane Morgan \u2192 Owen Lee",
+      swapsWith: null,
+    });
   });
 
   it("leads your own requests with what was asked, never You", () => {
@@ -125,6 +136,7 @@ describe("describeRequestListRow", () => {
     });
     expect(row(swap, yours)).toMatchObject({
       title: "Swap with Owen Lee",
+      swapsWith: null,
       detail: "Evening Shift for Day Shift, Wed, Dec 30",
     });
     expect(row(swap, { ...yours, linkedEmployeeId: "emp-owen" }).title).toBe(
