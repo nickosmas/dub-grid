@@ -565,7 +565,7 @@ function GridmasterSessionsPanel({ organizations }: { organizations: Organizatio
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               onKeyDown={clearSearchOnEscape(() => setSearch(""))}
-              placeholder="Search sessions..."
+              placeholder="Search sessions"
               aria-label="Search sessions"
               style={{
                 width: "100%",
@@ -651,16 +651,9 @@ export default function GridmasterSecurityView({
 
   return (
     <>
-      <h2
-        style={{
-          margin: "0 0 16px",
-          fontSize: "var(--dg-type-page-title-size)",
-          fontWeight: 700,
-          color: "var(--dg-color-text-primary)",
-        }}
-      >
+      <h1 className="dg-type-page-title" style={{ margin: "0 0 16px" }}>
         Security Oversight
-      </h2>
+      </h1>
 
       {securityQuery.error instanceof Error && (
         <Banner tone="danger" className="mb-4">
@@ -725,7 +718,7 @@ export default function GridmasterSecurityView({
                               ...gmTdStyle,
                               fontWeight: 700,
                               color: active
-                                ? "var(--dg-color-warning)"
+                                ? "var(--dg-color-warning-text)"
                                 : "var(--dg-color-text-muted)",
                             }}
                           >

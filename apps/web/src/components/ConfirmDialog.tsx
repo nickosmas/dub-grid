@@ -123,9 +123,6 @@ export default function ConfirmDialog({
   const confirmClass =
     variant === "danger" ? "dg-btn dg-btn-danger-filled" : "dg-btn dg-btn-primary";
 
-  const confirmStyle: React.CSSProperties | undefined =
-    variant === "warning" ? { background: "var(--dg-color-warning)", border: "none" } : undefined;
-
   const descId = useId();
   // Opening on Cancel: the safe choice is the one a stray Enter takes.
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -141,11 +138,8 @@ export default function ConfirmDialog({
   };
   const cancelButtonStyle = wrapActions ? { minWidth: 120 } : undefined;
   const confirmButtonStyle = wrapActions
-    ? {
-        ...confirmStyle,
-        minWidth: secondaryConfirmLabel && onSecondaryConfirm ? 170 : 148,
-      }
-    : confirmStyle;
+    ? { minWidth: secondaryConfirmLabel && onSecondaryConfirm ? 170 : 148 }
+    : undefined;
 
   const actions = (
     <div

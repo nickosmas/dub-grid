@@ -660,13 +660,15 @@ export default function Toolbar({
   // the focus areas with sort and search below. Without it a width between the
   // tablet layout and one full row left the actions alone on a second row.
   // Measured before paint, and re-tried only once the toolbar is wider than
-  // where it last stacked, so it never flips back and forth.
+  // where it last stacked or what it holds changed size, so it never flips back
+  // and forth.
   const toolbarRef = useRef<HTMLDivElement>(null);
   const navZoneRef = useRef<HTMLDivElement>(null);
   const filterZoneRef = useRef<HTMLDivElement>(null);
   const actionsZoneRef = useRef<HTMLDivElement>(null);
   const [wrapStacked, setWrapStacked] = useState(false);
   const stackedAtWidthRef = useRef(0);
+  const stackedContentRef = useRef<string | null>(null);
   const measuredRef = useRef(false);
   const stackedLayout = isTablet || wrapStacked;
   const tabsGrow = !stackedLayout && !searchingInline;
@@ -678,7 +680,18 @@ export default function Toolbar({
       if (!nav) return;
       const width = toolbar.clientWidth;
       if (wrapStacked) {
-        if (width > stackedAtWidthRef.current + 8) setWrapStacked(false);
+        const content = [nav, actionsZoneRef.current, filterZoneRef.current?.firstElementChild]
+          .map((zone) =>
+            [...(zone?.children ?? [])].reduce(
+              (sum, el) => sum + (el as HTMLElement).offsetWidth,
+              0,
+            ),
+          )
+          .join("/");
+        const contentChanged =
+          stackedContentRef.current !== null && stackedContentRef.current !== content;
+        stackedContentRef.current = content;
+        if (contentChanged || width > stackedAtWidthRef.current + 8) setWrapStacked(false);
         return;
       }
       const wrapped = [filterZoneRef.current, actionsZoneRef.current].some(
@@ -695,6 +708,7 @@ export default function Toolbar({
       measuredRef.current = true;
       if (wrapped) {
         stackedAtWidthRef.current = width;
+        stackedContentRef.current = null;
         setWrapStacked(true);
       }
     };
@@ -703,14 +717,10 @@ export default function Toolbar({
     observer?.observe(toolbar);
     return () => observer?.disconnect();
   });
-  // The tabs settle their width after mount, and the fonts load late, so a
-  // first stacked layout gets one more try at one row once things settle.
-  // Any retry is measured before paint, so a row that still doesn't fit never
-  // shows.
-  const settleRetriedRef = useRef(false);
+  // The fonts load late, so a stacked layout gets another try at one row once
+  // they have, and once the page has settled. Each try is measured before
+  // paint, so a row that still doesn't fit never shows.
   useEffect(() => {
-    if (!wrapStacked || settleRetriedRef.current) return;
-    settleRetriedRef.current = true;
     let cancelled = false;
     const retry = () => {
       if (!cancelled) setWrapStacked(false);
@@ -721,7 +731,7 @@ export default function Toolbar({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [wrapStacked]);
+  }, []);
   useEffect(() => {
     if (searchOpen || !returnFocusRef.current) return;
     returnFocusRef.current = false;

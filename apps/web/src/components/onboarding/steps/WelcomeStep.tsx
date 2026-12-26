@@ -10,18 +10,18 @@ const SETUP_FEATURES: OnboardingCardItem[] = [
   {
     icon: <DashboardIcon size={20} />,
     title: "Dashboard and insights",
-    desc: "Coverage and staffing for the current period",
+    desc: "Coverage and staffing for the current period.",
   },
-  { icon: <ScheduleIcon size={20} />, title: "Scheduling", desc: "Build and publish schedules" },
+  { icon: <ScheduleIcon size={20} />, title: "Scheduling", desc: "Build and publish schedules." },
   {
     icon: <PeopleIcon size={20} />,
     title: "Staff management",
-    desc: "Your staff and their details",
+    desc: "Your staff and their details.",
   },
   {
     icon: <ShieldIcon size={20} />,
     title: "Full control",
-    desc: "Set up your organization and choose what each Admin can do",
+    desc: "Choose what each Admin can do.",
   },
 ];
 

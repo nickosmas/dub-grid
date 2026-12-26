@@ -85,11 +85,11 @@ function OversightCard({
 }) {
   const color =
     tone === "danger"
-      ? "var(--dg-color-danger)"
+      ? "var(--dg-color-danger-text)"
       : tone === "warning"
-        ? "var(--dg-color-warning)"
+        ? "var(--dg-color-warning-text)"
         : tone === "good"
-          ? "var(--dg-color-success)"
+          ? "var(--dg-color-success-text)"
           : "var(--dg-color-text-primary)";
   return (
     <div
@@ -140,7 +140,7 @@ function OversightCard({
 function OversightCardsPlaceholder() {
   return (
     <div aria-hidden style={{ marginBottom: 28 }}>
-      <div className="dg-skeleton dg-skeleton--text" style={{ width: 140, marginBottom: 10 }} />
+      <div className="dg-skeleton dg-skeleton--text" style={{ width: 140, marginBottom: 12 }} />
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
         {Array.from({ length: 5 }, (_, index) => (
           <div
@@ -264,16 +264,9 @@ export default function GridmasterDashboard({
           marginBottom: 20,
         }}
       >
-        <h2
-          style={{
-            margin: 0,
-            fontSize: "var(--dg-type-page-title-size)",
-            fontWeight: 700,
-            color: "var(--dg-color-text-primary)",
-          }}
-        >
+        <h1 className="dg-type-page-title" style={{ margin: 0 }}>
           Dashboard
-        </h2>
+        </h1>
         <Button className="dg-btn dg-btn-primary" onClick={onCreateOrg}>
           New Organization
         </Button>
@@ -281,9 +274,9 @@ export default function GridmasterDashboard({
 
       {overviewQuery.isPending && <OversightCardsPlaceholder />}
       {overview && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, marginBottom: 28 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 28, marginBottom: 28 }}>
           <div>
-            <h3 className="dg-section-heading" style={{ marginBottom: 10 }}>
+            <h3 className="dg-section-heading" style={{ marginBottom: 12 }}>
               Platform Oversight
             </h3>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
@@ -340,7 +333,7 @@ export default function GridmasterDashboard({
 
           {overview.orgRisk.riskiestOrganizations.length > 0 && (
             <div>
-              <h3 className="dg-section-heading" style={{ marginBottom: 10 }}>
+              <h3 className="dg-section-heading" style={{ marginBottom: 12 }}>
                 Highest Risk Organizations
               </h3>
               <div style={sectionStyle}>
@@ -389,8 +382,8 @@ export default function GridmasterDashboard({
                               fontWeight: 700,
                               color:
                                 org.oversightScore < OVERSIGHT_SCORE_RED_BELOW
-                                  ? "var(--dg-color-danger)"
-                                  : "var(--dg-color-warning)",
+                                  ? "var(--dg-color-danger-text)"
+                                  : "var(--dg-color-warning-text)",
                               borderBottom: "1px solid var(--dg-color-border-light)",
                             }}
                           >
@@ -456,7 +449,7 @@ export default function GridmasterDashboard({
       )}
 
       {/* Stats row */}
-      <div style={{ display: "flex", gap: 16, marginBottom: 28, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 12, marginBottom: 28, flexWrap: "wrap" }}>
         <StatCard
           label="Active Orgs"
           value={activeOrganizations.length - suspendedOrgs.filter((o) => !o.archivedAt).length}
@@ -631,7 +624,7 @@ export default function GridmasterDashboard({
                             fontSize: "var(--dg-fs-caption)",
                             color:
                               signal.classification === "review_recommended"
-                                ? "var(--dg-color-warning)"
+                                ? "var(--dg-color-warning-text)"
                                 : "var(--dg-color-text-muted)",
                             fontWeight: signal.classification === "review_recommended" ? 700 : 500,
                             borderBottom: "1px solid var(--dg-color-border-light)",
@@ -767,7 +760,7 @@ export default function GridmasterDashboard({
                           <span
                             style={{
                               fontWeight: 600,
-                              color: "var(--dg-color-success)",
+                              color: "var(--dg-color-success-text)",
                               background: "var(--dg-color-success-bg)",
                               padding: "1px 6px",
                               borderRadius: "var(--dg-radius-xs)",

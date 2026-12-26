@@ -169,16 +169,9 @@ export default function GridmasterComplianceView({
           marginBottom: 16,
         }}
       >
-        <h2
-          style={{
-            margin: 0,
-            fontSize: "var(--dg-type-page-title-size)",
-            fontWeight: 700,
-            color: "var(--dg-color-text-primary)",
-          }}
-        >
+        <h1 className="dg-type-page-title" style={{ margin: 0 }}>
           Compliance Oversight
-        </h2>
+        </h1>
         <Button
           className="dg-btn dg-btn-secondary"
           onClick={() => setExportConfirm(true)}

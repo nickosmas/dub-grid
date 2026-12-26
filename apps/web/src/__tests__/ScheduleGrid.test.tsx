@@ -6672,7 +6672,7 @@ describe("ScheduleGrid", () => {
     beforeEach(() => {
       originalInnerHeight = window.innerHeight;
       // Room for the first section's chrome and a few rows only.
-      Object.defineProperty(window, "innerHeight", { configurable: true, value: 200 });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 300 });
     });
 
     afterEach(() => {

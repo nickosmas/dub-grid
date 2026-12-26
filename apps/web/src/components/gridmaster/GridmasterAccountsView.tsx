@@ -261,14 +261,7 @@ export default function GridmasterAccountsView({
 
   return (
     <>
-      <h2
-        style={{
-          margin: "0 0 16px",
-          fontSize: "var(--dg-type-page-title-size)",
-          fontWeight: 700,
-          color: "var(--dg-color-text-primary)",
-        }}
-      >
+      <h2 className="dg-type-section-title" style={{ margin: "0 0 16px" }}>
         Gridmaster Accounts
       </h2>
 
@@ -371,7 +364,7 @@ export default function GridmasterAccountsView({
                           fontSize: "var(--dg-fs-caption)",
                           color: "var(--dg-color-text-muted)",
                           whiteSpace: "nowrap",
-                          fontFamily: "var(--font-dm-mono), monospace",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         <MaybeHint
@@ -391,7 +384,7 @@ export default function GridmasterAccountsView({
                           fontSize: "var(--dg-fs-caption)",
                           color: "var(--dg-color-text-muted)",
                           whiteSpace: "nowrap",
-                          fontFamily: "var(--font-dm-mono), monospace",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         {new Date(account.createdAt).toLocaleDateString("en-US", {
@@ -432,7 +425,7 @@ export default function GridmasterAccountsView({
                               style={{
                                 fontSize: "var(--dg-fs-caption)",
                                 ...(account.deactivatedAt
-                                  ? { color: "var(--dg-color-success, green)" }
+                                  ? { color: "var(--dg-color-success-text)" }
                                   : null),
                               }}
                               onClick={() => setActivationConfirm(account)}

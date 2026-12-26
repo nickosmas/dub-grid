@@ -9,7 +9,7 @@ const numericBadgeVariants = cva(
   {
     variants: {
       tone: {
-        danger: "bg-[var(--dg-color-danger)] text-[var(--dg-color-text-inverse)]",
+        danger: "bg-[var(--dg-color-danger-solid)] text-[var(--dg-color-text-inverse)]",
         brand: "bg-[var(--dg-color-brand)] text-[var(--dg-color-text-inverse)]",
         brandSoft: "bg-[var(--dg-color-brand-bg)] text-[var(--dg-color-link)]",
         neutral: "bg-[var(--dg-color-border-light)] text-[var(--dg-color-text-muted)]",
