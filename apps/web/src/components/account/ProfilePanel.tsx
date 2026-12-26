@@ -115,8 +115,6 @@ const ROLE_LABELS: Record<string, string> = {
   user: "User",
 };
 
-type PendingConfirm = "account-details" | "name-change-request" | null;
-
 function savedBeforeEmailFailure(err: unknown): string {
   return extractErrorMessage(err, "") === EMAIL_UNAVAILABLE_MESSAGE
     ? "Your other changes were saved, but we can't use that email. Try a different one."
@@ -205,7 +203,7 @@ export function ProfilePanel({
   const [requestedEmail, setRequestedEmail] = useState<string | null>(null);
   const [workHasChanges, setWorkHasChanges] = useState(false);
   const [workSaveBlocked, setWorkSaveBlocked] = useState(false);
-  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
+  const [confirmingEmail, setConfirmingEmail] = useState(false);
   const workEditorRef = useRef<EditEmployeePanelHandle>(null);
   const seededIdentityRef = useRef<string | null>(null);
   const accountDraftTouchedRef = useRef(false);
@@ -493,7 +491,12 @@ export function ProfilePanel({
   function requestSave() {
     if (saving || hasInvalidDraft) return;
     if (!hasPersonalChanges) return;
-    setPendingConfirm("account-details");
+    // Only a new email is worth stopping for.
+    if (hasEmailChanges) {
+      setConfirmingEmail(true);
+      return;
+    }
+    return saveAccount();
   }
 
   async function saveAccount() {
@@ -570,7 +573,7 @@ export function ProfilePanel({
             : "We emailed a link to your current address and your new one. Your email changes once you confirm both."
           : "Profile updated.",
       );
-      setPendingConfirm(null);
+      setConfirmingEmail(false);
     } catch (err) {
       if (err instanceof EmployeeProfileConflictError) {
         setEmployee(err.latestEmployee);
@@ -583,7 +586,7 @@ export function ProfilePanel({
     }
   }
 
-  function requestNameChange() {
+  async function requestNameChange() {
     if (!orgId || submittingRequest || pendingNameRequest) return;
     if (requestFirstNameError || requestLastNameError || requestNoteError) {
       toast.error(
@@ -602,20 +605,8 @@ export function ProfilePanel({
       toast.error("Enter at least one name change to request.");
       return;
     }
-    setPendingConfirm("name-change-request");
-  }
-
-  async function sendNameChangeRequest() {
-    if (!orgId) return;
     setSubmittingRequest(true);
     try {
-      const requested: ProfileRequestedChanges = {};
-      if (requestFirstName.trim() && requestFirstName.trim() !== (firstName ?? "")) {
-        requested.firstName = normalizeStaffName(requestFirstName);
-      }
-      if (requestLastName.trim() && requestLastName.trim() !== (lastName ?? "")) {
-        requested.lastName = normalizeStaffName(requestLastName);
-      }
       const result = await createOwnProfileChangeRequest({
         orgId,
         type: "profile_update",
@@ -669,36 +660,6 @@ export function ProfilePanel({
     }
   }
 
-  function confirmPending() {
-    const action = pendingConfirm;
-    if (!action) return;
-    if (action === "account-details") {
-      void saveAccount();
-      return;
-    }
-    setPendingConfirm(null);
-    if (action === "name-change-request") void sendNameChangeRequest();
-  }
-
-  const confirmation =
-    pendingConfirm === "account-details"
-      ? {
-          title: "Save your personal details?",
-          message: undefined,
-          confirmLabel: "Save",
-          variant: "info" as const,
-          loading: saving,
-        }
-      : pendingConfirm === "name-change-request"
-        ? {
-            title: "Send your name change request?",
-            message: undefined,
-            confirmLabel: "Confirm request",
-            variant: "info" as const,
-            loading: submittingRequest,
-          }
-        : null;
-
   return (
     <>
       <UnsavedChangesScope>
@@ -706,7 +667,7 @@ export function ProfilePanel({
           <Form
             onSubmit={(e) => {
               e.preventDefault();
-              requestSave();
+              return requestSave();
             }}
             className="flex flex-col gap-4"
           >
@@ -1016,7 +977,7 @@ export function ProfilePanel({
                   Boolean(requestLastNameError) ||
                   Boolean(requestNoteError)
                 }
-                onClick={requestNameChange}
+                onClick={() => requestNameChange()}
                 className="dg-btn dg-btn-primary"
               >
                 <ButtonLoading loading={submittingRequest}>Send request</ButtonLoading>
@@ -1069,16 +1030,16 @@ export function ProfilePanel({
       ) : null}
       {nameChangeLeaveDialog}
 
-      {confirmation && !stepUp.dialog && (
+      {confirmingEmail && !stepUp.dialog && (
         <ConfirmDialog
-          title={confirmation.title}
-          message={confirmation.message}
-          confirmLabel={confirmation.confirmLabel}
-          variant={confirmation.variant}
-          isLoading={confirmation.loading}
-          onConfirm={confirmPending}
+          title={`Change your email to ${editedEmail}?`}
+          message="We'll email a link to your current address and your new one. Your email changes once you confirm both."
+          confirmLabel="Save"
+          variant="info"
+          isLoading={saving}
+          onConfirm={() => saveAccount()}
           onCancel={() => {
-            if (!confirmation.loading) setPendingConfirm(null);
+            if (!saving) setConfirmingEmail(false);
           }}
         />
       )}

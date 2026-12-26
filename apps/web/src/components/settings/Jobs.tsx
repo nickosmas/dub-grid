@@ -1064,7 +1064,7 @@ function JobRow({
     section,
   );
   const currentSerialized = serializeJobFormState(form, section);
-  const isDirty = job.isNew || initialSerialized !== currentSerialized;
+  const isDirty = initialSerialized !== currentSerialized;
   const normalizedName = form.name.trim().toLowerCase();
   const normalizedAbbr = form.abbr.trim().toUpperCase();
   const nameError =

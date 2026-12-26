@@ -816,7 +816,7 @@ async function notifyShiftRequestApprovers(input: {
                 readerUserId: adminId,
                 waiting: true,
               }),
-              closing: "Go to the app to approve or reject it.",
+              closing: "Go to the app to approve or decline it.",
             },
           },
         ),

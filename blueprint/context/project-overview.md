@@ -1056,6 +1056,9 @@ one it names.
   acts out what the lesson was about once, quickly, and holds. Shifts are
   solid: in the sandbox's jar none passes through the glass (owner,
   2026-12-24, direction 4 on the canvas).
+- The introduction to Practice Mode shows only until someone has been in once,
+  from the account menu or a lesson; after that it opens at once (owner,
+  2026-12-25).
 - What people are told is one promise: "Nothing you do there affects your real
   schedule." Nothing explains how it works. The words are "Practice Mode",
   "Start practicing", "Reset Practice Mode", "Exit Practice Mode", "Keep
@@ -1064,6 +1067,21 @@ one it names.
 - Keeping that promise means the sandbox sends no push or email, joins no
   calendar, and never renames the person's account.
 - Design: "Web product tour" canvas.
+
+### Help (owner, 2026-12-25)
+
+- The help pages are for signed-in people only, never the public. Help at
+  `/help` on each organization's address shows them on the web, from the
+  account menu, where Help, Learn DubGrid and Practice Mode are one group
+  between Profile and View as a User. On a phone it is in the menu.
+- Each person gets only the pages and sections for what their access lets them
+  do, in the page list, in search and by link. The server decides, so the text
+  of any other page never reaches the browser. Page text stays in `docs/`.
+- Help shows the app's own screens: a picture for each topic on its home, and
+  under a heading where one helps. The server chooses each picture by the same
+  access, so nobody sees a button or page they don't have; where a manager's
+  screen differs, a User gets their own version of it. A picture never cuts
+  through words, an icon or a button (`crops.test.ts`).
 
 ### Platform and security
 

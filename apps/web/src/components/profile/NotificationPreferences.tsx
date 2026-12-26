@@ -44,7 +44,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const CATEGORY_DESCRIPTIONS: Record<string, string> = {
   schedule: "Shift changes, published schedules, recurring updates",
-  shift_requests: "New, approved, or rejected shift requests",
+  shift_requests: "New, approved, or declined shift requests",
   membership: "Invitations, role changes, and removal from organizations",
   account: "Changes to your details and your organization's settings",
   billing: "Subscription changes, payment failures, receipts",
