@@ -1,4 +1,9 @@
-import { smoothCurve, smoothGradient, type SmoothOptions } from "@dubgrid/design-tokens";
+import {
+  smoothCurve,
+  smoothGradient,
+  type SmoothOptions,
+  type SmoothStops,
+} from "@dubgrid/design-tokens";
 import { holidayDark, type SceneHoliday } from "../art/holiday-skies";
 import { WET_DECK, type PictureKind, type PictureSeason, type PictureTime } from "../art/scenery";
 import type { Headline } from "./headline";
@@ -168,13 +173,25 @@ export function deepenMarkup(
     }, smoothSky(sky));
 }
 
+const smoothSkies = new Map<string, SmoothStops>();
+
+/** A sky as one curve, worked out once: every word and control over it asks again. */
+function smoothSkyOf(sky: readonly string[]): SmoothStops {
+  const key = sky.join();
+  const known = smoothSkies.get(key);
+  if (known) return known;
+  const smooth = smoothGradient(sky, SKY_STOPS);
+  smoothSkies.set(key, smooth);
+  return smooth;
+}
+
 const SKY_MARKUP =
   /<stop offset="0" stop-color="(#\w{6})"\/><stop offset="\.45" stop-color="(#\w{6})"\/><stop offset="\.72" stop-color="(#\w{6})"\/>/;
 
 /** The sky's three colors run through as one curve, so no line shows across it. */
 function smoothSky(markup: string): string {
   return markup.replace(SKY_MARKUP, (_, ...sky: string[]) => {
-    const { colors, locations } = smoothGradient(sky.slice(0, 3), SKY_STOPS);
+    const { colors, locations } = smoothSkyOf(sky.slice(0, 3));
     return colors
       .map((color, i) => `<stop offset="${locations[i]}" stop-color="${color}"/>`)
       .join("");
@@ -191,7 +208,7 @@ export const WORDS_END = 0.4;
  */
 export function groundUnderWords(top: readonly string[] | string, dark: CalmDark | null): string[] {
   // Nine steps from the top to where the words end; under the open week the last holds to the foot.
-  const sky = smoothGradient(typeof top === "string" ? [top, top, top] : top, SKY_STOPS);
+  const sky = smoothSkyOf(typeof top === "string" ? [top, top, top] : top);
   return Array.from({ length: 9 }, (_, step) => {
     const at = (WORDS_END * step) / 8;
     const next = sky.locations.findIndex((stop) => stop >= at);
