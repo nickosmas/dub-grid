@@ -1159,7 +1159,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:52099b65f778330cc1a002e57a1928a7761fe310896fc682929a1514d5ca47ef"
+      "evidenceFingerprint": "sha256:5b33477368fa90b68b44ea09b28ee487ca49ce046eac46047763b64e8498b76f"
     },
     {
       "id": "roles",
@@ -1829,7 +1829,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:09cbd1516525f62af3209c915ccc371df7ac4b17de684c1a1e2c941d12352880"
+      "evidenceFingerprint": "sha256:af2cc9222411907f9c6cdd8d0c7f65ef3a52f8d6e95b4e927cb16953e8c49659"
     },
     {
       "id": "roles-certifications-indicators",
@@ -1883,7 +1883,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d586e9797abf5715d0fe8e4e0b77ebdd19f1537064b9bbce228c383cf44cf2f4"
+      "evidenceFingerprint": "sha256:353caa25a13387df80cfb5a4eb638d4c6543e821ad30a530a0a716e670c1fb70"
     },
     {
       "id": "organization-activity-controls",
@@ -2060,7 +2060,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:577d5e79f77643b64ae4c99ff745a6aeedf6fc9db239ab07f16f199884f69483"
+      "evidenceFingerprint": "sha256:0aeb76166a053d784bcd354cde328fb003f914c80bddcc52b0435ee197662315"
     },
     {
       "id": "schedule-tools",

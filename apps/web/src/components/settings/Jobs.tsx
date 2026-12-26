@@ -734,7 +734,7 @@ function DefaultShiftToggle({
 }) {
   const [enabled, setEnabled] = useState(organization.defaultShiftEnabled);
   const [saving, setSaving] = useState(false);
-  const [pendingValue, setPendingValue] = useState<boolean | null>(null);
+  const [confirmingOff, setConfirmingOff] = useState(false);
   const [usage, setUsage] = useState<ShiftWithoutJobUsage | null>(null);
 
   useEffect(() => {
@@ -743,7 +743,7 @@ function DefaultShiftToggle({
 
   // Turning them off says what stays; until the counts load it says so plainly.
   useEffect(() => {
-    if (pendingValue !== false) return;
+    if (!confirmingOff) return;
     let cancelled = false;
     setUsage(null);
     fetchShiftWithoutJobUsage(organization.id)
@@ -754,19 +754,17 @@ function DefaultShiftToggle({
     return () => {
       cancelled = true;
     };
-  }, [pendingValue, organization.id]);
+  }, [confirmingOff, organization.id]);
 
-  const handleConfirm = useCallback(async () => {
-    if (pendingValue === null) return;
-    const next = pendingValue;
-
+  const save = async (next: boolean) => {
     if (!organization.updatedAt) {
       toast.error(changedElsewhereMessage("these settings"));
-      setPendingValue(null);
+      setConfirmingOff(false);
       return;
     }
 
     setSaving(true);
+    if (next) setEnabled(true);
     try {
       const result = await saveOrganizationSettingsWithRecovery({
         baseline: organization,
@@ -785,41 +783,33 @@ function DefaultShiftToggle({
             : "Every shift now needs a job"
           : "This setting was refreshed to the latest saved value.",
       );
-    } catch (err) {
+    } catch {
+      setEnabled(organization.defaultShiftEnabled);
       toast.error("We couldn't save that setting. Try again.");
     } finally {
       setSaving(false);
-      setPendingValue(null);
+      setConfirmingOff(false);
     }
-  }, [pendingValue, organization.id, organization.updatedAt, onOrganizationSave]);
+  };
 
   return (
     <>
       <Switch
         checked={enabled}
-        onChange={(next) => setPendingValue(next)}
+        onChange={(next) => (next ? save(true) : setConfirmingOff(true))}
         disabled={disabled || saving}
         ariaLabel="Allow shifts without a job"
       />
-      {pendingValue !== null ? (
+      {confirmingOff ? (
         <ConfirmDialog
-          title={pendingValue ? "Allow shifts without a job?" : "Require a job on every shift?"}
-          message={
-            pendingValue ? (
-              <>
-                Staff can be scheduled with just a shift. Choose where under{" "}
-                <strong>{DEFAULT_SHIFT_JOB_LABEL}</strong>.
-              </>
-            ) : (
-              "Nobody new can be scheduled with just a shift. Auto-build, recurring fills and open shifts stop using them."
-            )
-          }
-          summary={pendingValue ? undefined : { points: requireJobPoints(usage) }}
-          confirmLabel={pendingValue ? "Allow" : "Require a job"}
-          variant={pendingValue ? "info" : "warning"}
+          title="Require a job on every shift?"
+          message="Nobody new can be scheduled with just a shift. Auto-build, recurring fills and open shifts stop using them."
+          summary={{ points: requireJobPoints(usage) }}
+          confirmLabel="Require a job"
+          variant="warning"
           isLoading={saving}
-          onConfirm={() => handleConfirm()}
-          onCancel={() => setPendingValue(null)}
+          onConfirm={() => save(false)}
+          onCancel={() => setConfirmingOff(false)}
         />
       ) : null}
     </>
