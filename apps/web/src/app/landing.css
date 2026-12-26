@@ -87,7 +87,7 @@
   padding-top: 152px;
 }
 .landing-section-last {
-  padding-bottom: 152px;
+  padding-bottom: 72px;
 }
 .landing-section[id] {
   scroll-margin-top: -72px;
@@ -1350,10 +1350,10 @@ html:not(.dark) .landing-dark {
 }
 /* The hero's colors the other way up, so the page ends as it began. */
 .landing-ending {
-  --ending-fade: 340px;
+  --ending-fade: 200px;
   --ending-schedule: 1442px;
   --ending-footer: 80px;
-  --ending-quiet: 46% 31% at 50% 59%;
+  --ending-quiet: 46% 36% at 50% 53%;
   --dg-color-text-label: rgba(255, 255, 255, 0.8);
   --dg-color-text-primary: var(--dg-color-on-brand-text);
 
@@ -1396,7 +1396,7 @@ html:not(.dark) .landing-dark {
 .landing-cta {
   align-items: center;
   gap: 40px;
-  padding-top: 300px;
+  padding-top: 176px;
   padding-bottom: 104px;
   text-align: center;
 }
@@ -1478,7 +1478,7 @@ html:not(.dark) .landing-dark {
     padding-top: 104px;
   }
   .landing-section-last {
-    padding-bottom: 104px;
+    padding-bottom: 56px;
   }
   .landing-band {
     margin-top: 104px;
@@ -1512,18 +1512,18 @@ html:not(.dark) .landing-dark {
       repeat(14, calc(90px * var(--landing-scale)));
   }
   .landing-ending {
-    --ending-fade: 260px;
+    --ending-fade: 140px;
     /* One week across, not two. */
     --ending-schedule: 200%;
     --ending-footer: 185px;
-    --ending-quiet: 62% 26% at 50% 45%;
+    --ending-quiet: 62% 30% at 50% 37%;
   }
   .landing-ending::before {
     background-position: left bottom;
   }
   .landing-cta {
     gap: 32px;
-    padding-top: 230px;
+    padding-top: 136px;
     padding-bottom: 80px;
   }
 }

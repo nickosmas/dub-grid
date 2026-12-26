@@ -2751,6 +2751,10 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   position: relative;
   flex: 1 1 auto;
 }
+/* Without a width the browser sizes it by whichever font has loaded so far. */
+.dg-activity-toolbar-filters > .dg-activity-search {
+  width: 230px;
+}
 .dg-activity-search-icon {
   position: absolute;
   left: 10px;
