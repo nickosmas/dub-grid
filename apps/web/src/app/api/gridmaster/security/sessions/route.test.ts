@@ -22,12 +22,14 @@ vi.mock("@/lib/api-auth", () => ({
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
     from: serviceFrom,
+    rpc: requestRpc,
   }),
 }));
 
 import { GET } from "./route";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
+const STAFF_ID = "55555555-5555-4555-8555-555555555555";
 const ORG_ID = "22222222-2222-4222-8222-222222222222";
 
 function makeSessionsBuilder(rows: Record<string, unknown>[]) {
@@ -36,7 +38,13 @@ function makeSessionsBuilder(rows: Record<string, unknown>[]) {
     then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
       Promise.resolve({ data: filtered, error: null }).then(resolve, reject),
   };
-  builder.not = vi.fn(() => builder);
+  builder.not = vi.fn((column: string, operator: string, value: unknown) => {
+    if (operator === "in") {
+      const left = String(value).slice(1, -1).split(",");
+      filtered = filtered.filter((row) => !left.includes(String(row[column])));
+    }
+    return builder;
+  });
   builder.order = vi.fn(() => builder);
   builder.range = vi.fn(() => builder);
   builder.gte = vi.fn((column: string, value: string) => {
@@ -111,6 +119,12 @@ describe("GET /api/gridmaster/security/sessions", () => {
           error: null,
         });
       }
+      if (name === "gridmaster_user_emails") {
+        return Promise.resolve({
+          data: [{ id: STAFF_ID, email: "support@example.com" }],
+          error: null,
+        });
+      }
       throw new Error(`Unexpected RPC ${name}`);
     });
     serviceFrom.mockImplementation((table: string) => {
@@ -163,6 +177,9 @@ describe("GET /api/gridmaster/security/sessions", () => {
             last_name: "Master",
           },
         ]);
+      }
+      if (table === "platform_role_assignments") {
+        return makeServiceBuilder(table, [{ user_id: STAFF_ID }]);
       }
       throw new Error(`Unexpected table ${table}`);
     });
@@ -240,6 +257,9 @@ describe("GET /api/gridmaster/security/sessions", () => {
       if (table === "profiles") {
         return makeServiceBuilder(table, []);
       }
+      if (table === "platform_role_assignments") {
+        return makeServiceBuilder(table, [{ user_id: STAFF_ID }]);
+      }
       throw new Error(`Unexpected table ${table}`);
     });
 
@@ -261,5 +281,34 @@ describe("GET /api/gridmaster/security/sessions", () => {
       platform: "web",
       deviceLabel: "Chrome on macOS",
     });
+  });
+
+  it("shows a team member's session to the Owner only, apart from the users", async () => {
+    const base = serviceFrom.getMockImplementation()!;
+    serviceFrom.mockImplementation((table: string) =>
+      table === "user_sessions"
+        ? makeServiceBuilder(table, [
+            {
+              id: "66666666-6666-4666-8666-666666666666",
+              user_id: STAFF_ID,
+              org_id: null,
+              last_active_at: new Date().toISOString(),
+            },
+          ])
+        : base(table),
+    );
+    const read = async () =>
+      (await GET(new NextRequest("http://localhost/api/gridmaster/security/sessions"))).json();
+
+    const owner = await read();
+    expect(owner.sessions).toEqual([]);
+    expect(owner.gridmasterSessions).toEqual([
+      expect.objectContaining({ userId: STAFF_ID, userEmail: "support@example.com" }),
+    ]);
+
+    requirePlatformPermission.mockResolvedValue({ user: { id: "security" }, role: "security" });
+    const security = await read();
+    expect(security.sessions).toEqual([]);
+    expect(security.gridmasterSessions).toEqual([]);
   });
 });

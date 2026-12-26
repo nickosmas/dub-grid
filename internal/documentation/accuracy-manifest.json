@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:edfadaa012127afc35936297dbfcc6b9bb965a8b4255e6ac45d864ceff7f219d"
+      "evidenceFingerprint": "sha256:89058a33f432b8b68e58ce108bf2ace8d049d0f91cab885b10fe391a2cedfc9f"
     },
     {
       "id": "introduction",
@@ -187,7 +187,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d3d789ccd2b0945a8b0af48bdc02a51012b5767318f08f0db0817cc5a7407450"
+      "evidenceFingerprint": "sha256:dcb6414d05ca6e9e5ca510750b87cb567a72a5b0e566afd6fd7e2b93478960f2"
     },
     {
       "id": "quickstart",
@@ -347,7 +347,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2a0373503af6e05efe11e6baffa1a4907e693332574ac68ee13b4cdd9c6b0210"
+      "evidenceFingerprint": "sha256:20c4ad45156963b7005abed8336aee71ce78efcfaacd940531feba7aa40eb2aa"
     },
     {
       "id": "learn-dubgrid",
@@ -394,7 +394,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:06a4eba8f90736a38e6f2f369747db7e2ee6aec097696e967c6970cb54bd129f"
+      "evidenceFingerprint": "sha256:b5a472a7edd0dbf7cfaf7be1e623269291ef48243c1ed98fccf49a1ba5822bc3"
     },
     {
       "id": "schedule-grid",
@@ -782,7 +782,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:295125a6f8f964b60c4406a3bff8bcd395ffc31e335652e1db700ad42d22c6bc"
+      "evidenceFingerprint": "sha256:d6ac5129697bd5ebfc879d9f1100bde3b3c04c5b6ce9e42c3a0d9390a7b173d0"
     },
     {
       "id": "roster",
@@ -1056,7 +1056,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a156fcba505eef21ca820cb7f8cc5995f6a6cf4103e08b0a12328e807b64c14e"
+      "evidenceFingerprint": "sha256:60323af67970f0cba6291310bec97d31e20f860849694263e3284ea72aad8ff9"
     },
     {
       "id": "coverage",
@@ -1555,7 +1555,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:8bc0f521831aeca53d6bc7f8a151c412ae3803b7b90b97ffea18d77d77246ebf"
+      "evidenceFingerprint": "sha256:cb6a734760fdcfe9593041963269247420a7cd97697f7efce418857445328dd0"
     },
     {
       "id": "profile",
@@ -1633,7 +1633,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:64d473e19f6f7d80aee926f54ec3805bdbfd2095cd77adfa14fd1bb9999f305a"
+      "evidenceFingerprint": "sha256:0cec5969cdc7ceb5ea9f692d480e8eeb796a2a6ed02909481bf6d40bf8f700d5"
     },
     {
       "id": "security-sessions",

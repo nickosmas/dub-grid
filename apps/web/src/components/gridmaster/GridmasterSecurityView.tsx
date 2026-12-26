@@ -1,692 +1,279 @@
 "use client";
-import { User } from "lucide-react";
 
-import { Fragment, useMemo, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { useSlideoverClose } from "@/hooks/useSlideoverClose";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/Button";
 import CustomSelect from "@/components/CustomSelect";
-import { Pagination } from "@/components/ui/pagination";
-import { fetchGridmasterSecurity, fetchGridmasterSessions } from "@/features/gridmaster/client";
-import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
-import { CloseButton } from "@/components/ui/CloseButton";
-import {
-  SEARCH_CLEAR_PADDING,
-  SearchClearButton,
-  clearSearchOnEscape,
-} from "@/components/ui/search-clear";
-import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
-import { EmptyState } from "@/components/EmptyState";
-import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
-import { queryKeys } from "@/lib/query-keys";
-import { sectionHeaderStyle, sectionStyle } from "@/lib/styles";
-import type { GridmasterUserSession, Organization } from "@/types";
-import {
-  gmHeaderStyle,
-  gmTableStyle,
-  gmTdStyle,
-  gmThStyle,
-} from "@/components/gridmaster/table-styles";
-import { formatDateTimeLabel } from "@/lib/client-facing";
-import { Hint, MaybeHint } from "@/components/ui/hint";
-import { hint } from "@/components/ui/hint.types";
-import { SESSION_STATUS_HINTS } from "@/features/gridmaster/gridmaster-hints";
 import { Banner } from "@/components/ui/Banner";
+import { Pagination } from "@/components/ui/pagination";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { SearchClearButton, clearSearchOnEscape } from "@/components/ui/search-clear";
+import { fetchGridmasterSecurity, fetchGridmasterSessions } from "@/features/gridmaster/client";
+import { SESSION_STATUS_HINTS } from "@/features/gridmaster/gridmaster-hints";
+import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
+import { queryKeys } from "@/lib/query-keys";
+import type { GridmasterUserSession, Organization } from "@/types";
+import { formatMoment, formatPlatform } from "./person/person-format";
+import { usePortal } from "./portal/navigation";
+import {
+  FactRow,
+  PortalCard,
+  PortalEmptyRow,
+  PortalLoadingRows,
+  PortalRow,
+} from "./portal/PortalCard";
 
-function SecurityCard({ label, value, detail }: { label: string; value: number; detail: string }) {
-  return (
-    <div style={{ ...sectionStyle, padding: "14px 16px", flex: "1 1 170px" }}>
-      <div
-        style={{
-          fontSize: "var(--dg-fs-card-title)",
-          fontWeight: 700,
-          color: "var(--dg-color-text-primary)",
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {value}
-      </div>
-      <div
-        style={{
-          fontSize: "var(--dg-fs-caption)",
-          fontWeight: 700,
-          color: "var(--dg-color-text-muted)",
-          marginTop: 2,
-        }}
-      >
-        {label}
-      </div>
-      <div
-        style={{
-          fontSize: "var(--dg-fs-footnote)",
-          color: "var(--dg-color-text-subtle)",
-          marginTop: 2,
-        }}
-      >
-        {detail}
-      </div>
-    </div>
-  );
-}
+const PAGE_SIZE = 50;
 
-const SESSION_STATUS_LABELS: Record<GridmasterUserSession["status"], string> = {
-  active: "Active",
-  recent: "Recent",
-  stale: "Stale",
-};
+type PlatformFilter = "all" | "web" | "ios" | "android" | "unknown";
 
-const SESSION_STATUS_TONES: Record<GridmasterUserSession["status"], StatusPillTone> = {
-  active: "success",
-  recent: "warning",
-  stale: "neutral",
-};
+const PLATFORM_OPTIONS: { value: PlatformFilter; label: string }[] = [
+  { value: "all", label: "Any device" },
+  { value: "web", label: "Web" },
+  { value: "ios", label: "iPhone" },
+  { value: "android", label: "Android" },
+  { value: "unknown", label: "Unknown" },
+];
 
-function formatDateTime(value: string | null | undefined): string {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return formatDateTimeLabel(date);
-}
+const STATUS_OPTIONS = [
+  { value: "all", label: "Any time" },
+  { value: "active", label: SESSION_STATUS_HINTS.active },
+  { value: "recent", label: SESSION_STATUS_HINTS.recent },
+  { value: "stale", label: SESSION_STATUS_HINTS.stale },
+];
 
-function formatRelative(value: string | null | undefined): string {
-  if (!value) return "-";
-  const time = new Date(value).getTime();
-  if (Number.isNaN(time)) return "-";
-  const minutes = Math.floor((Date.now() - time) / 60_000);
-  if (minutes < 1) return "Now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return formatDateTime(value);
-}
-
-function formatDateGroupLabel(value: string | null | undefined): string {
-  const date = value ? new Date(value) : null;
-  if (!date || Number.isNaN(date.getTime())) return "Unknown date";
-  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const diffDays = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000);
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
-  return date.toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function groupSessionsByDate(
-  sessions: GridmasterUserSession[],
-): { dateLabel: string; sessions: GridmasterUserSession[] }[] {
-  const groups: { dateLabel: string; sessions: GridmasterUserSession[] }[] = [];
-  for (const session of sessions) {
-    const dateLabel = formatDateGroupLabel(session.lastActiveAt);
-    const currentGroup = groups[groups.length - 1];
-    if (currentGroup && currentGroup.dateLabel === dateLabel) {
-      currentGroup.sessions.push(session);
-    } else {
-      groups.push({ dateLabel, sessions: [session] });
-    }
-  }
-  return groups;
-}
-
-function statusBadge(status: GridmasterUserSession["status"]) {
-  return (
-    <Hint content={hint(SESSION_STATUS_HINTS[status])}>
-      <span>
-        <StatusPill tone={SESSION_STATUS_TONES[status]}>{SESSION_STATUS_LABELS[status]}</StatusPill>
-      </span>
-    </Hint>
-  );
-}
-
-function sessionOrgLabel(session: GridmasterUserSession): string {
-  if (session.userPlatformRole === "gridmaster") return "Platform-wide";
-  return session.org?.orgName ?? "Unknown org";
-}
-
-function sessionMatchesSearch(session: GridmasterUserSession, search: string): boolean {
+function matchesSearch(session: GridmasterUserSession, search: string): boolean {
   if (!search) return true;
-  const haystack = [
+  return [
     session.userName,
     session.userEmail,
     session.userId,
     session.deviceLabel,
     session.ipAddress,
-    session.platform,
     session.org?.orgName,
     session.org?.orgSlug,
     session.org?.orgRole ? formatOrganizationRoleLabel(session.org.orgRole) : null,
-    session.userPlatformRole === "gridmaster" ? "gridmaster platform-wide" : null,
   ]
     .filter(Boolean)
     .join(" ")
-    .toLowerCase();
-  return haystack.includes(search);
+    .toLowerCase()
+    .includes(search);
 }
 
-function DetailRow({ label, value }: { label: string; value: ReactNode }) {
+function SessionRow({ session, team = false }: { session: GridmasterUserSession; team?: boolean }) {
+  const { go } = usePortal();
+  const [open, setOpen] = useState(false);
+  const name = session.userName ?? session.userEmail ?? "Deleted account";
+  const device = session.deviceLabel ?? "Unknown device";
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "140px minmax(0, 1fr)",
-        gap: 12,
-        padding: "10px 0",
-        borderBottom: "1px solid var(--dg-color-border-light)",
-      }}
-    >
-      <div
-        style={{
-          fontSize: "var(--dg-type-field-title-size)",
-          fontWeight: "var(--dg-type-field-title-weight)",
-          color: "var(--dg-type-field-title-color)",
-          letterSpacing: "var(--dg-type-field-title-letter-spacing)",
-          lineHeight: "var(--dg-type-field-title-line-height)",
-        }}
-      >
-        {label}
-      </div>
-      <div
-        style={{
-          minWidth: 0,
-          overflowWrap: "anywhere",
-          fontSize: "var(--dg-fs-label)",
-          color: "var(--dg-color-text-primary)",
-        }}
-      >
-        {value || "-"}
-      </div>
-    </div>
-  );
-}
-
-function SessionDetailPanel({
-  session,
-  onClose,
-}: {
-  session: GridmasterUserSession;
-  onClose: () => void;
-}) {
-  const { closing, close } = useSlideoverClose(onClose);
-
-  return createPortal(
-    <>
-      <div className={`dg-panel-overlay${closing ? " closing" : ""}`} onClick={close} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Session details"
-        className={`dg-panel${closing ? " closing" : ""}`}
-      >
-        <div
-          style={{
-            padding: "20px 20px 0",
-            display: "flex",
-            alignItems: "flex-start",
-            gap: 12,
-          }}
-        >
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="dg-overlay-title">{session.deviceLabel ?? "Unknown device"}</div>
-            <div className="dg-overlay-subtitle">
-              {session.userName ?? session.userEmail ?? "Unknown user"} / {sessionOrgLabel(session)}
-            </div>
-          </div>
-          <CloseButton size="lg" onClick={close} aria-label="Close session details" />
-        </div>
-        <div style={{ flex: 1, minHeight: 0, padding: "20px 20px 24px", overflowY: "auto" }}>
-          <DetailRow label="Status" value={statusBadge(session.status)} />
-          <DetailRow label="User email" value={session.userEmail ?? "Unknown email"} />
-          <DetailRow label="User ID" value={session.userId} />
-          <DetailRow label="Org ID" value={session.org?.orgId ?? "-"} />
-          <DetailRow label="Org slug" value={session.org?.orgSlug ?? "-"} />
-          <DetailRow
-            label="Org role"
-            value={session.org?.orgRole ? formatOrganizationRoleLabel(session.org.orgRole) : "-"}
+    <div>
+      <PortalRow
+        avatar={
+          <PersonAvatar
+            person={{ id: session.userId, userId: session.userId }}
+            name={name}
+            size={32}
           />
-          <DetailRow label="Registry ID" value={session.id} />
-          <DetailRow label="Supabase session" value={session.supabaseSessionId ?? "-"} />
-          <DetailRow label="Platform" value={session.platform ?? "unknown"} />
-          <DetailRow label="App version" value={session.appVersion ?? "-"} />
-          <DetailRow label="IP address" value={session.ipAddress ?? "-"} />
-          <DetailRow label="Last active" value={formatDateTime(session.lastActiveAt)} />
-          <DetailRow label="Created" value={formatDateTime(session.createdAt)} />
-        </div>
-        <ScrollOverflowCue />
-      </div>
-    </>,
-    document.body,
-  );
-}
-
-function SessionsTable({
-  sessions,
-  isLoading,
-  emptyMessage,
-  showOrganization = true,
-  onOpen,
-}: {
-  sessions: GridmasterUserSession[];
-  isLoading: boolean;
-  emptyMessage: string;
-  /** Off where no session belongs to an organization. */
-  showOrganization?: boolean;
-  onOpen: (session: GridmasterUserSession) => void;
-}) {
-  if (!isLoading && sessions.length === 0) {
-    return (
-      <div style={{ padding: 16 }}>
-        <EmptyState size="compact" title={emptyMessage} />
-      </div>
-    );
-  }
-  return (
-    <div style={{ overflowX: "auto" }}>
-      <table style={gmTableStyle}>
-        <thead>
-          <tr>
-            <th style={gmHeaderStyle("Status")}>Status</th>
-            <th style={gmHeaderStyle("User")}>User</th>
-            {showOrganization ? <th style={gmHeaderStyle("Organization")}>Organization</th> : null}
-            <th style={gmHeaderStyle("Device")}>Device</th>
-            <th style={gmHeaderStyle("IP")}>IP</th>
-            <th style={gmHeaderStyle("Last active")}>Last active</th>
-            <th style={gmHeaderStyle("Created")}>Created</th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading && (
-            <tr>
-              <td
-                colSpan={showOrganization ? 7 : 6}
-                style={{ ...gmTdStyle, textAlign: "center", color: "var(--dg-color-text-muted)" }}
-              >
-                Loading
-              </td>
-            </tr>
-          )}
-          {!isLoading &&
-            groupSessionsByDate(sessions).map((group) => (
-              <Fragment key={`group-${group.dateLabel}-${group.sessions[0]?.id}`}>
-                <tr>
-                  <td
-                    colSpan={showOrganization ? 7 : 6}
-                    style={{
-                      padding: "8px 12px",
-                      background: "var(--dg-color-bg-secondary)",
-                      fontSize: "var(--dg-type-table-heading-size)",
-                      fontWeight: "var(--dg-type-table-heading-weight)",
-                      color: "var(--dg-type-table-heading-color)",
-                      letterSpacing: "var(--dg-type-table-heading-letter-spacing)",
-                      lineHeight: "var(--dg-type-table-heading-line-height)",
-                      borderTop: "1px solid var(--dg-color-border-light)",
-                      borderBottom: "1px solid var(--dg-color-border-light)",
-                    }}
-                  >
-                    {group.dateLabel}
-                  </td>
-                </tr>
-                {group.sessions.map((session) => (
-                  <tr
-                    key={session.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Open session details for ${session.userEmail ?? "unknown user"}`}
-                    onClick={() => onOpen(session)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        onOpen(session);
-                      }
-                    }}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <td style={gmTdStyle}>{statusBadge(session.status)}</td>
-                    <td style={{ ...gmTdStyle, minWidth: 220 }}>
-                      <div style={{ fontWeight: 700, color: "var(--dg-color-text-primary)" }}>
-                        {session.userName ?? "Unknown user"}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: "var(--dg-fs-footnote)",
-                          color: "var(--dg-color-text-muted)",
-                        }}
-                      >
-                        {session.userEmail ?? "Unknown email"}
-                      </div>
-                    </td>
-                    {showOrganization ? (
-                      <td style={{ ...gmTdStyle, minWidth: 180 }}>
-                        <div
-                          style={{
-                            color:
-                              session.org || session.userPlatformRole === "gridmaster"
-                                ? "var(--dg-color-text-primary)"
-                                : "var(--dg-color-text-muted)",
-                          }}
-                        >
-                          {sessionOrgLabel(session)}
-                        </div>
-                      </td>
-                    ) : null}
-                    <td style={{ ...gmTdStyle, minWidth: 190 }}>
-                      <div style={{ fontWeight: 700, color: "var(--dg-color-text-primary)" }}>
-                        {session.deviceLabel ?? "Unknown device"}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: "var(--dg-fs-footnote)",
-                          color: "var(--dg-color-text-muted)",
-                        }}
-                      >
-                        {session.platform ?? "unknown"}
-                        {session.appVersion ? ` / ${session.appVersion}` : ""}
-                      </div>
-                    </td>
-                    <td style={gmTdStyle}>{session.ipAddress ?? "-"}</td>
-                    <td style={gmTdStyle}>
-                      <MaybeHint
-                        content={session.lastActiveAt ? formatDateTime(session.lastActiveAt) : null}
-                      >
-                        <span>{formatRelative(session.lastActiveAt)}</span>
-                      </MaybeHint>
-                    </td>
-                    <td style={gmTdStyle}>{formatDateTime(session.createdAt)}</td>
-                  </tr>
-                ))}
-              </Fragment>
-            ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-const SESSIONS_PAGE_SIZE = 50;
-
-function GridmasterSessionsPanel({ organizations }: { organizations: Organization[] }) {
-  const [search, setSearch] = useState("");
-  const [orgFilter, setOrgFilter] = useState("all");
-  const [platformFilter, setPlatformFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [page, setPage] = useState(0);
-  const [selectedSession, setSelectedSession] = useState<GridmasterUserSession | null>(null);
-
-  function updateOrgFilter(value: string) {
-    setOrgFilter(value);
-    setPage(0);
-  }
-  function updatePlatformFilter(value: string) {
-    setPlatformFilter(value);
-    setPage(0);
-  }
-  function updateStatusFilter(value: string) {
-    setStatusFilter(value);
-    setPage(0);
-  }
-
-  const sessionsQuery = useQuery({
-    queryKey: queryKeys.gridmaster.sessions(
-      page,
-      SESSIONS_PAGE_SIZE,
-      `${orgFilter}:${platformFilter}`,
-    ),
-    queryFn: () =>
-      fetchGridmasterSessions({
-        orgId: orgFilter === "all" ? undefined : orgFilter,
-        platform:
-          platformFilter === "all"
-            ? undefined
-            : (platformFilter as "web" | "ios" | "android" | "unknown"),
-        limit: SESSIONS_PAGE_SIZE,
-        offset: page * SESSIONS_PAGE_SIZE,
-      }),
-    staleTime: 30_000,
-  });
-  const sessions = sessionsQuery.data?.sessions ?? [];
-  const gridmasterSessions = sessionsQuery.data?.gridmasterSessions ?? [];
-  const normalizedSearch = search.trim().toLowerCase();
-  const filteredSessions = useMemo(
-    () =>
-      sessions.filter((session) => {
-        if (!sessionMatchesSearch(session, normalizedSearch)) return false;
-        if (statusFilter !== "all" && session.status !== statusFilter) {
-          return false;
         }
-        return true;
-      }),
-    [sessions, normalizedSearch, statusFilter],
-  );
-
-  return (
-    <>
-      <div style={{ ...sectionStyle, marginBottom: 24 }}>
-        <div
-          style={{
-            padding: "16px 20px",
-            borderBottom: "1px solid var(--dg-color-border-light)",
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            flexWrap: "wrap",
-          }}
-        >
-          <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-            <div className="dg-card-title">User sessions</div>
-            <div className="dg-card-description">
-              All tracked web and mobile session records, newest first.
-            </div>
-          </div>
-          <span
-            aria-live="polite"
-            style={{
-              fontSize: "var(--dg-fs-caption)",
-              color: "var(--dg-color-text-muted)",
-              whiteSpace: "nowrap",
-              fontVariantNumeric: "tabular-nums",
-            }}
+        title={name}
+        subtitle={[device, session.org?.orgName].filter(Boolean).join(" · ")}
+        meta={formatMoment(session.lastActiveAt)}
+        actions={
+          <Button
+            className="dg-btn dg-btn-ghost dg-btn-sm"
+            aria-expanded={open}
+            onClick={() => setOpen((current) => !current)}
           >
-            {sessionsQuery.isLoading
-              ? null
-              : sessions.length === 0
-                ? "0 sessions"
-                : `${page * SESSIONS_PAGE_SIZE + 1} - ${page * SESSIONS_PAGE_SIZE + sessions.length}`}
-          </span>
-        </div>
-
-        {sessionsQuery.error instanceof Error && (
-          <div
-            style={{
-              padding: "12px 16px",
-              color: "var(--dg-color-danger-text)",
-              fontSize: "var(--dg-fs-label)",
-              fontWeight: 600,
-            }}
+            {open ? "Hide details" : "Details"}
+          </Button>
+        }
+      />
+      {open ? (
+        <div className="border-t border-[var(--dg-color-border-light)] [&>*+*]:border-t [&>*+*]:border-[var(--dg-color-border-light)]">
+          <FactRow
+            label="Email"
+            actions={
+              team || !session.userEmail ? null : (
+                <Button
+                  className="dg-btn dg-btn-secondary dg-btn-sm"
+                  onClick={() => go({ page: "person", target: { userId: session.userId } })}
+                >
+                  Open person
+                </Button>
+              )
+            }
           >
-            {formatClientErrorMessage(
-              sessionsQuery.error,
-              "We couldn't load your devices. Refresh and try again.",
-            )}
-          </div>
-        )}
-
-        <div
-          className="dg-filter-row"
-          style={{
-            display: "flex",
-            gap: 8,
-            alignItems: "center",
-            flexWrap: "wrap",
-            padding: "12px 16px",
-            borderBottom: "1px solid var(--dg-color-border-light)",
-          }}
-        >
-          {organizations.length > 0 ? (
-            <CustomSelect
-              value={orgFilter}
-              options={[
-                { value: "all", label: "All Organizations" },
-                ...organizations.map((org) => ({ value: org.id, label: org.name })),
-              ]}
-              onChange={updateOrgFilter}
-              fontSize={12}
-            />
+            {session.userEmail ?? "Unknown"}
+          </FactRow>
+          {session.org ? (
+            <FactRow label="Organization">
+              {session.org.orgName}
+              {session.org.orgRole ? `, ${formatOrganizationRoleLabel(session.org.orgRole)}` : null}
+            </FactRow>
           ) : null}
-          <CustomSelect
-            value={platformFilter}
-            options={[
-              { value: "all", label: "All Platforms" },
-              { value: "web", label: "Web" },
-              { value: "ios", label: "iOS" },
-              { value: "android", label: "Android" },
-              { value: "unknown", label: "Unknown" },
-            ]}
-            onChange={updatePlatformFilter}
-            fontSize={12}
-          />
-          <CustomSelect
-            value={statusFilter}
-            options={[
-              { value: "all", label: "All Statuses" },
-              { value: "active", label: "Active" },
-              { value: "recent", label: "Recent" },
-              { value: "stale", label: "Stale" },
-            ]}
-            onChange={updateStatusFilter}
-            fontSize={12}
-          />
-          <div style={{ flex: 1 }} />
-          <div style={{ position: "relative", flex: "1 1 auto" }}>
-            <input
-              className="dg-input"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              onKeyDown={clearSearchOnEscape(() => setSearch(""))}
-              placeholder="Search sessions"
-              aria-label="Search sessions"
-              style={{
-                width: "100%",
-                paddingRight: search ? SEARCH_CLEAR_PADDING : undefined,
-                fontSize: "var(--dg-fs-caption)",
-              }}
-            />
-            {search && <SearchClearButton onClear={() => setSearch("")} />}
-          </div>
+          <FactRow label="Device">
+            {[
+              device,
+              session.platform ? formatPlatform(session.platform) : null,
+              session.appVersion ? `app ${session.appVersion}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </FactRow>
+          <FactRow label="IP address">{session.ipAddress ?? "Not recorded"}</FactRow>
+          <FactRow label="Signed in">{formatMoment(session.createdAt)}</FactRow>
+          <FactRow label="Last used">
+            {formatMoment(session.lastActiveAt)}. {SESSION_STATUS_HINTS[session.status]}.
+          </FactRow>
+          <FactRow label="User ID">{session.userId}</FactRow>
+          <FactRow label="Session ID">{session.supabaseSessionId ?? session.id}</FactRow>
         </div>
-
-        <SessionsTable
-          sessions={filteredSessions}
-          isLoading={sessionsQuery.isLoading}
-          emptyMessage="No user sessions match those filters"
-          onOpen={setSelectedSession}
-        />
-
-        <Pagination
-          page={page + 1}
-          hasNext={sessions.length >= SESSIONS_PAGE_SIZE}
-          onPageChange={(next) => setPage(next - 1)}
-          className="border-t border-[var(--dg-color-border-light)]"
-        />
-      </div>
-      <div style={{ ...sectionStyle, marginBottom: 24 }}>
-        <div
-          style={{
-            padding: "16px 20px",
-            borderBottom: "1px solid var(--dg-color-border-light)",
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            flexWrap: "wrap",
-          }}
-        >
-          <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-            <div className="dg-card-title">Gridmaster sessions</div>
-            <div className="dg-card-description">
-              Platform account sessions, kept separate from organization users.
-            </div>
-          </div>
-          <span
-            aria-live="polite"
-            style={{
-              fontSize: "var(--dg-fs-caption)",
-              color: "var(--dg-color-text-muted)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {sessionsQuery.isLoading ? null : `${gridmasterSessions.length} sessions`}
-          </span>
-        </div>
-
-        <SessionsTable
-          sessions={gridmasterSessions}
-          isLoading={sessionsQuery.isLoading}
-          emptyMessage="No gridmaster sessions tracked"
-          showOrganization={false}
-          onOpen={setSelectedSession}
-        />
-        {selectedSession && (
-          <SessionDetailPanel session={selectedSession} onClose={() => setSelectedSession(null)} />
-        )}
-      </div>
-    </>
+      ) : null}
+    </div>
   );
 }
 
-export default function GridmasterSecurityView({
-  organizations,
-}: {
-  organizations: Organization[];
-}) {
-  const securityQuery = useQuery({
+function Totals() {
+  const { data, error } = useQuery({
     queryKey: queryKeys.gridmaster.security(),
     queryFn: fetchGridmasterSecurity,
     staleTime: 30_000,
   });
-  const security = securityQuery.data;
+  if (error) {
+    return (
+      <Banner tone="danger">
+        {formatClientErrorMessage(error, "We couldn't load the totals. Refresh and try again.")}
+      </Banner>
+    );
+  }
+  return (
+    <PortalCard title="Totals">
+      {data ? (
+        <>
+          <FactRow label="Last 24 hours">{data.sessionSummary.active24h} sessions used</FactRow>
+          <FactRow label="Over 30 days">{data.sessionSummary.stale30d} sessions not used</FactRow>
+          <FactRow label="Phones">
+            {data.mobileDeviceSummary.active} get push alerts, {data.mobileDeviceSummary.disabled}{" "}
+            turned off
+          </FactRow>
+        </>
+      ) : (
+        <PortalLoadingRows rows={3} />
+      )}
+    </PortalCard>
+  );
+}
+
+/** Who is signed in across every organization, and for the Owner, across the team. */
+export default function GridmasterSecurityView({
+  organizations,
+}: {
+  organizations: Pick<Organization, "id" | "name">[];
+}) {
+  const [search, setSearch] = useState("");
+  const [orgId, setOrgId] = useState("all");
+  const [platform, setPlatform] = useState<PlatformFilter>("all");
+  const [status, setStatus] = useState("all");
+  const [page, setPage] = useState(0);
+
+  const query = useQuery({
+    queryKey: queryKeys.gridmaster.sessions(page, PAGE_SIZE, `${orgId}:${platform}`),
+    queryFn: () =>
+      fetchGridmasterSessions({
+        orgId: orgId === "all" ? undefined : orgId,
+        platform: platform === "all" ? undefined : platform,
+        limit: PAGE_SIZE,
+        offset: page * PAGE_SIZE,
+      }),
+    staleTime: 30_000,
+  });
+  const loaded = query.data?.sessions ?? [];
+  const team = query.data?.gridmasterSessions ?? [];
+  const wanted = search.trim().toLowerCase();
+  const sessions = loaded.filter(
+    (session) => matchesSearch(session, wanted) && (status === "all" || session.status === status),
+  );
 
   return (
-    <>
-      {securityQuery.error instanceof Error && (
-        <Banner tone="danger" className="mb-4">
+    <div className="flex flex-col gap-[18px]">
+      <Totals />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[200px] flex-1">
+          <input
+            className={`dg-input w-full ${search ? "pr-9" : ""}`}
+            aria-label="Search this page of sessions"
+            placeholder="Search this page"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={clearSearchOnEscape(() => setSearch(""))}
+          />
+          {search ? <SearchClearButton onClear={() => setSearch("")} /> : null}
+        </div>
+        {organizations.length > 0 ? (
+          <CustomSelect
+            ariaLabel="Organization"
+            value={orgId}
+            options={[
+              { value: "all", label: "Any organization" },
+              ...organizations.map(({ id, name }) => ({ value: id, label: name })),
+            ]}
+            onChange={(next) => {
+              setOrgId(next);
+              setPage(0);
+            }}
+          />
+        ) : null}
+        <CustomSelect
+          ariaLabel="Device"
+          value={platform}
+          options={PLATFORM_OPTIONS}
+          onChange={(next) => {
+            setPlatform(next as PlatformFilter);
+            setPage(0);
+          }}
+        />
+        <CustomSelect
+          ariaLabel="Last used"
+          value={status}
+          options={STATUS_OPTIONS}
+          onChange={setStatus}
+        />
+      </div>
+      {query.error ? (
+        <Banner tone="danger">
           {formatClientErrorMessage(
-            securityQuery.error,
-            "We couldn't load security oversight. Refresh and try again.",
+            query.error,
+            "We couldn't load the sessions. Refresh and try again.",
           )}
         </Banner>
+      ) : (
+        <PortalCard title="Last used first">
+          {query.isLoading ? (
+            <PortalLoadingRows />
+          ) : sessions.length === 0 ? (
+            <PortalEmptyRow>
+              {loaded.length > 0 ? "No session on this page matches." : "Nobody is signed in."}
+            </PortalEmptyRow>
+          ) : (
+            sessions.map((session) => <SessionRow key={session.id} session={session} />)
+          )}
+        </PortalCard>
       )}
-
-      {security && (
-        <>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 20 }}>
-            <SecurityCard
-              label="Sessions 24h"
-              value={security.sessionSummary.active24h}
-              detail={`${security.sessionSummary.stale30d} stale over 30d`}
-            />
-            <SecurityCard
-              label="Mobile devices"
-              value={security.mobileDeviceSummary.active}
-              detail={`${security.mobileDeviceSummary.disabled} disabled`}
-            />
-            <SecurityCard
-              label="Active Impersonations"
-              value={security.impersonation.activeCount}
-              detail={`${security.impersonation.expiredUnendedCount} expired but unended`}
-            />
-            <SecurityCard
-              label="High-Risk Events"
-              value={security.highRiskAuditEvents.length}
-              detail="Recent audited actions"
-            />
-          </div>
-        </>
-      )}
-
-      <GridmasterSessionsPanel organizations={organizations} />
-    </>
+      {page > 0 || loaded.length >= PAGE_SIZE ? (
+        <Pagination
+          page={page + 1}
+          hasNext={loaded.length >= PAGE_SIZE}
+          onPageChange={(next) => setPage(next - 1)}
+          summary={`Page ${page + 1}`}
+        />
+      ) : null}
+      {team.length > 0 ? (
+        <PortalCard title="DubGrid team">
+          {team.map((session) => (
+            <SessionRow key={session.id} session={session} team />
+          ))}
+        </PortalCard>
+      ) : null}
+    </div>
   );
 }
