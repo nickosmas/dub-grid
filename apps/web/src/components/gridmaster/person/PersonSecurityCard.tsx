@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusPill } from "@/components/ui/status-pill";
+import { formatClientLabel } from "@/lib/client-facing";
 import type {
   GridmasterKnownDevice,
   GridmasterPersonRecord,
@@ -82,9 +83,9 @@ export function PersonSecurityCard({
               key={device.id}
               className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
             >
-              <span className="dg-tabular-nums min-w-0 text-[13px] first-letter:uppercase text-[var(--dg-color-text-primary)]">
-                {device.platform ?? "Unknown device"} · first seen {formatDay(device.firstSeenAt)} ·
-                last seen {formatMoment(device.lastSeenAt)}
+              <span className="dg-tabular-nums min-w-0 text-[13px] text-[var(--dg-color-text-primary)]">
+                {device.platform ? formatClientLabel(device.platform) : "Unknown device"} · first
+                seen {formatDay(device.firstSeenAt)} · last seen {formatMoment(device.lastSeenAt)}
               </span>
               {renderDeviceActions ? (
                 <div className="flex shrink-0 gap-2">{renderDeviceActions(device)}</div>
