@@ -15,7 +15,6 @@ import type {
   AssignableOrganizationRole,
   DraftKind,
   EmployeeActivityEntry,
-  GridmasterAccount,
   GridmasterAuditExportResult,
   GridmasterBillingOrgSummary,
   GridmasterBillingSummary,
@@ -167,10 +166,6 @@ async function requestGridmasterJson<T>(
 
 export function fetchGridmasterUsers(): Promise<{ users: PlatformUser[] }> {
   return requestGridmasterJson("/api/gridmaster/users");
-}
-
-export function fetchGridmasterAccounts(): Promise<{ accounts: GridmasterAccount[] }> {
-  return requestGridmasterJson("/api/gridmaster/accounts");
 }
 
 export function fetchPlatformTeam(): Promise<{ members: PlatformTeamMember[] }> {

@@ -1,18 +1,10 @@
 import type { PlatformOrganizationSummary } from "@/features/gridmaster/organization-summary";
-import type { FactTone } from "./PortalCard";
 
 export const ORGANIZATION_STATE_LABELS: Record<PlatformOrganizationSummary["state"], string> = {
   active: "Active",
   locked: "Locked",
   suspended: "Suspended",
   archived: "Archived",
-};
-
-export const ORGANIZATION_STATE_TONES: Record<PlatformOrganizationSummary["state"], FactTone> = {
-  active: "neutral",
-  locked: "warning",
-  suspended: "warning",
-  archived: "neutral",
 };
 
 export function plural(count: number, one: string, many = `${one}s`): string {

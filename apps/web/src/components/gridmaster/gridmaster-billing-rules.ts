@@ -53,13 +53,6 @@ export function describeOverrideOutcome(
 
 export type StripeBillingAction = "sync" | "trueUp" | "cancelAtPeriodEnd" | "cancel";
 
-export const STRIPE_ACTION_LABELS: Record<StripeBillingAction, string> = {
-  sync: "Sync Stripe",
-  trueUp: "True up seats",
-  cancelAtPeriodEnd: "Cancel at period end",
-  cancel: "Cancel",
-};
-
 export interface BillingActionState {
   enabled: boolean;
   /** Why the action is off; null when it is available. */
@@ -99,28 +92,6 @@ export function billingActionStates(
     ),
     cancel: state(subscriptionReason),
   };
-}
-
-/** Labels grouped under each reason they share, for one line per reason. */
-export function summarizeReasons(entries: Array<[label: string, reason: string | null]>): string[] {
-  const byReason = new Map<string, string[]>();
-  for (const [label, reason] of entries) {
-    if (!reason) continue;
-    byReason.set(reason, [...(byReason.get(reason) ?? []), label]);
-  }
-  return [...byReason].map(([reason, labels]) => `${labels.join(", ")}: ${reason}`);
-}
-
-/** Disabled Stripe actions grouped by their reason. */
-export function disabledActionSummary(
-  states: Record<StripeBillingAction, BillingActionState>,
-): string[] {
-  return summarizeReasons(
-    (Object.keys(states) as StripeBillingAction[]).map((action) => [
-      STRIPE_ACTION_LABELS[action],
-      states[action].reason,
-    ]),
-  );
 }
 
 /** Why each trial action is off; the shared trial rule only names the paying and Stripe cases. */
