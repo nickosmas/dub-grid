@@ -67,8 +67,7 @@ function IndicatorRow({
   }, [indicator, expanded]);
 
   const trimmedName = name.trim();
-  const isDirty =
-    indicator.isNew || trimmedName !== indicator.name.trim() || color !== indicator.color;
+  const isDirty = trimmedName !== indicator.name.trim() || color !== indicator.color;
 
   const nameError =
     trimmedName.length > 0
