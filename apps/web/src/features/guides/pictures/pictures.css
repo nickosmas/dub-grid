@@ -1263,22 +1263,22 @@
   font-variant-numeric: tabular-nums;
 }
 .dg-picture__p131 {
-  font: 600 12px/16px var(--font-sans);
+  font: 600 12px/15px var(--font-sans);
   color: rgb(22, 101, 52);
   font-variant-numeric: tabular-nums;
 }
 .dark .dg-picture__p131 {
-  font: 600 12px/16px var(--font-sans);
+  font: 600 12px/15px var(--font-sans);
   color: rgb(74, 222, 128);
   font-variant-numeric: tabular-nums;
 }
 .dg-picture__p132 {
-  font: 600 12px/16px var(--font-sans);
+  font: 600 12px/15px var(--font-sans);
   color: rgb(153, 27, 27);
   font-variant-numeric: tabular-nums;
 }
 .dark .dg-picture__p132 {
-  font: 600 12px/16px var(--font-sans);
+  font: 600 12px/15px var(--font-sans);
   color: rgb(220, 38, 38);
   font-variant-numeric: tabular-nums;
 }
@@ -1850,12 +1850,20 @@
   color: rgb(251, 191, 36);
 }
 .dg-picture__p179 {
-  background-color: rgb(245, 158, 11);
+  background-color: rgb(146, 64, 14);
+  border-radius: 9px;
+}
+.dark .dg-picture__p179 {
+  background-color: rgb(251, 191, 36);
   border-radius: 9px;
 }
 .dg-picture__p180 {
   font: 700 12px/15px var(--font-sans);
   color: rgb(255, 255, 255);
+}
+.dark .dg-picture__p180 {
+  font: 700 12px/15px var(--font-sans);
+  color: rgb(18, 18, 20);
 }
 .dg-picture__p181 {
   background-color: rgb(255, 255, 255);
@@ -1912,7 +1920,7 @@
   color: rgb(212, 212, 216);
 }
 .dg-picture__p185 {
-  background-color: rgb(239, 68, 68);
+  background-color: rgb(220, 38, 38);
   border-radius: 3.35544e7px;
 }
 .dg-picture__p186 {
