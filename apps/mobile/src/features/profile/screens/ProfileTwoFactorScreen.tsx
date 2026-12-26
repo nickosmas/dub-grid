@@ -7,6 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
+import { InlineError } from "../../../shared/components/InlineError";
 import { Screen } from "../../../shared/components/Screen";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import {
@@ -340,7 +341,7 @@ export default function ProfileTwoFactorScreen() {
     <Screen bottomPaddingMode="tabbed" scrollEnabled={contentState.kind !== "loading"}>
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
-          <ProfileSkeleton rowsPerSection={1} sections={1} showHero={false} />
+          <ProfileSkeleton sections={[{ rows: 1, description: true }]} showHero={false} />
         ) : null
       ) : contentState.kind === "error" ? (
         <StatusBanner
@@ -498,9 +499,9 @@ export default function ProfileTwoFactorScreen() {
         </ProfileSection>
       )}
       {actionError && (
-        <Text accessibilityRole="alert" style={styles.errorText}>
-          {actionError}
-        </Text>
+        <View accessibilityRole="alert">
+          <InlineError message={actionError} />
+        </View>
       )}
       <ConfirmationModal
         body="Signing in will need only your password."
@@ -523,7 +524,6 @@ export default function ProfileTwoFactorScreen() {
 
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
-    errorText: { ...mobileText.body, color: mobileColors.dangerText },
     actionsStack: {
       gap: mobileSpace.sm,
     },

@@ -955,7 +955,7 @@ function EditPanel({
 
       {hasLinkedEmployee && canEditProfileDirectly ? (
         <>
-          <ProfileSection title="Work">
+          <ProfileSection holdsGroups>
             <ProfileChoiceGroup
               items={[
                 { id: 0, name: "Full-time" },
@@ -981,7 +981,7 @@ function EditPanel({
             />
           </ProfileSection>
 
-          <ProfileSection>
+          <ProfileSection holdsGroups>
             <SectionNotice messages={assignmentNotices} />
             <ProfileChoiceGroup
               error={fieldErrors.focusAreaIds}
@@ -1017,11 +1017,11 @@ function EditPanel({
           <ProfileSection title="Notes">
             <ProfilePanel>
               <ProfileTextInput
-                accessibilityLabel="Contact notes"
+                accessibilityLabel="Internal notes"
                 editable={!saving}
                 error={fieldErrors.contactNotes}
                 focused={focusedField === "contactNotes"}
-                label="Contact notes"
+                label="Internal notes"
                 multiline
                 placeholder="Add notes"
                 value={draft.contactNotes}

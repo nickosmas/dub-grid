@@ -9,16 +9,18 @@ const DOT_GAP = 9;
 const IDLE_DOT_OPACITY = 0.3;
 
 export function OnboardingPagination({
+  activeIndex,
   count,
   pageWidth,
   scrollX,
 }: {
+  activeIndex: number;
   count: number;
   pageWidth: number;
   scrollX: SharedValue<number>;
 }) {
   return (
-    <View accessible accessibilityRole="tablist" style={styles.row}>
+    <View accessible accessibilityLabel={`Page ${activeIndex + 1} of ${count}`} style={styles.row}>
       {Array.from({ length: count }, (_, index) => (
         <Dot key={index} index={index} pageWidth={pageWidth} scrollX={scrollX} />
       ))}

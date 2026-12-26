@@ -31,7 +31,7 @@ export function useAbsenceDay(
   entry: MobileScheduleEntry | null,
   requests: readonly MobileShiftRequest[],
   timeZone: string | null | undefined,
-): { day: CalmDay; foot: ReactNode } | null {
+): { day: CalmDay; foot: ReactNode; isPending: boolean } | null {
   const mobileColors = useMobileColors();
   const accessToken = useAccessToken();
   const todayDate = getIsoDateInTimeZone(useRealtimeNow(), timeZone);
@@ -43,11 +43,12 @@ export function useAbsenceDay(
     }),
     [date],
   );
-  const entries = useQuery({
+  const aroundQuery = useQuery({
     queryKey: mobileQueryKeys.mySchedule(accessToken, around),
     queryFn: ({ signal }) => getMySchedule(accessToken!, around, signal),
     enabled: Boolean(accessToken) && entry != null,
-  }).data?.entries;
+  });
+  const entries = aroundQuery.data?.entries;
   if (!entry) return null;
   const calledOff =
     (entry.departedShifts ?? []).some((shift) => shift.role === "called_off") ||
@@ -60,6 +61,7 @@ export function useAbsenceDay(
     );
   const hasDeparted = departedShiftLinesForEntry(entry, timeZone ?? undefined).length > 0;
   return {
+    isPending: aroundQuery.isLoading,
     day: absenceDay({
       name: getScheduleEntryTitle(entry),
       date,
@@ -110,6 +112,7 @@ export function AbsenceDayPage({
       foot={absence.foot}
       footOnly={footOnly}
       inTabs={inTabs}
+      isPending={absence.isPending}
       refreshing={refreshing}
       timeZone={timeZone}
       onRefresh={onRefresh}

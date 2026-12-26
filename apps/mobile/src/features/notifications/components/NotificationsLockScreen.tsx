@@ -29,7 +29,7 @@ const APP_ICON = require("../../../../assets/images/icon.png");
 const WALLPAPER = ["#1E3A8A", "#2563EB", "#8FB0F8"] as const;
 const CARD_FILL = "rgba(255, 255, 255, 0.72)";
 const CARD_INK = "#1C1C1E";
-const CARD_TIME_INK = "rgba(60, 60, 67, 0.7)";
+const CARD_TIME_INK = "rgba(60, 60, 67, 0.85)";
 const CLOCK_INK = "rgba(255, 255, 255, 0.92)";
 
 type SampleNotification = { title: string; body: string; when: string };

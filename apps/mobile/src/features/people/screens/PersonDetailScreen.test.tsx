@@ -936,7 +936,7 @@ describe("PersonDetailScreen", () => {
     it("asks for an email without offering to send", () => {
       renderInvitation({ pendingInvitation: null, email: "" });
 
-      expect(screen.getByText("Add email to send an invite.")).toBeInTheDocument();
+      expect(screen.getByText("Add an email to send an invite.")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Send" })).not.toBeInTheDocument();
     });
 

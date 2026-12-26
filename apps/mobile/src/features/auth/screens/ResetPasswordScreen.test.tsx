@@ -91,9 +91,9 @@ async function setNewPassword() {
 }
 
 async function enterCode(value = "123456") {
-  fireEvent.change(screen.getByPlaceholderText("000000"), { target: { value } });
+  // The last digit verifies it; there is no button to press.
   await act(async () => {
-    fireEvent.click(screen.getByText("Verify code"));
+    fireEvent.change(screen.getByLabelText("Reset code"), { target: { value } });
   });
 }
 
@@ -135,12 +135,11 @@ describe("ResetPasswordScreen", () => {
     verifyOtp.mockReturnValue(new Promise(() => undefined));
     render(<ResetPasswordScreen />);
 
-    fireEvent.change(screen.getByPlaceholderText("000000"), { target: { value: "123456" } });
-    fireEvent.click(screen.getByText("Verify code"));
+    fireEvent.change(screen.getByLabelText("Reset code"), { target: { value: "123456" } });
     await act(async () => vi.advanceTimersByTimeAsync(15_000));
 
-    expect(screen.getByPlaceholderText("000000")).toHaveValue("123456");
-    expect(screen.getByRole("button", { name: "Verify code" })).toBeEnabled();
+    expect(screen.getByLabelText("Reset code")).toHaveValue("123456");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
     expect(screen.getByText(/taking longer than expected/i)).toBeInTheDocument();
   });
 
@@ -153,10 +152,11 @@ describe("ResetPasswordScreen", () => {
     );
     render(<ResetPasswordScreen />);
 
-    fireEvent.change(screen.getByPlaceholderText("000000"), { target: { value: "123456" } });
-    fireEvent.click(screen.getByText("Verify code"));
-    fireEvent.click(screen.getByText("Verify code"));
+    fireEvent.change(screen.getByLabelText("Reset code"), { target: { value: "123456" } });
+    fireEvent.change(screen.getByLabelText("Reset code"), { target: { value: "654321" } });
 
+    expect(screen.getByText("Checking your code")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
     expect(verifyOtp).toHaveBeenCalledTimes(1);
     await act(async () => resolveVerification?.({ error: null }));
   });
@@ -196,12 +196,12 @@ describe("ResetPasswordScreen", () => {
     await enterCode("123");
 
     expect(verifyOtp).not.toHaveBeenCalled();
-    expect(screen.getByText("Enter the 6-digit code from your email.")).toBeInTheDocument();
+    expect(screen.queryByText("Checking your code")).not.toBeInTheDocument();
   });
 
   it("strips non-digits from the code field", async () => {
     render(<ResetPasswordScreen />);
-    const input = screen.getByPlaceholderText("000000");
+    const input = screen.getByLabelText("Reset code");
     fireEvent.change(input, { target: { value: "12ab34" } });
 
     expect((input as HTMLInputElement).value).toBe("1234");
@@ -508,9 +508,8 @@ describe("ResetPasswordScreen", () => {
     });
 
     async function enterFactorCode(value = "654321") {
-      fireEvent.change(screen.getByLabelText("Authenticator code"), { target: { value } });
       await act(async () => {
-        fireEvent.click(screen.getByText("Verify authenticator code"));
+        fireEvent.change(screen.getByLabelText("Authenticator code"), { target: { value } });
       });
     }
 
@@ -562,6 +561,8 @@ describe("ResetPasswordScreen", () => {
         ),
       ).toBeInTheDocument();
       expect(screen.queryByText("Set a new password")).not.toBeInTheDocument();
+      // Cleared, so the next code types straight in.
+      expect(screen.getByLabelText("Authenticator code")).toHaveValue("");
     });
 
     it("points to support when the account has no usable authenticator", async () => {
@@ -600,7 +601,7 @@ describe("ResetPasswordScreen", () => {
       expect(screen.queryByText("Enter your authenticator code")).not.toBeInTheDocument();
 
       await act(async () => {
-        fireEvent.click(screen.getByText("Verify code"));
+        fireEvent.click(screen.getByText("Try again"));
       });
 
       expect(await screen.findByText("Enter your authenticator code")).toBeInTheDocument();
@@ -660,7 +661,7 @@ describe("ResetPasswordScreen opened from a reset email's link", () => {
 
     expect(verifyOtp).toHaveBeenCalledWith({ token_hash: "hash-1", type: "recovery" });
     expect(getSupabaseClient).not.toHaveBeenCalled();
-    expect(screen.queryByPlaceholderText("000000")).toBeNull();
+    expect(screen.queryByLabelText("Reset code")).toBeNull();
     await setNewPassword();
     expect(updateUser).toHaveBeenCalledWith({ password: "Str0ng!Passphrase" });
     expect(signOutMobileSessions).toHaveBeenCalledWith("recovery-token", {

@@ -30,7 +30,7 @@ describe("AppearanceSheet", () => {
   it("renders all three appearance options", () => {
     render(<AppearanceSheet visible onDismiss={onDismiss} />);
 
-    expect(screen.getByText("Display mode")).toBeInTheDocument();
+    expect(screen.getByText("Appearance")).toBeInTheDocument();
     expect(screen.getByText("Light")).toBeInTheDocument();
     expect(screen.getByText("Dark")).toBeInTheDocument();
     expect(screen.getByText("System")).toBeInTheDocument();

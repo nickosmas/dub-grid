@@ -1,4 +1,12 @@
-import { act, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  waitFor,
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createReactNativeModule,
@@ -38,6 +46,9 @@ vi.mock("@tanstack/react-query", () => ({
 
 vi.mock("../../dashboard/hooks/usePrefetchAdjacentHomeWeeks", () => ({
   usePrefetchAdjacentHomeWeeks: vi.fn(),
+}));
+vi.mock("../../dashboard/hooks/usePrefetchNextShiftWeek", () => ({
+  usePrefetchNextShiftWeek: vi.fn(),
 }));
 
 const useLocalSearchParams = vi.fn(() => ({}));
@@ -751,7 +762,7 @@ describe("ScheduleScreen", () => {
     expect(screen.getByLabelText("Previous week")).toBeInTheDocument();
   });
 
-  it("promises nothing of an empty week nobody has published, with no empty card or zero hours", () => {
+  it("promises nothing of an empty week nobody has published, with no empty card or zero hours", async () => {
     meScheduleEntries = [createScheduleEntry({ date: "2026-04-18" })];
     openShifts = [];
     shiftRequests = [];
@@ -768,7 +779,8 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByLabelText("0 hours scheduled")).not.toBeInTheDocument();
     // Nothing there to open, so the page closes and the veil lifts.
     expect(screen.queryByLabelText("Hide your week")).not.toBeInTheDocument();
-    expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+    // The week's picture fades in over the one before, which then goes.
+    await waitFor(() => expect(screen.getAllByTestId("calm-picture")).toHaveLength(1));
     expect(screen.queryByTestId("calm-veil")).not.toBeInTheDocument();
   });
 

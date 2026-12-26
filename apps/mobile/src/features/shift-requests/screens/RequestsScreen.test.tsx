@@ -500,7 +500,11 @@ describe("RequestsScreen", () => {
       ...bootstrap,
       data: {
         ...bootstrap.data,
-        permissions: { ...bootstrap.data.permissions, canViewSchedule: true },
+        permissions: {
+          ...bootstrap.data.permissions,
+          canApproveShiftRequests: false,
+          canViewSchedule: true,
+        },
       },
     });
     useQuery.mockReturnValue({
@@ -579,11 +583,9 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    // No Schedule tab for this viewer, so their own shifts are on Home.
+    // No Schedule tab for this approver, so their own shifts are on Home.
     expect(
-      screen.getByText(
-        "Open shifts you can pick up show here. To drop or swap a shift, open it on Home.",
-      ),
+      screen.getByText("Requests to approve show here. To drop or swap a shift, open it on Home."),
     ).toBeInTheDocument();
   });
 
@@ -650,8 +652,8 @@ describe("RequestsScreen", () => {
     expect(sectionHeading("Open shifts")).toBeInTheDocument();
     // The row only reads; Claim waits in the sheet it opens.
     expect(screen.queryByRole("button", { name: "Claim" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^Day Shift needs 1 person\./ }));
-    expect(screen.getByText("1 person needed")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Day Shift · 1 staff needed\./ }));
+    expect(screen.getByText("1 staff needed")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Claim" }));
     // UIKit shows one sheet at a time: the confirmation follows the sheet out.
     act(() => void vi.advanceTimersByTime(600));
@@ -695,7 +697,7 @@ describe("RequestsScreen", () => {
     expect(mentoredJobPill).toHaveTextContent("(Mentored)");
     expect(mentoredJobPill).not.toHaveTextContent("(MENTORED)");
     expect(screen.queryByLabelText("Mentored assignment")).not.toBeInTheDocument();
-    expect(screen.getByText(/^Skilled Nursing · \d+ needed$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Skilled Nursing · \d+ staff needed$/)).toBeInTheDocument();
     expect(screen.getAllByText("Sun 7:00 AM - 3:00 PM")).toHaveLength(1);
     const pageText = document.body.textContent ?? "";
     // Shift name, then its job pill on the same row, then the time, then the
@@ -814,9 +816,9 @@ describe("RequestsScreen", () => {
     const { unmount } = render(<RequestsScreen />);
 
     // The row opens the open shift over the list, not its page.
-    fireEvent.click(screen.getByRole("button", { name: /^Day Shift needs 1 person\./ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Day Shift · 1 staff needed\./ }));
     expect(routerPush).not.toHaveBeenCalled();
-    expect(screen.getByText("1 person needed")).toBeInTheDocument();
+    expect(screen.getByText("1 staff needed")).toBeInTheDocument();
     // Claim in the sheet only asks to claim it.
     fireEvent.click(screen.getByRole("button", { name: "Claim" }));
     act(() => void vi.advanceTimersByTime(600));
@@ -923,7 +925,7 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    fireEvent.click(screen.getByRole("button", { name: /^Day Shift needs 1 person\./ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Day Shift · 1 staff needed\./ }));
     expect(
       screen.getByText("You aren't in the schedule area this shift needs."),
     ).toBeInTheDocument();
@@ -1017,7 +1019,7 @@ describe("RequestsScreen", () => {
     expect(sectionHeading("Open shifts")).toBeInTheDocument();
     const mina = screen.getByRole("button", { name: /^Mina Diaz\./ });
     const ivy = screen.getByRole("button", { name: /^Ivy Stone\./ });
-    const open = screen.getByRole("button", { name: /^Later Open Shift needs 1 person\./ });
+    const open = screen.getByRole("button", { name: /^Later Open Shift · 1 staff needed\./ });
     const follows = (first: Element, second: Element) =>
       Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(mina, ivy)).toBe(true);

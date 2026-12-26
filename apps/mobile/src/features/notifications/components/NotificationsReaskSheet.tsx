@@ -6,6 +6,7 @@ import {
   SheetHeader,
 } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
+import { useLastValue } from "../../../shared/hooks/useLastValue";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import { loadNotificationsAsk, saveNotificationsAsk } from "../../../shared/lib/session";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
@@ -69,18 +70,19 @@ export function NotificationsReaskSheet() {
   }, [userId]);
 
   const close = () => setReask(null);
+  const shown = useLastValue(reask);
 
   return (
     <BottomSheetModal
       debugName="Notifications re-ask"
       footer={
-        reask ? <ReaskActions canPrompt={reask.canPrompt} onDone={close} orgId={orgId} /> : null
+        shown ? <ReaskActions canPrompt={shown.canPrompt} onDone={close} orgId={orgId} /> : null
       }
       header={<SheetHeader title="Get told when it's answered" />}
       onDismiss={close}
       visible={reask !== null}
     >
-      {reask ? <SheetCopy body={describeWaitingRequest(reask.request)} /> : null}
+      {shown ? <SheetCopy body={describeWaitingRequest(shown.request)} /> : null}
     </BottomSheetModal>
   );
 }

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { MobileProfileSession } from "@dubgrid/contracts";
 import {
   BottomSheetModal,
@@ -12,6 +13,7 @@ import {
   formatSessionLocation,
   formatSessionPlatform,
   formatSessionTimestamp,
+  sessionPlatformIcon,
 } from "./session-format";
 
 /**
@@ -24,17 +26,20 @@ import {
  * here, where there is room to label each value.
  */
 export function SessionDetailSheet({
-  session,
+  session: openSession,
   revoking,
   onDismiss,
   onRevoke,
 }: {
-  /** `null` closes the sheet — the sheet owns no copy of the session. */
+  /** `null` closes the sheet, which keeps drawing the last session until it is gone. */
   session: MobileProfileSession | null;
   revoking: boolean;
   onDismiss: () => void;
   onRevoke: (session: MobileProfileSession) => void;
 }) {
+  const [session, setSession] = useState(openSession);
+  if (openSession && openSession !== session) setSession(openSession);
+
   return (
     <BottomSheetModal
       // Signing this device out from its own detail sheet would drop the
@@ -44,7 +49,7 @@ export function SessionDetailSheet({
         session && !session.isCurrent ? (
           <SheetActions>
             <Button
-              label="Sign out this device"
+              label="Sign out"
               loading={revoking}
               onPress={() => onRevoke(session)}
               tone="danger"
@@ -59,13 +64,13 @@ export function SessionDetailSheet({
         />
       }
       scrollable
-      visible={session != null}
+      visible={openSession != null}
       onDismiss={onDismiss}
     >
       {session ? (
         <ProfileList>
           <ProfileInfoRow
-            iconName="phone"
+            iconName={sessionPlatformIcon(session.platform)}
             label="Platform"
             value={formatSessionPlatform(session.platform)}
           />

@@ -608,7 +608,7 @@ export default function ProfileScreen() {
               them already. */}
           {!split &&
           (scheduledDepartmentNames.length > 0 || managementDepartmentNames.length > 0) ? (
-            <ProfileSection title="Departments">
+            <ProfileSection title="Assignments">
               <ProfileList>
                 {scheduledDepartmentNames.length > 0 ? (
                   <ProfileInfoRow

@@ -39,6 +39,8 @@ export type ProfileRowVariant =
   | "nav"
   /** A settings toggle: title and caption with a switch on the right. */
   | "toggle"
+  /** A toggle with no caption. */
+  | "switch"
   /** A signed-in device: round platform badge, a title over three lines, a chevron. */
   | "session"
   /** A form field row: its label at the row's height, the entry beside it. */
@@ -57,6 +59,17 @@ function ProfileRow({ variant }: { variant: ProfileRowVariant }) {
           <SkeletonLine variant="caption" width="82%" />
         </View>
         {/* The Switch primitive's track. */}
+        <SkeletonPill height={31} width={51} />
+      </View>
+    );
+  }
+
+  if (variant === "switch") {
+    return (
+      <View style={[styles.row, IS_NATIVE_LIST && styles.rowNative]}>
+        <View style={styles.rowCopy}>
+          <SkeletonLine variant="cardTitle" width="48%" />
+        </View>
         <SkeletonPill height={31} width={51} />
       </View>
     );
@@ -135,7 +148,7 @@ function ProfileHeroSkeleton({
         // a stub beside the avatar.
         <>
           <SkeletonCircle size={CENTERED_AVATAR_SIZE} />
-          <SkeletonLine variant="screenTitle" width={168} />
+          <SkeletonLine variant="display" width={168} />
           {subtitle ? <SkeletonLine variant="body" width={208} /> : null}
         </>
       ) : (
@@ -170,8 +183,10 @@ function ProfileHeroSkeleton({
 export type ProfileSectionSkeleton = {
   rows: number;
   rowVariant?: ProfileRowVariant;
-  /** A section with a description over its card in place of a title. */
+  /** A section with a description over its card, in place of a title unless `title` is set. */
   description?: boolean;
+  /** Whether a title heads the card; by default one does unless a description takes its place. */
+  title?: boolean;
 };
 
 /**
@@ -240,14 +255,15 @@ export function ProfileSkeleton({
       ) : null}
       {sectionSpecs.map((section, sectionIndex) => (
         <View key={`profile-section-${sectionIndex}`} style={styles.section}>
+          {(section.title ?? !section.description) ? (
+            <SkeletonLine style={styles.sectionTitle} variant="sectionTitle" width="30%" />
+          ) : null}
           {section.description ? (
             <View style={styles.sectionDescription}>
               <SkeletonLine variant="body" width="92%" />
               <SkeletonLine variant="body" width="64%" />
             </View>
-          ) : (
-            <SkeletonLine style={styles.sectionTitle} variant="sectionTitle" width="30%" />
-          )}
+          ) : null}
           <View style={styles.list}>
             <View style={styles.listClip}>
               {skeletonRows(section.rows, (rowIndex) => (
@@ -285,7 +301,8 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     heroCentered: {
       alignItems: "center",
-      paddingTop: 8,
+      // `hero` and `heroTopCentered` in ProfilePrimitives, 4 and 8.
+      paddingTop: 12,
     },
     heroTop: {
       alignItems: "center",

@@ -18,6 +18,8 @@ export function useDayRoster(
 ): {
   shifts: DayRosterShift[] | null;
   isLoading: boolean;
+  isError: boolean;
+  retry: () => void;
 } {
   const accessToken = useAccessToken();
   const bootstrapQuery = useBootstrap(accessToken);
@@ -36,5 +38,10 @@ export function useDayRoster(
     () => (query.data && date ? buildDayRoster(query.data.entries, date, onlyShifts) : null),
     [query.data, date, onlyShifts],
   );
-  return { shifts: canViewSchedule ? shifts : null, isLoading: canViewSchedule && query.isLoading };
+  return {
+    shifts: canViewSchedule ? shifts : null,
+    isLoading: canViewSchedule && query.isLoading,
+    isError: canViewSchedule && query.isError && query.data === undefined,
+    retry: () => void query.refetch(),
+  };
 }

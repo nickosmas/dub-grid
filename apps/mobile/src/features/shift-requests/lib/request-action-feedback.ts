@@ -91,7 +91,10 @@ function cancelMessage(request: MobileRequestActionSubject | undefined): string 
     const who = firstNameOf(request.targetName) ?? "Your teammate";
     return `${who} already ${isShiftClaim(request) ? "claimed it" : "accepted"}. Canceling withdraws it for both of you, and the schedule stays as it is.`;
   }
-  return "It will no longer be available for review.";
+  if (!request) return "The schedule stays as it is.";
+  return request.type === "pickup"
+    ? "Nobody will be able to claim it, and the schedule stays as it is."
+    : "Your manager won't see it, and the schedule stays as it is.";
 }
 
 export type MobileRequestActionSuccessToast = {

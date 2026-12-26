@@ -166,7 +166,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     step: {
       ...mobileText.bodyStrong,
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
     groupTitle: {
       ...mobileText.cardTitle,

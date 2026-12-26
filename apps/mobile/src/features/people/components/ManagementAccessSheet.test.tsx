@@ -128,7 +128,7 @@ describe("ManagementAccessSheet", () => {
     renderSheet({ pendingInvitation: STAFF_INVITATION });
 
     expect(screen.getByText("Add to an administrative team")).toBeInTheDocument();
-    expect(screen.getByText("Select at least one administrative team")).toBeInTheDocument();
+    expect(screen.queryByText(/Saving now removes/)).not.toBeInTheDocument();
   });
 
   // An empty selection means two different things either side of that line: a
@@ -136,6 +136,12 @@ describe("ManagementAccessSheet", () => {
   it("reads an empty selection as a missing answer for someone not on the roster yet", () => {
     renderSheet();
 
+    // Not as the sheet opens, before anything has been answered.
+    expect(screen.queryByText("Select at least one administrative team")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save access" })).toBeDisabled();
+
+    fireEvent.click(screen.getByText("Operations"));
+    fireEvent.click(screen.getByText("Operations"));
     expect(screen.getByText("Select at least one administrative team")).toBeInTheDocument();
     expect(screen.queryByText(/Saving now removes/)).not.toBeInTheDocument();
   });

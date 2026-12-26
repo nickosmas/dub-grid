@@ -5,9 +5,14 @@ import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { AppIcon } from "../../../shared/components/AppIcon";
 import { AppText } from "../../../shared/components/AppText";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Screen } from "../../../shared/components/Screen";
+import { SkeletonGroup, SkeletonLine } from "../../../shared/components/skeleton";
+import { StatusBanner } from "../../../shared/components/StatusBanner";
+import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
+import { formatStaffNeeded } from "../../../shared/lib/staff-needed";
 import { getDashboard, getOrgSchedule, getShiftRequests } from "../../../shared/lib/api";
 import {
   keepPreviousDataForMobileIdentity,
@@ -125,6 +130,9 @@ export function DayOverview({
   // Only a day the viewer works is said: not being on it shows already.
   const showsViewerDay =
     viewerEmpId !== null && viewerDay !== null && (showViewerDay ?? !showsCoverage);
+  const showOpenShiftsSkeleton = useSkeletonGate(
+    requestsData === undefined && !requestsQuery.isError,
+  );
   const isSettled =
     requestsData !== undefined && (!showsCoverage || dashboardQuery.data !== undefined);
   const isEmpty =
@@ -199,33 +207,60 @@ export function DayOverview({
         {openShifts.length > 0 ? (
           <Section title="Open shifts" styles={styles}>
             {openShifts.map((openShift, index) => (
-              <View
+              <PressableRow
                 key={openShift.id}
+                accessibilityLabel={[
+                  openShift.title,
+                  openShift.detail,
+                  formatStaffNeeded(openShift.needed),
+                  openShift.canClaim ? "You can claim" : null,
+                ]
+                  .filter(Boolean)
+                  .join(". ")}
+                onPress={() => router.push("/(tabs)/requests/open-shifts", { withAnchor: true })}
                 style={[styles.row, styles.rowLine, index > 0 && styles.rowDivider]}
               >
                 <View style={styles.rowGrow}>
                   <AppText variant="rowTitle">{openShift.title}</AppText>
-                  {openShift.detail ? (
-                    <AppText tone="secondary" variant="meta">
-                      {openShift.detail}
-                    </AppText>
-                  ) : null}
+                  <AppText tone="secondary" variant="meta">
+                    {[formatStaffNeeded(openShift.needed), openShift.detail]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </AppText>
                 </View>
                 {openShift.canClaim ? (
                   <View style={styles.pill}>
                     <AppText
                       maxFontSizeMultiplier={MAX_FONT_SCALE_COMPACT}
                       numberOfLines={1}
-                      style={styles.brandText}
+                      style={styles.pillText}
                       variant="badge"
                     >
                       You can claim
                     </AppText>
                   </View>
                 ) : null}
-              </View>
+                <AppIcon color={mobileColors.textMuted} name="forward" size={16} />
+              </PressableRow>
             ))}
           </Section>
+        ) : null}
+        {showOpenShiftsSkeleton ? (
+          <Section title="Open shifts" styles={styles}>
+            <SkeletonGroup style={styles.row}>
+              <SkeletonLine variant="rowTitle" width="48%" />
+              <SkeletonLine variant="meta" width="64%" />
+            </SkeletonGroup>
+          </Section>
+        ) : null}
+        {requestsQuery.isError && requestsData === undefined ? (
+          <StatusBanner
+            actionLabel="Try again"
+            title="Couldn't load open shifts"
+            onAction={() => {
+              void requestsQuery.refetch();
+            }}
+          />
         ) : null}
         {roster.length > 0 ? (
           <Section title="Working" styles={styles}>
@@ -309,7 +344,10 @@ function createStyles(mobileColors: MobileColors, isDark: boolean) {
       ...mobileElevation("card", isDark),
     },
     brandText: {
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
+    },
+    pillText: {
+      color: mobileColors.controlSecondaryFg,
     },
     section: {
       gap: mobileSpace.sm,

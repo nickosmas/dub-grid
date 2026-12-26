@@ -806,13 +806,18 @@ const snow = (x, n = 34) => {
     O(r() * 390, 200 + r() * 420, 1.4 + r() * 2, x.night ? "#E6ECFA" : "#FFFFFF", 0.9),
   ).join("");
 };
+// Past a wide page's edges the land is mirrored; what falls there falls its own way, or the
+// picture folds down its middle. Kept off the edges, where a flake would be cut in half.
+const fallSeed = (x) => x.seed + (x.beyond ? (x.left ? 211 : 307) : 0);
+const fallAcross = (x, r) => (x.wide ? 5 + r() * 380 : r() * 390);
 const rain = (x, n = 30, low = 633) => {
-  const r = rand(x.seed + 9);
+  const r = rand(fallSeed(x) + 9);
   let d = "";
   for (let i = 0; i < n; i++) {
-    const a = r() * 390,
+    const a = fallAcross(x, r),
       b = 390 + r() * (low - 403);
-    d += `M${f1(a)} ${f1(b)}l-3 13`;
+    // Turned back where the picture is mirrored, so all of it slants one way.
+    d += `M${f1(a)} ${f1(b)}l${x.beyond ? 3 : -3} 13`;
   }
   return L(d, x.night ? "#8FA6DC" : x.c.slate, 2, 0.55);
 };
@@ -1059,18 +1064,24 @@ const shade = (x, px, py, w) =>
     x.night ? 0.22 : 0.13,
   );
 const snowfall = (x, n = 44, low = 690) => {
-  const r = rand(x.seed + 5);
+  const r = rand(fallSeed(x) + 5);
   return Array.from({ length: n }, () =>
-    O(r() * 390, 360 + r() * (low - 360), 1.3 + r() * 1.9, x.night ? "#E6ECFA" : "#FFFFFF", 0.95),
+    O(
+      fallAcross(x, r),
+      360 + r() * (low - 360),
+      1.3 + r() * 1.9,
+      x.night ? "#E6ECFA" : "#FFFFFF",
+      0.95,
+    ),
   ).join("");
 };
 const leavesFalling = (x) => {
-  const r = rand(x.seed + 15);
+  const r = rand(fallSeed(x) + 15);
   return Array.from(
     { length: 9 },
     (_, i) =>
       `<g class="${i % 2 ? "bob" : "bob2"}">` +
-      `<g transform="translate(${f1(r() * 390)} ${f1(430 + r() * 230)}) rotate(${f1(r() * 180)})">` +
+      `<g transform="translate(${f1(x.wide ? 14 + r() * 362 : r() * 390)} ${f1(430 + r() * 230)}) rotate(${f1(r() * 180)})">` +
       E(0, 0, 5, 2.6, x.c["crown" + "ABC"[i % 3]]) +
       "</g></g>",
   ).join("");
@@ -3253,12 +3264,13 @@ heavens = function (x, id) {
   }
   const [mx, my, mr] = x.sunPos;
   if (x.night) {
-    const q = rand(x.seed + 77);
+    const q = rand(fallSeed(x) + 77);
     // Stars keep clear of the moon's glow, which would wash them out.
     for (let i = 0; i < 30; i++) {
       const a = q() * 390,
         b = i % 3 ? 232 + q() * 280 : 14 + q() * 40;
-      if (Math.hypot(a - mx, b - my) > 70)
+      // On a wide page the words stand over the land's left side.
+      if (x.beyond ? !x.left || b > 420 : Math.hypot(a - mx, b - my) > 70)
         s += O(a, b, q() < 0.3 ? 1.6 : 1, "#E6ECFA", f1(0.35 + q() * 0.5));
     }
     if (!x.beyond) s += moonAt(x, mx, my);
@@ -5021,17 +5033,21 @@ picture = function (type, season, time, v, bare, age = FULL, skyFloor, wide = fa
   );
   if (over) land += dr;
   // What falls or drifts in front of the land.
-  let front = "";
-  if (wet === "mist") front += mistOver(x, id);
-  if (wet === "rain") front += rain(x, 34, q.roof);
-  if (wet === "snow") front += snowfall(x, 44, q.roof);
-  if (
-    season === "fall" &&
-    wet !== "rain" &&
-    ["orchard", "garden", "pond", "city", "branch", "porch", "bridge"].includes(o.t) &&
-    o.j !== "leaves"
-  )
-    front += leavesFalling(x);
+  const falling = (part) => {
+    let front = "";
+    if (wet === "mist") front += mistOver(part, id);
+    if (wet === "rain") front += rain(part, 34, q.roof);
+    if (wet === "snow") front += snowfall(part, 44, q.roof);
+    if (
+      season === "fall" &&
+      wet !== "rain" &&
+      ["orchard", "garden", "pond", "city", "branch", "porch", "bridge"].includes(o.t) &&
+      o.j !== "leaves"
+    )
+      front += leavesFalling(part);
+    return front;
+  };
+  const front = falling(x);
   if (flipped) land = flip(land);
   if (wide) {
     // The land runs on past both edges as its own mirror image, so it meets
@@ -5041,7 +5057,7 @@ picture = function (type, season, time, v, bare, age = FULL, skyFloor, wide = fa
         const r = Object.assign(() => shapes[next++] ?? 0.5, { wide }),
           past = { ...x, beyond: true, left, r },
           still = q.draw(past, "", "", "");
-        return heavens(past, id) + (flipped ? flip(still) : still) + front;
+        return heavens(past, id) + (flipped ? flip(still) : still) + falling(past);
       },
       clip = `clip-path="url(#e${id})"`;
     s =

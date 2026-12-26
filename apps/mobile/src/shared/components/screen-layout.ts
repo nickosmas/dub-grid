@@ -1,14 +1,14 @@
-import { Platform } from "react-native";
+import { Dimensions, Platform } from "react-native";
 import { mobileSpacing } from "../theme/tokens";
 
 /**
  * The horizontal gutter every screen's content sits on.
  *
  * It has to line up with the leading edge of the navigation bar's title, which
- * is the platform's number, not ours. iOS insets a large title by 20; on the
- * shared 16 the first thing under it — a hero's meta row, a row of action
- * buttons — sat a few points to its left. Android's Material top app bar starts
- * its title at 16, so it keeps the shared value.
+ * is the platform's number, not ours. UIKit insets a large title by 16 on a
+ * phone narrower than 414 and by 20 on a wider one; with one number for both,
+ * every title stands 4 off its cards on one of them. Android's Material top app
+ * bar starts its title at 16, so it keeps the shared value.
  *
  * Anything that has to agree with this gutter reads it from here: `Screen`'s
  * content padding, `ScrollableTabStrip`'s bleed (which cancels it with a
@@ -19,11 +19,24 @@ import { mobileSpacing } from "../theme/tokens";
  * getter — reading it at module scope throws before the mock is initialized.
  */
 export function getScreenGutter(): number {
-  return Platform.OS === "ios" ? IOS_LARGE_TITLE_INSET : mobileSpacing.screenX;
+  if (Platform.OS !== "ios") return mobileSpacing.screenX;
+  // The screen's short side: a phone's never changes, however it is held.
+  const { width, height } = Dimensions.get("screen");
+  return getLargeTitleInset(Math.min(width, height));
 }
 
-/** What UIKit insets a large title by. */
-const IOS_LARGE_TITLE_INSET = 20;
+/**
+ * How far in from the page's gutter a pill at the foot stands, so it is as wide
+ * as the tab bar under it: iOS insets that by 21.
+ */
+export function getFootPillInset(): number {
+  return Platform.OS === "ios" ? 21 - getScreenGutter() : 0;
+}
+
+/** What UIKit insets a large title by, on a screen `width` points wide. */
+export function getLargeTitleInset(width: number): number {
+  return width < 414 ? 16 : 20;
+}
 
 /**
  * Where the camera's centre sits when the status bar stands in a side column

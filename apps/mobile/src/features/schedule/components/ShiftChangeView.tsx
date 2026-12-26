@@ -12,8 +12,10 @@ import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   MAX_FONT_SCALE,
   mobileRadii,
+  mobileSheetCard,
   mobileSpace,
   mobileText,
+  mobileTextWeighted,
   type MobileColors,
 } from "../../../shared/theme/tokens";
 
@@ -166,7 +168,7 @@ export function ShiftChangeCard({ change }: { change: ShiftChange }) {
       <View accessibilityLabel={accessibleSummary(change)} style={styles.card}>
         <View style={styles.side}>
           <Text fit="fixed" style={[styles.heading, styles.afterHeading]}>
-            {sideHeading("NEW", change.after)}
+            {sideHeading("New", change.after)}
           </Text>
           <SideItems side={change.after} styles={styles} highlight showStatus={false} />
         </View>
@@ -177,13 +179,13 @@ export function ShiftChangeCard({ change }: { change: ShiftChange }) {
     <View accessibilityLabel={accessibleSummary(change)} style={styles.card}>
       <View style={styles.side}>
         <Text fit="fixed" style={styles.heading}>
-          {sideHeading("BEFORE", change.before)}
+          {sideHeading("Before", change.before)}
         </Text>
         <SideItems side={change.before} styles={styles} highlight={false} />
       </View>
       <View style={[styles.side, styles.afterSide]}>
         <Text fit="fixed" style={[styles.heading, styles.afterHeading]}>
-          {sideHeading("AFTER", change.after)}
+          {sideHeading("After", change.after)}
         </Text>
         <SideItems side={change.after} styles={styles} highlight />
       </View>
@@ -194,25 +196,23 @@ export function ShiftChangeCard({ change }: { change: ShiftChange }) {
 function createStyles(colors: MobileColors) {
   return StyleSheet.create({
     card: {
-      borderRadius: mobileRadii.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.borderSubtle,
-      backgroundColor: colors.surface,
+      ...mobileSheetCard(colors),
+      borderRadius: mobileRadii.card,
+      borderCurve: "continuous",
       overflow: "hidden",
     },
     side: {
       gap: mobileSpace.xs,
-      paddingHorizontal: mobileSpace.md,
-      paddingVertical: mobileSpace.sm,
+      paddingHorizontal: mobileSpace.lg,
+      paddingVertical: mobileSpace.md,
     },
     afterSide: {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.borderSubtle,
     },
     heading: {
-      ...mobileText.micro,
+      ...mobileTextWeighted("meta", "semibold"),
       color: colors.textMuted,
-      letterSpacing: 0.8,
     },
     afterHeading: {
       color: colors.brandText,

@@ -66,6 +66,7 @@ export default function AddToScheduleScreen() {
     });
   }
 
+  const [focusAreasTouched, setFocusAreasTouched] = useState(false);
   const hasUnsavedChanges = Boolean(draft && person && scheduleAssignmentsChanged(draft, person));
 
   const mutation = useMutation({
@@ -181,11 +182,13 @@ export default function AddToScheduleScreen() {
   const useCompactRoleCertificationLabels =
     bootstrapQuery.data?.currentOrg?.useCompactRoleCertificationLabels ?? false;
 
+  const hasFocusArea = draft.focusAreaIds.length > 0;
+  // Said only once they have picked and cleared one, never as the page opens.
   const focusAreaError =
-    draft.focusAreaIds.length === 0
+    focusAreasTouched && !hasFocusArea
       ? `Select at least one ${singularLabelNoun(focusAreaLabel)}`
       : null;
-  const canSubmit = !mutation.isPending && !focusAreaError && focusAreas.length > 0;
+  const canSubmit = !mutation.isPending && hasFocusArea && focusAreas.length > 0;
 
   const toggle = (key: "focusAreaIds" | "roleIds", id: number) => {
     setDraft((current) =>
@@ -211,13 +214,16 @@ export default function AddToScheduleScreen() {
         />
       ) : (
         <>
-          <ProfileSection description="Their administrative teams don't change.">
+          <ProfileSection holdsGroups description="Their administrative teams don't change.">
             <ProfileChoiceGroup
               error={focusAreaError}
               items={focusAreas.map((item) => ({ id: item.id, name: item.name }))}
               label={focusAreaLabel}
               selectedIds={draft.focusAreaIds}
-              onToggle={(id) => toggle("focusAreaIds", id)}
+              onToggle={(id) => {
+                setFocusAreasTouched(true);
+                toggle("focusAreaIds", id);
+              }}
             />
             <ProfileChoiceGroup
               items={[

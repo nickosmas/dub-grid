@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getFooterBottomPadding,
   getScreenBottomPadding,
+  getFootPillInset,
   getScreenGutter,
   getScreenSidePadding,
   getSideColumnTopOffset,
@@ -11,8 +12,10 @@ import {
 // Read at call time by `getScreenBottomPadding`, so flipping this between tests
 // is enough — no re-import needed.
 const platform: { OS: "ios" | "android" } = { OS: "ios" };
+const screen = { width: 402, height: 874 };
 
 vi.mock("react-native", () => ({
+  Dimensions: { get: () => screen },
   get Platform() {
     return platform;
   },
@@ -106,17 +109,36 @@ describe("getFooterBottomPadding", () => {
  * buttons — sat a few points to its left.
  */
 describe("getScreenGutter", () => {
-  it("matches the inset UIKit gives a large title on iOS", () => {
+  it.each([
+    [402, 874, 16],
+    [393, 852, 16],
+    [414, 896, 20],
+    [440, 956, 20],
+  ])("matches the inset UIKit gives a large title on a %i by %i iPhone", (width, height, inset) => {
     platform.OS = "ios";
-
-    expect(getScreenGutter()).toBe(20);
+    screen.width = width;
+    screen.height = height;
+    expect(getScreenGutter()).toBe(inset);
+    // Held sideways it is the same phone.
+    screen.width = height;
+    screen.height = width;
+    expect(getScreenGutter()).toBe(inset);
   });
 
-  // Material starts its top app bar title at 16, so Android keeps the shared
-  // spacing token rather than iOS's number.
-  it("keeps the shared gutter on Android", () => {
+  it("keeps a pill at the foot as wide as the tab bar on every iPhone", () => {
+    for (const width of [402, 440]) {
+      screen.width = width;
+      screen.height = 900;
+      expect(getScreenGutter() + getFootPillInset()).toBe(21);
+    }
     platform.OS = "android";
+    expect(getFootPillInset()).toBe(0);
+  });
 
+  it("keeps Material's inset on Android at any width", () => {
+    platform.OS = "android";
+    screen.width = 440;
+    screen.height = 956;
     expect(getScreenGutter()).toBe(16);
   });
 });

@@ -548,7 +548,7 @@ export default function ProfilePasswordScreen() {
         {confirmError ? (
           <View style={styles.confirmErrorBlock}>
             <Text style={[styles.confirmErrorTitle, { color: sheetColors.dangerText }]}>
-              Couldn't change password
+              {passwordChanged ? "Couldn't sign out every device" : "Couldn't change password"}
             </Text>
             <InlineError message={confirmError} />
           </View>

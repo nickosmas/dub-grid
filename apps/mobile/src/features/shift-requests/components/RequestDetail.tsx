@@ -1,9 +1,13 @@
 import type { MobileShiftRequest } from "@dubgrid/contracts";
+import { describeShiftRequestMark } from "@dubgrid/domain";
 import { describeRequestForViewer, formatScheduleDayLabel } from "@dubgrid/schedule-core";
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "../../../shared/components/AppText";
 import { PersonAvatar } from "../../../shared/components/PersonAvatar";
+import { SkeletonGroup, SkeletonLine } from "../../../shared/components/skeleton";
+import { StatusBanner } from "../../../shared/components/StatusBanner";
+import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileRadii,
@@ -18,14 +22,16 @@ import { PaneTitle } from "../../../shared/layout/PaneTitle";
 import { withRequestParties, type DayRosterParty } from "../lib/day-roster";
 import { buildRequestResolvers } from "../lib/request-resolvers";
 import { requestParties, shiftRosterKey } from "../lib/request-parties";
+import { RequestMarkBadge } from "./RequestMarkBadge";
 import { RequestListSection } from "./RequestListSection";
 
 export { shiftRosterKey };
 
 const ROSTER_FACE_SIZE = 32;
+const ASKER_FACE_SIZE = 44;
 
 const askedFormatter = (timeZone: string | null | undefined) =>
-  new Intl.DateTimeFormat(undefined, {
+  new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -81,14 +87,30 @@ export function RequestDetail({
     <View style={styles.page}>
       <View style={styles.heading}>
         {titleInHeader ? null : <PaneTitle title={heading.title} />}
-        <AppText tone="secondary" variant="body">
-          {heading.subtitle}
-        </AppText>
-        {asked ? (
-          <AppText tone="muted" variant="meta">
-            {asked}
-          </AppText>
-        ) : null}
+        <View style={styles.asker}>
+          <PersonAvatar
+            avatarColor={request.requesterAvatarColor}
+            id={request.requesterEmpId}
+            name={request.requesterName}
+            size={ASKER_FACE_SIZE}
+          >
+            <RequestMarkBadge
+              faceSize={ASKER_FACE_SIZE}
+              ground={mobileColors.background}
+              mark={describeShiftRequestMark(request)}
+            />
+          </PersonAvatar>
+          <View style={styles.askerText}>
+            <AppText tone="secondary" variant="body">
+              {heading.subtitle}
+            </AppText>
+            {asked ? (
+              <AppText tone="muted" variant="meta">
+                {asked}
+              </AppText>
+            ) : null}
+          </View>
+        </View>
       </View>
       {card}
       {days.map((day) => (
@@ -157,12 +179,32 @@ export function ShiftRoster({
         : dayRoster.shifts,
     [dayRoster.shifts, parties],
   );
+  const showSkeleton = useSkeletonGate(dayRoster.isLoading);
+  const title = `Working ${lowerRelativeDay(formatScheduleDayLabel(date, now, timeZone))}`;
+  if (showSkeleton) {
+    return (
+      <RequestListSection title={title}>
+        <SkeletonGroup style={[styles.roster, styles.rosterRow]} testID="roster-skeleton">
+          <SkeletonLine variant="rowTitle" width="48%" />
+          <SkeletonLine variant="body" width="36%" />
+          <SkeletonLine variant="body" width="42%" />
+        </SkeletonGroup>
+      </RequestListSection>
+    );
+  }
+  if (dayRoster.isError) {
+    return (
+      <StatusBanner
+        actionLabel="Try again"
+        title="Couldn't load who's working"
+        onAction={dayRoster.retry}
+      />
+    );
+  }
   if (!rosterShifts || rosterShifts.length === 0) return null;
 
   return (
-    <RequestListSection
-      title={`Working ${lowerRelativeDay(formatScheduleDayLabel(date, now, timeZone))}`}
-    >
+    <RequestListSection title={title}>
       <View style={styles.roster}>
         {rosterShifts.map((shift, index) => (
           <View key={shift.key} style={[styles.rosterRow, index > 0 && styles.rosterRowDivider]}>
@@ -224,7 +266,16 @@ function createStyles(mobileColors: MobileColors, isDark: boolean) {
       gap: mobileSpace.lg,
     },
     heading: {
-      gap: mobileSpace.xs,
+      gap: mobileSpace.sm,
+    },
+    asker: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: mobileSpace.md,
+    },
+    askerText: {
+      flex: 1,
+      minWidth: 0,
     },
     roster: {
       backgroundColor: mobileColors.surface,

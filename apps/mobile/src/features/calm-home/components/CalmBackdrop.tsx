@@ -3,6 +3,8 @@ import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
 import type { CalmSky } from "../hooks/useCalmSky";
+import { useCalmSettled } from "../hooks/useCalmPlaced";
+import { BackdropFade } from "../../../shared/motion/BackdropFade";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
 import { mobileColors, mobileMotion, mobileSpace } from "../../../shared/theme/tokens";
@@ -26,6 +28,7 @@ import {
   SCENE_WIDTH,
   SHADE_END,
   VEIL_STOPS,
+  clearStars,
   deepenMarkup,
   veilColor,
 } from "../lib/scene";
@@ -93,20 +96,23 @@ export const CalmBackdrop = memo(function CalmBackdrop({
    */
   wide?: boolean;
 }) {
-  const sideInset = useWindowInsets().right;
+  const { right: sideInset, top: insetTop } = useWindowInsets();
   const { art, dark, time } = sky;
   const { d } = useMotionPreference();
   const veil = veilColor(art.top, sky.ink.isLight);
   const marks = useCalmMarks();
+  const isSettled = useCalmSettled();
   const root = useRef<View>(null);
   // The marks are window positions; a picture that starts lower, as the open
   // iPhone Duo's day pane does under Home's header, reads them from its own top.
-  const [originY, setOriginY] = useState<number | null>(null);
+  const [originY, setOriginY] = useState<number | null>(() => marks.frame.current?.y ?? null);
   const footMark = marks.foot.use();
   const openMark = marks.open.use();
   const footTop = footMark == null || originY == null ? null : footMark - originY;
   const openTop = openMark == null || originY == null ? null : openMark - originY;
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(
+    () => marks.frame.current,
+  );
   const bottom = footTop == null ? null : footTop - FOOT_CLEARANCE;
   const lifted =
     bottom != null && size != null && bottom < size.height
@@ -133,8 +139,18 @@ export const CalmBackdrop = memo(function CalmBackdrop({
     lifted && band && openTop != null && size && bottom != null
       ? pictureDrop(size, bottom, openTop, band, lifted)
       : 0;
+  // By night, no star behind the words, from under the status bar to the open page.
+  const picture =
+    time !== "night" || !lifted || openTop == null || wide
+      ? fitted.markup
+      : clearStars(
+          fitted.markup,
+          (insetTop - lifted.sceneTop - drop) / lifted.scale,
+          (openTop - lifted.sceneTop - drop) / lifted.scale,
+        );
   const ground = lifted ? groundStart(lifted, drop, band) : null;
   const layers = lifted && ground && size ? pictureLayers(size, lifted, drop, ground, wide) : null;
+  const isPlaced = isSettled && lifted != null && ground != null && layers != null;
   // What the picture leaves above it as it moves down: its wall, or the top of its sky.
   const above = typeof art.top === "string" ? art.top : art.top[0];
 
@@ -158,11 +174,18 @@ export const CalmBackdrop = memo(function CalmBackdrop({
         setSize((last) =>
           last?.width === width && last.height === height ? last : { width, height },
         );
-        root.current?.measureInWindow((_x, y) => setOriginY(Number.isFinite(y) ? y : 0));
+        root.current?.measureInWindow((_x, y) => {
+          const top = Number.isFinite(y) ? y : 0;
+          setOriginY(top);
+          marks.frame.current = { width, height, y: top };
+        });
       }}
     >
-      <View style={StyleSheet.absoluteFill}>
-        {lifted && ground && layers ? (
+      {/* Only its sky until the page has its measure, then the picture where it
+          belongs: never drawn cut to the screen, nor seen moving into place. */}
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: above }]} />
+      <BackdropFade id={isPlaced ? "picture" : "sky"}>
+        {isPlaced && lifted && ground && layers ? (
           <>
             {layers.wall ? (
               <View style={[styles.wall, { height: layers.wall.height, backgroundColor: above }]} />
@@ -183,11 +206,11 @@ export const CalmBackdrop = memo(function CalmBackdrop({
                 {/* Keyed by its drawing: patched in place from one size to
                     another, the native renderer loses shapes (a house its wall). */}
                 <SvgXml
-                  key={fitted.markup}
+                  key={picture}
                   height="100%"
                   style={wide ? { left: -lifted.width } : undefined}
                   width={wide ? lifted.width * 3 : "100%"}
-                  xml={fitted.markup}
+                  xml={picture}
                 />
               </View>
             </View>
@@ -203,20 +226,8 @@ export const CalmBackdrop = memo(function CalmBackdrop({
               />
             ) : null}
           </>
-        ) : wide ? (
-          // Only its sky until the page has its measure, never the picture cut to a wide screen.
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: above }]} />
-        ) : (
-          <>
-            <SvgXml
-              height="100%"
-              preserveAspectRatio="xMidYMax slice"
-              width="100%"
-              xml={fitted.markup}
-            />
-          </>
-        )}
-      </View>
+        ) : null}
+      </BackdropFade>
       {dark ? (
         <>
           <Layer

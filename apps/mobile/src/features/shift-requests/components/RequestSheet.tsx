@@ -9,7 +9,6 @@ import {
   describeShiftRequestBanner,
   describeShiftRequestHistory,
   describeShiftRequestMark,
-  managerNoteOf,
   shiftRequestEventsFromRequest,
 } from "@dubgrid/domain";
 import { formatScheduleDayLabel } from "@dubgrid/schedule-core";
@@ -23,6 +22,7 @@ import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { RevealSheet } from "../../../shared/components/RevealSheet";
 import { useRevealProgress } from "../../../shared/components/reveal-sheet";
+import { formatStaffNeeded } from "../../../shared/lib/staff-needed";
 import { getNameInitials } from "../../../shared/lib/name-initials";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
@@ -40,6 +40,7 @@ import {
   getPresentationShiftLabel,
   getPresentationTimeRange,
 } from "../lib/request-shift-label";
+import { ManagerNote } from "./ManagerNote";
 import { RequestCardActions, type RequestCardAction } from "./RequestCardActions";
 import { requestDays } from "./RequestDetail";
 import { describeRequestRowState } from "./RequestRow";
@@ -250,7 +251,6 @@ function RequestSummary({
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const copy = describeShiftRequest(request, linkedEmployeeId);
   const shifts = requestShiftLines(request, copy, absenceName, day);
-  const note = managerNoteOf(request.adminNote);
   return (
     <>
       <View style={styles.who}>
@@ -285,14 +285,7 @@ function RequestSummary({
         />
       )}
       <ShiftLines lines={shifts} />
-      {note ? (
-        <View style={styles.note}>
-          <Text style={styles.noteHeading}>
-            {request.adminName ? `Note from ${request.adminName}` : "Manager note"}
-          </Text>
-          <Text style={styles.noteText}>{note}</Text>
-        </View>
-      ) : null}
+      <ManagerNote request={request} />
     </>
   );
 }
@@ -364,7 +357,6 @@ export function PastRequestReceipt({
     linkedEmployeeId,
     timeZone,
   );
-  const note = managerNoteOf(request.adminNote);
   return (
     <View style={styles.header}>
       <View style={styles.receiptHead}>
@@ -409,14 +401,7 @@ export function PastRequestReceipt({
           </View>
         ))}
       </View>
-      {note ? (
-        <View style={styles.receiptNote}>
-          <Text style={styles.noteHeading}>
-            {request.adminName ? `Note from ${request.adminName}` : "Manager note"}
-          </Text>
-          <Text style={styles.noteText}>{note}</Text>
-        </View>
-      ) : null}
+      <ManagerNote request={request} />
     </View>
   );
 }
@@ -436,9 +421,7 @@ function OpenShiftSummary({
         <Text accessibilityRole="header" style={styles.name}>
           Open shift
         </Text>
-        <Text style={styles.sentence}>
-          {`${openShift.needed} ${openShift.needed === 1 ? "person" : "people"} needed`}
-        </Text>
+        <Text style={styles.sentence}>{formatStaffNeeded(openShift.needed)}</Text>
       </View>
       <ShiftLines
         lines={shiftLines({
@@ -452,7 +435,7 @@ function OpenShiftSummary({
       />
       {openShift.canVolunteer === false ? (
         <Text style={styles.noteText}>
-          {openShift.volunteerBlockReason ?? "You can't volunteer for this shift right now."}
+          {openShift.volunteerBlockReason ?? "You can't claim this shift right now."}
         </Text>
       ) : null}
     </>
@@ -729,10 +712,6 @@ const createStyles = (mobileColors: MobileColors) =>
       ...mobileText.body,
       color: mobileColors.textMuted,
     },
-    note: {
-      gap: mobileSpace.xs,
-      paddingBottom: mobileSpace.md,
-    },
     receiptHead: {
       flexDirection: "row",
       alignItems: "flex-start",
@@ -778,16 +757,6 @@ const createStyles = (mobileColors: MobileColors) =>
     stepTitle: {
       ...mobileTextWeighted("rowTitle", "regular"),
       color: mobileColors.textPrimary,
-    },
-    receiptNote: {
-      gap: mobileSpace.xs,
-      padding: mobileSpace.md,
-      borderRadius: 12,
-      backgroundColor: mobileColors.surfaceMuted,
-    },
-    noteHeading: {
-      ...mobileTextWeighted("meta", "semibold"),
-      color: mobileColors.textSecondary,
     },
     noteText: {
       ...mobileText.body,

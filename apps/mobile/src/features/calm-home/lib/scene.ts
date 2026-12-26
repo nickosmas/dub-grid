@@ -304,3 +304,16 @@ export const WIDE_VIEW = `${-SCENE_WIDTH} 0 ${SCENE_WIDTH * 3} ${SCENE_HEIGHT}`;
 export function calmInkHeight(sky: { ink: { isLight: boolean } }): number {
   return sky.ink.isLight ? Number.MAX_SAFE_INTEGER : 0;
 }
+
+/** The night sky's stars, the only dots this small. */
+const STAR = /<circle cx="[^"]*" cy="([^"]*)" r="(?:1|1\.6)" fill="[^"]*" opacity="[^"]*"\/>/g;
+
+/**
+ * The picture without the stars between two of its rows. Behind small words a
+ * star reads as a dot on a letter ("Thi\u1E63 week"), so none sits there.
+ */
+export function clearStars(markup: string, from: number, to: number): string {
+  return markup.replace(STAR, (star, cy: string) =>
+    Number(cy) >= from && Number(cy) <= to ? "" : star,
+  );
+}

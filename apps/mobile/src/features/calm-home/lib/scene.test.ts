@@ -6,6 +6,7 @@ import { SCENE_HOLIDAYS } from "../art/holiday-skies";
 import { WET_DECK, hand, picture, type PictureSeason, type PictureTime } from "../art/scenery";
 import {
   calmDark,
+  clearStars,
   contrast,
   deepenMarkup,
   deepenTop,
@@ -45,6 +46,40 @@ const TIMES: PictureTime[] = ["dawn", "day", "evening", "night"];
 const EVERY = KINDS.flatMap((kind) =>
   SEASONS.flatMap((season) => TIMES.map((time) => ({ kind, season, time }))),
 );
+
+describe("clearStars", () => {
+  const DOT = /<circle cx="[^"]*" cy="([^"]*)" r="(?:1|1\.6)" fill="([^"]*)" opacity="[^"]*"\/>/g;
+  const every = EVERY.flatMap(({ kind, season, time }) =>
+    [...hand(kind, season, time).keys()].map((deal) => ({
+      time,
+      svg: picture(kind, season, time, deal).svg,
+    })),
+  );
+
+  it("clears the stars behind the words and leaves the rest of the sky", () => {
+    const rows = (svg: string) => [...svg.matchAll(DOT)].map((dot) => Number(dot[1]));
+    const starry = every.filter(({ svg }) => rows(svg).some((row) => row >= 240 && row <= 320));
+    expect(starry.length).toBeGreaterThan(0);
+    for (const { svg } of starry) {
+      expect(rows(clearStars(svg, 240, 320))).toEqual(
+        rows(svg).filter((row) => row < 240 || row > 320),
+      );
+    }
+  });
+
+  it("takes nothing but stars out of a night", () => {
+    const nights = every.filter(({ time }) => time === "night");
+    const taken = nights.flatMap(({ svg }) =>
+      [...svg.matchAll(DOT)].filter((dot) => Number(dot[1]) <= 420).map((dot) => dot[2]),
+    );
+    expect([...new Set(taken)]).toEqual(["#E6ECFA"]);
+    for (const { svg } of nights) {
+      expect(clearStars(svg, 0, 420)).toBe(
+        svg.replace(DOT, (dot, row: string) => (Number(row) <= 420 ? "" : dot)),
+      );
+    }
+  });
+});
 
 describe("sceneFor", () => {
   it("deals playful pictures only beside a headline that says Enjoy", () => {
@@ -208,10 +243,26 @@ describe("the words over each picture", () => {
           "textMuted",
           "textSubtle",
           "brandLight",
+          "brandText",
+          "dangerText",
+          "successText",
+          "warningText",
         ] as const)
           clears(token, glass(token, card), card, 4.5);
+        // Today's bold date is a mark, held to 3:1 as on every card.
+        clears("todayText", glass("todayText", card), card, 3);
         // A day off's dashed outline in Hours is all that marks it.
         clears("hoursOffEdge", glass("hoursOffEdge", card), card, 3);
+        // Every step of a day's hours stands out from the card, and its figure reads.
+        for (const shade of ["hoursShade1", "hoursShade2", "hoursShade3", "hoursShade4"] as const) {
+          const fill =
+            shade.endsWith("1") || shade.endsWith("2")
+              ? glass(shade, card)
+              : calmGlassColors[shade];
+          clears(shade, fill, card, 1.2);
+          const figure = shade === "hoursShade4" ? "hoursShadeStrongText" : "hoursShadeText";
+          clears(`${shade} figure`, calmGlassColors[figure], fill, 4.5);
+        }
         const edge = glass("cardBorder", card);
         clears("card", contrast(card, ground) > contrast(edge, ground) ? card : edge, ground, 1.2);
       };

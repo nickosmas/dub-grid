@@ -346,8 +346,8 @@ describe("ProfileScreen", () => {
 
     render(<ProfileScreen />);
 
-    // "Departments", not "Management access": the section holds both kinds.
-    expect(screen.getByText("Departments")).toBeInTheDocument();
+    // As on a teammate's page. A heading never repeats the label of a row under it.
+    expect(screen.getByText("Assignments")).toBeInTheDocument();
     // A fixed label, never composed from the org's own department noun — an
     // org that calls its scheduled kind "Scheduled Departments" was getting
     // "Management Scheduled Departments" here.

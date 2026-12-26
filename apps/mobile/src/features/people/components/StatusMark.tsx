@@ -311,7 +311,8 @@ const createStyles = (mobileColors: MobileColors) =>
     row: {
       alignItems: "center",
       flexDirection: "row",
-      gap: mobileSpace.md,
+      // Its mark is 4 wider than a row's icon, so the words keep the rows' column.
+      gap: mobileSpace.md - mobileSpace.xs,
       minHeight: mobileListRow.minHeight,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md,

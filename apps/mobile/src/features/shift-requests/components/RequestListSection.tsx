@@ -8,7 +8,11 @@ import {
 } from "../../calm-home/components/CalmPill";
 import { calmPillTone } from "../../calm-home/lib/scene";
 import { FitText } from "../../../shared/components/FitText";
-import { getScreenGutter, getScreenSidePadding } from "../../../shared/components/screen-layout";
+import {
+  getFootPillInset,
+  getScreenGutter,
+  getScreenSidePadding,
+} from "../../../shared/components/screen-layout";
 import { useScreenVisibleBottom } from "../../../shared/components/ScreenVisibleBottom";
 import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
@@ -135,7 +139,7 @@ export function PastRequestsPill({ onPress }: { onPress: () => void }) {
   );
   const visibleBottom = useScreenVisibleBottom();
   // Clear of the iPhone Duo's side column, where its tab bar stands.
-  const side = getScreenSidePadding(useSafeAreaInsets(), getScreenGutter());
+  const side = getScreenSidePadding(useSafeAreaInsets(), getScreenGutter() + getFootPillInset());
   const layer = useRef<View>(null);
   const [layerTop, setLayerTop] = useState<number | null>(null);
   const top =
@@ -268,10 +272,10 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     actionLabel: {
       ...mobileTextWeighted("rowTitle", "regular"),
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
     headerAction: {
       ...mobileTextWeighted("body", "semibold"),
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
   });

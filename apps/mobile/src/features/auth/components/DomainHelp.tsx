@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { ApiResponseError } from "@dubgrid/api-client";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
@@ -22,20 +21,20 @@ import {
   mobileTextWeighted,
   type MobileColors,
 } from "../../../shared/theme/tokens";
+import { AppIcon } from "../../../shared/components/AppIcon";
+import type { AppIconName } from "../../../shared/components/app-icons";
 import { AuthField } from "./AuthField";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type PlaceIconName = "mail" | "globe" | "people";
-
-const PLACES: { icon: PlaceIconName; title: string; body: string }[] = [
+const PLACES: { icon: AppIconName; title: string; body: string }[] = [
   {
     icon: "mail",
     title: "Your invite email",
     body: "Its button opens your organization's sign-in page.",
   },
   {
-    icon: "globe",
+    icon: "domain",
     title: "Your browser",
     body: "If you've signed in on the web, it's in the address bar.",
   },
@@ -45,42 +44,6 @@ const PLACES: { icon: PlaceIconName; title: string; body: string }[] = [
     body: "Ask anyone you work with. You all use the same domain.",
   },
 ];
-
-/** Line glyphs drawn here so each place reads the same on iOS and Android. */
-function PlaceIcon({ name, color, size }: { name: PlaceIconName; color: string; size: number }) {
-  return (
-    <Svg
-      fill="none"
-      height={size}
-      stroke={color}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={name === "globe" ? 1.56 : 1.7}
-      viewBox="0 0 24 24"
-      width={size}
-    >
-      {name === "mail" ? (
-        <>
-          <Rect height={14} rx={3} width={18} x={3} y={5} />
-          <Path d="M4 7l8 6 8-6" />
-        </>
-      ) : name === "globe" ? (
-        <>
-          <Circle cx={12} cy={12} r={9} />
-          <Path d="M3.2 12h17.6" />
-          <Path d="M12 3c-2.7 2.6-4 5.6-4 9s1.3 6.4 4 9M12 3c2.7 2.6 4 5.6 4 9s-1.3 6.4-4 9" />
-        </>
-      ) : (
-        <>
-          <Circle cx={9} cy={8.5} r={3.2} />
-          <Path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
-          <Circle cx={17} cy={9.5} r={2.5} />
-          <Path d="M16.5 14.2c2.2.2 3.6 1.7 4 4.3" />
-        </>
-      )}
-    </Svg>
-  );
-}
 
 /**
  * What a domain is, shown rather than described: an address with its first
@@ -98,19 +61,7 @@ function DomainPlaces() {
         style={styles.addressCard}
       >
         <View style={styles.address}>
-          <Svg
-            fill="none"
-            height={14}
-            stroke={mobileColors.textSubtle}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2.2}
-            viewBox="0 0 24 24"
-            width={14}
-          >
-            <Rect height={9} rx={2} width={14} x={5} y={11} />
-            <Path d="M8 11V8a4 4 0 0 1 8 0v3" />
-          </Svg>
+          <AppIcon color={mobileColors.textSubtle} name="lock" size={14} />
           <View style={styles.addressText}>
             <View style={styles.addressMark}>
               <Text fit="compact" style={styles.addressDomain}>
@@ -137,7 +88,7 @@ function DomainPlaces() {
         {PLACES.map((place) => (
           <View accessible key={place.title} style={styles.place}>
             <View style={styles.placeIcon}>
-              <PlaceIcon color={mobileColors.brand} name={place.icon} size={26} />
+              <AppIcon color={mobileColors.brandText} name={place.icon} size={26} />
             </View>
             <View style={styles.placeCopy}>
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.placeTitle}>
@@ -227,7 +178,7 @@ export function DomainHelpSheet({
       {sentTo ? (
         <View style={[styles.sheetBody, styles.sentBody]}>
           <View style={styles.sentMark}>
-            <PlaceIcon color={mobileColors.brand} name="mail" size={34} />
+            <AppIcon color={mobileColors.controlSecondaryFg} name="mail" size={34} />
           </View>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.sentText}>
             If{" "}
@@ -252,7 +203,7 @@ export function DomainHelpSheet({
       ) : (
         <View style={styles.sheetBody}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sheetText, styles.centered]}>
-            We'll send your organizations and their domains to the email you sign in with.
+            We'll send your organizations and their domains to your email.
           </Text>
           <AuthField
             accessibilityLabel="Email"
@@ -389,7 +340,6 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     sentText: {
       ...mobileTextWeighted("cardTitle", "regular"),
-      lineHeight: 24,
       color: mobileColors.textPrimary,
       textAlign: "center",
     },

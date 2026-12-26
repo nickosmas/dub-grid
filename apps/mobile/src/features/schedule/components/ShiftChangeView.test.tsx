@@ -35,8 +35,8 @@ describe("ShiftChangeCard (46d)", () => {
     );
     render(<ShiftChangeCard change={change} />);
 
-    expect(screen.getByText("BEFORE · 16 hrs")).toBeInTheDocument();
-    expect(screen.getByText("AFTER · 4 hrs")).toBeInTheDocument();
+    expect(screen.getByText("Before · 16 hrs")).toBeInTheDocument();
+    expect(screen.getByText("After · 4 hrs")).toBeInTheDocument();
     expect(screen.getByText("Shift 2")).toBeInTheDocument();
     expect(screen.getByText("Removed")).toBeInTheDocument();
     expect(
@@ -59,8 +59,8 @@ describe("ShiftChangeCard (46d)", () => {
     const change = describeShiftChange({ items: [] }, { items: [shift()] }, { date: "2026-10-22" });
     render(<ShiftChangeCard change={change} />);
 
-    expect(screen.getByText("NEW")).toBeInTheDocument();
-    expect(screen.queryByText("BEFORE")).not.toBeInTheDocument();
+    expect(screen.getByText("New")).toBeInTheDocument();
+    expect(screen.queryByText("Before")).not.toBeInTheDocument();
     expect(screen.queryByText("No shift")).not.toBeInTheDocument();
     expect(screen.queryByText("Added")).not.toBeInTheDocument();
   });

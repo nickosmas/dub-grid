@@ -461,7 +461,7 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     segmentEyebrow: {
       ...mobileText.meta,
-      color: mobileColors.brand,
+      color: mobileColors.brandText,
     },
     segmentTitle: {
       ...mobileText.rowTitle,
