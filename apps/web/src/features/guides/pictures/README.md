@@ -31,8 +31,10 @@ again, and opens a pull request if any came out different. Look at them in the
 preview before merging. A picture in Help that would now cut through words fails
 `crops.test.ts`, which names it.
 
-To do it by hand, with the
-local database and `npm run dev` running, from the repository root:
+The committed pictures are the ones it takes. A Mac measures letters a few
+hundredths of a pixel differently, so pictures taken by hand on one are for
+looking at, not for committing. To take them by hand, with the local database
+and `npm run dev` running, from the repository root:
 
 ```bash
 npm run guides:pictures

@@ -8,7 +8,7 @@ name: Refresh Pictures
 on:
   workflow_dispatch:
   push:
-    branches: [dev, feature/pictures-refresh] # The branch goes before this merges.
+    branches: [dev]
     paths:
       - "apps/web/src/**"
       - "apps/mobile/app/**"
@@ -101,19 +101,9 @@ jobs:
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.E2E_UPSTASH_REDIS_REST_TOKEN }}
       # Chrome comes with the runner image.
       - name: Take the pictures
-        # TRIAL: back to "npm run pictures" before this merges.
-        run: |
-          failed=0
-          for set in landing guides help; do npm run "$set:pictures" || failed=1; done
-          mkdir -p /tmp/first && cp -R --parents $PICTURES /tmp/first
-          node scripts/trial.mjs || true
-          for set in landing guides help; do npm run "$set:pictures" > /dev/null || failed=1; done
-          for folder in $PICTURES; do diff -rq "/tmp/first/$folder" "$folder" && echo "SAME TWICE $folder"; done
-          node scripts/trial.mjs /tmp/first || true
-          exit $failed
+        run: npm run pictures
       - name: See whether any changed
         id: compare
-        if: always() # TRIAL
         run: |
           if [ -n "$(git status --porcelain -- $PICTURES)" ]; then
             git diff --stat -- $PICTURES
@@ -122,7 +112,7 @@ jobs:
             echo "Every picture still matches the app."
           fi
       - name: Keep the pictures
-        if: always() # TRIAL
+        if: steps.compare.outputs.changed == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pictures

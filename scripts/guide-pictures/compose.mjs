@@ -1,5 +1,17 @@
 const ALIGNED = ["group", "x", "y", "w", "h", "body"];
 
+/** React numbers its ids as screens load, so the same screen can get others each time. */
+function fixIds(pieces, name) {
+  const ids = [];
+  return pieces.map((piece) => ({
+    ...piece,
+    body: piece.body.replace(/_r_[0-9a-z]+_/g, (id) => {
+      if (!ids.includes(id)) ids.push(id);
+      return `${name}${ids.indexOf(id)}`;
+    }),
+  }));
+}
+
 /**
  * Joins the two themes into one set of pieces, one class for each style with
  * the dark value beside the light one, so a preview follows the page's theme.
@@ -17,8 +29,9 @@ export function compose(light, dark, prefix = "p") {
     `width:${piece.w}px;height:${piece.h}px">${piece.body}</div>`;
 
   const pictures = {};
-  for (const [name, { pieces, ...picture }] of Object.entries(light)) {
-    const darkPieces = dark[name].pieces;
+  for (const [name, { pieces: lightPieces, ...picture }] of Object.entries(light)) {
+    const pieces = fixIds(lightPieces, name);
+    const darkPieces = fixIds(dark[name].pieces, name);
     const groups = {};
     const add = (group, html) => {
       groups[group || "page"] = (groups[group || "page"] ?? "") + html;
