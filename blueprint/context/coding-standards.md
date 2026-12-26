@@ -134,6 +134,11 @@
   (Decline, Reject, Cancel), discarding a form's unsaved edits and clearing
   a filter are not. When two destructive actions share a group, only the
   stronger is red and the other is secondary.
+- Ask before an action only when the answer matters (owner, 2026-12-25): it
+  reaches other people, can't be undone, or has a consequence the button
+  doesn't say. Never after a plain Save, for a harmless download, over an empty
+  new row, or for choices nobody would miss; leaving asks only when something
+  typed would be lost. An introduction shows until someone has seen it.
 - A person's avatar is their stored color as a top-light gradient with white
   semibold initials and no edge, the same in both themes (owner, 2026-12-20,
   palette Distinct in `@dubgrid/design-tokens`, 24 colors at least 0.09

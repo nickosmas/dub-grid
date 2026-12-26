@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import PrintOptionsModal from "@/components/PrintOptionsModal";
@@ -32,7 +32,7 @@ describe("PrintOptionsModal", () => {
     );
   });
 
-  it("confirms before closing dirty print settings from the footer Close action", async () => {
+  it("closes without asking after a print choice changed", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
 
@@ -50,16 +50,8 @@ describe("PrintOptionsModal", () => {
 
     await user.click(screen.getByRole("button", { name: /^close$/i }));
 
-    expect(
-      await screen.findByRole("alertdialog", { name: "Discard your changes?" }),
-    ).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole("button", { name: "Discard" }));
-
-    await waitFor(() => {
-      expect(onClose).toHaveBeenCalledOnce();
-    });
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
   it("prints full shift names one week at a time", async () => {

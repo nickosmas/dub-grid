@@ -448,6 +448,20 @@ describe("StaffView", () => {
       );
     });
 
+    it("exports the staff directory at once", async () => {
+      const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 500 }));
+      vi.stubGlobal("fetch", fetchMock);
+      try {
+        renderWithProviders(<StaffView {...defaultProps} orgId="org-1" />);
+        await userEvent.click(await screen.findByRole("button", { name: "Export" }));
+
+        expect(fetchMock).toHaveBeenCalledWith("/api/export?type=staff&orgId=org-1");
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it("hides admin-only People controls from regular users", async () => {
       mockSearchParams = new URLSearchParams("section=recurring-schedule");
 
@@ -862,13 +876,10 @@ describe("StaffView", () => {
       await user.click((await screen.findAllByRole("gridcell"))[0]);
       await user.click(screen.getByRole("button", { name: "pick-D" }));
       await user.click(screen.getByRole("button", { name: "Save" }));
-      const confirmDialog = await screen.findByRole("alertdialog", {
-        name: /^Save \d+ recurring schedule changes?\?$/,
-      });
-      await user.click(within(confirmDialog).getByRole("button", { name: "Save" }));
 
       // One bulk request for the whole grid, not one call per (employee, day).
       expect(mockedSaveRecurringShifts).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       expect(mockedSaveRecurringShifts).toHaveBeenCalledWith(
         "org-1",
         [

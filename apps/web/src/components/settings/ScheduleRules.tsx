@@ -118,6 +118,8 @@ export default function ScheduleRules({
     coverageGapVisibility !== organizationCoverageGapVisibility ||
     calloffVisibility !== organizationCalloffVisibility;
 
+  const turnsOffApproval = organizationRequestsNeedApproval && !requestsNeedApproval;
+
   const handleSave = useCallback(async () => {
     if (!organization.updatedAt) {
       toast.error(changedElsewhereMessage("these settings"));
@@ -202,7 +204,7 @@ export default function ScheduleRules({
           dirty={hasEdits}
           saving={saving}
           onDiscard={resetForm}
-          onSave={() => setConfirmOpen(true)}
+          onSave={() => (turnsOffApproval ? setConfirmOpen(true) : handleSave())}
         />
       }
     >
@@ -365,12 +367,8 @@ export default function ScheduleRules({
 
         {confirmOpen && (
           <ConfirmDialog
-            title="Save schedule rules?"
-            message={
-              organizationRequestsNeedApproval && !requestsNeedApproval
-                ? "New pickups and swaps will change the schedule without approval. Requests already waiting for approval still need an answer."
-                : undefined
-            }
+            title="Turn off approval for pickups and swaps?"
+            message="New pickups and swaps will change the schedule without approval. Requests already waiting for approval still need an answer."
             confirmLabel="Save"
             variant="info"
             isLoading={saving}
