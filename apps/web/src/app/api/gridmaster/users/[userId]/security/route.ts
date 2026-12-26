@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
-import { requireGridmasterSession, requireSensitiveActionAuth } from "@/lib/api-auth";
+import {
+  refusePlatformAction,
+  requirePlatformPermission,
+  requireSensitiveActionAuth,
+} from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { clearLoginLock, loginLimiterConfigured } from "@/lib/rate-limit";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -42,7 +46,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
   if (csrfError) return csrfError;
 
   try {
-    const auth = await requireGridmasterSession(req);
+    const auth = await requirePlatformPermission(req, ["people.access.manage", "people.recover"]);
     if ("response" in auth) return auth.response;
 
     const assurance = await requireSensitiveActionAuth(req);
@@ -62,8 +66,14 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
       return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
     }
 
+    const refusal = refusePlatformAction(
+      auth,
+      parsed.data.action === "clearLoginLock" ? "people.recover" : "people.access.manage",
+    );
+    if (refusal) return refusal;
+
     const serviceClient = getServiceClient();
-    const target = await loadPersonTarget(serviceClient, params.data.userId);
+    const target = await loadPersonTarget(serviceClient, params.data.userId, auth.role);
     if (!target) return NextResponse.json({ error: NOT_FOUND }, { status: 404 });
 
     const input = parsed.data;

@@ -17,7 +17,7 @@ import {
 } from "@/lib/api-auth";
 import { resolveEffectiveOrgId } from "@/app/api/shared/permissions";
 import { getServiceClient } from "@/lib/supabase-service";
-import { canAssignOrgRole, isGridmasterActor } from "@/app/api/employees/shared";
+import { canAssignOrgRole, actsForThePlatform } from "@/app/api/employees/shared";
 import { writeInvitationAuditEntry } from "@/lib/audit/invitation";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
@@ -27,6 +27,7 @@ import type { DbInvitation } from "@/lib/db/types";
 import type { Invitation } from "@/types";
 import { buildStaffValidationErrorResponse, getStaffFieldErrors } from "@/lib/staff-validation";
 import { dispatchNotificationEvent } from "@/features/notifications/server/events";
+import type { PlatformPermission } from "@dubgrid/authz";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import {
   isEmailNotConfigured,
@@ -96,6 +97,7 @@ function getRequestIp(req: NextRequest): string | null {
 async function requirePrivilegedActor(
   req: NextRequest,
   orgId: string,
+  platformPermission: PlatformPermission,
 ): Promise<{ ok: true } | { ok: false; response: NextResponse }> {
   // Matches invitations/create: an admin who can send invitations must also
   // be able to list, resend, and revoke them, or the dashboard and People
@@ -105,6 +107,7 @@ async function requirePrivilegedActor(
     orgId,
     (permissions) =>
       permissions.isGridmaster || permissions.isSuperAdmin || permissions.canManageEmployees,
+    { platformPermission },
   );
   if ("response" in auth) {
     return { ok: false, response: auth.response };
@@ -220,7 +223,7 @@ export async function GET(req: NextRequest) {
   const effectiveOrgId = await resolveEffectiveOrgId(req, auth.user.id, parsed.data.orgId);
 
   try {
-    const allowed = await requirePrivilegedActor(req, effectiveOrgId);
+    const allowed = await requirePrivilegedActor(req, effectiveOrgId, "invitations.manage");
     if (!allowed.ok) return allowed.response;
 
     const serviceClient = getServiceClient();
@@ -290,7 +293,7 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const allowed = await requirePrivilegedActor(req, orgId);
+    const allowed = await requirePrivilegedActor(req, orgId, "organizations.manage");
     if (!allowed.ok) return allowed.response;
 
     const currentSnapshot = await fetchInvitationWithToken(orgId, invitationId);
@@ -377,7 +380,7 @@ export async function PATCH(req: NextRequest) {
       !sameIdSet(fields.deptAdminIds, currentInvitation.deptAdminIds);
     if (
       (roleChanged || emailChanged || scopeChanged) &&
-      (await isGridmasterActor(getServiceClient(), user.id))
+      (await actsForThePlatform(getServiceClient(), user.id))
     ) {
       const assurance = await requireSensitiveActionAuth(req);
       if ("response" in assurance) return assurance.response;
@@ -570,7 +573,7 @@ export async function DELETE(req: NextRequest) {
   const { orgId, invitationId, expectedUpdatedAt } = parsed.data;
 
   try {
-    const allowed = await requirePrivilegedActor(req, orgId);
+    const allowed = await requirePrivilegedActor(req, orgId, "invitations.manage");
     if (!allowed.ok) return allowed.response;
 
     const currentInvitation = await fetchInvitation(orgId, invitationId);
@@ -667,7 +670,12 @@ export async function POST(req: NextRequest) {
   const { orgId, invitationId, expectedUpdatedAt } = parsed.data;
 
   try {
-    const allowed = await requirePrivilegedActor(req, orgId);
+    const allowed = await requirePrivilegedActor(
+      req,
+      orgId,
+      // Resending is a support job; giving someone other access is not.
+      parsed.data.action === "resend" ? "invitations.manage" : "organizations.manage",
+    );
     if (!allowed.ok) return allowed.response;
 
     const currentSnapshot = await fetchInvitationWithToken(orgId, invitationId);
@@ -685,7 +693,7 @@ export async function POST(req: NextRequest) {
     // Asked before the recipient's send limit, so a refused attempt spends none.
     if (
       parsed.data.action === "replace_access" &&
-      (await isGridmasterActor(serviceClient, user.id))
+      (await actsForThePlatform(serviceClient, user.id))
     ) {
       const assurance = await requireSensitiveActionAuth(req);
       if ("response" in assurance) return assurance.response;

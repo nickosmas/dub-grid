@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const searchUnlinkedStaff = vi.fn();
 const validateCsrfOrigin = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
 }));
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
@@ -32,12 +36,12 @@ describe("POST /api/gridmaster/staff", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
-    requireGridmasterSession.mockResolvedValue({ user: { id: "gm" } });
+    requirePlatformPermission.mockResolvedValue({ user: { id: "gm" } });
     searchUnlinkedStaff.mockResolvedValue([]);
   });
 
   it("refuses a caller who is not a Gridmaster", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
     expect((await search("grace")).status).toBe(403);
@@ -63,7 +67,7 @@ describe("POST /api/gridmaster/staff", () => {
       NextResponse.json({ error: "Invalid origin" }, { status: 403 }),
     );
     expect((await search("grace")).status).toBe(403);
-    expect(requireGridmasterSession).not.toHaveBeenCalled();
+    expect(requirePlatformPermission).not.toHaveBeenCalled();
     expect(searchUnlinkedStaff).not.toHaveBeenCalled();
   });
 

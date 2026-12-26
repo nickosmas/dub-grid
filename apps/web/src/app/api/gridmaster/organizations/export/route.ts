@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { fetchHiddenInternalUserIds } from "@dubgrid/data-access";
-import { requireGridmasterSession, requireSensitiveActionAuth } from "@/lib/api-auth";
+import { requirePlatformPermission, requireSensitiveActionAuth } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
@@ -22,7 +22,7 @@ const querySchema = z.object({ orgId: z.guid() });
  * (F-203). Internal QA accounts stay out, as the customer never saw them.
  */
 export async function GET(req: NextRequest) {
-  const auth = await requireGridmasterSession(req);
+  const auth = await requirePlatformPermission(req, "organizations.export");
   if ("response" in auth) return auth.response;
 
   const parsed = querySchema.safeParse({ orgId: new URL(req.url).searchParams.get("orgId") });

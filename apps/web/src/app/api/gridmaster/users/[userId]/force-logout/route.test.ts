@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
 const validateCsrfOrigin = vi.fn();
 const requestRpc = vi.fn();
@@ -21,7 +21,14 @@ vi.mock("@/lib/api-auth", () => ({
   createRequestSupabaseClient: () => ({
     rpc: requestRpc,
   }),
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  platformRpcClient: () => ({
+    rpc: requestRpc,
+  }),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
   // As the real helper: a database STEP_UP_REQUIRED becomes the route's step-up answer.
   stepUpResponseForRefusal: async (
@@ -73,7 +80,7 @@ describe("POST /api/gridmaster/users/[userId]/force-logout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
-    requireGridmasterSession.mockResolvedValue({
+    requirePlatformPermission.mockResolvedValue({
       user: { id: "gridmaster-user", email: "gm@example.com" },
       session: { access_token: "token" },
     });
@@ -105,7 +112,7 @@ describe("POST /api/gridmaster/users/[userId]/force-logout", () => {
 
     expect(response.status).toBe(403);
     expect(requireSensitiveActionAuth).not.toHaveBeenCalled();
-    expect(requireGridmasterSession).not.toHaveBeenCalled();
+    expect(requirePlatformPermission).not.toHaveBeenCalled();
     expect(requestRpc).not.toHaveBeenCalled();
     expect(serviceRpc).not.toHaveBeenCalled();
   });
@@ -155,7 +162,7 @@ describe("POST /api/gridmaster/users/[userId]/force-logout", () => {
   });
 
   it("rejects non-gridmaster sessions before parameter validation", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
 
@@ -197,7 +204,7 @@ describe("POST /api/gridmaster/users/[userId]/force-logout", () => {
   // list, leaving their other devices' tokens valid (41b1/F-08).
   it("refuses a Gridmaster's force-logout of their own account", async () => {
     const selfId = "22222222-2222-4222-8222-222222222222";
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       user: { id: selfId, email: "gm@example.com" },
       session: { access_token: "token" },
     });
@@ -214,7 +221,7 @@ describe("POST /api/gridmaster/users/[userId]/force-logout", () => {
 
   it("refuses self however the id is cased", async () => {
     const selfId = "22222222-aaaa-4aaa-8aaa-222222222222";
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       user: { id: selfId, email: "gm@example.com" },
       session: { access_token: "token" },
     });

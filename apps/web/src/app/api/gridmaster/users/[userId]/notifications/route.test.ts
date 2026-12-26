@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const loadNotifications = vi.fn();
 const loadTarget = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
 }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({ service: true }) }));
 vi.mock("@/features/gridmaster/server/person-target", () => ({
@@ -29,7 +33,7 @@ function call(id = ID) {
 describe("GET /api/gridmaster/users/[userId]/notifications", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    requireGridmasterSession.mockResolvedValue({ user: { id: "gm" } });
+    requirePlatformPermission.mockResolvedValue({ user: { id: "gm" } });
     loadNotifications.mockResolvedValue({ preferences: null, notifications: [] });
     loadTarget.mockImplementation(async (_client: unknown, id: string) => ({ userId: id }));
   });
@@ -41,7 +45,7 @@ describe("GET /api/gridmaster/users/[userId]/notifications", () => {
   });
 
   it("refuses a caller who is not a Gridmaster before reading anything", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
     expect((await call()).status).toBe(403);

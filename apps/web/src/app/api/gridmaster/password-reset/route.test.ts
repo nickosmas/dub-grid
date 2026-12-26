@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
 const validateCsrfOrigin = vi.fn();
 const checkRateLimit = vi.fn();
@@ -9,9 +9,23 @@ const resetPasswordForEmail = vi.fn();
 const generateLink = vi.fn();
 const writeGridmasterAuditLog = vi.fn();
 
+vi.mock("@/lib/platform-team", () => ({
+  platformActorCan: async () => false,
+  isPlatformTeamAccount: async (_client: unknown, id: string) => id === "team-1",
+}));
+
+const findAuthUserByEmail = vi.fn();
+vi.mock("@/lib/supabase-admin-users", () => ({
+  findAuthUserByEmail: (email: string) => findAuthUserByEmail(email),
+}));
+
 vi.mock("@/lib/api-auth", () => ({
   createAnonClient: () => ({ auth: { resetPasswordForEmail } }),
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 
@@ -50,7 +64,7 @@ describe("POST /api/gridmaster/password-reset", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
-    requireGridmasterSession.mockResolvedValue({ user: { id: "gm-1" } });
+    requirePlatformPermission.mockResolvedValue({ user: { id: "gm-1" } });
     requireSensitiveActionAuth.mockResolvedValue({ user: { id: "gm-1" } });
     checkRateLimit.mockResolvedValue({ limited: false, misconfigured: false });
     resetPasswordForEmail.mockResolvedValue({ error: null });
@@ -110,5 +124,29 @@ describe("POST /api/gridmaster/password-reset", () => {
 
     expect(response.status).toBe(429);
     expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("a reset link asked for by Support", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    validateCsrfOrigin.mockReturnValue(null);
+    requirePlatformPermission.mockResolvedValue({ user: { id: "staff" }, role: "support" });
+    requireSensitiveActionAuth.mockResolvedValue({ user: { id: "staff" } });
+    checkRateLimit.mockResolvedValue({ limited: false, misconfigured: false });
+    resetPasswordForEmail.mockResolvedValue({ error: null });
+  });
+
+  it("never goes to a team account, or to an account that couldn't be checked", async () => {
+    findAuthUserByEmail.mockResolvedValueOnce({ id: "team-1" });
+    expect((await POST(makeRequest({ email: "team@example.com" }))).status).toBe(403);
+    findAuthUserByEmail.mockResolvedValueOnce(null);
+    expect((await POST(makeRequest({ email: "nobody@example.com" }))).status).toBe(404);
+    expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  it("goes to anyone else", async () => {
+    findAuthUserByEmail.mockResolvedValueOnce({ id: "user-1" });
+    expect((await POST(makeRequest({ email: "user@example.com" }))).status).toBe(200);
   });
 });

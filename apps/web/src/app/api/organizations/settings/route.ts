@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { normalizeOptionalUsPhone } from "@dubgrid/contracts";
 import { normalizeCoverageRuleConfig } from "@dubgrid/schedule-core";
 import { API_ERRORS } from "@dubgrid/client-errors";
+import { platformRoleCan } from "@dubgrid/authz";
 import { z } from "zod";
 import { requireOrgPermissions } from "@/app/api/shared/permissions";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
@@ -250,10 +251,17 @@ export async function PUT(req: NextRequest) {
         permissions.isSuperAdmin ||
         permissions.canManageOrgSettings ||
         (onlyShiftsWithoutJob && permissions.canManageScheduleDefinitions),
-      { allowDuringSetup: true, actor: user },
+      { allowDuringSetup: true, actor: user, platformPermission: "organizations.manage" },
     );
     if ("response" in orgAuth) {
       return orgAuth.response;
+    }
+    if (
+      fields.featureOverrides !== undefined &&
+      orgAuth.platformRole &&
+      !platformRoleCan(orgAuth.platformRole, "features.manage")
+    ) {
+      return NextResponse.json({ error: API_ERRORS.INSUFFICIENT_PERMISSION }, { status: 403 });
     }
     // requireOrgPermissions may have redirected the orgId to the user's
     // sandbox. Every read/write below uses the effective orgId, not the

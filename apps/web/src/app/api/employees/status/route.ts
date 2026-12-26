@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceClient } from "@/lib/supabase-service";
+import { platformActorCan } from "@/lib/platform-team";
 import { z } from "zod";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -106,11 +107,16 @@ export async function POST(req: NextRequest) {
 
     // ── Permission check ──────────────────────────────────────────────
     const serviceClient = getServiceClient();
-    const [canManage, { isGridmaster, isSuperAdmin }] = await Promise.all([
+    const [canManage, tier] = await Promise.all([
       canManageEmployees(req, serviceClient, user.id, orgId),
       loadStatusTier(serviceClient, user.id, orgId),
     ]);
-    if (!canManage) {
+    // Support changes a status in any organization, with the Owner's own guards.
+    const isSupport =
+      !canManage && (await platformActorCan(serviceClient, user.id, "people.record.manage"));
+    const isSuperAdmin = tier.isSuperAdmin;
+    const isGridmaster = tier.isGridmaster || isSupport;
+    if (!canManage && !isSupport) {
       return NextResponse.json({ error: API_ERRORS.CANNOT_MANAGE_EMPLOYEES }, { status: 403 });
     }
 

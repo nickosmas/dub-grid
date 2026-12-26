@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const requireOrgPermissions = vi.fn();
 const platformFrom = vi.fn();
 const orgFrom = vi.fn();
 const fetchFilteredAuditRows = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
 }));
 
 vi.mock("@/app/api/shared/permissions", () => ({
@@ -125,7 +129,7 @@ describe("GET /api/gridmaster/audit-log/full", () => {
     orgFrom.mockImplementation(makeAuditClientFrom());
     fetchFilteredAuditRows.mockResolvedValue([makeAuditRow()]);
 
-    requireGridmasterSession.mockResolvedValue({
+    requirePlatformPermission.mockResolvedValue({
       session: { access_token: "token" },
       user: { id: "gridmaster-user" },
     });
@@ -211,7 +215,7 @@ describe("GET /api/gridmaster/audit-log/full", () => {
       ORG_ID,
       expect.any(Function),
     );
-    expect(requireGridmasterSession).not.toHaveBeenCalled();
+    expect(requirePlatformPermission).not.toHaveBeenCalled();
     expect(fetchFilteredAuditRows).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -278,7 +282,7 @@ describe("GET /api/gridmaster/audit-log/full", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(requireGridmasterSession).toHaveBeenCalledTimes(1);
+    expect(requirePlatformPermission).toHaveBeenCalledTimes(1);
     expect(requireOrgPermissions).not.toHaveBeenCalled();
     expect(fetchFilteredAuditRows).toHaveBeenCalledWith(
       expect.anything(),

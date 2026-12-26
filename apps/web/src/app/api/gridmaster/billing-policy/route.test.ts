@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { platformRoleCan, type PlatformPermission, type PlatformTeamRole } from "@dubgrid/authz";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
 const invalidatePolicy = vi.fn();
 const invalidateOrg = vi.fn();
@@ -16,7 +17,12 @@ const rpc = vi.fn();
 
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: () => null }));
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: (auth: { role: PlatformTeamRole }, permission: PlatformPermission) =>
+    platformRoleCan(auth.role, permission) ? null : NextResponse.json({}, { status: 403 }),
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 vi.mock("@/lib/rate-limit", () => ({
@@ -84,7 +90,7 @@ function post(body: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  requireGridmasterSession.mockResolvedValue({ user: { id: "gm-1", email: "gm@example.com" } });
+  requirePlatformPermission.mockResolvedValue({ user: { id: "gm-1", email: "gm@example.com" } });
   requireSensitiveActionAuth.mockResolvedValue({ user: { id: "gm-1" } });
   platformSingle.mockResolvedValue({ data: platformRow, error: null });
   platformUpdateResult.mockResolvedValue({
@@ -116,7 +122,7 @@ describe("GET /api/gridmaster/billing-policy", () => {
   });
 
   it("stays Gridmaster-only", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
 
@@ -300,7 +306,7 @@ describe("POST /api/gridmaster/billing-policy, the billing switch", () => {
   });
 
   it("stays Gridmaster-only", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
 
@@ -308,5 +314,16 @@ describe("POST /api/gridmaster/billing-policy, the billing switch", () => {
 
     expect(response.status).toBe(403);
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("who may change which policy", () => {
+  it("keeps the defaults for every organization with the Owner", async () => {
+    requirePlatformPermission.mockResolvedValueOnce({
+      user: { id: "staff" },
+      role: "billing",
+    });
+    const response = await post({ scope: "billing", off: true, reason: "Testing the refusal" });
+    expect(response.status).toBe(403);
   });
 });

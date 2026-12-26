@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const getServiceClient = vi.fn();
 const loadGridmasterOverview = vi.fn();
 const loadGridmasterOrgHealth = vi.fn();
@@ -12,7 +12,11 @@ const loadGridmasterOrgBilling = vi.fn();
 const resolveActors = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
 }));
 
 vi.mock("@/lib/supabase-service", () => ({
@@ -46,12 +50,12 @@ describe("gridmaster oversight read APIs", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getServiceClient.mockReturnValue(serviceClient);
-    requireGridmasterSession.mockResolvedValue({
+    requirePlatformPermission.mockResolvedValue({
       user: { id: "gridmaster-user", email: "gm@example.com" },
       session: { access_token: "token" },
     });
     loadGridmasterOverview.mockResolvedValue({ generatedAt: "2026-05-02T00:00:00.000Z" });
-    loadGridmasterOrgHealth.mockResolvedValue({ organizations: [] });
+    loadGridmasterOrgHealth.mockResolvedValue([]);
     loadGridmasterSecurity.mockResolvedValue({
       generatedAt: "2026-05-02T00:00:00.000Z",
       impersonation: { activeCount: 0, expiredUnendedCount: 0, recent: [] },
@@ -62,7 +66,7 @@ describe("gridmaster oversight read APIs", () => {
   });
 
   it("keeps oversight endpoints gridmaster-only", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Unauthorized" }, { status: 403 }),
     });
 
@@ -153,7 +157,7 @@ describe("gridmaster oversight read APIs", () => {
     });
 
     it("stays Gridmaster-only", async () => {
-      requireGridmasterSession.mockResolvedValueOnce({
+      requirePlatformPermission.mockResolvedValueOnce({
         response: NextResponse.json({ error: "Unauthorized" }, { status: 403 }),
       });
 

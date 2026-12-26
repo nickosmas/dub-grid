@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
 const loadPersonTarget = vi.fn();
 const resetPersonTwoFactor = vi.fn();
@@ -11,7 +11,11 @@ const validateCsrfOrigin = vi.fn();
 const serviceClient = { service: true };
 
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: () => null,
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: () => validateCsrfOrigin() }));
@@ -50,7 +54,7 @@ function post(body: unknown) {
 beforeEach(() => {
   vi.clearAllMocks();
   validateCsrfOrigin.mockReturnValue(null);
-  requireGridmasterSession.mockResolvedValue({ user: { id: "gm", email: "gm@dubgrid.com" } });
+  requirePlatformPermission.mockResolvedValue({ user: { id: "gm", email: "gm@dubgrid.com" } });
   requireSensitiveActionAuth.mockResolvedValue({ user: { id: "gm" }, sessionId: "s" });
   loadPersonTarget.mockResolvedValue({ userId: USER, email: "ada@example.com" });
   resetPersonTwoFactor.mockResolvedValue({ factorsRemoved: 1 });
@@ -130,7 +134,7 @@ describe("POST /api/gridmaster/users/[userId]/two-factor-reset", () => {
       NextResponse.json({ error: "Invalid origin" }, { status: 403 }),
     );
     expect((await post({ reason: "Lost phone" })).status).toBe(403);
-    expect(requireGridmasterSession).not.toHaveBeenCalled();
+    expect(requirePlatformPermission).not.toHaveBeenCalled();
     expect(resetPersonTwoFactor).not.toHaveBeenCalled();
     expect(writeAudit).not.toHaveBeenCalled();
   });

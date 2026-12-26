@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { platformRoleCan, type PlatformPermission, type PlatformTeamRole } from "@dubgrid/authz";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
 const buildRecord = vi.fn();
 const writeGridmasterAuditLog = vi.fn();
@@ -22,7 +23,12 @@ const { LoginEmailConflictError } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/api-auth", () => ({
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: (auth: { role: PlatformTeamRole }, permission: PlatformPermission) =>
+    platformRoleCan(auth.role, permission) ? null : NextResponse.json({}, { status: 403 }),
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: () => null }));
@@ -77,6 +83,7 @@ const serviceClient = {
     if (table === "organization_memberships") {
       return chain(() => ({ data: membershipRow, error: null }));
     }
+    if (table === "platform_role_assignments") return chain(() => ({ data: null, error: null }));
     throw new Error(`Unexpected table ${table}`);
   },
   auth: { admin: { getUserById: (id: string) => getUserById(id) } },
@@ -107,7 +114,7 @@ function patch(body: unknown, id = ID) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  requireGridmasterSession.mockResolvedValue({ user: { id: "gm", email: "gm@dubgrid.com" } });
+  requirePlatformPermission.mockResolvedValue({ user: { id: "gm", email: "gm@dubgrid.com" } });
   requireSensitiveActionAuth.mockResolvedValue({ user: { id: "gm" }, sessionId: "gm-session" });
   buildRecord.mockResolvedValue({ account: null, organizations: [] });
   profileRow = { platform_role: "none", first_name: "Ada", last_name: "Lovelace" };
@@ -122,7 +129,7 @@ beforeEach(() => {
 
 describe("GET /api/gridmaster/users/[userId]", () => {
   it("refuses a caller who is not a Gridmaster before reading anything", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
     const response = await get();
@@ -274,5 +281,34 @@ describe("PATCH /api/gridmaster/users/[userId]", () => {
     expect(followUpLinkedLoginEmailChange).toHaveBeenCalledWith(
       expect.objectContaining({ orgId: null }),
     );
+  });
+});
+
+describe("each team role's own changes", () => {
+  it("lets Support fix a name but not a sign-in email", async () => {
+    requirePlatformPermission.mockResolvedValueOnce({
+      user: { id: "staff" },
+      role: "support",
+    });
+    expect((await patch({ action: "changeEmail", email: "a@example.com" })).status).toBe(403);
+    requirePlatformPermission.mockResolvedValueOnce({
+      user: { id: "staff" },
+      role: "support",
+    });
+    expect((await patch({ action: "editName", firstName: "A", lastName: "B" })).status).toBe(200);
+  });
+
+  it("lets Security change a sign-in email but not a name", async () => {
+    requirePlatformPermission.mockResolvedValueOnce({
+      user: { id: "staff" },
+      role: "security",
+    });
+    expect((await patch({ action: "editName", firstName: "A", lastName: "B" })).status).toBe(403);
+    requirePlatformPermission.mockResolvedValueOnce({
+      user: { id: "staff" },
+      role: "security",
+    });
+    const response = await patch({ action: "changeEmail", email: "augusta@example.com" });
+    expect(response.status).toBe(200);
   });
 });

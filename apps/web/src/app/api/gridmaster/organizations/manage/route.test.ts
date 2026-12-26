@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { platformRoleCan, type PlatformPermission, type PlatformTeamRole } from "@dubgrid/authz";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const validateCsrfOrigin = vi.fn();
-const requireGridmasterSession = vi.fn();
+const requirePlatformPermission = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
 const requestRpc = vi.fn();
 const serviceFrom = vi.fn();
@@ -27,7 +28,15 @@ vi.mock("@/lib/api-auth", () => ({
   createRequestSupabaseClient: () => ({
     rpc: requestRpc,
   }),
-  requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
+  platformRpcClient: () => ({
+    rpc: requestRpc,
+  }),
+  requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
+    role: "owner",
+    ...(await requirePlatformPermission(req, permission)),
+  }),
+  refusePlatformAction: (auth: { role: PlatformTeamRole }, permission: PlatformPermission) =>
+    platformRoleCan(auth.role, permission) ? null : NextResponse.json({}, { status: 403 }),
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
   // As the real helper: a database STEP_UP_REQUIRED becomes the route's step-up answer.
   stepUpResponseForRefusal: async (
@@ -99,7 +108,7 @@ describe("POST /api/gridmaster/organizations/manage", () => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
     requireSensitiveActionAuth.mockResolvedValue({ user: { id: "gridmaster-user" } });
-    requireGridmasterSession.mockResolvedValue({
+    requirePlatformPermission.mockResolvedValue({
       user: { id: "gridmaster-user", email: "gm@example.com" },
       session: { access_token: "token" },
     });
@@ -190,13 +199,13 @@ describe("POST /api/gridmaster/organizations/manage", () => {
     const response = await POST(makeRequest({ action: "archiveOrganization", orgId: ORG_ID }));
 
     expect(response.status).toBe(403);
-    expect(requireGridmasterSession).not.toHaveBeenCalled();
+    expect(requirePlatformPermission).not.toHaveBeenCalled();
     expect(requestRpc).not.toHaveBeenCalled();
     expect(serviceFrom).not.toHaveBeenCalled();
   });
 
   it("rejects non-gridmaster sessions before validation", async () => {
-    requireGridmasterSession.mockResolvedValueOnce({
+    requirePlatformPermission.mockResolvedValueOnce({
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
     });
 
@@ -646,5 +655,22 @@ describe("POST /api/gridmaster/organizations/manage", () => {
     expect(organizationInsert).toHaveBeenCalledWith(
       expect.objectContaining({ slug: `${name.toLowerCase()}-2` }),
     );
+  });
+});
+
+describe("each team role's own actions", () => {
+  const ORG = "11111111-1111-4111-8111-111111111111";
+
+  it.each([
+    ["operations", { action: "archiveOrganization", orgId: ORG }],
+    [
+      "operations",
+      { action: "assignOrgRoleByEmail", orgId: ORG, email: "a@example.com", role: "admin" },
+    ],
+    ["security", { action: "suspendOrganization", orgId: ORG, reason: "Reported" }],
+  ])("refuses %s what isn't their work", async (role, body) => {
+    requirePlatformPermission.mockResolvedValueOnce({ user: { id: "staff" }, role });
+    expect((await POST(makeRequest(body))).status).toBe(403);
+    expect(requestRpc).not.toHaveBeenCalled();
   });
 });

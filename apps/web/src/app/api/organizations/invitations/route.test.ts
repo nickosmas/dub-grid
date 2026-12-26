@@ -24,7 +24,7 @@ const auditInsert = vi.fn();
 const getInvitationEmailConfig = vi.fn();
 const sendInvitationEmail = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
-const isGridmasterActor = vi.fn();
+const actsForThePlatform = vi.fn();
 
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
@@ -46,7 +46,7 @@ vi.mock("@/app/api/shared/permissions", () => ({
 }));
 vi.mock("@/app/api/employees/shared", () => ({
   canAssignOrgRole: (...args: unknown[]) => canAssignOrgRole(...args),
-  isGridmasterActor: (...args: unknown[]) => isGridmasterActor(...args),
+  actsForThePlatform: (...args: unknown[]) => actsForThePlatform(...args),
 }));
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
 vi.mock("@/lib/sentry", () => ({ captureException: vi.fn() }));
@@ -192,7 +192,7 @@ beforeEach(() => {
   getInvitationEmailConfig.mockReturnValue({ apiKey: "key", from: "DubGrid <a@b.c>" });
   sendInvitationEmail.mockResolvedValue(undefined);
   auditInsert.mockResolvedValue({ error: null });
-  isGridmasterActor.mockResolvedValue(false);
+  actsForThePlatform.mockResolvedValue(false);
   requireSensitiveActionAuth.mockResolvedValue({ user: { id: "actor-1" } });
 });
 
@@ -1035,7 +1035,7 @@ describe("a Gridmaster's invitation changes (41d4, F-59)", () => {
   };
 
   it("changes no role on a stale session", async () => {
-    isGridmasterActor.mockResolvedValue(true);
+    actsForThePlatform.mockResolvedValue(true);
     requireSensitiveActionAuth.mockResolvedValue(staleSession());
 
     const { PATCH } = await importRoute();
@@ -1054,7 +1054,7 @@ describe("a Gridmaster's invitation changes (41d4, F-59)", () => {
   });
 
   it("redirects no invitation to another address on a stale session", async () => {
-    isGridmasterActor.mockResolvedValue(true);
+    actsForThePlatform.mockResolvedValue(true);
     requireSensitiveActionAuth.mockResolvedValue(staleSession());
 
     const { PATCH } = await importRoute();
@@ -1072,7 +1072,7 @@ describe("a Gridmaster's invitation changes (41d4, F-59)", () => {
   });
 
   it("records a fresh Gridmaster as the inviter of the raised role", async () => {
-    isGridmasterActor.mockResolvedValue(true);
+    actsForThePlatform.mockResolvedValue(true);
     invitationUpdateMaybeSingle.mockResolvedValue({
       data: { ...CURRENT_INVITATION_ROW, role_to_assign: "super_admin", invited_by: "actor-1" },
       error: null,
@@ -1118,7 +1118,7 @@ describe("a Gridmaster's invitation changes (41d4, F-59)", () => {
   });
 
   it("replaces no access on a stale session", async () => {
-    isGridmasterActor.mockResolvedValue(true);
+    actsForThePlatform.mockResolvedValue(true);
     requireSensitiveActionAuth.mockResolvedValue(staleSession());
     invitationSelectMaybeSingle.mockResolvedValue({ data: pendingInvitation, error: null });
 
@@ -1231,7 +1231,7 @@ describe("an invitation's grant stays with the person who could make it (41d4 au
 
 describe("a Gridmaster's invitation department change (41d3, F-68)", () => {
   it("changes no departments on a stale session", async () => {
-    isGridmasterActor.mockResolvedValue(true);
+    actsForThePlatform.mockResolvedValue(true);
     requireSensitiveActionAuth.mockResolvedValue({
       response: NextResponse.json({ code: "STEP_UP_REQUIRED" }, { status: 403 }),
     });
@@ -1252,7 +1252,7 @@ describe("a Gridmaster's invitation department change (41d3, F-68)", () => {
   });
 
   it("asks no fresh proof when the departments are unchanged", async () => {
-    isGridmasterActor.mockResolvedValue(true);
+    actsForThePlatform.mockResolvedValue(true);
     buildInvitationChanges.mockReturnValue([
       { key: "firstName", label: "First name", previousValue: null, nextValue: "Ada" },
     ]);
