@@ -68,7 +68,7 @@ export default function DashboardChecklist({ steps }: DashboardChecklistProps) {
             width: `${progress}%`,
             height: "100%",
             background: "var(--dg-color-brand)",
-            transition: "width 200ms ease",
+            transition: "width var(--dg-duration-standard) var(--dg-ease-out)",
           }}
         />
       </div>

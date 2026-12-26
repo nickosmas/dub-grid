@@ -54,7 +54,11 @@ export function InvitationsTab({
         bg: "var(--dg-color-success-bg)",
       };
     if (inv.revoked_at)
-      return { label: "Revoked", color: "var(--dg-color-danger)", bg: "var(--dg-color-danger-bg)" };
+      return {
+        label: "Revoked",
+        color: "var(--dg-color-danger-text)",
+        bg: "var(--dg-color-danger-bg)",
+      };
     if (new Date(inv.expires_at) < new Date())
       return {
         label: "Expired",
@@ -173,7 +177,7 @@ export function InvitationsTab({
                             style={{
                               fontSize: "var(--dg-fs-footnote)",
                               padding: "3px 6px",
-                              color: "var(--dg-color-danger)",
+                              color: "var(--dg-color-danger-text)",
                             }}
                             onClick={() => setRevokeConfirm(inv)}
                             disabled={revoking === inv.id}

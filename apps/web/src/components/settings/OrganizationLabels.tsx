@@ -207,7 +207,7 @@ export default function OrganizationLabels({
                 role="alert"
                 style={{
                   fontSize: "var(--dg-fs-footnote)",
-                  color: "var(--dg-color-danger)",
+                  color: "var(--dg-color-danger-text)",
                   margin: "4px 0 0",
                 }}
               >
@@ -244,7 +244,7 @@ export default function OrganizationLabels({
                 role="alert"
                 style={{
                   fontSize: "var(--dg-fs-footnote)",
-                  color: "var(--dg-color-danger)",
+                  color: "var(--dg-color-danger-text)",
                   margin: "4px 0 0",
                 }}
               >
@@ -277,7 +277,7 @@ export default function OrganizationLabels({
                 role="alert"
                 style={{
                   fontSize: "var(--dg-fs-footnote)",
-                  color: "var(--dg-color-danger)",
+                  color: "var(--dg-color-danger-text)",
                   margin: "4px 0 0",
                 }}
               >

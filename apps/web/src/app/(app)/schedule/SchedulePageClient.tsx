@@ -17,6 +17,7 @@ import {
   withoutAbsenceBesideShifts,
   type AbsencePillLayout,
 } from "@/lib/absence-pill";
+import { useGlideOnOffsetChange } from "@/hooks/useGlideOnOffsetChange";
 import * as Sentry from "@/lib/sentry";
 import { Button } from "@/components/Button";
 import { formatClientErrorMessage } from "@/lib/client-facing";
@@ -1072,6 +1073,7 @@ function SchedulerContent({
   const lastViewedRef = useRef<string | null>(null);
   const pageRootRef = useRef<HTMLDivElement>(null);
   const stickyChromeRef = useRef<HTMLDivElement>(null);
+  const toolbarAreaRef = useRef<HTMLDivElement>(null);
   const [activeOperation, setActiveOperation] = useState<ScheduleOperation | null>(null);
   const [isCreatingRepeatSeries, setIsCreatingRepeatSeries] = useState(false);
   const operationDismissTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -10333,6 +10335,8 @@ function SchedulerContent({
     };
   }, [isChromeMounted]);
 
+  useGlideOnOffsetChange(stickyChromeRef, toolbarAreaRef, isChromeMounted);
+
   // Read by the loading screen if the wait runs long, never during render.
   const describeScheduleWait = () => ({
     orgLoading,
@@ -10379,7 +10383,7 @@ function SchedulerContent({
           <div
             ref={stickyChromeRef}
             data-page-top=""
-            className="no-print"
+            className="no-print dg-content-arrive"
             style={{
               position: "sticky",
               top: "var(--dg-app-shell-header-height)",
@@ -10757,6 +10761,7 @@ function SchedulerContent({
                 );
               })()}
             <div
+              ref={toolbarAreaRef}
               data-tour="schedule-toolbar"
               style={{
                 // Horizontally on the canonical page gutter, shared with the
@@ -10859,7 +10864,10 @@ function SchedulerContent({
             </div>
           </div>
 
-          <div style={{ padding: isMobile ? "8px 12px" : "16px 16px" }}>
+          <div
+            className="dg-content-arrive"
+            style={{ padding: isMobile ? "8px 12px" : "16px 16px" }}
+          >
             {scheduleLoadFailed && (
               <EmptyState
                 heading="We couldn't load the schedule"

@@ -121,8 +121,7 @@ test.describe("gridmaster portal states", () => {
     await page.waitForLoadState("networkidle");
 
     // GridmasterPortal keeps <ProgressBar loading /> up until dashboardQuery
-    // (/api/gridmaster/dashboard) settles; the route's loading.tsx paints the
-    // same bar during the segment load.
+    // (/api/gridmaster/dashboard) settles.
     const releaseDashboard = await holdRequests(page, "**/api/gridmaster/dashboard");
     await page.goto(`${QA_GRIDMASTER_ORIGIN}/gridmaster`);
     await expect(page.locator("[data-progress-bar]")).toBeVisible({ timeout: 15_000 });

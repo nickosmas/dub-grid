@@ -139,7 +139,7 @@ export default function TrialWelcomeModal() {
               height: 40,
               borderRadius: "var(--dg-radius-sm)",
               background: "var(--dg-color-surface)",
-              color: "var(--dg-color-brand)",
+              color: "var(--dg-color-link)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -184,7 +184,7 @@ export default function TrialWelcomeModal() {
               alignItems: "flex-start",
             }}
           >
-            <div style={{ color: "var(--dg-color-brand)", flexShrink: 0, marginTop: 2 }}>
+            <div style={{ color: "var(--dg-color-link)", flexShrink: 0, marginTop: 2 }}>
               <CheckCircle2 size={18} />
             </div>
             <div>
@@ -216,7 +216,7 @@ export default function TrialWelcomeModal() {
                 alignItems: "flex-start",
               }}
             >
-              <div style={{ color: "var(--dg-color-brand)", flexShrink: 0, marginTop: 2 }}>
+              <div style={{ color: "var(--dg-color-link)", flexShrink: 0, marginTop: 2 }}>
                 <Hourglass size={18} />
               </div>
               <div>

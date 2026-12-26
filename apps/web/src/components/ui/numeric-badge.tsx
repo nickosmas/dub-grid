@@ -11,7 +11,7 @@ const numericBadgeVariants = cva(
       tone: {
         danger: "bg-[var(--dg-color-danger)] text-[var(--dg-color-text-inverse)]",
         brand: "bg-[var(--dg-color-brand)] text-[var(--dg-color-text-inverse)]",
-        brandSoft: "bg-[var(--dg-color-brand-bg)] text-[var(--dg-color-brand)]",
+        brandSoft: "bg-[var(--dg-color-brand-bg)] text-[var(--dg-color-link)]",
         neutral: "bg-[var(--dg-color-border-light)] text-[var(--dg-color-text-muted)]",
         // Sits on a filled control (an active tab), so it borrows the control's
         // text color and lightens its fill instead of picking a surface.

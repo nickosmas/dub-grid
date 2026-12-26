@@ -331,7 +331,7 @@ function AbsenceTypeRow({
           style={{
             color: "var(--dg-color-text-faint)",
             flexShrink: 0,
-            transition: "transform 150ms ease",
+            transition: "transform var(--dg-duration-fast) ease",
             transform: expanded ? "rotate(180deg)" : "none",
           }}
         />
@@ -378,7 +378,7 @@ function AbsenceTypeRow({
                     style={{
                       margin: "4px 0 0",
                       fontSize: "var(--dg-fs-footnote)",
-                      color: "var(--dg-color-danger)",
+                      color: "var(--dg-color-danger-text)",
                     }}
                   >
                     {labelError}
@@ -403,7 +403,7 @@ function AbsenceTypeRow({
                   style={{
                     margin: "4px 0 0",
                     fontSize: "var(--dg-fs-footnote)",
-                    color: "var(--dg-color-danger)",
+                    color: "var(--dg-color-danger-text)",
                   }}
                 >
                   {nameError}
@@ -431,7 +431,7 @@ function AbsenceTypeRow({
           {duplicateLabel && (
             <p
               style={{
-                color: "var(--dg-color-danger)",
+                color: "var(--dg-color-danger-text)",
                 fontSize: "var(--dg-fs-caption)",
                 margin: 0,
               }}

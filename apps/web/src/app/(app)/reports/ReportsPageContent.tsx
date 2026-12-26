@@ -232,7 +232,7 @@ function TargetDropdown({
               color: "var(--dg-color-text-faint)",
               flexShrink: 0,
               transform: open ? "rotate(180deg)" : "rotate(0deg)",
-              transition: "transform 150ms ease",
+              transition: "transform var(--dg-duration-fast) ease",
             }}
           />
         </Button>
@@ -1065,6 +1065,14 @@ function ReportsContent() {
             ) : null}
           </div>
         </section>
+
+        {appliedRequest ? null : (
+          <EmptyState
+            data-testid="reports-start"
+            heading="No report yet"
+            description="Choose a report and its dates, then select Generate report."
+          />
+        )}
 
         {appliedRequest && reportsQuery.error ? (
           <EmptyState

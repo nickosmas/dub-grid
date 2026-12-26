@@ -231,7 +231,7 @@ function StaffRowCells({
           gridClassName="dg-staff-directory-cell dg-staff-directory-cell--rank flex py-4"
         >
           <div
-            className="flex items-center gap-1"
+            className="flex items-center gap-2"
             style={{ color: "var(--dg-color-text-primary)" }}
           >
             {isReordering && (
@@ -253,11 +253,12 @@ function StaffRowCells({
             {canManageEmployees && !isReordering && (
               <input
                 type="checkbox"
+                aria-label={`Select ${emp.firstName} ${emp.lastName}`}
                 data-tour="people-select"
                 checked={isSelected}
                 onChange={() => onToggleSelect(emp.id)}
                 onClick={(e) => e.stopPropagation()}
-                className="accent-[var(--dg-color-brand)] cursor-pointer w-3.5 h-3.5"
+                className="dg-checkbox"
               />
             )}
             <span className="text-[var(--dg-fs-footnote)] font-medium tabular-nums">

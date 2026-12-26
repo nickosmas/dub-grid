@@ -284,7 +284,7 @@ function OrgSearchCombobox({
                       fontFamily: "inherit",
                       textAlign: "left",
                       opacity: isArchived ? 0.5 : 1,
-                      transition: "background 150ms ease",
+                      transition: "background var(--dg-duration-fast) ease",
                     }}
                     onMouseEnter={(e) => {
                       (e.currentTarget as HTMLElement).style.background =
@@ -663,7 +663,7 @@ export default function GridmasterPortal() {
             style={{
               marginBottom: 8,
               fontSize: "var(--dg-fs-section-title)",
-              color: "var(--dg-color-danger)",
+              color: "var(--dg-color-danger-text)",
             }}
           >
             Access denied
@@ -842,7 +842,8 @@ export default function GridmasterPortal() {
                 minHeight: 44,
                 cursor: "pointer",
                 fontFamily: "inherit",
-                transition: "background 150ms ease, border-color 150ms ease",
+                transition:
+                  "background var(--dg-duration-fast) ease, border-color var(--dg-duration-fast) ease",
               }}
               onMouseEnter={(e) => {
                 if (!menuOpen) {
@@ -901,7 +902,7 @@ export default function GridmasterPortal() {
                 color="var(--dg-color-text-muted)"
                 style={{
                   flexShrink: 0,
-                  transition: "transform 150ms ease",
+                  transition: "transform var(--dg-duration-fast) ease",
                   transform: menuOpen ? "rotate(180deg)" : "rotate(0deg)",
                 }}
               />
@@ -1186,7 +1187,7 @@ export default function GridmasterPortal() {
                     fontSize: "var(--dg-fs-label)",
                     color: "var(--dg-color-text-muted)",
                     padding: "0 0 12px",
-                    transition: "color 150ms ease",
+                    transition: "color var(--dg-duration-fast) ease",
                   }}
                   onMouseEnter={(e) => {
                     (e.currentTarget as HTMLElement).style.color = "var(--dg-color-text-primary)";
@@ -1258,7 +1259,7 @@ function GridmasterSidebarCollapseButton() {
   return (
     <SidebarMenuButton
       onClick={toggleSidebar}
-      tooltip={open ? "Collapse Menu (b)" : "Expand Menu (b)"}
+      tooltip={open ? "Collapse menu (b)" : "Expand menu (b)"}
       className="h-9 text-[var(--dg-type-navigation-color)] transition-all ease-in-out duration-150"
     >
       <span className="flex shrink-0 items-center justify-center">
@@ -1273,7 +1274,7 @@ function GridmasterSidebarCollapseButton() {
           strokeLinejoin="round"
           style={{
             transform: open ? "rotate(180deg)" : "none",
-            transition: "transform 150ms ease",
+            transition: "transform var(--dg-duration-fast) ease",
           }}
         >
           <polyline points="13 17 18 12 13 7" />
@@ -1281,7 +1282,7 @@ function GridmasterSidebarCollapseButton() {
         </svg>
       </span>
       <span className="text-[length:var(--dg-type-navigation-size)] tracking-normal">
-        Collapse Menu
+        Collapse menu
       </span>
     </SidebarMenuButton>
   );

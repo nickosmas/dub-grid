@@ -468,7 +468,7 @@ function CoverageOptionRow({
             flexShrink: 0,
             color: "var(--dg-color-text-faint)",
             transform: expanded ? "rotate(180deg)" : "none",
-            transition: "transform 150ms ease",
+            transition: "transform var(--dg-duration-fast) ease",
           }}
         />
       </Button>

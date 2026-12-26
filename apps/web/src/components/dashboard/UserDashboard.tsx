@@ -890,7 +890,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       {/* With no card, the period controls sit above the team. */}
       <div
         data-testid="user-dashboard-team-period"
-        style={{ alignItems: "center", display: "flex", gap: 8, paddingTop: 8 }}
+        style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8, paddingTop: 8 }}
       >
         <Hint content={hint(homePeriodStepLabel(viewMode, "previous"))}>
           <button
@@ -898,7 +898,7 @@ export default function UserDashboard(props: DashboardContentProps) {
             aria-label="Go to previous period"
             className="dg-btn dg-btn-secondary"
             onClick={() => onPrevPeriod?.()}
-            style={{ height: 34, padding: 0, width: 34 }}
+            style={{ flexShrink: 0, height: 34, padding: 0, width: 34 }}
           >
             <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
           </button>
@@ -909,7 +909,7 @@ export default function UserDashboard(props: DashboardContentProps) {
             aria-label="Go to next period"
             className="dg-btn dg-btn-secondary"
             onClick={() => onNextPeriod?.()}
-            style={{ height: 34, padding: 0, width: 34 }}
+            style={{ flexShrink: 0, height: 34, padding: 0, width: 34 }}
           >
             <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
           </button>
@@ -926,13 +926,18 @@ export default function UserDashboard(props: DashboardContentProps) {
         )}
         <div
           className="dg-tabular-nums"
-          style={{ color: "var(--dg-color-text-primary)", fontSize: 15, fontWeight: 600 }}
+          style={{
+            color: "var(--dg-color-text-primary)",
+            flex: "1 1 200px",
+            fontSize: 15,
+            fontWeight: 600,
+          }}
         >
           {teamPeriodName}
           {/* The dates follow a name such as "These 2 weeks", never themselves. */}
           {teamPeriodName === teamPeriodDates ? null : (
             <span style={{ color: "var(--dg-color-text-muted)", fontWeight: 500 }}>
-              {" · "}
+              {isMobile ? <br /> : " · "}
               {teamPeriodDates}
             </span>
           )}
@@ -940,7 +945,14 @@ export default function UserDashboard(props: DashboardContentProps) {
         <Link
           href="/schedule?view=day"
           className="dg-btn dg-btn-ghost"
-          style={{ alignItems: "center", display: "inline-flex", height: 34, marginLeft: "auto" }}
+          style={{
+            alignItems: "center",
+            display: "inline-flex",
+            height: 34,
+            // The label, not the button's hidden padding, meets the cards' edge.
+            marginInline: -12,
+            paddingInline: 12,
+          }}
         >
           {"See who's working today"}
         </Link>

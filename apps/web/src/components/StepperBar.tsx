@@ -58,7 +58,7 @@ export default function StepperBar({ steps, currentStepIndex, complete = false }
                   justifyContent: "center",
                   fontSize: 13,
                   fontWeight: 700,
-                  transition: "all 200ms ease",
+                  transition: "all var(--dg-duration-standard) var(--dg-ease-out)",
                   ...(isCompleted
                     ? {
                         background: "var(--dg-color-brand)",
@@ -67,8 +67,8 @@ export default function StepperBar({ steps, currentStepIndex, complete = false }
                       }
                     : isCurrent
                       ? {
-                          background: "white",
-                          color: "var(--dg-color-brand)",
+                          background: "var(--dg-color-surface)",
+                          color: "var(--dg-color-link)",
                           border: "2px solid var(--dg-color-brand)",
                           boxShadow: "0 0 0 3px rgba(59, 130, 246, 0.15)",
                         }
@@ -115,7 +115,7 @@ export default function StepperBar({ steps, currentStepIndex, complete = false }
                   marginRight: 8,
                   borderRadius: 1,
                   background: isCompleted ? "var(--dg-color-brand)" : "var(--dg-color-border)",
-                  transition: "background 200ms ease",
+                  transition: "background var(--dg-duration-standard) var(--dg-ease-out)",
                 }}
               />
             )}

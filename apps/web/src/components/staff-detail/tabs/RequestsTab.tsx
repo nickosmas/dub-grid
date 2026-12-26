@@ -54,7 +54,7 @@ export function RequestsTab({
       <section aria-label="Requests">
         <p
           role="alert"
-          className="dg-card m-0 px-5 py-8 text-center text-[13px] text-[var(--dg-color-danger)]"
+          className="dg-card m-0 px-5 py-8 text-center text-[13px] text-[var(--dg-color-danger-text)]"
         >
           {error}
         </p>

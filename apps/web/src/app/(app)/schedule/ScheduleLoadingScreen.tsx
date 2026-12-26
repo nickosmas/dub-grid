@@ -26,10 +26,8 @@ export function resetScheduleLoadingWait(): void {
 }
 
 /**
- * Full-screen branded loading state for the schedule grid. Shared by the
- * route-level Suspense fallback (`loading.tsx`) and the client-side data
- * loading states in `SchedulePageClient`, so a navigation into the schedule
- * keeps one Shuffle running from fallback to data with no flash between them.
+ * Full-screen branded loading state for the schedule grid, shared by the data
+ * loading states in `SchedulePageClient` so one Shuffle runs until the data is in.
  * Most schedules load faster than the reveal delay, so the logo never shows.
  *
  * A wait never runs on silently: past SCHEDULE_LOADING_SLOW_MS it says so and
@@ -37,10 +35,8 @@ export function resetScheduleLoadingWait(): void {
  * whatever `describeWait` says is still outstanding.
  */
 export function ScheduleLoadingScreen({
-  source = "page",
   describeWait,
 }: {
-  source?: "route" | "page";
   describeWait?: () => Record<string, unknown>;
 }) {
   const [slow, setSlow] = useState(false);
@@ -60,7 +56,7 @@ export function ScheduleLoadingScreen({
         waitReported = true;
         Sentry.captureException(new Error("Schedule loading screen stalled"), {
           tags: { component: "schedule_loading" },
-          extra: { source, elapsedMs, ...describe.current?.() },
+          extra: { elapsedMs, ...describe.current?.() },
         });
       }
     };
@@ -74,7 +70,7 @@ export function ScheduleLoadingScreen({
         if (mountedScreens === 0) waitStartedAt = null;
       }, 0);
     };
-  }, [describe, source]);
+  }, [describe]);
 
   return (
     <BrandLoadingScreen

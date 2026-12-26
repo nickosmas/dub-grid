@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { ArrowDown } from "lucide-react";
 
 const OVERFLOW_TOLERANCE = 2;
@@ -180,20 +181,27 @@ export function ScrollOverflowCue({ documentViewport = false }: { documentViewpo
     else target.scrollBy(scrollOptions);
   }, [documentViewport]);
 
+  // Pinned to the window, it leaves the page's own tree: a page that is gliding
+  // or fading would carry a fixed child along with it.
+  const place = (cue: React.ReactElement) =>
+    documentViewport ? createPortal(cue, document.body) : cue;
+
   return (
     <>
       <span ref={markerRef} className="dg-scroll-overflow-marker" aria-hidden="true" />
-      {cueBottom != null ? (
-        <button
-          type="button"
-          className={`dg-scroll-overflow-cue${documentViewport ? " dg-scroll-overflow-cue--viewport" : ""}`}
-          style={documentViewport ? undefined : { bottom: cueBottom }}
-          onClick={scrollDown}
-          aria-label="Scroll down for more content"
-        >
-          <ArrowDown aria-hidden="true" size={24} strokeWidth={2.25} />
-        </button>
-      ) : null}
+      {cueBottom != null
+        ? place(
+            <button
+              type="button"
+              className={`dg-scroll-overflow-cue no-print${documentViewport ? " dg-scroll-overflow-cue--viewport" : ""}`}
+              style={documentViewport ? undefined : { bottom: cueBottom }}
+              onClick={scrollDown}
+              aria-label="Scroll down for more content"
+            >
+              <ArrowDown aria-hidden="true" size={24} strokeWidth={2.25} />
+            </button>,
+          )
+        : null}
     </>
   );
 }

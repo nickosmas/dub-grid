@@ -161,14 +161,14 @@ export default function TermsContent() {
           the Service. Our handling of personal information is described in our{" "}
           <Link
             href="/privacy"
-            style={{ color: "var(--dg-color-brand)", textDecoration: "underline" }}
+            style={{ color: "var(--dg-color-link)", textDecoration: "underline" }}
           >
             Privacy Policy
           </Link>{" "}
           and{" "}
           <Link
             href="/cookie-policy"
-            style={{ color: "var(--dg-color-brand)", textDecoration: "underline" }}
+            style={{ color: "var(--dg-color-link)", textDecoration: "underline" }}
           >
             Cookie Policy
           </Link>
@@ -291,7 +291,7 @@ export default function TermsContent() {
         <p style={{ ...pStyle, marginTop: "12px" }}>
           <a
             href="mailto:support@dubgrid.com"
-            style={{ color: "var(--dg-color-brand)", textDecoration: "underline" }}
+            style={{ color: "var(--dg-color-link)", textDecoration: "underline" }}
           >
             support@dubgrid.com
           </a>

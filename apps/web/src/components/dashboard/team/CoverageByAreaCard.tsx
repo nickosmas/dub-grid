@@ -7,7 +7,7 @@ import { TruncationHint } from "@/components/ui/truncation-hint";
 import type { SectionCoverage } from "@/lib/dashboard-stats";
 import type { PublishedWindowState } from "@/lib/schedule-logic";
 import { TEAM_COVERAGE_ID } from "./teamIds";
-import { TeamCard } from "./TeamParts";
+import { TEAM_EMPTY_BODY, TeamCard } from "./TeamParts";
 import {
   coverageCell,
   coverageCounts,
@@ -56,7 +56,12 @@ export default function CoverageByAreaCard({
 }) {
   if (!hasRequirements) {
     return (
-      <TeamCard title={title} testId="team-coverage" id={TEAM_COVERAGE_ID}>
+      <TeamCard
+        title={title}
+        testId="team-coverage"
+        id={TEAM_COVERAGE_ID}
+        bodyStyle={TEAM_EMPTY_BODY}
+      >
         <EmptyState
           size="inline"
           title="Coverage isn't set up"
@@ -74,7 +79,12 @@ export default function CoverageByAreaCard({
   }
   if (publishedWindowState === "unpublished") {
     return (
-      <TeamCard title={title} testId="team-coverage" id={TEAM_COVERAGE_ID}>
+      <TeamCard
+        title={title}
+        testId="team-coverage"
+        id={TEAM_COVERAGE_ID}
+        bodyStyle={TEAM_EMPTY_BODY}
+      >
         <EmptyState
           size="inline"
           title="Not published yet"
@@ -87,7 +97,12 @@ export default function CoverageByAreaCard({
   const counts = coverageCounts(sections);
   if (counts.required === 0) {
     return (
-      <TeamCard title={title} testId="team-coverage" id={TEAM_COVERAGE_ID}>
+      <TeamCard
+        title={title}
+        testId="team-coverage"
+        id={TEAM_COVERAGE_ID}
+        bodyStyle={TEAM_EMPTY_BODY}
+      >
         <EmptyState
           size="inline"
           title="Nobody needed"

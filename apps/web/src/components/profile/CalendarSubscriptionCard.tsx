@@ -156,7 +156,7 @@ export function CalendarSubscriptionCard() {
             Loading subscription status...
           </p>
         ) : error ? (
-          <p className="m-0 text-[14px] text-[var(--dg-color-danger)]">{error}</p>
+          <p className="m-0 text-[14px] text-[var(--dg-color-danger-text)]">{error}</p>
         ) : !status?.active ? (
           <p className="m-0 text-[14px] text-[var(--dg-color-text-muted)]">
             Anyone with the link can see your shifts.

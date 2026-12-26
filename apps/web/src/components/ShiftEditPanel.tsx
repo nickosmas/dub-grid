@@ -4698,7 +4698,7 @@ export default function ShiftEditPanel({
           marginRight: -8,
           fontSize: "var(--dg-fs-footnote)",
           fontWeight: 600,
-          color: "var(--dg-color-danger)",
+          color: "var(--dg-color-danger-text)",
           display: "flex",
           alignItems: "center",
           gap: 5,

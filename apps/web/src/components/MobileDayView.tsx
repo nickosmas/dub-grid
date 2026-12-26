@@ -420,7 +420,8 @@ export default function MobileDayView({
                         ? "inset 4px 0 0 0 var(--dg-color-brand)"
                         : undefined,
                     opacity: isHighlighted ? 1 : 0.35,
-                    transition: "opacity 150ms ease, background 150ms ease, box-shadow 150ms ease",
+                    transition:
+                      "opacity var(--dg-duration-fast) ease, background var(--dg-duration-fast) ease, box-shadow var(--dg-duration-fast) ease",
                   }}
                 >
                   {/* Name column */}

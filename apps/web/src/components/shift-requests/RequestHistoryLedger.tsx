@@ -168,7 +168,7 @@ export function RequestHistoryLedger({
                       aria-hidden="true"
                       color="var(--dg-color-text-muted)"
                       style={{
-                        transition: "transform 150ms ease",
+                        transition: "transform var(--dg-duration-fast) ease",
                         transform: isOpen ? "rotate(180deg)" : "none",
                       }}
                     />

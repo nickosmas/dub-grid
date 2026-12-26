@@ -744,7 +744,7 @@ export default function OrganizationSetupWizard({
             >
               <div>
                 <label style={labelStyle} htmlFor={ids.firstName}>
-                  First Name <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                  First Name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                 </label>
                 <input
                   id={ids.firstName}
@@ -756,7 +756,7 @@ export default function OrganizationSetupWizard({
               </div>
               <div>
                 <label style={labelStyle} htmlFor={ids.lastName}>
-                  Last Name <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                  Last Name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                 </label>
                 <input
                   id={ids.lastName}
@@ -768,7 +768,7 @@ export default function OrganizationSetupWizard({
               </div>
               <div style={{ gridColumn: "1 / -1" }}>
                 <label style={labelStyle} htmlFor={ids.email}>
-                  Email <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                  Email <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
                 </label>
                 <input
                   id={ids.email}
@@ -1830,13 +1830,13 @@ export default function OrganizationSetupWizard({
               }}
             >
               <span style={{ ...labelStyle, marginBottom: 0 }}>
-                First Name <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                First Name <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
               </span>
               <span style={{ ...labelStyle, marginBottom: 0 }}>Last name</span>
               <span style={{ ...labelStyle, marginBottom: 0 }}>Email</span>
               <span style={{ ...labelStyle, marginBottom: 0 }}>Phone</span>
               <span style={{ ...labelStyle, marginBottom: 0 }}>
-                Schedule area <span style={{ color: "var(--dg-color-danger)" }}>*</span>
+                Schedule area <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
               </span>
               <span />
             </div>
