@@ -5,6 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { ProfilePanel } from "@/components/account/ProfilePanel";
 import {
   checkOwnContact,
+  createOwnProfileChangeRequest,
   fetchOwnProfileChangeRequests,
   requireCredentialAssurance,
   updateBrowserUserEmail,
@@ -295,7 +296,7 @@ describe("ProfilePanel", () => {
     expect(screen.getByLabelText("First name")).toHaveValue("Draft");
     expect(screen.getByLabelText("Email")).toHaveValue("new@example.com");
     expect(
-      screen.getByRole("alertdialog", { name: "Save your personal details?" }),
+      screen.getByRole("alertdialog", { name: "Change your email to new@example.com?" }),
     ).toBeInTheDocument();
     expect(requireCredentialAssurance).not.toHaveBeenCalled();
     expect(updateEmployee).not.toHaveBeenCalled();
@@ -312,7 +313,6 @@ describe("ProfilePanel", () => {
     renderPanel({ setEmployee });
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Draft" } });
     fireEvent.click(personalSave());
-    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(setEmployee).toHaveBeenCalledWith(latestEmployee));
     expect(toast.error).toHaveBeenCalledWith(
@@ -353,14 +353,32 @@ describe("ProfilePanel", () => {
     renderPanel({ employee: { ...employee, firstName: "Ally", phone: "" } });
     fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "415-555-0199" } });
     await saveOnceChecked();
-    const confirm = screen.queryByRole("alertdialog");
-    if (confirm) fireEvent.click(within(confirm).getByRole("button", { name: "Save" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
     await waitFor(() => expect(updateEmployee).toHaveBeenCalledOnce());
     expect(vi.mocked(updateEmployee).mock.calls[0][0]).toMatchObject({
       firstName: "Ally",
       phone: "(415) 555-0199",
     });
+  });
+
+  it("sends a name change request from its own window, without asking again", async () => {
+    vi.mocked(createOwnProfileChangeRequest).mockRejectedValue(new Error("offline"));
+
+    renderPanel({ canEditProfileDirectly: false });
+    fireEvent.click(await screen.findByRole("button", { name: /request.*change/i }));
+    fireEvent.change(document.getElementById("profile-requested-first-name")!, {
+      target: { value: "Alicia" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+
+    await waitFor(() => expect(createOwnProfileChangeRequest).toHaveBeenCalledOnce());
+    expect(vi.mocked(createOwnProfileChangeRequest).mock.calls[0][0]).toMatchObject({
+      requestedChanges: { firstName: "Alicia" },
+    });
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    // A request that didn't send keeps what was typed.
+    expect(document.getElementById("profile-requested-first-name")).toHaveValue("Alicia");
   });
 
   it("saves personal details on their own, leaving the Work draft", async () => {
@@ -370,7 +388,6 @@ describe("ProfilePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Change work details" }));
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Draft" } });
     await saveOnceChecked();
-    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(updateEmployee).toHaveBeenCalledOnce());
     expect(vi.mocked(updateEmployee).mock.calls[0][0]).toMatchObject({

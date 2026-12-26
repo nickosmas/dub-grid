@@ -99,9 +99,7 @@ type OrganizationMembershipOption = {
   name?: string | null;
   isCurrent: boolean;
 };
-type ProfileConfirmation =
-  | { kind: "logout"; force?: boolean }
-  | { kind: "switch-org"; force?: undefined; membership: OrganizationMembershipOption };
+type SignOutConfirmation = { force?: boolean };
 
 /** How far the selected organization row is lifted off the group's edges. */
 const ORG_OPTION_INSET = 6;
@@ -128,7 +126,7 @@ export default function ProfileScreen() {
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isSwitchModalVisible, setIsSwitchModalVisible] = useState(false);
   const [switchingOrg, setSwitchingOrg] = useState<OrganizationMembershipOption | null>(null);
-  const [pendingConfirmation, setPendingConfirmation] = useState<ProfileConfirmation | null>(null);
+  const [pendingConfirmation, setPendingConfirmation] = useState<SignOutConfirmation | null>(null);
   const [isAppearanceSheetVisible, setIsAppearanceSheetVisible] = useState(false);
   const [isCompactTitleVisible, setIsCompactTitleVisible] = useState(false);
   // Open on the iPhone Duo, the settings sit beside the one chosen, Profile
@@ -419,37 +417,16 @@ export default function ProfileScreen() {
     }
   }
 
-  function confirmProfileAction(): Promise<void> | undefined {
-    const action = pendingConfirmation;
+  function confirmSignOut(): Promise<void> | undefined {
+    if (!pendingConfirmation) return;
     setPendingConfirmation(null);
-    if (!action) return;
-
-    if (action.kind === "switch-org") {
-      // The picker already left before this confirmation was presented. Let
-      // the confirmation finish leaving before the refreshSession() cascade
-      // starts so no previous-organization surface remains mounted over it.
-      handoff(() => {
-        void handleSwitchOrganization(action.membership);
-      });
-      return;
-    }
-
     return handleLogout();
   }
 
-  const isSwitchConfirmation = pendingConfirmation?.kind === "switch-org";
-  const confirmationTitle = isSwitchConfirmation
-    ? pendingConfirmation.membership.name
-      ? `Switch to ${pendingConfirmation.membership.name}?`
-      : "Switch organization?"
-    : pendingConfirmation?.force
-      ? "Force sign out?"
-      : "Sign out?";
-  const confirmationBody =
-    !isSwitchConfirmation && pendingConfirmation?.force
-      ? "The app won't wait for your data to sync."
-      : undefined;
-  const confirmationLabel = isSwitchConfirmation ? "Switch" : "Sign out";
+  const confirmationTitle = pendingConfirmation?.force ? "Force sign out?" : "Sign out?";
+  const confirmationBody = pendingConfirmation?.force
+    ? "The app won't wait for your data to sync."
+    : undefined;
 
   function handleProfileScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     // Keep the hero as the identity at rest. Once it begins to pass under the
@@ -511,7 +488,7 @@ export default function ProfileScreen() {
               label="Force sign out"
               loading={isSigningOut}
               onPress={() => {
-                setPendingConfirmation({ kind: "logout", force: true });
+                setPendingConfirmation({ force: true });
               }}
               tone="neutral"
             />
@@ -719,7 +696,7 @@ export default function ProfileScreen() {
                 label="Sign out"
                 loading={isSigningOut}
                 onPress={() => {
-                  setPendingConfirmation({ kind: "logout" });
+                  setPendingConfirmation({});
                 }}
                 tone="danger"
               />
@@ -747,11 +724,10 @@ export default function ProfileScreen() {
                       (!membership.isCurrent && !memberships[index + 1]?.isCurrent))
                   }
                   onPress={() => {
-                    // UIKit will not present the confirmation over an existing
-                    // native sheet. Close the picker first, then present the
-                    // confirmation after its dismissal animation finishes.
+                    // The picker finishes leaving before the session changes, so
+                    // nothing of the previous organization stays over the switch.
                     setIsSwitchModalVisible(false);
-                    handoff(() => setPendingConfirmation({ kind: "switch-org", membership }));
+                    handoff(() => void handleSwitchOrganization(membership));
                   }}
                 />
               ))}
@@ -761,11 +737,11 @@ export default function ProfileScreen() {
       )}
       <ConfirmationModal
         body={confirmationBody}
-        confirmLabel={confirmationLabel}
-        confirmTone={isSwitchConfirmation ? "primary" : "danger"}
+        confirmLabel="Sign out"
+        confirmTone="danger"
         loading={isSigningOut}
         onCancel={() => setPendingConfirmation(null)}
-        onConfirm={confirmProfileAction}
+        onConfirm={confirmSignOut}
         title={confirmationTitle}
         visible={pendingConfirmation != null}
       />
@@ -797,7 +773,7 @@ export default function ProfileScreen() {
  * The switch itself is two network round trips (the RPC, then the session
  * refresh) with a cache wipe and a tab reset behind them, and the picker that
  * raised it is already closed by the time any of that starts — see
- * `confirmProfileAction`. Without this the screen simply sat there showing the
+ * `handleSwitchOrganization`. Without this the screen simply sat there showing the
  * org being left, then jumped to Home.
  *
  * Opaque and touch-blocking on purpose: everything underneath still belongs to
