@@ -963,8 +963,8 @@ export default function UserDashboard(props: DashboardContentProps) {
 
   if (!currentEmpId || !currentEmployee) {
     if (teamOnly) return teamOnly;
-    // Impersonation applies the target's permissions to the gridmaster's own
-    // account, so there is no staff row to show here. Say that, rather than
+    // Impersonating or viewing applies someone's permissions to the team
+    // member's own account, so there is no staff row to show here. Say that, rather than
     // telling a support engineer their account needs linking.
     const impersonating = permissions.isImpersonating;
     return (
@@ -973,13 +973,13 @@ export default function UserDashboard(props: DashboardContentProps) {
           <div>
             <div className="dg-card-title">
               {impersonating
-                ? "Viewing with this member's permissions"
+                ? "No personal schedule here"
                 : "Your account isn't linked to a staff profile"}
             </div>
             {impersonating ? (
               <div className="dg-card-subtitle">
-                Impersonation applies their access to your own account. Their personal schedule and
-                profile aren&apos;t shown.
+                This page shows a person&apos;s own shifts. You&apos;re using your own account,
+                which has none in this organization.
               </div>
             ) : null}
           </div>
@@ -987,10 +987,10 @@ export default function UserDashboard(props: DashboardContentProps) {
         <div className="dg-card-body" style={{ padding: "18px" }}>
           <EmptyState
             size="inline"
-            title={impersonating ? "No personal schedule in this view" : "No schedule to show"}
+            title="No schedule to show"
             description={
               impersonating
-                ? "Open the Schedule page to see what this member can see."
+                ? "Open the Schedule page to see everyone's shifts."
                 : "Ask an Admin to link your account."
             }
           />
