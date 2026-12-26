@@ -85,7 +85,7 @@ describe("dispatchNotificationEvent", () => {
     });
 
     const options = vi.mocked(sendNotification).mock.calls[0]?.[6];
-    expect(options?.email?.closing).toBe("Go to the app to approve or reject it.");
+    expect(options?.email?.closing).toBe("Go to the app to approve or decline it.");
     expect(options?.email?.details?.map((detail) => detail.label)).toEqual([
       "Alex North's shift",
       "Bri Shaw's shift",

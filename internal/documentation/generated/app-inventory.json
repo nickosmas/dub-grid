@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:036bbf2d2905c0eee31140ec530dc0fb536615e61231a6265cd00dd2d8d7156c",
+  "sourceDigest": "sha256:0871369ce71797650361bdfb9edfbf6950f475f68315347e82bcdd1580a8f4a6",
   "webRoutes": [
     {
       "id": "web:/",
@@ -9560,6 +9560,16 @@
       }
     },
     {
+      "id": "script:root:help:pictures",
+      "package": "root",
+      "workspacePath": ".",
+      "name": "help:pictures",
+      "command": "node scripts/guide-pictures/index.mjs help",
+      "source": {
+        "path": "package.json"
+      }
+    },
+    {
       "id": "script:root:hooks:install",
       "package": "root",
       "workspacePath": ".",
@@ -10037,6 +10047,13 @@
       "id": "command:root:guides:pictures",
       "scriptId": "script:root:guides:pictures",
       "invocation": "npm run guides:pictures",
+      "audience": "developer",
+      "status": "supported"
+    },
+    {
+      "id": "command:root:help:pictures",
+      "scriptId": "script:root:help:pictures",
+      "invocation": "npm run help:pictures",
       "audience": "developer",
       "status": "supported"
     },

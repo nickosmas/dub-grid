@@ -5,6 +5,7 @@ import type { PermissionContext } from "@dubgrid/authz";
 import { helpHref, type HelpBlock, type HelpGroup, type HelpRun } from "../types";
 import { HELP_GROUPS, type HelpPageRule } from "./access";
 import { parseHelpMarkdown } from "./markdown";
+import { groupCard, withPictures } from "./pictures";
 
 interface HelpSource {
   title: string;
@@ -107,6 +108,7 @@ function resolveRuns(runs: HelpRun[], resolve: ResolveLink): HelpRun[] {
 function resolveBlocks(blocks: HelpBlock[], resolve: ResolveLink): HelpBlock[] {
   return blocks.flatMap((block): HelpBlock[] => {
     if (block.type === "section" || block.type === "subsection") return [block];
+    if (block.type === "pictures") return [block];
     if (block.type === "table") {
       const cells = (row: HelpRun[][]) => row.map((cell) => resolveRuns(cell, resolve));
       return [{ ...block, head: cells(block.head), rows: block.rows.map(cells) }];
@@ -132,7 +134,8 @@ export async function helpFor(person: PermissionContext): Promise<HelpGroup[]> {
   const readable = new Map<string, HelpBlock[]>();
   for (const rule of RULES) {
     if (!rule.allows(person)) continue;
-    readable.set(rule.file, allowedBlocks(rule, all.get(rule.file)!.blocks, person));
+    const blocks = allowedBlocks(rule, all.get(rule.file)!.blocks, person);
+    readable.set(rule.file, withPictures(rule.file, blocks, person));
   }
   const anchors = new Map([...readable].map(([file, blocks]) => [file, anchorsOf(blocks)]));
 
@@ -149,6 +152,7 @@ export async function helpFor(person: PermissionContext): Promise<HelpGroup[]> {
 
   return HELP_GROUPS.map(({ title, pages }) => ({
     title,
+    ...groupCard(title, person),
     pages: pages.flatMap(({ file }) => {
       const blocks = readable.get(file);
       if (!blocks) return [];

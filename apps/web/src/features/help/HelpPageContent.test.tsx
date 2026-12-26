@@ -22,6 +22,7 @@ import HelpPageContent from "./HelpPageContent";
 const groups: HelpGroup[] = [
   {
     title: "Schedule",
+    summary: "What it covers.",
     pages: [
       {
         slug: "shift-requests",

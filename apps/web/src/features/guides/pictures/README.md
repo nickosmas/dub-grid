@@ -32,6 +32,12 @@ local database and `npm run dev` running, from the repository root:
 npm run guides:pictures
 ```
 
+The Help page (`/help`) shows these too, and has more of its own in
+`features/help/pictures/`, taken with `npm run help:pictures`, which takes the
+same options. Its `crops.ts` lists every picture Help can show and the part of
+the screen each shows, and `server/pictures.ts` says where each goes and who
+sees it.
+
 It shares its sign-in, its invented facility and its page setup with the landing
 page's pictures (`scripts/landing-pictures/`), and needs Google Chrome.
 `PORT=3001 npm run guides:pictures` uses an app on another port, and
@@ -47,5 +53,6 @@ same clear space on every side. A screen that goes on past its picture fades
 there and is never cut.
 
 The code is in `scripts/guide-pictures/`: `scenes.mjs` holds what the screens
-show, `screens.mjs` reaches them, `flatten.mjs` reads one into pieces, and
+show, `screens.mjs` reaches them (`help-scenes.mjs` and `help-screens.mjs` for
+the ones only Help has), `flatten.mjs` reads one into pieces, and
 `compose.mjs` joins the two themes.

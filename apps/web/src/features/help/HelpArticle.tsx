@@ -1,4 +1,5 @@
 import { Fragment, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { HelpPictures } from "./pictures/HelpPictures";
 import type { HelpBlock, HelpRun } from "./types";
 
 type OpenHelp = (event: MouseEvent<HTMLAnchorElement>) => void;
@@ -155,6 +156,8 @@ function BlockView({ block, onOpen }: { block: HelpBlock; onOpen: OpenHelp }) {
       );
     case "table":
       return <HelpTable head={block.head} rows={block.rows} onOpen={onOpen} />;
+    case "pictures":
+      return <HelpPictures names={block.names} />;
     case "item":
       return <List items={[block]} onOpen={onOpen} />;
     case "paragraph":
