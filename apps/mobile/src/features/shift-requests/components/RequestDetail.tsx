@@ -19,7 +19,7 @@ import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useDayRoster } from "../hooks/useDayRoster";
 import { PaneTitle } from "../../../shared/layout/PaneTitle";
-import { withRequestParties, type DayRosterParty } from "../lib/day-roster";
+import { withRequestParties, type DayRosterParty, type DayRosterShift } from "../lib/day-roster";
 import { buildRequestResolvers } from "../lib/request-resolvers";
 import { requestParties, shiftRosterKey } from "../lib/request-parties";
 import { RequestMarkBadge } from "./RequestMarkBadge";
@@ -71,47 +71,21 @@ export function RequestDetail({
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const accessToken = useAccessToken();
   const bootstrap = useBootstrap(accessToken).data;
-  const asked = useMemo(() => {
-    const formatter = askedFormatter(timeZone);
-    return describeRequestForViewer({
-      request,
-      viewerEmpId,
-      resolvers: buildRequestResolvers(request, bootstrap),
-      formatAsked: (date) => formatter.format(date),
-    })?.asked;
-  }, [request, viewerEmpId, bootstrap, timeZone]);
+  const asked = useMemo(
+    () => describeRequestAsked(request, viewerEmpId, bootstrap, timeZone),
+    [request, viewerEmpId, bootstrap, timeZone],
+  );
   const days = useMemo(() => requestDays(request), [request]);
   const parties = useMemo(() => requestParties(request, viewerEmpId), [request, viewerEmpId]);
 
   return (
     <View style={styles.page}>
-      <View style={styles.heading}>
-        {titleInHeader ? null : <PaneTitle title={heading.title} />}
-        <View style={styles.asker}>
-          <PersonAvatar
-            avatarColor={request.requesterAvatarColor}
-            id={request.requesterEmpId}
-            name={request.requesterName}
-            size={ASKER_FACE_SIZE}
-          >
-            <RequestMarkBadge
-              faceSize={ASKER_FACE_SIZE}
-              ground={mobileColors.background}
-              mark={describeShiftRequestMark(request)}
-            />
-          </PersonAvatar>
-          <View style={styles.askerText}>
-            <AppText tone="secondary" variant="body">
-              {heading.subtitle}
-            </AppText>
-            {asked ? (
-              <AppText tone="muted" variant="meta">
-                {asked}
-              </AppText>
-            ) : null}
-          </View>
-        </View>
-      </View>
+      <RequestDetailHeading
+        asked={asked}
+        heading={heading}
+        request={request}
+        titleInHeader={titleInHeader}
+      />
       {card}
       {days.map((day) => (
         <ShiftRoster
@@ -123,6 +97,70 @@ export function RequestDetail({
           timeZone={timeZone}
         />
       ))}
+    </View>
+  );
+}
+
+/** When the request was asked, as the heading's quiet line says it. */
+export function describeRequestAsked(
+  request: MobileShiftRequest,
+  viewerEmpId: string | null,
+  bootstrap: Parameters<typeof buildRequestResolvers>[1],
+  timeZone: string | null | undefined,
+): string | null {
+  const formatter = askedFormatter(timeZone);
+  return (
+    describeRequestForViewer({
+      request,
+      viewerEmpId,
+      resolvers: buildRequestResolvers(request, bootstrap),
+      formatAsked: (date) => formatter.format(date),
+    })?.asked ?? null
+  );
+}
+
+/** The kind of request, then who asked what, on the asker's face, and when. */
+export function RequestDetailHeading({
+  request,
+  heading,
+  asked,
+  titleInHeader = false,
+}: {
+  request: MobileShiftRequest;
+  heading: { title: string; subtitle: string };
+  asked: string | null;
+  titleInHeader?: boolean;
+}) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  return (
+    <View style={styles.heading}>
+      {titleInHeader ? null : <PaneTitle title={heading.title} />}
+      <View style={styles.asker}>
+        <PersonAvatar
+          avatarColor={request.requesterAvatarColor}
+          id={request.requesterEmpId}
+          name={request.requesterName}
+          size={ASKER_FACE_SIZE}
+        >
+          <RequestMarkBadge
+            faceSize={ASKER_FACE_SIZE}
+            ground={mobileColors.background}
+            mark={describeShiftRequestMark(request)}
+          />
+        </PersonAvatar>
+        <View style={styles.askerText}>
+          <AppText tone="secondary" variant="body">
+            {heading.subtitle}
+          </AppText>
+          {asked ? (
+            <AppText tone="muted" variant="meta">
+              {asked}
+            </AppText>
+          ) : null}
+        </View>
+      </View>
     </View>
   );
 }
@@ -180,7 +218,7 @@ export function ShiftRoster({
     [dayRoster.shifts, parties],
   );
   const showSkeleton = useSkeletonGate(dayRoster.isLoading);
-  const title = `Working ${lowerRelativeDay(formatScheduleDayLabel(date, now, timeZone))}`;
+  const title = shiftRosterTitle(date, now, timeZone);
   if (showSkeleton) {
     return (
       <RequestListSection title={title}>
@@ -203,10 +241,24 @@ export function ShiftRoster({
   }
   if (!rosterShifts || rosterShifts.length === 0) return null;
 
+  return <ShiftRosterList shifts={rosterShifts} title={title} />;
+}
+
+/** One day's shifts the request is about, and everyone working them. */
+export function ShiftRosterList({
+  title,
+  shifts,
+}: {
+  title: string;
+  shifts: readonly DayRosterShift[];
+}) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   return (
     <RequestListSection title={title}>
       <View style={styles.roster}>
-        {rosterShifts.map((shift, index) => (
+        {shifts.map((shift, index) => (
           <View key={shift.key} style={[styles.rosterRow, index > 0 && styles.rosterRowDivider]}>
             <View style={styles.rosterShift}>
               <AppText variant="rowTitle">
@@ -251,6 +303,15 @@ export function ShiftRoster({
       </View>
     </RequestListSection>
   );
+}
+
+/** "Working Tue, Dec 29", or "Working today, Dec 6". */
+export function shiftRosterTitle(
+  date: string,
+  now: Date,
+  timeZone: string | null | undefined,
+): string {
+  return `Working ${lowerRelativeDay(formatScheduleDayLabel(date, now, timeZone))}`;
 }
 
 /** "Today, Dec 6" reads "today, Dec 6" after a verb; a weekday keeps its capital. */

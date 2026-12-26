@@ -364,7 +364,7 @@ one it names.
   line sit beside the day's drawing, the same one while the app is open,
   which gives way at large text sizes, and the first run's slides keep their own
   previews instead. A slide's preview is the app's real screen as it is today
-  (Home, a manager's Requests, the shift page) in a phone or iPhone Duo
+  (Home, a staff member's Requests, the shift page) in a phone or iPhone Duo
   standing on the page, never in a card, and Turn on notifications shows its
   lock screen the same way ("mockups should not be in white cards like login
   page forms, notification mockups", owner, 2026-12-22). Light: solid white fields, a button and links in the

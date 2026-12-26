@@ -2379,7 +2379,10 @@ function describeRequestKind(request: MobileShiftRequest): string {
  * The page names the kind of request; who asked whom is one sentence under
  * it, as the card says it. Where it stands is the banner's to say.
  */
-function describeRequestHeading(request: MobileShiftRequest, linkedEmployeeId: string | null) {
+export function describeRequestHeading(
+  request: MobileShiftRequest,
+  linkedEmployeeId: string | null,
+) {
   const copy = describeShiftRequest(request, linkedEmployeeId);
   return {
     title: describeRequestKind(request),
