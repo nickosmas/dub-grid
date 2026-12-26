@@ -40,6 +40,7 @@ const HIGH_RISK_ACTION_PREFIXES = [
   "billing.",
   "gdpr.",
   "gridmaster_account.",
+  "gridmaster_team.",
   "impersonation.",
   "platform_feature_flags.",
 ];

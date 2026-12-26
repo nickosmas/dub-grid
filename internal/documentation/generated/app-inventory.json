@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:08ee829dc3dc687aec7d674beb1b550d392750daaf48d2d312e04004043dc83e",
+  "sourceDigest": "sha256:78cbf4a0762b7e6766bcf5acf7a95b37d1cf93e574e1abb591737795c5f361f2",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1622,6 +1622,15 @@
       }
     },
     {
+      "id": "http:GET:/api/gridmaster/team",
+      "method": "GET",
+      "path": "/api/gridmaster/team",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/team/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/gridmaster/users",
       "method": "GET",
       "path": "/api/gridmaster/users",
@@ -2831,6 +2840,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/subscription/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/team",
+      "method": "POST",
+      "path": "/api/gridmaster/team",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/team/route.ts"
       }
     },
     {

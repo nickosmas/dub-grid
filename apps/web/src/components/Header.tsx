@@ -35,6 +35,7 @@ import { organizationBillingQueryOptions } from "@/features/billing/queries";
 import { billingToneColors, describeHeaderBillingNotice } from "@/features/billing/trial-status";
 import MobileNavSheet from "@/components/MobileNavSheet";
 import { canSeeAllOpenShifts } from "@/lib/open-shift-visibility";
+import { isTeamAccount, TEAM_ROLE_LABELS } from "@/features/gridmaster/team";
 import { queryKeys } from "@/lib/query-keys";
 import { getAvatarInitials } from "@/lib/utils";
 import { getAvatarTypography, getAvatarTone } from "@dubgrid/design-tokens";
@@ -161,6 +162,7 @@ export default function Header({ orgName }: HeaderProps) {
   const {
     orgId,
     isGridmaster,
+    teamRole,
     role,
     canViewSchedule,
     canEditShifts,
@@ -180,6 +182,7 @@ export default function Header({ orgName }: HeaderProps) {
     isManagementUser,
     isLoading: permsLoading,
   } = usePermissions();
+  const onTeam = isTeamAccount({ isGridmaster, teamRole });
   const queryClient = useQueryClient();
   // Reaching for the tab starts its grid, so the click usually finds it ready.
   const primeSchedule = () => {
@@ -226,10 +229,10 @@ export default function Header({ orgName }: HeaderProps) {
     NAV_ITEMS.find((item) => (pendingPath ?? pathname).startsWith(item.href))?.id ?? "";
 
   const visibleNavItems = NAV_ITEMS.filter((item) => {
-    // A gridmaster has no organization of their own: on /profile the org tabs
+    // A team account has no organization of their own: on /profile the org tabs
     // would lead nowhere. They get the portal button instead. Impersonation
     // keeps the tabs, since that is the org view being inspected.
-    if (isGridmaster && !isImpersonating) return false;
+    if (onTeam && !isImpersonating) return false;
     if (item.id === "dashboard") return !isManagementOnlyUser;
     if (item.id === "schedule") return true;
     if (item.id === "people") return canViewStaff;
@@ -342,7 +345,7 @@ export default function Header({ orgName }: HeaderProps) {
   // and in presence; the auth user id seeds it when you have no staff row.
   const avatarSeed = authUser?.id ?? "";
   const avatarTone = getAvatarTone(avatarSeed, resolvedTheme === "dark", ownAvatarColor);
-  const roleLabel = ROLE_LABELS[role] ?? "User";
+  const roleLabel = teamRole ? TEAM_ROLE_LABELS[teamRole] : (ROLE_LABELS[role] ?? "User");
   const canSeeBilling = useCanSeeBilling(isSuperAdmin);
   const canShowBillingNotice =
     Boolean(orgId) && !isUserViewActive && !isImpersonating && (canSeeBilling || isGridmaster);
@@ -514,7 +517,7 @@ export default function Header({ orgName }: HeaderProps) {
             icon: renderDrawerIcon(item.id),
           }))}
           activeTab={activeTab}
-          isGridmaster={isGridmaster}
+          isGridmaster={onTeam}
           displayName={displayName}
           initials={initials}
           avatarTone={avatarTone}
@@ -630,7 +633,7 @@ export default function Header({ orgName }: HeaderProps) {
               );
             })}
 
-            {isGridmaster && (
+            {onTeam && (
               <Button
                 onClick={() => router.push("/gridmaster")}
                 style={{
@@ -685,7 +688,7 @@ export default function Header({ orgName }: HeaderProps) {
               <HeaderBillingNotice orgId={billingOrgId} compact={isTablet} />
             )}
             <ThemeToggleButton appearance="header" />
-            {!isGridmaster && <NotificationBell hidden={onAlertsPage} />}
+            {!onTeam && <NotificationBell hidden={onAlertsPage} />}
           </div>
           <div ref={menuRef} style={{ position: "relative", flexShrink: 0 }}>
             {/* Narrow headers show only the initials and a long name or role
