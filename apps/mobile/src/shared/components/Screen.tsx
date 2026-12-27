@@ -53,9 +53,10 @@ import {
 } from "../theme/tokens";
 
 /**
- * Breathing room left between a focused field and the top of the keyboard.
+ * Room left between the cursor of a focused field and the top of the keyboard:
+ * enough for the field's own foot and a line of error under it.
  */
-const KEYBOARD_BOTTOM_OFFSET = 24;
+const KEYBOARD_BOTTOM_OFFSET = 56;
 
 /** Card header icon frame. Also the min height of the title and accessory
  * columns beside it, so a one-line title centres against the icon. */
@@ -590,6 +591,10 @@ export function Screen<T = never>({
       // Breathing room between the focused field and the keyboard, so a field
       // scrolled into view isn't flush against its top edge.
       bottomOffset={KEYBOARD_BOTTOM_OFFSET}
+      // As the keyboard closes, the page stays where the reader's finger left
+      // it. Otherwise it returns to where it was before the keyboard opened,
+      // which after a drag is a jump.
+      disableScrollOnKeyboardHide
       onLayout={handleFrameLayout}
       automaticallyAdjustContentInsets={useNativeContentInsets}
       automaticallyAdjustsScrollIndicatorInsets={useNativeContentInsets}
