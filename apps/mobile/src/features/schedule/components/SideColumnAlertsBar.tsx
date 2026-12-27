@@ -47,8 +47,11 @@ export function SideColumnAlertsBar({
   stepper,
   back,
   bell = true,
+  glassTint = null,
 }: {
   shown: boolean;
+  /** The color the buttons take from the sky behind them; without one iOS picks its own. */
+  glassTint?: string | null;
   /** False where the page draws its own bell. */
   bell?: boolean;
   unreadCount: number;
@@ -56,14 +59,16 @@ export function SideColumnAlertsBar({
   /** A shift open beside the list: Back returns to its day, in place of the steps. */
   back?: { label: string; onPress: () => void };
 }) {
+  const glass = glassTint ? ({ variant: "prominent", tintColor: glassTint } as const) : null;
   return (
     <>
       <Stack.Screen options={shown ? SPLIT_BAR_OPTIONS : NO_BAR_OPTIONS} />
       {shown ? (
         <Stack.Toolbar placement="right">
-          {/* The bell, the arrows and Today each have a capsule, the arrows side by side. */}
+          {/* The bell, the arrows and Today each have a capsule; the arrows share one, or stand apart in the sky's color. */}
           {bell ? (
             <Stack.Toolbar.Button
+              {...glass}
               accessibilityLabel={
                 unreadCount > 0 ? `Open alerts, ${unreadCount} unread` : "Open alerts"
               }
@@ -80,6 +85,7 @@ export function SideColumnAlertsBar({
           ) : null}
           {back ? (
             <Stack.Toolbar.Button
+              {...glass}
               accessibilityLabel={back.label}
               onPress={back.onPress}
               separateBackground
@@ -89,6 +95,7 @@ export function SideColumnAlertsBar({
           ) : null}
           {stepper?.onPrevious ? (
             <Stack.Toolbar.Button
+              {...glass}
               accessibilityLabel={stepper.previousLabel}
               onPress={stepper.onPrevious}
             >
@@ -96,13 +103,18 @@ export function SideColumnAlertsBar({
             </Stack.Toolbar.Button>
           ) : null}
           {stepper?.onNext ? (
-            <Stack.Toolbar.Button accessibilityLabel={stepper.nextLabel} onPress={stepper.onNext}>
+            <Stack.Toolbar.Button
+              {...glass}
+              accessibilityLabel={stepper.nextLabel}
+              onPress={stepper.onNext}
+            >
               <Stack.Toolbar.Icon sf={stepper.vertical ? "chevron.down" : "chevron.right"} />
             </Stack.Toolbar.Button>
           ) : null}
           {stepper?.onToday ? (
             // A return arrow, not a calendar: the Schedule tab below is one.
             <Stack.Toolbar.Button
+              {...glass}
               accessibilityLabel="Today"
               onPress={stepper.onToday}
               separateBackground
