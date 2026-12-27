@@ -18,6 +18,7 @@ type NativeSheetProps = {
 type SheetListProps = {
   automaticallyAdjustKeyboardInsets?: boolean;
   contentContainerStyle?: unknown;
+  keyboardDismissMode?: string;
   style?: unknown;
 };
 
@@ -265,6 +266,17 @@ describe("BottomSheetModal (native) opening for the first time", () => {
 describe("BottomSheetModal (native) with the keyboard up", () => {
   const flat = (style: unknown): Record<string, number> =>
     Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+
+  it("closes the keyboard when a scrolling sheet is dragged", async () => {
+    const { BottomSheetModal, SheetHeader } = await loadSheet("ios");
+    render(
+      <BottomSheetModal header={<SheetHeader title="Add" />} scrollable visible onDismiss={vi.fn()}>
+        <span>Body</span>
+      </BottomSheetModal>,
+    );
+
+    expect(nativeSheet.list?.keyboardDismissMode).toBe("on-drag");
+  });
 
   it("ends its list where the sheet's page ends, with no blank space to scroll into", async () => {
     nativeSheet.bottomInset = 34;

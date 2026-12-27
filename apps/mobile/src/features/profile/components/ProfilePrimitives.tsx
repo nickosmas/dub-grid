@@ -32,7 +32,6 @@ import { getNameInitials } from "../../../shared/lib/name-initials";
 import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { useIsMeasuringSheet } from "../../../shared/components/BottomSheetModal";
-import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileListRow,
@@ -443,7 +442,6 @@ export function ProfileTextInput({
   const { style: textInputStyle, ...resolvedInputProps } = measuringSheet
     ? { ...inputProps, autoFocus: false }
     : inputProps;
-  const { inputAccessoryViewID, keyboardDoneAccessory } = useKeyboardDoneAccessory(inputProps);
   const inFormRow = useContext(FormRowContext);
   if (IS_NATIVE_LIST) {
     // A grouped-form row as Contacts draws one (owner, 2026-10-31): the
@@ -456,7 +454,6 @@ export function ProfileTextInput({
       <TextInput
         accessibilityLabel={resolvedInputProps.accessibilityLabel ?? label}
         {...resolvedInputProps}
-        inputAccessoryViewID={inputAccessoryViewID}
         placeholder={shownPlaceholder}
         placeholderTextColor={mobileColors.textSubtle}
         selectionColor={mobileColors.brand}
@@ -484,7 +481,6 @@ export function ProfileTextInput({
           )}
           {error ? <Text style={[styles.errorText, styles.iosFieldError]}>{error}</Text> : null}
         </View>
-        {keyboardDoneAccessory}
       </View>
     );
   }
@@ -508,7 +504,6 @@ export function ProfileTextInput({
             // native, so without this the field is announced unlabeled.
             accessibilityLabel={resolvedInputProps.accessibilityLabel ?? label}
             {...labeledInputProps}
-            inputAccessoryViewID={inputAccessoryViewID}
             placeholderTextColor={mobileColors.textSubtle}
             selectionColor={mobileColors.brand}
             style={[
@@ -525,7 +520,6 @@ export function ProfileTextInput({
         <TextInput
           accessibilityLabel={resolvedInputProps.accessibilityLabel ?? label}
           {...labeledInputProps}
-          inputAccessoryViewID={inputAccessoryViewID}
           placeholderTextColor={mobileColors.textSubtle}
           selectionColor={mobileColors.brand}
           style={[
@@ -538,7 +532,6 @@ export function ProfileTextInput({
           ]}
         />
       )}
-      {keyboardDoneAccessory}
       {error ? <Text style={[styles.errorText, styles.choiceGroupLabel]}>{error}</Text> : null}
     </View>
   );
