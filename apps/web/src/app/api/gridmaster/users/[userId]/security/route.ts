@@ -29,7 +29,7 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("clearLoginLock") }),
 ]);
 
-const NOT_FOUND = "We couldn't find that account. Refresh the page and try again.";
+const NOT_FOUND = "Couldn't find that account. Refresh the page and try again.";
 const GONE = "That has already changed. Refresh the page to see where things stand.";
 
 const AUDIT_ACTIONS = {
@@ -124,6 +124,6 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
     );
   } catch (error) {
     logger.error({ error }, "gridmaster person security POST failed");
-    return NextResponse.json({ error: "We couldn't do that. Try again." }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't do that. Try again." }, { status: 500 });
   }
 }

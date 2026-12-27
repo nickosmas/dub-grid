@@ -46,7 +46,7 @@ describe("settings nav config", () => {
     const groups = buildNavGroups(fullSettingsPermissions);
     const staff = groups.find((g) => g.id === "staff");
 
-    expect(staff?.label).toBe("Staff designations");
+    expect(staff?.label).toBe("Staff");
     expect(staff?.items.map((item) => item.id)).toEqual([
       "staff-departments",
       "staff-roles",

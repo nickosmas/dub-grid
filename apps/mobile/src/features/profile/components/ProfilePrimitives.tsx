@@ -7,6 +7,7 @@ import {
   useMemo,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from "react";
 import {
   ActivityIndicator,
@@ -17,6 +18,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import type { TextInput as NativeTextInput } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import type { AvatarTone } from "@dubgrid/design-tokens";
 import { AvatarFill } from "../../../shared/components/AvatarFill";
@@ -434,6 +436,7 @@ export function ProfileTextInput({
   trailingAccessory?: ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
   inputStyle?: StyleProp<TextStyle>;
+  ref?: Ref<NativeTextInput>;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();

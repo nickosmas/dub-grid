@@ -257,7 +257,7 @@ export function describeCancelAwaitingRecipientCaution(
 ): string {
   const who = request.targetName ? firstName(request.targetName) : "The other person";
   const kind = request.type === "swap" ? "swap" : "pickup";
-  return `${who} hasn't responded to this ${kind} yet. Cancelling withdraws it for both people and the schedule stays as it is.`;
+  return `${who} hasn't answered this ${kind} yet. The schedule stays as it is.`;
 }
 
 export type ShiftRequestSubmission =
@@ -274,8 +274,7 @@ export type ShiftRequestSubmittedCopy = {
 export type ShiftRequestWaitReason = "work_limits";
 
 /** What still sends a pickup or swap to a manager where approval isn't required. */
-const UNLESS_APPROVAL =
-  "unless a manager needs to approve it, such as when someone would pass 40 hours in a week";
+const UNLESS_APPROVAL = "unless a manager needs to approve it";
 
 /**
  * The toast after a request is sent, claimed or accepted. `autoApproved`
@@ -386,13 +385,13 @@ export function describeClaimApproval(input: {
 }): string {
   if (input.impersonating) return "It's sent for approval.";
   if (input.viewerCanApprove) {
-    return "You can approve requests, so it goes on the schedule right away.";
+    return "It goes on the schedule right away.";
   }
   if (input.approvalRequired === false) {
     return `It goes on your schedule right away, ${UNLESS_APPROVAL}.`;
   }
   if (input.posterApprovalCounts) {
-    return "It goes on the schedule once it's approved, right away if whoever posted it can approve requests.";
+    return "It goes on the schedule once it's approved.";
   }
   return "It's sent for approval.";
 }
@@ -405,7 +404,7 @@ export function describeAcceptApproval(input: {
 }): string {
   if (!input.impersonating) {
     if (input.viewerCanApprove) {
-      return "You can approve requests, so it goes on the schedule right away.";
+      return "It goes on the schedule right away.";
     }
     if (input.approvalRequired === false) {
       return `It goes on the schedule right away, ${UNLESS_APPROVAL}.`;

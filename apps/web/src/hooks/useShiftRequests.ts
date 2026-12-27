@@ -201,7 +201,7 @@ export function useShiftRequests(
   const requests = useMemo(() => (orgId ? (query.data ?? []) : []), [orgId, query.data]);
   const loading = Boolean(orgId) && query.isPending;
   const error = query.error
-    ? errMsg(query.error, "We couldn't load shift requests. Try again.")
+    ? errMsg(query.error, "Couldn't load shift requests. Try again.")
     : null;
 
   useEffect(() => {
@@ -377,7 +377,7 @@ export function useShiftRequests(
         scheduleChanged(result.autoApproved);
         return requestId;
       } catch (err: unknown) {
-        await refused(err, "We couldn't send your request. Try again.");
+        await refused(err, "Couldn't send your request. Try again.");
         return null;
       }
     },
@@ -395,7 +395,7 @@ export function useShiftRequests(
         scheduleChanged(result.autoApproved);
         return true;
       } catch (err: unknown) {
-        await refused(err, "We couldn't claim that shift. Try again.");
+        await refused(err, "Couldn't claim that shift. Try again.");
         return false;
       }
     },
@@ -418,7 +418,7 @@ export function useShiftRequests(
         scheduleChanged(result.autoApproved);
         return true;
       } catch (err: unknown) {
-        await refused(err, "We couldn't volunteer you for that shift. Try again.");
+        await refused(err, "Couldn't volunteer you for that shift. Try again.");
         return false;
       }
     },
@@ -443,7 +443,7 @@ export function useShiftRequests(
         scheduleChanged(accept && result.autoApproved);
         return true;
       } catch (err: unknown) {
-        await refused(err, "We couldn't send your answer. Try again.");
+        await refused(err, "Couldn't send your answer. Try again.");
         return false;
       }
     },
@@ -461,7 +461,7 @@ export function useShiftRequests(
         scheduleChanged(approved);
         return true;
       } catch (err: unknown) {
-        await refused(err, "We couldn't update that request. Try again.");
+        await refused(err, "Couldn't update that request. Try again.");
         return false;
       }
     },
@@ -477,7 +477,7 @@ export function useShiftRequests(
         await refetchAfterMutation();
         return true;
       } catch (err: unknown) {
-        await refused(err, "We couldn't cancel that request. Try again.");
+        await refused(err, "Couldn't cancel that request. Try again.");
         return false;
       }
     },

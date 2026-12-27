@@ -5,10 +5,7 @@ import {
   isNetworkConnectionError,
 } from "./errors";
 
-export function getQueryErrorMessage(
-  error: unknown,
-  fallback = "We couldn't load this right now.",
-): string {
+export function getQueryErrorMessage(error: unknown, fallback = "Couldn't load this."): string {
   return getClientFriendlyErrorMessage(error, fallback);
 }
 

@@ -226,7 +226,7 @@ export function useEmployees(
         return added;
       } catch (err) {
         Sentry.captureException(err);
-        toast.error(formatClientErrorMessage(err, "We couldn't add that person. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't add that person. Try again."));
         return undefined;
       }
     },
@@ -276,7 +276,7 @@ export function useEmployees(
           setAllLocal((prev) => prev.map((row) => (row.id === emp.id ? previous : row)));
         }
         if (err instanceof FocusAreaShiftsCancelledError) return false;
-        toast.error(formatClientErrorMessage(err, "We couldn't save their details. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't save their details. Try again."));
         Sentry.captureException(err);
         return false;
       }
@@ -313,7 +313,7 @@ export function useEmployees(
         toast.error(
           formatClientErrorMessage(
             err,
-            "We couldn't save the new order, so nothing changed. Try again.",
+            "Couldn't save the new order, so nothing changed. Try again.",
           ),
         );
         Sentry.captureException(err);
@@ -351,7 +351,7 @@ export function useEmployees(
         }
         setAllLocal(prevAll);
         if (err instanceof FocusAreaShiftsCancelledError) return false;
-        toast.error(formatClientErrorMessage(err, "We couldn't save their details. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't save their details. Try again."));
         Sentry.captureException(err);
         return false;
       }
@@ -420,7 +420,7 @@ export function useEmployees(
           toast.error(formatClientErrorMessage(err, SELF_ACTION_FORBIDDEN_MESSAGE));
           return false;
         }
-        toast.error("We couldn't offboard them. Try again.");
+        toast.error("Couldn't offboard them. Try again.");
         Sentry.captureException(err);
         return false;
       }
@@ -486,7 +486,7 @@ export function useEmployees(
           toast.error(formatClientErrorMessage(err, SELF_ACTION_FORBIDDEN_MESSAGE));
           return false;
         }
-        toast.error(formatClientErrorMessage(err, "We couldn't update their status. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't update their status. Try again."));
         Sentry.captureException(err);
         return false;
       }
@@ -518,7 +518,7 @@ export function useEmployees(
         }
         if (getStepUpMethod(err)) throw err;
         toast.error(
-          formatClientErrorMessage(err, "We couldn't save their planned time away. Try again."),
+          formatClientErrorMessage(err, "Couldn't save their planned time away. Try again."),
         );
         Sentry.captureException(err);
         return false;
@@ -550,7 +550,7 @@ export function useEmployees(
           return false;
         }
         if (getStepUpMethod(err)) throw err;
-        toast.error(formatClientErrorMessage(err, "We couldn't suspend them. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't suspend them. Try again."));
         Sentry.captureException(err);
         return false;
       }
@@ -579,7 +579,7 @@ export function useEmployees(
           toast.error(changedElsewhereMessage("their status"));
           return false;
         }
-        toast.error(formatClientErrorMessage(err, "We couldn't save the end date. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't save the end date. Try again."));
         Sentry.captureException(err);
         return false;
       }
@@ -602,7 +602,7 @@ export function useEmployees(
           toast.error(changedElsewhereMessage("their status"));
           return;
         }
-        toast.error(formatClientErrorMessage(err, "We couldn't reinstate them. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't reinstate them. Try again."));
         Sentry.captureException(err);
       }
     },
@@ -630,9 +630,7 @@ export function useEmployees(
             toast.error(changedElsewhereMessage("their status"));
             return;
           }
-          toast.error(
-            formatClientErrorMessage(err, "We couldn't set their return date. Try again."),
-          );
+          toast.error(formatClientErrorMessage(err, "Couldn't set their return date. Try again."));
         }
         return;
       }
@@ -668,7 +666,7 @@ export function useEmployees(
           toast.error(formatClientErrorMessage(err, SELF_ACTION_FORBIDDEN_MESSAGE));
           return;
         }
-        toast.error("We couldn't change their status. Try again.");
+        toast.error("Couldn't change their status. Try again.");
         Sentry.captureException(err);
       }
     },
@@ -725,7 +723,7 @@ export function useEmployees(
           toast.error(changedElsewhereMessage("their status"));
           return false;
         }
-        toast.error(formatClientErrorMessage(err, "We couldn't save the return date. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't save the return date. Try again."));
         Sentry.captureException(err);
         return false;
       }

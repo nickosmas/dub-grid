@@ -81,7 +81,7 @@ export function describeInviteOnSaveNote(
   }
   return checked
     ? `We email a new link here when you save. The link sent to ${previousEmail} stops working.`
-    : `Their invitation to ${previousEmail} is canceled when you save, because it was for the old email.`;
+    : `Saving cancels their invitation to ${previousEmail}.`;
 }
 
 /** What the host's save button reads while saving also sends an invitation. */

@@ -141,7 +141,7 @@ describe("ProfileTwoFactorScreen", () => {
     fireEvent.change(screen.getByLabelText("6-digit verification code"), {
       target: { value: "123456" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Verify & enable" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on two-factor" }));
 
     await waitFor(() => {
       expect(challengeAndVerify).toHaveBeenCalledWith({ factorId: "factor-1", code: "123456" });
@@ -204,7 +204,7 @@ describe("ProfileTwoFactorScreen", () => {
     fireEvent.change(screen.getByLabelText("6-digit verification code"), {
       target: { value: "123456" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Verify & enable" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on two-factor" }));
 
     await waitFor(() => {
       expect(updateProfileMfaStatus).toHaveBeenCalledWith("aal2-token");
@@ -296,9 +296,9 @@ describe("ProfileTwoFactorScreen", () => {
     fireEvent.change(await screen.findByLabelText("6-digit verification code"), {
       target: { value: "123456" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Verify & enable" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on two-factor" }));
     await screen.findByRole("alert");
-    fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
     await waitFor(() => expect(updateProfileMfaStatus).toHaveBeenCalledTimes(2));
     expect(challengeAndVerify).toHaveBeenCalledTimes(1);
     expect(removeMobileMfa).not.toHaveBeenCalled();

@@ -541,7 +541,7 @@ describe("ReportsPageContent", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "People" }));
     fireEvent.click(await screen.findByLabelText("Avery Ng"));
-    fireEvent.click(screen.getByRole("button", { name: "Shift categories" }));
+    fireEvent.click(screen.getByRole("button", { name: "Shifts" }));
     fireEvent.click(await screen.findByLabelText("Day"));
     fireEvent.click(screen.getByRole("button", { name: "Jobs" }));
     fireEvent.click(await screen.findByLabelText("Caregiver"));
@@ -787,9 +787,7 @@ describe("ReportsPageContent", () => {
     renderReports();
 
     await waitFor(() => {
-      expect(toastInfo).toHaveBeenCalledWith(
-        "Reports are unavailable right now. Try again in a moment.",
-      );
+      expect(toastInfo).toHaveBeenCalledWith("Reports are unavailable right now. Try again.");
       expect(routerReplace).toHaveBeenCalledWith("/dashboard");
     });
     expect(fetchOperationsReport).not.toHaveBeenCalled();

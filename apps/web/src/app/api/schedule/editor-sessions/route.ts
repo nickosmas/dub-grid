@@ -96,7 +96,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "schedule editor session status failed");
     return NextResponse.json(
-      { error: "We couldn't confirm this tab can edit the schedule. Refresh and try again." },
+      { error: "Couldn't confirm this tab can edit the schedule. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "schedule editor session termination failed");
     return NextResponse.json(
-      { error: "We couldn't close the schedule in your other tab. Try again." },
+      { error: "Couldn't close the schedule in your other tab. Try again." },
       { status: 500 },
     );
   }

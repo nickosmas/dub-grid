@@ -378,7 +378,7 @@ describe("POST /api/auth/login", () => {
     const body = await res.json();
 
     expect(res.status).toBe(503);
-    expect(body.error).toBe("DubGrid is unavailable right now. Try again in a moment.");
+    expect(body.error).toBe("DubGrid is unavailable right now. Try again.");
   });
 
   it("answers Access suspended before asking a two-factor user for a code (F-228)", async () => {
@@ -698,7 +698,7 @@ describe("POST /api/auth/login", () => {
     expect(body).toEqual({
       success: false,
       code: "SESSION_REFRESH_FAILED",
-      error: "We couldn't verify your session. Sign in again.",
+      error: "Couldn't verify your session. Sign in again.",
     });
     expect(body).not.toHaveProperty("session");
     expectRefusal("failed", "service_unavailable", ORG_ID);

@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ err: error, path: "/api/gridmaster/billing" }, "gridmaster billing GET failed");
     return NextResponse.json(
-      { error: "We couldn't load the billing overview. Refresh and try again." },
+      { error: "Couldn't load the billing overview. Refresh and try again." },
       { status: 500 },
     );
   }

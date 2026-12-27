@@ -140,7 +140,7 @@ describe("useStepUpAction", () => {
     render(<Harness action={action} />);
     await start();
     submit();
-    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't confirm your identity");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't confirm your identity");
     expect(screen.getByLabelText("Password")).toHaveValue("");
     expect(screen.queryByText("sensitive provider internals")).not.toBeInTheDocument();
     expect(action).toHaveBeenCalledOnce();
@@ -243,7 +243,7 @@ describe("useStepUpAction", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(15_000);
     });
-    expect(screen.getByRole("alert")).toHaveTextContent("We couldn't confirm your identity");
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't confirm your identity");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await act(async () => {
       proof.resolve("late-token");

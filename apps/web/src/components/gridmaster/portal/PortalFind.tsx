@@ -114,7 +114,7 @@ export function PeopleResults({ term, title }: { term: string; title?: string })
     <div className="flex flex-col gap-3">
       {failure ? (
         <Banner tone="danger">
-          {formatClientErrorMessage(failure, "We couldn't search people. Try again.")}
+          {formatClientErrorMessage(failure, "Couldn't search people. Try again.")}
         </Banner>
       ) : null}
       <PortalCard title={title}>

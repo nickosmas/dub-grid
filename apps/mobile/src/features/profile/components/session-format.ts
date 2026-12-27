@@ -24,6 +24,12 @@ export function formatSessionPlatform(platform: string | null): string {
   return "?";
 }
 
+const PLATFORM_NAMES: Record<string, string> = { ios: "iOS", android: "Android", web: "Web" };
+
+export function formatSessionPlatformName(platform: string | null): string {
+  return PLATFORM_NAMES[platform ?? ""] ?? "Unknown";
+}
+
 /**
  * One name for a device, shared by the list row, the detail sheet and the
  * revoke confirmation.
@@ -82,9 +88,4 @@ export function formatSessionLastActive(value: string): string {
     minute: "2-digit",
     hour12: true,
   }).format(date);
-}
-
-/** The trailing value on the hub's Devices row. */
-export function formatSessionCount(count: number): string {
-  return count === 1 ? "1 device signed in" : `${count} devices signed in`;
 }

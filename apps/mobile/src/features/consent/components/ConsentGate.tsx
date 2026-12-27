@@ -98,7 +98,7 @@ export function ConsentGate({ children }: PropsWithChildren) {
       // swallowed by the `void` at the call site and `needsDecision` stayed
       // true, so the user sat behind a sheet that cannot be dismissed with two
       // buttons that appeared to do nothing at all. Say so, and let them retry.
-      setError("We couldn't save your choice on this device. Try again.");
+      setError("Couldn't save your choice on this device. Try again.");
     } finally {
       setSaving(false);
     }

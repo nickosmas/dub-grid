@@ -59,7 +59,7 @@ export default function GridmasterComplianceView({
         toast.success(`Exported ${result.rowCount} audit entries`);
       });
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "We couldn't export audit entries right now."));
+      toast.error(formatClientErrorMessage(err, "Couldn't export audit entries."));
     } finally {
       setExporting(false);
       setExportConfirm(false);
@@ -77,7 +77,7 @@ export default function GridmasterComplianceView({
         <Banner tone="danger">
           {formatClientErrorMessage(
             complianceQuery.error,
-            "We couldn't load compliance. Refresh and try again.",
+            "Couldn't load compliance. Refresh and try again.",
           )}
         </Banner>
       ) : null}

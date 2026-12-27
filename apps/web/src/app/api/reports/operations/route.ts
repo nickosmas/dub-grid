@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
 
     if (!(await isFeatureEnabled("reports"))) {
       return NextResponse.json(
-        { error: "Reports are unavailable right now. Try again in a moment." },
+        { error: "Reports are unavailable right now. Try again." },
         { status: 503 },
       );
     }
@@ -101,7 +101,7 @@ export async function GET(req: NextRequest) {
     Sentry.captureException(error, { extra: { context: "reports.operations" } });
     logger.error({ error, orgId: parsed.data.orgId }, "Reports load failed");
     return NextResponse.json(
-      { error: "We couldn't load your reports. Refresh and try again." },
+      { error: "Couldn't load your reports. Refresh and try again." },
       { status: 500 },
     );
   }

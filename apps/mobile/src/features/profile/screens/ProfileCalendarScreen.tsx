@@ -102,7 +102,7 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't add calendar",
-        fallbackMessage: "We couldn't create your calendar link right now.",
+        fallbackMessage: "Try again.",
       });
     },
   });
@@ -114,15 +114,15 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
       await statusQuery.refetch();
       pushToast({
         tone: "success",
-        title: "Subscription disabled",
+        title: "Calendar sync is off",
         message: "Calendar apps stop receiving updates.",
       });
     },
     onError: (error) => {
       pushClientFriendlyErrorToast(pushToast, {
         error,
-        title: "Couldn't disable subscription",
-        fallbackMessage: "We couldn't disable your calendar link right now.",
+        title: "Couldn't turn off calendar sync",
+        fallbackMessage: "Try again.",
       });
     },
   });
@@ -239,7 +239,7 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
                 <ProfileListAction
                   disabled={isBusy}
                   isLast
-                  label="Disable subscription"
+                  label="Turn off calendar sync"
                   loading={revokeMutation.isPending}
                   tone="danger"
                   onPress={() => setPendingConfirmation({ kind: "disable" })}
@@ -257,14 +257,14 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
             : "Any calendar already using the old link stops updating."
         }
         iconName={pendingConfirmation?.kind === "disable" ? "turnOff" : "reset"}
-        confirmLabel={pendingConfirmation?.kind === "disable" ? "Disable" : "Replace"}
+        confirmLabel={pendingConfirmation?.kind === "disable" ? "Turn off" : "Replace"}
         confirmTone={pendingConfirmation?.kind === "disable" ? "danger" : "primary"}
         loading={isBusy}
         onCancel={() => setPendingConfirmation(null)}
         onConfirm={confirmPendingAction}
         title={
           pendingConfirmation?.kind === "disable"
-            ? "Disable calendar subscription?"
+            ? "Turn off calendar sync?"
             : "Replace the existing link?"
         }
         visible={pendingConfirmation != null}

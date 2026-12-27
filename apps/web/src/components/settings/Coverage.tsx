@@ -456,8 +456,8 @@ function CoverageOptionRow({
           </div>
           {paused && (
             <div className="dg-type-metadata" style={{ marginTop: 4 }}>
-              Shifts without a job are off, so Auto-build won&apos;t fill this. It still counts
-              toward coverage.
+              Auto-build won&apos;t fill this while shifts need a job. It still counts toward
+              coverage.
             </div>
           )}
         </div>
@@ -598,8 +598,7 @@ function CoverageOptionRow({
                     color: "var(--dg-color-text-secondary)",
                   }}
                 >
-                  Auto-build never schedules more than this
-                  {draft.everyDay ? "" : " on any day"}. You can still add more by hand.
+                  Limits Auto-build only.
                 </div>
               </div>
               {draft.maxStaff != null && (
@@ -720,7 +719,7 @@ function FocusAreaCoverageCard({
       onBatchSaved(items);
       if (failedOptions.length > 0) {
         toast.error(
-          `We couldn't save ${failedOptions.length} of ${dirtyOptions.length} coverage requirements. Try again.`,
+          `Couldn't save ${failedOptions.length} of ${dirtyOptions.length} coverage requirements. Try again.`,
         );
         return;
       }
@@ -729,7 +728,7 @@ function FocusAreaCoverageCard({
       );
     } catch (error) {
       Sentry.captureException(error);
-      toast.error("We couldn't save the coverage requirements. Try again.");
+      toast.error("Couldn't save the coverage requirements. Try again.");
     } finally {
       setSaving(false);
     }

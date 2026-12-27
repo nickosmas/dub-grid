@@ -44,12 +44,11 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const CATEGORY_DESCRIPTIONS: Record<string, string> = {
   schedule: "Shift changes, published schedules, recurring updates",
-  shift_requests: "New, approved, or declined shift requests",
+  shift_requests: "New requests and answers",
   membership: "Invitations, role changes, and removal from organizations",
   account: "Changes to your details and your organization's settings",
   billing: "Subscription changes, payment failures, receipts",
   security: "Password, email, two-factor, and new sign-in alerts",
-  system: "Product updates and notices",
 };
 
 /**
@@ -172,7 +171,7 @@ export function NotificationPreferences({
         if (!cancelled) {
           setLoaded(true);
         }
-        toast.error("We couldn't load your notification settings. Refresh and try again.");
+        toast.error("Couldn't load your notification settings. Refresh and try again.");
       }
     }
     void load();
@@ -191,7 +190,7 @@ export function NotificationPreferences({
       toast.success("Notification preferences saved.");
       return true;
     } catch {
-      toast.error("We couldn't save your notification settings. Try again.");
+      toast.error("Couldn't save your notification settings. Try again.");
       return false;
     } finally {
       setSaving(false);
@@ -301,16 +300,18 @@ export function NotificationPreferences({
                 >
                   {label}
                 </span>
-                <span
-                  style={{
-                    display: "block",
-                    fontSize: "var(--dg-fs-footnote)",
-                    color: "var(--dg-color-text-muted)",
-                    marginTop: 2,
-                  }}
-                >
-                  {CATEGORY_DESCRIPTIONS[category]}
-                </span>
+                {CATEGORY_DESCRIPTIONS[category] && (
+                  <span
+                    style={{
+                      display: "block",
+                      fontSize: "var(--dg-fs-footnote)",
+                      color: "var(--dg-color-text-muted)",
+                      marginTop: 2,
+                    }}
+                  >
+                    {CATEGORY_DESCRIPTIONS[category]}
+                  </span>
+                )}
               </div>
               {category === ALWAYS_ON_CATEGORY ? (
                 <span

@@ -341,10 +341,10 @@ function ShiftCategoriesSettings({
       onChange(updated);
 
       setEditingId(null);
-      toast.success("Category saved");
+      toast.success("Shift saved");
       return true;
     } catch (err) {
-      toast.error(formatClientErrorMessage(err, "We couldn't save that shift. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't save that shift. Try again."));
       Sentry.captureException(err);
       return false;
     } finally {
@@ -367,9 +367,9 @@ function ShiftCategoriesSettings({
       setLocal(updated);
       onChange(updated);
       setEditingId(null);
-      toast.success(hard ? "Category deleted" : "Category archived");
+      toast.success(hard ? "Shift deleted" : "Shift archived");
     } catch (err) {
-      toast.error("We couldn't remove that shift. Try again.");
+      toast.error("Couldn't remove that shift. Try again.");
       Sentry.captureException(err);
     } finally {
       setDeleting(null);
@@ -775,9 +775,7 @@ function ShiftCategoriesSettings({
           }
           primaryAction={
             // The other reasons Save is off show inline under their field.
-            <MaybeHint
-              content={!isSavingThis && !cat.name.trim() ? "Give the shift category a name" : null}
-            >
+            <MaybeHint content={!isSavingThis && !cat.name.trim() ? "Name the shift" : null}>
               <Button
                 onClick={() => handleSave(cat)}
                 disabled={
@@ -913,7 +911,7 @@ function ShiftCategoriesSettings({
             <ConfirmDialog
               icon={Trash2}
               title={`Delete "${cat.name}"?`}
-              message={`Nothing uses ${cat.name || "this category"}, so it's deleted permanently.`}
+              message={`Nothing uses ${cat.name || "this shift"}, so it's deleted permanently.`}
               confirmLabel="Delete"
               variant="danger"
               isLoading={deleting === confirmDeleteId}

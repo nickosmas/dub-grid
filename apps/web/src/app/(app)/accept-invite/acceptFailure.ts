@@ -28,7 +28,7 @@ export function describeAcceptFailure(failure: "step-up" | "unavailable"): strin
   if (failure === "step-up") {
     return "That code didn't work. Check your authenticator app and try again.";
   }
-  return "We couldn't accept your invitation just now. Try again in a moment.";
+  return "Couldn't accept your invitation. Try again.";
 }
 
 /**
@@ -38,6 +38,6 @@ export function describeAcceptFailure(failure: "step-up" | "unavailable"): strin
  */
 export function describeDeadInvitation(accountCreated: boolean): string {
   return accountCreated
-    ? "Your DubGrid account was created, but this invitation link no longer works. A new invitation replaces any earlier one, so if you have a more recent invitation email, use its link. Otherwise, ask the organization that invited you for a new invitation."
+    ? "Your account was created, but you haven't joined yet. Use the link in your newest invitation email, or ask for a new one."
     : DEAD_INVITATION_MESSAGE;
 }

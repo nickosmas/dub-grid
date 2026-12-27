@@ -17,7 +17,7 @@ async function handleGET(req: NextRequest, timer: Timer) {
   } catch (error) {
     logger.error({ error }, "account org context GET failed");
     return NextResponse.json(
-      { error: "We couldn't load your organization. Refresh and try again." },
+      { error: "Couldn't load your organization. Refresh and try again." },
       { status: 500 },
     );
   }

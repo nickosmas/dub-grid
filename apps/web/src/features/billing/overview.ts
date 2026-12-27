@@ -123,15 +123,14 @@ function daysBetween(from: string, to: string): number {
 export function describeSeatGap(seatsInUse: number, paidSeats: number | null): string | null {
   if (paidSeats == null) return null;
   const gap = seatsInUse - paidSeats;
-  const sync =
-    "Paid seats don't change on their own. When we update them to match the seats in use, the change is prorated on your next invoice.";
+  const sync = "We update paid seats for you and prorate the change on your next invoice.";
   if (gap > 0) {
     return `${gap === 1 ? "1 seat in use isn't" : `${gap} seats in use aren't`} paid for yet. ${sync}`;
   }
   if (gap < 0) {
     return `You're paying for ${seats(-gap)} that nobody is using. ${sync}`;
   }
-  return "Every seat in use is paid for, and you aren't paying for any unused seats.";
+  return null;
 }
 
 function todayStep(now: Date): BillingTimelineStep {
@@ -201,7 +200,7 @@ function trialSubscribed(
   return {
     status: { label: "Subscribed", tone: "success" },
     title: "Your subscription starts when the free trial ends.",
-    lead: "You won't be charged until then. After that, payments are collected automatically each month for your paid seats.",
+    lead: "You won't be charged until then. After that, you're billed monthly for your paid seats.",
     visual,
     timeline: [
       ...trialStartedStep(summary),
@@ -248,7 +247,7 @@ function trialRunning(summary: Summary, now: Date): Partial<BillingOverview> {
       ? `${charged} Without a subscription, your organization locks ${
           graceDays > 0 ? "once the grace period ends" : "when it does"
         }.`
-      : "You can start a subscription at any time, and you won't be charged until the trial ends.",
+      : "Subscribe any time. You won't be charged until the trial ends.",
     visual: ring(ending ? "warning" : "info"),
     timeline: [
       ...trialStartedStep(summary),
@@ -373,7 +372,7 @@ function active(summary: Summary, now: Date): Partial<BillingOverview> {
   if (!renews) {
     return {
       title: "Your subscription is active.",
-      lead: "Payments are collected automatically each month for your paid seats.",
+      lead: "Billed monthly for your paid seats.",
       visual: { kind: "icon", icon: "card", tone: "success" },
       timeline: [],
       action: portalOrCheckout(summary, "Manage billing"),
@@ -383,7 +382,7 @@ function active(summary: Summary, now: Date): Partial<BillingOverview> {
   const periodStart = summary.currentPeriodStart ?? periodStartFor(renews);
   return {
     title: "Your subscription is active.",
-    lead: "Payments are collected automatically each month for your paid seats.",
+    lead: "Billed monthly for your paid seats.",
     visual: {
       kind: "ring",
       value: left,

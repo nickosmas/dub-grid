@@ -659,9 +659,7 @@ describe("RequestsScreen", () => {
     act(() => void vi.advanceTimersByTime(600));
     expect(screen.getByText("Claim this shift?")).toBeInTheDocument();
     // This viewer can approve, so the claim lands on the schedule at once.
-    expect(
-      screen.getByText("You can approve requests, so it goes on the schedule right away."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("It goes on the schedule right away.")).toBeInTheDocument();
     expect(mutate).not.toHaveBeenCalled();
     fireEvent.click(
       within(screen.getByRole("alert")).getByRole("button", {
@@ -1443,11 +1441,9 @@ describe("RequestsScreen", () => {
     // the note sheet rather than a bare confirmation.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        /The other person hasn't responded to this swap yet\. Canceling withdraws it/,
-      ),
+      screen.getByText(/They haven't answered yet\. The schedule stays as it is/),
     ).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Note to Jane and Laura? (Optional)"), {
+    fireEvent.change(screen.getByLabelText("Note to Jane and Laura (optional)"), {
       target: { value: " Covered another way " },
     });
     fireEvent.click(screen.getAllByRole("button", { name: "Cancel request" })[0]!);
@@ -1537,7 +1533,7 @@ describe("RequestsScreen", () => {
     // The decision opens a sheet rather than a confirmation: it holds a field.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText("Approve request?")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Note to Mina? (Optional)"), {
+    fireEvent.change(screen.getByLabelText("Note to Mina (optional)"), {
       target: { value: "  Thanks for covering  " },
     });
     // The request's own sheet may still be sliding away behind the note's.
@@ -1587,7 +1583,7 @@ describe("RequestsScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Mina Diaz\./ }));
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     act(() => void vi.advanceTimersByTime(600));
-    fireEvent.change(screen.getByLabelText("Note to Mina? (Optional)"), {
+    fireEvent.change(screen.getByLabelText("Note to Mina (optional)"), {
       target: { value: "Thanks for covering" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -1597,7 +1593,7 @@ describe("RequestsScreen", () => {
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(screen.queryByText("Discard your changes?")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Note to Mina? (Optional)")).toHaveValue("Thanks for covering");
+    expect(screen.getByLabelText("Note to Mina (optional)")).toHaveValue("Thanks for covering");
     expect(mutate).not.toHaveBeenCalled();
   });
 
@@ -1634,7 +1630,7 @@ describe("RequestsScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Mina Diaz\./ }));
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     act(() => void vi.advanceTimersByTime(600));
-    fireEvent.change(screen.getByLabelText("Note to Mina? (Optional)"), {
+    fireEvent.change(screen.getByLabelText("Note to Mina (optional)"), {
       target: { value: "   " },
     });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -2330,9 +2326,9 @@ describe("RequestsScreen", () => {
       expect(screen.getByRole("button", { name: "Decline" })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Approve" }));
       // UIKit shows one sheet at a time.
-      expect(screen.queryByLabelText("Note to Person? (Optional)")).toBeNull();
+      expect(screen.queryByLabelText("Note to Person (optional)")).toBeNull();
       act(() => void vi.advanceTimersByTime(600));
-      expect(screen.getByLabelText("Note to Person? (Optional)")).toBeInTheDocument();
+      expect(screen.getByLabelText("Note to Person (optional)")).toBeInTheDocument();
     });
 
     it("searches Past requests, and opens a match with the search that found it", () => {
@@ -2598,7 +2594,7 @@ describe("RequestsScreen", () => {
       useMutation.mockReturnValue({ error: null, isPending: false, mutate });
       serve([waitingCalloff(REQUEST, "Mina Diaz")]);
       openPage();
-      const note = () => screen.getByLabelText("Note to Mina? (Optional)");
+      const note = () => screen.getByLabelText("Note to Mina (optional)");
       const approve = () => screen.getAllByRole("button", { name: "Approve" });
 
       fireEvent.click(approve()[0]!);

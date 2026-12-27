@@ -70,7 +70,7 @@ export function BillingHistoryCard() {
     >
       {!report ? (
         historyQuery.isError ? (
-          <PortalEmptyRow>We couldn&apos;t load the billing history.</PortalEmptyRow>
+          <PortalEmptyRow>Couldn&apos;t load the billing history.</PortalEmptyRow>
         ) : (
           <PortalLoadingRows />
         )
@@ -129,7 +129,7 @@ export function OrgSeatHistoryCard({ orgId }: { orgId: string }) {
     <PortalCard title="Seat history">
       {!rows ? (
         seatsQuery.isError ? (
-          <PortalEmptyRow>We couldn&apos;t load the seat history.</PortalEmptyRow>
+          <PortalEmptyRow>Couldn&apos;t load the seat history.</PortalEmptyRow>
         ) : (
           <PortalLoadingRows />
         )

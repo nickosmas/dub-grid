@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "account identity GET failed");
     return NextResponse.json(
-      { error: "We couldn't load your account. Refresh and try again." },
+      { error: "Couldn't load your account. Refresh and try again." },
       { status: 500 },
     );
   }

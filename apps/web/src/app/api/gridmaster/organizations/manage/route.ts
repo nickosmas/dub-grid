@@ -224,7 +224,7 @@ export async function POST(req: NextRequest) {
       .eq("id", parsed.data.orgId)
       .maybeSingle();
     if (targetOrgError) {
-      return apiErrorResponse(targetOrgError, "We couldn't update that organization. Try again.");
+      return apiErrorResponse(targetOrgError, "Couldn't update that organization. Try again.");
     }
     if (targetOrg?.workspace_kind === "sandbox") {
       return NextResponse.json(
@@ -550,7 +550,7 @@ export async function POST(req: NextRequest) {
                   displayName,
                   message: isEmailNotConfigured(sendError)
                     ? "Email service not configured"
-                    : `We couldn't send ${displayName}'s invitation email. Invite them again from People.`,
+                    : `Couldn't send ${displayName}'s invitation email. Invite them again from People.`,
                 };
               }
             } else {
@@ -559,7 +559,7 @@ export async function POST(req: NextRequest) {
                 displayName,
                 message: formatClientErrorMessage(
                   inviteResult.error,
-                  "We couldn't send that invitation.",
+                  "Couldn't send that invitation.",
                 ),
               };
             }
@@ -605,8 +605,8 @@ export async function POST(req: NextRequest) {
       );
     }
     if (message.includes("ACCOUNT_TERMINATED")) {
-      return apiErrorResponse(error, "We couldn't update that organization. Try again.", 409);
+      return apiErrorResponse(error, "Couldn't update that organization. Try again.", 409);
     }
-    return apiErrorResponse(error, "We couldn't update that organization. Try again.");
+    return apiErrorResponse(error, "Couldn't update that organization. Try again.");
   }
 }

@@ -11,7 +11,7 @@ import {
   formatSessionDeviceLabel,
   formatSessionClient,
   formatSessionLocation,
-  formatSessionPlatform,
+  formatSessionPlatformName,
   formatSessionTimestamp,
   sessionPlatformIcon,
 } from "./session-format";
@@ -72,7 +72,7 @@ export function SessionDetailSheet({
           <ProfileInfoRow
             iconName={sessionPlatformIcon(session.platform)}
             label="Platform"
-            value={formatSessionPlatform(session.platform)}
+            value={formatSessionPlatformName(session.platform)}
           />
           <ProfileInfoRow
             iconName="appVersion"

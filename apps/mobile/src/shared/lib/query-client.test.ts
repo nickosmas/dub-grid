@@ -23,7 +23,7 @@ describe("shouldRetryMobileQuery", () => {
   });
 
   it("does not retry a request that ran out its deadline", () => {
-    const timedOut = new Error("This is taking longer than it should. Try again in a moment.");
+    const timedOut = new Error("This is taking longer than it should. Try again.");
     timedOut.name = "MobileRequestTimeoutError";
     expect(shouldRetryMobileQuery(0, timedOut)).toBe(false);
   });

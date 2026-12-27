@@ -40,17 +40,6 @@ export default function DashboardChecklist({ steps }: DashboardChecklistProps) {
             {doneCount} of {steps.length} done
           </p>
         </div>
-        <div style={{ minWidth: 120, textAlign: "right" }}>
-          <div
-            style={{
-              fontSize: "var(--dg-fs-caption)",
-              color: "var(--dg-color-text-muted)",
-              fontWeight: 600,
-            }}
-          >
-            {progress}% complete
-          </div>
-        </div>
       </div>
 
       <div

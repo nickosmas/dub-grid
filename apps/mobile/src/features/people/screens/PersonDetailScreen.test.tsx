@@ -950,7 +950,7 @@ describe("PersonDetailScreen", () => {
 
       expect(mutate.mock.calls[0]?.[0]).toMatchObject({ action: "resend" });
       // Revoke stays at the foot, in red.
-      expect(screen.getByRole("button", { name: "Revoke invite" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Revoke invitation" })).toBeInTheDocument();
     });
 
     it("leaves the actions to managers", () => {
@@ -1020,7 +1020,7 @@ describe("PersonDetailScreen", () => {
     // One title per group: Employment, not Staffing over Employment.
     expect(screen.getByText("Employment")).toBeInTheDocument();
     expect(screen.queryByText("Staffing")).not.toBeInTheDocument();
-    expect(screen.getByText("Notes")).toBeInTheDocument();
+    expect(screen.getByText("Internal notes")).toBeInTheDocument();
     // Two icon buttons, and the X carries web's tri-state: nothing typed yet,
     // so it is Cancel. It becomes Discard once there is something to throw
     // away, which the dedicated test below covers.
@@ -1559,7 +1559,7 @@ describe("PersonDetailScreen", () => {
 
       expect(screen.getByText("Suspend Mina Diaz?")).toBeInTheDocument();
       expect(screen.getByLabelText("Changes")).toHaveTextContent(
-        "Open requests they're part of are closed, and pickups they claimed go back up for others.",
+        "Open requests close, and shifts they claimed reopen.",
       );
       expect(screen.getByLabelText("Stays the same")).toHaveTextContent(
         "Their shifts stay, and you can keep scheduling them.",
@@ -2282,9 +2282,9 @@ describe("PersonDetailScreen", () => {
       const names = screen
         .getAllByRole("button")
         .map((button) => button.getAttribute("aria-label") ?? button.textContent);
-      const footStart = names.indexOf("Revoke invite");
+      const footStart = names.indexOf("Revoke invitation");
       expect(names.slice(footStart)).toEqual([
-        "Revoke invite",
+        "Revoke invitation",
         "Add to schedule",
         "Add to an administrative team",
       ]);
@@ -2297,8 +2297,9 @@ describe("PersonDetailScreen", () => {
       // The foot follows every section: Assignments is the last titled one.
       const assignments = screen.getByText("Assignments");
       expect(
-        assignments.compareDocumentPosition(screen.getByRole("button", { name: "Revoke invite" })) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
+        assignments.compareDocumentPosition(
+          screen.getByRole("button", { name: "Revoke invitation" }),
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       // The pair sits above the sections.
       expect(
@@ -2774,10 +2775,10 @@ describe("PersonDetailScreen", () => {
       renderForSchedule({ userId: "user-2", orgRole: "user", email: "old@dubgrid.test" });
 
       fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-      expect(screen.queryByText("Only users can change their own email")).not.toBeInTheDocument();
+      expect(screen.queryByText("People change their own email")).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", lockedEmail));
 
-      expect(screen.getByText("Only users can change their own email")).toBeInTheDocument();
+      expect(screen.getByText("People change their own email")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Move to a new email" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Move and invite" })).not.toBeInTheDocument();
     });

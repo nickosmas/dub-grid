@@ -35,7 +35,7 @@ const patchSchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-const NOT_FOUND = "We couldn't find that account. Refresh the page and try again.";
+const NOT_FOUND = "Couldn't find that account. Refresh the page and try again.";
 
 export async function GET(req: NextRequest, context: { params: Promise<{ userId: string }> }) {
   try {
@@ -55,7 +55,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ userId:
   } catch (error) {
     logger.error({ error }, "gridmaster person GET failed");
     return NextResponse.json(
-      { error: "We couldn't load this person. Refresh and try again." },
+      { error: "Couldn't load this person. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -180,9 +180,6 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ userI
     return NextResponse.json({ success: true });
   } catch (error) {
     logger.error({ error }, "gridmaster person PATCH failed");
-    return NextResponse.json(
-      { error: "We couldn't save that change. Try again." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Couldn't save that change. Try again." }, { status: 500 });
   }
 }

@@ -46,7 +46,7 @@ export function PlatformHealth() {
         <PortalLoadingRows rows={2} />
       ) : health.error ? (
         <FactRow label="DubGrid" tone="danger">
-          We couldn&apos;t reach the health check.
+          Couldn&apos;t reach the health check.
         </FactRow>
       ) : (
         <>

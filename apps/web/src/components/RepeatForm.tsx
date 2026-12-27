@@ -566,8 +566,7 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
       {/* Badge */}
       <div style={badgeRowStyle}>
         <span style={badgeLabelStyle}>
-          {editing ? "Edit " : ""}
-          {isAbsence ? "Repeating Absence" : "Repeating Shift"}
+          {editing ? "Edit repeating" : "Repeating"} {isAbsence ? "absence" : "shift"}
         </span>
         {(!isAbsence || absenceType) &&
           previewChips.map((chip, index) => (
@@ -843,15 +842,12 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
           <div style={{ fontWeight: 600 }}>
             {preview.total} {isAbsence ? "absence" : "shift"}
             {preview.total === 1 ? "" : "s"} {editing ? "in the series" : "will be created"}
-            {endType === "never" && <span style={{ fontWeight: 400 }}> (6-month max)</span>}
+            {endType === "never" && !isCapped && (
+              <span style={{ fontWeight: 400 }}> (6-month max)</span>
+            )}
           </div>
           {patternChange && <div>{patternChangeText(patternChange)}</div>}
-          {isCapped && (
-            <div>
-              A series can&apos;t run past 6 months, so this one stops after{" "}
-              {MAX_SERIES_OCCURRENCES} shifts.
-            </div>
-          )}
+          {isCapped && <div>A series can&apos;t run past 6 months, so this one stops there.</div>}
           {preview.overwrites > 0 && <div>{overwriteCountText(preview.overwrites)}</div>}
         </Banner>
       )}
@@ -893,7 +889,7 @@ function overwritePromptMessage(count: number | null, isAbsence: boolean): strin
       ? "Some of these days may already have a shift or absence."
       : overwriteCountText(count);
   const one = count === 1;
-  return `${days} Replace puts the repeating ${isAbsence ? "absence" : "shift"} in ${one ? "its" : "their"} place. Keep existing leaves ${one ? "it as it is" : "them as they are"} and skips ${one ? "that day" : "those days"}.`;
+  return `${days} Keep existing skips ${one ? "that day" : "those days"}.`;
 }
 
 const formLayoutStyle: React.CSSProperties = {

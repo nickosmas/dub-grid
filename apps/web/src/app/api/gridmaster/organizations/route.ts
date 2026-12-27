@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
       "gridmaster organization lookup failed",
     );
     return NextResponse.json(
-      { error: "We couldn't load the organizations. Refresh and try again." },
+      { error: "Couldn't load the organizations. Refresh and try again." },
       { status: 500 },
     );
   }

@@ -50,18 +50,12 @@ export async function POST(req: NextRequest) {
     });
 
     if (result.error) {
-      return NextResponse.json(
-        { error: "We couldn't start your trial. Try again." },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Couldn't start your trial. Try again." }, { status: 400 });
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
     logger.error({ error }, "auth start-trial POST failed");
-    return NextResponse.json(
-      { error: "We couldn't start your trial. Try again." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Couldn't start your trial. Try again." }, { status: 500 });
   }
 }

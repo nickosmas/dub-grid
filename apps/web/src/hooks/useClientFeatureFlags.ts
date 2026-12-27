@@ -20,10 +20,7 @@ async function fetchClientFeatureFlags(signal?: AbortSignal): Promise<ClientFeat
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(
-      formatClientErrorMessage(
-        body?.error,
-        "We couldn't load some settings. Refresh and try again.",
-      ),
+      formatClientErrorMessage(body?.error, "Couldn't load some settings. Refresh and try again."),
     );
   }
   return response.json();

@@ -61,7 +61,7 @@ export function DeleteStaffAccountCard({
         setTyped("");
       });
     } catch (err) {
-      toast.error(formatClientErrorMessage(err, "We couldn't delete that account. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't delete that account. Try again."));
     } finally {
       setDeleting(false);
     }

@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
       "gridmaster compliance GET failed",
     );
     return NextResponse.json(
-      { error: "We couldn't load the compliance records. Refresh and try again." },
+      { error: "Couldn't load the compliance records. Refresh and try again." },
       { status: 500 },
     );
   }

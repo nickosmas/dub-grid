@@ -225,7 +225,7 @@ export default function ProfileScreen() {
     onError: (error) => {
       pushClientFriendlyErrorToast(pushToast, {
         error,
-        fallbackMessage: "We couldn't cancel that request right now.",
+        fallbackMessage: "Couldn't cancel that request.",
         title: "Couldn't cancel request",
       });
     },
@@ -280,7 +280,7 @@ export default function ProfileScreen() {
         pushClientFriendlyErrorToast(pushToast, {
           error,
           title: "Couldn't sign out",
-          fallbackMessage: "We couldn't sign you out right now. Try again in a moment.",
+          fallbackMessage: "Try again.",
         });
         return;
       }
@@ -290,7 +290,7 @@ export default function ProfileScreen() {
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't sign out",
-        fallbackMessage: "We couldn't sign you out right now. Try again in a moment.",
+        fallbackMessage: "Try again.",
       });
     } finally {
       setIsSigningOut(false);
@@ -334,7 +334,7 @@ export default function ProfileScreen() {
       if (switchResult.error) {
         pushClientFriendlyErrorToast(pushToast, {
           error: switchResult.error,
-          fallbackMessage: "We couldn't switch organizations right now.",
+          fallbackMessage: "Couldn't switch organizations.",
           title: "Couldn't switch organization",
         });
         return;
@@ -405,7 +405,7 @@ export default function ProfileScreen() {
       } else {
         pushClientFriendlyErrorToast(pushToast, {
           error,
-          fallbackMessage: "We couldn't switch organizations right now.",
+          fallbackMessage: "Couldn't switch organizations.",
           title: "Couldn't switch organization",
         });
       }

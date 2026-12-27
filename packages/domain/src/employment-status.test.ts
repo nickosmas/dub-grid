@@ -164,7 +164,7 @@ describe("describeStatusAction", () => {
     const suspend = describeStatusAction("suspend", "Ana");
     expect(suspend.points).toEqual([
       "They're signed out on every device and can't sign in.",
-      "Open requests they're part of are closed, and pickups they claimed go back up for others.",
+      "Open requests close, and shifts they claimed reopen.",
     ]);
     expect(suspend.unchanged).toEqual(["Their shifts stay, and you can keep scheduling them."]);
     expect(describeStatusAction("cancelPlannedChange", "Ana")).toMatchObject({
@@ -571,9 +571,7 @@ describe("statusChoices", () => {
       archivedAt: "2026-10-01T00:00:00Z",
       ...onSchedule,
     });
-    expect(restore.outcome).toBe(
-      "They'll be Active again: back on staff, and they can sign in and be scheduled.",
-    );
+    expect(restore.outcome).toBe("They'll be Active again and can sign in and be scheduled.");
     for (const state of [
       { status: "active" as const, ...onSchedule },
       { status: "inactive" as const, ...onSchedule },
@@ -978,7 +976,7 @@ describe("suspended until (51g3)", () => {
     });
     expect(copy.points).toEqual([
       "They're signed out on every device and can't sign in.",
-      "Open requests they're part of are closed, and pickups they claimed go back up for others.",
+      "Open requests close, and shifts they claimed reopen.",
     ]);
     expect(copy.message).not.toMatch(/Ana/);
   });
@@ -997,7 +995,7 @@ describe("suspended until (51g3)", () => {
     });
     expect(copy.points).toEqual([
       "On Nov 10 they're signed out on every device and can't sign in.",
-      "Open requests they're part of are closed then, and pickups they claimed go back up for others.",
+      "Open requests close then, and shifts they claimed reopen.",
       "They get access back on Nov 20.",
       "The time away planned from Nov 2 is canceled.",
     ]);
@@ -1227,7 +1225,7 @@ describe("someone with no account", () => {
     expect(
       statusChoices({ status: "removed", archivedAt: "2026-10-01T00:00:00Z", ...onSchedule })[0]
         .outcome,
-    ).toBe("They'll be Active again: back on staff, and they can be scheduled.");
+    ).toBe("They'll be Active again and can be scheduled.");
   });
 
   it("confirms Away and Offboard without mentioning sign-in", () => {

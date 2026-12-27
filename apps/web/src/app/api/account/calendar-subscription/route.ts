@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
     if (response) return response;
     logger.error({ error }, "calendar subscription status failed");
     return NextResponse.json(
-      { error: "We couldn't load your calendar subscription. Try again." },
+      { error: "Couldn't load your calendar subscription. Try again." },
       { status: 500 },
     );
   }
@@ -75,7 +75,7 @@ async function issue(req: NextRequest, mode: "create" | "rotate") {
     if (response) return response;
     logger.error({ error }, `calendar subscription ${mode} failed`);
     return NextResponse.json(
-      { error: "We couldn't update your calendar subscription. Try again." },
+      { error: "Couldn't update your calendar subscription. Try again." },
       { status: 500 },
     );
   }
@@ -103,7 +103,7 @@ export async function DELETE(req: NextRequest) {
     if (response) return response;
     logger.error({ error }, "calendar subscription revoke failed");
     return NextResponse.json(
-      { error: "We couldn't disable your calendar subscription. Try again." },
+      { error: "Couldn't disable your calendar subscription. Try again." },
       { status: 500 },
     );
   }

@@ -211,7 +211,7 @@ describe("/api/account/sessions", () => {
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({
-      error: "We couldn't sign out that device. Try again.",
+      error: "Couldn't sign out that device. Try again.",
     });
     expect(dispatchNotificationEvent).not.toHaveBeenCalled();
     expect(writeSecurityAuditEvent).not.toHaveBeenCalled();

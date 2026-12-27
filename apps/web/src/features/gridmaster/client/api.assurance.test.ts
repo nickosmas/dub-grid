@@ -48,7 +48,7 @@ describe("Gridmaster sensitive-action transport", () => {
     );
 
     await expect(sendGridmasterPasswordReset("person@example.com", "token")).rejects.toThrow(
-      "We couldn't send that password reset.",
+      "Couldn't send that password reset.",
     );
   });
 });

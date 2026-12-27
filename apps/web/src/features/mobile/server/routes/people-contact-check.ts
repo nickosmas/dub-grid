@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     if (error instanceof EmployeeContactLookupError) {
       logger.error({ error: error.cause }, error.message);
       return NextResponse.json(
-        { error: "We couldn't check whether those details are free. Try again." },
+        { error: "Couldn't check whether those details are free. Try again." },
         { status: 500 },
       );
     }

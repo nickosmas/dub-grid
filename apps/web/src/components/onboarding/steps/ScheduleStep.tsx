@@ -68,7 +68,7 @@ export default function ScheduleStep({ onNext, onBack }: ScheduleStepProps) {
       return true;
     } catch (err) {
       Sentry.captureException(err);
-      toast.error("We couldn't save that display setting. Try again.");
+      toast.error("Couldn't save that display setting. Try again.");
       return false;
     } finally {
       setSavingMode(false);
@@ -137,7 +137,7 @@ export default function ScheduleStep({ onNext, onBack }: ScheduleStepProps) {
 
       <CompositeSection
         title="Jobs"
-        description={`Responsibilities such as Supervisor, Mentor or Nurse, placed on the departments, ${pluralLabelNoun(org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea)} and shifts where they apply.`}
+        description="What people do on a shift, such as Nurse or Supervisor."
       >
         <JobsSettings
           jobs={jobs}

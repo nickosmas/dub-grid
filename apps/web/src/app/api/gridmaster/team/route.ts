@@ -51,7 +51,7 @@ const teamActionSchema = z.discriminatedUnion("action", [
 
 const REFUSALS: Record<string, { error: string; status: number }> = {
   TEAM_ACCOUNT_NOT_FOUND: {
-    error: "We couldn't find that team member. Refresh and try again.",
+    error: "Couldn't find that team member. Refresh and try again.",
     status: 404,
   },
   TEAM_ACCOUNT_IS_OWNER: { error: "That account is an Owner already.", status: 409 },
@@ -141,7 +141,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ err: error, path: "/api/gridmaster/team" }, "gridmaster team GET failed");
     return NextResponse.json(
-      { error: "We couldn't load the team. Refresh and try again." },
+      { error: "Couldn't load the team. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -256,7 +256,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error) {
     logger.error({ err: error, path: "/api/gridmaster/team" }, "gridmaster team POST failed");
-    return NextResponse.json({ error: "We couldn't change the team. Try again." }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't change the team. Try again." }, { status: 500 });
   }
 }
 

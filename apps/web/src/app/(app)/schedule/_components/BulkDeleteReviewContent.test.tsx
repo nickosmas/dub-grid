@@ -56,9 +56,7 @@ describe("BulkDeleteReviewContent", () => {
     render(<BulkDeleteReviewContent targets={targets} />);
 
     expect(
-      screen.getByText(
-        "Entries already on the published schedule are removed from the live schedule when you publish.",
-      ),
+      screen.getByText("Staff still see published shifts until you publish."),
     ).toBeInTheDocument();
 
     expect(screen.getByText("1 already published")).toBeInTheDocument();

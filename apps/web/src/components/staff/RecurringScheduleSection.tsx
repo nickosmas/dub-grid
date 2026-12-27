@@ -794,9 +794,7 @@ export function RecurringScheduleSection({
         ]);
         toast.success("Preferences saved");
       } catch (error) {
-        toast.error(
-          formatClientErrorMessage(error, "We couldn't save that preference. Try again."),
-        );
+        toast.error(formatClientErrorMessage(error, "Couldn't save that preference. Try again."));
         throw error;
       } finally {
         // Either may have saved before the other failed.
@@ -844,10 +842,7 @@ export function RecurringScheduleSection({
   useEffect(() => {
     if (recurringShiftsQuery.isError) {
       setError(
-        formatClientErrorMessage(
-          recurringShiftsQuery.error,
-          "We couldn't load recurring schedules right now.",
-        ),
+        formatClientErrorMessage(recurringShiftsQuery.error, "Couldn't load recurring schedules."),
       );
     }
   }, [recurringShiftsQuery.isError, recurringShiftsQuery.error]);
@@ -1099,8 +1094,7 @@ export function RecurringScheduleSection({
       }
       toast.success("Recurring schedules saved");
     } catch (err: unknown) {
-      toast.error("We couldn't save the recurring schedule. Try again.");
-      setError(formatClientErrorMessage(err, "We couldn't save recurring schedules."));
+      setError(formatClientErrorMessage(err, "Couldn't save recurring schedules."));
     } finally {
       setSaving(false);
     }
@@ -1119,7 +1113,7 @@ export function RecurringScheduleSection({
       return true;
     } catch (err: unknown) {
       Sentry.captureException(err);
-      toast.error(formatClientErrorMessage(err, "We couldn't save that draft."));
+      toast.error(formatClientErrorMessage(err, "Couldn't save that draft."));
       return false;
     }
   }
@@ -1294,7 +1288,7 @@ export function RecurringScheduleSection({
             color: "var(--dg-color-text-primary)",
           }}
         >
-          Recurring Shifts
+          Recurring schedules
         </h1>
         <p
           style={{

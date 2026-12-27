@@ -659,7 +659,7 @@ describe("UserDashboard", () => {
     const shiftRequests = { ...props.shiftRequests, requests: [], error: "Failed" };
     render(<UserDashboard {...props} shiftRequests={shiftRequests} />);
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("We couldn't load the shift requests.");
+    expect(alert).toHaveTextContent("Couldn't load the shift requests.");
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(shiftRequests.refetch).toHaveBeenCalled();
   });

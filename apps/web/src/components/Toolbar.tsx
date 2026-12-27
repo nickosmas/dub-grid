@@ -153,7 +153,7 @@ function SortMenuButton({
 
   return (
     <>
-      <Hint content={hint("Sort staff")} side="bottom">
+      <Hint content={hint("Sort staff")} disabled={!iconOnly} side="bottom">
         <Button
           ref={triggerRef}
           onClick={() => setOpen((prev) => !prev)}

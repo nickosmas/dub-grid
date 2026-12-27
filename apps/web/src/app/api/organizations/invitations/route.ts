@@ -510,7 +510,7 @@ export async function PATCH(req: NextRequest) {
           {
             error: isEmailNotConfigured(emailError)
               ? "Email service not configured"
-              : "We couldn't send the invitation to that address. Nothing was changed.",
+              : "Couldn't send the invitation to that address. Nothing was changed.",
           },
           { status: isEmailNotConfigured(emailError) ? 503 : 502 },
         );
@@ -856,7 +856,7 @@ export async function POST(req: NextRequest) {
           {
             error: isEmailNotConfigured(emailError)
               ? "Email service not configured"
-              : "We couldn't send the replacement invitation. The original invitation is still active.",
+              : "Couldn't send the replacement invitation. The original invitation is still active.",
           },
           {
             status: isEmailNotConfigured(emailError) ? 503 : 502,
@@ -972,7 +972,7 @@ export async function POST(req: NextRequest) {
         {
           error: isEmailNotConfigured(emailError)
             ? "Email service not configured"
-            : "We couldn't send that invitation email. Try again.",
+            : "Couldn't send that invitation email. Try again.",
         },
         {
           status: isEmailNotConfigured(emailError) ? 503 : 502,

@@ -214,7 +214,7 @@ async function switchSessionToHostOrganization(
       ok: false,
       status: 401,
       code: "SESSION_REFRESH_FAILED",
-      error: "We couldn't verify your session. Sign in again.",
+      error: "Couldn't verify your session. Sign in again.",
       outcome: "failed",
       reason: "service_unavailable",
       orgId: orgLookup.org.id,
@@ -303,7 +303,7 @@ async function refreshGridmasterSession(
       ok: false,
       status: 401,
       code: "SESSION_REFRESH_FAILED",
-      error: "We couldn't verify your session. Sign in again.",
+      error: "Couldn't verify your session. Sign in again.",
       outcome: "failed",
       reason: "service_unavailable",
       orgId: null,
@@ -608,7 +608,7 @@ export async function POST(req: NextRequest) {
         metadata: { targetHash: emailHash, surface: "web" },
       });
       return NextResponse.json(
-        { success: false, error: "DubGrid is unavailable right now. Try again in a moment." },
+        { success: false, error: "DubGrid is unavailable right now. Try again." },
         { status: 503 },
       );
     }

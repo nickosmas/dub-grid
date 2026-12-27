@@ -504,7 +504,7 @@ function AcceptInviteContent() {
                   spinnerColor="var(--dg-color-text-inverse)"
                   spinnerSize={20}
                 >
-                  {existingAccount ? "Sign in and accept" : "Set Password & Accept"}
+                  {existingAccount ? "Sign in and accept" : "Set password and accept"}
                 </ButtonLoading>
               </button>
             </Form>

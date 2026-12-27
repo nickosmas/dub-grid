@@ -581,7 +581,7 @@ const ORG_SETTINGS: Record<
   },
   enforceConflictPrevention: {
     section: "Schedule Rules",
-    label: "Conflict prevention",
+    label: "Block overlapping shifts",
     format: "onOff",
   },
   openShiftVisibility: {

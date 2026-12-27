@@ -161,7 +161,7 @@ describe("cellWriteBatchMessage", () => {
       "None of the 6 shifts could be saved, so they were put back.",
     );
     expect(cellWriteBatchMessage({ total: 1, saved: 0, failed: 1, conflicts: 0 })).toBe(
-      "We couldn't save that shift, so it was put back.",
+      "Couldn't save that shift, so it was put back.",
     );
   });
 

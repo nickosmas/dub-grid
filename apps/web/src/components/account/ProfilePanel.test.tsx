@@ -406,7 +406,6 @@ describe("ProfilePanel", () => {
     it("always shows the viewer's own role, even with no management involvement", () => {
       renderPanel({ role: "user", canManageManagementAccess: false, managementDepartmentIds: [] });
 
-      expect(screen.getByText("Access")).toBeInTheDocument();
       expect(screen.getByText("Access role")).toBeInTheDocument();
       expect(screen.getByText("User")).toBeInTheDocument();
       expect(
@@ -464,7 +463,7 @@ describe("ProfilePanel", () => {
       expect(refetchProfile).toHaveBeenCalled();
     });
 
-    it("says Edit management access, not Add to Management, once departments already exist", () => {
+    it("says Edit, not Add to an administrative team, once departments already exist", () => {
       renderPanel({
         role: "admin",
         canManageManagementAccess: true,
@@ -481,7 +480,7 @@ describe("ProfilePanel", () => {
         ],
       });
 
-      expect(screen.getByRole("button", { name: "Edit administrative teams" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
     });
 
     it("hides the department field entirely for a viewer with neither departments nor permission", () => {

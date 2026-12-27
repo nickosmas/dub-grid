@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
     });
     logger.error({ error, orgId, weeks }, "Dashboard analytics failed");
     return NextResponse.json(
-      { error: "We couldn't load the dashboard. Refresh and try again." },
+      { error: "Couldn't load the dashboard. Refresh and try again." },
       { status: 500 },
     );
   }

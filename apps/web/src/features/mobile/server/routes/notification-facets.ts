@@ -12,9 +12,6 @@ export async function GET(req: NextRequest) {
     const payload = await fetchMobileNotificationFacets(auth.userClient);
     return NextResponse.json(mobileNotificationFacetsSchema.parse(payload));
   } catch {
-    return NextResponse.json(
-      { error: "We couldn't load your alert counts right now." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Couldn't load your alert counts." }, { status: 500 });
   }
 }

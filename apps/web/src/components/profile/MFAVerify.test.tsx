@@ -44,7 +44,7 @@ describe("MFAVerify recovery", () => {
     render(<MFAVerify onVerified={vi.fn()} onCancel={vi.fn()} />);
 
     expect(
-      await screen.findByText("We can't reach DubGrid right now. Try again in a moment."),
+      await screen.findByText("We can't reach DubGrid right now. Try again."),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await enterCode();

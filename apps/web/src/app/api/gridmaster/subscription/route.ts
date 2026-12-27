@@ -404,7 +404,7 @@ export async function POST(req: NextRequest) {
     Sentry.captureException(err, { extra: { context: "gridmaster-subscription" } });
     logger.error({ err, path: "/api/gridmaster/subscription" }, "Subscription action failed");
     return NextResponse.json(
-      { error: "We couldn't complete that billing action. Try again." },
+      { error: "Couldn't complete that billing action. Try again." },
       { status: 500 },
     );
   }

@@ -144,7 +144,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "schedule actor names POST failed");
     return NextResponse.json(
-      { error: "We couldn't load who made each change. Refresh and try again." },
+      { error: "Couldn't load who made each change. Refresh and try again." },
       { status: 500 },
     );
   }

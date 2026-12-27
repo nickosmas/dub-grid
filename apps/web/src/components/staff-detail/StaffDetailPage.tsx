@@ -279,7 +279,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
     personError instanceof PersonNotFoundError
       ? "Employee not found"
       : personError && !(personError instanceof EmployeeAccessDeniedError)
-        ? formatClientErrorMessage(personError, "We couldn't load this employee right now.")
+        ? formatClientErrorMessage(personError, "Couldn't load this employee.")
         : null;
 
   useEffect(() => {
@@ -471,8 +471,8 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
         if (err instanceof FocusAreaShiftsCancelledError) return false;
         toast.error(
           err instanceof EmployeeContactConflictError
-            ? formatClientErrorMessage(err, "We couldn't save those details. Try again.")
-            : "We couldn't save those details. Try again.",
+            ? formatClientErrorMessage(err, "Couldn't save those details. Try again.")
+            : "Couldn't save those details. Try again.",
         );
         return null;
       }
@@ -547,7 +547,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
   const statusStepUp = useSharedStepUp();
   const runStatusChange = (action: (accessToken?: string) => Promise<boolean>) =>
     statusStepUp.run(action).catch((err) => {
-      toast.error(formatClientErrorMessage(err, "We couldn't update their status. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't update their status. Try again."));
     });
 
   const handleDeactivate = useCallback(
@@ -614,7 +614,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           toast.error(formatClientErrorMessage(err, SELF_ACTION_FORBIDDEN_MESSAGE));
           return false;
         }
-        toast.error(formatClientErrorMessage(err, "We couldn't update their status. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't update their status. Try again."));
         return false;
       }
     },
@@ -634,9 +634,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
             toast.error(changedElsewhereMessage("their status"));
             return;
           }
-          toast.error(
-            formatClientErrorMessage(err, "We couldn't set their return date. Try again."),
-          );
+          toast.error(formatClientErrorMessage(err, "Couldn't set their return date. Try again."));
         }
         return;
       }
@@ -667,7 +665,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           toast.error(formatClientErrorMessage(err, SELF_ACTION_FORBIDDEN_MESSAGE));
           return;
         }
-        toast.error("We couldn't change their status. Try again.");
+        toast.error("Couldn't change their status. Try again.");
       }
     },
     [employee, orgId, syncEmployeeCaches],
@@ -688,7 +686,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           return false;
         }
         if (getStepUpMethod(err)) throw err;
-        toast.error(formatClientErrorMessage(err, "We couldn't suspend them. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't suspend them. Try again."));
         return false;
       }
     },
@@ -712,7 +710,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
         }
         if (getStepUpMethod(err)) throw err;
         toast.error(
-          formatClientErrorMessage(err, "We couldn't save their planned time away. Try again."),
+          formatClientErrorMessage(err, "Couldn't save their planned time away. Try again."),
         );
         return false;
       }
@@ -732,7 +730,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           toast.error(changedElsewhereMessage("their status"));
           return;
         }
-        toast.error(formatClientErrorMessage(err, "We couldn't save the end date. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't save the end date. Try again."));
       }
     },
     [employee, orgId, syncEmployeeCaches],
@@ -750,7 +748,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           toast.error(changedElsewhereMessage("their status"));
           return;
         }
-        toast.error(formatClientErrorMessage(err, "We couldn't reinstate them. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't reinstate them. Try again."));
       }
     },
     [employee, orgId, syncEmployeeCaches],
@@ -775,7 +773,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           toast.error(changedElsewhereMessage("their status"));
           return;
         }
-        toast.error(formatClientErrorMessage(err, "We couldn't save the return date. Try again."));
+        toast.error(formatClientErrorMessage(err, "Couldn't save the return date. Try again."));
       }
     },
     [employee, orgId, syncEmployeeCaches],
@@ -812,7 +810,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           toast.error(formatClientErrorMessage(err, SELF_ACTION_FORBIDDEN_MESSAGE));
           return false;
         }
-        toast.error("We couldn't offboard them. Try again.");
+        toast.error("Couldn't offboard them. Try again.");
         return false;
       }
     },
@@ -1088,7 +1086,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
         toast.success("Invitation revoked");
         return true;
       } catch {
-        toast.error("We couldn't cancel that invitation. Try again.");
+        toast.error("Couldn't cancel that invitation. Try again.");
         return false;
       }
     },
@@ -1107,9 +1105,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
         toast.success("Invitation resent");
         return true;
       } catch (err) {
-        toast.error(
-          formatClientErrorMessage(err, "We couldn't resend that invitation. Try again."),
-        );
+        toast.error(formatClientErrorMessage(err, "Couldn't resend that invitation. Try again."));
         return false;
       }
     },
@@ -1360,7 +1356,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
             onClick={() => router.push("/people")}
             className="px-5 py-2 rounded-[var(--dg-radius-md)] border border-border bg-card text-card-foreground font-semibold text-sm cursor-pointer hover:bg-muted transition-colors"
           >
-            Back to Staff
+            Back to People
           </Button>
         </div>
       </div>
@@ -1600,7 +1596,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                       shiftRequestsQuery.error
                         ? formatClientErrorMessage(
                             shiftRequestsQuery.error,
-                            "We couldn't load their requests right now.",
+                            "Couldn't load their requests.",
                           )
                         : null
                     }
@@ -1619,10 +1615,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                     loading={activityQuery.isPending}
                     error={
                       activityQuery.error
-                        ? formatClientErrorMessage(
-                            activityQuery.error,
-                            "We couldn't load activity right now.",
-                          )
+                        ? formatClientErrorMessage(activityQuery.error, "Couldn't load activity.")
                         : null
                     }
                   />

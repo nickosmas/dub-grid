@@ -82,7 +82,7 @@ describe("PublishChangeSummary", () => {
     ];
     renderSummary(rows);
 
-    expect(points(rows)).toContain("Drafts from other editors are included, not just your own.");
+    expect(points(rows)).toContain("Includes other editors' drafts.");
     expect(screen.getByRole("region", { name: /Casey Diaz summary/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /Your drafts summary/i })).toBeInTheDocument();
   });
@@ -113,7 +113,7 @@ describe("PublishChangeSummary", () => {
     it("warns about someone present even when they have no drafts yet", () => {
       expect(
         points([row({ isCurrentUser: true, newShifts: 2, totalChanges: 2 })], 0, [active()]),
-      ).toEqual(["Anything the other editor on the schedule hasn't saved yet won't be published."]);
+      ).toEqual(["Another editor's unsaved changes won't be published."]);
     });
 
     it("never names the people on the schedule", () => {
@@ -133,9 +133,7 @@ describe("PublishChangeSummary", () => {
           active({ userId: "user-2", name: "Casey Diaz" }),
           active({ userId: "user-3", name: "Erin Fox" }),
         ]),
-      ).toContain(
-        "Anything the 2 other editors on the schedule haven't saved yet won't be published.",
-      );
+      ).toContain("2 other editors' unsaved changes won't be published.");
     });
 
     it("says nothing when nobody else is present", () => {
@@ -150,9 +148,7 @@ describe("PublishChangeSummary", () => {
     const card = screen.getByRole("region", { name: /Your drafts summary/i });
     expect(within(card).getByText("New shifts")).toBeInTheDocument();
     expect(within(card).getByText("Removed notes")).toBeInTheDocument();
-    expect(points(rows)).not.toContain(
-      "Drafts from other editors are included, not just your own.",
-    );
+    expect(points(rows)).not.toContain("Includes other editors' drafts.");
   });
 
   it("falls back to a generic label when a name never resolved", () => {

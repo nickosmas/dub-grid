@@ -97,7 +97,7 @@ export function describeSeatBreakdown(breakdown: SeatBreakdown): {
       key: "active",
       label: "Active staff",
       count: breakdown.activeStaff,
-      detail: "Everyone on staff with an Active status, whether or not they have an account.",
+      detail: "With or without an account.",
     },
   ];
   if (breakdown.suspended > 0) {
@@ -105,7 +105,7 @@ export function describeSeatBreakdown(breakdown: SeatBreakdown): {
       key: "suspended",
       label: "Suspended staff",
       count: breakdown.suspended,
-      detail: "People who are suspended keep their seat, even though they can't sign in.",
+      detail: "Suspended people still use a seat.",
     });
   }
   if (breakdown.awayManaging > 0) {
@@ -113,7 +113,7 @@ export function describeSeatBreakdown(breakdown: SeatBreakdown): {
       key: "away-managing",
       label: "Away Admins and Super Admins",
       count: breakdown.awayManaging,
-      detail: "They keep their seat while away, since they can still sign in and manage.",
+      detail: "They can still sign in, so they keep a seat.",
     });
   }
   if (breakdown.managementOnly > 0) {
@@ -121,7 +121,7 @@ export function describeSeatBreakdown(breakdown: SeatBreakdown): {
       key: "management-only",
       label: "Members not on staff",
       count: breakdown.managementOnly,
-      detail: "People who can sign in but have no staff profile.",
+      detail: "They can sign in but have no staff profile.",
     });
   }
   const notBilled: SeatBreakdownLine[] = [];

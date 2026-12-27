@@ -47,9 +47,9 @@ function getConfirmDialogCopy(action: Exclude<BillingConfirmAction, { kind: "ove
       };
     case "sync_seats":
       return {
-        title: `True up ${orgName}'s seats?`,
+        title: `Match ${orgName}'s seats?`,
         message: `Billing seats are set to ${appUsers} app ${appUsers === 1 ? "user" : "users"}, and Stripe may prorate the subscription.`,
-        confirmLabel: "True Up Seats",
+        confirmLabel: "Match seats",
         variant: "warning" as const,
       };
     case "cancel_at_period_end":

@@ -649,15 +649,13 @@ function buildSectionHeaderText(section: JobSection): { title: string; descripti
   if (section === "shiftless") {
     return {
       title: "General Jobs",
-      description:
-        "Use this for work that appears on its own without a paired shift, like Office or Admin.",
+      description: "Work outside a shift, like Office.",
     };
   }
 
   return {
     title: "Scheduled Jobs",
-    description:
-      "Jobs worked on a shift, like Charge Nurse. Each one sets where it can be scheduled and who qualifies.",
+    description: "Work done on a shift, like Charge Nurse.",
   };
 }
 
@@ -785,7 +783,7 @@ function DefaultShiftToggle({
       );
     } catch {
       setEnabled(organization.defaultShiftEnabled);
-      toast.error("We couldn't save that setting. Try again.");
+      toast.error("Couldn't save that setting. Try again.");
     } finally {
       setSaving(false);
       setConfirmingOff(false);
@@ -1238,7 +1236,7 @@ function JobRow({
       return true;
     } catch (error) {
       Sentry.captureException(error);
-      toast.error(formatClientErrorMessage(error, "We couldn't save that job."));
+      toast.error(formatClientErrorMessage(error, "Couldn't save that job."));
       return false;
     } finally {
       setSaving(false);
@@ -1280,9 +1278,7 @@ function JobRow({
       } catch (error) {
         Sentry.captureException(error);
         toast.error(
-          hard
-            ? "We couldn't delete that job. Try again."
-            : "We couldn't archive that job. Try again.",
+          hard ? "Couldn't delete that job. Try again." : "Couldn't archive that job. Try again.",
         );
       } finally {
         setDeleting(false);
@@ -1441,16 +1437,7 @@ function JobRow({
           }}
           onClick={(event) => event.stopPropagation()}
         >
-          <SectionBlock
-            title="Basics"
-            description={
-              isDefaultShiftJob
-                ? isNameMode
-                  ? "Use this row for assignments that should display as the shift only."
-                  : "Use this row for assignments that should display as the shift only, like D or Day Shift."
-                : undefined
-            }
-          >
+          <SectionBlock title="Basics">
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div
                 style={{
@@ -2077,14 +2064,14 @@ function JobRow({
 
           {isScheduledLikeSection(section) ? (
             <SectionBlock
-              title="Per-shift Settings"
-              description="Uses each shift's color and time unless you override them."
+              title="Color and times by shift"
+              description="Give this job its own color or times on a shift."
               summary={perShiftSettingsSummary}
               collapsible
               defaultOpen={overrideCount > 0}
             >
               {selectedShifts.length === 0 ? (
-                <Banner tone="info">Select at least one shift above to configure this job.</Banner>
+                <Banner tone="info">Select a shift above first.</Banner>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {selectedShifts.map((shift) => {
@@ -2163,8 +2150,8 @@ function JobRow({
                               }}
                             >
                               {shift.startTime && shift.endTime
-                                ? `Inherits ${fmt12h(shift.startTime)} - ${fmt12h(shift.endTime)} when time override is off`
-                                : "No shift time configured yet"}
+                                ? `${fmt12h(shift.startTime)} - ${fmt12h(shift.endTime)}`
+                                : "No set hours"}
                             </div>
                           </div>
 
@@ -2185,7 +2172,7 @@ function JobRow({
                           }}
                         >
                           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                            <label style={labelStyle}>Color override</label>
+                            <label style={labelStyle}>Color</label>
                             <div
                               style={{
                                 display: "flex",
@@ -2344,7 +2331,7 @@ function JobRow({
 
           <SectionBlock
             title="Eligibility"
-            description={`Pick any schedule-eligible ${roleLabel.toLowerCase()} and ${certificationLabel.toLowerCase()} that can qualify staff. Selections inside each list are alternatives. Leave either list empty to keep that gate open.`}
+            description="Who can work this job. Choose nothing to allow anyone."
             summary={`${eligibleRoleSummary} · ${certificationSummary}`}
             collapsible
             defaultOpen={false}
@@ -2908,9 +2895,7 @@ export default function JobsSettings({
       {scheduleRoles.length === 0 ? (
         <Banner tone="warning">
           <span>
-            No schedule-eligible roles are configured yet. Jobs can still be limited by{" "}
-            {certificationLabel.toLowerCase()}, but role gating stays open until you mark roles as
-            schedule-eligible.
+            Choose which {roleLabel.toLowerCase()} can limit jobs in Settings &gt; {roleLabel}.
           </span>
         </Banner>
       ) : null}

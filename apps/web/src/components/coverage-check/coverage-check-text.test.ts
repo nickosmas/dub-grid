@@ -31,18 +31,18 @@ describe("coverage check text", () => {
     );
   });
 
-  it("counts opened, closed and other changes", () => {
+  it("counts opened and closed gaps", () => {
     expect(comparisonSentence(totals({ opened: 2 }), false)).toBe(
-      "Compared with the published schedule, this draft opens 2 gaps and closes none.",
+      "This draft opens 2 gaps and closes none.",
     );
     expect(comparisonSentence(totals({ closed: 1, changed: 3 }), true)).toBe(
-      "Compared with the published schedule, this draft opens no gaps and closes 1, and changes the count in 3 other cells on published dates.",
+      "This draft opens no gaps and closes 1 on published dates.",
     );
   });
 
-  it("counts changed cells on their own when nothing opens or closes", () => {
+  it("says so when cells changed but nothing opens or closes", () => {
     expect(comparisonSentence(totals({ changed: 1 }), false)).toBe(
-      "Compared with the published schedule, this draft opens and closes no gaps, and changes the count in 1 cell.",
+      "This draft opens and closes no gaps.",
     );
   });
 

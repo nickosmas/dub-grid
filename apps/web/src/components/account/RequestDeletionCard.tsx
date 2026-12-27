@@ -59,7 +59,7 @@ export function RequestDeletionCard({
       setPending(result.request);
       toast.success("Account deletion request sent.");
     } catch (err) {
-      toast.error(extractErrorMessage(err, "We couldn't request account deletion. Try again."));
+      toast.error(extractErrorMessage(err, "Couldn't request account deletion. Try again."));
     } finally {
       setBusy(false);
     }
@@ -73,7 +73,7 @@ export function RequestDeletionCard({
       setPending(null);
       toast.success("Account deletion request canceled.");
     } catch (err) {
-      toast.error(extractErrorMessage(err, "We couldn't cancel that request. Try again."));
+      toast.error(extractErrorMessage(err, "Couldn't cancel that request. Try again."));
     } finally {
       setBusy(false);
     }

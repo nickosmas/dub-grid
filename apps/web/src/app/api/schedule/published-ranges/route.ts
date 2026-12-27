@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     return apiErrorResponse(
       error,
-      "We couldn't load which dates are published. Refresh and try again.",
+      "Couldn't load which dates are published. Refresh and try again.",
     );
   }
 }

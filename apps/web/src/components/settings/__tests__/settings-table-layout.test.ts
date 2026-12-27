@@ -13,7 +13,7 @@ const nameColumn = (values: string[] = []): AdaptiveSettingsTableColumn => ({
 });
 
 const statusColumn: AdaptiveSettingsTableColumn = {
-  header: "Schedule eligibility",
+  header: "Can limit jobs",
   values: ["Yes", "No"],
   minWidth: 170,
   maxWidth: 200,

@@ -62,10 +62,10 @@ export async function confirmMobileStepUp(
     client.auth.mfa.challengeAndVerify({ factorId: factor.id, code: credential }),
   );
   if (error || !verifiedSession?.access_token) {
-    throw error ?? new Error("We couldn't confirm that code. Enter a new code and try again.");
+    throw error ?? new Error("Couldn't confirm that code. Enter a new code and try again.");
   }
   if (!replaceAuthSession(verifiedSession)) {
-    throw new Error("We couldn't confirm it's you. Try again.");
+    throw new Error("Couldn't confirm it's you. Try again.");
   }
   return verifiedSession.access_token;
 }

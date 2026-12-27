@@ -49,7 +49,7 @@ export function useInviteNewStaff(orgId: string | null | undefined) {
       } catch (err) {
         return {
           status: "error",
-          message: formatClientErrorMessage(err, "We couldn't send those invites. Try again."),
+          message: formatClientErrorMessage(err, "Couldn't send those invites. Try again."),
         };
       }
       const invitedEmails = new Set(added.map((person) => person.email.toLowerCase()));

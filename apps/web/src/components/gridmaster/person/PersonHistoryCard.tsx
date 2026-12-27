@@ -68,7 +68,7 @@ export function PersonHistoryCard({
         toast.success(`Exported ${result.rowCount} history entries`);
       });
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "We couldn't export this history right now."));
+      toast.error(formatClientErrorMessage(err, "Couldn't export this history."));
     } finally {
       setExporting(false);
       setExportConfirm(false);
@@ -101,7 +101,7 @@ export function PersonHistoryCard({
       {query.isError ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-[13px] text-[var(--dg-color-danger-text)]">
-            {query.error instanceof Error ? query.error.message : "We couldn't load this history."}
+            {query.error instanceof Error ? query.error.message : "Couldn't load this history."}
           </p>
           <Button
             className="dg-btn dg-btn-secondary dg-btn-sm"

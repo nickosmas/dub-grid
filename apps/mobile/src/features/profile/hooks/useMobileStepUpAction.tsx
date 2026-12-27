@@ -166,7 +166,7 @@ export function useMobileStepUpAction() {
       if (pending.current !== request) return;
       const required = getMobileStepUpMethod(failure);
       if (required) setMethod(required);
-      setError("We couldn't confirm your identity. Check your details and try again.");
+      setError("Couldn't confirm your identity. Check your details and try again.");
       return;
     }
 

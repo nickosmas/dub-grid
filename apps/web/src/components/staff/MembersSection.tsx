@@ -704,10 +704,7 @@ export function MembersSection({
       if (!res.ok) {
         const data = await res.json().catch(() => null);
         toast.error(
-          formatClientErrorMessage(
-            data?.error,
-            "We couldn't export the staff directory. Try again.",
-          ),
+          formatClientErrorMessage(data?.error, "Couldn't export the staff directory. Try again."),
         );
         return;
       }
@@ -723,7 +720,7 @@ export function MembersSection({
       URL.revokeObjectURL(url);
       toast.success("Staff data exported");
     } catch {
-      toast.error("We couldn't export the staff directory. Try again.");
+      toast.error("Couldn't export the staff directory. Try again.");
     } finally {
       setExporting(false);
     }
@@ -826,7 +823,7 @@ export function MembersSection({
       toast.success("Invitation revoked");
       return true;
     } catch {
-      toast.error("We couldn't cancel that invitation. Try again.");
+      toast.error("Couldn't cancel that invitation. Try again.");
       return false;
     } finally {
       setRevokingId(null);
@@ -843,7 +840,7 @@ export function MembersSection({
       toast.success("Invitation resent");
       return true;
     } catch (err) {
-      toast.error(formatClientErrorMessage(err, "We couldn't resend that invitation. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't resend that invitation. Try again."));
       return false;
     }
   }
@@ -1439,7 +1436,7 @@ export function MembersSection({
                 <MaybeHint
                   content={
                     !featureFlags.csvImport
-                      ? "Importing is unavailable right now. Try again in a moment."
+                      ? "Importing is unavailable right now. Try again."
                       : null
                   }
                 >
@@ -1458,7 +1455,7 @@ export function MembersSection({
                 <MaybeHint
                   content={
                     !featureFlags.csvExport
-                      ? "Exports are unavailable right now. Try again in a moment."
+                      ? "Exports are unavailable right now. Try again."
                       : !hasExportableStaffRows
                         ? "No staff to export"
                         : null
@@ -2421,7 +2418,7 @@ export function MembersSection({
               if (selectedPerson.source === "employee" && selectedPerson.employeeId) {
                 const currentEmployee = findEmployeeById(selectedPerson.employeeId);
                 if (!currentEmployee) {
-                  toast.error("We couldn't load their latest details. Refresh and try again.");
+                  toast.error("Couldn't load their latest details. Refresh and try again.");
                   return false;
                 }
                 // Compared as the save writes it: a stored "Jane@X.com" left
@@ -2543,7 +2540,7 @@ export function MembersSection({
               void queryClient.invalidateQueries({
                 queryKey: queryKeys.org.directory(orgId),
               });
-              toast.error(formatClientErrorMessage(err, "We couldn't save those changes."));
+              toast.error(formatClientErrorMessage(err, "Couldn't save those changes."));
               return false;
             }
           }}

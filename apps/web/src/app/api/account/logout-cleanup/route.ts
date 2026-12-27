@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
     }
     if (failed > 0) {
       return NextResponse.json(
-        { error: "We couldn't end those viewing sessions. Try again." },
+        { error: "Couldn't end those viewing sessions. Try again." },
         { status: 500 },
       );
     }
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "account logout cleanup failed");
     return NextResponse.json(
-      { error: "We couldn't end those viewing sessions. Try again." },
+      { error: "Couldn't end those viewing sessions. Try again." },
       { status: 500 },
     );
   }

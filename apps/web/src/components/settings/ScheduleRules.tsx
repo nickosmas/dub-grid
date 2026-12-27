@@ -171,7 +171,7 @@ export default function ScheduleRules({
         toast.success("Schedule rules saved");
       }
     } catch (err) {
-      toast.error("We couldn't save that setting. Try again.");
+      toast.error("Couldn't save that setting. Try again.");
     } finally {
       setSaving(false);
       setConfirmOpen(false);
@@ -224,10 +224,7 @@ export default function ScheduleRules({
         >
           <div>
             <div style={ruleTitleStyle}>Block overlapping shifts</div>
-            <div style={ruleDescriptionStyle}>
-              Two shifts on the same day can't overlap. The shift editor also checks the day before
-              and after.
-            </div>
+            <div style={ruleDescriptionStyle}>Nobody can work two shifts at once.</div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
             <Switch
@@ -252,8 +249,8 @@ export default function ScheduleRules({
             <div style={ruleTitleStyle}>Require approval for pickups and swaps</div>
             <div style={ruleDescriptionStyle}>
               {requestsNeedApproval
-                ? "A manager approves each one before the schedule changes."
-                : "The schedule changes as soon as a teammate claims a shift or accepts a request, and everyone who approves requests gets an alert. Call-offs, days with unpublished changes, and anyone passing 5 days or 40 hours of work still need approval."}
+                ? "A manager approves each one first."
+                : "The schedule changes at once, and approvers get an alert. Call-offs, days with unpublished changes, and anyone passing 5 days or 40 hours still need approval."}
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
@@ -268,18 +265,16 @@ export default function ScheduleRules({
         <div data-schedule-rule-row style={ruleRowStyle}>
           <div>
             <label htmlFor="pay-period-start-date" style={ruleTitleStyle}>
-              Biweekly pay period start date
+              Pay period start
             </label>
-            <div style={ruleDescriptionStyle}>
-              Lines up the 2 Weeks view with your pay periods. Leave blank for calendar weeks.
-            </div>
+            <div style={ruleDescriptionStyle}>Matches the 2 Weeks view to your pay periods.</div>
           </div>
           <div style={{ maxWidth: 260 }}>
             <CalendarDatePicker
               id="pay-period-start-date"
               value={payPeriodStartDate}
               onChange={setPayPeriodStartDate}
-              label="Biweekly pay period start date"
+              label="Pay period start"
               allowClear
             />
           </div>
@@ -288,11 +283,8 @@ export default function ScheduleRules({
         <div data-schedule-rule-row style={ruleRowStyle}>
           <div>
             <label htmlFor="mentored-coverage-credit" style={ruleTitleStyle}>
-              Mentored coverage credit
+              Mentored staff in coverage
             </label>
-            <div style={ruleDescriptionStyle}>
-              How much a mentored person counts toward coverage.
-            </div>
           </div>
           <CustomSelect
             id="mentored-coverage-credit"
@@ -311,11 +303,7 @@ export default function ScheduleRules({
             <label htmlFor="day-off-absence" style={ruleTitleStyle}>
               Day off absence
             </label>
-            <div style={ruleDescriptionStyle}>
-              The absence that means a regular day off. Auto-build writes it into the empty days of
-              everyone it schedules.
-              {dayOffDetected && " Picked from its name."}
-            </div>
+            <div style={ruleDescriptionStyle}>Auto-build fills empty days with this.</div>
           </div>
           <CustomSelect
             id="day-off-absence"
@@ -338,9 +326,7 @@ export default function ScheduleRules({
             <label htmlFor="open-shift-coverage-visibility" style={ruleTitleStyle}>
               Show coverage shortages to staff
             </label>
-            <div style={ruleDescriptionStyle}>
-              Open shifts made when a published schedule is short. Schedulers always see them.
-            </div>
+            <div style={ruleDescriptionStyle}>Lets staff pick up shifts that are short.</div>
           </div>
           <CustomSelect
             id="open-shift-coverage-visibility"
@@ -353,9 +339,9 @@ export default function ScheduleRules({
         <div data-schedule-rule-row style={{ ...ruleRowStyle, paddingBottom: 0 }}>
           <div>
             <label htmlFor="open-shift-calloff-visibility" style={ruleTitleStyle}>
-              Show call-off vacancies to staff
+              Show called-off shifts to staff
             </label>
-            <div style={ruleDescriptionStyle}>Open shifts left when someone calls off.</div>
+            <div style={ruleDescriptionStyle}>Lets staff pick them up.</div>
           </div>
           <CustomSelect
             id="open-shift-calloff-visibility"
@@ -368,7 +354,7 @@ export default function ScheduleRules({
         {confirmOpen && (
           <ConfirmDialog
             title="Turn off approval for pickups and swaps?"
-            message="New pickups and swaps will change the schedule without approval. Requests already waiting for approval still need an answer."
+            message="New pickups and swaps change the schedule without approval. Requests already waiting still need an answer."
             confirmLabel="Save"
             variant="info"
             isLoading={saving}

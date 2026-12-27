@@ -5,6 +5,7 @@ import {
   SheetHeader,
 } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
+import { PasswordVisibilityButton } from "../../../shared/components/PasswordVisibilityButton";
 import type { MobileStepUpMethod } from "../lib/step-up";
 import { ProfileTextInput } from "./ProfilePrimitives";
 
@@ -20,6 +21,7 @@ export function MobileStepUpSheet({
   onCancel: () => void;
 }) {
   const [credential, setCredential] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const inFlight = useRef(false);
   const isPassword = method === "password";
@@ -74,7 +76,15 @@ export function MobileStepUpSheet({
         label={isPassword ? "Password" : "Authenticator code"}
         maxLength={isPassword ? 1024 : 6}
         placeholder={isPassword ? "Enter your password" : "Enter six-digit code"}
-        secureTextEntry={isPassword}
+        secureTextEntry={isPassword && !showPassword}
+        trailingAccessory={
+          isPassword ? (
+            <PasswordVisibilityButton
+              visible={showPassword}
+              onToggle={() => setShowPassword((current) => !current)}
+            />
+          ) : undefined
+        }
         value={credential}
         onChangeText={(value) =>
           setCredential(isPassword ? value : value.replace(/\D/g, "").slice(0, 6))

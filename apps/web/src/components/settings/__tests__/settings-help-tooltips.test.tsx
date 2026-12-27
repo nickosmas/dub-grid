@@ -119,16 +119,14 @@ describe("settings help cleanup", () => {
     );
 
     expect(screen.queryByText("Department structure")).not.toBeInTheDocument();
-    expect(screen.getByText("Appear on the grid, split into units.")).toBeInTheDocument();
+    expect(screen.getByText("Shown on the schedule.")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "For people who use the app but don't appear on the schedule (e.g. HR, Reception, Finance).",
-      ),
+      screen.getByText("App access without shifts, like HR or Reception."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Help" })).not.toBeInTheDocument();
   });
 
-  it("shows the schedule eligibility help once at the column level", () => {
+  it("names what the role checkbox does once, in the column heading", () => {
     render(
       <StringListSettings
         label="Roles"
@@ -142,30 +140,14 @@ describe("settings help cleanup", () => {
         placeholder="e.g. Charge Nurse"
         initialEditing
         showScheduleRoleToggle
-        scheduleEligibilityHelpText="Only schedule-eligible roles can limit jobs."
         departments={[scheduledDepartment] as never}
       />,
     );
 
-    const fullNameHeader = screen.getByText("Full name").closest("div");
-    const abbreviationHeader = screen.getByText("Abbreviation").closest("div");
-    const scheduleEligibilityHeader = screen
-      .getByText("Only schedule-eligible roles can limit jobs.")
-      .closest("div");
-    const departmentHeader = screen.getByText("Department").closest("div");
-    const helpText = screen.getByText("Only schedule-eligible roles can limit jobs.");
-    const headerCell = helpText.closest("div");
     const editRow = screen.getByDisplayValue("Supervisor").closest(".dg-settings-reorder-item");
-    const editCheckbox = editRow?.querySelector('input[type="checkbox"]');
-
-    expect(screen.getAllByText("Only schedule-eligible roles can limit jobs.")).toHaveLength(1);
-    expect(fullNameHeader?.getAttribute("style")).not.toContain("padding-left");
-    expect(abbreviationHeader?.getAttribute("style")).not.toContain("padding-left");
-    expect(headerCell?.parentElement).toHaveStyle({ alignItems: "start" });
-    expect(scheduleEligibilityHeader?.getAttribute("style")).not.toContain("padding-left");
-    expect(departmentHeader?.getAttribute("style")).not.toContain("padding-left");
+    expect(screen.getAllByText("Can limit jobs", { ignore: ".sr-only" })).toHaveLength(1);
     expect(editRow).toHaveStyle({ alignItems: "start" });
-    expect(editCheckbox).toHaveClass("dg-checkbox");
+    expect(editRow?.querySelector('input[type="checkbox"]')).toHaveClass("dg-checkbox");
     expect(screen.queryByRole("button", { name: "Help" })).not.toBeInTheDocument();
   });
 
@@ -212,15 +194,9 @@ describe("settings help cleanup", () => {
     fireEvent.click(screen.getByText("Office"));
 
     expect(screen.queryByText("Job logic")).not.toBeInTheDocument();
+    expect(screen.getByText("Work outside a shift, like Office.")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Use this for work that appears on its own without a paired shift, like Office or Admin.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getAllByText(
-        "Pick any schedule-eligible roles and certifications that can qualify staff. Selections inside each list are alternatives. Leave either list empty to keep that gate open.",
-      ).length,
+      screen.getAllByText("Who can work this job. Choose nothing to allow anyone.").length,
     ).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Help" })).not.toBeInTheDocument();
   });

@@ -47,7 +47,7 @@ const REASON_MESSAGES: Record<LogoutReason, string> = {
   // The change may have landed after the deadline, so every session was
   // signed out as if it had (41b2).
   "password-unconfirmed":
-    "We couldn't confirm your new password, so we signed you out everywhere. Sign in with your new password. If it doesn't work, use your previous one.",
+    "Couldn't confirm the change, so you're signed out everywhere. Try your new password, then your old one.",
 };
 
 /**
@@ -128,9 +128,9 @@ export function RunLogoutTeardown({ scope, reason = null }: RunLogoutTeardownPro
           // A password change keeps its advice when the sign-out fails (F-10).
           toast.error(
             reason === "password-changed"
-              ? "Your password changed, but we couldn't sign out every device. Sign in with your new password and review your sessions."
+              ? "Your password changed, but we couldn't sign out every device. Sign in with your new password and check your devices."
               : reason === "password-unconfirmed"
-                ? "We couldn't confirm your new password or sign out every device. Sign in with your new password, or your previous one if it doesn't work, then review your sessions."
+                ? "Couldn't confirm the change or sign out every device. Try your new password, then your old one, and check your devices."
                 : "Some devices may still be signed in. Sign in to check your devices.",
           );
         }

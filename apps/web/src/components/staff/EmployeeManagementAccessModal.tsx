@@ -362,7 +362,7 @@ export const EmployeeManagementAccessEditor = forwardRef<
         toast.error(changedElsewhereMessage("their access"));
         return;
       }
-      toast.error(formatClientErrorMessage(err, "We couldn't update their administrative teams."));
+      toast.error(formatClientErrorMessage(err, "Couldn't update their administrative teams."));
     } finally {
       setSaving(false);
     }
@@ -465,8 +465,7 @@ export const EmployeeManagementAccessEditor = forwardRef<
 
       {isInSandbox && (
         <Banner tone="info" icon={FlaskConical}>
-          Changing administrative teams isn't available in Practice Mode. Exit Practice Mode to
-          update your real organization.
+          Exit Practice Mode to change teams.
         </Banner>
       )}
     </section>

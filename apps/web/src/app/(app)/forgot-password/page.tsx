@@ -40,7 +40,7 @@ function ForgotPasswordContent() {
       setSent(true);
     } catch (err: unknown) {
       if (isRetryableAuthRecoveryError(err)) {
-        toast.error(getWebAuthRecoveryMessage(err, "We couldn't send the reset link. Try again."));
+        toast.error(getWebAuthRecoveryMessage(err, "Couldn't send the reset link. Try again."));
       } else {
         // Always show success to prevent email enumeration
         setSent(true);

@@ -312,7 +312,7 @@ describe("describeCoverageRuledOut", () => {
     ],
     [
       { kind: "unverified", dateKey: SUN },
-      "We couldn't check Ana Crawford because Sun, Oct 25 isn't loaded.",
+      "Couldn't check Ana Crawford because Sun, Oct 25 isn't loaded.",
     ],
     [
       { kind: "absence", absenceTypeId: 8 },

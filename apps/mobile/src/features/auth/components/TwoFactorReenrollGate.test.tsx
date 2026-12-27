@@ -31,7 +31,7 @@ vi.mock("expo-router", () => ({
 
 import { TwoFactorReenrollGate } from "./TwoFactorReenrollGate";
 
-const TITLE = "Set up two-factor again";
+const TITLE = "Your two-factor was reset";
 
 function renderGate() {
   return render(

@@ -134,7 +134,7 @@ describe("ResetPasswordPage", () => {
       target: { value: "Str0ng!Passphrase" },
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Reset Password" }));
+      fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
     });
 
     expect(updateBrowserUserPassword).toHaveBeenCalledWith("Str0ng!Passphrase");
@@ -179,7 +179,7 @@ describe("ResetPasswordPage", () => {
     });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Reset Password" }));
+      fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
     });
 
     expect(updateBrowserUserPassword).toHaveBeenCalledWith("Str0ng!Passphrase");
@@ -197,7 +197,7 @@ describe("ResetPasswordPage", () => {
       target: { value: "Str0ng!Passphrase" },
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Reset Password" }));
+      fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
     });
   }
 
@@ -293,7 +293,7 @@ describe("ResetPasswordPage", () => {
     fireEvent.change(screen.getByLabelText("Confirm password"), {
       target: { value: "Str0ng!Passphrase" },
     });
-    const button = screen.getByRole("button", { name: "Reset Password" });
+    const button = screen.getByRole("button", { name: "Reset password" });
     fireEvent.click(button);
     fireEvent.click(button);
 

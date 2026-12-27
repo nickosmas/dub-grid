@@ -43,7 +43,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
     const parsed = paramsSchema.safeParse(params);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "We couldn't find that account. Refresh the page and try again." },
+        { error: "Couldn't find that account. Refresh the page and try again." },
         { status: 400 },
       );
     }
@@ -81,7 +81,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
       }
     } else if (!(await loadPersonTarget(serviceClient, parsed.data.userId, auth))) {
       return NextResponse.json(
-        { error: "We couldn't find that account. Refresh the page and try again." },
+        { error: "Couldn't find that account. Refresh the page and try again." },
         { status: 404 },
       );
     }
@@ -118,7 +118,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
   } catch (error) {
     logger.error({ error }, "gridmaster force logout POST failed");
     return NextResponse.json(
-      { error: "We couldn't sign that person out. Try again." },
+      { error: "Couldn't sign that person out. Try again." },
       { status: 500 },
     );
   }

@@ -89,7 +89,7 @@ function describeGroups(lines: SeatBreakdownLine[], lead?: string) {
     const [line] = lines;
     const detail =
       line.key === "active"
-        ? "Everyone on staff with an Active status takes a seat, whether or not they have an account."
+        ? "Everyone Active takes a seat, with or without an account."
         : `${line.label}. ${line.detail ?? ""}`;
     return { detail: [lead, detail].filter(Boolean).join(" ").trim() };
   }

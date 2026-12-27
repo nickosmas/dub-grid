@@ -115,7 +115,7 @@ async function postLinkRequest(
     throw new Error(
       formatClientErrorMessage(
         payload?.error,
-        "We couldn't connect your account to your profile. Try again.",
+        "Couldn't connect your account to your profile. Try again.",
       ),
     );
   }

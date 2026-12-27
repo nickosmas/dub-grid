@@ -42,12 +42,12 @@ export async function confirmBrowserStepUp(method: StepUpMethod, credential: str
     return session.access_token;
   }
   const factors = await listBrowserMfaFactors();
-  if (factors.error) throw new Error("We couldn't check your authenticator. Try again.");
+  if (factors.error) throw new Error("Couldn't check your authenticator. Try again.");
   const factor = factors.data.totp.find((entry: Factor) => entry.status === "verified");
   if (!factor) throw new Error("Your two-factor settings changed. Cancel and try again.");
   const verified = await verifyBrowserTotpEnrollment({ factorId: factor.id, code: credential });
   if (verified.error || !verified.data?.access_token) {
-    throw new Error("We couldn't confirm that code. Enter a new code and try again.");
+    throw new Error("Couldn't confirm that code. Enter a new code and try again.");
   }
   return verified.data.access_token;
 }

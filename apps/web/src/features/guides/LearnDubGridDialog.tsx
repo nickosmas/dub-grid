@@ -57,7 +57,7 @@ export function LearnDubGridDialog({
     <Modal title="Learn DubGrid" onClose={closeGuides} style={{ maxWidth: 720 }}>
       {isLessonMissing ? (
         <Banner tone="info" role="status" className="mb-4">
-          We couldn&rsquo;t set up that lesson for your organization. You can take any lesson listed
+          Couldn&rsquo;t set up that lesson for your organization. You can take any lesson listed
           here.
         </Banner>
       ) : null}
