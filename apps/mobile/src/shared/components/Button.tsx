@@ -186,10 +186,13 @@ export function Button({
   const stretches = fullWidth ?? !iconOnly;
 
   // Unavailable, a filled button turns gray with a label that still reads
-  // (owner, 2026-12-26); at work it keeps its colors beside the spinner.
+  // (owner, 2026-12-26); at work it keeps its colors beside the spinner. On the
+  // day's colors the main button keeps its fill under a quieter label.
   const isUnavailable = disabled && !isBusy;
-  const turnsGray = isUnavailable && FILLED_TONES.has(tone);
-  const labelColor = turnsGray ? mobileColors.textMuted : resolveLabelColor(tone, mobileColors);
+  const idleLabel = isUnavailable && tone === "primary" ? mobileColors.buttonIdleFg : undefined;
+  const turnsGray = isUnavailable && !idleLabel && FILLED_TONES.has(tone);
+  const labelColor =
+    idleLabel ?? (turnsGray ? mobileColors.textMuted : resolveLabelColor(tone, mobileColors));
   const rippleColor = resolveRippleColor(tone, mobileColors);
   const isBorderlessRipple = tone === "ghost" || tone === "link" || iconOnly;
 
@@ -246,7 +249,7 @@ export function Button({
         shape === "pill" && styles.buttonPill,
         stretches ? styles.buttonFullWidth : styles.buttonHugging,
         styles[TONE_STYLE[tone]],
-        turnsGray ? styles.toneNeutral : isUnavailable && styles.buttonDisabled,
+        turnsGray ? styles.toneNeutral : isUnavailable && !idleLabel && styles.buttonDisabled,
         animatedStyle,
       ]}
     >

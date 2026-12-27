@@ -3,12 +3,14 @@ import { getHeroTiming } from "../../../schedule/lib/scheduleScreenHelpers";
 import { useInvitedFirstName } from "../../lib/invited-first-name";
 import { getTourGreeting } from "../../lib/tour-greeting";
 import {
-  PREVIEW_SHIFTMATES,
   PREVIEW_TIME,
   buildPreviewHomeWeek,
-  buildPreviewScheduleEntry,
+  buildPreviewShiftmates,
   getPreviewToday,
 } from "./sample-data";
+
+// The greeting goes with the clock the previews show, not the hour it is.
+const PREVIEW_HOUR = Number(PREVIEW_TIME.slice(0, 2));
 
 /** The tour's sample week, as Home draws it: today, the greeting and the shift on duty. */
 export function usePreviewHome() {
@@ -29,14 +31,12 @@ export function usePreviewHome() {
             PREVIEW_TIME,
           )
         : null,
-      shiftmates: PREVIEW_SHIFTMATES.map(([id, name]) =>
-        buildPreviewScheduleEntry(id, name, today),
-      ),
+      shiftmates: buildPreviewShiftmates(today),
     };
   }, []);
   const invitedFirstName = useInvitedFirstName();
   const greeting = useMemo(
-    () => getTourGreeting(sample.today, new Date().getHours(), invitedFirstName),
+    () => getTourGreeting(sample.today, PREVIEW_HOUR, invitedFirstName),
     [sample.today, invitedFirstName],
   );
   return { sample, greeting };

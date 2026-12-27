@@ -1,8 +1,10 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
 import { AppIcon } from "../../../../shared/components/AppIcon";
 import { Text } from "../../../../shared/components/Text";
 import type { AppIconName } from "../../../../shared/components/app-icons";
+import { getSplitLayout } from "../../../../shared/layout/split-layout";
 import { APP_TABS, type AppTab } from "../../../../shared/navigation/app-tabs";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
 import {
@@ -44,8 +46,17 @@ const TAB_ICONS: Record<AppTab["name"], AppIconName> = {
 // The iPhone Duo's inner screen, open and held wide, in points.
 export const DUO_OPEN = { width: 951, height: 669, radius: 55 };
 // The side column on the trailing edge, where the status bar, the page's
-// buttons and the tab bar stand.
-export const DUO_COLUMN = 64;
+// buttons and the tab bar stand: the inset iOS gives pages there.
+export const DUO_COLUMN = 84;
+// What stands in the column is centred this far from the screen's edge.
+const COLUMN_CENTRE = 48;
+const CAPSULE = 48;
+// Its first item, the time or the closed Duo's camera, starts this far down.
+const COLUMN_TOP = 29;
+// The list's width beside the detail, as the app splits the open Duo.
+export const DUO_LIST_WIDTH =
+  getSplitLayout({ width: DUO_OPEN.width, height: DUO_OPEN.height, hinge: "fullyOpen" })
+    ?.listWidth ?? DUO_OPEN.width / 2;
 const DUO_BEZEL = 6;
 
 /**
@@ -208,69 +219,142 @@ export function DuoScreen({ children, testID }: { children: ReactNode; testID?: 
  * tabs in the side column. No crease is drawn; the Duo's own fold is one.
  */
 export function OpenDuoFrame({
+  header,
   list,
   detail,
   tab,
-  tools = [],
+  toolGroups = [],
   wash = false,
 }: {
+  /** Home's one header, across both halves and above them. */
+  header?: ReactNode;
   list: ReactNode;
   detail: ReactNode;
   /** Which tab is open. */
   tab: AppTab["name"];
-  /** The page's own round buttons, at the top of the side column. */
-  tools?: ReadonlyArray<"alerts" | "back" | "forward" | "search">;
+  /** The page's own buttons under the status bar, each group in a capsule of its own. */
+  toolGroups?: ReadonlyArray<ReadonlyArray<DuoTool>>;
   /** Home's colors behind the list half, with white over them. */
   wash?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const ink = wash ? "#FFFFFF" : mobileColors.textPrimary;
-  const half = DUO_OPEN.width / 2;
 
   return (
     <DuoScreen testID="preview-duo-open">
       {wash ? <HomeGlassWash height={DUO_OPEN.height} /> : null}
-      <View style={[styles.pane, { left: 0, width: half }]}>{list}</View>
-      <View style={[styles.pane, { left: half, width: half - DUO_COLUMN }]}>{detail}</View>
-      <View style={styles.column}>
-        <Text allowFontScaling={false} style={[styles.time, { color: ink }]}>
-          9:41
-        </Text>
-        <AppIcon color={ink} name="wifi" size={18} />
-        {tools.length > 0 ? (
-          <View style={[styles.tools, wash ? styles.toolsGlass : styles.toolsPlain]}>
-            {tools.map((name) => (
-              <AppIcon key={name} color={ink} name={name} size={20} />
-            ))}
-          </View>
-        ) : null}
-        <View style={styles.spacer} />
-        {/* The tab bar's own symbols, the chosen one on its lens, as iOS draws it. */}
-        <View style={[styles.tabs, isDark ? styles.tabsDark : null]}>
-          {APP_TABS.map(({ name }) => (
-            <View key={name} style={[styles.tab, name === tab ? styles.tabChosen : null]}>
-              {name === tab && name === "requests" ? (
-                // Requests' chosen symbol is its arrows on a filled disc.
-                <View style={styles.tabDisc}>
-                  <AppIcon color="#FFFFFF" name="swap" size={16} strong />
-                </View>
-              ) : (
-                <AppIcon
-                  color={name === tab ? mobileColors.brand : mobileColors.textPrimary}
-                  filled={name === tab}
-                  name={TAB_ICONS[name]}
-                  size={24}
-                />
-              )}
-            </View>
-          ))}
+      <View style={styles.duoPage}>
+        {header}
+        <View style={styles.duoPanes}>
+          <View style={styles.duoList}>{list}</View>
+          <View style={[styles.duoDetail, wash ? null : styles.duoDetailRuled]}>{detail}</View>
         </View>
       </View>
+      <DuoColumn height={DUO_OPEN.height} tab={tab} toolGroups={toolGroups} wash={wash} />
     </DuoScreen>
   );
 }
+
+type DuoTool = "alerts" | "back" | "forward";
+
+/**
+ * The Duo's trailing column, the same open and closed: the status bar, the
+ * page's own buttons and the tab bar, where iOS stands them.
+ */
+export function DuoColumn({
+  height,
+  tab,
+  toolGroups = [],
+  wash = false,
+  camera = false,
+}: {
+  /** The screen's height, in points. */
+  height: number;
+  tab: AppTab["name"];
+  /** The page's own buttons under the status bar, each group in a capsule of its own. */
+  toolGroups?: ReadonlyArray<ReadonlyArray<DuoTool>>;
+  /** Over Home's colors, with a white status bar. */
+  wash?: boolean;
+  /** The closed Duo's outer camera, above the status bar. */
+  camera?: boolean;
+}) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const ink = wash ? "#FFFFFF" : mobileColors.textPrimary;
+  return (
+    <View style={[styles.column, { height: height - COLUMN_TOP }]}>
+      {camera ? <View style={styles.camera} /> : null}
+      <Text allowFontScaling={false} style={[styles.time, { color: ink }]}>
+        9:41
+      </Text>
+      <DuoStatusRing ink={ink} />
+      {toolGroups.map((group) => (
+        <View key={group[0]} style={[styles.tools, wash ? styles.toolsGlass : styles.toolsPlain]}>
+          {group.map((name) => (
+            <View key={name} style={styles.tool}>
+              <AppIcon color={mobileColors.textPrimary} name={name} size={22} />
+            </View>
+          ))}
+        </View>
+      ))}
+      <View style={styles.spacer} />
+      {/* The tab bar's own symbols, the chosen one on its lens, as iOS draws it. */}
+      <View style={[styles.tabs, isDark ? styles.tabsDark : null]}>
+        {APP_TABS.map(({ name }) => (
+          <View key={name} style={[styles.tab, name === tab ? styles.tabChosen : null]}>
+            {name === tab && name === "requests" ? (
+              // Requests' chosen symbol is its arrows on a filled disc.
+              <View style={styles.tabDisc}>
+                <AppIcon color="#FFFFFF" name="swap" size={16} strong />
+              </View>
+            ) : (
+              <AppIcon
+                color={name === tab ? mobileColors.brand : mobileColors.textPrimary}
+                filled={name === tab}
+                name={TAB_ICONS[name]}
+                size={24}
+              />
+            )}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** The Duo's status in its side column: Wi-Fi inside the battery's ring, the signal's dots under it. */
+function DuoStatusRing({ ink }: { ink: string }) {
+  return (
+    <View style={ring.box}>
+      <Svg height={44} style={StyleSheet.absoluteFill} viewBox="0 0 44 44" width={44}>
+        <Path
+          d="M6.4 31 A18 18 0 1 1 37.6 31"
+          fill="none"
+          stroke={ink}
+          strokeLinecap="round"
+          strokeWidth={3}
+        />
+        {[12.5, 18.8, 25.2, 31.5].map((x, index) => (
+          <Circle
+            key={x}
+            cx={x}
+            cy={index === 0 || index === 3 ? 37 : 39.5}
+            fill={ink}
+            fillOpacity={0.35}
+            r={2}
+          />
+        ))}
+      </Svg>
+      <AppIcon color={ink} name="wifi" size={18} />
+    </View>
+  );
+}
+
+const ring = StyleSheet.create({
+  box: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+});
 
 const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
@@ -345,33 +429,60 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderRadius: 9,
       backgroundColor: "#000000",
     },
-    pane: {
-      position: "absolute",
-      top: 0,
-      bottom: 0,
+    duoPage: {
+      width: DUO_OPEN.width - DUO_COLUMN,
+      height: DUO_OPEN.height,
+    },
+    duoPanes: {
+      flex: 1,
+      minHeight: 0,
+      flexDirection: "row",
+    },
+    duoList: {
+      width: DUO_LIST_WIDTH,
       overflow: "hidden",
+    },
+    duoDetail: {
+      flex: 1,
+      minWidth: 0,
+      overflow: "hidden",
+    },
+    // Every page but Home rules its two halves apart.
+    duoDetailRuled: {
+      borderLeftWidth: StyleSheet.hairlineWidth,
+      borderLeftColor: mobileColors.borderSubtle,
     },
     column: {
       position: "absolute",
-      top: 0,
+      top: COLUMN_TOP,
       right: 0,
-      width: DUO_COLUMN,
-      height: DUO_OPEN.height,
+      width: COLUMN_CENTRE * 2,
       alignItems: "center",
       gap: mobileSpace.md,
-      paddingTop: mobileSpace.xl,
-      paddingBottom: mobileSpace.xl,
+      paddingBottom: mobileSpace["2xl"],
     },
-    time: mobileTextWeighted("cardTitle", "semibold"),
+    camera: {
+      width: 37,
+      height: 37,
+      borderRadius: 18.5,
+      backgroundColor: "#000000",
+      marginBottom: mobileSpace.xs,
+    },
+    time: { ...mobileTextWeighted("cardTitle", "semibold"), marginBottom: -mobileSpace.sm },
     tools: {
-      width: 44,
-      borderRadius: 22,
-      paddingVertical: mobileSpace.md,
-      gap: mobileSpace.lg,
-      alignItems: "center",
+      width: CAPSULE,
+      borderRadius: CAPSULE / 2,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: isDark ? "rgba(255, 255, 255, 0.2)" : "rgba(255, 255, 255, 0.5)",
     },
+    tool: {
+      height: 50,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    // Liquid Glass over Home's color: the app's symbols stay the theme's own.
     toolsGlass: {
-      backgroundColor: "rgba(255, 255, 255, 0.24)",
+      backgroundColor: isDark ? "rgba(44, 44, 48, 0.6)" : "rgba(255, 255, 255, 0.6)",
     },
     toolsPlain: {
       backgroundColor: mobileColors.surfaceSecondary,
@@ -380,11 +491,11 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flex: 1,
     },
     tabs: {
-      width: 52,
-      borderRadius: 26,
-      padding: mobileSpace.xs,
-      gap: mobileSpace.xs,
+      width: CAPSULE,
+      borderRadius: CAPSULE / 2,
+      height: APP_TABS.length * 50 + 12,
       alignItems: "center",
+      justifyContent: "center",
       backgroundColor: "rgba(255, 255, 255, 0.92)",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: "rgba(0, 0, 0, 0.12)",
@@ -399,7 +510,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     tab: {
       width: 44,
-      height: 44,
+      height: 50,
       borderRadius: 22,
       alignItems: "center",
       justifyContent: "center",

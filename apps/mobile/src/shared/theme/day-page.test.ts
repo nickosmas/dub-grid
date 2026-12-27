@@ -6,12 +6,14 @@ import {
   DAY_PAGE_FALL,
   DAY_PAGE_FOLD_GUTTER,
   DAY_PAGE_FORM_GUTTER,
+  DAY_PAGE_IDLE_DOT,
   dayPageColorAt,
   dayPageFormColors,
   dayPageHeadColors,
   dayPageMark,
   dayPagePool,
   dayPagePoolAt,
+  dayPageSheetColors,
   dayPageWash,
   drawnIn,
 } from "./day-page";
@@ -120,8 +122,25 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     }
   });
 
+  it("reads on a sheet opened over the page, whose button is the page's own", () => {
+    const sheet = dayPageSheetColors(look, isDark);
+    const form = dayPageFormColors(look, isDark);
+    expect(sheet.buttonPrimaryBg).toBe(form.buttonPrimaryBg);
+    const button = parse(sheet.buttonPrimaryBg).rgb;
+    expect(ratio(over(sheet.textInverse, button), button)).toBeGreaterThanOrEqual(4.5);
+    for (const ground of [sheet.background, sheet.surface]) {
+      const under = parse(ground).rgb;
+      expect(ratio(button, under)).toBeGreaterThanOrEqual(1.3);
+      expect(ratio(over(sheet.brandText, under), under)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("shows every field, its words and its messages", () => {
     const form = dayPageFormColors(look, isDark);
+    if (!isDark) {
+      const white = parse(form.inputBackgroundOnHalo).rgb;
+      expect(ratio(over(form.inputEdgeOnHalo, white), white)).toBeGreaterThanOrEqual(1.4);
+    }
     for (const { ground, where } of grounds(
       (top) => top,
       (top) => top + 240,
@@ -201,8 +220,17 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     expect(Math.max(...paces) / average).toBeLessThan(isDark ? 2.4 : 1.95);
     // As pale as a phone's page by the far edge (owner, 2026-12-26).
     if (!isDark) expect(ratio([1, 1, 1], at(width, pool.cy))).toBeLessThan(1.2);
+    // The dots stand in the middle of that half, each clear against it.
+    const pane = width - fold;
+    for (const x of steps(fold + pane * 0.3, fold + pane * 0.6)) {
+      const ground = at(x, height * 0.8);
+      const ink = dayPageFormColors(look, isDark).textPrimary;
+      const idle = over(ink, ground, DAY_PAGE_IDLE_DOT);
+      expect(ratio(idle, ground), `dot ${x}`).toBeGreaterThanOrEqual(3);
+      expect(ratio(over(ink, ground), idle), `dot ${x}`).toBeGreaterThanOrEqual(1.5);
+    }
     // No card (owner, 2026-12-22): fields, words, links and the button stand
-    // on the pool itself.
+    // on the pool itself, the light page's well past the minimum (owner, 2026-12-26).
     const form = dayPageFormColors(look, isDark);
     const button = parse(form.buttonPrimaryBg).rgb;
     expect(ratio(over(form.textInverse, button), button)).toBeGreaterThanOrEqual(4.5);
@@ -216,9 +244,27 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
         ).toBeGreaterThanOrEqual(isDark ? 1.2 : 1.1);
         expect(ratio(button, ground), where).toBeGreaterThanOrEqual(1.3);
         for (const ink of [form.textPrimary, form.textSecondary, form.textMuted, form.brand]) {
-          expect(ratio(over(ink, ground), ground), `${ink} ${where}`).toBeGreaterThanOrEqual(4.5);
+          expect(ratio(over(ink, ground), ground), `${ink} ${where}`).toBeGreaterThanOrEqual(
+            isDark ? 4.5 : 6,
+          );
         }
       }
+    }
+  });
+
+  it("reads the main button's label before it can be pressed", () => {
+    const { buttonPrimaryBg, buttonIdleFg } = dayPageFormColors(look, isDark);
+    const fill = parse(buttonPrimaryBg).rgb;
+    expect(ratio(over(buttonIdleFg!, fill), fill)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("shows every page dot under a preview", () => {
+    const ink = dayPageFormColors(look, isDark).textPrimary;
+    for (const { ground, where } of grounds(
+      (top) => top + 280,
+      () => Infinity,
+    )) {
+      expect(ratio(over(ink, ground, DAY_PAGE_IDLE_DOT), ground), where).toBeGreaterThanOrEqual(3);
     }
   });
 

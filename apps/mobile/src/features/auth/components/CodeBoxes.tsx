@@ -116,13 +116,16 @@ const createStyles = (mobileColors: MobileColors) =>
     // The phones draw the boxes by their fill, so the box being typed into is
     // the only one with a strong outline.
     boxNative: {
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: mobileColors.inputEdgeOnHalo,
       backgroundColor: mobileColors.inputBackgroundOnHalo,
     },
     boxActive: {
+      borderWidth: 1.5,
       borderColor: mobileColors.inputBorderFocused,
     },
     boxError: {
+      borderWidth: 1.5,
       borderColor: mobileColors.inputBorderError,
     },
     caret: {

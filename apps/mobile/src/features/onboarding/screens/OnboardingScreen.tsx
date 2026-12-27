@@ -37,7 +37,7 @@ import {
 import { mobileHomeGlass, mobileText, type MobileColors } from "../../../shared/theme/tokens";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
 import { OnboardingCard, PREVIEW_FOOT_GAP } from "../components/OnboardingCard";
-import { OnboardingPagination } from "../components/OnboardingPagination";
+import { OnboardingPagination, paginationClearing } from "../components/OnboardingPagination";
 import { CoverShiftsPreview } from "../components/previews/CoverShiftsPreview";
 import { HomePhonePreview } from "../components/previews/HomePhonePreview";
 import { TeamPreview } from "../components/previews/TeamPreview";
@@ -206,6 +206,16 @@ export default function OnboardingScreen() {
     [copyBottom, footerTop, insets.top, pageWidth, previewsTop, sidePadding, slidesStart],
   );
 
+  const clear = useMemo<AmbientRect[]>(() => {
+    if (footerTop === null) return [];
+    const pane = dayPagePanePadding(insets);
+    const [left, right] =
+      fold === null
+        ? [insets.left, width - insets.right]
+        : [fold + pane.paddingLeft, width - pane.paddingRight];
+    return [paginationClearing(SLIDES.length, (left + right) / 2, footerTop)];
+  }, [fold, footerTop, insets, width]);
+
   const brandTop = getSideColumnTopOffset(insets, brandCentre ?? undefined);
   const lockup = (
     <DubGridLockup color="#FFFFFF" fontSize={LOCKUP_SIZE} tones={dayPageMark(day.look)} />
@@ -251,6 +261,7 @@ export default function OnboardingScreen() {
           its parent's *padding* edge, so inside the SafeAreaView the colors
           would start below the notch. */}
       <DayPageBackdrop
+        clear={clear}
         day={day}
         focus={isOpen ? side.focus : null}
         fold={fold}

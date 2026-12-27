@@ -213,7 +213,7 @@ const MOBILE_LIGHT = {
   // The same gray on white, in ink: over a halo that fades to the page, a solid
   // gray would match it somewhere and vanish.
   inputBackgroundOnHalo: "rgba(15,23,42,0.07)",
-  /** The same field's edge: none, but over a dark page's color it takes a thin light one. */
+  /** The same field's edge: none, but over the day's color it takes a faint hairline. */
   inputEdgeOnHalo: "transparent",
   surfaceMuted: "#F1F3F6",
   successSoft: "#D1FADF",
@@ -470,7 +470,10 @@ export const raisedDarkMobileColors = {
   inputBackgroundError: "#743030",
   dangerText: "#FF9A9A",
 } as const;
-export type MobileColors = Record<keyof typeof mobileColors, string>;
+export type MobileColors = Record<keyof typeof mobileColors, string> & {
+  /** Where a gray button would look out of place, the main button keeps its fill while it can't be pressed, under this label. */
+  buttonIdleFg?: string;
+};
 /**
  * The week's cards over a deep calm sky (owner, 2026-12-16, option E of the
  * "Calm week cards over the night sky" canvas): smoky glass, navy at 30% with

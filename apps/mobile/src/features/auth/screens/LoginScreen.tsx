@@ -14,7 +14,7 @@ import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../../shared/components/Text";
 import { Button } from "../../../shared/components/Button";
-import { AppColors } from "../../../shared/components/DayPage";
+import { DayPageSheet } from "../../../shared/components/DayPage";
 import { AuthField } from "../components/AuthField";
 import { DomainHelpSheet } from "../components/DomainHelp";
 import { OrganizationChoices } from "../components/OrganizationChoices";
@@ -692,9 +692,9 @@ export default function LoginScreen() {
             ) : null}
             <TermsLine />
           </View>
-          <AppColors>
+          <DayPageSheet>
             <DomainHelpSheet visible={domainHelpOpen} onDismiss={() => setDomainHelpOpen(false)} />
-          </AppColors>
+          </DayPageSheet>
         </View>
       ) : stage === "credentials" ? (
         <View key="credentials" style={styles.stage}>

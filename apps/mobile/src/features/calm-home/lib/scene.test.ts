@@ -1,6 +1,6 @@
 import { lightColorTokens } from "@dubgrid/design-tokens";
 import { describe, expect, it } from "vitest";
-import { calmGlassColors } from "../../../shared/theme/tokens";
+import { calmGlassColors, type MobileColors } from "../../../shared/theme/tokens";
 import { holidayPicture } from "../art/holiday-scenes";
 import { SCENE_HOLIDAYS } from "../art/holiday-skies";
 import { WET_DECK, hand, picture, type PictureSeason, type PictureTime } from "../art/scenery";
@@ -219,7 +219,7 @@ describe("the words over each picture", () => {
   it.each(SEASONS.flatMap((season) => [false, true].map((isDark) => ({ season, isDark }))))(
     "keep every word and card readable over the veiled picture in $season, dark $isDark, whatever is drawn under them",
     ({ season, isDark }) => {
-      const glass = (token: keyof typeof calmGlassColors, under: string) =>
+      const glass = (token: Exclude<keyof MobileColors, "buttonIdleFg">, under: string) =>
         over(calmGlassColors[token], under);
       const colorsOf = (markup: string) => markup.match(/#[0-9a-fA-F]{6}/g) ?? [];
       // One list and one assertion: an `expect` for each of the many colors

@@ -377,7 +377,9 @@ one it names.
   colors turn pale by where the form starts, never by a share of the screen,
   and scroll with the page, so every word reads to AA on every day in both
   themes; messages and password rules sit on the fields' own fill
-  (`day-page.test.ts`). The privacy sheet over them only darkens the page.
+  (`day-page.test.ts`). A sheet over them, the privacy
+  sheet included, wears the day's color too, while buttons inside the app stay
+  blue (owner, 2026-12-26).
   The web's sign-in keeps its own. Design: "Sign-in screens in the day's
   colors" canvas.
 - Drawings follow the hour where the organization is (owner, 2026-12-12):
@@ -999,10 +1001,13 @@ one it names.
   the screen to the right, which turns nearly as pale as a phone (owner, 2026-12-26); the form, preview or lock screen, the dots
   and the button straight on the page on the right half, clear of the
   keyboard. Every word reads to AA on the pool and where the form stands,
-  every day, both themes (`day-page.test.ts`). Opened out, each slide's
+  every day, both themes (`day-page.test.ts`). In every pose fields carry a faint hairline in the
+  day's color, the main button keeps the day's color before it can be pressed
+  (never gray), and nothing falls behind the page dots (owner, 2026-12-26). Opened out, each slide's
   preview is an iPhone Duo held wide showing the app's own split for it, and
-  so is the lock screen; the words on the left follow the slide. No mock-up
-  draws a crease. Closed, the first slide shows a closed Duo; otherwise a
+  so is the lock screen; the words on the left follow the slide. Every
+  mock-up matches the real app in that pose, from its layout and side column to
+  its words (owner, 2026-12-26). No mock-up draws a crease. Closed, the first slide shows a closed Duo; otherwise a
   phone. Closed or held tall the pages are a
   phone's. Beside the side column no
   Done bar sits over a letter keyboard, whose return key already moves on

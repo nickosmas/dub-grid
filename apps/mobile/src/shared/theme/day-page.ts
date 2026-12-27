@@ -2,7 +2,12 @@ import type { HolidayLook } from "@dubgrid/domain";
 import { HOLIDAY_WASH, homeWash, homeWashKeys, type HomeWash } from "./home-wash";
 import { toHex, toLab } from "./oklab";
 import { colorPath, firstAsLight, steadyWash, type Turn } from "./steady-wash";
-import { darkMobileColors, mobileColors, type MobileColors } from "./tokens";
+import {
+  darkMobileColors,
+  raisedDarkMobileColors,
+  mobileColors,
+  type MobileColors,
+} from "./tokens";
 
 // Signing in, recovery and the first run on Home's own colors, all the way
 // down the page (owner, 2026-12-21, option 1b of the "Sign-in screens in the
@@ -23,6 +28,8 @@ export function dayPageHeight(formTop: number, windowHeight: number): number {
 /** The lightest color white words read on, and the darkest the form's own words do. */
 const UNDER_WORDS = 0.155;
 const UNDER_FORM = 0.23;
+/** Opened out, the form stands straight on the color from its first letter: near 7:1 there. */
+const POOL_UNDER_FORM = 0.3;
 /** A day whose color starts lighter than this starts deeper, for room to change under the words. */
 const DEEPEST = 0.41;
 
@@ -114,7 +121,10 @@ export function dayPagePool(
     : [
         [0, 0],
         [words, Math.min(underWords, far * words)],
-        [reach(fold + DAY_PAGE_FORM_GUTTER), Math.max(steady, firstAsLight(colorAt, UNDER_FORM))],
+        [
+          reach(fold + DAY_PAGE_FORM_GUTTER),
+          Math.max(steady, firstAsLight(colorAt, POOL_UNDER_FORM)),
+        ],
         [1, far],
       ];
   const { colors, locations } = steadyWash(colorAt, turned);
@@ -169,6 +179,9 @@ export function dayPageColorAt({ colors, locations }: HomeWash, at: number): str
     .join("")}`;
 }
 
+/** How strong a page dot is for a slide not on screen: seen at a glance on every day's ground. */
+export const DAY_PAGE_IDLE_DOT = 0.6;
+
 /** What falls over the lighter half of a light page: each day's colors, deep enough to see there. */
 export const DAY_PAGE_FALL: Record<HolidayLook, readonly string[]> = {
   newyear: ["#92650F", "#B44570", "#1C7C5E", "#5644B0"],
@@ -195,6 +208,9 @@ const deepen = (hex: string, by: number) =>
     )
     .join("")}`;
 
+const inked = (hex: string, alpha: number) =>
+  `rgba(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")}, ${alpha})`;
+
 /** The logo on the color: white, its outer cards a step quieter. */
 export function dayPageMark(look: HolidayLook | null) {
   return { center: "#FFFFFF", side: look ? "rgba(255, 255, 255, 0.66)" : "#A6C2F8" };
@@ -216,10 +232,26 @@ export function dayPageHeadColors(isDark: boolean): MobileColors {
 // The theme's quieter grays fade into a tint.
 const TINTED_INKS = {
   textPrimary: "#05060A",
-  textSecondary: "#14161C",
-  textMuted: "#1A1C22",
-  textSubtle: "#1A1C22",
+  textSecondary: "#0A0B10",
+  textMuted: "#0A0B10",
+  textSubtle: "#0A0B10",
 } as const;
+
+/**
+ * A sheet opened over one of these pages: the app's own sheet, with its main
+ * button and links as the page has them.
+ */
+export function dayPageSheetColors(look: HolidayLook | null, isDark: boolean): MobileColors {
+  const { brand, buttonPrimaryBg, buttonIdleFg, textInverse } = dayPageFormColors(look, isDark);
+  return {
+    ...(isDark ? raisedDarkMobileColors : mobileColors),
+    brand,
+    brandText: brand,
+    buttonPrimaryBg,
+    buttonIdleFg,
+    textInverse,
+  };
+}
 
 /**
  * The form's colors: solid white fields and a button in the day's color on the
@@ -233,7 +265,11 @@ export function dayPageFormColors(look: HolidayLook | null, isDark: boolean): Mo
       ...TINTED_INKS,
       brand: deepen(top, 0.27),
       buttonPrimaryBg: look ? top : mobileColors.buttonPrimaryBg,
+      buttonIdleFg: look ? "rgba(255, 255, 255, 0.8)" : "rgba(255, 255, 255, 0.94)",
       inputBackgroundOnHalo: "#FFFFFF",
+      // The day's own color, one pixel wide: a white field still shows where the page is
+      // nearly white (owner, 2026-12-26).
+      inputEdgeOnHalo: inked(top, 0.5),
       inputBorderFocused: look ? HOLIDAY_WASH[look].light[1]! : mobileColors.inputBorderFocused,
     };
   }
@@ -255,6 +291,7 @@ export function dayPageFormColors(look: HolidayLook | null, isDark: boolean): Mo
     brand: "#FFFFFF",
     buttonPrimaryBg: "#FFFFFF",
     textInverse: top,
+    buttonIdleFg: inked(top, 0.8),
     ripplePrimary: darkMobileColors.rippleNeutral,
     inputBackgroundOnHalo: "rgba(255, 255, 255, 0.14)",
     inputEdgeOnHalo: "rgba(255, 255, 255, 0.2)",

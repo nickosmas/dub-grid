@@ -91,9 +91,9 @@ const createStyles = (mobileColors: MobileColors) =>
       borderColor: mobileColors.inputBorder,
       backgroundColor: mobileColors.surface,
     },
-    // Drawn by its fill on the phones, with an edge only over a dark color.
+    // Drawn by its fill on the phones, with a faint hairline over the day's color.
     rowNative: {
-      borderWidth: 1,
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: mobileColors.inputEdgeOnHalo,
       backgroundColor: mobileColors.inputBackgroundOnHalo,
     },

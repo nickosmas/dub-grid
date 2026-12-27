@@ -258,3 +258,29 @@ export function buildPreviewHomeWeek(today: string) {
     hours: HOME_WEEK_SHIFTS * 8.5,
   };
 }
+
+/** One job with a color of its own; a plain shift shows no pill. */
+const SUPERVISOR = {
+  jobName: "Supervisor",
+  jobColor: "#ECFEFF",
+  jobBorderColor: "#A5F3FC",
+  jobTextColor: "#0E7490",
+};
+
+function withJob(entry: MobileScheduleEntry, job: typeof SUPERVISOR | undefined) {
+  if (!job) return entry;
+  return {
+    ...entry,
+    presentation: {
+      ...entry.presentation,
+      segments: entry.presentation.segments.map((segment) => ({ ...segment, ...job })),
+    },
+  };
+}
+
+/** Who works today's shift with you, the first of them its supervisor. */
+export function buildPreviewShiftmates(today: string): MobileScheduleEntry[] {
+  return PREVIEW_SHIFTMATES.map(([id, name], index) =>
+    withJob(buildPreviewScheduleEntry(id, name, today), index === 0 ? SUPERVISOR : undefined),
+  );
+}

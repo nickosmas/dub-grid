@@ -19,6 +19,10 @@ vi.mock("../lib/consent", () => ({
   }),
 }));
 
+vi.mock("../../../shared/providers/AuthSessionProvider", () => ({
+  useSessionState: () => ({ session: null, isLoading: false }),
+}));
+
 import { ConsentGate, useIsConsentDecisionPending, useRecheckConsentDecision } from "./ConsentGate";
 
 function PendingProbe() {
