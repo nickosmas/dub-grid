@@ -1,3 +1,4 @@
+import { encodeSandboxCookieValue, SANDBOX_COOKIE_NAME } from "@/lib/sandbox-cookie";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { calculateEffectiveRole, getRoleLevel, resetMiddlewareOrgAccessMemo } from "../proxy";
 import { resetBillingPolicyMemoForTests } from "@/lib/billing-policy";
@@ -1286,6 +1287,68 @@ describe("middleware: viewing an organization", () => {
 
   it("isn't left for whoever signs in next", async () => {
     expect((await visit("/login")).cookies._jar[VIEW_COOKIE].value).toBe("");
+  });
+});
+
+describe("middleware: a team member's sample organization", () => {
+  const MEMBER = "11111111-1111-4111-8111-111111111111";
+  const SIGN_IN = "22222222-2222-4222-8222-222222222222";
+  const account = { sub: MEMBER, session_id: SIGN_IN };
+  const support = { platform_role: "none", platform_staff_role: "support", ...account };
+  const cookie = {
+    name: SANDBOX_COOKIE_NAME,
+    value: encodeSandboxCookieValue({
+      sandboxOrgId: "33333333-3333-4333-8333-333333333333",
+      userId: MEMBER,
+      sessionId: SIGN_IN,
+    }),
+  };
+  const mockSandbox = (sandbox: Record<string, unknown> | null) =>
+    mockServiceFrom.mockImplementation(() => {
+      const query = {
+        select: () => query,
+        eq: () => query,
+        is: () => query,
+        maybeSingle: async () => ({ data: sandbox, error: null }),
+      };
+      return query;
+    });
+  const visit = async (path: string) =>
+    (await runMiddleware(
+      makeNextRequest(`http://gridmaster.localhost:3000${path}`, { cookies: [cookie] }),
+    )) as {
+      _type: string;
+      _redirectUrl?: string;
+      cookies: { _jar: Record<string, { value: string }> };
+    };
+
+  it.each([
+    ["the Owner", { platform_role: "gridmaster", org_role: "user", ...account }],
+    ["Support", support],
+  ])("opens its pages to %s as its Super Admin", async (_name, claims) => {
+    mockSessionWithClaims(claims);
+    mockSandbox({ id: "sample-1", slug: "sandbox-1", sandbox_source_org_id: null });
+    for (const path of ["/schedule", "/settings", "/people"]) {
+      const res = await visit(path);
+      expect(res._type).toBe("next");
+      expect(res.cookies._jar[SANDBOX_COOKIE_NAME]).toBeUndefined();
+    }
+  });
+
+  it("is left, not ended, on the way into the portal", async () => {
+    mockSessionWithClaims(support);
+    mockSandbox({ id: "sample-1", slug: "sandbox-1", sandbox_source_org_id: null });
+    const res = await visit("/gridmaster");
+    expect(res._type).toBe("next");
+    expect(res.cookies._jar[SANDBOX_COOKIE_NAME].value).toBe("");
+  });
+
+  it("opens nothing once it is gone", async () => {
+    mockSessionWithClaims(support);
+    mockSandbox(null);
+    const res = await visit("/schedule");
+    expect(res._redirectUrl).toBe("http://gridmaster.localhost:3000/gridmaster");
+    expect(res.cookies._jar[SANDBOX_COOKIE_NAME].value).toBe("");
   });
 });
 

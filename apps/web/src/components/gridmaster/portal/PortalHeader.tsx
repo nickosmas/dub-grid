@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { platformRoleCan } from "@dubgrid/authz";
 import { getAvatarTypography } from "@dubgrid/design-tokens";
 import { useAuth } from "@/components/AuthProvider";
 import { Button } from "@/components/Button";
@@ -11,6 +12,7 @@ import { fetchAccountIdentity } from "@/features/account/client";
 import { TEAM_ROLE_LABELS } from "@/features/gridmaster/team";
 import { useAvatarTone } from "@/hooks/useAvatarTone";
 import { getAvatarInitials } from "@/lib/utils";
+import { OpenSampleOrganization } from "./OpenSampleOrganization";
 import { usePortal, type PortalPlace } from "./navigation";
 
 function useAccountName(): string | null {
@@ -57,6 +59,7 @@ export function PortalHeader({
   const name = useAccountName();
   const tone = useAvatarTone(currentUserId ?? "");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openingSample, setOpeningSample] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -134,6 +137,18 @@ export function PortalHeader({
               >
                 Profile
               </Button>
+              {platformRoleCan(role, "sample.use") ? (
+                <Button
+                  className="dg-menu-item"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setOpeningSample(true);
+                  }}
+                >
+                  Sample organization
+                </Button>
+              ) : null}
               <div className="dg-menu-divider" />
               <Button
                 className="dg-menu-item"
@@ -149,6 +164,7 @@ export function PortalHeader({
           ) : null}
         </div>
       </div>
+      {openingSample ? <OpenSampleOrganization onClose={() => setOpeningSample(false)} /> : null}
     </header>
   );
 }

@@ -45,6 +45,8 @@ const PERMISSION_HOLDERS = {
   "compliance.read": ["security"],
   "features.manage": ["engineering"],
   "health.read": ["engineering"],
+  // The database names the same roles in is_own_sample_org (184).
+  "sample.use": ["support", "operations", "engineering"],
 } as const satisfies Record<string, readonly PlatformStaffRole[]>;
 
 export type PlatformPermission = keyof typeof PERMISSION_HOLDERS;

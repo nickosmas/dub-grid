@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAuthenticatedUserWithTokenClaims } from "@/lib/api-auth";
+import { requireAuthenticatedUserWithTokenClaims, requirePlatformPermission } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -11,6 +11,7 @@ import {
   SANDBOX_OPEN_ELSEWHERE_CODE,
   encodeSandboxCookieValue,
 } from "@/lib/sandbox-cookie";
+import { createSampleOrganization } from "@/features/test-sandbox/sample-organization";
 import {
   createSandboxForUser,
   deleteSandboxForUser,
@@ -28,7 +29,12 @@ export const dynamic = "force-dynamic";
 const requestSchema = z.discriminatedUnion("action", [
   // replaceExisting: the person saw that a sandbox is open in another session
   // and chose to discard it. Without it, Enter refuses rather than deleting.
-  z.object({ action: z.literal("enter"), replaceExisting: z.boolean().optional() }),
+  // sample: a DubGrid team member's sample organization, copied from nobody.
+  z.object({
+    action: z.literal("enter"),
+    replaceExisting: z.boolean().optional(),
+    sample: z.boolean().optional(),
+  }),
   z.object({ action: z.literal("exit") }),
   // Reset = wipe and re-create. Used by the banner's Reset button so the
   // user can discard accumulated sandbox changes and start with a fresh
@@ -105,11 +111,21 @@ export async function POST(req: NextRequest) {
     const isReset = parsed.data.action === "reset";
     const existing = await findActiveSandboxForUser(serviceClient, auth.user.id, auth.sessionId);
 
+    // A sandbox copied from no organization is a team member's sample. Only a
+    // live team role opens or resets one.
+    const isSample = isReset
+      ? existing !== null && existing.sourceOrgId === null
+      : parsed.data.action === "enter" && parsed.data.sample === true;
+    if (isSample) {
+      const team = await requirePlatformPermission(req, "sample.use");
+      if ("response" in team) return team.response;
+    }
+
     // Enter starts from this verified session's organization claim. Reset
     // starts from the source recorded on the current session's authoritative
     // sandbox row, never from the globally mutable profiles.org_id fallback.
     const sourceOrgId = isReset ? (existing?.sourceOrgId ?? null) : getClaimOrgId(auth.claims);
-    if (!sourceOrgId) {
+    if (!sourceOrgId && !isSample) {
       return NextResponse.json(
         { error: "Pick an organization before starting Practice Mode." },
         { status: 400 },
@@ -118,8 +134,11 @@ export async function POST(req: NextRequest) {
 
     // Read live rather than from the token's claims, which trail a role change
     // until the session refreshes: this is the access the sandbox is made with.
-    const access = await getTestSandboxAccess(serviceClient, auth.user.id, sourceOrgId);
-    if (!access) {
+    const access =
+      isSample || !sourceOrgId
+        ? null
+        : await getTestSandboxAccess(serviceClient, auth.user.id, sourceOrgId);
+    if (!isSample && !access) {
       return NextResponse.json(
         { error: "You need to belong to this organization to use Practice Mode." },
         { status: 403 },
@@ -137,8 +156,9 @@ export async function POST(req: NextRequest) {
       if (elsewhere) {
         return NextResponse.json(
           {
-            error:
-              "You already have Practice Mode open in another window or device. Starting it here closes it there and discards those changes.",
+            error: isSample
+              ? "Your sample organization is open in another window or on another device. Opening it here ends that session and discards its changes."
+              : "You already have Practice Mode open in another window or device. Starting it here closes it there and discards those changes.",
             code: SANDBOX_OPEN_ELSEWHERE_CODE,
             startedAt: elsewhere.startedAt,
           },
@@ -159,7 +179,8 @@ export async function POST(req: NextRequest) {
     // is one that ended because the owner's access changed since.
     const isReusable =
       !isReset &&
-      existing?.sourceOrgId === sourceOrgId &&
+      existing !== null &&
+      existing.sourceOrgId === (isSample ? null : sourceOrgId) &&
       (await findUsableSandbox(serviceClient, {
         sandboxOrgId: existing.id,
         userId: auth.user.id,
@@ -170,20 +191,17 @@ export async function POST(req: NextRequest) {
       await deleteSandboxForUser({ serviceClient, actor: auth.user });
     }
 
+    const owner = { serviceClient, actor: auth.user, sessionId: auth.sessionId };
     const created = reusable
       ? null
-      : await createSandboxForUser({
-          serviceClient,
-          actor: auth.user,
-          sessionId: auth.sessionId,
-          sourceOrgId,
-          access,
-        });
+      : sourceOrgId && access
+        ? await createSandboxForUser({ ...owner, sourceOrgId, access })
+        : await createSampleOrganization(owner);
     const sandbox = created ?? reusable!;
     // Every lesson should have an example, so this is ours to look into.
     if (created?.missingLessons.length) {
       logger.warn(
-        { sourceOrgId, lessons: created.missingLessons },
+        { sourceOrgId, isSample, lessons: created.missingLessons },
         "Test sandbox has lessons without an example",
       );
       Sentry.captureMessage("Test sandbox has lessons without an example", "warning");

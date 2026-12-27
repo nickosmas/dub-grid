@@ -21,10 +21,13 @@ interface Rows {
   source?: { archived_at: string | null; suspended_at: string | null } | null;
   employee?: { suspended_at: string | null } | null;
   employeeError?: { message: string };
+  isSample?: boolean;
+  hasTeamRole?: boolean;
 }
 
 function client(rows: Rows) {
   return {
+    rpc: async () => ({ data: rows.hasTeamRole ?? false, error: null }),
     from(table: string) {
       const filters: Record<string, unknown> = {};
       const answer = () => {
@@ -32,6 +35,7 @@ function client(rows: Rows) {
         if (table === "profiles") return rows.profile ?? null;
         if (table === "organizations") {
           if (filters.workspace_kind === "sandbox") return rows.sandbox ?? null;
+          if (filters.id === SANDBOX_ORG) return { sandbox_is_sample: rows.isSample ?? false };
           return rows.source === undefined ? LIVE_SOURCE : rows.source;
         }
         const membership =
@@ -120,6 +124,7 @@ describe("findUsableSandbox", () => {
     await expect(find({ sandbox, membership: { org_role: "user" } })).resolves.toEqual({
       id: SANDBOX_ORG,
       orgRole: "user",
+      isSample: false,
     });
   });
 
@@ -151,7 +156,7 @@ describe("findUsableSandbox", () => {
         membership: admin({ canEditShifts: true, canEditNotes: true }),
         sandboxMembership: admin({ canEditNotes: true, canViewStaff: false, canEditShifts: true }),
       }),
-    ).resolves.toEqual({ id: SANDBOX_ORG, orgRole: "admin" });
+    ).resolves.toEqual({ id: SANDBOX_ORG, orgRole: "admin", isSample: false });
   });
 
   it("finds nothing for a sandbox this session doesn't own, or one with no source", async () => {
@@ -160,5 +165,16 @@ describe("findUsableSandbox", () => {
     await expect(
       find({ sandbox: { id: SANDBOX_ORG, sandbox_source_org_id: null }, membership }),
     ).resolves.toBeNull();
+  });
+
+  it("finds a team member's sample while their role opens it, and no other one with no source", async () => {
+    const sample = { id: SANDBOX_ORG, sandbox_source_org_id: null };
+    await expect(find({ sandbox: sample, isSample: true, hasTeamRole: true })).resolves.toEqual({
+      id: SANDBOX_ORG,
+      orgRole: "super_admin",
+      isSample: true,
+    });
+    await expect(find({ sandbox: sample, isSample: true })).resolves.toBeNull();
+    await expect(find({ sandbox: sample, hasTeamRole: true })).resolves.toBeNull();
   });
 });

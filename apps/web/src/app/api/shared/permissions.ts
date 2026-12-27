@@ -402,6 +402,7 @@ export async function resolveEffectiveOrgId(
     sessionId: auth.sessionId,
   });
   if (!ownedSandbox) throw new Error("Invalid Test Sandbox ownership state");
+  if (ownedSandbox.isSample) return ownedSandbox.id;
   const { data: profile } = await svc
     .from("profiles")
     .select("platform_role")
@@ -507,13 +508,15 @@ export async function requireOrgPermissions(
   // When the user has an active sandbox cookie (verified server-side
   // here), route ALL org-scoped checks to their sandbox regardless of
   // the orgId argument. Gridmasters intentionally manage other orgs, so
-  // we exempt them — their actions on non-sandbox orgs stay as-is.
+  // we exempt them — their actions on non-sandbox orgs stay as-is. Their own
+  // sample organization is the exception: there they are only its Super Admin.
   // Endpoints can also opt out via { ignoreSandbox: true } when they
   // legitimately need to operate on the real organization (e.g. billing).
   const sandboxCookieValue = options?.ignoreSandbox
     ? null
     : req.cookies.get(SANDBOX_COOKIE_NAME)?.value;
   let redirectedToSandbox = false;
+  let inSample = false;
   if (sandboxCookieValue) {
     const sb = getSandboxFromCookie(`${SANDBOX_COOKIE_NAME}=${sandboxCookieValue}`);
     if (auth.sessionId == null) {
@@ -537,7 +540,11 @@ export async function requireOrgPermissions(
       logger.error({ error, orgId }, "requireOrgPermissions: sandbox read failed");
       return { response: unavailableResponse() };
     }
-    if (ownedSandbox) {
+    if (ownedSandbox?.isSample) {
+      orgId = ownedSandbox.id;
+      redirectedToSandbox = true;
+      inSample = true;
+    } else if (ownedSandbox) {
       const { data: profile } = await serviceClient
         .from("profiles")
         .select("platform_role")
@@ -616,8 +623,8 @@ export async function requireOrgPermissions(
   }
 
   let platformRole: PlatformTeamRole | null =
-    profile?.platform_role === "gridmaster" ? "owner" : null;
-  if (!platformRole && !membership && options?.platformPermission) {
+    profile?.platform_role === "gridmaster" && !inSample ? "owner" : null;
+  if (!platformRole && !membership && !inSample && options?.platformPermission) {
     const platform = await requirePlatformPermission(req, options.platformPermission);
     if (!("response" in platform) && platform.user.id === auth.user.id) {
       platformRole = platform.role;

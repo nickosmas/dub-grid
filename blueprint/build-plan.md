@@ -1583,5 +1583,5 @@
         logs that record everything known; alerts by role.
   - [x] 69d. **View an organization** - the Owner and Support see the app as an
         organization does, view only, without impersonating anyone.
-  - [ ] 69e. **A sample organization** - a made-up one that the Owner, Support,
+  - [x] 69e. **A sample organization** - one with invented data that the Owner, Support,
         Operations and Engineering can open.
