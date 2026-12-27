@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
+import { useIsOrganizationView } from "@/components/OrganizationViewGate";
 import { EmptyState } from "@/components/EmptyState";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { NumericBadge } from "@/components/ui/numeric-badge";
@@ -51,6 +52,7 @@ export default function NotificationBell({
   hidden?: boolean;
 } = {}) {
   const { user } = useAuth();
+  const isView = useIsOrganizationView();
   const userId = user?.id ?? null;
   // Alerts are org-filtered server-side, so the org is part of this cache's
   // identity, not just of the request.
@@ -68,7 +70,7 @@ export default function NotificationBell({
       ? queryKeys.notifications.unreadCount(userId, orgId)
       : ["notifications", "anon", "unreadCount"],
     queryFn: fetchUnreadNotificationCount,
-    enabled: !!userId,
+    enabled: !!userId && !isView,
     // No refetchInterval. useNotificationsRealtime (mounted just below)
     // invalidates the ["notifications", userId] prefix on every CDC event for
     // this user, which covers this key, and re-invalidates after a channel
@@ -89,7 +91,7 @@ export default function NotificationBell({
       ? queryKeys.notifications.recent(userId, orgId)
       : ["notifications", "anon", "recent"],
     queryFn: () => fetchNotifications({ limit: 20 }),
-    enabled: open && !!userId,
+    enabled: open && !!userId && !isView,
   });
 
   useNotificationsRealtime({ userId });
@@ -291,6 +293,13 @@ export default function NotificationBell({
               >
                 Loading
               </div>
+            ) : isView ? (
+              <EmptyState
+                size="inline"
+                title="Alerts aren't available in a view-only session"
+                description="Each person's alerts are private to them."
+                style={{ margin: 12 }}
+              />
             ) : notifications.length === 0 ? (
               <EmptyState size="inline" title="No alerts" style={{ margin: 12 }} />
             ) : (
@@ -310,7 +319,7 @@ export default function NotificationBell({
           </div>
 
           {/* Footer: view all */}
-          {onViewAll ? (
+          {isView ? null : onViewAll ? (
             <Button
               type="button"
               onClick={() => {

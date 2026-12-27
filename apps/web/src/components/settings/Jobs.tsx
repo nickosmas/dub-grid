@@ -1,5 +1,6 @@
 "use client";
 
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import type {
@@ -785,7 +786,7 @@ function DefaultShiftToggle({
       );
     } catch {
       setEnabled(organization.defaultShiftEnabled);
-      toast.error("We couldn't save that setting. Try again.");
+      toast.error(changeFailedMessage("We couldn't save that setting. Try again."));
     } finally {
       setSaving(false);
       setConfirmingOff(false);
