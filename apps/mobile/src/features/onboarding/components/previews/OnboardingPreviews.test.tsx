@@ -148,6 +148,8 @@ describe("TeamPreview", () => {
     expect(screen.getByText("Supervisor")).toBeInTheDocument();
     // The page is named Shift, its date in the card's corner.
     expect(screen.getByText("Shift")).toBeInTheDocument();
+    // On duty, a shift can't be dropped or swapped, so the app offers neither.
+    expect(screen.queryByText("Drop shift")).toBeNull();
     // Everyone shares your shift and area, so only the card above names them.
     expect(screen.getAllByText("Day Shift")).toHaveLength(1);
     expect(screen.getAllByText("Sheltered Care")).toHaveLength(1);
@@ -185,7 +187,7 @@ describe("CoverShiftsPreview", () => {
     device.split = { tall: false };
     render(<CoverShiftsPreview />);
 
-    expect(screen.getByRole("button", { name: "Needs you, 2", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Needs you, 1", hidden: true })).toBeInTheDocument();
     // The phone's card, with who else works the two shifts always open under it.
     expect(screen.getByText("Chloe Park")).toBeInTheDocument();
     expect(screen.getByText("asked you to swap shifts")).toBeInTheDocument();
