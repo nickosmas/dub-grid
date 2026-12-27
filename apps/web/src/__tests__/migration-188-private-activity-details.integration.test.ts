@@ -58,6 +58,11 @@ describe.runIf(db)("private activity details (188, live DB)", () => {
     return rows[0] ?? null;
   }
 
+  async function isMarked(id: string): Promise<boolean> {
+    const { rows } = await db!.query("SELECT by_dubgrid FROM public.audit_log WHERE id = $1", [id]);
+    return rows[0].by_dubgrid;
+  }
+
   async function found(reader: string, filter: "p_target" | "p_actor_id", value: string) {
     const { rows } = await db!.query(
       `SELECT action FROM public.${reader}(p_org_id => $1, ${filter} => $2)`,
@@ -118,6 +123,7 @@ describe.runIf(db)("private activity details (188, live DB)", () => {
       details: {},
     });
     expect(await keptPrivately(id)).toMatchObject({ actor_id: formerOwner });
+    expect(await isMarked(id)).toBe(true);
   });
 
   it("leaves an organization's own entries as they are", async () => {
@@ -128,6 +134,7 @@ describe.runIf(db)("private activity details (188, live DB)", () => {
       details: { reason: "their own words" },
     });
     expect(await keptPrivately(id)).toBeNull();
+    expect(await isMarked(id)).toBe(false);
     expect(await found("get_filtered_audit_log", "p_target", "their own words")).toEqual([
       "org.exported",
     ]);

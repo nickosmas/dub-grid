@@ -80,6 +80,14 @@ describe("a visit as the organization reads it", () => {
     );
   });
 
+  it("knows a change made inside a member's account once it no longer names anyone", () => {
+    const shown = forOrganizationReader(
+      entry({ action: "role.changed", actorId: null, details: { from: "a" }, byDubGrid: true }),
+    );
+    expect(shown).toMatchObject({ actorName: "DubGrid Support", details: { from: "a" } });
+    expect(isSystemActivity(shown)).toBe(false);
+  });
+
   it("carries no reason, session or team member", () => {
     const sent = JSON.stringify(forOrganizationReader(entry()));
     for (const secret of [REASON, "session-1", "team-member-id", "support.person", "Sam Support"]) {

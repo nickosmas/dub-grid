@@ -104,7 +104,7 @@ export async function forOrganizationReaders<TId>(
 }
 
 /** What the team typed for itself, as `audit_log_private` keeps it. */
-function withoutPrivateDetails(details: Record<string, unknown>): Record<string, unknown> {
+export function withoutPrivateDetails(details: Record<string, unknown>): Record<string, unknown> {
   const { reason: _reason, justification: _justification, ...shown } = details;
   return shown;
 }
@@ -115,7 +115,8 @@ export function forOrganizationReader<TId>(
   team: ReadonlySet<string> = new Set(),
 ): EnrichedAuditEntry<TId> {
   const shownAction = ORGANIZATION_ACTION_BY_WRITTEN[entry.action];
-  const byTeam = isByDubGrid(entry.details) || team.has(entry.actorId ?? "");
+  const byTeam =
+    entry.byDubGrid === true || isByDubGrid(entry.details) || team.has(entry.actorId ?? "");
   if (!shownAction && !byTeam) return entry;
 
   const anonymous = {

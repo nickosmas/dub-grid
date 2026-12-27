@@ -112,6 +112,7 @@ export async function enrichAuditRows<TId = number>(
       }),
       details,
       createdAt: row.created_at as string,
+      ...(row.by_dubgrid === true ? { byDubGrid: true } : {}),
       ...(includeOrigin ? { origin: originOf(row, impersonations, profileLabels) } : {}),
     };
   });

@@ -6,6 +6,12 @@
 -- them. This step copies and removes nothing, so the code already live keeps
 -- working; 189 clears the copies left in the log.
 
+-- An organization's page still has to say DubGrid did it once the entry no
+-- longer names who. A change made inside a member's account says so nowhere else.
+ALTER TABLE public.audit_log ADD COLUMN by_dubgrid BOOLEAN NOT NULL DEFAULT FALSE;
+COMMENT ON COLUMN public.audit_log.by_dubgrid IS
+  'The DubGrid team did this. audit_log_private says who.';
+
 CREATE TABLE public.audit_log_private (
   audit_id BIGINT PRIMARY KEY
     REFERENCES public.audit_log(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
@@ -52,6 +58,7 @@ BEGIN
      AND NOT public.is_dubgrid_team_account(NEW.actor_id) THEN
     RETURN NEW;
   END IF;
+  NEW.by_dubgrid := TRUE;
   SELECT COALESCE(array_agg(key), '{}') INTO v_keys
     FROM jsonb_object_keys(
       CASE WHEN jsonb_typeof(NEW.details) = 'object' THEN NEW.details ELSE '{}'::jsonb END
@@ -96,6 +103,10 @@ SELECT audit.id, audit.actor_id, audit.actor_email, audit.ip_address, audit.user
   ) AS kept ON TRUE
  WHERE audit.details ->> 'initiated_by' IN ('gridmaster', 'gridmaster_sync')
     OR audit.actor_id IN (SELECT id FROM team);
+
+UPDATE public.audit_log
+   SET by_dubgrid = TRUE
+ WHERE id IN (SELECT audit_id FROM public.audit_log_private);
 
 -- Both halves of every entry, for Gridmaster's own pages.
 CREATE VIEW public.audit_log_full WITH (security_invoker = true) AS
