@@ -170,6 +170,7 @@ async function handleGET(req: NextRequest, timer: Timer) {
           inactive,
         ),
         ...employmentFlags,
+        ...(auth.claims.in_sample === true ? { inSample: true } : {}),
       });
     }
 

@@ -17,6 +17,7 @@ import { FlaskConical } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { changeSandbox } from "@/features/test-sandbox/client";
 import { setUserViewActive } from "@/hooks";
+import { isSampleOrganization } from "@/hooks/useIsInSandbox";
 import { SANDBOX_ENDED_NOTICE_COOKIE } from "@/lib/sandbox-cookie";
 
 /**
@@ -66,6 +67,32 @@ export default function SandboxBanner() {
   const org = bootstrapQuery.data?.org ?? null;
   if (!org || org.workspaceKind !== "sandbox") return null;
 
+  const isSample = isSampleOrganization(org);
+  const words = isSample
+    ? {
+        label: "Sample organization",
+        text: "This is a sample organization. It contains no customer data.",
+        reset: "Reset",
+        resetting: "Resetting your sample organization",
+        exit: "Back to portal",
+        exiting: "Back to portal",
+      }
+    : {
+        label: "You're in Practice Mode",
+        text: "You\u2019re in Practice Mode. Nothing here affects your real schedule.",
+        reset: "Reset Practice Mode",
+        resetting: "Resetting Practice Mode",
+        exit: "Exit Practice Mode",
+        exiting: "Exiting Practice Mode",
+      };
+
+  function leave() {
+    if (!isSample) return run("exit");
+    // Opening the portal leaves the sample and keeps it as it is.
+    setPendingAction("exit");
+    window.location.assign("/gridmaster");
+  }
+
   async function run(action: "exit" | "reset") {
     setPendingAction(action);
     setError(null);
@@ -81,7 +108,7 @@ export default function SandboxBanner() {
         <BrandLoadingScreen
           animation="climb"
           revealAfterMs={0}
-          label={pendingAction === "exit" ? "Exiting Practice Mode" : "Resetting Practice Mode"}
+          label={pendingAction === "exit" ? words.exiting : words.resetting}
         />
       ) : null}
       <Banner
@@ -89,7 +116,7 @@ export default function SandboxBanner() {
         layout="bar"
         icon={FlaskConical}
         role="status"
-        aria-label="You're in Practice Mode"
+        aria-label={words.label}
         className="flex-wrap"
         action={
           <div className="flex items-center gap-2">
@@ -99,25 +126,30 @@ export default function SandboxBanner() {
               onClick={() => run("reset")}
               disabled={pendingAction != null}
               className="dg-btn dg-btn-secondary dg-btn-sm"
-              title="Discard your changes here and start over."
+              title={
+                isSample
+                  ? "Discard your changes and restore the original data."
+                  : "Discard your changes here and start over."
+              }
             >
-              <ButtonLoading loading={pendingAction === "reset"}>Reset Practice Mode</ButtonLoading>
+              <ButtonLoading loading={pendingAction === "reset"}>{words.reset}</ButtonLoading>
             </Button>
             <Button
               type="button"
-              onClick={() => run("exit")}
+              onClick={leave}
               disabled={pendingAction != null}
               className="dg-btn dg-btn-secondary dg-btn-sm"
             >
-              <ButtonLoading loading={pendingAction === "exit"}>Exit Practice Mode</ButtonLoading>
+              <ButtonLoading loading={pendingAction === "exit"}>{words.exit}</ButtonLoading>
             </Button>
           </div>
         }
       >
-        <TruncatedText
-          text={"You\u2019re in Practice Mode. Nothing here affects your real schedule."}
-          style={{ minWidth: 0 }}
-        />
+        {isSample ? (
+          <span>{words.text}</span>
+        ) : (
+          <TruncatedText text={words.text} style={{ minWidth: 0 }} />
+        )}
       </Banner>
     </>
   );

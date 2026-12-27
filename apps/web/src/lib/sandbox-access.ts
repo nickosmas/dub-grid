@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import { PLATFORM_STAFF_ROLES, platformRoleCan } from "@dubgrid/authz";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AdminPermissions, OrganizationRole } from "@/types";
 
@@ -80,6 +81,43 @@ function isSameAccess(access: SandboxAccess, membership: MembershipRow): boolean
   );
 }
 
+const SAMPLE_TEAM_ROLES = PLATFORM_STAFF_ROLES.filter((role) =>
+  platformRoleCan(role, "sample.use"),
+);
+
+/**
+ * Whether a sandbox with no source is the sample organization of a team member
+ * whose role still opens it. A customer's sandbox loses its source when that
+ * organization is purged, and stays closed.
+ */
+async function isUsableSample(
+  serviceClient: SupabaseClient,
+  sandboxOrgId: string,
+  userId: string,
+): Promise<boolean> {
+  const [sample, role] = await Promise.all([
+    serviceClient
+      .from("organizations")
+      .select("sandbox_is_sample")
+      .eq("id", sandboxOrgId)
+      .maybeSingle(),
+    serviceClient.rpc("platform_actor_has_role", {
+      p_actor_id: userId,
+      p_roles: SAMPLE_TEAM_ROLES,
+    }),
+  ]);
+  const error = sample.error ?? role.error;
+  if (error) throw error;
+  return sample.data?.sandbox_is_sample === true && role.data === true;
+}
+
+export interface UsableSandbox {
+  id: string;
+  orgRole: OrganizationRole;
+  /** A DubGrid team member's sample organization rather than a copy of someone's own. */
+  isSample: boolean;
+}
+
 /**
  * The sandbox this session owns, if its owner may still use one. Every
  * permission check inside reads the owner's membership of the copy, so once
@@ -89,7 +127,7 @@ function isSameAccess(access: SandboxAccess, membership: MembershipRow): boolean
 export async function findUsableSandbox(
   serviceClient: SupabaseClient,
   input: { sandboxOrgId: string; userId: string; sessionId: string },
-): Promise<{ id: string; orgRole: OrganizationRole } | null> {
+): Promise<UsableSandbox | null> {
   const { data: sandbox, error } = await serviceClient
     .from("organizations")
     .select("id, sandbox_source_org_id")
@@ -100,13 +138,18 @@ export async function findUsableSandbox(
     .is("archived_at", null)
     .maybeSingle();
   if (error) throw error;
-  if (!sandbox?.sandbox_source_org_id) return null;
+  if (!sandbox) return null;
 
   const sandboxOrgId = sandbox.id as string;
+  if (!sandbox.sandbox_source_org_id) {
+    return (await isUsableSample(serviceClient, sandboxOrgId, input.userId))
+      ? { id: sandboxOrgId, orgRole: "super_admin", isSample: true }
+      : null;
+  }
   const [access, membership] = await Promise.all([
     getTestSandboxAccess(serviceClient, input.userId, sandbox.sandbox_source_org_id as string),
     readMembership(serviceClient, input.userId, sandboxOrgId),
   ]);
   if (!access || !membership || !isSameAccess(access, membership)) return null;
-  return { id: sandboxOrgId, orgRole: access.orgRole };
+  return { id: sandboxOrgId, orgRole: access.orgRole, isSample: false };
 }

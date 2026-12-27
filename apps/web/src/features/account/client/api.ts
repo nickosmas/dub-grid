@@ -111,6 +111,8 @@ export interface AccountPermissionsResponse {
   isOnSchedule?: boolean;
   isManagementUser?: boolean;
   ownAvatarColor?: number | null;
+  /** Set in a DubGrid team member's sample organization, where they are only its Super Admin. */
+  inSample?: boolean;
   // True when the caller is admin/super_admin/gridmaster and has no
   // verified TOTP factor — drives a dismissible nag banner, never a block.
 }

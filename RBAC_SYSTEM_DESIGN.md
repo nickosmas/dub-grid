@@ -201,7 +201,9 @@ CREATE TABLE public.organizations (
 > HttpOnly cookie, reaped by the daily `sandbox-cleanup` cron after 14 days, and
 > are **rejected for mobile login** by `@dubgrid/mobile-api-core`. The `workspace_kind` enum is
 > `('real', 'sandbox')` (default `'real'`) — production orgs are `'real'`, not
-> `'production'`.
+> `'production'`. A sandbox with `sandbox_is_sample` (migration 184) is a DubGrid
+> team member's sample organization: it has no source, is made from built-in data,
+> and its owner is its `super_admin` while their team role holds `sample.use`.
 
 #### organization_memberships (per-org role + admin permissions)
 
