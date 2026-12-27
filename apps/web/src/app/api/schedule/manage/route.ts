@@ -54,6 +54,7 @@ import { DEFAULT_SHIFT_JOB_SYSTEM_KEY } from "@/lib/system-jobs";
 import { ARCHIVED_JOB_MESSAGE, ARCHIVED_JOB_REFUSAL } from "@/lib/archived-jobs";
 import type { AuditAction, AuditResourceType } from "@/lib/audit";
 import logger from "@/lib/logger";
+import { readJsonBody } from "@/lib/request-body";
 import { saveCellsInTurn } from "./batch-cells";
 import type {
   GridOpenShift,
@@ -1358,7 +1359,7 @@ export async function POST(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
+    body = await readJsonBody(req);
   } catch {
     return NextResponse.json({ error: API_ERRORS.INVALID_BODY }, { status: 400 });
   }
@@ -1534,8 +1535,10 @@ export async function POST(req: NextRequest) {
         if ("response" in auth) {
           return auth.response;
         }
+        // Asked as the service role, the database answers as it does an editor.
+        const client = auth.viewing ? auth.serviceClient : auth.userClient;
         const rows = await fetchAllRows<DbDayStaffingNeed>((from, to) =>
-          auth.userClient
+          client
             .rpc("day_staffing_needs_in_range", {
               p_org_id: data.orgId,
               p_start_date: data.startDate,
@@ -1543,7 +1546,11 @@ export async function POST(req: NextRequest) {
             })
             .range(from, to),
         );
-        return NextResponse.json({ needs: rows.map(dayStaffingNeedFromRow) });
+        const seen =
+          auth.viewing && !auth.permissions.canEditShifts
+            ? rows.map((row) => ({ ...row, draft_needed: null }))
+            : rows;
+        return NextResponse.json({ needs: seen.map(dayStaffingNeedFromRow) });
       }
 
       case "addOpenShifts":
@@ -1797,6 +1804,7 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
+        if (auth.viewing) return NextResponse.json({ lastViewed: null });
         const { data: value, error } = await auth.userClient.rpc("get_schedule_last_viewed", {
           p_org_id: data.orgId,
         });

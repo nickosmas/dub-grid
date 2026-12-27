@@ -5,6 +5,7 @@ const requireAuthenticatedUserWithClaims = vi.fn();
 const getImpersonationFromCookie = vi.fn();
 const verifyImpersonationSession = vi.fn();
 const serviceFrom = vi.fn();
+const readOrganizationView = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
   requireAuthenticatedUserWithClaims: (req: NextRequest) => requireAuthenticatedUserWithClaims(req),
@@ -16,6 +17,10 @@ vi.mock("@/lib/impersonation", () => ({
 
 vi.mock("@/lib/impersonation-server", () => ({
   verifyImpersonationSession: (...args: unknown[]) => verifyImpersonationSession(...args),
+}));
+
+vi.mock("@/lib/organization-view-request", () => ({
+  readOrganizationView: (...args: unknown[]) => readOrganizationView(...args),
 }));
 
 vi.mock("@/lib/supabase-service", () => ({
@@ -87,12 +92,37 @@ describe("GET /api/account/permissions", () => {
     requireAuthenticatedUserWithClaims.mockResolvedValue(makeAuth());
     getImpersonationFromCookie.mockReturnValue(null);
     verifyImpersonationSession.mockResolvedValue(null);
+    readOrganizationView.mockResolvedValue(null);
     serviceFrom.mockImplementation((table: string) => makeQuery(table));
   });
 
   function request() {
     return GET(new NextRequest("http://localhost/api/account/permissions"));
   }
+
+  it("answers a team member's view with the access it shows, never their own", async () => {
+    requireAuthenticatedUserWithClaims.mockResolvedValue(
+      makeAuth({ orgId: ORG_ID, orgRole: "user" }),
+    );
+    readOrganizationView.mockResolvedValue({
+      view: { orgRole: "user", orgId: ORG_ID, adminPermissions: null },
+    });
+    const { permissions } = await (await request()).json();
+    expect(readOrganizationView).toHaveBeenCalledWith(expect.anything(), USER_ID, "auth-session-1");
+    expect(permissions).toMatchObject({
+      role: "user",
+      orgId: ORG_ID,
+      isGridmaster: false,
+      isImpersonating: true,
+      canEditShifts: false,
+    });
+    expect(serviceFrom).not.toHaveBeenCalledWith("organization_memberships");
+  });
+
+  it("passes on the refusal of a view that has ended", async () => {
+    readOrganizationView.mockResolvedValue({ response: Response.json({}, { status: 403 }) });
+    expect((await request()).status).toBe(403);
+  });
 
   it("resolves super_admin permissions from the membership row of the claimed org", async () => {
     requireAuthenticatedUserWithClaims.mockResolvedValue(

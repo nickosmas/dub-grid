@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { subscribeOrgScopedRealtime, type RealtimeChangePayload } from "@dubgrid/realtime-core";
 import { reportRealtimeError } from "@/lib/realtime-error-reporting";
+import { liveUpdatesOrgId } from "@/lib/organization-view-cookie";
 import { queryKeys } from "@/lib/query-keys";
 import { uniqueKeys } from "@/lib/realtime-invalidation";
 import { getBrowserSupabaseClient } from "@/features/account/client";
@@ -362,12 +363,14 @@ export function useOrgRealtimeInvalidation({
   includeDrafts?: boolean;
 }) {
   useEffect(() => {
-    if (!orgId) return;
-    return acquireOrgSubscription(orgId, queryClient, false);
+    const followed = liveUpdatesOrgId(orgId);
+    if (!followed) return;
+    return acquireOrgSubscription(followed, queryClient, false);
   }, [orgId, queryClient]);
 
   useEffect(() => {
-    if (!orgId || !includeDrafts) return;
-    return acquireOrgSubscription(orgId, queryClient, true);
+    const followed = liveUpdatesOrgId(orgId);
+    if (!followed || !includeDrafts) return;
+    return acquireOrgSubscription(followed, queryClient, true);
   }, [orgId, queryClient, includeDrafts]);
 }

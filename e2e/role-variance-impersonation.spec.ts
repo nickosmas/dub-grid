@@ -150,7 +150,7 @@ test.describe("role variance: gridmaster impersonation", () => {
         {
           path: "/dashboard",
           finalUrl: /\/dashboard$/,
-          marker: (p) => p.getByText("Viewing with this member's permissions"),
+          marker: (p) => p.getByText("No personal schedule", { exact: true }),
         },
         { path: "/schedule", finalUrl: /\/schedule$/, marker: (p) => p.getByRole("grid") },
         {

@@ -15,6 +15,7 @@ import { RECURRING_SHIFT_COLS } from "@/lib/db/shared";
 import { API_ERRORS, DEFAULT_ERROR_FALLBACK } from "@dubgrid/client-errors";
 import type { AuditAction, AuditResourceType } from "@/lib/audit";
 import logger from "@/lib/logger";
+import { readJsonBody } from "@/lib/request-body";
 import * as Sentry from "@/lib/sentry";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 
@@ -209,7 +210,7 @@ export async function POST(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
+    body = await readJsonBody(req);
   } catch {
     return NextResponse.json({ error: API_ERRORS.INVALID_BODY }, { status: 400 });
   }

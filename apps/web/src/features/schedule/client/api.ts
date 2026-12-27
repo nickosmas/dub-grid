@@ -31,6 +31,7 @@ import type { DraftBreakdown } from "@/lib/draft-utils";
 import type { SegmentCompatibilityMaps } from "@/lib/shift-job-segments";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { formatDateKey } from "@/lib/utils";
+import { readOrganizationViewCookie } from "@/lib/organization-view-cookie";
 
 export interface ScheduleActorNamesResponse {
   names: Record<string, string>;
@@ -699,6 +700,8 @@ export function getScheduleLastViewed(orgId: string): Promise<string | null> {
  * surfacing as an unhandled error; the next visit records it again.
  */
 export function updateScheduleLastViewed(orgId: string): Promise<void> {
+  // A DubGrid team member only viewing the organization leaves no trace on it.
+  if (readOrganizationViewCookie()) return Promise.resolve();
   return requestScheduleManage<{ success: true }>({
     action: "updateScheduleLastViewed",
     orgId,

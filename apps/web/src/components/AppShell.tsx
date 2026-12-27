@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClipPageTrailingWhitespace } from "@/hooks/useClipTrailingWhitespace";
 import Header from "@/components/Header";
 import ImpersonationBanner from "@/components/ImpersonationBanner";
+import OrganizationViewBanner from "@/components/OrganizationViewBanner";
 import UserViewBanner from "@/components/UserViewBanner";
 import InactiveAccountBanner from "@/components/InactiveAccountBanner";
 import SandboxBanner from "@/components/test-sandbox/SandboxBanner";
@@ -24,7 +25,7 @@ import {
   usePermissions,
   useSandboxSourceOrgId,
 } from "@/hooks";
-import { isTeamAccount } from "@/features/gridmaster/team";
+import { isTeamAccount, opensPortal } from "@/features/gridmaster/team";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/components/AuthProvider";
 
@@ -188,12 +189,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     ? (bootstrapQuery.data?.org?.id ?? orgId ?? "bootstrap-pending")
     : "public";
 
-  // Show the org header on app routes, but not when a team account is at /dashboard
-  // (the gridmaster portal renders its own header).
+  // Show the org header on app routes, but not over the Gridmaster portal at
+  // /dashboard, which renders its own.
   // Skip while permissions are loading to prevent mounting AppHeader (and its
   // useOrganizationData hook) before we know the user's role — gridmaster users
   // have no org and the unnecessary fetches add significant latency.
-  const showHeader = !isLoading && isAppRoute(pathname) && !(onTeam && pathname === "/dashboard");
+  const showHeader =
+    !isLoading && isAppRoute(pathname) && !(opensPortal(perms) && pathname === "/dashboard");
 
   return (
     <div ref={shellRef} className="contents">
@@ -201,6 +203,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {isAppRoute(pathname) && (
           <>
             <ImpersonationBanner />
+            <OrganizationViewBanner />
             {!onTeam && <SandboxBanner />}
             <UserViewBanner />
             <InactiveAccountBanner />

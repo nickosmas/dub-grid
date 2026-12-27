@@ -40,6 +40,13 @@ export async function GET(req: NextRequest) {
     }
 
     const includeNotifications = parsed.data.includeNotifications === "1";
+    // The viewer's own alerts are no part of the organization they are viewing.
+    if (auth.claims.viewing_organization === true) {
+      return NextResponse.json({
+        unreadCount: 0,
+        notifications: includeNotifications ? [] : undefined,
+      });
+    }
     const sandboxOrgId = sandboxOrgIdOf(auth.claims);
     if (sandboxOrgId) {
       const inbox = { orgId: sandboxOrgId, userId: auth.user.id };

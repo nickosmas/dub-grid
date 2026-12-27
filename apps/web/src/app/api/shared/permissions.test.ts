@@ -7,12 +7,17 @@ const readSessionOrgId = vi.fn();
 const requirePlatformPermission = vi.fn();
 const createRequestSupabaseClient = vi.fn();
 const getServiceClient = vi.fn();
+const readOrganizationView = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
   createRequestSupabaseClient: (req: NextRequest) => createRequestSupabaseClient(req),
   requireAuthenticatedUser: (req: NextRequest) => requireAuthenticatedUser(req),
   readSessionOrgId: (req: NextRequest) => readSessionOrgId(req),
   requirePlatformPermission: (...args: unknown[]) => requirePlatformPermission(...args),
+}));
+
+vi.mock("@/lib/organization-view-request", () => ({
+  readOrganizationView: (...args: unknown[]) => readOrganizationView(...args),
 }));
 
 vi.mock("@/lib/supabase-service", () => ({
@@ -285,6 +290,71 @@ describe("requireOrgPermissions", () => {
       );
       const read = await requireOrgPermissions(makeRequest(), ORG, () => true);
       expect("response" in read).toBe(false);
+    });
+  });
+
+  describe("a DubGrid team member who is only viewing (69d)", () => {
+    const ORG = "11111111-1111-4111-8111-111111111111";
+    const VIEWER = "8af6f242-c060-4920-a7db-91b4cb66fd26";
+    const view = { orgId: ORG, orgRole: "user", viewerRole: "owner", adminPermissions: null };
+    const organization = {
+      suspended_at: "2026-01-01",
+      subscription_status: "canceled",
+      trial_ends_at: null,
+    };
+
+    const look = async (
+      isAllowed: (permissions: { isGridmaster: boolean; canEditShifts: boolean }) => boolean,
+      options: Record<string, unknown> = {},
+      orgId = ORG,
+    ) => {
+      const { requireOrgPermissions } = await import("./permissions");
+      const req = makeRequest();
+      req.cookies.set("dubgrid-organization-view", "{}");
+      return requireOrgPermissions(req, orgId, isAllowed, options);
+    };
+
+    beforeEach(() => {
+      requireAuthenticatedUser.mockResolvedValue({ user: { id: VIEWER }, sessionId: "session-1" });
+      readOrganizationView.mockResolvedValue({ view });
+      // The viewer is the Owner, whose own access would open everything.
+      getServiceClient.mockReturnValue(
+        createServiceClientMock({
+          membership: null,
+          profile: { platform_role: "gridmaster" },
+          organization,
+        }),
+      );
+    });
+
+    it("holds the Owner to the access the view shows", async () => {
+      const refused = await look((permissions) => permissions.canEditShifts);
+      expect("response" in refused && refused.response.status).toBe(403);
+      const asOwner = await look((permissions) => permissions.isGridmaster);
+      expect("response" in asOwner && asOwner.response.status).toBe(403);
+
+      const read = await look(() => true);
+      expect(read).toMatchObject({ orgId: ORG, platformRole: null, viewing: view });
+    });
+
+    it("opens no organization but the one being viewed", async () => {
+      const other = await look(() => true, {}, "22222222-2222-4222-8222-222222222222");
+      expect("response" in other && other.response.status).toBe(403);
+    });
+
+    it("refuses when the view has ended, without falling back to the viewer's own access", async () => {
+      readOrganizationView.mockResolvedValue({ response: Response.json({}, { status: 403 }) });
+      const ended = await look(() => true);
+      expect("response" in ended && ended.response.status).toBe(403);
+    });
+
+    it("finds the session again for a caller passed in without one", async () => {
+      await look(() => true, { actor: { id: VIEWER } });
+      expect(readOrganizationView).toHaveBeenCalledWith(expect.anything(), VIEWER, "session-1");
+
+      requireAuthenticatedUser.mockResolvedValue({ user: { id: "someone" }, sessionId: "s" });
+      const other = await look(() => true, { actor: { id: VIEWER } });
+      expect("response" in other && other.response.status).toBe(403);
     });
   });
 
