@@ -19,6 +19,8 @@ import { NumericBadge } from "../../../shared/components/NumericBadge";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
 import { WashInk, type WashTone } from "../../../shared/layout/WashInk";
+import { GlassSkyProvider, washGlassTint } from "../../../shared/layout/GlassSky";
+import { useIsDarkMode } from "../../../shared/providers/ThemeModeProvider";
 import { homeWash } from "../../../shared/theme/home-wash";
 import { mobileHomeGlass, mobileSpace } from "../../../shared/theme/tokens";
 import { moonAge } from "../../calm-home/art/moon";
@@ -189,7 +191,7 @@ export function HomeGlassWeek({
   const beside = drawing != null;
 
   const stepButtons = steps ? (
-    <WashInk initial="blue" style={styles.steps}>
+    <WashInk initial="blue" piece="control" style={styles.steps}>
       {(tone) => (
         <>
           {/* First, so the arrows stay under the finger as it comes and goes. */}
@@ -457,46 +459,49 @@ export function HomeGlassHeader<Value extends string>({
     /** The holiday look the wash behind wears, whose hue the switch's thumb takes. */
     look?: HolidayLook | null;
   }) {
+  const isDark = useIsDarkMode();
   const drawing = useHolidayDrawing(holiday);
   const ambient = useHeroAmbient(holiday?.art ?? null, holiday?.night ?? false);
   return (
-    <View ref={ambient.rootRef} style={styles.root} onLayout={ambient.onRootLayout}>
-      {ambient.layer}
-      <View style={styles.greetingRow} onLayout={ambient.track.greeting}>
-        <HomeGlassGreeting
-          firstName={firstName}
-          greeting={greeting}
-          ownsStatusBar={ownsStatusBar}
-          todayDate={todayDate}
-        />
-        <HomeGlassBell unreadCount={unreadCount} />
-      </View>
+    <GlassSkyProvider value={washGlassTint(look, isDark)}>
+      <View ref={ambient.rootRef} style={styles.root} onLayout={ambient.onRootLayout}>
+        {ambient.layer}
+        <View style={styles.greetingRow} onLayout={ambient.track.greeting}>
+          <HomeGlassGreeting
+            firstName={firstName}
+            greeting={greeting}
+            ownsStatusBar={ownsStatusBar}
+            todayDate={todayDate}
+          />
+          <HomeGlassBell unreadCount={unreadCount} />
+        </View>
 
-      <View style={styles.week} onLayout={ambient.track.week}>
-        <HomeGlassWeek
-          {...week}
-          drawing={drawing}
-          onDrawingLayout={ambient.track.drawing}
-          steps={sideColumn ? undefined : { onPreviousWeek, onNextWeek, onToday }}
-          todayDate={todayDate}
-        />
-      </View>
-
-      {viewSwitch ? (
-        <View style={styles.viewSwitch} onLayout={ambient.track.switch}>
-          <SegmentedControl
-            accessibilityLabel="Home view"
-            fixedLabels
-            options={viewSwitch.options}
-            sky={homeWash(look, true).colors[0]}
-            stretch
-            track="tint"
-            value={viewSwitch.value}
-            onChange={viewSwitch.onChange}
+        <View style={styles.week} onLayout={ambient.track.week}>
+          <HomeGlassWeek
+            {...week}
+            drawing={drawing}
+            onDrawingLayout={ambient.track.drawing}
+            steps={sideColumn ? undefined : { onPreviousWeek, onNextWeek, onToday }}
+            todayDate={todayDate}
           />
         </View>
-      ) : null}
-    </View>
+
+        {viewSwitch ? (
+          <View style={styles.viewSwitch} onLayout={ambient.track.switch}>
+            <SegmentedControl
+              accessibilityLabel="Home view"
+              fixedLabels
+              options={viewSwitch.options}
+              sky={homeWash(look, true).colors[0]}
+              stretch
+              track="tint"
+              value={viewSwitch.value}
+              onChange={viewSwitch.onChange}
+            />
+          </View>
+        ) : null}
+      </View>
+    </GlassSkyProvider>
   );
 }
 

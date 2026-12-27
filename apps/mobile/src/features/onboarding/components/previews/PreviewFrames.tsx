@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
+import { GlassSkyProvider, washGlassTint } from "../../../../shared/layout/GlassSky";
 import { AppIcon } from "../../../../shared/components/AppIcon";
 import { Text } from "../../../../shared/components/Text";
 import type { AppIconName } from "../../../../shared/components/app-icons";
@@ -245,7 +246,9 @@ export function OpenDuoFrame({
     <DuoScreen testID="preview-duo-open">
       {wash ? <HomeGlassWash height={DUO_OPEN.height} /> : null}
       <View style={styles.duoPage}>
-        {header}
+        <GlassSkyProvider value={wash ? washGlassTint(null, isDark) : null}>
+          {header}
+        </GlassSkyProvider>
         <View style={styles.duoPanes}>
           <View style={styles.duoList}>{list}</View>
           <View style={[styles.duoDetail, wash ? null : styles.duoDetailRuled]}>{detail}</View>
@@ -294,7 +297,7 @@ export function DuoColumn({
         <View key={group[0]} style={[styles.tools, wash ? styles.toolsGlass : styles.toolsPlain]}>
           {group.map((name) => (
             <View key={name} style={styles.tool}>
-              <AppIcon color={mobileColors.textPrimary} name={name} size={22} />
+              <AppIcon color={wash ? "#FFFFFF" : mobileColors.textPrimary} name={name} size={22} />
             </View>
           ))}
         </View>
@@ -480,9 +483,9 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    // Liquid Glass over Home's color: the app's symbols stay the theme's own.
+    // Liquid Glass in the color it takes from Home's top.
     toolsGlass: {
-      backgroundColor: isDark ? "rgba(44, 44, 48, 0.6)" : "rgba(255, 255, 255, 0.6)",
+      backgroundColor: washGlassTint(null, isDark),
     },
     toolsPlain: {
       backgroundColor: mobileColors.surfaceSecondary,

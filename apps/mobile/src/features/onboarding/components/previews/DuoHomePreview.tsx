@@ -52,7 +52,7 @@ function OpenDuo() {
       header={<DuoHomeHeader />}
       list={<DuoHomeList />}
       tab="home"
-      toolGroups={[["alerts"], ["back", "forward"]]}
+      toolGroups={[["alerts"], ["back"], ["forward"]]}
     />
   );
 }
@@ -255,7 +255,7 @@ function ClosedDuo() {
                 wash
                 height={CLOSED.height}
                 tab="home"
-                toolGroups={[["back", "forward"]]}
+                toolGroups={[["back"], ["forward"]]}
               />
             </View>
           </View>

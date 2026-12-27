@@ -20,11 +20,12 @@ function whiteContrast(hex: string): number {
  * its white label still reads on. One blue for every sky clashed with the
  * holidays' colors and the calm pictures (owner, 2026-12-22). Solid, so no
  * picture shows through the label.
+ * `maxChroma` lifts the cap on its strength, for a light top as vivid itself.
  */
-export function skyThumb(sky: string): string {
+export function skyThumb(sky: string, maxChroma = MAX_CHROMA): string {
   const [, a, b] = toLab(sky);
   const chroma = Math.hypot(a, b);
-  const keep = chroma > MAX_CHROMA ? MAX_CHROMA / chroma : 1;
+  const keep = chroma > maxChroma ? maxChroma / chroma : 1;
   const at = (lightness: number): Lab => [lightness, a * keep, b * keep];
   let lightness = LIGHTEST;
   while (whiteContrast(toHex(at(lightness))) < LABEL_CONTRAST) lightness -= STEP;
