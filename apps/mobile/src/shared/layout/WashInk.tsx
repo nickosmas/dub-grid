@@ -31,10 +31,13 @@ type WashInkValue = {
 
 const WashInkContext = createContext<WashInkValue | null>(null);
 
-// Where white and near-black read equally well, both at about 4.5:1, so words
-// are never faint on the way down. `homeWash` keeps the caption above it.
+// The contrast formula has near-black draw level with white at 0.18, but on a
+// color that strong near-black reads half as well, so words stay white to where
+// white still clears 3:1, a bold heading's floor (owner, 2026-12-26). The small
+// words beside a heading turn with it. `homeWash` keeps the caption, small type
+// at rest, where white clears 4.5:1.
 export const TURN_LUMINANCE: Record<WashPiece, number> = {
-  words: 0.18,
+  words: 0.3,
   control: 0.3,
   drawing: 0.6,
 };

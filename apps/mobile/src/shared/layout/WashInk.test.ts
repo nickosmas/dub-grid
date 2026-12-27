@@ -29,17 +29,26 @@ describe("washTurn", () => {
     expect(washTurn(["#FFFFFF", "#000000"], [0, 1])).toBe(0);
   });
 
-  it("reads every word at AA wherever it stands, on every look", () => {
+  it("reads every heading wherever it stands, on every look", () => {
     for (const look of looks) {
       const wash = homeWash(look, false);
       const turn = washTurn(wash.colors, wash.locations);
-      // White at 98%, the faintest a word on the blue gets.
       expect(turn, `${look}`).toBeGreaterThan(0.35);
       for (let at = 0; at <= 1; at += 0.01) {
         const ground = dayPageColorAt(wash, at);
-        const ink = at > turn ? mobileHomeGlass.inkOnPale : over("#FFFFFF", 0.98, ground);
-        expect(ratio(ink, ground), `${look} at ${at.toFixed(2)}`).toBeGreaterThanOrEqual(4.4);
+        // Bold type clears 3:1 in white, and near-black waits for a ground light enough.
+        const [ink, needs] =
+          at > turn ? [mobileHomeGlass.inkOnPale, 6.5] : [mobileHomeGlass.text, 2.95];
+        expect(ratio(ink, ground), `${look} at ${at.toFixed(2)}`).toBeGreaterThanOrEqual(needs);
       }
+    }
+  });
+
+  it("keeps the open iPhone Duo's Working with you white where it rests, on every look", () => {
+    for (const look of looks) {
+      const wash = homeWash(look, false);
+      expect(washTurn(wash.colors, wash.locations), `${look}`).toBeGreaterThan(0.48);
+      expect(ratio("#FFFFFF", dayPageColorAt(wash, 0.43)), `${look}`).toBeGreaterThanOrEqual(3.7);
     }
   });
 
