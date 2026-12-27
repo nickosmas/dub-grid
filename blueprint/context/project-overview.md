@@ -963,6 +963,9 @@ one it names.
   by frame. The logo never moves: it is gone before the title is halfway to
   it, never over it, and what stays above the keyboard stays whole, never half
   faded (owner, 2026-12-26).
+- No keyboard in the app has a Done button over it, a number pad or a note
+  included (owner, 2026-12-26). The keyboard's own key moves on or submits, and
+  a tap on empty space or a drag closes it, on pages and in sheets alike.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 
@@ -1001,9 +1004,7 @@ one it names.
   so is the lock screen; the words on the left follow the slide. No mock-up
   draws a crease. Closed, the first slide shows a closed Duo; otherwise a
   phone. Closed or held tall the pages are a
-  phone's. Beside the side column no
-  Done bar sits over a letter keyboard, whose return key already moves on
-  and submits. Home wears the holiday's drawing beside the week, with its
+  phone's. Home wears the holiday's drawing beside the week, with its
   pieces drifting across the header, in every pose, Team and an empty week
   included; Month stays plain. On a short calm page a holiday's scene is
   drawn smaller, so nothing flies through the words.
