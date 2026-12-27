@@ -117,7 +117,7 @@ describe.runIf(reachable)("the audit row of an impersonation escape (060, live D
       org_id: string;
       details: Record<string, string>;
     }>(
-      `SELECT actor_id, org_id, details FROM public.audit_log
+      `SELECT actor_id, org_id, details FROM public.audit_log_full
         WHERE action = 'impersonation.ended' AND resource_id = $1`,
       [impersonationId],
     );

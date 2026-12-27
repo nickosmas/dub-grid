@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:dde7359599ba760a6e26dc4600b7dcdc3ef89c65847e546df9e2d237d6a750e5",
+  "sourceDigest": "sha256:39917e6ceeff5bd312bebc83b32fc30dc4538e589ef68651ca1318fe39b80f25",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6093,6 +6093,16 @@
       "sha256": "e4d4202c2335af0e836cca15f7a1df3b05a0f6fffc68e9c871c0d279ce6ebdff",
       "source": {
         "path": "supabase/migrations/188_private_activity_details.sql"
+      }
+    },
+    {
+      "id": "migration:189_clear_private_activity_copies.sql",
+      "version": "189",
+      "name": "clear_private_activity_copies",
+      "file": "189_clear_private_activity_copies.sql",
+      "sha256": "e9f8fb973da1f23e415e248fe1a8f51b3d398827552c74ec7a78af59a70156fa",
+      "source": {
+        "path": "supabase/migrations/189_clear_private_activity_copies.sql"
       }
     }
   ],

@@ -143,7 +143,7 @@ describe.runIf(reachable)(
       expect(await endAs("navigation")).toBe(true);
       expect(await endAs("navigation")).toBe(false);
       const { rows } = await db.query<{ details: Record<string, string> }>(
-        `SELECT details FROM public.audit_log
+        `SELECT details FROM public.audit_log_full
         WHERE action = 'impersonation.ended' AND resource_id = $1`,
         [impersonationId],
       );
