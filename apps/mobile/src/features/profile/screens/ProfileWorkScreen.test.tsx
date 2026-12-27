@@ -282,9 +282,9 @@ describe("ProfileWorkScreen", () => {
   it("opens directly in the persistent account and staff editor", () => {
     render(<ProfileWorkScreen />);
 
-    expect(screen.getByText("Personal details")).toBeInTheDocument();
-    expect(screen.getByText("Employment")).toBeInTheDocument();
-    expect(screen.getByText("Work")).toBeInTheDocument();
+    // The fields name themselves, so no heading sits over them.
+    expect(screen.queryByText("Personal details")).not.toBeInTheDocument();
+    expect(screen.queryByText("Work")).not.toBeInTheDocument();
     expect(screen.getByText("Employment")).toBeInTheDocument();
     expect(screen.getAllByText("Supervisor").length).toBeGreaterThan(0);
     expect(screen.getByLabelText("First name")).toBeInTheDocument();

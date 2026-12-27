@@ -535,11 +535,11 @@ export default function ProfileScreen() {
 
           {/* Where you are, and nothing more: what the organization holds about
               you is on Profile details. */}
-          <ProfileSection title="Organization">
+          <ProfileSection>
             <ProfileList>
               <ProfileInfoRow
                 iconName="organization"
-                label="Name"
+                label="Organization"
                 value={profile.currentOrg.name}
               />
               <ProfileInfoRow
@@ -559,10 +559,7 @@ export default function ProfileScreen() {
             </ProfileList>
           </ProfileSection>
 
-          {/* "Settings", not "Details": the first row in this list is itself
-              called "Profile details", so that heading read as a section about
-              one of its own rows. */}
-          <ProfileSection title="Settings">
+          <ProfileSection>
             <ProfileList>
               <ProfileNavRow
                 iconName="person"

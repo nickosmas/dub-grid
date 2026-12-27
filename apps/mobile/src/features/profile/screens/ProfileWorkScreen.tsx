@@ -908,7 +908,7 @@ function EditPanel({
           tone="info"
         />
       ) : null}
-      <ProfileSection title="Personal details">
+      <ProfileSection>
         <ProfilePanel>
           <ProfileTextInput
             accessibilityLabel="First name"
@@ -972,7 +972,7 @@ function EditPanel({
       </ProfileSection>
 
       {allWorkRows.length > 0 ? (
-        <ProfileSection title="Work">
+        <ProfileSection>
           <ProfileList>
             {allWorkRows.map((row, index) => {
               const { onPress, ...shown } = row;

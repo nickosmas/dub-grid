@@ -252,7 +252,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean, cardSurface: 
     },
     sectionTitle: {
       ...mobileTextWeighted("sectionTitle", "medium"),
-      color: mobileColors.textSubtle,
+      color: mobileColors.textMuted,
       paddingHorizontal: mobileSpace.lg,
       // Air above a title that follows another section's card; the card's
       // own gap below the title stays at the section's `gap`.

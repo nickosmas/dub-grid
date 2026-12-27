@@ -991,6 +991,11 @@ one it names.
   and what is typed can be shown (owner, 2026-12-27).
 - Your own Profile shows your face as large as a person's page shows theirs,
   with no Edit button: Profile details is the one way in (owner, 2026-12-27).
+- A small title over a card in the app is gray, the caption gray, on every page
+  and form (owner, 2026-12-27), and there is none where the page's title or the
+  rows already say it. A title that is itself what the reader came for, such as
+  a shift's name on Schedule, stays dark, and one on Home's colors keeps the ink
+  that reads there.
 - Where the app steps weeks or months, Today sits to the left of both arrows,
   which never move as it comes and goes (owner, 2026-12-26). The iPhone Duo's
   side column keeps Today under them.

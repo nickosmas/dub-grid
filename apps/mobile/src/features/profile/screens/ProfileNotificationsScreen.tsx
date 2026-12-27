@@ -198,7 +198,7 @@ export default function ProfileNotificationsScreen({
         contentState.showSkeleton ? (
           <ProfileSkeleton
             sections={[
-              { rows: 1, rowVariant: "switch", title: false },
+              { rows: 1, rowVariant: "switch" },
               { rows: CATEGORIES.length, rowVariant: "nav" },
             ]}
             showHero={false}
@@ -251,7 +251,7 @@ export default function ProfileNotificationsScreen({
             </ProfileList>
           </ProfileSection>
 
-          <ProfileSection title="Categories">
+          <ProfileSection>
             <ProfileList>
               {CATEGORIES.map((cat, index) => (
                 <ProfileNavRow

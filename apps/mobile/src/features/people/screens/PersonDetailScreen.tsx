@@ -1035,10 +1035,7 @@ export default function PersonDetailScreen({
                   // Contact, Staffing, Assignments at their usual row counts.
                   [
                     ...(canManageEmployees
-                      ? [
-                          { rows: 1, title: false },
-                          { rows: 2, rowVariant: "nav" as const },
-                        ]
+                      ? [{ rows: 1 }, { rows: 2, rowVariant: "nav" as const }]
                       : []),
                     { rows: 2 },
                     { rows: 3 },
@@ -1929,7 +1926,7 @@ export default function PersonDetailScreen({
               its own through the sheet's confirmation, since changing it may
               revoke and resend an invite. */}
           {inviteRow || hasAccessRecord || managesDepartments ? (
-            <ProfileSection title="Access">
+            <ProfileSection>
               <ProfileList>
                 {inviteRow ? (
                   <ProfileInfoRow
@@ -2027,7 +2024,7 @@ export default function PersonDetailScreen({
               fact. Managers still see the placeholder for a genuinely empty
               field. */}
           {canViewEmployeeDetails ? (
-            <ProfileSection title="Contact">
+            <ProfileSection>
               <ProfileList>
                 {/* The page only shows what's on file; everything changes in
                     Edit. An empty field is a row that opens Edit with the
@@ -2072,7 +2069,7 @@ export default function PersonDetailScreen({
               Assignments. The name row is gone with it, since the native header
               already carries it. */}
           {showStaffingSection ? (
-            <ProfileSection title="Staffing">
+            <ProfileSection>
               <ProfileList>
                 {/* Web prints this beside the name in its staff header, and it is
                   how people are identified in payroll conversations. Regular
@@ -2125,7 +2122,7 @@ export default function PersonDetailScreen({
             </ProfileSection>
           ) : null}
 
-          <ProfileSection title="Assignments">
+          <ProfileSection>
             <ProfileList>
               {/* The two kinds of department are different facts about a
                   person — where they are scheduled, and what they manage — so
@@ -2852,7 +2849,7 @@ function EditPanel({
 
   return (
     <>
-      <ProfileSection title="Name">
+      <ProfileSection>
         <ProfilePanel>
           <ProfileTextInput
             accessibilityLabel="First name"
@@ -2883,7 +2880,7 @@ function EditPanel({
         </ProfilePanel>
       </ProfileSection>
 
-      <ProfileSection title="Contact">
+      <ProfileSection>
         <ProfilePanel>
           <ProfileTextInput
             accessibilityLabel="Phone"

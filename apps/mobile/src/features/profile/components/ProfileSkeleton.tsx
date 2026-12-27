@@ -182,10 +182,8 @@ function ProfileHeroSkeleton({
 export type ProfileSectionSkeleton = {
   rows: number;
   rowVariant?: ProfileRowVariant;
-  /** A section with a description over its card, in place of a title unless `title` is set. */
+  /** A section with a description over its card. */
   description?: boolean;
-  /** Whether a title heads the card; by default one does unless a description takes its place. */
-  title?: boolean;
 };
 
 /**
@@ -254,9 +252,6 @@ export function ProfileSkeleton({
       ) : null}
       {sectionSpecs.map((section, sectionIndex) => (
         <View key={`profile-section-${sectionIndex}`} style={styles.section}>
-          {(section.title ?? !section.description) ? (
-            <SkeletonLine style={styles.sectionTitle} variant="sectionTitle" width="30%" />
-          ) : null}
           {section.description ? (
             <View style={styles.sectionDescription}>
               <SkeletonLine variant="body" width="92%" />
@@ -338,14 +333,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     section: {
       gap: mobileSpace.md,
     },
-    // Mirrors `ProfileSection`'s title: 16pt medium, inset from the card and
-    // with room above it. A margin, not padding: `SkeletonLine` fixes its
-    // height to the line, so padding would push the bar out of the box.
-    sectionTitle: {
-      paddingHorizontal: mobileSpace.lg,
-      marginTop: mobileSpace.sm,
-    },
-    // ProfileSection's description: body text inset like the title.
+    // ProfileSection's description: body text inset from the card.
     sectionDescription: {
       gap: mobileSpace.xs,
       paddingHorizontal: mobileSpace.lg,

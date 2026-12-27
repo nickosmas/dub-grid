@@ -214,10 +214,7 @@ export default function ProfileSessionsScreen() {
     >
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
-          <ProfileSkeleton
-            sections={[{ rows: 3, rowVariant: "session", title: false }]}
-            showHero={false}
-          />
+          <ProfileSkeleton sections={[{ rows: 3, rowVariant: "session" }]} showHero={false} />
         ) : null
       ) : contentState.kind === "error" ? (
         <StatusBanner

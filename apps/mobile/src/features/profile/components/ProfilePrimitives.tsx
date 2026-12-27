@@ -1236,19 +1236,16 @@ const createStyles = (
     // sits over the rows' content rather than flush with the card corner.
     sectionTitle: {
       ...mobileTextWeighted("sectionTitle", "medium"),
-      color: mobileColors.textSubtle,
+      color: mobileColors.textMuted,
       paddingHorizontal: mobileSpace.lg,
       // Air above a title that follows another section's card; the card's
       // own gap below the title stays at the section's `gap`.
       paddingTop: mobileSpace.sm,
     },
-    // iOS: a grouped list's header at the system's increased prominence,
-    // the title of the group in the text colour rather than a small gray
-    // caption (owner, 2026-10-31: no text too small to read comfortably).
-    sectionTitleIos: {
-      ...mobileTextWeighted("sectionTitle", "semibold"),
-      color: mobileColors.textPrimary,
-    },
+    // iOS: a grouped list's header, gray so it never competes with the rows
+    // under it (owner, 2026-12-27), and never smaller than reads comfortably
+    // (owner, 2026-10-31).
+    sectionTitleIos: mobileTextWeighted("sectionTitle", "semibold"),
     // Material 3: a list subheader in the brand colour.
     sectionDescription: {
       ...mobileText.body,

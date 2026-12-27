@@ -368,7 +368,7 @@ export function AddPersonSheet({
         />
       ) : (
         <>
-          <ProfileSection title="Name">
+          <ProfileSection>
             <ProfilePanel>
               <ProfileTextInput
                 accessibilityLabel="First name"
@@ -403,7 +403,7 @@ export function AddPersonSheet({
             </ProfilePanel>
           </ProfileSection>
 
-          <ProfileSection title="Contact">
+          <ProfileSection>
             <ProfilePanel>
               <ProfileTextInput
                 accessibilityLabel="Email"

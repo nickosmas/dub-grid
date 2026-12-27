@@ -154,10 +154,8 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
         contentState.showSkeleton ? (
           <ProfileSkeleton
             sections={[
-              { rows: 3, rowVariant: "nav", title: false },
-              ...(appLockUnsupported
-                ? []
-                : [{ rows: 1, rowVariant: "toggle" as const, title: false }]),
+              { rows: 3, rowVariant: "nav" },
+              ...(appLockUnsupported ? [] : [{ rows: 1, rowVariant: "toggle" as const }]),
             ]}
             showHero={false}
           />
