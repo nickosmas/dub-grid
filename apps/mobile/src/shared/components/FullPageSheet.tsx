@@ -1,27 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  type LayoutChangeEvent,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Modal, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { registerModalPresentation } from "../lib/modal-presentation";
-import { IS_NATIVE_LIST } from "../lib/native-list";
-import { useIsDarkMode, useMobileColors, useSheetColors } from "../providers/ThemeModeProvider";
+import { useSheetColors } from "../providers/ThemeModeProvider";
 import { mobileSpace, type MobileColors } from "../theme/tokens";
-import { AppText } from "./AppText";
 import { InsideSheetContext } from "./BottomSheetModal";
-import { ChromeIconButton } from "./ChromeIconButton";
-import { createIconControlStyle, ICON_CONTROL_SIZE } from "./icon-control-style";
-import { Pressable } from "./Pressable";
-import { liftSheetActions, type ButtonProps } from "./sheet-bar-actions";
-import { BarAction } from "./SheetBarAction";
+import { ButtonSizeContext } from "./Button";
+import { SheetBar } from "./SheetBar";
 import { AppLockOverlay } from "./AppLockSurface";
 import { useAppLockSurface } from "../lib/app-lock";
-import { AppIcon } from "./AppIcon";
+import { useSideColumnPadding } from "./useSideColumnPadding";
 
 // iOS presents a page sheet below the status bar; Android's full-screen
 // modal covers it, so its bar pads past the inset.
@@ -51,11 +39,8 @@ const SHEET_COVERS_STATUS_BAR = Platform.OS !== "ios";
  * Registers as a task `sheet`, so it obeys the one-task-sheet rule and a
  * confirmation may still sit on top of it.
  *
- * On iOS and Android the footer's `SheetActions` move into the top bar, as
- * `BottomSheetModal` does (owner, 2026-10-31): the X closes, the primary is
- * the trailing action (a checkmark when it only saves), and a Back is a
- * worded item beside the X, so one tap still closes the whole task. The web
- * build keeps the footer.
+ * Back sits at the left on a later step, the X at the right always closes the
+ * whole task, and the actions are full-width buttons at the foot.
  */
 export function FullPageSheet({
   visible,
@@ -64,6 +49,7 @@ export function FullPageSheet({
   subtitle,
   dismissDisabled = false,
   hasUnsavedChanges = false,
+  onBack,
   footer,
   overlay,
   children,
@@ -80,6 +66,8 @@ export function FullPageSheet({
    * can be raised over a card that is still on screen.
    */
   hasUnsavedChanges?: boolean;
+  /** Returns to the step before; the X still closes the whole task. */
+  onBack?: () => void;
   footer?: ReactNode;
   /**
    * Drawn over the whole card, header and footer included: a confirmation
@@ -90,12 +78,13 @@ export function FullPageSheet({
   children: ReactNode;
 }) {
   const mobileColors = useSheetColors();
-  const isDark = useIsDarkMode();
   const insets = useSafeAreaInsets();
   const styles = useMemo(
-    () => createStyles(mobileColors, isDark, insets.top, insets.bottom),
-    [mobileColors, isDark, insets.top, insets.bottom],
+    () => createStyles(mobileColors, insets.top, insets.bottom),
+    [mobileColors, insets.top, insets.bottom],
   );
+
+  const columnPadding = useSideColumnPadding();
 
   const titleRef = useRef(title);
   titleRef.current = title;
@@ -110,14 +99,8 @@ export function FullPageSheet({
     onDismiss();
   };
 
-  const lifted = IS_NATIVE_LIST ? liftSheetActions(footer) : null;
-  const bodyFooter = lifted?.primary ? lifted.rest : footer;
-  const back = lifted?.cancel?.label === "Back" ? lifted.cancel : undefined;
-  const onCancel = lifted?.onCancel;
-  const close = () => {
-    if (onCancel && !back) void onCancel(undefined as never);
-    else handleDismiss();
-  };
+  const [scrollRoom, setScrollRoom] = useState({ content: 0, viewport: 0 });
+  const scrollsUnderFooter = scrollRoom.content > scrollRoom.viewport + 1;
 
   return (
     <Modal
@@ -130,51 +113,34 @@ export function FullPageSheet({
       visible={visible}
     >
       <InsideSheetContext.Provider value>
-        <View style={styles.root}>
-          {IS_NATIVE_LIST ? (
-            <NativeSheetBar
-              back={back}
-              closeDisabled={dismissDisabled}
-              onClose={close}
-              primary={lifted?.primary}
-              secondary={lifted?.secondary}
-              subtitle={subtitle}
-              title={title}
-            />
-          ) : (
-            <View style={styles.header}>
-              <View style={styles.headerCopy}>
-                <AppText fit="fixed" variant="screenTitle">
-                  {title}
-                </AppText>
-                {subtitle ? (
-                  <AppText tone="secondary" variant="body">
-                    {subtitle}
-                  </AppText>
-                ) : null}
-              </View>
-              <Pressable
-                accessibilityLabel="Close"
-                accessibilityRole="button"
-                accessibilityState={{ disabled: dismissDisabled }}
-                disabled={dismissDisabled}
-                hitSlop={10}
-                onPress={handleDismiss}
-                style={[styles.closeButton, dismissDisabled && styles.closeButtonDisabled]}
-              >
-                <AppIcon color={mobileColors.textPrimary} name="close" size={20} />
-              </Pressable>
-            </View>
-          )}
+        <View style={[styles.root, columnPadding]}>
+          <SheetBar
+            close={{ onClose: handleDismiss, disabled: dismissDisabled, label: "Close" }}
+            style={styles.bar}
+            subtitle={subtitle}
+            title={title}
+            onBack={onBack}
+          />
           <ScrollView
-            contentContainerStyle={[styles.body, bodyFooter ? styles.bodyWithFooter : null]}
+            contentContainerStyle={[styles.body, footer ? styles.bodyWithFooter : null]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             style={styles.scroll}
+            onContentSizeChange={(_width, content) =>
+              setScrollRoom((current) => ({ ...current, content }))
+            }
+            onLayout={(event) => {
+              const viewport = event.nativeEvent.layout.height;
+              setScrollRoom((current) => ({ ...current, viewport }));
+            }}
           >
             {children}
           </ScrollView>
-          {bodyFooter ? <View style={styles.footer}>{bodyFooter}</View> : null}
+          {footer ? (
+            <View style={[styles.footer, !scrollsUnderFooter && { borderTopColor: "transparent" }]}>
+              <ButtonSizeContext.Provider value="lg">{footer}</ButtonSizeContext.Provider>
+            </View>
+          ) : null}
           {overlay}
           <AppLockOverlay />
         </View>
@@ -183,140 +149,16 @@ export function FullPageSheet({
   );
 }
 
-/**
- * The sheet's top bar on iOS and Android. iOS centres the title between the
- * leading X (and Back) and the trailing action, both sides as wide as
- * the wider one; Android is Material 3's full-screen dialog bar, the title
- * left-aligned after the leading icon and the action at the end.
- */
-function NativeSheetBar({
-  title,
-  subtitle,
-  back,
-  primary,
-  secondary,
-  closeDisabled,
-  onClose,
-}: {
-  title: string;
-  subtitle?: string;
-  back?: ButtonProps;
-  primary?: ButtonProps;
-  secondary?: ButtonProps;
-  closeDisabled: boolean;
-  onClose: () => void;
-}) {
-  const mobileColors = useMobileColors();
-  const { top: topInset } = useSafeAreaInsets();
-  const [sideWidths, setSideWidths] = useState({ leading: 0, trailing: 0 });
-  const sideWidth = Math.max(sideWidths.leading, sideWidths.trailing);
-  const measure = (side: "leading" | "trailing") => (event: LayoutChangeEvent) => {
-    const width = Math.ceil(event.nativeEvent.layout.width);
-    setSideWidths((current) => (current[side] === width ? current : { ...current, [side]: width }));
-  };
-
-  const closeColor = closeDisabled ? mobileColors.textSubtle : mobileColors.textPrimary;
-
-  return (
-    <View
-      style={[barStyles.bar, SHEET_COVERS_STATUS_BAR && { paddingTop: topInset + mobileSpace.sm }]}
-    >
-      <View style={[barStyles.side, { minWidth: sideWidth }]}>
-        <View onLayout={measure("leading")} style={barStyles.sideContent}>
-          <ChromeIconButton accessibilityLabel="Close" disabled={closeDisabled} onPress={onClose}>
-            <AppIcon color={closeColor} name="close" size={22} />
-          </ChromeIconButton>
-          {back ? <BarAction action={back} kind="secondary" /> : null}
-        </View>
-      </View>
-      <View style={barStyles.iosTitles}>
-        <AppText
-          accessibilityRole="header"
-          align="center"
-          allowFontScaling={false}
-          numberOfLines={2}
-          variant="cardTitle"
-        >
-          {title}
-        </AppText>
-        {subtitle ? (
-          <AppText align="center" numberOfLines={2} tone="secondary" variant="meta">
-            {subtitle}
-          </AppText>
-        ) : null}
-      </View>
-      <View style={[barStyles.side, barStyles.trailing, { minWidth: sideWidth }]}>
-        <View onLayout={measure("trailing")} style={barStyles.sideContent}>
-          {secondary ? <BarAction action={secondary} kind="secondary" /> : null}
-          {primary ? <BarAction action={primary} kind="primary" title={title} /> : null}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-const barStyles = StyleSheet.create({
-  // A pageSheet already sits below the status bar; on Android the modal is
-  // its own window and takes the inset itself.
-  bar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: mobileSpace.sm,
-    minHeight: ICON_CONTROL_SIZE + mobileSpace.sm,
-    paddingHorizontal: mobileSpace.lg,
-    paddingTop: mobileSpace.md,
-    paddingBottom: mobileSpace.md,
-  },
-  side: {
-    flexDirection: "row",
-  },
-  sideContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: mobileSpace.sm,
-  },
-  trailing: {
-    justifyContent: "flex-end",
-  },
-  iosTitles: {
-    flex: 1,
-    alignItems: "center",
-  },
-});
-
-const createStyles = (
-  mobileColors: MobileColors,
-  isDark: boolean,
-  topInset: number,
-  bottomInset: number,
-) =>
+const createStyles = (mobileColors: MobileColors, topInset: number, bottomInset: number) =>
   StyleSheet.create({
     root: {
       flex: 1,
       backgroundColor: mobileColors.background,
     },
-    header: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: mobileSpace.md,
-      paddingHorizontal: mobileSpace.xl,
-      // A pageSheet already sits below the status bar; on Android the modal
-      // is its own window and needs the inset itself.
-      paddingTop: SHEET_COVERS_STATUS_BAR ? mobileSpace["2xl"] + topInset : mobileSpace["2xl"],
-      paddingBottom: mobileSpace.md,
-    },
-    headerCopy: {
-      flex: 1,
-      gap: mobileSpace.xs,
-      // Centres a one-line title on the close button.
-      minHeight: 44,
-      justifyContent: "center",
-    },
-    closeButton: {
-      ...createIconControlStyle(mobileColors, isDark),
-    },
-    closeButtonDisabled: {
-      opacity: 0.4,
+    // A pageSheet already sits below the status bar; on Android the modal is
+    // its own window and takes the inset itself.
+    bar: {
+      paddingTop: SHEET_COVERS_STATUS_BAR ? topInset + mobileSpace.sm : mobileSpace.md,
     },
     scroll: {
       flex: 1,
@@ -331,10 +173,10 @@ const createStyles = (
     },
     footer: {
       gap: mobileSpace.md,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: mobileColors.borderSubtle,
       paddingHorizontal: mobileSpace.xl,
       paddingTop: mobileSpace.md,
-      paddingBottom: mobileSpace["2xl"] + bottomInset,
+      paddingBottom: Math.max(bottomInset, mobileSpace.lg),
     },
   });

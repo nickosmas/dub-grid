@@ -5,7 +5,6 @@ import { BottomSheetModal, SheetHeader } from "../../../shared/components/Bottom
 import { Button } from "../../../shared/components/Button";
 import { InlineError } from "../../../shared/components/InlineError";
 import { Text } from "../../../shared/components/Text";
-import { ActionButtons } from "../../../shared/components/ActionButtons";
 import { requestDomainReminder } from "../../../shared/lib/api";
 import { getInlineErrorMessageOrToast } from "../../../shared/lib/errors";
 import { useMobileColors, useSheetColors } from "../../../shared/providers/ThemeModeProvider";
@@ -16,6 +15,7 @@ import {
   mobileRadii,
   mobileRadius,
   mobileSheetNote,
+  mobileSheetText,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
@@ -167,9 +167,17 @@ export function DomainHelpSheet({
   return (
     <BottomSheetModal
       debugName="Find your domain"
+      footer={
+        sentTo ? undefined : asking ? (
+          <Button disabled={sending} label="Email me" loading={sending} onPress={() => send()} />
+        ) : (
+          <Button label="Email me my domain" onPress={() => setAsking(true)} />
+        )
+      }
       header={
         <SheetHeader
           title={sentTo ? "Check your email" : asking ? "Get it by email" : "Find your domain"}
+          onBack={asking && !sentTo && !sending ? () => setAsking(false) : undefined}
         />
       }
       visible={visible}
@@ -194,15 +202,10 @@ export function DomainHelpSheet({
       ) : !asking ? (
         <View style={styles.sheetBody}>
           <DomainPlaces />
-          {/* The sheet's close button dismisses every step; a Done or Cancel
-              beside it would only repeat it. */}
-          <ActionButtons>
-            <Button label="Email me my domain" tone="secondary" onPress={() => setAsking(true)} />
-          </ActionButtons>
         </View>
       ) : (
         <View style={styles.sheetBody}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sheetText, styles.centered]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.sheetText, mobileSheetText]}>
             We'll send your organizations and their domains to your email.
           </Text>
           <AuthField
@@ -222,16 +225,6 @@ export function DomainHelpSheet({
             onSubmitEditing={() => void send()}
           />
           {error ? <InlineError message={error} /> : null}
-          <ActionButtons
-            primaryAction={
-              <Button
-                disabled={sending}
-                label="Email me"
-                loading={sending}
-                onPress={() => send()}
-              />
-            }
-          />
         </View>
       )}
     </BottomSheetModal>
@@ -288,11 +281,11 @@ const createStyles = (mobileColors: MobileColors) =>
       color: mobileColors.textPrimary,
       marginTop: mobileSpace["2xl"],
       marginBottom: mobileSpace.md,
-      paddingHorizontal: mobileSpace.xs,
+      paddingHorizontal: mobileSpace.lg,
     },
     places: {
       gap: mobileSpace.lg,
-      paddingHorizontal: mobileSpace.xs,
+      paddingHorizontal: mobileSpace.lg,
     },
     place: {
       flexDirection: "row",
@@ -346,9 +339,6 @@ const createStyles = (mobileColors: MobileColors) =>
     sheetText: {
       ...mobileText.body,
       color: mobileColors.textMuted,
-    },
-    centered: {
-      textAlign: "center",
     },
     sheetAside: {
       ...mobileText.body,

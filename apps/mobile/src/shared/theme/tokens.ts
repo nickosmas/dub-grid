@@ -613,6 +613,9 @@ export function mobileElevation(
   return getMobileElevation(level === "card" && isDark ? "flat" : level, isDark);
 }
 
+/** A sentence straight on a sheet, left-aligned in line with the text inside a field. */
+export const mobileSheetText = { paddingHorizontal: mobileSpace.lg } as const;
+
 /**
  * A card in a sheet that is chosen from, edited or holds rows: a gray outline
  * draws it, never a shadow (owner, 2026-12-23).

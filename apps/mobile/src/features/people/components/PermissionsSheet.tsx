@@ -99,14 +99,7 @@ export function PermissionsSheet({
                 }}
               />
             }
-          >
-            <Button
-              disabled={isPending}
-              label="Cancel"
-              onPress={guard.requestClose}
-              tone="neutral"
-            />
-          </SheetActions>
+          />
         </>
       }
       header={

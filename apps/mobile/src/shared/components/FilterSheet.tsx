@@ -53,12 +53,9 @@ export function FilterSheet({
   return (
     <BottomSheetModal
       footer={
-        <ActionButtons
-          primaryAction={<Button compact label="Done" tone="primary" onPress={onDone} />}
-        >
+        <ActionButtons primaryAction={<Button label="Done" tone="primary" onPress={onDone} />}>
           {onClearAll ? (
             <Button
-              compact
               disabled={clearDisabled}
               label="Clear all"
               tone="neutral"

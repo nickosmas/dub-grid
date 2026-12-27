@@ -1586,7 +1586,7 @@ describe("RequestsScreen", () => {
     fireEvent.change(screen.getByLabelText("Note to Mina (optional)"), {
       target: { value: "Thanks for covering" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     // Saving the note would mean making the decision, so only two answers.
     expect(screen.getByText("Discard your changes?")).toBeInTheDocument();
@@ -1633,7 +1633,7 @@ describe("RequestsScreen", () => {
     fireEvent.change(screen.getByLabelText("Note to Mina (optional)"), {
       target: { value: "   " },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     expect(screen.queryByText("Discard your changes?")).not.toBeInTheDocument();
     expect(screen.queryByText("Approve request?")).not.toBeInTheDocument();

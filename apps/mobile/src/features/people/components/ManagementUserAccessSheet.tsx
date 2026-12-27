@@ -7,7 +7,6 @@ import {
   SheetHeader,
 } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
-import { getMobileEditorDismissLabel } from "@dubgrid/design-tokens";
 import { InlineError } from "../../../shared/components/InlineError";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { SectionNotice } from "./SectionNotice";
@@ -102,7 +101,7 @@ export function ManagementUserAccessSheet({
   // prompt can never disagree about whether there is anything to save.
   const canSubmit = !isPending && hasUnsavedChanges;
 
-  // Every way out funnels through here, the Cancel button included — it used to
+  // Every way out funnels through here, the X included — it used to
   // close straight through, so the one exit the user took deliberately was the
   // one that dropped their edit without asking.
   // Save is not offered for an empty draft: that save asks its own question
@@ -158,17 +157,7 @@ export function ManagementUserAccessSheet({
                 tone="primary"
               />
             }
-          >
-            <Button
-              disabled={isPending}
-              // Same tri-state web uses. Discard resets the draft and leaves
-              // the sheet open; dismissing with edits in hand is the drag or
-              // the backdrop, which this guard already confirms.
-              label={getMobileEditorDismissLabel({ hasUnsavedChanges })}
-              onPress={hasUnsavedChanges ? guard.discard : guard.requestClose}
-              tone="neutral"
-            />
-          </SheetActions>
+          />
         </>
       }
       header={

@@ -341,41 +341,8 @@ describe("ProfileScreen", () => {
 
   // Nothing on the hub said you were a management user: the role badge names
   // the tier, which plenty of staff hold without managing anything.
-  it("names the departments you manage when you are a management user", () => {
-    mockQueries({ ...profileData, managementDepartmentIds: [10, 11] });
-
-    render(<ProfileScreen />);
-
-    // As on a teammate's page. A heading never repeats the label of a row under it.
-    expect(screen.getByText("Assignments")).toBeInTheDocument();
-    // A fixed label, never composed from the org's own department noun — an
-    // org that calls its scheduled kind "Scheduled Departments" was getting
-    // "Management Scheduled Departments" here.
-    expect(screen.getByText("Administrative Teams")).toBeInTheDocument();
-    expect(screen.getByText("Clinical Leadership, Operations")).toBeInTheDocument();
-    // A row each: where you are scheduled and what you manage are different
-    // facts, and the same person commonly has both.
-    expect(screen.getByText("Department")).toBeInTheDocument();
-    expect(screen.getByText("Nursing")).toBeInTheDocument();
-  });
-
   // A management-only account has no focus areas, so pairing the row it does
   // have with an empty "Department" would be stating a non-fact.
-  it("leaves the scheduled row off for a management-only account", () => {
-    mockQueries({
-      ...profileData,
-      linkedEmployee: { ...profileData.linkedEmployee, focusAreaIds: [] },
-      managementDepartmentIds: [10],
-    });
-
-    render(<ProfileScreen />);
-
-    expect(screen.getByText("Administrative Teams")).toBeInTheDocument();
-    // The org's own label for the scheduled kind — this fixture's is
-    // "Department", singular — never appears as a row of its own.
-    expect(screen.queryByText("Department")).not.toBeInTheDocument();
-  });
-
   // The account predates this organization when someone belongs to two, so the
   // line reads the membership, never the account's own creation date.
   it("dates Joined by the membership, not the account", () => {
@@ -383,8 +350,8 @@ describe("ProfileScreen", () => {
 
     render(<ProfileScreen />);
 
-    expect(screen.getByText("Joined Mar 5, 2026")).toBeInTheDocument();
-    expect(screen.queryByText(/^Joined .*(2023|2024)$/)).not.toBeInTheDocument();
+    expect(screen.getByText("Joined")).toBeInTheDocument();
+    expect(screen.getByText("Mar 5, 2026")).toBeInTheDocument();
   });
 
   it("leaves the Joined line off without a membership date", () => {
@@ -428,12 +395,7 @@ describe("ProfileScreen", () => {
     expect(screen.getByLabelText("Admin")).toBeInTheDocument();
     expect(screen.queryByText("Admin")).not.toBeInTheDocument();
     expect(screen.getAllByText("DubGrid Health").length).toBeGreaterThan(0);
-    // One quiet line under the identity, and the only thing left of a hero meta
-    // grid that also carried the organization and the phone number. The phone
-    // belongs to "Profile details", which prints it in full.
-    // Matched loosely on purpose: `toLocaleDateString` formats in the runner's
-    // zone, so pinning the rendered day makes this fail wherever CI is not.
-    expect(screen.getByText(/^Joined \w+ \d+, \d{4}$/)).toBeInTheDocument();
+    // The phone number belongs to "Profile details", which prints it in full.
     expect(screen.queryByText("(415) 425-3334")).not.toBeInTheDocument();
     expect(screen.queryByText("Hidden Clinic")).not.toBeInTheDocument();
     // Regex: the row carries the current organization as its trailing value.
@@ -630,14 +592,13 @@ describe("ProfileScreen", () => {
   // The same bar action the person page has. "Profile details" is this
   // profile's editor, so that is where Edit goes; the Settings row of the same
   // name stays as the list's way in.
-  it("puts Edit in the navigation bar and opens Profile details from it", () => {
+  it("opens Profile details from Settings, the one way in", () => {
     render(<ProfileScreen />);
 
-    const bar = within(screen.getByTestId("navigation-bar-items"));
-    fireEvent.click(bar.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Profile details" }));
 
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/profile/work");
-    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
   });
 
   // The two actions that leave the organization are full buttons at the very

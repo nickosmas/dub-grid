@@ -2,9 +2,6 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createScreenModule } from "../../../test/native";
 
-// The page goes back into an open iPhone Duo's split; nothing to fold here.
-vi.mock("../../../shared/layout/useReturnToSplit", () => ({ useReturnToSplit: () => undefined }));
-
 const useQuery = vi.fn();
 const useMutation = vi.fn();
 const useAccessToken = vi.fn();
@@ -81,12 +78,12 @@ function mockMutations() {
 
 async function renderScreen() {
   const api = await import("../../../shared/lib/api");
-  const ProfileCalendarScreen = (await import("./ProfileCalendarScreen")).default;
-  render(<ProfileCalendarScreen />);
+  const { CalendarSheet } = await import("./CalendarSheet");
+  render(<CalendarSheet onDismiss={vi.fn()} visible />);
   return api;
 }
 
-describe("ProfileCalendarScreen", () => {
+describe("CalendarSheet", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     useQuery.mockReset();

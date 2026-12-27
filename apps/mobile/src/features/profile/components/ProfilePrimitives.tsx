@@ -359,6 +359,7 @@ export function ProfileNavRow({
   value,
   isLast = false,
   selected,
+  opensPage = true,
   disabled = false,
   loading = false,
   onPress,
@@ -375,6 +376,8 @@ export function ProfileNavRow({
    * split row picks rather than opens, so it has no chevron.
    */
   selected?: boolean;
+  /** Only a row that opens a page has a chevron; one that opens a sheet or an app has none. */
+  opensPage?: boolean;
   onPress: () => void;
 }) {
   const mobileColors = useMobileColors();
@@ -405,7 +408,7 @@ export function ProfileNavRow({
       </View>
       {loading ? (
         <ActivityIndicator color={mobileColors.textSecondary} size="small" />
-      ) : selected === undefined ? (
+      ) : opensPage && selected === undefined ? (
         <AppIcon color={mobileColors.textSubtle} name="forward" size={22} />
       ) : null}
       {!isLast && IS_NATIVE_LIST && !selected ? (
@@ -470,7 +473,7 @@ export function ProfileTextInput({
     );
     return (
       <View style={containerStyle}>
-        <View style={inFormRow ? null : styles.fieldSurface}>
+        <View style={inFormRow ? null : [styles.fieldSurface, error && styles.fieldSurfaceError]}>
           {multiline ? (
             input
           ) : (
@@ -1275,6 +1278,11 @@ const createStyles = (
     fieldSurface: {
       backgroundColor: mobileColors.inputBackground,
       borderRadius: mobileRadii.card,
+    },
+    // An outline, not a border, so the text inside doesn't move as it comes.
+    fieldSurfaceError: {
+      outlineColor: mobileColors.dangerText,
+      outlineWidth: 1,
     },
     listClip: {
       overflow: "hidden",

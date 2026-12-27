@@ -41,7 +41,7 @@ export type ProfileRowVariant =
   | "toggle"
   /** A toggle with no caption. */
   | "switch"
-  /** A signed-in device: round platform badge, a title over three lines, a chevron. */
+  /** A signed-in device: round platform badge, a title over three lines. */
   | "session"
   /** A form field row: its label at the row's height, the entry beside it. */
   | "field";
@@ -85,7 +85,6 @@ function ProfileRow({ variant }: { variant: ProfileRowVariant }) {
           <SkeletonLine variant="caption" width="34%" />
           <SkeletonLine variant="caption" width="44%" />
         </View>
-        <SkeletonLine variant="body" width={12} />
       </View>
     );
   }

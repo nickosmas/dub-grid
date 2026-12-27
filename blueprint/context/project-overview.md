@@ -977,6 +977,20 @@ one it names.
   buttons with plain symbols, each named under its circle, Liquid Glass on
   iOS 26; Message opens the phone's own texting app (owner, 2026-12-22, option
   G). Design: "Person page: Call, Message, Email buttons" canvas.
+- Every sheet has one layout (owner, 2026-12-27): the title centered, a round X
+  at the right, Back at the left only past a sheet's first step, and the main
+  action a full-width button at the foot, just above the keyboard, with its
+  whole label. Two actions stand side by side there. No action is ever in the
+  top bar, no sheet has a Cancel button, and explanations start where a field's
+  text does. A long list scrolls behind the foot. A sheet that must be answered
+  (Your privacy, Updated Terms, Two-factor was reset) has no X, a yes or no
+  question is the phone's own alert, and a sheet never opens another sheet.
+- Only a row that opens a page has a chevron; one that opens a sheet has none.
+  Password, Two-factor authentication and Calendar subscription are sheets.
+  Password asks for the current one first, then the code, then the new one,
+  and what is typed can be shown (owner, 2026-12-27).
+- Your own Profile shows your face as large as a person's page shows theirs,
+  with no Edit button: Profile details is the one way in (owner, 2026-12-27).
 - Where the app steps weeks or months, Today sits to the left of both arrows,
   which never move as it comes and goes (owner, 2026-12-26). The iPhone Duo's
   side column keeps Today under them.

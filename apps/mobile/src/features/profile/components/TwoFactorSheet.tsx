@@ -1,15 +1,18 @@
-import { ActionButtons } from "../../../shared/components/ActionButtons";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Factor } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatClientErrorMessage } from "@dubgrid/client-errors";
+import * as Clipboard from "expo-clipboard";
 import { StyleSheet, View } from "react-native";
-import { Text } from "../../../shared/components/Text";
+import { AppIcon } from "../../../shared/components/AppIcon";
+import { AppText } from "../../../shared/components/AppText";
+import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
+import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { InlineError } from "../../../shared/components/InlineError";
-import { Screen } from "../../../shared/components/Screen";
-import { StatusBanner } from "../../../shared/components/StatusBanner";
+import { Text } from "../../../shared/components/Text";
+import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesGuard";
 import {
   getProfile,
   requireMobileCredentialAssurance,
@@ -17,35 +20,26 @@ import {
 } from "../../../shared/lib/api";
 import {
   enrollMobileMfa,
+  MfaRequestTimeoutError,
   removeMobileMfa,
   withMfaDeadline,
-  MfaRequestTimeoutError,
 } from "../../../shared/lib/mfa-lifecycle";
-import { useMobileContentState } from "../../../shared/hooks/useMobileContentState";
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
-import { useNavigationDiscardGuard } from "../../../shared/hooks/useNavigationDiscardGuard";
-import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesGuard";
 import { getSupabaseClient } from "../../../shared/lib/supabase";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useSheetColors } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
+import { mobileMonospaceFamily } from "../../../shared/theme/monospace";
 import {
   mobileRadii,
+  mobileSheetCard,
+  mobileSheetText,
   mobileSpace,
   mobileText,
   type MobileColors,
 } from "../../../shared/theme/tokens";
-import { mobileMonospaceFamily } from "../../../shared/theme/monospace";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
-import {
-  ProfileList,
-  ProfileListAction,
-  ProfilePanel,
-  ProfileSection,
-  ProfileTextInput,
-} from "../components/ProfilePrimitives";
-import { ProfileSkeleton } from "../components/ProfileSkeleton";
-import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { useMobileStepUpAction } from "../hooks/useMobileStepUpAction";
+import { ProfileTextInput } from "./ProfilePrimitives";
 
 const MOBILE_TOTP_FRIENDLY_NAME = "Mobile App Authenticator";
 
@@ -61,17 +55,23 @@ function isStaleMobileTotpFactor(factor: Factor): boolean {
   );
 }
 
+/** The key in fours, the way authenticator apps show one. */
+function formatKey(secret: string): string {
+  return secret.replace(/(.{4})(?=.)/g, "$1 ");
+}
+
 /**
- * Two-factor setup, on its own screen.
- *
- * Enrollment is a two-step flow with a secret to copy into another app and a
- * code to bring back, which is a poor fit for a section that used to swap
- * itself out in the middle of the security page. It stays inline *here*,
- * rather than in a sheet, because the second step is keyboard-driven and a
- * six-digit field wants the full screen above the keyboard.
+ * Turns two-factor on or off. Setting it up is two steps: the key to add to
+ * an authenticator app, and the code that app then shows.
  */
-export default function ProfileTwoFactorScreen() {
-  const mobileColors = useMobileColors();
+export function TwoFactorSheet({
+  visible,
+  onDismiss,
+}: {
+  visible: boolean;
+  onDismiss: () => void;
+}) {
+  const mobileColors = useSheetColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const accessToken = useAccessToken();
   const queryClient = useQueryClient();
@@ -83,7 +83,7 @@ export default function ProfileTwoFactorScreen() {
   const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
   const [mfaVerifyCode, setMfaVerifyCode] = useState("");
   const [isConfirmingDisable, setIsConfirmingDisable] = useState(false);
-  const [phase, setPhase] = useState<"sync" | null>(null);
+  // A change went out and its answer was lost: only the server knows now.
   const [needsReconciliation, setNeedsReconciliation] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const tokenRef = useRef(accessToken);
@@ -98,40 +98,28 @@ export default function ProfileTwoFactorScreen() {
     queryFn: ({ signal }) => getProfile(accessToken!, signal),
     enabled: Boolean(accessToken),
   });
-  const contentState = useMobileContentState({
-    hasData: Boolean(profileQuery.data),
-    isLoading: profileQuery.isLoading,
-    error: profileQuery.error,
-  });
   const mfaEnabled = Boolean(profileQuery.data?.user.mfaEnabled);
+  // Held while a change runs and as the sheet closes, so it leaves as it was.
+  const [shownEnabled, setShownEnabled] = useState(mfaEnabled);
+  if (visible && !mfaLoading && shownEnabled !== mfaEnabled) setShownEnabled(mfaEnabled);
 
-  // Leaving mid-enrollment used to strand an unverified factor on the account:
-  // the old inline editor only unenrolled from its Cancel button, and back is
-  // now the way out of this screen. A ref rather than state so the cleanup
-  // reads the latest id without re-running on every step.
+  // Setup left halfway leaves an unverified factor on the account, so every
+  // way out removes it. A ref, so the cleanup reads the latest id.
   const pendingFactorIdRef = useRef<string | null>(null);
+  function removePendingFactor() {
+    const factorId = pendingFactorIdRef.current;
+    if (!factorId || !tokenRef.current || verifyingRef.current) return;
+    pendingFactorIdRef.current = null;
+    // Best effort: starting again clears any that stayed behind.
+    void removeMobileMfa(tokenRef.current, factorId, true).catch(() => {});
+  }
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      const factorId = pendingFactorIdRef.current;
-      if (!factorId || !tokenRef.current || verifyingRef.current) return;
-      void removeMobileMfa(tokenRef.current, factorId, true).catch(() => {});
+      removePendingFactor();
     };
   }, []);
-
-  // Mid-enrollment is real progress to lose: the secret has already been
-  // registered with the authenticator app, and leaving unenrolls it (above), so
-  // coming back means starting from a fresh secret and re-scanning.
-  const guard = useUnsavedChangesGuard({
-    isDirty: isEnrolling,
-    disabled: mfaLoading,
-    title: "Cancel two-factor setup?",
-    body: "You'll need to start again with a new secret.",
-    confirmLabel: "Cancel setup",
-    cancelLabel: "Keep going",
-  });
-  useNavigationDiscardGuard(guard);
 
   function resetMfaEnrollment() {
     pendingFactorIdRef.current = null;
@@ -139,24 +127,50 @@ export default function ProfileTwoFactorScreen() {
     setMfaSecret(null);
     setMfaFactorId(null);
     setMfaVerifyCode("");
-    setPhase(null);
     setActionError(null);
   }
 
+  // Reset as it opens, so the sheet doesn't change under the closing slide.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) {
+      setIsEnrolling(false);
+      setMfaSecret(null);
+      setMfaFactorId(null);
+      setMfaVerifyCode("");
+      setActionError(null);
+    }
+  }
+
+  // Mid-setup is real progress to lose: the key is already in their
+  // authenticator app, and coming back starts with a new one.
+  const guard = useUnsavedChangesGuard({
+    isDirty: isEnrolling && !needsReconciliation,
+    disabled: mfaLoading,
+    title: "Cancel two-factor setup?",
+    body: "You'll start again with a new key.",
+    confirmLabel: "Cancel setup",
+    cancelLabel: "Keep going",
+    onDiscard: removePendingFactor,
+    onClose: onDismiss,
+  });
+
   async function reconcileStatus(token = tokenRef.current) {
     setNeedsReconciliation(true);
-    setPhase("sync");
     if (!token) throw new Error("Sign in again to refresh two-factor status.");
     tokenRef.current = token;
     const result = await updateProfileMfaStatus(token);
     // Update both the current render and the promoted-session query key.
-    for (const keyToken of new Set([accessToken, token])) {
-      queryClient.setQueryData(mobileQueryKeys.profile(keyToken), {
-        ...profileQuery.data,
-        user: result.user,
-      });
+    const profile = profileQuery.data;
+    if (profile) {
+      for (const keyToken of new Set([accessToken, token])) {
+        queryClient.setQueryData(mobileQueryKeys.profile(keyToken), {
+          ...profile,
+          user: result.user,
+        });
+      }
     }
-    resetMfaEnrollment();
     setNeedsReconciliation(false);
   }
 
@@ -167,6 +181,7 @@ export default function ProfileTwoFactorScreen() {
       const { data, error } = await withMfaDeadline(getSupabaseClient().auth.getSession());
       if (error) throw error;
       await reconcileStatus(data.session?.access_token ?? tokenRef.current);
+      resetMfaEnrollment();
     } catch (error) {
       setActionError(
         formatClientErrorMessage(error, "Couldn't check your two-factor settings. Try again."),
@@ -213,7 +228,6 @@ export default function ProfileTwoFactorScreen() {
         pendingFactorIdRef.current = data.id;
         setMfaFactorId(data.id);
         setIsEnrolling(true);
-        setPhase(null);
       });
     } catch (error) {
       setActionError(
@@ -229,6 +243,7 @@ export default function ProfileTwoFactorScreen() {
     setMfaLoading(true);
     setActionError(null);
     verifyingRef.current = true;
+    let verified = false;
     try {
       const { data: verifiedSession, error } = await withMfaDeadline(
         getSupabaseClient().auth.mfa.challengeAndVerify({
@@ -238,8 +253,7 @@ export default function ProfileTwoFactorScreen() {
       );
       if (error) throw error;
       pendingFactorIdRef.current = null;
-      setNeedsReconciliation(true);
-      setPhase("sync");
+      verified = true;
       if (!verifiedSession?.access_token) {
         throw new Error("Couldn't turn on two-factor authentication. Try again.");
       }
@@ -256,12 +270,11 @@ export default function ProfileTwoFactorScreen() {
         title: "Two-factor is on",
         message: "Signing in now asks for a code from your authenticator app.",
       });
-      resetMfaEnrollment();
+      onDismiss();
     } catch (error) {
-      if (error instanceof MfaRequestTimeoutError) {
+      if (verified || error instanceof MfaRequestTimeoutError) {
         pendingFactorIdRef.current = null;
         setNeedsReconciliation(true);
-        setPhase("sync");
       }
       setActionError(formatClientErrorMessage(error, "Couldn't verify this code. Try again."));
     } finally {
@@ -273,25 +286,11 @@ export default function ProfileTwoFactorScreen() {
     }
   }
 
-  async function cancelMfaEnrollment() {
-    const pendingFactorId = pendingFactorIdRef.current;
-    setMfaLoading(true);
-    try {
-      if (pendingFactorId && tokenRef.current)
-        await removeMobileMfa(tokenRef.current, pendingFactorId, true);
-      resetMfaEnrollment();
-    } catch {
-      setPhase("sync");
-      setActionError("Couldn't cancel two-factor setup. Refresh, then try again.");
-    } finally {
-      setMfaLoading(false);
-    }
-  }
-
   async function disableMfa() {
     if (mfaLoading) return;
     setMfaLoading(true);
     setActionError(null);
+    let removing = false;
     try {
       await stepUp.run(async (actionAccessToken) => {
         // The challenge installs the promoted session before this callback is
@@ -309,8 +308,7 @@ export default function ProfileTwoFactorScreen() {
           await reconcileStatus(actionAccessToken);
           return;
         }
-        setNeedsReconciliation(true);
-        setPhase("sync");
+        removing = true;
         for (const factor of verifiedTotp) {
           await removeMobileMfa(actionAccessToken, factor.id);
         }
@@ -321,167 +319,118 @@ export default function ProfileTwoFactorScreen() {
           title: "Two-factor is off",
           message: "Signing in now needs only your password.",
         });
-        resetMfaEnrollment();
+        onDismiss();
       });
     } catch (error) {
       // Provider removal may have completed even if its response was lost.
       // Reconcile before allowing another attempt; never replay automatically.
-      setNeedsReconciliation(true);
-      setPhase("sync");
+      if (removing) setNeedsReconciliation(true);
       setActionError(formatClientErrorMessage(error, "Couldn't turn off two-factor."));
     } finally {
       setMfaLoading(false);
     }
   }
 
+  async function copyKey() {
+    if (!mfaSecret) return;
+    await Clipboard.setStringAsync(mfaSecret);
+    pushToast({ tone: "success", message: "Key copied" });
+  }
+
+  let title = "Two-factor authentication";
+  let footer: ReactNode;
+  if (needsReconciliation) {
+    footer = (
+      <Button
+        disabled={mfaLoading}
+        label="Check again"
+        loading={mfaLoading}
+        onPress={retryStatus}
+      />
+    );
+  } else if (isEnrolling) {
+    title = "Set up two-factor";
+    footer = (
+      <Button
+        disabled={mfaLoading || mfaVerifyCode.length !== 6}
+        label="Turn on two-factor"
+        loading={mfaLoading}
+        onPress={verifyMfaEnrollment}
+      />
+    );
+  } else if (shownEnabled) {
+    footer = (
+      <Button
+        disabled={mfaLoading}
+        label="Turn off two-factor"
+        loading={mfaLoading}
+        onPress={() => setIsConfirmingDisable(true)}
+        tone="danger"
+      />
+    );
+  } else {
+    footer = (
+      <Button
+        disabled={mfaLoading}
+        label="Set up two-factor"
+        loading={mfaLoading}
+        onPress={startMfaEnrollment}
+      />
+    );
+  }
+
   return (
-    <Screen bottomPaddingMode="tabbed" scrollEnabled={contentState.kind !== "loading"}>
-      {contentState.kind === "loading" ? (
-        contentState.showSkeleton ? (
-          <ProfileSkeleton sections={[{ rows: 1, description: true }]} showHero={false} />
-        ) : null
-      ) : contentState.kind === "error" ? (
-        <StatusBanner
-          actionLabel="Try again"
-          body={contentState.message}
-          cause={contentState.reason}
-          fillScreen
-          title="Couldn't load two-factor status"
-          variant="centered"
-          onAction={() => profileQuery.refetch()}
-        />
-      ) : phase === "sync" ? (
-        <ProfileSection description="Your last change may not have saved.">
-          {IS_NATIVE_LIST ? (
-            <ProfileList>
-              <ProfileListAction label="Check again" loading={mfaLoading} onPress={retryStatus} />
-              <ProfileListAction
-                disabled={mfaLoading}
-                isLast
-                label="Cancel"
-                onPress={resetMfaEnrollment}
-              />
-            </ProfileList>
-          ) : (
-            <ActionButtons
-              primaryAction={
-                <Button
-                  label="Check again"
-                  loading={mfaLoading}
-                  disabled={mfaLoading}
-                  onPress={retryStatus}
-                />
-              }
-            >
-              <Button
-                label="Cancel"
-                tone="neutral"
-                disabled={mfaLoading}
-                onPress={resetMfaEnrollment}
-              />
-            </ActionButtons>
-          )}
-        </ProfileSection>
-      ) : isEnrolling ? (
-        <ProfileSection description="Add this key to your authenticator app, then enter the 6-digit code it shows.">
-          <ProfilePanel>
-            {mfaSecret ? (
-              <View style={IS_NATIVE_LIST ? null : styles.mfaSecretRow}>
-                <Text selectable style={styles.mfaSecretText}>
-                  {mfaSecret}
+    <>
+      <BottomSheetModal
+        debugName="Two-factor authentication"
+        dismissDisabled={mfaLoading}
+        footer={footer}
+        hasUnsavedChanges={guard.isDirty}
+        header={<SheetHeader title={title} />}
+        onDismiss={guard.requestClose}
+        visible={visible && !stepUp.active}
+      >
+        <View style={styles.body}>
+          <AppText style={mobileSheetText} tone="secondary" variant="body">
+            {needsReconciliation
+              ? "Your last change may not have saved."
+              : isEnrolling
+                ? "Add this key to your authenticator app, then enter the 6-digit code it shows."
+                : "A sign-in code protects your account if your password is stolen."}
+          </AppText>
+          {isEnrolling && mfaSecret && !needsReconciliation ? (
+            <>
+              <View style={styles.key}>
+                <Text accessibilityLabel={`Key, ${mfaSecret}`} selectable style={styles.keyText}>
+                  {formatKey(mfaSecret)}
                 </Text>
+                <ChromeIconButton accessibilityLabel="Copy key" onPress={copyKey}>
+                  <AppIcon color={mobileColors.textPrimary} name="copy" size={20} />
+                </ChromeIconButton>
               </View>
-            ) : null}
-            <ProfileTextInput
-              accessibilityLabel="6-digit verification code"
-              autoComplete="one-time-code"
-              inputMode="numeric"
-              keyboardType="number-pad"
-              label="Verification code"
-              maxLength={6}
-              placeholder="000000"
-              value={mfaVerifyCode}
-              onChangeText={(text) => setMfaVerifyCode(text.replace(/\D/g, "").slice(0, 6))}
-            />
-          </ProfilePanel>
-          {IS_NATIVE_LIST ? (
-            <ProfileList>
-              <ProfileListAction
-                disabled={mfaVerifyCode.length !== 6}
-                label="Turn on two-factor"
-                loading={mfaLoading}
-                onPress={() => verifyMfaEnrollment()}
+              <ProfileTextInput
+                accessibilityLabel="6-digit verification code"
+                autoComplete="one-time-code"
+                error={actionError}
+                inputMode="numeric"
+                keyboardType="number-pad"
+                label="Verification code"
+                maxLength={6}
+                value={mfaVerifyCode}
+                onChangeText={(text) => {
+                  setMfaVerifyCode(text.replace(/\D/g, "").slice(0, 6));
+                  setActionError(null);
+                }}
               />
-              <ProfileListAction
-                disabled={mfaLoading}
-                isLast
-                label="Cancel"
-                onPress={cancelMfaEnrollment}
-              />
-            </ProfileList>
-          ) : (
-            <ActionButtons
-              primaryAction={
-                <Button
-                  disabled={mfaLoading || mfaVerifyCode.length !== 6}
-                  label="Turn on two-factor"
-                  loading={mfaLoading}
-                  onPress={() => verifyMfaEnrollment()}
-                />
-              }
-              style={styles.actionsStack}
-            >
-              <Button
-                disabled={mfaLoading}
-                label="Cancel"
-                onPress={cancelMfaEnrollment}
-                tone="neutral"
-              />
-            </ActionButtons>
-          )}
-        </ProfileSection>
-      ) : (
-        <ProfileSection description="A sign-in code protects your account if your password is stolen.">
-          {IS_NATIVE_LIST ? (
-            <ProfileList>
-              {needsReconciliation ? (
-                <ProfileListAction isLast label="Check again" onPress={retryStatus} />
-              ) : mfaEnabled ? (
-                <ProfileListAction
-                  disabled={mfaLoading}
-                  isLast
-                  label="Turn off two-factor"
-                  onPress={() => setIsConfirmingDisable(true)}
-                  tone="danger"
-                />
-              ) : (
-                <ProfileListAction
-                  isLast
-                  label="Set up two-factor"
-                  loading={mfaLoading}
-                  onPress={startMfaEnrollment}
-                />
-              )}
-            </ProfileList>
-          ) : needsReconciliation ? (
-            <Button label="Check again" onPress={retryStatus} tone="neutral" />
-          ) : mfaEnabled ? (
-            <Button
-              disabled={mfaLoading}
-              label="Turn off two-factor"
-              onPress={() => setIsConfirmingDisable(true)}
-              tone="danger"
-            />
-          ) : (
-            <Button label="Set up two-factor" loading={mfaLoading} onPress={startMfaEnrollment} />
-          )}
-        </ProfileSection>
-      )}
-      {actionError && (
-        <View accessibilityRole="alert">
-          <InlineError message={actionError} />
+            </>
+          ) : null}
+          {actionError && (!isEnrolling || needsReconciliation) ? (
+            <View accessibilityRole="alert">
+              <InlineError message={actionError} />
+            </View>
+          ) : null}
         </View>
-      )}
+      </BottomSheetModal>
       <ConfirmationModal
         body="Signing in will need only your password."
         confirmLabel="Turn off"
@@ -497,27 +446,30 @@ export default function ProfileTwoFactorScreen() {
       />
       {stepUp.sheet}
       <ConfirmationModal {...guard.confirmationProps} />
-    </Screen>
+    </>
   );
 }
 
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
-    actionsStack: {
-      gap: mobileSpace.sm,
+    body: {
+      gap: mobileSpace.md,
     },
-    mfaSecretRow: {
-      backgroundColor: mobileColors.surfaceSecondary,
-      borderColor: mobileColors.borderSubtle,
+    key: {
+      ...mobileSheetCard(mobileColors),
+      alignItems: "center",
       borderRadius: mobileRadii.card,
-      borderWidth: 1,
-      paddingHorizontal: mobileSpace.md,
-      paddingVertical: 12,
+      flexDirection: "row",
+      gap: mobileSpace.sm,
+      paddingLeft: mobileSpace.lg,
+      paddingRight: mobileSpace.sm,
+      paddingVertical: mobileSpace.sm,
     },
-    mfaSecretText: {
+    keyText: {
       ...mobileText.body,
       color: mobileColors.textPrimary,
+      flex: 1,
       fontFamily: mobileMonospaceFamily,
-      letterSpacing: 1,
+      letterSpacing: 0.5,
     },
   });

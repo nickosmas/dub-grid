@@ -259,6 +259,7 @@ export default function ProfileNotificationsScreen({
                   iconName={cat.icon}
                   isLast={index === CATEGORIES.length - 1}
                   label={cat.title}
+                  opensPage={false}
                   value={formatChannelSummary(localPrefs[cat.key])}
                   onPress={() => setOpenCategoryKey(cat.key)}
                 />

@@ -1698,7 +1698,7 @@ describe("PersonDetailScreen", () => {
       openStatus();
       pick(/^Active/);
       expect(screen.getByText("Reinstate Mina Diaz?")).toBeInTheDocument();
-      fireEvent.click(screen.getAllByRole("button", { name: "Cancel" }).at(-1)!);
+      fireEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1)!);
       expect(screen.queryByText("Discard unsaved changes?")).not.toBeInTheDocument();
       expect(screen.queryByText("Reinstate Mina Diaz?")).not.toBeInTheDocument();
       cleanup();
@@ -1709,7 +1709,7 @@ describe("PersonDetailScreen", () => {
         plannedUntil: day(9),
       });
       fireEvent.click(screen.getByRole("button", { name: "Edit plan" }));
-      fireEvent.click(screen.getAllByRole("button", { name: "Cancel" }).at(-1)!);
+      fireEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1)!);
       expect(screen.queryByText("Discard unsaved changes?")).not.toBeInTheDocument();
     });
 

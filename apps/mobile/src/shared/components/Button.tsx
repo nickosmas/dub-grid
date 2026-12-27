@@ -1,5 +1,5 @@
 import type { PropsWithChildren, ReactNode } from "react";
-import { useCallback, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -44,6 +44,9 @@ export type ButtonTone =
   | "link";
 
 export type ButtonSize = "sm" | "md" | "lg";
+
+/** The size buttons take where a surface sets one, as a sheet's foot does. */
+export const ButtonSizeContext = createContext<ButtonSize>("md");
 
 /** `"pill"` is the default, matching every other rounded control in the app
  * (chips, the segmented control, the tab strip). `"squircle"` is reserved for
@@ -173,7 +176,8 @@ export function Button({
   const action = useAsyncAction(onPress);
   const isBusy = Boolean(loading) || action.isRunning;
 
-  const resolvedSize: ButtonSize = size ?? (compact ? "sm" : "md");
+  const surroundingSize = useContext(ButtonSizeContext);
+  const resolvedSize: ButtonSize = size ?? (compact ? "sm" : surroundingSize);
   const metrics = SIZE[resolvedSize];
   // A link is text, not a filled control. Given a filled button's padding it
   // starved its own label in a tight slot (onboarding's 64pt "Skip" box left

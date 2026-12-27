@@ -284,7 +284,7 @@ describe("ProfileWorkScreen", () => {
 
     expect(screen.getByText("Personal details")).toBeInTheDocument();
     expect(screen.getByText("Employment")).toBeInTheDocument();
-    expect(screen.getByText("Staff profile")).toBeInTheDocument();
+    expect(screen.getByText("Work")).toBeInTheDocument();
     expect(screen.getByText("Employment")).toBeInTheDocument();
     expect(screen.getAllByText("Supervisor").length).toBeGreaterThan(0);
     expect(screen.getByLabelText("First name")).toBeInTheDocument();
@@ -482,7 +482,7 @@ describe("ProfileWorkScreen", () => {
     render(<ProfileWorkScreen />);
 
     const row = screen.getByRole("button", { name: /^Administrative Teams/ });
-    expect(row).toHaveTextContent("Not on an administrative team");
+    expect(row).toHaveTextContent("None");
     fireEvent.click(row);
 
     expect(screen.getByText("Add to an administrative team")).toBeInTheDocument();

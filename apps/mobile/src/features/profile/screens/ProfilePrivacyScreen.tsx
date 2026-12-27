@@ -59,7 +59,7 @@ export default function ProfilePrivacyScreen({ embedded = false }: { embedded?: 
       {/* "Analytics", not "Cookies & analytics": that title came over from the
           web consent banner, and a native app sets no cookies. `analytics` is
           the only user-controlled flag here (see consent.ts). The cookie policy
-          still has a home below, under Policies, because it documents the site. */}
+          still has a home below, because it documents the site. */}
       <ProfileSection description="Essential data, including error monitoring, keeps the app working and can't be turned off.">
         <ProfileList>
           <ProfileSwitchRow
@@ -74,7 +74,7 @@ export default function ProfilePrivacyScreen({ embedded = false }: { embedded?: 
         </ProfileList>
       </ProfileSection>
 
-      <ProfileSection title="Policies">
+      <ProfileSection>
         <ProfileList>
           <ProfileNavRow
             iconName="lock"

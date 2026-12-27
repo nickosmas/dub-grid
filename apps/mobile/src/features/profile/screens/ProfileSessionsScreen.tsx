@@ -214,7 +214,10 @@ export default function ProfileSessionsScreen() {
     >
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
-          <ProfileSkeleton rowVariant="session" rowsPerSection={3} sections={1} showHero={false} />
+          <ProfileSkeleton
+            sections={[{ rows: 3, rowVariant: "session", title: false }]}
+            showHero={false}
+          />
         ) : null
       ) : contentState.kind === "error" ? (
         <StatusBanner
@@ -230,7 +233,7 @@ export default function ProfileSessionsScreen() {
         />
       ) : (
         <>
-          <ProfileSection title="Signed in">
+          <ProfileSection>
             {active.length === 0 ? (
               <EmptyStateCard compact title="No devices signed in" />
             ) : (
@@ -386,7 +389,6 @@ function SessionRow({
         <Text style={styles.sessionBody}>{formatSessionLocation(session)}</Text>
         <Text style={styles.sessionBody}>{formatSessionLastActive(session.lastActiveAt)}</Text>
       </View>
-      <AppIcon color={mobileColors.textSubtle} name="forward" size={IS_NATIVE_LIST ? 17 : 22} />
       {!isLast && IS_NATIVE_LIST ? <View style={styles.sessionInsetDivider} /> : null}
     </PressableRow>
   );

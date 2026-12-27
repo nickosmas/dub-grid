@@ -39,22 +39,8 @@ export default function ProfileLayout() {
           })}
         />
         <Stack.Screen
-          name="password"
-          options={createDetailStackOptions(mobileColors, "Change password", { largeTitle: true })}
-        />
-        <Stack.Screen
-          name="two-factor"
-          options={createDetailStackOptions(mobileColors, "Two-factor", { largeTitle: true })}
-        />
-        <Stack.Screen
           name="sessions"
           options={createDetailStackOptions(mobileColors, "Devices", { largeTitle: true })}
-        />
-        <Stack.Screen
-          name="calendar"
-          options={createDetailStackOptions(mobileColors, "Calendar subscription", {
-            largeTitle: true,
-          })}
         />
         <Stack.Screen
           name="notifications"

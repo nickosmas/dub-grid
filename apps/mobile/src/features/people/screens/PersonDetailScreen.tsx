@@ -1958,6 +1958,7 @@ export default function PersonDetailScreen({
                       iconName="key"
                       isLast={!adminPermissionCount && !managesDepartments}
                       label="Access role"
+                      opensPage={false}
                       value={ORG_ROLE_LABELS[orgRole]}
                       onPress={() => {
                         setOrgRoleError(null);
@@ -1980,6 +1981,7 @@ export default function PersonDetailScreen({
                       iconName="permissions"
                       isLast={!managesDepartments}
                       label="Permissions"
+                      opensPage={false}
                       value={adminPermissionCount}
                       onPress={() => {
                         setPermissionsError(null);
@@ -2002,6 +2004,7 @@ export default function PersonDetailScreen({
                       iconName="job"
                       isLast
                       label={ADMINISTRATIVE_TEAM_LABELS.plural}
+                      opensPage={false}
                       value={managementDepartmentNames}
                       onPress={() => setShowManagementAccess(true)}
                     />
@@ -2311,14 +2314,7 @@ export default function PersonDetailScreen({
                   }
                 />
               }
-            >
-              <Button
-                label="Cancel"
-                disabled={statusMutation.isPending}
-                onPress={statusGuard.requestClose}
-                tone="plain"
-              />
-            </SheetActions>
+            />
           </>
         }
       >
@@ -2738,9 +2734,7 @@ function AccountLinkChallengeModal({
                 onPress={onConfirm}
               />
             }
-          >
-            <Button disabled={isPending} label="Cancel" onPress={onCancel} tone="neutral" />
-          </SheetActions>
+          />
         </>
       }
       header={<SheetHeader title={title} />}

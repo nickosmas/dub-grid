@@ -1,3 +1,4 @@
+import type { AppIconName } from "../../../shared/components/app-icons";
 import { useEffect, useRef, useState } from "react";
 import { PaneTitle } from "../../../shared/layout/PaneTitle";
 import { useReturnToSplit } from "../../../shared/layout/useReturnToSplit";
@@ -455,6 +456,39 @@ export default function ProfileWorkScreen({
       : [];
   const pushSettled = usePushSettled();
 
+  // Shown to everyone, someone with no staff record included.
+  const workRows: WorkRow[] = [];
+  if (profile && linkedEmployee) {
+    workRows.push({
+      iconName: "staffStatus",
+      label: "Status",
+      value: describeEmploymentStatus(linkedEmployee.status, linkedEmployee.awayUntil),
+    });
+    if (linkedEmployee.employeeNumber != null) {
+      workRows.push({
+        iconName: "idCard",
+        label: "Employee ID",
+        value: `#${linkedEmployee.employeeNumber}`,
+      });
+    }
+    workRows.push({
+      iconName: "organization",
+      label: profile.currentOrg.labels.department,
+      value: departmentNames.length > 0 ? departmentNames.join(", ") : "Not set",
+    });
+  }
+  // A super admin edits their own teams from the sheet a manager gets on a
+  // teammate, as on web.
+  const canEditTeams = canManageManagementAccess && managementSubject !== null;
+  if (canEditTeams || !linkedEmployee || managementDepartmentNames.length > 0) {
+    workRows.push({
+      iconName: "job",
+      label: ADMINISTRATIVE_TEAM_LABELS.plural,
+      value: managementDepartmentNames.length > 0 ? managementDepartmentNames.join(", ") : "None",
+      ...(canEditTeams ? { onPress: () => setShowManagementAccess(true) } : {}),
+    });
+  }
+
   const editFieldErrors =
     draft && profile
       ? getProfileEditFieldErrors(draft, {
@@ -616,11 +650,8 @@ export default function ProfileWorkScreen({
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
           <ProfileSkeleton
-            // The staff record (status, department, focus area) only for a
-            // member the organization schedules; the account fields for all.
-            sections={
-              bootstrapQuery.data?.linkedEmployee ? [{ rows: 3 }, { rows: 4 }] : [{ rows: 4 }]
-            }
+            // Personal details, then work.
+            sections={[{ rows: 4, rowVariant: "field" }, { rows: 3 }]}
             showHero={false}
           />
         ) : null
@@ -661,57 +692,6 @@ export default function ProfileWorkScreen({
           {saveError && !showSaveConfirmation ? <InlineError message={saveError} /> : null}
           {draft ? (
             <>
-              {linkedEmployee ? (
-                <ProfileSection title="Staff profile">
-                  <ProfileList>
-                    <ProfileInfoRow
-                      iconName="staffStatus"
-                      label="Status"
-                      value={describeEmploymentStatus(
-                        linkedEmployee.status,
-                        linkedEmployee.awayUntil,
-                      )}
-                    />
-                    {linkedEmployee.employeeNumber != null ? (
-                      <ProfileInfoRow
-                        iconName="idCard"
-                        label="Employee ID"
-                        value={`#${linkedEmployee.employeeNumber}`}
-                      />
-                    ) : null}
-                    <ProfileInfoRow
-                      iconName="organization"
-                      isLast={!canManageManagementAccess && managementDepartmentNames.length === 0}
-                      label={profile.currentOrg.labels.department}
-                      value={departmentNames.length > 0 ? departmentNames.join(", ") : "Not set"}
-                    />
-                    {/* Your own management departments, editable where web
-                        lets a super admin edit them, from the same sheet a
-                        manager gets on a teammate. Clearing every department
-                        there is how management access is given up. */}
-                    {canManageManagementAccess && managementSubject ? (
-                      <ProfileNavRow
-                        iconName="job"
-                        isLast
-                        label={ADMINISTRATIVE_TEAM_LABELS.plural}
-                        value={
-                          managementDepartmentNames.length > 0
-                            ? managementDepartmentNames.join(", ")
-                            : "Not on an administrative team"
-                        }
-                        onPress={() => setShowManagementAccess(true)}
-                      />
-                    ) : managementDepartmentNames.length > 0 ? (
-                      <ProfileInfoRow
-                        iconName="job"
-                        isLast
-                        label={ADMINISTRATIVE_TEAM_LABELS.plural}
-                        value={managementDepartmentNames.join(", ")}
-                      />
-                    ) : null}
-                  </ProfileList>
-                </ProfileSection>
-              ) : null}
               <EditPanel
                 canEditProfileDirectly={canEditProfileDirectly}
                 certificationLabel={profile.currentOrg.labels.certification}
@@ -731,6 +711,7 @@ export default function ProfileWorkScreen({
                 roleLabel={profile.currentOrg.labels.role}
                 roles={roles}
                 useCompactRoleCertificationLabels={useCompactRoleCertificationLabels}
+                workRows={workRows}
                 saving={saveMutation.isPending}
               />
             </>
@@ -797,6 +778,14 @@ export default function ProfileWorkScreen({
   );
 }
 
+type WorkRow = {
+  iconName: AppIconName;
+  label: string;
+  value: string;
+  /** Opens the sheet that edits it. */
+  onPress?: () => void;
+};
+
 /** Names in the order Settings lists them, the way a teammate's page reads them. */
 function namesInOrgOrder(
   ids: number[],
@@ -825,6 +814,7 @@ function EditPanel({
   roleLabel,
   roles,
   useCompactRoleCertificationLabels,
+  workRows,
   saving,
 }: {
   canEditProfileDirectly: boolean;
@@ -842,6 +832,7 @@ function EditPanel({
   roleLabel: string;
   roles: MobileBootstrapRole[];
   useCompactRoleCertificationLabels: boolean;
+  workRows: WorkRow[];
   saving: boolean;
 }) {
   const [focusedField, setFocusedField] = useState<
@@ -864,7 +855,39 @@ function EditPanel({
       ? ["Saving now removes you from the schedule. You'll stay on your administrative teams."]
       : [];
 
-  const isOnSchedule = draft.focusAreaIds.length > 0;
+  // What an editor changes below is only read by everyone else.
+  const allWorkRows = [...workRows];
+  if (hasLinkedEmployee && !canEditProfileDirectly) {
+    allWorkRows.push({
+      iconName: "job",
+      label: "Employment",
+      value: draft.employmentType === "part_time" ? "Part-time" : "Full-time",
+    });
+    // As on web, someone who only manages has no schedule fields.
+    if (draft.focusAreaIds.length > 0) {
+      allWorkRows.push(
+        {
+          iconName: "certification",
+          label: certificationLabel,
+          value: namesInOrgOrder(
+            draft.certificationId == null ? [] : [draft.certificationId],
+            certifications,
+            useCompactRoleCertificationLabels,
+          ),
+        },
+        {
+          iconName: "focusAreas",
+          label: focusAreaLabel,
+          value: namesInOrgOrder(draft.focusAreaIds, focusAreas, false),
+        },
+        {
+          iconName: "role",
+          label: roleLabel,
+          value: namesInOrgOrder(draft.roleIds, roles, useCompactRoleCertificationLabels),
+        },
+      );
+    }
+  }
 
   const setField = <K extends keyof ProfileDraft>(key: K, value: ProfileDraft[K]) => {
     onChange({ ...draft, [key]: value });
@@ -948,6 +971,33 @@ function EditPanel({
         </ProfilePanel>
       </ProfileSection>
 
+      {allWorkRows.length > 0 ? (
+        <ProfileSection title="Work">
+          <ProfileList>
+            {allWorkRows.map((row, index) => {
+              const { onPress, ...shown } = row;
+              const isLast = index === allWorkRows.length - 1;
+              return onPress ? (
+                <ProfileNavRow
+                  key={row.label}
+                  {...shown}
+                  isLast={isLast}
+                  onPress={onPress}
+                  opensPage={false}
+                />
+              ) : (
+                <ProfileInfoRow
+                  key={row.label}
+                  {...shown}
+                  emphasis={allWorkRows.some((other) => other.onPress) ? "label" : "value"}
+                  isLast={isLast}
+                />
+              );
+            })}
+          </ProfileList>
+        </ProfileSection>
+      ) : null}
+
       {hasLinkedEmployee && canEditProfileDirectly ? (
         <>
           <ProfileSection holdsGroups>
@@ -1027,44 +1077,6 @@ function EditPanel({
             </ProfilePanel>
           </ProfileSection>
         </>
-      ) : null}
-
-      {hasLinkedEmployee && !canEditProfileDirectly ? (
-        <ProfileSection title="Work">
-          <ProfileList>
-            <ProfileInfoRow
-              iconName="job"
-              isLast={!isOnSchedule}
-              label="Employment"
-              value={draft.employmentType === "part_time" ? "Part-time" : "Full-time"}
-            />
-            {/* As on web, someone who only manages has no schedule fields. */}
-            {isOnSchedule ? (
-              <>
-                <ProfileInfoRow
-                  iconName="certification"
-                  label={certificationLabel}
-                  value={namesInOrgOrder(
-                    draft.certificationId == null ? [] : [draft.certificationId],
-                    certifications,
-                    useCompactRoleCertificationLabels,
-                  )}
-                />
-                <ProfileInfoRow
-                  iconName="focusAreas"
-                  label={focusAreaLabel}
-                  value={namesInOrgOrder(draft.focusAreaIds, focusAreas, false)}
-                />
-                <ProfileInfoRow
-                  iconName="role"
-                  isLast
-                  label={roleLabel}
-                  value={namesInOrgOrder(draft.roleIds, roles, useCompactRoleCertificationLabels)}
-                />
-              </>
-            ) : null}
-          </ProfileList>
-        </ProfileSection>
       ) : null}
 
       {isNameRequest ? (

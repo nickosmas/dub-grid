@@ -12,7 +12,6 @@ import {
   type ShiftChange,
 } from "@dubgrid/schedule-core";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
-import { Button } from "../../../shared/components/Button";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { useLastValue } from "../../../shared/hooks/useLastValue";
@@ -175,7 +174,6 @@ export function ScheduleChangesLine() {
       <BottomSheetModal
         accessibilityLabel="Dismiss what changed"
         debugName="What changed"
-        footer={<Button fullWidth label="Done" onPress={() => setShown(null)} tone="primary" />}
         header={<SheetHeader title="What changed" />}
         scrollable
         visible={shown !== null}

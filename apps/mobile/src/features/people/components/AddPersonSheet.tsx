@@ -6,7 +6,6 @@ import {
   normalizeOptionalStaffEmail,
   normalizeStaffName,
 } from "@dubgrid/contracts";
-import { getMobileEditorDismissLabel } from "@dubgrid/design-tokens";
 import {
   FIRST_DAY_FIELD_HINT,
   PLANNED_START_MAX_DAYS,
@@ -338,16 +337,7 @@ export function AddPersonSheet({
                   }
                 />
               }
-            >
-              <Button
-                disabled={createMutation.isPending}
-                // Same tri-state the edit surfaces use: Discard empties the form
-                // and stays put, Cancel closes.
-                label={getMobileEditorDismissLabel({ hasUnsavedChanges })}
-                onPress={hasUnsavedChanges ? resetDraft : guard.requestClose}
-                tone="neutral"
-              />
-            </SheetActions>
+            />
           </>
         ) : undefined
       }
