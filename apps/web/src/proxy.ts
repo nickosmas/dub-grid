@@ -701,7 +701,16 @@ export async function proxy(req: NextRequest) {
   // the sandbox org id WITHOUT touching the JWT or the current subdomain.
   // The user stays signed in on their real organization subdomain while every
   // org_id-scoped read/write is routed to the sandbox copy.
-  if (!isImpersonating && session?.user?.id) {
+  const sandboxCookiePresent = req.cookies.get(SANDBOX_COOKIE_NAME) !== undefined;
+  if (
+    sandboxCookiePresent &&
+    (isGridmaster || isTeamStaff) &&
+    (isImpersonating || isWithinPath(pathname, "/gridmaster"))
+  ) {
+    // The portal is where a team member leaves their sample organization, and a
+    // look at a real one never mixes with it. The sample stays as they left it.
+    res.cookies.set(SANDBOX_COOKIE_NAME, "", { path: "/", maxAge: 0 });
+  } else if (!isImpersonating && session?.user?.id) {
     // Read through req.cookies, which decodes the value once as every other
     // reader does. The raw Cookie header carries it percent-encoded twice (the
     // route encodes the JSON, Set-Cookie encodes it again), so parsing the
@@ -728,7 +737,7 @@ export async function proxy(req: NextRequest) {
             const { data, error } = await timer.time("mw_sandbox", async () =>
               svc
                 .from("organizations")
-                .select("id, slug")
+                .select("id, slug, sandbox_source_org_id")
                 .eq("id", sandboxCookie.sandboxOrgId)
                 .eq("workspace_kind", "sandbox")
                 .eq("sandbox_owner_user_id", session?.user?.id)
@@ -743,6 +752,13 @@ export async function proxy(req: NextRequest) {
                 // Keep claims.org_slug so the user stays on their real
                 // organization subdomain.
               };
+              if ((isGridmaster || isTeamStaff) && !data.sandbox_source_org_id) {
+                // A team member's sample organization, whose pages open to them
+                // as its Super Admin. Every API call checks their role again.
+                isImpersonating = true;
+                claims = { ...claims, org_slug: data.slug, org_role: "super_admin" };
+                effectiveRole = "super_admin";
+              }
             } else if (!error) {
               // A definite "no such sandbox" (exited in another tab, removed
               // by a new sign-in or the cleanup cron). Every API refuses this

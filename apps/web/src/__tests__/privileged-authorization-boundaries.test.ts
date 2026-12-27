@@ -71,8 +71,6 @@ const AUTHENTICATED_SCOPED_ROUTES: Record<string, string> = {
     "The recovery endpoint returns only the caller's current organization gate state.",
   "apps/web/src/app/api/organizations/role-change/route.ts":
     "The user-scoped RPC enforces live authorization; service access only records its successful result.",
-  "apps/web/src/app/api/test-sandbox/route.ts":
-    "Live source membership and server-side sandbox ownership authorize cloning and cleanup.",
 };
 
 const DELEGATED_SERVICE_HELPERS: Record<string, string> = {

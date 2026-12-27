@@ -1582,3 +1582,6 @@
         Security, Features and jobs, and Team; one page for each other role.
   - [ ] 69d. **Support's view-only sessions**, alerts by role, and who has each
         piece of work on the Owner's Home.
+  - [x] 69e. **The sample organization** - a made-up facility the Owner, Support,
+        Operations and Engineering open from the portal to learn and test in,
+        with nobody real in it.

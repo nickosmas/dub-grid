@@ -19,6 +19,7 @@ const APPROVED: Record<PlatformStaffRole, PlatformPermission[]> = {
     "people.record.manage",
     "people.recover",
     "impersonation.view",
+    "sample.use",
   ],
   security: [
     "people.lookup",
@@ -35,9 +36,10 @@ const APPROVED: Record<PlatformStaffRole, PlatformPermission[]> = {
     "organizations.read",
     "organizations.manage",
     "invitations.manage",
+    "sample.use",
   ],
   billing: ["billing.read", "billing.manage"],
-  engineering: ["features.manage", "health.read"],
+  engineering: ["features.manage", "health.read", "sample.use"],
 };
 
 describe("platform permissions", () => {

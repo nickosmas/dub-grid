@@ -26,6 +26,13 @@ export function useIsInSandbox(): boolean {
   return data?.org?.workspaceKind === "sandbox";
 }
 
+/** Whether this is a DubGrid team member's sample organization, copied from no real one. */
+export function isSampleOrganization(
+  org: { workspaceKind?: string | null; sandboxSourceOrgId?: string | null } | null | undefined,
+): boolean {
+  return org?.workspaceKind === "sandbox" && !org.sandboxSourceOrgId;
+}
+
 /**
  * Returns the source org id of the active sandbox, if the caller is in
  * sandbox mode. Components that want to fall back to the real organization's

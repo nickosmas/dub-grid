@@ -28,6 +28,8 @@ type Claims = JwtPayload & {
   org_id?: unknown;
   org_role?: unknown;
   in_sandbox?: unknown;
+  /** Set in the sample organization, where a team member has no team role. */
+  in_sample?: unknown;
   /** Set while a team member is only viewing: what is their own stays out of it. */
   viewing_organization?: unknown;
 };
@@ -490,6 +492,10 @@ export async function requireAuthenticatedUserWithClaims(
           org_id: ownedSandbox.id,
           org_role: ownedSandbox.orgRole,
           in_sandbox: true,
+          // In the sample organization a team member is only its Super Admin.
+          ...(ownedSandbox.isSample
+            ? { platform_role: "none", platform_staff_role: null, in_sample: true }
+            : {}),
         },
       };
     } catch {

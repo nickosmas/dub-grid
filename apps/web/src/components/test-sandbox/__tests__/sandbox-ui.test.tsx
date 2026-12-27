@@ -11,6 +11,7 @@ vi.mock("@/hooks", () => ({
 vi.mock("sonner", () => ({ toast: { info: (...args: unknown[]) => toastInfo(...args) } }));
 vi.mock("@/components/AuthProvider", () => ({ useAuth: () => ({ user: null }) }));
 
+import { queryKeys } from "@/lib/query-keys";
 import CreateSandboxDialog from "../CreateSandboxDialog";
 import SandboxBanner from "../SandboxBanner";
 
@@ -86,5 +87,29 @@ describe("SandboxBanner", () => {
     await waitFor(() => expect(toastInfo).toHaveBeenCalledTimes(1));
     expect(setUserViewActive).toHaveBeenCalledWith(false);
     expect(document.cookie).not.toContain("dg-sandbox-ended=1");
+  });
+
+  it("goes back to the portal from a sample organization without ending it", async () => {
+    const assign = vi.fn();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...originalLocation, assign, reload },
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+    client.setQueryData(queryKeys.org.bootstrap(), {
+      org: { id: "sample", workspaceKind: "sandbox", sandboxSourceOrgId: null },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <SandboxBanner />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole("button", { name: "Start over" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to portal" }));
+    expect(assign).toHaveBeenCalledWith("/gridmaster");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
