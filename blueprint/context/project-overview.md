@@ -951,6 +951,11 @@ one it names.
   buttons with plain symbols, each named under its circle, Liquid Glass on
   iOS 26; Message opens the phone's own texting app (owner, 2026-12-22, option
   G). Design: "Person page: Call, Message, Email buttons" canvas.
+- Where the app steps weeks or months, Today sits to the left of both arrows,
+  which never move as it comes and goes (owner, 2026-12-26). The iPhone Duo's
+  side column keeps Today under them.
+- Sign-in pages rise and settle with the keyboard in one movement, never frame
+  by frame, and the logo fades rather than being cut off (owner, 2026-12-26).
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 
