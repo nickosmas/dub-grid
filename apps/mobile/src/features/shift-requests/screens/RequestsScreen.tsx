@@ -1,4 +1,3 @@
-import { resolveJobChipTone } from "@dubgrid/design-tokens";
 import { useFoldEntering } from "../../../shared/layout/FoldFade";
 import {
   announceShiftRequestSent,
@@ -9,7 +8,6 @@ import {
   compareBySoonestShift,
   DEFAULT_ORGANIZATION_LABELS,
   describeShiftRequest,
-  describeShiftRequestBanner,
   describeShiftRequestNoteRecipients,
   isAwaitingRecipient,
   isOwnShiftRequest,
@@ -45,17 +43,13 @@ import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 import { shouldPushPickOnClose } from "../../../shared/layout/fold-rule";
 import { SplitView, useSplitLayout } from "../../../shared/layout/SplitView";
 import { PaneTitle } from "../../../shared/layout/PaneTitle";
-import { RequestDetail, ShiftRoster, shiftRosterKey } from "../components/RequestDetail";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type {
   MobileOpenShift,
-  MobileScheduleEntrySegment,
   MobileShiftRequest,
   MobileShiftRequestHistoryCursor,
-  ResolvedSchedulePresentation,
-  ScheduleCellState,
 } from "@dubgrid/contracts";
 import {
   BottomSheetModal,
@@ -92,13 +86,6 @@ import {
   useOptimisticMutation,
 } from "../../../shared/hooks/useOptimisticMutation";
 import { useToast } from "../../../shared/providers/ToastProvider";
-import {
-  mobileDarkenTone,
-  mobileRadii,
-  mobileSpacing,
-  mobileText,
-  type MobileColors,
-} from "../../../shared/theme/tokens";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
@@ -119,18 +106,7 @@ import {
 import { requestKindLabel } from "../lib/request-type";
 import { getMineEmptyState } from "../lib/mine-empty-state";
 import { REQUEST_SEARCH_PLACEHOLDER } from "../lib/request-search-placeholder";
-import {
-  formatRequestRowWhen,
-  getPresentationFocusAreaName,
-  getPresentationShiftLabel,
-  getPresentationTimeRange,
-  requestAnsweredAt,
-} from "../lib/request-shift-label";
-import { SplitShiftSegmentList } from "../../schedule/components/SplitShift";
-import {
-  getOpenShiftFocusAreaName,
-  getOpenShiftTimeRange,
-} from "../../schedule/lib/openShiftPresentation";
+import { formatRequestRowWhen, requestAnsweredAt } from "../lib/request-shift-label";
 import {
   addDaysToIsoDate,
   buildAvailableOpenShiftFeed,
@@ -138,20 +114,20 @@ import {
   formatScheduleTimeValue,
   formatScheduleTimeRange,
   getIsoDateInTimeZone,
-  getSplitShiftSegmentsFromPresentation,
   hasShiftRequestStarted,
 } from "../../schedule/lib/schedule";
 import { RequestCardActions, type RequestCardAction } from "../components/RequestCardActions";
 import { OpenShiftListRow, RequestListRow } from "../components/RequestListRow";
 import { RequestSearchEmpty, RequestSearchStart } from "../components/RequestSearchPage";
-import { isPastRequest, PastRequestReceipt, RequestSheet } from "../components/RequestSheet";
+import {
+  isPastRequest,
+  PastRequestReceipt,
+  RequestPane,
+  RequestSheet,
+} from "../components/RequestSheet";
 import { RequestTiles } from "../components/RequestTiles";
-import { ManagerNote } from "../components/ManagerNote";
-import { RequestStatusBanner } from "../components/RequestStatusBanner";
-import { requestToneFill } from "../lib/request-tones";
-import { formatStaffNeeded } from "../../../shared/lib/staff-needed";
 import { useLastValue } from "../../../shared/hooks/useLastValue";
-import { RequestTicket, lowerFirst } from "../components/RequestTicket";
+import { lowerFirst } from "../components/RequestTicket";
 import {
   RequestListActionRow,
   PAST_REQUESTS_PILL_CLEARANCE,
@@ -166,7 +142,6 @@ import { ScreenSearch, type SearchFieldHandle } from "../../../shared/components
 import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { PaneSearch } from "../../../shared/layout/PaneSearch";
 import { HeaderFilterAction } from "../../../shared/navigation/HeaderFilterAction";
-import { AppIcon } from "../../../shared/components/AppIcon";
 
 const NO_REQUESTS: MobileShiftRequest[] = [];
 const ACTIVE_REQUEST_STATUSES = new Set(["open", "pending_approval"]);
@@ -290,138 +265,6 @@ type RequestActionConfirmation = {
   requestType: MobileShiftRequest["type"] | null;
   isClaim: boolean;
 } | null;
-
-type ShiftPillColors = {
-  backgroundColor: string;
-  borderColor: string;
-  textColor: string;
-};
-type JobColorSource = {
-  jobColor?: string | null;
-  jobBorderColor?: string | null;
-  jobTextColor?: string | null;
-  isMentored?: boolean | null;
-};
-type JobChipKind = "job" | "general";
-type JobChip = ShiftPillColors & {
-  kind: JobChipKind;
-  label: string;
-  eyebrowLabel?: string | null;
-  isMentored?: boolean;
-};
-
-function hasMentoredSegments(
-  segments: ReadonlyArray<{ isMentored?: boolean | null }> | null | undefined,
-): boolean {
-  return segments?.some((segment) => segment.isMentored === true) ?? false;
-}
-
-function MentoredPill() {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  return (
-    <View accessibilityLabel="Mentored assignment" style={styles.mentoredPill}>
-      <Text fit="compact" style={styles.mentoredPillText}>
-        Mentored
-      </Text>
-    </View>
-  );
-}
-
-function readOptionalColor(value: string | null | undefined): string | null {
-  if (typeof value !== "string") {
-    return value ?? null;
-  }
-
-  const trimmedValue = value.trim();
-  if (trimmedValue.length === 0) {
-    return null;
-  }
-
-  return trimmedValue.toLowerCase() === "transparent" ? null : trimmedValue;
-}
-
-function getOpenShiftLabel(openShift: MobileOpenShift): string {
-  return getPresentationShiftLabel(openShift.presentation);
-}
-
-function buildJobChip(
-  mobileColors: MobileColors,
-  isDark: boolean,
-  label: string | null | undefined,
-  colorSource?: JobColorSource | null,
-): JobChip | null {
-  const trimmedLabel = label?.trim() ?? "";
-  const jobColor = readOptionalColor(colorSource?.jobColor);
-  const jobBorderColor = readOptionalColor(colorSource?.jobBorderColor);
-  const jobTextColor = readOptionalColor(colorSource?.jobTextColor);
-
-  if (!trimmedLabel) {
-    return null;
-  }
-
-  if (jobColor || jobBorderColor || jobTextColor) {
-    return {
-      kind: "job",
-      label: trimmedLabel,
-      ...mobileDarkenTone(
-        {
-          backgroundColor: jobColor ?? mobileColors.surfaceSecondary,
-          borderColor: jobBorderColor ?? mobileColors.border,
-          textColor: jobTextColor ?? mobileColors.textMuted,
-        },
-        isDark,
-      ),
-      isMentored: colorSource?.isMentored === true,
-    };
-  }
-
-  const tone = resolveJobChipTone(trimmedLabel, isDark, mobileColors);
-
-  return {
-    kind: "job",
-    label: trimmedLabel,
-    isMentored: colorSource?.isMentored === true,
-    ...tone,
-  };
-}
-
-function isGeneralShiftSegment(segment: { shiftId?: number | null } | null | undefined): boolean {
-  return (
-    segment != null &&
-    Object.prototype.hasOwnProperty.call(segment, "shiftId") &&
-    segment.shiftId === null
-  );
-}
-
-function getOpenShiftJobChip(
-  mobileColors: MobileColors,
-  isDark: boolean,
-  openShift: MobileOpenShift,
-): JobChip | null {
-  const primarySegment = openShift.presentation.segments[0] ?? null;
-
-  if (isGeneralShiftSegment(primarySegment)) {
-    return null;
-  }
-
-  const segment = openShift.presentation.segments.find((item) => item.jobName) ?? null;
-
-  return buildJobChip(mobileColors, isDark, segment?.jobName ?? null, segment);
-}
-
-function getSegmentJobChip(
-  mobileColors: MobileColors,
-  isDark: boolean,
-  segment: MobileScheduleEntrySegment,
-): JobChip | null {
-  if (isGeneralShiftSegment(segment)) {
-    return null;
-  }
-
-  return buildJobChip(mobileColors, isDark, segment.jobName ?? null, segment);
-}
 
 /**
  * The Requests tab, or with `page` one request as its own page: the closed
@@ -1305,6 +1148,11 @@ export default function RequestsScreen({
     }
     return null;
   }, [openShiftItems, pageRequest, pageRequestId]);
+  const pageItem: PaneItem | null = pageRequest
+    ? { kind: "request", request: pageRequest }
+    : pageOpenShift
+      ? { kind: "open_shift", openShift: pageOpenShift }
+      : null;
   const pageIsOpenShift =
     pageOpenShift != null || (pageRequestId != null && !isGuid(pageRequestId));
   // The request's kind is the page's native large title, collapsing into the
@@ -1390,6 +1238,9 @@ export default function RequestsScreen({
     () => actionsFor(sheetItem, answerFromSheet),
     [sheetItem, linkedEmployeeId, pendingAction, canApprove, runRequestAction, handoff],
   );
+  // With an answer at the foot, the buttons already say who the request waits on.
+  const answerable = (item: PaneItem) =>
+    actionsFor(item, () => () => undefined).some((action) => action.emphasis === "primary");
   // A page or pane keeps its answers in reach at the foot, over whatever scrolls.
   const pageFooter = (item: PaneItem | null) => {
     const actions = actionsFor(item, (id) => (body) => runRequestAction(id, body));
@@ -1770,13 +1621,7 @@ export default function RequestsScreen({
   const pageScreen = (
     <Screen
       bottomPaddingMode="tabbed"
-      footer={pageFooter(
-        pageRequest
-          ? { kind: "request", request: pageRequest }
-          : pageOpenShift
-            ? { kind: "open_shift", openShift: pageOpenShift }
-            : null,
-      )}
+      footer={pageFooter(pageItem)}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
     >
@@ -1790,32 +1635,16 @@ export default function RequestsScreen({
           timeZone={timeZone}
           titleInHeader
         />
-      ) : pageRequest ? (
-        <RequestDetail
-          heading={describeRequestHeading(pageRequest, linkedEmployeeId)}
-          titleInHeader
-          card={
-            <RequestCard
-              linkedEmployeeId={linkedEmployeeId}
-              now={now}
-              request={pageRequest}
-              timeZone={timeZone}
-              viewerCanApprove={canApprove}
-              approvalRequired={approvalRequired}
-            />
-          }
+      ) : pageItem ? (
+        <RequestPane
+          absenceName={pageRequest ? absenceNameOf(pageRequest) : null}
+          answerable={answerable(pageItem)}
+          approvalRequired={approvalRequired}
+          item={pageItem}
+          linkedEmployeeId={linkedEmployeeId}
           now={now}
-          request={pageRequest}
           timeZone={timeZone}
-          viewerEmpId={linkedEmployeeId}
-        />
-      ) : pageOpenShift ? (
-        <OpenShiftDetail
-          card={<OpenShiftCard openShift={pageOpenShift} todayDate={todayDate} />}
-          now={now}
-          openShift={pageOpenShift}
-          timeZone={timeZone}
-          titleInHeader
+          viewerCanApprove={canApprove}
         />
       ) : pageIsOpenShift &&
         (contentState.kind === "loading" || historyContentState.kind === "loading") ? (
@@ -2029,30 +1858,16 @@ export default function RequestsScreen({
                 request={shownItem.request}
                 timeZone={timeZone}
               />
-            ) : shownItem.kind === "request" ? (
-              <RequestDetail
-                heading={describeRequestHeading(shownItem.request, linkedEmployeeId)}
-                card={
-                  <RequestCard
-                    viewerCanApprove={canApprove}
-                    approvalRequired={approvalRequired}
-                    linkedEmployeeId={linkedEmployeeId}
-                    now={now}
-                    request={shownItem.request}
-                    timeZone={timeZone}
-                  />
-                }
-                now={now}
-                request={shownItem.request}
-                timeZone={timeZone}
-                viewerEmpId={linkedEmployeeId}
-              />
             ) : (
-              <OpenShiftDetail
-                card={<OpenShiftCard openShift={shownItem.openShift} todayDate={todayDate} />}
+              <RequestPane
+                absenceName={shownItem.kind === "request" ? absenceNameOf(shownItem.request) : null}
+                answerable={answerable(shownItem)}
+                approvalRequired={approvalRequired}
+                item={shownItem}
+                linkedEmployeeId={linkedEmployeeId}
                 now={now}
-                openShift={shownItem.openShift}
                 timeZone={timeZone}
+                viewerCanApprove={canApprove}
               />
             )}
           </Screen>
@@ -2132,35 +1947,6 @@ function PastRequestDetail({
           timeZone={timeZone}
         />
       </View>
-    </View>
-  );
-}
-
-/** An open shift beside the Available list: its card with Claim, and who works that shift. */
-function OpenShiftDetail({
-  openShift,
-  card,
-  now,
-  timeZone,
-  titleInHeader = false,
-}: {
-  openShift: MobileOpenShift;
-  card: ReactNode;
-  now: Date;
-  timeZone: string | null | undefined;
-  /** On its own page the header's large title names it, so the pane's title goes. */
-  titleInHeader?: boolean;
-}) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const key = shiftRosterKey(openShift.state, openShift.presentation);
-  const shifts = useMemo(() => new Set(key ? [key] : []), [key]);
-  return (
-    <View style={styles.detailPage}>
-      {titleInHeader ? null : <PaneTitle title="Open shift" />}
-      {card}
-      <ShiftRoster date={openShift.date} now={now} shifts={shifts} timeZone={timeZone} />
     </View>
   );
 }
@@ -2271,104 +2057,6 @@ export function buildVolunteerAction(
   };
 }
 
-// Exported for the first-run tour's live preview of a swap.
-/** A request's details on its own page or pane: what it did, its shifts, any manager note. */
-export function RequestCard({
-  request,
-  linkedEmployeeId,
-  now,
-  timeZone,
-  viewerCanApprove = false,
-  approvalRequired = true,
-}: {
-  request: MobileShiftRequest;
-  /**
-   * The reader can approve requests, which decides what the banner says
-   * their answer does.
-   */
-  viewerCanApprove?: boolean;
-  /** False where the organization lets pickups and swaps go on the schedule by themselves. */
-  approvalRequired?: boolean;
-  linkedEmployeeId: string | null;
-  now: Date;
-  timeZone: string | null | undefined;
-}) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const isSwap = request.type === "swap" && request.targetName != null;
-  const copy = describeShiftRequest(request, linkedEmployeeId);
-  const accessToken = useAccessToken();
-  const absenceTypes = useBootstrap(accessToken).data?.absenceTypes;
-  const todayDate = getIsoDateInTimeZone(now, timeZone);
-  // It leads with what the request did, or who it waits on.
-  const banner = describeShiftRequestBanner(request, {
-    employeeId: linkedEmployeeId,
-    canApprove: viewerCanApprove,
-    approvalRequired,
-  });
-  const absence = describeRequestAbsence(request, linkedEmployeeId, absenceTypes);
-
-  return (
-    <View style={styles.detailStack}>
-      <RequestStatusBanner banner={banner} />
-      {isSwap ? (
-        // A swap is one card about two shifts: each shift is its own panel,
-        // and the swap disc straddles the seam between them.
-        <View>
-          <RequestShift
-            date={request.requesterShiftDate}
-            onPage
-            panel="seam-below"
-            personName={copy.requesterShiftLabel}
-            presentation={request.requesterPresentation}
-            state={request.requesterState}
-            todayDate={todayDate}
-          />
-          {/* A fixed strip between the panels owns the disc, so it sits on
-              the seam whatever the panels' heights or the text size. */}
-          <View pointerEvents="none" style={styles.swapSeam}>
-            <View
-              accessibilityLabel="Swap"
-              accessibilityRole="image"
-              style={[
-                styles.swapArrow,
-                styles.swapArrowOnPage,
-                { backgroundColor: requestToneFill(banner.tone) },
-              ]}
-              testID="request-swap-disc"
-            >
-              <AppIcon color="#FFFFFF" name="trade" size={16} />
-            </View>
-          </View>
-          <RequestShift
-            date={request.targetShiftDate}
-            onPage
-            panel="seam-above"
-            personName={copy.targetShiftLabel}
-            presentation={request.targetPresentation ?? null}
-            state={request.targetState ?? null}
-            todayDate={todayDate}
-          />
-        </View>
-      ) : (
-        <RequestShift
-          absence={absence}
-          date={request.requesterShiftDate}
-          onPage
-          panel="solo"
-          personName={null}
-          presentation={request.requesterPresentation}
-          state={request.requesterState}
-          struck={request.status === "approved" && absence != null}
-          todayDate={todayDate}
-        />
-      )}
-      <ManagerNote request={request} />
-    </View>
-  );
-}
-
 /** "Swap request", or "Open shift" for one nobody works yet, as its row says. */
 function describeRequestKind(request: MobileShiftRequest): string {
   const kind = requestKindLabel(request);
@@ -2379,226 +2067,13 @@ function describeRequestKind(request: MobileShiftRequest): string {
  * The page names the kind of request; who asked whom is one sentence under
  * it, as the card says it. Where it stands is the banner's to say.
  */
-function describeRequestHeading(request: MobileShiftRequest, linkedEmployeeId: string | null) {
+export function describeRequestHeading(
+  request: MobileShiftRequest,
+  linkedEmployeeId: string | null,
+) {
   const copy = describeShiftRequest(request, linkedEmployeeId);
   return {
     title: describeRequestKind(request),
     subtitle: `${copy.title} ${lowerFirst(copy.subtitle)}`,
   };
-}
-
-/** A call-off, or a cover request, trades the asker's shift for an absence. */
-function describeRequestAbsence(
-  request: MobileShiftRequest,
-  linkedEmployeeId: string | null,
-  absenceTypes: readonly { id: number; name?: string }[] | undefined,
-): { label: string; covering: string | null } | null {
-  const isCover =
-    request.type === "pickup" && request.targetEmpId != null && request.parentRequestId == null;
-  if (request.absenceTypeId == null || (request.type !== "calloff" && !isCover)) return null;
-  const name = absenceTypes?.find((type) => type.id === request.absenceTypeId)?.name?.trim();
-  const covering = isCover
-    ? request.targetEmpId === linkedEmployeeId
-      ? "you"
-      : (request.targetName?.trim().split(/\s+/)[0] ?? null)
-    : null;
-  return { label: name ? `${name} absence` : "An absence", covering };
-}
-
-/**
- * One shift in a request card as a ticket: whose it is (only when the card
- * holds more than one person's shift), its day, the shift and its jobs, the
- * time and its focus area. A swap's two shifts are panels meeting at a seam.
- * Split shifts list their segments the way the open-shift card does.
- */
-function RequestShift({
-  absence = null,
-  date,
-  onPage = false,
-  personName,
-  presentation,
-  panel,
-  state,
-  struck = false,
-  todayDate,
-}: {
-  absence?: { label: string; covering: string | null } | null;
-  struck?: boolean;
-  onPage?: boolean;
-  date: string | null;
-  personName: string | null;
-  presentation: ResolvedSchedulePresentation | null;
-  state: ScheduleCellState | null;
-  todayDate: string;
-  panel?: "solo" | "seam-below" | "seam-above";
-}) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const splitSegments = getSplitShiftSegmentsFromPresentation(presentation, state);
-  const segments = presentation?.segments ?? [];
-  // One pill per named job (the default shift job arrives unnamed and draws
-  // nothing), the same chip the open-shift card uses, so colours match.
-  const jobChips = segments
-    .map((segment) => ({
-      chip: buildJobChip(mobileColors, isDark, segment.jobName ?? null, segment),
-      isMentored: segment.isMentored === true,
-    }))
-    .filter(({ chip, isMentored }) => chip != null || isMentored);
-  const focusAreaName = getPresentationFocusAreaName(presentation);
-
-  return (
-    <RequestTicket
-      onPage={onPage}
-      absence={absence}
-      struck={struck}
-      chips={jobChips.map(({ chip, isMentored: segmentMentored }, index) => (
-        <JobPill chip={chip} compact isMentored={segmentMentored} key={index} />
-      ))}
-      date={date}
-      todayDate={todayDate}
-      label={personName}
-      meta={splitSegments.length > 1 ? null : focusAreaName}
-      panel={panel}
-      segments={
-        splitSegments.length > 1 ? (
-          <SplitShiftSegmentList
-            renderSegmentChip={(segment) => (
-              <JobPill
-                chip={getSegmentJobChip(mobileColors, isDark, segment)}
-                compact
-                isMentored={segment.isMentored === true}
-              />
-            )}
-            segments={splitSegments}
-            variant="compact"
-          />
-        ) : undefined
-      }
-      time={getPresentationTimeRange(presentation, state, date)}
-      title={getPresentationShiftLabel(presentation)}
-    />
-  );
-}
-
-/** An open shift's card on its own page or pane, which keeps Claim at its foot. */
-function OpenShiftCard({
-  openShift,
-  todayDate = null,
-}: {
-  openShift: MobileOpenShift;
-  /** Fills the date tile blue on the day itself. */
-  todayDate?: string | null;
-}) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const shiftLabel = getOpenShiftLabel(openShift);
-  const focusAreaName = getOpenShiftFocusAreaName(openShift);
-  const jobChip = getOpenShiftJobChip(mobileColors, isDark, openShift);
-  const isMentored = hasMentoredSegments(openShift.presentation.segments);
-  const timeRange = getOpenShiftTimeRange(openShift, { namesDays: true });
-  const splitSegments = getSplitShiftSegmentsFromPresentation(
-    openShift.presentation,
-    openShift.state,
-  );
-  const volunteerBlockReason =
-    openShift.canVolunteer === false
-      ? (openShift.volunteerBlockReason ?? "You can't claim this shift right now.")
-      : null;
-
-  const ticket = (
-    <RequestTicket
-      chips={
-        splitSegments.length <= 1 && (jobChip || isMentored) ? (
-          <JobPill chip={jobChip} compact isMentored={isMentored} />
-        ) : null
-      }
-      date={openShift.date}
-      todayDate={todayDate}
-      meta={[splitSegments.length <= 1 ? focusAreaName : null, formatStaffNeeded(openShift.needed)]
-        .filter(Boolean)
-        .join(" · ")}
-      segments={
-        splitSegments.length > 1 ? (
-          <SplitShiftSegmentList
-            renderSegmentChip={(segment) => (
-              <JobPill
-                chip={getSegmentJobChip(mobileColors, isDark, segment)}
-                compact
-                isMentored={segment.isMentored === true}
-              />
-            )}
-            segments={splitSegments}
-            variant="compact"
-          />
-        ) : undefined
-      }
-      time={timeRange}
-      title={shiftLabel}
-    />
-  );
-  return (
-    <View style={[styles.requestCard, styles.ticketCard]}>
-      {ticket}
-      {volunteerBlockReason ? <Text style={styles.metaText}>{volunteerBlockReason}</Text> : null}
-    </View>
-  );
-}
-
-function JobPill({
-  chip,
-  compact,
-  isMentored = chip?.isMentored === true,
-}: {
-  chip: JobChip | null;
-  compact?: boolean;
-  isMentored?: boolean;
-}) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  if (!chip) {
-    return isMentored ? <MentoredPill /> : null;
-  }
-
-  const accessibilityLabel = chip.eyebrowLabel
-    ? `${chip.eyebrowLabel} ${chip.label}${isMentored ? " mentored assignment" : ""}`
-    : `Job ${chip.label}${isMentored ? " mentored assignment" : ""}`;
-
-  return (
-    <View
-      accessibilityLabel={accessibilityLabel}
-      style={[
-        styles.jobPill,
-        compact && styles.jobPillCompact,
-        { backgroundColor: chip.backgroundColor },
-      ]}
-    >
-      {chip.eyebrowLabel ? (
-        <View style={styles.jobPillTextStack}>
-          <Text fit="compact" style={[styles.jobPillEyebrowText, { color: chip.textColor }]}>
-            {chip.eyebrowLabel}
-          </Text>
-          <Text fit="compact" style={[styles.jobPillValueText, { color: chip.textColor }]}>
-            {chip.label}
-            {isMentored ? <Text style={{ color: chip.textColor }}> (Mentored)</Text> : null}
-          </Text>
-        </View>
-      ) : (
-        <View style={styles.jobPillInlineTextRow}>
-          <Text fit="compact" style={[styles.jobPillText, { color: chip.textColor }]}>
-            {chip.label}
-          </Text>
-          {isMentored ? (
-            <Text
-              fit="compact"
-              style={[styles.jobPillMentoredInlineText, { color: chip.textColor }]}
-            >
-              (Mentored)
-            </Text>
-          ) : null}
-        </View>
-      )}
-    </View>
-  );
 }

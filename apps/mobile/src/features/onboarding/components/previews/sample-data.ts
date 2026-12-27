@@ -96,14 +96,18 @@ export function buildPreviewScheduleEntry(
   employeeId: string,
   employeeName: string,
   date: string,
+  shift: "day" | "evening" = "day",
 ): MobileScheduleEntry {
   return {
     employeeId,
     employeeName,
     employeeFocusAreaIds: [1],
     date,
-    state: WORKED_DAY_SHIFT,
-    presentation: buildDayShiftPresentation(1, "Sheltered Care"),
+    state: shift === "day" ? WORKED_DAY_SHIFT : WORKED_EVENING_SHIFT,
+    presentation:
+      shift === "day"
+        ? buildDayShiftPresentation(1, "Sheltered Care")
+        : buildEveningShiftPresentation(1, "Sheltered Care"),
     change: null,
     publishedAt: null,
     publishedByName: null,
@@ -151,8 +155,14 @@ function buildPreviewRequest(
   };
 }
 
+/** When a teammate asked, early this morning on the phone's own clock. */
+function askedThisMorning(today: string, time: string): string {
+  return new Date(`${today}T${time}`).toISOString();
+}
+
 /** A teammate asks to trade their evening for your day, waiting on your answer. */
 export function buildPreviewSwapRequest(today: string): MobileShiftRequest {
+  const asked = askedThisMorning(today, "07:52:00");
   return buildPreviewRequest({
     id: "00000000-0000-4000-8000-000000000010",
     type: "swap",
@@ -167,22 +177,46 @@ export function buildPreviewSwapRequest(today: string): MobileShiftRequest {
     targetShiftDate: addDaysToIsoDate(today, 3),
     targetState: WORKED_DAY_SHIFT,
     targetPresentation: buildDayShiftPresentation(1, "Sheltered Care"),
+    createdAt: asked,
+    updatedAt: asked,
   });
 }
 
-const PREVIEW_PARTNER_ID = "00000000-0000-4000-8000-000000000004";
+const PREVIEW_ETHAN_ID = "00000000-0000-4000-8000-000000000005";
 
-/**
- * The same swap a step on, as a manager sees it: Sam Ortiz has said yes, and
- * it waits on the manager's Approve or Decline.
- */
-export function buildPreviewApprovalSwap(today: string): MobileShiftRequest {
-  return {
-    ...buildPreviewSwapRequest(today),
-    status: "pending_approval",
-    targetEmpId: PREVIEW_PARTNER_ID,
-    targetName: "Sam Ortiz",
-  };
+/** A teammate asks you to take their day shift later in the week. */
+function buildPreviewPickupRequest(today: string): MobileShiftRequest {
+  const asked = askedThisMorning(today, "08:30:00");
+  return buildPreviewRequest({
+    id: "00000000-0000-4000-8000-000000000011",
+    type: "pickup",
+    status: "open",
+    requesterEmpId: PREVIEW_ETHAN_ID,
+    requesterName: "Ethan Hall",
+    requesterShiftDate: addDaysToIsoDate(today, 5),
+    targetEmpId: PREVIEW_YOU_ID,
+    targetName: "You",
+    createdAt: asked,
+    updatedAt: asked,
+  });
+}
+
+/** What waits on a staff member's answer, soonest shift first. */
+export function buildPreviewNeedsYou(today: string): MobileShiftRequest[] {
+  return [buildPreviewSwapRequest(today), buildPreviewPickupRequest(today)];
+}
+
+/** Who works the shifts the swap is about, besides the two trading. */
+export function buildPreviewSwapRoster(today: string): MobileScheduleEntry[] {
+  const evening = addDaysToIsoDate(today, 2);
+  const day = addDaysToIsoDate(today, 3);
+  return [
+    buildPreviewScheduleEntry(PREVIEW_TEAMMATE_ID, "Chloe Park", evening, "evening"),
+    buildPreviewScheduleEntry("preview-quinn", "Quinn Morales", evening, "evening"),
+    buildPreviewScheduleEntry("preview-ava", "Ava Nguyen", evening, "evening"),
+    buildPreviewScheduleEntry(PREVIEW_ETHAN_ID, "Ethan Hall", day),
+    buildPreviewScheduleEntry("preview-noah", "Noah Bennett", day),
+  ];
 }
 
 /** Days of the week after its first, in the order the sample fills them. */
