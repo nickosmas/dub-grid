@@ -91,8 +91,9 @@ describe.runIf(reachable)("private Broadcast topics (140 and 141, live DB)", () 
     await db.query("ROLLBACK");
   });
 
-  // Everything this transaction sends carries its start time, so older messages are never read.
-  const OWN = "inserted_at = LOCALTIMESTAMP";
+  // Stamped with the transaction's start or the clock, depending on Realtime's version.
+  // Either way, messages from before this transaction are never read.
+  const OWN = "inserted_at >= LOCALTIMESTAMP";
 
   async function sent() {
     const { rows } = await db.query<{ topic: string; payload: Record<string, unknown> }>(
