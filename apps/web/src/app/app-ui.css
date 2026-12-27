@@ -3110,7 +3110,6 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 .dg-activity-skeleton-row:last-child {
   border-bottom: 0;
 }
-.dg-role-department-edit-pills,
 .dg-role-requirement-edit-pills,
 .dg-role-requirement-pills {
   display: flex;

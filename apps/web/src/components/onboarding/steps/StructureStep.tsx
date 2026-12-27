@@ -141,7 +141,6 @@ export default function StructureStep({ onNext, onBack }: StructureStepProps) {
               placeholder={`Add ${indefiniteArticle(roleNoun)} ${roleNoun}...`}
               canEdit={true}
               initialEditing
-              departments={departments}
               showScheduleRoleToggle
               onCheckDependencies={(id) => checkRoleDependencies(id, org.id)}
             />

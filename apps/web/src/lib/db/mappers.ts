@@ -74,7 +74,6 @@ export function rowToNamedItem(row: DbNamedItem): NamedItem {
     name: row.name,
     abbr: row.abbr,
     isScheduleRole: row.is_schedule_role ?? true,
-    departmentIds: row.department_ids ?? [],
     requiredCertificationIds: row.required_certification_ids ?? [],
     sortOrder: row.sort_order,
     archivedAt: row.archived_at ?? null,
