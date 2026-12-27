@@ -15,12 +15,8 @@ import {
   type ThemePreference,
 } from "../lib/theme-preference";
 import { useIsInsideSheet } from "../layout/insideSheet";
-import {
-  darkMobileColors,
-  mobileColors,
-  raisedDarkMobileColors,
-  type MobileColors,
-} from "../theme/tokens";
+import { raisedOf } from "../theme/raised-colors";
+import { darkMobileColors, mobileColors, type MobileColors } from "../theme/tokens";
 
 type ResolvedTheme = "light" | "dark";
 
@@ -115,7 +111,7 @@ export function useThemeMode(): ThemeModeContextValue {
 export function useMobileColors(): MobileColors {
   const colors = useContext(MobileColorsContext);
   const insideSheet = useIsInsideSheet();
-  return insideSheet ? raise(colors) : colors;
+  return insideSheet ? raisedOf(colors) : colors;
 }
 
 /**
@@ -123,12 +119,7 @@ export function useMobileColors(): MobileColors {
  * renders the sheet and styles what is in it, and so sits outside it.
  */
 export function useSheetColors(): MobileColors {
-  return raise(useContext(MobileColorsContext));
-}
-
-// A scope's own colors (the calm week's glass, a day page's form) stay as given.
-function raise(colors: MobileColors): MobileColors {
-  return colors === darkMobileColors ? raisedDarkMobileColors : colors;
+  return raisedOf(useContext(MobileColorsContext));
 }
 
 /** Convenience for call sites that only need the boolean, not the full mode context. */
