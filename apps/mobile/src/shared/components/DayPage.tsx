@@ -77,7 +77,8 @@ export function DayPageHead({ children }: PropsWithChildren) {
 /** Fields, buttons and links on the page, in the day's color. */
 export function DayPageForm({ look, children }: PropsWithChildren<{ look: HolidayLook | null }>) {
   const isDark = useIsDarkMode();
-  const colors = useMemo(() => dayPageFormColors(look, isDark), [look, isDark]);
+  const isOpen = useDayPageFold() !== null;
+  const colors = useMemo(() => dayPageFormColors(look, isDark, isOpen), [look, isDark, isOpen]);
   return (
     <ThemeScope colors={colors} theme={isDark ? "dark" : "light"}>
       {children}

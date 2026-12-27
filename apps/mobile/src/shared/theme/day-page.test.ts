@@ -8,7 +8,6 @@ import {
   DAY_PAGE_FORM_GUTTER,
   dayPageColorAt,
   dayPageFormColors,
-  dayPageGround,
   dayPageHeadColors,
   dayPageMark,
   dayPagePool,
@@ -17,6 +16,7 @@ import {
   drawnIn,
 } from "./day-page";
 import { HOLIDAY_WASH, type HomeWash } from "./home-wash";
+import { toLab } from "./oklab";
 
 type Rgb = readonly number[];
 const LOOKS = [null, ...(Object.keys(HOLIDAY_WASH) as HolidayLook[])];
@@ -158,7 +158,7 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     }
   });
 
-  it("reads its words on an iPhone Duo's pool and its form straight on the page beside it", () => {
+  it("reads its words on an iPhone Duo's pool and its form straight on the page beside it, with no edge between", () => {
     const [fold, width, height] = [475.5, 951, 669];
     const pool = dayPagePool(look, isDark, fold, width, height);
     expect([...pool.locations].sort((a, b) => a - b)).toEqual(pool.locations);
@@ -182,19 +182,24 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     // dark on the light page's far side.
     expect(ratio([1, 1, 1], at(24, 40))).toBeGreaterThanOrEqual(4.5);
     expect(ratio(isDark ? [1, 1, 1] : [0, 0, 0], at(width - 24, 40))).toBeGreaterThanOrEqual(4.5);
+    // Gradual from one edge to the other (owner, 2026-12-26): nowhere does the
+    // color change at twice its average pace.
+    const color = (x: number) => toLab(dayPagePoolAt(pool, x, pool.cy));
+    const paces = steps(0, width - 24).map((x) => {
+      const [from, to] = [color(x), color(x + 24)];
+      return Math.hypot(...to.map((v, i) => v - from[i]!));
+    });
+    const average = paces.reduce((sum, pace) => sum + pace, 0) / paces.length;
+    expect(Math.max(...paces) / average).toBeLessThan(isDark ? 2.4 : 1.8);
     // No card (owner, 2026-12-22): fields, words, links and the button stand
-    // on the pool itself, which melts out to the page's ground toward the far
-    // corner.
-    const form = dayPageFormColors(look, isDark);
+    // on the pool itself.
+    const form = dayPageFormColors(look, isDark, true);
     const button = parse(form.buttonPrimaryBg).rgb;
     expect(ratio(over(form.textInverse, button), button)).toBeGreaterThanOrEqual(4.5);
     for (const x of steps(fold + DAY_PAGE_FORM_GUTTER, width)) {
       for (const y of steps(0, height)) {
         const ground = at(x, y);
         const where = `${x},${y}`;
-        if (x >= (fold + width) / 2) {
-          expect(ratio(ground, parse(dayPageGround(look, isDark)).rgb), where).toBeLessThan(1.05);
-        }
         expect(
           ratio(over(form.inputBackgroundOnHalo, ground), ground),
           where,

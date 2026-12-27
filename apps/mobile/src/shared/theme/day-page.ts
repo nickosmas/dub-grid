@@ -1,4 +1,4 @@
-import { smoothGradient } from "@dubgrid/design-tokens";
+import { smoothCurve, smoothGradient } from "@dubgrid/design-tokens";
 import type { HolidayLook } from "@dubgrid/domain";
 import { HOLIDAY_WASH, homeWash, homeWashKeys, type HomeWash } from "./home-wash";
 import { toHex, toLab, type Lab } from "./oklab";
@@ -37,17 +37,18 @@ export function dayPageWash(
 }
 
 /** Clear of the fold on the colored side, so no word reaches where the color starts to thin. */
-export const DAY_PAGE_FOLD_GUTTER = 72;
+export const DAY_PAGE_FOLD_GUTTER = 112;
 /** Where the form's half starts past the fold. */
-export const DAY_PAGE_FORM_GUTTER = 32;
+export const DAY_PAGE_FORM_GUTTER = 48;
 
 /**
  * The page opened out on an iPhone Duo (owner, 2026-12-22, replacing
  * 2026-12-21's card): the day's color gathers behind the words and drawing on
- * the left half and has melted into the page's own ground by the fold, so the
- * form, preview or lock screen on the right half stands straight on the page
- * with no card. Its stops are mixed in OKLab and blurred, so the eye finds no
- * step and no line.
+ * the left half and thins across the right, so the form, preview or lock
+ * screen stands straight on the page with no card. Smoothness comes before a
+ * pale page (owner, 2026-12-26): the light page stays tinted to its far edge and
+ * the form's words are nearly black for it, so the color changes at one steady
+ * pace, mixed in OKLab, from one edge of the screen to the other.
  */
 export type DayPagePool = {
   cx: number;
@@ -58,66 +59,62 @@ export type DayPagePool = {
   locations: number[];
 };
 
-/** How the pool is laid out: where it gathers, how far it reaches, and how soft its edge is. */
-export type DayPagePoolShape = {
-  /** Where it gathers, as shares of the fold and of the height. */
-  x: number;
-  y: number;
-  /** How far it reaches across, and up and down, as shares of the fold and the height. */
-  across: number;
-  down: number;
-  /** Where the color has turned to the ground, as a share of its reach. */
-  edge: number;
-  /** The share of that the color holds at its deepest. */
-  hold: number;
-  blur: number;
-};
-
-// Tuned against `day-page.test.ts`: white words up to the fold's gutter on
-// every day, and the form's own ground past it.
-export const DAY_PAGE_POOL: DayPagePoolShape = {
-  x: 0.3,
-  y: 0.4,
-  across: 0.9,
-  down: 2.2,
-  edge: 0.9,
-  hold: 0.6,
-  blur: 0.035,
-};
-
-/** The page's own ground on the right half, where the form stands. */
-export function dayPageGround(look: HolidayLook | null, isDark: boolean): string {
-  return isDark ? "#09090C" : homeWashKeys(look, false).colors[3]!;
-}
+const DARK_GROUND = "#09090C";
+/** Where it gathers, as shares of the fold and the height, and how far down it reaches. */
+const POOL = { x: 0, y: 0.4, down: 3 } as const;
+/** The lightest color white words read on, and the darkest the form's own words do. */
+const UNDER_WORDS = 0.155;
+const UNDER_FORM = 0.23;
+/** The lightest the light page turns, and the least it must. */
+const FAR_EDGE = { most: 0.62, least: 0.46 } as const;
+/** A day whose color starts lighter than this starts deeper, for room to change under the words. */
+const DEEPEST = 0.41;
 
 export function dayPagePool(
   look: HolidayLook | null,
   isDark: boolean,
   fold: number,
-  _width: number,
+  width: number,
   height: number,
-  shape: DayPagePoolShape = DAY_PAGE_POOL,
 ): DayPagePool {
   const wash = homeWashKeys(look, isDark).colors;
-  const [deep, middle] = look === "summer" && !isDark ? SUMMER_TOP : [wash[0]!, wash[1]!];
-  const ground = dayPageGround(look, isDark);
-  const { edge: e, hold } = shape;
-  const stops: [number, string][] = [
-    [0, deep],
-    [e * hold, deep],
-    [e * (hold + (1 - hold) * 0.45), middle],
-    [e * (hold + (1 - hold) * 0.75), wash[2]!],
-    [e, ground],
-    [1, ground],
-  ];
-  const smooth = blurred(stops, shape.blur);
+  const [top, middle] = look === "summer" && !isDark ? SUMMER_TOP : [wash[0]!, wash[1]!];
+  const [light, ...hue] = toLab(top);
+  const deep = toHex([Math.min(light, DEEPEST), ...hue]);
+  const colorAt = colorPath([deep, middle, wash[2]!, isDark ? DARK_GROUND : wash[3]!]);
+  const cx = fold * POOL.x;
+  const rx = width - cx;
+  const reach = (x: number) => (x - cx) / rx;
+  const words = reach(fold - DAY_PAGE_FOLD_GUTTER);
+  const underWords = firstAsLight(colorAt, UNDER_WORDS);
+  // On from the words at the pace that got there, as far as the light page may go.
+  const far = Math.min(
+    firstAsLight(colorAt, FAR_EDGE.most),
+    Math.max(firstAsLight(colorAt, FAR_EDGE.least), underWords / words),
+  );
+  const steady =
+    underWords + ((far - underWords) * (reach(fold + DAY_PAGE_FORM_GUTTER) - words)) / (1 - words);
+  // The dark ground takes white words anywhere.
+  const turned = isDark
+    ? [
+        [0, 0],
+        [1, 1],
+      ]
+    : [
+        [0, 0],
+        [words, Math.min(underWords, far * words)],
+        [reach(fold + DAY_PAGE_FORM_GUTTER), Math.max(steady, firstAsLight(colorAt, UNDER_FORM))],
+        [1, far],
+      ];
+  const fade = smoothCurve(turned.map(([at, value]) => ({ at: at!, value: [value!] })));
+  const locations = Array.from({ length: SAMPLES + 1 }, (_, i) => i / SAMPLES);
   return {
-    cx: fold * shape.x,
-    cy: height * shape.y,
-    rx: fold * shape.across,
-    ry: height * shape.down,
-    colors: smooth.map(([, color]) => color),
-    locations: smooth.map(([at]) => at),
+    cx,
+    cy: height * POOL.y,
+    rx,
+    ry: height * POOL.down,
+    colors: locations.map((at) => toHex(colorAt(softened(fade, at)))),
+    locations,
   };
 }
 
@@ -133,35 +130,54 @@ export function dayPagePoolAt(
   );
 }
 
-// Even samples of the stops, each the Gaussian-weighted mean of its
-// neighbors in OKLab: corners rounded off, so no ring shows where one
-// color starts to give way to the next.
 const SAMPLES = 80;
-function blurred(stops: readonly [number, string][], reach: number): [number, string][] {
-  const labs = stops.map(([at, color]) => [at, toLab(color)] as const);
-  const at = (x: number): Lab => {
-    if (x <= labs[0]![0]) return labs[0]![1];
-    for (let i = 1; i < labs.length; i++) {
-      const [to, end] = labs[i]!;
-      if (x <= to) {
-        const [from, start] = labs[i - 1]!;
-        const t = to > from ? (x - from) / (to - from) : 1;
-        return start.map((v, k) => v + (end[k]! - v) * t) as Lab;
-      }
-    }
-    return labs[labs.length - 1]![1];
-  };
-  return Array.from({ length: SAMPLES + 1 }, (_, i) => {
-    const x = i / SAMPLES;
-    let weight = 0;
-    const sum: Lab = [0, 0, 0];
-    for (let k = -12; k <= 12; k++) {
-      const w = Math.exp(-0.5 * (k / 5) ** 2);
-      at(x + (k / 5) * reach).forEach((v, j) => (sum[j] += v * w));
-      weight += w;
-    }
-    return [x, toHex(sum.map((v) => v / weight) as Lab)];
+type Point = { readonly at: number; readonly value: readonly number[] };
+
+function between(points: readonly Point[], at: number): number[] {
+  const next = Math.max(
+    1,
+    points.findIndex((point) => point.at >= at),
+  );
+  const [from, to] = [points[next - 1]!, points[next]!];
+  const t = to.at > from.at ? (at - from.at) / (to.at - from.at) : 1;
+  return from.value.map((v, i) => v + (to.value[i]! - v) * t);
+}
+
+/** The day's colors as one curve, from 0 to 1 by how far apart the eye finds them. */
+function colorPath(colors: readonly string[]): (share: number) => Lab {
+  const labs = colors.map(toLab);
+  const far = [0];
+  labs.slice(1).forEach((lab, i) => {
+    far.push(far[i]! + Math.hypot(...lab.map((v, k) => v - labs[i]![k]!)));
   });
+  const path = smoothCurve(labs.map((value, i) => ({ at: far[i]! / far[far.length - 1]!, value })));
+  return (share) => between(path, share) as Lab;
+}
+
+/** How far along the path the color is first this light. */
+function firstAsLight(colorAt: (share: number) => Lab, luminance: number): number {
+  let share = 0;
+  while (share < 1 && luminanceOf(toHex(colorAt(share))) < luminance) share += 0.005;
+  return Math.min(1, share);
+}
+
+function luminanceOf(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** The fade at a point, averaged with what lies close by, so its speed never jumps. */
+function softened(fade: readonly Point[], at: number): number {
+  let [sum, weight] = [0, 0];
+  for (let k = -8; k <= 8; k++) {
+    const w = Math.exp(-0.5 * (k / 4) ** 2);
+    sum += w * between(fade, Math.min(1, Math.max(0, at + k * 0.005)))[0]!;
+    weight += w;
+  }
+  return sum / weight;
 }
 
 /** Where a drawing, whole and centred in `room`, really stands. */
@@ -244,16 +260,30 @@ export function dayPageHeadColors(isDark: boolean): MobileColors {
   };
 }
 
+// The theme's quieter grays fade into a tint.
+const TINTED_INKS = {
+  textPrimary: "#05060A",
+  textSecondary: "#14161C",
+  textMuted: "#1A1C22",
+  textSubtle: "#1A1C22",
+} as const;
+
 /**
  * The form's colors: solid white fields and a button in the day's color on the
  * light page; see-through fields, a white button and white links on the dark.
  */
-export function dayPageFormColors(look: HolidayLook | null, isDark: boolean): MobileColors {
+export function dayPageFormColors(
+  look: HolidayLook | null,
+  isDark: boolean,
+  /** Opened out on an iPhone Duo, where the light page stays tinted under the form. */
+  isTinted = false,
+): MobileColors {
   const top = dayPageWash(look, isDark, 0, DAY_PAGE_BELOW_FORM).colors[0]!;
   if (!isDark) {
     return {
       ...mobileColors,
-      brand: deepen(top, 0.62),
+      ...(isTinted ? TINTED_INKS : null),
+      brand: deepen(top, isTinted ? 0.27 : 0.62),
       buttonPrimaryBg: look ? top : mobileColors.buttonPrimaryBg,
       inputBackgroundOnHalo: "#FFFFFF",
       inputBorderFocused: look ? HOLIDAY_WASH[look].light[1]! : mobileColors.inputBorderFocused,
