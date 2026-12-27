@@ -1997,8 +1997,8 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     headline: (d, ctx) => {
       const place = ctx.orgName ?? "an organization";
       return d.text("targetUserId")
-        ? `Opened a view-only look at ${place} as ${who(d, ctx, "a team member", "this person")}`
-        : `Opened a view-only look at ${place} as ${d.label("role") ?? "User"}`;
+        ? `Started a view-only session in ${place} as ${who(d, ctx, "a team member", "this person")}`
+        : `Started a view-only session in ${place} as ${d.label("role") ?? "User"}`;
     },
     details: (d) => factRows([["Reason", d.text("reason")]]),
   },
@@ -2006,7 +2006,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     audience: "platform",
     category: "impersonation",
     severity: "update",
-    headline: (_d, ctx) => `Closed the view-only look at ${ctx.orgName ?? "an organization"}`,
+    headline: (_d, ctx) => `Ended the view-only session in ${ctx.orgName ?? "an organization"}`,
     details: () => [],
   },
 

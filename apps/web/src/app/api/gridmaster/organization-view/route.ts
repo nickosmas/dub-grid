@@ -181,7 +181,7 @@ export async function POST(req: NextRequest) {
       { err: error, path: "/api/gridmaster/organization-view" },
       "organization view POST failed",
     );
-    return refuse("We couldn't open that view. Try again.", 500);
+    return refuse("We couldn't start the session. Try again.", 500);
   }
 }
 

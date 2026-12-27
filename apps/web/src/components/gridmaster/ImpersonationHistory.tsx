@@ -26,15 +26,15 @@ import {
 const PAGE_SIZE = 50;
 
 const END_REASONS: Record<string, string> = {
-  manual: "They ended it",
-  expired: "It ran out",
-  navigation: "They left it",
+  manual: "Ended manually",
+  expired: "Expired",
+  navigation: "Ended on leaving",
 };
 
 type HistoryKind = "changes" | "view";
 
 const KINDS: { value: HistoryKind; label: string }[] = [
-  { value: "changes", label: "Can make changes" },
+  { value: "changes", label: "Impersonation" },
   { value: "view", label: "View only" },
 ];
 
@@ -120,7 +120,7 @@ export default function ImpersonationHistory() {
   return (
     <div className="flex flex-col gap-[18px]">
       <SpanTabs
-        aria-label="Kind of session"
+        aria-label="Session type"
         className="self-start"
         items={KINDS}
         value={kind}
@@ -138,14 +138,14 @@ export default function ImpersonationHistory() {
         </Banner>
       ) : null}
       {page === 0 ? (
-        <PortalCard title="Now">
+        <PortalCard title="Active sessions">
           {historyQuery.isLoading ? (
             <PortalLoadingRows rows={1} />
           ) : active.length === 0 ? (
             <PortalEmptyRow>
               {kind === "view"
-                ? "Nobody is viewing an organization."
-                : "Nobody is impersonating anyone."}
+                ? "No active view-only sessions."
+                : "No active impersonation sessions."}
             </PortalEmptyRow>
           ) : (
             active.map((entry) => <SessionRow key={entry.sessionId} entry={entry} now={now} />)

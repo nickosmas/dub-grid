@@ -973,13 +973,12 @@ export default function UserDashboard(props: DashboardContentProps) {
           <div>
             <div className="dg-card-title">
               {impersonating
-                ? "No personal schedule here"
+                ? "No personal schedule"
                 : "Your account isn't linked to a staff profile"}
             </div>
             {impersonating ? (
               <div className="dg-card-subtitle">
-                This page shows a person&apos;s own shifts. You&apos;re using your own account,
-                which has none in this organization.
+                This page shows personal shifts. Your account has none in this organization.
               </div>
             ) : null}
           </div>

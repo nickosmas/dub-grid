@@ -77,13 +77,13 @@ export default function OrganizationViewBanner() {
             {minutes} min left
           </span>
           <Button onClick={end} disabled={ending} className="dg-btn dg-btn-secondary dg-btn-sm">
-            <ButtonLoading loading={ending}>Stop viewing</ButtonLoading>
+            <ButtonLoading loading={ending}>End session</ButtonLoading>
           </Button>
         </span>
       }
     >
       <span>
-        View only. You see <strong>{view.organizationName}</strong> as{" "}
+        View only: <strong>{view.organizationName}</strong> as{" "}
         {view.personName ? `${view.personName} (${role})` : role}.
         <span className="dg-tabular-nums sm:hidden"> {minutes} min left.</span>
       </span>
