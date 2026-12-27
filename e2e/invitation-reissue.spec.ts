@@ -206,19 +206,17 @@ async function askAndCancel(
 
 const REISSUE = {
   title: /^Resend the invitation to /,
-  consequence: /current one stops working immediately/,
+  consequence: /old one stops working/,
   confirmLabel: "Resend",
 };
 const REVOKE = {
   title: /^Revoke the invitation for /,
-  consequence:
-    /stops working right away, but you can send them a new invitation if you change your mind\./,
+  consequence: /Their link stops working\. You can invite them again later\./,
   confirmLabel: "Revoke",
 };
 
 // The dead-link card says the same thing for every reason, a revoke included.
-const REPLACEMENT_GUIDANCE =
-  /A new invitation replaces any earlier one, so if you have a more recent invitation email, use its link\./;
+const REPLACEMENT_GUIDANCE = /Use the link in your newest invitation email/;
 
 async function openPeople(page: Page, search: string): Promise<void> {
   await page.goto(`${QA_CALM_HAVEN_ORIGIN}/people`);
@@ -510,7 +508,7 @@ test.describe("invitation reissue and revoke", () => {
         await expect(confirm).toBeHidden();
       } else {
         // The dialog stays open on a failed send so the change can be retried.
-        await expect(page.getByText("We couldn't send that invitation email.")).toBeVisible();
+        await expect(page.getByText("Couldn't send that invitation email.")).toBeVisible();
       }
       await evidence(page, testInfo, "access-change-result");
       if (!delivered) await confirm.getByRole("button", { name: "Cancel" }).click();
@@ -631,7 +629,7 @@ test.describe("what the invitee sees", () => {
       await page.getByLabel("Password", { exact: true }).fill("Violet-Harbor-Lantern-42");
       await page.getByLabel("Confirm password").fill("Violet-Harbor-Lantern-42");
       await page.getByRole("checkbox").check();
-      await page.getByRole("button", { name: "Set Password & Accept" }).click();
+      await page.getByRole("button", { name: "Set password and accept" }).click();
       await expectDeadCard(page);
       await evidence(page, testInfo, "died-mid-page-card");
 
