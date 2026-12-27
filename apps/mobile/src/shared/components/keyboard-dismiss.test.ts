@@ -23,15 +23,22 @@ describe("TAP_CLOSES_KEYBOARD", () => {
   });
 });
 
+const source = path.resolve(import.meta.dirname, "../..");
+const files = readdirSync(source, { recursive: true, encoding: "utf8" })
+  .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+  .map((file) => ({ file, text: readFileSync(path.join(source, file), "utf8") }));
+
 it("puts no Done button over any keyboard", () => {
-  const source = path.resolve(import.meta.dirname, "../..");
-  const files = readdirSync(source, { recursive: true, encoding: "utf8" }).filter(
-    (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file),
-  );
   expect(files.length).toBeGreaterThan(100);
-  expect(
-    files.filter((file) =>
-      /inputAccessoryView/i.test(readFileSync(path.join(source, file), "utf8")),
-    ),
-  ).toEqual([]);
+  expect(files.filter(({ text }) => /inputAccessoryView/i.test(text))).toEqual([]);
+});
+
+// Without it the library puts a dragged page back where it was before the
+// keyboard opened, in one jump, as the keyboard closes.
+it("leaves a page where the finger left it as the keyboard closes", () => {
+  const views = files.flatMap(
+    ({ text }) => text.match(/<KeyboardAwareScrollView\n[^]*?\n\s*>\n/g) ?? [],
+  );
+  expect(views).toHaveLength(1);
+  for (const view of views) expect(view).toMatch(/^\s*disableScrollOnKeyboardHide$/m);
 });
