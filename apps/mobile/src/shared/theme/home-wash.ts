@@ -1,3 +1,4 @@
+import { smoothGradient } from "@dubgrid/design-tokens";
 import type { HolidayLook } from "@dubgrid/domain";
 import { mobileHomeGlass } from "./tokens";
 
@@ -61,12 +62,18 @@ export const HOLIDAY_WASH: Record<HolidayLook, { light: string[]; dark: string[]
   },
 };
 
-const HOLIDAY_LIGHT_LOCATIONS = [0, 0.32, 0.52, 0.64, 1];
+const HOLIDAY_LIGHT_LOCATIONS = [0, 0.32, 0.55, 0.76, 1];
 
 export type HomeWash = { colors: readonly string[]; locations: readonly number[] };
 
-/** The colors behind Home's top: the blue, or a holiday's look. */
+/** The colors behind Home's top, the blue or a holiday's look, as one smooth curve. */
 export function homeWash(look: HolidayLook | null | undefined, isDark: boolean): HomeWash {
+  const { colors, locations } = homeWashKeys(look, isDark);
+  return smoothGradient(colors, locations);
+}
+
+/** The five colors `homeWash` runs through, and where each sits. */
+export function homeWashKeys(look: HolidayLook | null | undefined, isDark: boolean): HomeWash {
   const base = mobileHomeGlass[isDark ? "dark" : "light"];
   const holiday = look ? HOLIDAY_WASH[look] : null;
   if (!holiday) return { colors: base.gradient, locations: base.gradientLocations };

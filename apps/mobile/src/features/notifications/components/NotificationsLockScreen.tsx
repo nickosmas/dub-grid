@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { smoothGradient } from "@dubgrid/design-tokens";
 import { Text } from "../../../shared/components/Text";
 import {
   mobileHomeGlass,
@@ -26,7 +27,7 @@ const APP_ICON = require("../../../../assets/images/icon.png");
 // is. A picture of the iPhone lock screen, so its colors are the system's own in
 // either theme rather than the app's tokens: the blue wallpaper, frosted
 // notification cards and their ink.
-const WALLPAPER = ["#1E3A8A", "#2563EB", "#8FB0F8"] as const;
+const WALLPAPER = smoothGradient(["#1E3A8A", "#2563EB", "#8FB0F8"], [0, 0.5, 1]);
 const CARD_FILL = "rgba(255, 255, 255, 0.72)";
 const CARD_INK = "#1C1C1E";
 const CARD_TIME_INK = "rgba(60, 60, 67, 0.85)";
@@ -103,8 +104,9 @@ export function NotificationsLockScreen({
   const clock = `${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")}`;
   const wallpaper = (
     <LinearGradient
-      colors={WALLPAPER}
+      colors={WALLPAPER.colors}
       end={{ x: 0.6, y: 1 }}
+      locations={WALLPAPER.locations}
       start={{ x: 0.4, y: 0 }}
       style={StyleSheet.absoluteFill}
     />

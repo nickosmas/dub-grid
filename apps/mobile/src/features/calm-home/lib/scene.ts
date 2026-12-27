@@ -1,3 +1,9 @@
+import {
+  smoothCurve,
+  smoothGradient,
+  type SmoothOptions,
+  type SmoothStops,
+} from "@dubgrid/design-tokens";
 import { holidayDark, type SceneHoliday } from "../art/holiday-skies";
 import { WET_DECK, type PictureKind, type PictureSeason, type PictureTime } from "../art/scenery";
 import type { Headline } from "./headline";
@@ -96,7 +102,30 @@ export function calmDark(
 
 /** `deep` over the top, under the words, gone by `SHADE_END`. */
 export const DARK_SHADE = 0.25;
-export const SHADE_END = 0.45;
+const SHADE_END = 0.45;
+export const SHADE_STOPS = smoothOpacity([
+  { at: 0, opacity: DARK_SHADE },
+  { at: SHADE_END, opacity: 0 },
+]);
+
+/** The same opacities at the same places, eased so no line shows where the shade starts or ends. */
+function smoothOpacity(
+  stops: readonly { at: number; opacity: number }[],
+  options?: SmoothOptions,
+): { at: number; opacity: number }[] {
+  return smoothCurve(
+    stops.map(({ at, opacity }) => ({ at, value: [opacity] })),
+    options,
+  ).map(({ at, value }) => ({ at, opacity: value[0]! }));
+}
+
+function shadeAt(at: number): number {
+  const next = SHADE_STOPS.findIndex((stop) => stop.at >= at);
+  if (next < 0) return 0;
+  const [from, to] = [SHADE_STOPS[Math.max(0, next - 1)]!, SHADE_STOPS[next]!];
+  const mix = to.at > from.at ? (at - from.at) / (to.at - from.at) : 1;
+  return from.opacity + (to.opacity - from.opacity) * mix;
+}
 
 /** The sky's colors once the dark theme has deepened them. */
 export function deepenTop<Top extends readonly string[] | string>(
@@ -122,7 +151,7 @@ export function deepenMarkup(
   top: readonly string[] | string,
   dark: CalmDark | null,
 ): string {
-  if (!dark) return markup;
+  if (!dark) return smoothSky(markup);
   const deep = deepenTop(top, dark);
   // The sky is drawn first, so the first match is the sky and never a figure in front of it.
   if (typeof top === "string") return markup.replace(`fill="${top}"`, `fill="${deep as string}"`);
@@ -141,7 +170,32 @@ export function deepenMarkup(
         .join(`fill="${deep}"`)
         .split(`stop-color="${color}"`)
         .join(`stop-color="${deep}"`);
-    }, sky);
+    }, smoothSky(sky));
+}
+
+const smoothSkies = new Map<string, SmoothStops>();
+
+/** A sky as one curve, worked out once: every word and control over it asks again. */
+function smoothSkyOf(sky: readonly string[]): SmoothStops {
+  const key = sky.join();
+  const known = smoothSkies.get(key);
+  if (known) return known;
+  const smooth = smoothGradient(sky, SKY_STOPS);
+  smoothSkies.set(key, smooth);
+  return smooth;
+}
+
+const SKY_MARKUP =
+  /<stop offset="0" stop-color="(#\w{6})"\/><stop offset="\.45" stop-color="(#\w{6})"\/><stop offset="\.72" stop-color="(#\w{6})"\/>/;
+
+/** The sky's three colors run through as one curve, so no line shows across it. */
+function smoothSky(markup: string): string {
+  return markup.replace(SKY_MARKUP, (_, ...sky: string[]) => {
+    const { colors, locations } = smoothSkyOf(sky.slice(0, 3));
+    return colors
+      .map((color, i) => `<stop offset="${locations[i]}" stop-color="${color}"/>`)
+      .join("");
+  });
 }
 
 /** Where a sky's colors change, from the top down; the words never go past two fifths. */
@@ -154,21 +208,21 @@ export const WORDS_END = 0.4;
  */
 export function groundUnderWords(top: readonly string[] | string, dark: CalmDark | null): string[] {
   // Nine steps from the top to where the words end; under the open week the last holds to the foot.
-  const stops = typeof top === "string" ? [top, top, top] : top;
+  const sky = smoothSkyOf(typeof top === "string" ? [top, top, top] : top);
   return Array.from({ length: 9 }, (_, step) => {
     const at = (WORDS_END * step) / 8;
-    const next = SKY_STOPS.findIndex((stop) => stop >= at);
+    const next = sky.locations.findIndex((stop) => stop >= at);
     const color =
       next <= 0
-        ? stops[0]
+        ? sky.colors[0]
         : mixHex(
-            stops[next - 1],
-            stops[next],
-            (at - SKY_STOPS[next - 1]) / (SKY_STOPS[next] - SKY_STOPS[next - 1]),
+            sky.colors[next - 1]!,
+            sky.colors[next]!,
+            (at - sky.locations[next - 1]!) / (sky.locations[next]! - sky.locations[next - 1]!),
           );
     if (!dark) return color;
     const dimmed = mixHex(color, dark.dim.color, dark.dim.opacity);
-    return mixHex(dimmed, dark.deep, Math.max(0, DARK_SHADE * (1 - at / SHADE_END)));
+    return mixHex(dimmed, dark.deep, shadeAt(at));
   });
 }
 
@@ -179,11 +233,14 @@ export function groundUnderSwitch(top: readonly string[] | string, dark: CalmDar
 
 /** How strong the veil under a week's cards is, and where down the page it comes in. */
 export const VEIL_OPACITY = 0.68;
-export const VEIL_STOPS = [
-  { at: 0.18, opacity: 0 },
-  { at: 0.34, opacity: VEIL_OPACITY },
-  { at: 1, opacity: VEIL_OPACITY },
-] as const;
+export const VEIL_STOPS = smoothOpacity(
+  [
+    { at: 0.18, opacity: 0 },
+    { at: 0.34, opacity: VEIL_OPACITY },
+    { at: 1, opacity: VEIL_OPACITY },
+  ],
+  { startsFlat: true },
+);
 
 /**
  * Under a week's cards, Team's or the opened week's, the picture stays and a

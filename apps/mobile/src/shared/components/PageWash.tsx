@@ -1,5 +1,7 @@
+import { useMemo } from "react";
 import { StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { smoothGradient } from "@dubgrid/design-tokens";
 import { mobileSoftGradient } from "../theme/tokens";
 
 /**
@@ -16,15 +18,16 @@ export function PageWash({
   colors: readonly [string, string, string];
   height: number;
 }) {
+  const wash = useMemo(() => smoothGradient(colors, mobileSoftGradient.locations), [colors]);
   if (height <= 0) return null;
 
   return (
     <LinearGradient
       accessibilityElementsHidden
-      colors={colors}
+      colors={wash.colors}
       end={mobileSoftGradient.end}
       importantForAccessibility="no-hide-descendants"
-      locations={mobileSoftGradient.locations}
+      locations={wash.locations}
       start={mobileSoftGradient.start}
       style={[styles.wash, { height }]}
     />

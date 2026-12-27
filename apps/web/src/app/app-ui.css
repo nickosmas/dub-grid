@@ -4057,7 +4057,13 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--dg-color-surface) 62%, transparent),
+    color-mix(in srgb, var(--dg-color-surface) 9.3%, transparent) 12.5%,
+    color-mix(in srgb, var(--dg-color-surface) 31%, transparent) 25%,
+    color-mix(in srgb, var(--dg-color-surface) 52.7%, transparent) 37.5%,
+    color-mix(in srgb, var(--dg-color-surface) 62%, transparent) 50%,
+    color-mix(in srgb, var(--dg-color-surface) 52.7%, transparent) 62.5%,
+    color-mix(in srgb, var(--dg-color-surface) 31%, transparent) 75%,
+    color-mix(in srgb, var(--dg-color-surface) 9.3%, transparent) 87.5%,
     transparent
   );
   animation: dg-shimmer 1.5s linear infinite;
@@ -4068,7 +4074,13 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--dg-color-text-primary) 6%, transparent),
+    color-mix(in srgb, var(--dg-color-text-primary) 0.9%, transparent) 12.5%,
+    color-mix(in srgb, var(--dg-color-text-primary) 3%, transparent) 25%,
+    color-mix(in srgb, var(--dg-color-text-primary) 5.1%, transparent) 37.5%,
+    color-mix(in srgb, var(--dg-color-text-primary) 6%, transparent) 50%,
+    color-mix(in srgb, var(--dg-color-text-primary) 5.1%, transparent) 62.5%,
+    color-mix(in srgb, var(--dg-color-text-primary) 3%, transparent) 75%,
+    color-mix(in srgb, var(--dg-color-text-primary) 0.9%, transparent) 87.5%,
     transparent
   );
 }
