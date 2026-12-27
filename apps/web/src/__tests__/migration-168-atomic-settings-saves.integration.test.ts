@@ -2,16 +2,15 @@
 
 /**
  * Migration 168 (F-272): Settings saves that write more than once apply whole
- * or not at all, and only the server may call them. Each case runs 168 from
- * its file inside BEGIN/ROLLBACK against the seeded local database.
+ * or not at all, and only the server may call them. Each case brings the
+ * seeded local database up to 192 inside BEGIN/ROLLBACK.
  *
  * Skipped when the local Postgres is unreachable (CI without Supabase).
  */
 
-import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "pg";
-import { migrationPath } from "./helpers/sql-inventory";
+import { applyMissingMigrations } from "./helpers/missing-migrations";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -34,8 +33,6 @@ async function probeDb(): Promise<boolean> {
 }
 
 const reachable = await probeDb();
-
-const MIGRATION = readFileSync(migrationPath("168_atomic_settings_saves.sql"), "utf8");
 
 let db: Client;
 
@@ -102,7 +99,7 @@ function jobRow(name: string) {
 
 /** A certification row as the settings route sends it. */
 function certification(name: string, sortOrder: number) {
-  return { name, abbr: name.slice(-2), department_ids: [], sort_order: sortOrder };
+  return { name, abbr: name.slice(-2), sort_order: sortOrder };
 }
 
 async function coverageRows(orgId: string, focusAreaId: number, jobId: number) {
@@ -125,7 +122,7 @@ describe.skipIf(!reachable)("migration 168: atomic settings saves", () => {
   });
   beforeEach(async () => {
     await db.query("BEGIN");
-    await db.query(MIGRATION);
+    await applyMissingMigrations(db, "192");
   });
   afterEach(async () => {
     await db.query("ROLLBACK");
