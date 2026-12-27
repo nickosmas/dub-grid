@@ -57,6 +57,7 @@ type BillingAuditRow = {
   resource_id: string | null;
   details: Record<string, unknown> | null;
   created_at: string;
+  by_dubgrid?: boolean;
 };
 
 type BillingActorContext = {
@@ -206,7 +207,11 @@ function describeBillingOperation(action: string): string {
 
 function actorLabelForBillingOperation(row: BillingAuditRow, actor: BillingActorContext): string {
   const initiatedBy = row.details?.initiated_by;
-  if (initiatedBy === "gridmaster" || initiatedBy === "gridmaster_sync") {
+  if (
+    row.by_dubgrid === true ||
+    initiatedBy === "gridmaster" ||
+    initiatedBy === "gridmaster_sync"
+  ) {
     return DUBGRID_BILLING_ACTOR_LABEL;
   }
   if (actor?.id && row.actor_id === actor.id) {
@@ -231,7 +236,9 @@ async function loadRecentBillingOperations(
   try {
     const { data, error } = await serviceClient
       .from("audit_log")
-      .select("id, action, actor_id, actor_email, resource_type, resource_id, details, created_at")
+      .select(
+        "id, action, actor_id, actor_email, resource_type, resource_id, details, created_at, by_dubgrid",
+      )
       .eq("org_id", orgId)
       .in("action", [...CUSTOMER_BILLING_ACTIONS])
       .order("created_at", { ascending: false })

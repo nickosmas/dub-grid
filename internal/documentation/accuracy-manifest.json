@@ -1327,7 +1327,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:cea6c7ed289833d2a258b1334948e95b80862a00a8adc2f51d657740296d328e"
+      "evidenceFingerprint": "sha256:04fa74c59dce8d5b3ff80c8637c342ab74e9c4ab5831b9e047f38c9a1688321a"
     },
     {
       "id": "mobile-navigation",
@@ -1949,7 +1949,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5220626c9239d9f8c9a9dc2afd1aa8a55e331fdefad12d67a1379386320dc604"
+      "evidenceFingerprint": "sha256:d6d847b7c647e2e1fc08259b8a08a9502696235752725ee2ae9d502e2effb990"
     },
     {
       "id": "departments-focus-areas",

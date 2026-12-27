@@ -100,7 +100,7 @@ export async function loadAccountHistoryRows(
 ): Promise<AccountHistoryRows> {
   const [auditResult, sessionResult, editorResult] = await Promise.all([
     client
-      .from("audit_log")
+      .from("audit_log_full")
       .select(AUDIT_COLUMNS)
       .or(
         `actor_id.eq.${userId},and(resource_type.eq.user,resource_id.eq.${userId}),details->>targetUserId.eq.${userId}`,

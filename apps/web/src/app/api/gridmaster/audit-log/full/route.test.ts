@@ -181,6 +181,7 @@ describe("GET /api/gridmaster/audit-log/full", () => {
     expect(fetchFilteredAuditRows).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ orgId: SANDBOX_ORG_ID }),
+      "org",
     );
   });
 
@@ -232,6 +233,7 @@ describe("GET /api/gridmaster/audit-log/full", () => {
           >
         ).actions,
       }),
+      "org",
     );
   });
 
@@ -326,6 +328,7 @@ describe("GET /api/gridmaster/audit-log/full", () => {
     expect(fetchFilteredAuditRows).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ actionPrefixes: ["impersonation.", "security."] }),
+      "platform",
     );
   });
 
@@ -340,6 +343,7 @@ describe("GET /api/gridmaster/audit-log/full", () => {
     expect(fetchFilteredAuditRows).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ limit: 25 }),
+      "platform",
     );
   });
 

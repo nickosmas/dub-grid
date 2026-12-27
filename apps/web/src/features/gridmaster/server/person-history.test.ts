@@ -33,7 +33,7 @@ function makeClient(tables: Record<string, unknown[]>) {
 describe("loadAccountHistoryRows", () => {
   it("reads what the person did and what was done to their account, in any organization", async () => {
     const { client, calls } = makeClient({
-      audit_log: [
+      audit_log_full: [
         { id: 1, action: "security.auth.login", actor_id: USER, org_id: "org-1" },
         { id: 2, action: "account.terminated", actor_id: GM, org_id: null },
       ],
@@ -42,18 +42,20 @@ describe("loadAccountHistoryRows", () => {
     const { rows } = await loadAccountHistoryRows(client as never, USER);
 
     expect(rows.map((row) => row.id)).toEqual([1, 2]);
-    expect(calls.audit_log).toContainEqual([
+    expect(calls.audit_log_full).toContainEqual([
       "or",
       `actor_id.eq.${USER},and(resource_type.eq.user,resource_id.eq.${USER}),details->>targetUserId.eq.${USER}`,
     ]);
-    expect(calls.audit_log.some(([op, column]) => op === "eq" && column === "org_id")).toBe(false);
+    expect(calls.audit_log_full.some(([op, column]) => op === "eq" && column === "org_id")).toBe(
+      false,
+    );
   });
 
   it("reads where each action came from", async () => {
     const { client, calls } = makeClient({});
     await loadAccountHistoryRows(client as never, USER);
 
-    for (const table of ["audit_log", "impersonation_sessions"]) {
+    for (const table of ["audit_log_full", "impersonation_sessions"]) {
       const select = calls[table].find(([op]) => op === "select")?.[1] as string;
       expect(select).toMatch(/ip_address, user_agent/);
       expect(select).not.toContain("*");
@@ -62,7 +64,7 @@ describe("loadAccountHistoryRows", () => {
 
   it("turns each impersonation of them into one row with its length and ending", async () => {
     const { client, calls } = makeClient({
-      audit_log: [
+      audit_log_full: [
         { id: 3, action: "impersonation.started", actor_id: GM, org_id: "org-1" },
         { id: 4, action: "impersonation.ended", actor_id: GM, org_id: "org-1" },
       ],
@@ -110,7 +112,7 @@ describe("loadAccountHistoryRows", () => {
 
   it("keeps impersonations the person started themselves", async () => {
     const { client } = makeClient({
-      audit_log: [{ id: 5, action: "impersonation.started", actor_id: USER, org_id: "org-1" }],
+      audit_log_full: [{ id: 5, action: "impersonation.started", actor_id: USER, org_id: "org-1" }],
     });
 
     const { rows } = await loadAccountHistoryRows(client as never, USER);
@@ -148,9 +150,9 @@ describe("loadAccountHistoryRows", () => {
     expect((await loadAccountHistoryRows(makeClient({}).client as never, USER)).truncated).toBe(
       false,
     );
-    const { client, calls } = makeClient({ audit_log: full });
+    const { client, calls } = makeClient({ audit_log_full: full });
     expect((await loadAccountHistoryRows(client as never, USER)).truncated).toBe(true);
-    expect(calls.audit_log).toContainEqual(["limit", HISTORY_SOURCE_CAP]);
+    expect(calls.audit_log_full).toContainEqual(["limit", HISTORY_SOURCE_CAP]);
     expect(HISTORY_SOURCE_CAP).toBe(500);
   });
 });

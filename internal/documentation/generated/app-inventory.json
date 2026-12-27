@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:d6087b694058c374a94a114cac90699cdbdcd18040761ae1ffd5214b1c0455b4",
+  "sourceDigest": "sha256:dde7359599ba760a6e26dc4600b7dcdc3ef89c65847e546df9e2d237d6a750e5",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6084,6 +6084,16 @@
       "source": {
         "path": "supabase/migrations/187_support_visit_privacy.sql"
       }
+    },
+    {
+      "id": "migration:188_private_activity_details.sql",
+      "version": "188",
+      "name": "private_activity_details",
+      "file": "188_private_activity_details.sql",
+      "sha256": "e4d4202c2335af0e836cca15f7a1df3b05a0f6fffc68e9c871c0d279ce6ebdff",
+      "source": {
+        "path": "supabase/migrations/188_private_activity_details.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6109,6 +6119,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.audit_log_private",
+      "schema": "public",
+      "table": "audit_log_private",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/188_private_activity_details.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/188_private_activity_details.sql"
       }
     },
     {
