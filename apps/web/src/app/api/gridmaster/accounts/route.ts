@@ -42,14 +42,16 @@ function getRpcPayload(data: unknown): Record<string, unknown> {
 
 async function loadGridmasterAccounts(): Promise<GridmasterAccount[]> {
   const serviceClient = getServiceClient();
+  const leads = await serviceClient.from("platform_leads").select("user_id");
+  if (leads.error) throw leads.error;
   const { data: profiles, error } = await serviceClient
     .from("profiles")
     .select("id, first_name, last_name, created_at, deactivated_at, deactivated_by")
-    .eq("platform_role", "gridmaster");
-
-  if (error) {
-    throw error;
-  }
+    .in(
+      "id",
+      (leads.data ?? []).map((lead) => lead.user_id),
+    );
+  if (error) throw error;
 
   const accounts = await Promise.all(
     ((profiles ?? []) as Record<string, unknown>[]).map(async (profile) => {

@@ -7,7 +7,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import type { NameMismatchDetails } from "@/types";
 import { canGrantOrgRole } from "@dubgrid/domain";
 import type { PlatformPermission } from "@dubgrid/authz";
-import { isPlatformTeamAccount, platformActorCan } from "@/lib/platform-team";
+import { isPlatformTeamAccount, platformActorCan, readPlatformLead } from "@/lib/platform-team";
 
 export type ServiceClient = ReturnType<typeof getServiceClient>;
 
@@ -16,16 +16,16 @@ export async function isOrgSuperAdminOrGridmaster(
   actorId: string,
   orgId: string,
 ): Promise<boolean> {
-  const [{ data: membership }, { data: profile }] = await Promise.all([
+  const [{ data: membership }, lead] = await Promise.all([
     orgDb(serviceClient, orgId)
       .query("organization_memberships", (rows) => rows.select("org_role"))
       .eq("user_id", actorId)
       .is("archived_at", null)
       .maybeSingle(),
-    serviceClient.from("profiles").select("platform_role").eq("id", actorId).maybeSingle(),
+    readPlatformLead(serviceClient, actorId),
   ]);
 
-  return profile?.platform_role === "gridmaster" || membership?.org_role === "super_admin";
+  return lead !== null || membership?.org_role === "super_admin";
 }
 
 /**
@@ -45,14 +45,7 @@ export async function isGridmasterActor(
   serviceClient: ServiceClient,
   actorId: string,
 ): Promise<boolean> {
-  const { data: profile, error } = await serviceClient
-    .from("profiles")
-    .select("platform_role")
-    .eq("id", actorId)
-    .maybeSingle();
-  // Failing open would skip the fresh-proof gate on a read error.
-  if (error) throw error;
-  return profile?.platform_role === "gridmaster";
+  return (await readPlatformLead(serviceClient, actorId)) !== null;
 }
 
 /**
@@ -122,13 +115,13 @@ export async function canManageEmployees(
   }
   if (!(await isActingInSessionOrg(req, serviceClient, actorId, orgId))) return false;
 
-  const [{ data: membership }, { data: profile }, { data: organization }] = await Promise.all([
+  const [{ data: membership }, lead, { data: organization }] = await Promise.all([
     orgDb(serviceClient, orgId)
       .query("organization_memberships", (rows) => rows.select("org_role, admin_permissions"))
       .eq("user_id", actorId)
       .is("archived_at", null)
       .maybeSingle(),
-    serviceClient.from("profiles").select("platform_role").eq("id", actorId).single(),
+    readPlatformLead(serviceClient, actorId),
     serviceClient
       .from("organizations")
       .select(`suspended_at, subscription_status, trial_ends_at, ${BILLING_ACCESS_SELECT}`)
@@ -137,7 +130,7 @@ export async function canManageEmployees(
       .maybeSingle(),
   ]);
 
-  const isGridmaster = profile?.platform_role === "gridmaster";
+  const isGridmaster = lead !== null;
   const isSuperAdmin = membership?.org_role === "super_admin";
   const isAdmin = membership?.org_role === "admin";
   if (!organization && !isGridmaster) {

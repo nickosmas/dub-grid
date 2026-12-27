@@ -9,6 +9,7 @@ import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { validateCsrfOrigin } from "@/lib/csrf";
+import { readPlatformLead } from "@/lib/platform-team";
 
 export const dynamic = "force-dynamic";
 
@@ -93,10 +94,10 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const [profileResult, membershipResult, employeeResult] = await Promise.all([
+  const [profileResult, membershipResult, employeeResult, lead] = await Promise.all([
     serviceClient
       .from("profiles")
-      .select("first_name, last_name, platform_role")
+      .select("first_name, last_name")
       .eq("id", matchedUserId)
       .maybeSingle(),
     orgDb(serviceClient, orgId)
@@ -109,13 +110,14 @@ export async function POST(req: NextRequest) {
       .eq("user_id", matchedUserId)
       .is("archived_at", null)
       .maybeSingle(),
+    readPlatformLead(serviceClient, matchedUserId),
   ]);
 
   const profile = profileResult.data;
   // Someone outside this organization reads the same as nobody at all: whether
   // an address has an account elsewhere isn't this organization's to know (F-196).
   const inThisOrg = membershipResult.data !== null || employeeResult.data !== null;
-  if (profile?.platform_role === "gridmaster" || !inThisOrg) {
+  if (lead || !inThisOrg) {
     return NextResponse.json({
       exists: false,
       displayName: null,

@@ -107,7 +107,7 @@ function makeEmployeeRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function makeSelectMaybeSingleBuilder(row: Record<string, unknown>) {
+function makeSelectMaybeSingleBuilder(row: Record<string, unknown> | null) {
   return {
     select: vi.fn(() => ({
       eq: vi.fn(() => ({
@@ -486,18 +486,7 @@ describe("resolveProfileChangeRequest", () => {
             admin_permissions: { canManageEmployees: true },
           });
         }
-        if (table === "profiles") {
-          return {
-            select: vi.fn(() => ({
-              eq: vi.fn(() => ({
-                maybeSingle: vi.fn().mockResolvedValue({
-                  data: { platform_role: "none" },
-                  error: null,
-                }),
-              })),
-            })),
-          };
-        }
+        if (table === "platform_leads") return makeSelectMaybeSingleBuilder(null);
         throw new Error(`Unexpected table: ${table}`);
       }),
     } as unknown as SupabaseClient;
@@ -545,7 +534,6 @@ describe("resolveProfileChangeRequest", () => {
             requestReads += 1;
             return chain({ data: requestReads === 1 ? requestRow : resolved, error: null });
           }
-          if (table === "profiles") return chain({ data: { platform_role: null }, error: null });
           return chain({ data: null, error: null });
         }),
       } as unknown as SupabaseClient;

@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40, which is
-in progress.
+Items appear in build-plan order. Every item has shipped except 40 and 70,
+which are in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -102,6 +102,7 @@ in progress.
 - **67** - The landing page opens on a facility's spreadsheet wiped away to the same two weeks in DubGrid; every screen on it is the app's own.
 - **68** - Tours of the real schedule and hands-on lessons in Practice Mode, for everyone, regular users included.
 - **69** - Gridmaster roles: the Owner runs everything, an Administrator everything customers need, and Support, Security, Operations, Billing and Engineering each get one portal page for their job.
+- **70** (in progress) - What only the DubGrid team may know has tables of its own that only the server reads: the private half of the activity log, and who the Owners and Administrators are.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -1127,8 +1128,8 @@ one it names.
 
 - Each Gridmaster role sees only what its job needs; the Owner sees everything,
   with who has each piece of work (owner, 2026-12-26). Only Owners and
-  Administrators keep the platform role in the database, and
-  `profiles.is_platform_owner` tells them apart. Everyone else on the team is
+  Administrators keep the platform role in the database, in
+  `platform_leads`, which only the server reads (item 70). Everyone else on the team is
   refused unless `platform-permissions.ts` allows it, checked by the endpoint,
   never by the token. A team account belongs to no organization.
 - You can manage anyone below you on the team, never yourself, your equals or
@@ -1187,10 +1188,14 @@ one it names.
 ### Profile
 
 - `id` (UUID) - Supabase Auth user identifier
-- `platform_role` - platform-level role, including Gridmaster
 - has memberships in one or more organizations
 - has sessions and account-level security, notification, privacy, and calendar
   preferences
+
+### Platform lead
+
+- one row per DubGrid Owner or Administrator (migration 190), read by the
+  server alone; the working roles are in `platform_role_assignments`
 
 ### Organization membership
 
@@ -1361,7 +1366,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `187`.
+  checksum-locked through `190`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

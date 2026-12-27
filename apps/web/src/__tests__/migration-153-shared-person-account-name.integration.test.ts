@@ -80,8 +80,8 @@ describe.runIf(reachable)("a shared person's account name (153, live DB)", () =>
     );
     personId = rows[0]!.id;
     await db.query(
-      `INSERT INTO public.profiles (id, org_id, platform_role, first_name, last_name)
-       VALUES ($1, $2, 'none', 'Rosa', 'Lane')
+      `INSERT INTO public.profiles (id, org_id, first_name, last_name)
+       VALUES ($1, $2, 'Rosa', 'Lane')
        ON CONFLICT (id) DO UPDATE
          SET org_id = EXCLUDED.org_id, first_name = 'Rosa', last_name = 'Lane'`,
       [personId, homeOrgId],

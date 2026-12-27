@@ -174,7 +174,7 @@ describe("loadContactFacts", () => {
 
     await loadContactFacts(db, "user-1", null);
 
-    expect(reads.map((read) => read.table)).toEqual(["profiles"]);
+    expect(reads.map((read) => read.table)).toEqual(["profiles", "platform_leads"]);
   });
 
   it("returns null when a read fails", async () => {

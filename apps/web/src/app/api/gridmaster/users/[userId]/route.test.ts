@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { NextRequest, NextResponse } from "next/server";
 import { platformRoleCan, type PlatformPermission, type PlatformAccess } from "@dubgrid/authz";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -78,6 +79,9 @@ const serviceClient = {
           return { eq: async () => ({ error: null }) };
         },
       };
+    }
+    if (table === "platform_leads") {
+      return chain(() => ({ data: leadRow(profileRow), error: null }));
     }
     if (table === "employees") return chain(() => ({ data: staffRows, error: null }));
     if (table === "organization_memberships") {

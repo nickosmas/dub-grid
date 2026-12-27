@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { NextRequest, NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -32,6 +33,7 @@ const disableMobilePushTokensForOrg = vi.fn();
 
 const scheduleSuspensionNotice = vi.fn();
 vi.mock("@/lib/platform-team", () => ({
+  readPlatformLead: async () => leadRow((await profileSingle()).data)?.role ?? null,
   platformActorCan: async () => false,
   isPlatformTeamAccount: async () => false,
 }));
@@ -138,16 +140,6 @@ vi.mock("@/lib/supabase-service", () => ({
                 not: membershipRestoreUpdate,
                 is: membershipArchiveUpdate,
               })),
-            })),
-          })),
-        };
-      }
-
-      if (table === "profiles") {
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              single: profileSingle,
             })),
           })),
         };

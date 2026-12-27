@@ -270,16 +270,16 @@ describe.runIf(reachable)("profile lifecycle columns (F-05, live DB)", () => {
       }
       await expectRaise(async () => {
         await asUser(fx.superAdmin, fx.orgId);
-        await db.query(`UPDATE public.profiles SET platform_role = 'gridmaster' WHERE id = $1`, [
+        await db.query(`INSERT INTO public.platform_leads (user_id, role) VALUES ($1, 'owner')`, [
           fx.member.userId,
         ]);
-      }, /permission denied for table profiles/);
+      }, /permission denied for table platform_leads/);
 
-      const { rows } = await db.query<{ deactivated_at: string | null; platform_role: string }>(
-        `SELECT deactivated_at, platform_role FROM public.profiles WHERE id = $1`,
+      const { rows } = await db.query<{ deactivated_at: string | null; lead: boolean }>(
+        `SELECT deactivated_at, public.is_platform_lead(id) AS lead FROM public.profiles WHERE id = $1`,
         [fx.member.userId],
       );
-      expect(rows[0]).toEqual({ deactivated_at: null, platform_role: "none" });
+      expect(rows[0]).toEqual({ deactivated_at: null, lead: false });
     } finally {
       await db.query("ROLLBACK");
     }

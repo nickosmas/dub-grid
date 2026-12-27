@@ -41,7 +41,7 @@ describe("the live access token hook keeps minting every claim the app gates on"
   });
 
   it("resolves the newest definition rather than a fixed migration", () => {
-    expect(hook.file).toBe("185_platform_administrators.sql");
+    expect(hook.file).toBe("190_platform_leads.sql");
   });
 });
 

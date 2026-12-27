@@ -5,6 +5,7 @@ import { requireAuthenticatedUserWithClaims } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 import { CacheKey, cacheDel } from "@/lib/cache";
 import * as Sentry from "@/lib/sentry";
+import { readPlatformLead } from "@/lib/platform-team";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ export async function GET(req: NextRequest) {
   let canViewAccessDetails = false;
   try {
     const serviceClient = getServiceClient();
-    const [membershipResult, profileResult] = await Promise.all([
+    const [membershipResult, profileResult, lead] = await Promise.all([
       orgDb(serviceClient, orgId)
         .query("organization_memberships", (rows) => rows.select("org_role"))
         .eq("user_id", auth.user.id)
@@ -50,15 +51,17 @@ export async function GET(req: NextRequest) {
         .maybeSingle(),
       serviceClient
         .from("profiles")
-        .select("platform_role, deactivated_at, scheduled_deletion_at")
+        .select("deactivated_at, scheduled_deletion_at")
         .eq("id", auth.user.id)
         .maybeSingle(),
+      readPlatformLead(serviceClient, auth.user.id),
     ]);
     if (membershipResult.error) throw membershipResult.error;
     if (profileResult.error) throw profileResult.error;
 
     const liveGridmaster =
-      profileResult.data?.platform_role === "gridmaster" &&
+      lead !== null &&
+      profileResult.data != null &&
       profileResult.data.deactivated_at == null &&
       profileResult.data.scheduled_deletion_at == null;
     if (!liveGridmaster && !membershipResult.data) {

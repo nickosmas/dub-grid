@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sendResendEmail = vi.fn();
@@ -28,6 +29,7 @@ function has(ops: Op[], ...op: unknown[]) {
 
 function resolve(table: string, ops: Op[]) {
   if (table === "profiles") return { data: state.profile, error: null };
+  if (table === "platform_leads") return { data: leadRow(state.profile), error: null };
   if (table === "organization_memberships") {
     return { data: state.membership ? { user_id: "user-1" } : null, error: null };
   }

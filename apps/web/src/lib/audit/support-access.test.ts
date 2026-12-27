@@ -132,11 +132,7 @@ describe("a visit as the organization reads it", () => {
 
   it("finds the team by account when a change was made inside a member's account", async () => {
     const rows: Record<string, unknown[]> = {
-      profiles: [
-        { id: "owner-id", platform_role: "gridmaster" },
-        { id: "member-id", platform_role: "none" },
-        { id: "former-owner-id", platform_role: "none" },
-      ],
+      platform_leads: [{ user_id: "owner-id" }],
       platform_role_assignments: [{ user_id: "support-id" }],
       impersonation_sessions: [{ gridmaster_id: "former-owner-id" }],
     };

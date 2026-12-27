@@ -7,6 +7,7 @@ import { isFeatureEnabled } from "@/lib/feature-flags";
 import { serverEnv } from "@/lib/env.server";
 import { bearerMatchesSecret } from "@/lib/cron-auth";
 import { deleteUserAccountWithCleanup } from "@/features/account/server/account-deletion";
+import { readPlatformLead } from "@/lib/platform-team";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -24,16 +25,17 @@ async function isOrphanAccount(
   db: ReturnType<typeof getServiceClient>,
   userId: string,
 ): Promise<boolean> {
-  const [{ count, error }, { data: profile, error: profileError }] = await Promise.all([
+  const [{ count, error }, { data: profile, error: profileError }, lead] = await Promise.all([
     db
       .from("organization_memberships")
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId),
-    db.from("profiles").select("platform_role, is_internal").eq("id", userId).maybeSingle(),
+    db.from("profiles").select("is_internal").eq("id", userId).maybeSingle(),
+    readPlatformLead(db, userId),
   ]);
   if (error || profileError) throw error ?? profileError;
   if ((count ?? 0) > 0) return false;
-  return profile?.platform_role !== "gridmaster" && profile?.is_internal !== true;
+  return lead === null && profile?.is_internal !== true;
 }
 
 /**

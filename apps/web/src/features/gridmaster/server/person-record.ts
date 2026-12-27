@@ -3,7 +3,7 @@ import { orderFocusAreasByDepartment } from "@dubgrid/domain";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DbEmployee, DbInvitation, DbOrganization } from "@/lib/db/types";
 import { rowToEmployee, rowToInvitation, rowToOrganizationTerminology } from "@/lib/db/mappers";
-import { isPlatformTeamAccount } from "@/lib/platform-team";
+import { isPlatformTeamAccount, readPlatformLead } from "@/lib/platform-team";
 import { readLoginLock } from "@/lib/rate-limit";
 import logger from "@/lib/logger";
 import type { Invitation, OrganizationRole } from "@/types";
@@ -20,7 +20,7 @@ import type {
 
 // Explicit lists: a `*` would carry any token column a later migration adds.
 const PROFILE_COLUMNS =
-  "platform_role, first_name, last_name, is_internal, mfa_enabled, mfa_reenroll_required_at, terms_version, terms_accepted_at, scheduled_deletion_at, deactivation_warned_at, deactivated_at, deactivated_by, terminated_at, terminated_by, terminated_reason, created_at, updated_at";
+  "first_name, last_name, is_internal, mfa_enabled, mfa_reenroll_required_at, terms_version, terms_accepted_at, scheduled_deletion_at, deactivation_warned_at, deactivated_at, deactivated_by, terminated_at, terminated_by, terminated_reason, created_at, updated_at";
 const MEMBERSHIP_COLUMNS =
   "id, org_id, org_role, admin_permissions, joined_at, schedule_last_viewed_at, archived_at, archived_by, department_ids, dept_admin_ids, phone, onboarding_completed_at, tooltip_tours_completed, updated_at";
 const EMPLOYEE_COLUMNS =
@@ -55,7 +55,7 @@ function mapProfile(row: Row): GridmasterPersonProfile {
   return {
     firstName: (row.first_name as string | null) ?? null,
     lastName: (row.last_name as string | null) ?? null,
-    platformRole: row.platform_role as string,
+    platformRole: "none",
     isInternal: Boolean(row.is_internal),
     mfaEnabled: Boolean(row.mfa_enabled),
     termsVersion: (row.terms_version as string | null) ?? null,
@@ -356,12 +356,13 @@ export async function buildPersonRecordForUser(
   userId: string,
   callerAccess: PlatformAccess,
 ): Promise<GridmasterPersonRecord | null> {
-  const [profileRow, authResult] = await Promise.all([
+  const [profileRow, authResult, lead] = await Promise.all([
     client.from("profiles").select(PROFILE_COLUMNS).eq("id", userId).maybeSingle(),
     client.auth.admin.getUserById(userId),
+    readPlatformLead(client, userId),
   ]);
   const profile = unwrap(profileRow) as Row | null;
-  if (profile?.platform_role === "gridmaster") return null;
+  if (lead) return null;
   if (!isGridmasterAccess(callerAccess) && (await isPlatformTeamAccount(client, userId)))
     return null;
   throwUnlessNotFound(authResult.error);

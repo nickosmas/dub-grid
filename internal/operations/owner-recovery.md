@@ -40,8 +40,8 @@ DECLARE
   v_user UUID;
 BEGIN
   SELECT u.id INTO STRICT v_user
-    FROM auth.users u JOIN public.profiles p ON p.id = u.id
-   WHERE lower(u.email) = lower(v_email) AND p.is_platform_owner;
+    FROM auth.users u JOIN public.platform_leads l ON l.user_id = u.id
+   WHERE lower(u.email) = lower(v_email) AND l.role = 'owner';
   DELETE FROM auth.mfa_factors WHERE user_id = v_user;
   DELETE FROM auth.sessions WHERE user_id = v_user;
   UPDATE public.profiles
@@ -67,10 +67,11 @@ DECLARE
   v_user UUID;
 BEGIN
   SELECT u.id INTO STRICT v_user
-    FROM auth.users u JOIN public.profiles p ON p.id = u.id
-   WHERE lower(u.email) = lower(v_email) AND p.platform_role = 'gridmaster';
+    FROM auth.users u JOIN public.platform_leads l ON l.user_id = u.id
+   WHERE lower(u.email) = lower(v_email);
+  UPDATE public.platform_leads SET role = 'owner', granted_at = now() WHERE user_id = v_user;
   UPDATE public.profiles
-     SET is_platform_owner = TRUE, deactivated_at = NULL, deactivated_by = NULL, updated_at = now()
+     SET deactivated_at = NULL, deactivated_by = NULL, updated_at = now()
    WHERE id = v_user;
   DELETE FROM auth.sessions WHERE user_id = v_user;
   INSERT INTO public.audit_log (org_id, actor_id, actor_email, action, resource_type, resource_id, details)

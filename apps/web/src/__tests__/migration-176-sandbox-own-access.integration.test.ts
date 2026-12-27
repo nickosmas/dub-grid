@@ -13,6 +13,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { Client } from "pg";
 import { actAsAuthenticated } from "./helpers/simulated-jwt";
 import { migrationPath } from "./helpers/sql-inventory";
+import { makePlatformLeads } from "./helpers/platform-leads";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -121,7 +122,7 @@ describe.skipIf(!reachable)("a test sandbox carries its owner's own access", () 
          JOIN public.employees e ON e.org_id = m.org_id AND e.user_id = m.user_id
           AND e.status = 'active' AND e.suspended_at IS NULL
          JOIN public.profiles p ON p.id = m.user_id
-          AND p.platform_role <> 'gridmaster' AND p.deactivated_at IS NULL
+          AND NOT public.is_platform_lead(p.id) AND p.deactivated_at IS NULL
         WHERE m.org_role = 'user' AND m.archived_at IS NULL
         ORDER BY m.org_id, m.user_id LIMIT 1`,
     );
@@ -190,10 +191,7 @@ describe.skipIf(!reachable)("a test sandbox carries its owner's own access", () 
 
   it("gives a Gridmaster everything in their own sandbox, without a membership", async () => {
     await db.query(`ALTER TABLE public.profiles DISABLE TRIGGER USER`);
-    await db.query(
-      `UPDATE public.profiles SET platform_role = 'gridmaster', org_id = NULL WHERE id = $1`,
-      [member],
-    );
+    await makePlatformLeads(db, [member]);
 
     await actAsAuthenticated(db, {
       sub: member,
