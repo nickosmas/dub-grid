@@ -132,7 +132,7 @@ export interface SettingsPageProps {
   canAccessSettings: boolean;
   isSuperAdmin: boolean;
   isGridmaster: boolean;
-  /** A team member looking in whose role has no billing. */
+  /** In a sample organization, or for a team member whose role has no billing. */
   billingHidden?: boolean;
   canManageOrgLabels: boolean;
   canViewOrgLabels: boolean;

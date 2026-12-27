@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:4f6e53ec64aafa1fff3292b94b18e389001e48192714ce13d3961e0be60930eb",
+  "sourceDigest": "sha256:7b5dbcb24cd66db0fc8e611b8522415a384fd08d2159e51957287bce03f1cb63",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6025,6 +6025,16 @@
       "sha256": "8480f00b360eed6fb9452e2e64c2afc66aa89550046205f7b05c0b04ed01f572",
       "source": {
         "path": "supabase/migrations/183_organization_view_sessions.sql"
+      }
+    },
+    {
+      "id": "migration:184_sample_organization.sql",
+      "version": "184",
+      "name": "sample_organization",
+      "file": "184_sample_organization.sql",
+      "sha256": "b6fc1a6b210622a839b67cfa53ecf1f41b06309fbe13e1632e5fd635dfa4916d",
+      "source": {
+        "path": "supabase/migrations/184_sample_organization.sql"
       }
     }
   ],

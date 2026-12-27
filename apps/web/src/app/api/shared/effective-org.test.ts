@@ -3,13 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requireAuthenticatedUser = vi.fn();
 const serviceFrom = vi.fn();
+const serviceRpc = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
   requireAuthenticatedUser: (...args: unknown[]) => requireAuthenticatedUser(...args),
   createRequestSupabaseClient: vi.fn(),
 }));
 vi.mock("@/lib/supabase-service", () => ({
-  getServiceClient: () => ({ from: serviceFrom }),
+  getServiceClient: () => ({ from: serviceFrom, rpc: serviceRpc }),
 }));
 
 import { resolveEffectiveOrgId } from "./permissions";
@@ -99,6 +100,18 @@ describe("resolveEffectiveOrgId", () => {
     );
     await expect(resolveEffectiveOrgId(request(), USER_ID, REAL_ORG_ID)).rejects.toThrow(
       "Invalid Test Sandbox ownership state",
+    );
+  });
+
+  it("sends even the Owner to their own sample organization", async () => {
+    serviceRpc.mockResolvedValue({ data: true, error: null });
+    serviceFrom.mockImplementation((table: string) =>
+      table === "organizations"
+        ? query({ id: SANDBOX_ORG_ID, sandbox_source_org_id: null, sandbox_is_sample: true })
+        : query({ platform_role: "gridmaster" }),
+    );
+    await expect(resolveEffectiveOrgId(request(), USER_ID, REAL_ORG_ID)).resolves.toBe(
+      SANDBOX_ORG_ID,
     );
   });
 });

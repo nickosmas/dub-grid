@@ -45,6 +45,13 @@ This section replaces the parts of the plan below that it contradicts.
   later is refused until it is listed. Row-level security refuses the viewer, so
   a view has no live updates, and the viewer's own shifts, alerts and
   organizations are empty in it. Billing never shows to Support.
+- **The sample organization is a sandbox with no source** (migration 184). The
+  Owner, Support, Operations and Engineering open it from the portal's account
+  menu, as its Super Admin. It is made from built-in data in
+  `features/test-sandbox/sample-organization-data.ts`; nothing is read from a
+  real organization. It is the only organization a team account may be in, it
+  ends with the sign-in or the role, and like every sandbox it sends no push or
+  email. Inside it the token's team role counts for nothing.
 - Ownership transfer is not built. There is one Owner.
 
 ## 1. Decision

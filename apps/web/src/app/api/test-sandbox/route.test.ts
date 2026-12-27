@@ -11,6 +11,8 @@ const deleteSessionSandboxes = vi.fn();
 const findActiveSandboxForUser = vi.fn();
 const findSandboxFromOtherSession = vi.fn();
 const findUsableSandbox = vi.fn();
+const requirePlatformPermission = vi.fn();
+const createSampleOrganization = vi.fn();
 
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
@@ -18,6 +20,10 @@ vi.mock("@/lib/csrf", () => ({
 vi.mock("@/lib/api-auth", () => ({
   requireAuthenticatedUserWithTokenClaims: (req: NextRequest) =>
     requireAuthenticatedUserWithClaims(req),
+  requirePlatformPermission: (...args: unknown[]) => requirePlatformPermission(...args),
+}));
+vi.mock("@/features/test-sandbox/sample-organization", () => ({
+  createSampleOrganization: (...args: unknown[]) => createSampleOrganization(...args),
 }));
 vi.mock("@/lib/rate-limit", () => ({
   apiLimiter: {},
@@ -497,5 +503,75 @@ describe("POST /api/test-sandbox", () => {
 
     expect(res.status).toBe(503);
     expect(createSandboxForUser).not.toHaveBeenCalled();
+  });
+
+  describe("the sample organization", () => {
+    const enterSample = () =>
+      new NextRequest("https://app.test/api/test-sandbox", {
+        method: "POST",
+        body: JSON.stringify({ action: "enter", sample: true }),
+      });
+
+    beforeEach(() => {
+      // A team account's token names no organization.
+      requireAuthenticatedUserWithClaims.mockResolvedValue({
+        user: { id: USER_ID },
+        sessionId: AUTH_SESSION_ID,
+        claims: { org_id: null, platform_staff_role: "support" },
+      });
+      requirePlatformPermission.mockResolvedValue({ role: "support" });
+      createSampleOrganization.mockResolvedValue({
+        id: "sample-1",
+        slug: "sandbox-1",
+        missingLessons: [],
+      });
+      findActiveSandboxForUser.mockResolvedValue(null);
+      findSandboxFromOtherSession.mockResolvedValue(null);
+      getServiceClient.mockReturnValue(buildServiceClient({ role: null }));
+    });
+
+    it("is made for a team member, copying no organization", async () => {
+      const { POST } = await import("./route");
+      const res = await POST(enterSample());
+
+      expect(res.status).toBe(200);
+      expect(requirePlatformPermission).toHaveBeenCalledWith(expect.anything(), "sample.use");
+      expect(createSampleOrganization).toHaveBeenCalledOnce();
+      expect(createSandboxForUser).not.toHaveBeenCalled();
+      expect(res.cookies.get("dubgrid-sandbox")?.value).toContain("sample-1");
+    });
+
+    it("is refused to anyone whose role has none, and nothing is deleted", async () => {
+      requirePlatformPermission.mockResolvedValue({
+        response: new Response(null, { status: 403 }),
+      });
+      const { POST } = await import("./route");
+      const res = await POST(enterSample());
+
+      expect(res.status).toBe(403);
+      expect(createSampleOrganization).not.toHaveBeenCalled();
+      expect(deleteSandboxForUser).not.toHaveBeenCalled();
+    });
+
+    it("opens again as it was left", async () => {
+      findActiveSandboxForUser.mockResolvedValue({ id: "sample-1", slug: "s", sourceOrgId: null });
+      findUsableSandbox.mockResolvedValue({ id: "sample-1", isSample: true });
+      const { POST } = await import("./route");
+      const res = await POST(enterSample());
+
+      expect((await res.json()).sandbox).toMatchObject({ id: "sample-1", reused: true });
+      expect(createSampleOrganization).not.toHaveBeenCalled();
+    });
+
+    it("starts over from the same sample data", async () => {
+      findActiveSandboxForUser.mockResolvedValue({ id: "sample-1", slug: "s", sourceOrgId: null });
+      const { POST } = await import("./route");
+      const res = await POST(makeRequest("reset"));
+
+      expect(res.status).toBe(200);
+      expect(requirePlatformPermission).toHaveBeenCalledWith(expect.anything(), "sample.use");
+      expect(deleteSandboxForUser).toHaveBeenCalledOnce();
+      expect(createSampleOrganization).toHaveBeenCalledOnce();
+    });
   });
 });

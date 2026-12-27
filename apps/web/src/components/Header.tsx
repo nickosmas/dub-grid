@@ -163,6 +163,7 @@ export default function Header({ orgName }: HeaderProps) {
     orgId,
     isGridmaster,
     teamRole,
+    inSample,
     role,
     canViewSchedule,
     canEditShifts,
@@ -354,7 +355,7 @@ export default function Header({ orgName }: HeaderProps) {
   const avatarSeed = authUser?.id ?? "";
   const avatarTone = getAvatarTone(avatarSeed, resolvedTheme === "dark", ownAvatarColor);
   const roleLabel = teamRole ? TEAM_ROLE_LABELS[teamRole] : (ROLE_LABELS[role] ?? "User");
-  const canSeeBilling = useCanSeeBilling(isSuperAdmin);
+  const canSeeBilling = useCanSeeBilling(isSuperAdmin && !inSample);
   const canShowBillingNotice =
     Boolean(orgId) && !isUserViewActive && !isImpersonating && (canSeeBilling || isGridmaster);
 

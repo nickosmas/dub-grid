@@ -300,7 +300,7 @@ function canSeePrivateDetails(access: SandboxAccess): boolean {
 }
 
 /** The lessons Learn DubGrid offers someone with this access. */
-function lessonsOffered(access: SandboxAccess, isOnSchedule: boolean): LessonId[] {
+export function lessonsOffered(access: SandboxAccess, isOnSchedule: boolean): LessonId[] {
   const topics = guidesFor({
     ...buildPermissionContext(access.orgRole, null, access.adminPermissions),
     isOnSchedule,
@@ -422,6 +422,52 @@ export async function findSandboxFromOtherSession(
 }
 
 /**
+ * Inserts a sandbox under a slug of its own. A request that raced this one may
+ * have made it first, and then that one is the answer, already filled.
+ */
+export async function insertSandboxOrganization(
+  serviceClient: SupabaseClient,
+  input: { ownerUserId: string; sessionId: string; values: Record<string, unknown> },
+): Promise<{ id: string; slug: string; reused: boolean }> {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
+    const slug = randomSandboxSlug();
+    const { data, error } = await serviceClient
+      .from("organizations")
+      .insert({
+        ...input.values,
+        slug,
+        workspace_kind: "sandbox",
+        sandbox_owner_user_id: input.ownerUserId,
+        sandbox_owner_session_id: input.sessionId,
+        // Sandboxes are exempt from billing gates, so never inherit
+        // subscription state from the source.
+        subscription_status: "active",
+        trial_ends_at: null,
+      })
+      .select("id, slug")
+      .maybeSingle();
+    if (!error && data) {
+      return { id: data.id as string, slug: (data.slug as string | null) ?? slug, reused: false };
+    }
+    if (error && error.code !== "23505") throw error;
+    // Two constraints can raise 23505 here: the slug's (retry with a new slug)
+    // or organizations_one_active_sandbox_per_user, where a concurrent enter or
+    // reset won the race and retrying can't help.
+    if (error?.message?.includes("organizations_one_active_sandbox_per_user")) {
+      const winner = await findActiveSandboxForUser(
+        serviceClient,
+        input.ownerUserId,
+        input.sessionId,
+      );
+      if (winner) return { id: winner.id, slug: winner.slug ?? "", reused: true };
+    }
+    lastError = error;
+  }
+  throw lastError ?? new Error("Could not allocate a sandbox organization.");
+}
+
+/**
  * Create a fresh sandbox organization owned by `actor`, seeded with a clone
  * of the source org's config (focus areas, departments, jobs, shift
  * categories, certifications, roles, absence types, indicator types) and
@@ -450,94 +496,57 @@ export async function createSandboxForUser(input: {
     .maybeSingle();
   if (sourceErr) throw sourceErr;
 
-  let createdOrgId: string | null = null;
-  let createdSlug: string | null = null;
-  let lastError: unknown = null;
-  for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
-    const slug = randomSandboxSlug();
-    const { data: orgRow, error: insertErr } = await serviceClient
-      .from("organizations")
-      .insert({
-        name: sourceOrg?.name ? `${sourceOrg.name} (Practice Mode)` : "Practice Mode",
-        slug,
-        workspace_kind: "sandbox",
-        sandbox_owner_user_id: actor.id,
-        sandbox_owner_session_id: sessionId,
-        sandbox_source_org_id: sourceOrgId,
-        // Display + label clones
-        focus_area_label: sourceOrg?.focus_area_label ?? null,
-        certification_label: sourceOrg?.certification_label ?? null,
-        role_label: sourceOrg?.role_label ?? null,
-        department_label: sourceOrg?.department_label ?? null,
-        shift_display_mode: sourceOrg?.shift_display_mode ?? "code",
-        show_shift_detail_hover_cards: sourceOrg?.show_shift_detail_hover_cards ?? true,
-        use_compact_role_certification_labels:
-          sourceOrg?.use_compact_role_certification_labels ?? false,
-        ...(sourceOrg?.open_shift_visibility
-          ? { open_shift_visibility: sourceOrg.open_shift_visibility }
-          : {}),
-        staff_see_shift_changes: sourceOrg?.staff_see_shift_changes ?? true,
-        staff_see_publisher: sourceOrg?.staff_see_publisher ?? true,
-        staff_see_absence_names: sourceOrg?.staff_see_absence_names ?? true,
-        timezone: sourceOrg?.timezone ?? "UTC",
-        pay_period_start_date: sourceOrg?.pay_period_start_date ?? null,
-        // Address + contact (so the sandbox feels like a real org)
-        address: sourceOrg?.address ?? "",
-        address_line_1: sourceOrg?.address_line_1 ?? "",
-        address_line_2: sourceOrg?.address_line_2 ?? "",
-        address_city: sourceOrg?.address_city ?? "",
-        address_state: sourceOrg?.address_state ?? "",
-        address_postal_code: sourceOrg?.address_postal_code ?? "",
-        address_country: sourceOrg?.address_country ?? "",
-        phone: sourceOrg?.phone ?? "",
-        employee_count: sourceOrg?.employee_count ?? null,
-        // Branding + presentation
-        logo_url: sourceOrg?.logo_url ?? null,
-        app_name: sourceOrg?.app_name ?? null,
-        meta_description: sourceOrg?.meta_description ?? null,
-        theme_config: sourceOrg?.theme_config ?? {},
-        landing_page_config: sourceOrg?.landing_page_config ?? {},
-        // Operational config
-        data_retention_days: sourceOrg?.data_retention_days ?? 365,
-        enforce_conflict_prevention: sourceOrg?.enforce_conflict_prevention ?? false,
-        default_shift_enabled: sourceOrg?.default_shift_enabled ?? true,
-        coverage_rule_config: sourceOrg?.coverage_rule_config ?? {
-          mentoredCoverageCreditPercent: 100,
-        },
-        feature_overrides: sourceOrg?.feature_overrides ?? {},
-        // Sandboxes are exempt from billing gates — never inherit
-        // subscription state from the source.
-        subscription_status: "active",
-        trial_ends_at: null,
-      })
-      .select("id, slug")
-      .maybeSingle();
-    if (!insertErr && orgRow) {
-      createdOrgId = orgRow.id as string;
-      createdSlug = (orgRow.slug as string | null) ?? slug;
-      break;
-    }
-    if (insertErr?.code === "23505") {
-      // Two constraints can raise 23505 here: the slug uniqueness constraint
-      // (retry with a new slug, handled by the loop continuing below) or
-      // organizations_one_active_sandbox_per_user (a concurrent enter/reset
-      // for this same user won the race). Retrying can't resolve the latter
-      // — reuse whatever the winner created instead.
-      if (insertErr.message?.includes("organizations_one_active_sandbox_per_user")) {
-        const winner = await findActiveSandboxForUser(serviceClient, actor.id, sessionId);
-        if (winner) {
-          return { id: winner.id, slug: winner.slug ?? "", missingLessons: [] };
-        }
-      }
-      lastError = insertErr;
-      continue;
-    }
-    lastError = insertErr;
-    throw insertErr;
-  }
-  if (!createdOrgId || !createdSlug) {
-    throw lastError ?? new Error("Could not allocate a sandbox organization.");
-  }
+  const created = await insertSandboxOrganization(serviceClient, {
+    ownerUserId: actor.id,
+    sessionId,
+    values: {
+      name: sourceOrg?.name ? `${sourceOrg.name} (Practice Mode)` : "Practice Mode",
+      sandbox_source_org_id: sourceOrgId,
+      // Display + label clones
+      focus_area_label: sourceOrg?.focus_area_label ?? null,
+      certification_label: sourceOrg?.certification_label ?? null,
+      role_label: sourceOrg?.role_label ?? null,
+      department_label: sourceOrg?.department_label ?? null,
+      shift_display_mode: sourceOrg?.shift_display_mode ?? "code",
+      show_shift_detail_hover_cards: sourceOrg?.show_shift_detail_hover_cards ?? true,
+      use_compact_role_certification_labels:
+        sourceOrg?.use_compact_role_certification_labels ?? false,
+      ...(sourceOrg?.open_shift_visibility
+        ? { open_shift_visibility: sourceOrg.open_shift_visibility }
+        : {}),
+      staff_see_shift_changes: sourceOrg?.staff_see_shift_changes ?? true,
+      staff_see_publisher: sourceOrg?.staff_see_publisher ?? true,
+      staff_see_absence_names: sourceOrg?.staff_see_absence_names ?? true,
+      timezone: sourceOrg?.timezone ?? "UTC",
+      pay_period_start_date: sourceOrg?.pay_period_start_date ?? null,
+      // Address + contact (so the sandbox feels like a real org)
+      address: sourceOrg?.address ?? "",
+      address_line_1: sourceOrg?.address_line_1 ?? "",
+      address_line_2: sourceOrg?.address_line_2 ?? "",
+      address_city: sourceOrg?.address_city ?? "",
+      address_state: sourceOrg?.address_state ?? "",
+      address_postal_code: sourceOrg?.address_postal_code ?? "",
+      address_country: sourceOrg?.address_country ?? "",
+      phone: sourceOrg?.phone ?? "",
+      employee_count: sourceOrg?.employee_count ?? null,
+      // Branding + presentation
+      logo_url: sourceOrg?.logo_url ?? null,
+      app_name: sourceOrg?.app_name ?? null,
+      meta_description: sourceOrg?.meta_description ?? null,
+      theme_config: sourceOrg?.theme_config ?? {},
+      landing_page_config: sourceOrg?.landing_page_config ?? {},
+      // Operational config
+      data_retention_days: sourceOrg?.data_retention_days ?? 365,
+      enforce_conflict_prevention: sourceOrg?.enforce_conflict_prevention ?? false,
+      default_shift_enabled: sourceOrg?.default_shift_enabled ?? true,
+      coverage_rule_config: sourceOrg?.coverage_rule_config ?? {
+        mentoredCoverageCreditPercent: 100,
+      },
+      feature_overrides: sourceOrg?.feature_overrides ?? {},
+    },
+  });
+  const createdOrgId = created.id;
+  if (created.reused) return { id: created.id, slug: created.slug, missingLessons: [] };
 
   let missingLessons: LessonId[];
   try {
@@ -568,7 +577,7 @@ export async function createSandboxForUser(input: {
     throw err;
   }
 
-  return { id: createdOrgId, slug: createdSlug, missingLessons };
+  return { id: createdOrgId, slug: created.slug, missingLessons };
 }
 
 /**

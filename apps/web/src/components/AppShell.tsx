@@ -65,7 +65,7 @@ function AppHeader() {
   const billingOrgId = useSandboxSourceOrgId() ?? perms.orgId;
   // Billing is the source organization's, so inside a sandbox it follows the
   // role there: an Admin's request would only be refused.
-  const canSeeBilling = useCanSeeBilling(perms.isSuperAdmin);
+  const canSeeBilling = useCanSeeBilling(perms.isSuperAdmin && !perms.inSample);
   const { data: billing, isLoading: billingLoading } = useQuery({
     ...organizationBillingQueryOptions(billingOrgId!),
     enabled: Boolean(billingOrgId) && canSeeBilling && !onTeam && !perms.isImpersonating,

@@ -28,6 +28,8 @@ export interface WebPermissions extends Permissions {
    * It decides what the portal draws; every endpoint reads the live role.
    */
   teamRole?: PlatformTeamRole | null;
+  /** In the sample organization, which has no billing. */
+  inSample?: boolean;
   /** Your own stored avatar color in this organization; absent without a staff row. */
   ownAvatarColor?: number | null;
 }
@@ -169,8 +171,9 @@ export function usePermissions(): WebPermissions {
     if (query.data) {
       return {
         ...query.data.permissions,
-        // Impersonating shows the member's own app, so nothing may draw the portal then.
-        teamRole: query.data.permissions.isImpersonating ? null : teamRole,
+        // Impersonating, or in the sample, shows the member's own app, so nothing may draw the portal then.
+        teamRole: query.data.permissions.isImpersonating || query.data.inSample ? null : teamRole,
+        inSample: query.data.inSample ?? false,
         isOnSchedule: query.data.isOnSchedule ?? false,
         isManagementUser: query.data.isManagementUser ?? false,
         ownAvatarColor: query.data.ownAvatarColor ?? null,
