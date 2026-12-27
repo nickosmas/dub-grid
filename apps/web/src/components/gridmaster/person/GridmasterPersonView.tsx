@@ -560,7 +560,7 @@ export default function GridmasterPersonView({
             ))
           ) : (
             <PortalCard>
-              <PortalEmptyRow>Choose View app to see it.</PortalEmptyRow>
+              <PortalEmptyRow>Select View app to see the schedule.</PortalEmptyRow>
             </PortalCard>
           )
         ) : null}

@@ -395,7 +395,7 @@ export default function PortalOrganization({
             />
           ) : (
             <PortalCard>
-              <PortalEmptyRow>Choose View app to see its schedule.</PortalEmptyRow>
+              <PortalEmptyRow>Select View app to see the schedule.</PortalEmptyRow>
             </PortalCard>
           )
         ) : null}

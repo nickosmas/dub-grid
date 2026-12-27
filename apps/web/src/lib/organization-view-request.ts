@@ -38,7 +38,10 @@ export async function refuseWhileViewing(req: NextRequest): Promise<NextResponse
   );
   if (allowed) return null;
   return NextResponse.json(
-    { error: "You're only viewing. Nothing can be changed.", code: ORGANIZATION_VIEW_ONLY_CODE },
+    {
+      error: "This session is view only. Changes are disabled.",
+      code: ORGANIZATION_VIEW_ONLY_CODE,
+    },
     { status: 403 },
   );
 }
@@ -53,7 +56,7 @@ export function clearOrganizationView(response: NextResponse): void {
  */
 function endedResponse(): NextResponse {
   return NextResponse.json(
-    { error: "That view has ended.", code: ORGANIZATION_VIEW_ENDED_CODE },
+    { error: "This session has ended.", code: ORGANIZATION_VIEW_ENDED_CODE },
     { status: 403 },
   );
 }

@@ -64,7 +64,7 @@ export function ViewAppButton({
       queryClient.clear();
       window.location.replace("/schedule");
     } catch (error) {
-      toast.error(formatClientErrorMessage(error, "We couldn't open that view. Try again."));
+      toast.error(formatClientErrorMessage(error, "We couldn't start the session. Try again."));
       setBusy(false);
     }
   }
@@ -84,8 +84,8 @@ export function ViewAppButton({
             <div className="flex flex-col gap-4">
               <span>
                 {person
-                  ? `You see ${organizationName} with ${person.name}'s access, and can't change anything. They get an email about it.`
-                  : "You see the app as they do, and can't change anything. It closes after 30 minutes."}
+                  ? `This opens ${organizationName} with ${person.name}'s access. Changes are disabled, and ${person.name} is notified by email.`
+                  : "This opens the app with the access you select. Changes are disabled, and the session ends after 30 minutes."}
               </span>
               {person ? null : (
                 <SpanTabs aria-label="View as" value={role} onChange={setRole} items={ROLES} />
