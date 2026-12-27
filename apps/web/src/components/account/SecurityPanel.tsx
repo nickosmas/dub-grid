@@ -348,7 +348,7 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
           </div>
 
           <div className="dg-card-body">
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <div>
                 <div className="text-[14px] font-medium text-[var(--dg-color-text-primary)]">
                   Two-factor authentication

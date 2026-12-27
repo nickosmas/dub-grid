@@ -12,6 +12,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createClient, type User } from "@supabase/supabase-js";
 import { Client } from "pg";
+import { samplePeriod } from "@/features/test-sandbox/sample-schedule";
 import { createSandboxForUser, deleteSandboxForUser } from "@/features/test-sandbox/server";
 import { SUPABASE_URL } from "./helpers/local-supabase-auth";
 import { actAsAuthenticated } from "./helpers/simulated-jwt";
@@ -452,12 +453,12 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
       );
       const [cell] = cells;
       expect(cell!.published).toBe(cell!.cells);
-      // On a Sunday it holds last week too, so there is a past day to correct.
-      const { rows: today } = await client.query<{ sunday: boolean }>(
-        `SELECT extract(dow FROM public.org_today($1)) = 0 AS sunday`,
+      // Two weeks, or three on a Sunday, when yesterday falls in the week before.
+      const { rows: today } = await client.query<{ key: string }>(
+        `SELECT public.org_today($1)::text AS key`,
         [id],
       );
-      const days = today[0]!.sunday ? 21 : 14;
+      const days = samplePeriod(today[0]!.key).dates.length;
       expect(cell!.days).toBe(days);
       expect(cell!.own).toBeGreaterThan(0);
 
