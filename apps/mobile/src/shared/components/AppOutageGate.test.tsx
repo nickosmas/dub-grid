@@ -1,7 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createReactNativeModule } from "../../test/native";
+import {
+  createReactNativeModule,
+  emitKeyboardEvent,
+  subscribedKeyboardEvents,
+} from "../../test/native";
 
 const openInAppBrowser = vi.hoisted(() => vi.fn());
 
@@ -51,6 +55,22 @@ describe("AppOutageGate", () => {
     act(() => clearAppOutage());
     expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
     expect(screen.getByText("the app")).toBeInTheDocument();
+  });
+
+  it("puts away a keyboard that a page underneath opens, only while it shows", async () => {
+    const { Keyboard } = await import("react-native");
+    const dismiss = vi.mocked(Keyboard.dismiss);
+    dismiss.mockClear();
+    renderGate();
+    expect(dismiss).not.toHaveBeenCalled();
+
+    act(() => reportAppOutage());
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    act(() => emitKeyboardEvent("keyboardDidShow"));
+    expect(dismiss).toHaveBeenCalledTimes(2);
+
+    act(() => clearAppOutage());
+    expect(subscribedKeyboardEvents()).toEqual([]);
   });
 
   it("opens the organization's schedule on the web", async () => {

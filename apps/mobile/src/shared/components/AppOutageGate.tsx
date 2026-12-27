@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type PropsWithChildren } from "react";
-import { StyleSheet, View } from "react-native";
+import { Keyboard, StyleSheet, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import * as SplashScreen from "expo-splash-screen";
 import { useMobileColors } from "../providers/ThemeModeProvider";
@@ -27,8 +27,16 @@ export function AppOutageGate({ children }: PropsWithChildren) {
     if (!unavailable) return;
     // The splash may still be up when the first request is refused.
     SplashScreen.hideAsync().catch(() => {});
+    // A page underneath can hold the keyboard, or take focus after this shows.
+    Keyboard.dismiss();
+    const keyboard = Keyboard.addListener("keyboardWillShow", () => Keyboard.dismiss());
+    const keyboardShown = Keyboard.addListener("keyboardDidShow", () => Keyboard.dismiss());
     const timer = setInterval(() => void queryClient.invalidateQueries(), RECHECK_INTERVAL_MS);
-    return () => clearInterval(timer);
+    return () => {
+      keyboard.remove();
+      keyboardShown.remove();
+      clearInterval(timer);
+    };
   }, [queryClient, unavailable]);
 
   async function openOnWeb() {
