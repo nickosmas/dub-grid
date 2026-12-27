@@ -30,6 +30,10 @@ CREATE INDEX organization_view_sessions_org ON public.organization_view_sessions
 CREATE INDEX organization_view_sessions_target
   ON public.organization_view_sessions (target_user_id) WHERE target_user_id IS NOT NULL;
 
+-- A session never moves to another organization (124).
+CREATE TRIGGER trg_refuse_org_id_change BEFORE UPDATE OF org_id ON public.organization_view_sessions
+  FOR EACH ROW EXECUTE FUNCTION public.refuse_org_id_change();
+
 ALTER TABLE public.organization_view_sessions ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.organization_view_sessions FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.organization_view_sessions TO service_role;
