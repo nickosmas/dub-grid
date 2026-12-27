@@ -94,14 +94,14 @@ export async function notifyOwners(
   // Loaded only when something is sent: every audited route imports this file.
   const { sendNotification } = await import("@/features/notifications/server/sender");
   const { data, error } = await serviceClient
-    .from("profiles")
-    .select("id")
-    .eq("is_platform_owner", true)
-    .is("deactivated_at", null);
+    .from("platform_leads")
+    .select("user_id, account:profiles!platform_leads_user_id_fkey!inner(deactivated_at)")
+    .eq("role", "owner")
+    .is("account.deactivated_at", null);
   if (error) throw error;
   await Promise.all(
     (data ?? []).map((owner) =>
-      sendNotification(owner.id, null, type, title, message, metadata, { email }),
+      sendNotification(owner.user_id, null, type, title, message, metadata, { email }),
     ),
   );
 }

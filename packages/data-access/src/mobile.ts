@@ -737,18 +737,18 @@ export async function fetchMobileOrganizationRowById(
 export async function fetchMobileProfilePlatformRole(
   serviceClient: SupabaseClient,
   userId: string,
-): Promise<PlatformRole | null> {
+): Promise<PlatformRole> {
   const { data, error } = await serviceClient
-    .from("profiles")
-    .select("platform_role")
-    .eq("id", userId)
+    .from("platform_leads")
+    .select("role")
+    .eq("user_id", userId)
     .maybeSingle();
 
   if (error) {
     throw error;
   }
 
-  return (data?.platform_role as PlatformRole | null | undefined) ?? null;
+  return data ? "gridmaster" : "none";
 }
 
 /**
@@ -759,19 +759,22 @@ export async function fetchMobileProfilePlatformRole(
 export async function fetchMobileProfileAccess(
   serviceClient: SupabaseClient,
   userId: string,
-): Promise<{ platformRole: PlatformRole | null; accountDisabled: boolean }> {
-  const { data, error } = await serviceClient
-    .from("profiles")
-    .select("platform_role, deactivated_at, terminated_at")
-    .eq("id", userId)
-    .maybeSingle();
+): Promise<{ platformRole: PlatformRole; accountDisabled: boolean }> {
+  const [{ data, error }, platformRole] = await Promise.all([
+    serviceClient
+      .from("profiles")
+      .select("deactivated_at, terminated_at")
+      .eq("id", userId)
+      .maybeSingle(),
+    fetchMobileProfilePlatformRole(serviceClient, userId),
+  ]);
 
   if (error) {
     throw error;
   }
 
   return {
-    platformRole: (data?.platform_role as PlatformRole | null | undefined) ?? null,
+    platformRole,
     accountDisabled: data?.deactivated_at != null || data?.terminated_at != null,
   };
 }

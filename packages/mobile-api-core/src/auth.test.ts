@@ -53,11 +53,11 @@ function buildServiceClient() {
           }),
         };
       }
-      if (table === "profiles") {
+      if (table === "platform_leads") {
         return {
           select: () => ({
             eq: () => ({
-              maybeSingle: async () => ({ data: { platform_role: "none" }, error: null }),
+              maybeSingle: async () => ({ data: null, error: null }),
             }),
           }),
         };
@@ -173,7 +173,7 @@ describe("loginMobileUser read order", () => {
     const base = buildServiceClient();
     return {
       from: (table: string) =>
-        table === "profiles"
+        table === "platform_leads"
           ? { select: () => ({ eq: () => ({ maybeSingle: () => profile }) }) }
           : base.from(table),
     } as unknown as SupabaseClient;
@@ -189,7 +189,7 @@ describe("loginMobileUser read order", () => {
     const pending = loginMobileUser(profileClient(profile), client, LOGIN_INPUT);
     await vi.waitFor(() => expect(rpc).toHaveBeenCalledWith("get_my_organizations"));
 
-    answerProfile({ data: { platform_role: "none" }, error: null });
+    answerProfile({ data: null, error: null });
     await expect(pending).resolves.toMatchObject({ organization: { id: ORG_B } });
   });
 
@@ -218,7 +218,7 @@ describe("loginMobileUser read order", () => {
 
     await expect(
       loginMobileUser(
-        profileClient(Promise.resolve({ data: { platform_role: "gridmaster" }, error: null })),
+        profileClient(Promise.resolve({ data: { role: "administrator" }, error: null })),
         client,
         LOGIN_INPUT,
       ),

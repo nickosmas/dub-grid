@@ -2,6 +2,7 @@ import { orgDb } from "@/lib/db/org-db";
 import { PLATFORM_STAFF_ROLES, platformRoleCan } from "@dubgrid/authz";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AdminPermissions, OrganizationRole } from "@/types";
+import { readPlatformLead } from "@/lib/platform-team";
 
 /** What someone holds in the organization a Test Sandbox is copied from, and so inside the copy. */
 export interface SandboxAccess {
@@ -34,9 +35,9 @@ export async function getTestSandboxAccess(
   userId: string,
   sourceOrgId: string,
 ): Promise<SandboxAccess | null> {
-  const [membership, profile, organization, employee] = await Promise.all([
+  const [membership, lead, organization, employee] = await Promise.all([
     readMembership(serviceClient, userId, sourceOrgId),
-    serviceClient.from("profiles").select("platform_role").eq("id", userId).maybeSingle(),
+    readPlatformLead(serviceClient, userId),
     serviceClient
       .from("organizations")
       .select("archived_at, suspended_at")
@@ -47,10 +48,10 @@ export async function getTestSandboxAccess(
       .eq("user_id", userId)
       .maybeSingle(),
   ]);
-  const readError = profile.error ?? organization.error ?? employee.error;
+  const readError = organization.error ?? employee.error;
   if (readError) throw readError;
 
-  if (profile.data?.platform_role === "gridmaster") {
+  if (lead) {
     return { orgRole: "super_admin", adminPermissions: null };
   }
   if (

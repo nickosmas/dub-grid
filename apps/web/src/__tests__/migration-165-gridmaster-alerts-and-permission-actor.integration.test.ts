@@ -69,7 +69,7 @@ async function createdAlerts(id: string, gridmastersOnly = false): Promise<numbe
     `SELECT count(*) FROM public.notifications n
        JOIN public.profiles p ON p.id = n.user_id
       WHERE n.type = 'org_created' AND n.org_id IS NULL AND n.metadata->>'orgId' = $1
-        AND (NOT $2 OR p.platform_role = 'gridmaster')`,
+        AND (NOT $2 OR public.is_platform_lead(p.id))`,
     [id, gridmastersOnly],
   );
   return Number(rows[0]!.count);
@@ -96,7 +96,7 @@ describe.runIf(reachable)("Gridmaster alerts and the permission actor (165, live
 
   it("alerts Gridmasters about a real organization, never a sandbox clone (F-264)", async () => {
     const { rows } = await db.query<{ count: string }>(
-      `SELECT count(*) FROM public.profiles WHERE platform_role = 'gridmaster'`,
+      `SELECT count(*) FROM public.platform_leads`,
     );
     const gridmasters = Number(rows[0]!.count);
     expect(gridmasters).toBeGreaterThan(0);

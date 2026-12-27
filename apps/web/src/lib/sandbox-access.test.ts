@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { findUsableSandbox, getTestSandboxAccess } from "./sandbox-access";
@@ -32,7 +33,7 @@ function client(rows: Rows) {
       const filters: Record<string, unknown> = {};
       const answer = () => {
         if (table === "employees") return rows.employee ?? null;
-        if (table === "profiles") return rows.profile ?? null;
+        if (table === "platform_leads") return leadRow(rows.profile);
         if (table === "organizations") {
           if (filters.workspace_kind === "sandbox") return rows.sandbox ?? null;
           if (filters.id === SANDBOX_ORG) return { sandbox_is_sample: rows.isSample ?? false };

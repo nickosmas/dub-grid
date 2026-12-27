@@ -468,7 +468,7 @@ describe("loadGridmasterSecurity", () => {
 
     const security = await loadGridmasterSecurity(
       mockServiceClient({
-        profiles: [{ id: "owner" }],
+        platform_leads: [{ user_id: "owner" }],
         platform_role_assignments: [
           { user_id: "support", revoked_at: null },
           { user_id: "left", revoked_at: usedAt },

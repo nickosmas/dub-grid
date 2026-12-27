@@ -74,8 +74,8 @@ describe.runIf(reachable)("accepting an invitation while locked out (152, live D
     );
     userId = user[0]!.id;
     await db.query(
-      `INSERT INTO public.profiles (id, org_id, platform_role, first_name, last_name)
-       VALUES ($1, $2, 'none', 'Lena', 'Locked')
+      `INSERT INTO public.profiles (id, org_id, first_name, last_name)
+       VALUES ($1, $2, 'Lena', 'Locked')
        ON CONFLICT (id) DO UPDATE SET org_id = EXCLUDED.org_id`,
       [userId, homeOrgId],
     );

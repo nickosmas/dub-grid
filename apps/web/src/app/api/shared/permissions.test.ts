@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { encodeSandboxCookieValue, SANDBOX_COOKIE_NAME } from "@/lib/sandbox-cookie";
@@ -152,13 +153,15 @@ function createServiceClientMock(rows: MockAccessRow) {
                   ? (rows.membership ?? null)
                   : table === "profiles"
                     ? (rows.profile ?? null)
-                    : table === "organizations"
-                      ? (rows.organization ?? null)
-                      : table === "employees"
-                        ? (rows.employee ?? null)
-                        : table === "impersonation_sessions"
-                          ? (rows.impersonation ?? null)
-                          : null,
+                    : table === "platform_leads"
+                      ? leadRow(rows.profile)
+                      : table === "organizations"
+                        ? (rows.organization ?? null)
+                        : table === "employees"
+                          ? (rows.employee ?? null)
+                          : table === "impersonation_sessions"
+                            ? (rows.impersonation ?? null)
+                            : null,
               error: rows.readErrors?.[table] ?? null,
             }),
             then<TResult1 = unknown, TResult2 = never>(
@@ -559,7 +562,13 @@ describe("requireOrgPermissions", () => {
       expect("response" in result && result.response.status).toBe(401);
     });
 
-    it.each(["organization_memberships", "profiles", "organizations", "employees"])(
+    it.each([
+      "organization_memberships",
+      "profiles",
+      "organizations",
+      "employees",
+      "platform_leads",
+    ])(
       "refuses when the %s read fails, rather than reading it as no row (F-220)",
       async (table) => {
         signedInTo(SESSION_ORG);

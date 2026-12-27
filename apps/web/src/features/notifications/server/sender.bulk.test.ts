@@ -150,6 +150,7 @@ describe("sendNotificationsToMany", () => {
         "notifications",
         "notifications",
         "organization_memberships",
+        "platform_leads",
         "profiles",
         "profiles",
       ].sort(),

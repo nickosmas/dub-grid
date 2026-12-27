@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -49,7 +50,7 @@ const SOURCE_ORG = "11111111-1111-1111-1111-111111111111";
 const AUTH_SESSION_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 /**
- * Service client stub: profiles returns the default org (+ platform_role);
+ * Service client stub: profiles returns the default org;
  * organization_memberships (role in the source org) is configurable.
  * `role: null` means "not an active member".
  */
@@ -62,6 +63,18 @@ function buildServiceClient(opts: {
 }) {
   return {
     from: (table: string) => {
+      if (table === "platform_leads") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: leadRow({ platform_role: opts.gridmaster ? "gridmaster" : "none" }),
+                error: null,
+              }),
+            }),
+          }),
+        };
+      }
       if (table === "profiles") {
         return {
           select: () => ({
@@ -69,7 +82,6 @@ function buildServiceClient(opts: {
               maybeSingle: async () => ({
                 data: {
                   org_id: opts.profileOrgId ?? SOURCE_ORG,
-                  platform_role: opts.gridmaster ? "gridmaster" : null,
                 },
                 error: null,
               }),

@@ -244,7 +244,7 @@ describe("privileged service-role authorization boundaries", () => {
       /function requirePlatformPermission[\s\S]*?await readCallerAccess\([\s\S]*?function readCallerAccess[\s\S]*?await readLivePlatformAccess\(/,
     );
     expect(liveAccess).toMatch(
-      /from\("profiles"\)[\s\S]*?from\("platform_role_assignments"\)[\s\S]*?platform_role === "gridmaster"[\s\S]*?is_platform_owner === true \? "owner" : "administrator"/,
+      /from\("platform_leads"\)[\s\S]*?function readAccess[\s\S]*?readPlatformLead\(serviceClient, userId\)[\s\S]*?from\("platform_role_assignments"\)[\s\S]*?if \(lead\) return/,
     );
   });
 });

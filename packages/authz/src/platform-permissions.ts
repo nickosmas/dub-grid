@@ -1,11 +1,11 @@
 /**
  * Who on the DubGrid team may do what in Gridmaster (item 69).
  *
- * An Owner and an Administrator are Gridmasters: their profile says
- * `gridmaster`, and `is_platform_owner` tells them apart. An Administrator does
+ * An Owner and an Administrator are Gridmasters: they live in `platform_leads`,
+ * and their token's `platform_role` says `gridmaster`. An Administrator does
  * everything except what `OWNER_ONLY` names. The working roles live in
- * `platform_role_assignments`, never in `platform_role`, so every older check
- * that trusts `gridmaster` refuses them until a route asks for one of these
+ * `platform_role_assignments` and never read as `gridmaster`, so every older
+ * check that trusts it refuses them until a route asks for one of these
  * permissions by name. Someone may hold several working roles, and has what any
  * of them allows.
  */

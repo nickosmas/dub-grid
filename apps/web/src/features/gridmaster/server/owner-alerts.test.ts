@@ -35,7 +35,10 @@ describe("Owner alerts", () => {
   });
 
   it("tells every Owner after the response, including the one who did it", async () => {
-    alertOwnersOfTeamEvent(owners({ data: [{ id: "o-1" }, { id: "o-2" }], error: null }), added);
+    alertOwnersOfTeamEvent(
+      owners({ data: [{ user_id: "o-1" }, { user_id: "o-2" }], error: null }),
+      added,
+    );
     expect(sendNotification).not.toHaveBeenCalled();
     await tasks[0]!();
     expect(sendNotification.mock.calls.map((call) => call[0])).toEqual(["o-1", "o-2"]);

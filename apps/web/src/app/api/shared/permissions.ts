@@ -31,6 +31,7 @@ import { getSandboxFromCookie, SANDBOX_COOKIE_NAME } from "@/lib/sandbox-cookie"
 import { cacheGet, cacheSet, CacheKey, TTL } from "@/lib/cache";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import logger from "@/lib/logger";
+import { readPlatformLead, PlatformLead } from "@/lib/platform-team";
 
 // True when the caller's employees row in the effective org is inactive (Away).
 // Reported to the client for the Away banner; it grants and removes nothing.
@@ -404,12 +405,7 @@ export async function resolveEffectiveOrgId(
   });
   if (!ownedSandbox) throw new Error("Invalid Test Sandbox ownership state");
   if (ownedSandbox.isSample) return ownedSandbox.id;
-  const { data: profile } = await svc
-    .from("profiles")
-    .select("platform_role")
-    .eq("id", userId)
-    .maybeSingle();
-  if (profile?.platform_role === "gridmaster") return requestedOrgId;
+  if (await readPlatformLead(svc, userId)) return requestedOrgId;
   return ownedSandbox.id as string;
 }
 
@@ -550,12 +546,14 @@ export async function requireOrgPermissions(
       redirectedToSandbox = true;
       inSample = true;
     } else if (ownedSandbox) {
-      const { data: profile } = await serviceClient
-        .from("profiles")
-        .select("platform_role")
-        .eq("id", auth.user.id)
-        .maybeSingle();
-      if (profile?.platform_role !== "gridmaster") {
+      let lead: PlatformLead | null;
+      try {
+        lead = await readPlatformLead(serviceClient, auth.user.id);
+      } catch (error) {
+        logger.error({ error, orgId }, "requireOrgPermissions: platform read failed");
+        return { response: unavailableResponse() };
+      }
+      if (!lead) {
         orgId = ownedSandbox.id;
         redirectedToSandbox = true;
       }
@@ -575,37 +573,44 @@ export async function requireOrgPermissions(
       ? null
       : isOrganizationSetupCompleteCached(serviceClient, orgId);
   setupCompleteAnswer?.catch(() => {});
-  const [membershipRead, profileRead, organizationRead, employeeRead] = await Promise.all([
-    serviceClient
-      .from("organization_memberships")
-      .select("org_role, admin_permissions")
-      .eq("user_id", auth.user.id)
-      .eq("org_id", orgId)
-      .is("archived_at", null)
-      .maybeSingle(),
-    serviceClient
-      .from("profiles")
-      .select("platform_role, is_platform_owner, deactivated_at, terminated_at")
-      .eq("id", auth.user.id)
-      .maybeSingle(),
-    serviceClient
-      .from("organizations")
-      .select(
-        `archived_at, suspended_at, workspace_kind, subscription_status, trial_ends_at, staff_see_shift_changes, staff_see_publisher, staff_see_absence_names, ${BILLING_ACCESS_SELECT}`,
-      )
-      .eq("id", orgId)
-      .maybeSingle(),
-    serviceClient
-      .from("employees")
-      .select("suspended_at")
-      .eq("user_id", auth.user.id)
-      .eq("org_id", orgId)
-      .maybeSingle(),
-  ]);
+  const [membershipRead, profileRead, organizationRead, employeeRead, leadRead] = await Promise.all(
+    [
+      serviceClient
+        .from("organization_memberships")
+        .select("org_role, admin_permissions")
+        .eq("user_id", auth.user.id)
+        .eq("org_id", orgId)
+        .is("archived_at", null)
+        .maybeSingle(),
+      serviceClient
+        .from("profiles")
+        .select("deactivated_at, terminated_at")
+        .eq("id", auth.user.id)
+        .maybeSingle(),
+      serviceClient
+        .from("organizations")
+        .select(
+          `archived_at, suspended_at, workspace_kind, subscription_status, trial_ends_at, staff_see_shift_changes, staff_see_publisher, staff_see_absence_names, ${BILLING_ACCESS_SELECT}`,
+        )
+        .eq("id", orgId)
+        .maybeSingle(),
+      serviceClient
+        .from("employees")
+        .select("suspended_at")
+        .eq("user_id", auth.user.id)
+        .eq("org_id", orgId)
+        .maybeSingle(),
+      serviceClient.from("platform_leads").select("role").eq("user_id", auth.user.id).maybeSingle(),
+    ],
+  );
   // Each read below refuses someone (deactivated, suspended, archived, locked),
   // so a failed one must not pass for a row that isn't there.
   const readError =
-    membershipRead.error ?? profileRead.error ?? organizationRead.error ?? employeeRead.error;
+    membershipRead.error ??
+    profileRead.error ??
+    organizationRead.error ??
+    employeeRead.error ??
+    leadRead.error;
   if (readError) {
     logger.error({ error: readError, orgId }, "requireOrgPermissions: access read failed");
     return { response: unavailableResponse() };
@@ -628,9 +633,7 @@ export async function requireOrgPermissions(
   }
 
   let platformAccess: PlatformAccess =
-    profile?.platform_role === "gridmaster" && !inSample
-      ? [profile.is_platform_owner === true ? "owner" : "administrator"]
-      : [];
+    leadRead.data && !inSample ? [leadRead.data.role as PlatformLead] : [];
   if (platformAccess.length === 0 && !membership && !inSample && options?.platformPermission) {
     const platform = await requirePlatformPermission(req, options.platformPermission);
     if (!("response" in platform) && platform.user.id === auth.user.id) {

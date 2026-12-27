@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import {
@@ -44,13 +45,9 @@ function makeServiceClient(rows: MockRows) {
                 ? (rows.organization ?? null)
                 : table === "employees"
                   ? (rows.employee ?? null)
-                  : table === "profiles"
-                    ? (rows.profile ?? null)
+                  : table === "platform_leads"
+                    ? leadRow(rows.profile)
                     : null,
-          error: null,
-        }),
-        single: async () => ({
-          data: table === "profiles" ? (rows.profile ?? null) : null,
           error: null,
         }),
       };
@@ -256,7 +253,7 @@ describe("isGridmasterActor (F-69)", () => {
         const query = {
           select: () => query,
           eq: () => query,
-          maybeSingle: async () => result,
+          maybeSingle: async () => ({ ...result, data: leadRow(result.data) }),
         };
         return query;
       },
@@ -268,7 +265,7 @@ describe("isGridmasterActor (F-69)", () => {
     const { client, tables } = makeProfileClient({ data: null, error: { message: "boom" } });
 
     await expect(isGridmasterActor(client, ACTOR_ID)).rejects.toMatchObject({ message: "boom" });
-    expect(tables).toEqual(["profiles"]);
+    expect(tables).toEqual(["platform_leads"]);
   });
 
   it("is true only for the gridmaster platform role", async () => {
