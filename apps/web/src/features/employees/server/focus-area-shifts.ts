@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import { auditOrigin } from "@/lib/audit/origin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   FOCUS_AREA_SHIFTS_DECISION_CODE,
@@ -167,6 +168,7 @@ export async function clearFocusAreaShiftsAfterSave(
   const cleared = Number(data ?? 0);
   if (cleared > 0) {
     const { error: auditError } = await serviceClient.from("audit_log").insert({
+      ...(await auditOrigin()),
       org_id: input.orgId,
       actor_id: input.actor.id,
       actor_email: input.actor.email,

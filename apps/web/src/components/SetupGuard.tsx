@@ -4,12 +4,13 @@ import { useOrganizationData, usePermissions } from "@/hooks";
 import { Button } from "@/components/Button";
 import AuthTransitionScreen from "@/components/AuthTransitionScreen";
 import { useLogout } from "@/hooks";
+import { isTeamAccount } from "@/features/gridmaster/team";
 
 /**
  * Guards protected pages (dashboard, schedule) from being accessed
  * before the organization is fully set up.
  *
- * - Gridmaster users: guard is skipped (no org)
+ * - DubGrid team accounts: guard is skipped (no org)
  * - Super admin / admin: handled by OnboardingGate's inline wizard
  * - Regular users on incomplete org: shown a "setup pending" message
  * - Complete org: children rendered normally
@@ -32,10 +33,10 @@ export default function SetupGuard({ children }: { children: React.ReactNode }) 
   const hasEmployees = activeEmployeeCount > 0;
   const isComplete = setupStatus.isComplete && hasEmployees;
   const hasCachedOrgData = !!org && !orgLoading;
-  const isGridmasterBypass = perms.isGridmaster && !perms.isImpersonating;
+  const isTeamBypass = isTeamAccount(perms) && !perms.isImpersonating;
 
-  // Gridmaster users have no org — skip the guard entirely
-  if (isGridmasterBypass) {
+  // Team accounts have no org — skip the guard entirely
+  if (isTeamBypass) {
     return <>{children}</>;
   }
 

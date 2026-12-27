@@ -226,7 +226,7 @@ describe("shared chrome theming", () => {
   it("uses the navbar-link highlight recipe for app sidebars", () => {
     // SettingsPage delegates its sidebar chrome to SettingsShell, so the
     // highlight recipe lives on the shell now.
-    for (const source of [settingsShell, gridmasterPortal, staffView]) {
+    for (const source of [settingsShell, staffView]) {
       expect(source).toContain("data-[active=true]:bg-[var(--dg-color-nav-active-bg)]");
       expect(source).toContain("data-[active=true]:text-[var(--dg-type-attention-primary-color)]");
       // No border/ring on the active item, matching the navbar tabs.
@@ -235,6 +235,11 @@ describe("shared chrome theming", () => {
       // label rather than being tinted brand blue.
       expect(source).not.toMatch(/text-\[var\(--dg-color-brand\)\]/);
     }
+    // The Gridmaster menu is a plain list of buttons, in the same colors.
+    expect(gridmasterPortal).toContain(
+      "bg-[var(--dg-color-nav-active-bg)] text-[var(--dg-type-attention-primary-color)]",
+    );
+    expect(gridmasterPortal).not.toMatch(/text-\[var\(--dg-color-brand\)\]/);
   });
 
   it("keeps the sidebar menu button's active state borderless", () => {

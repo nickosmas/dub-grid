@@ -1578,7 +1578,10 @@
   - [x] 69b. **Every Gridmaster endpoint asks for its exact permission** and
         returns only what that role may see; nobody but the Owner can change a
         team account.
-  - [ ] 69c. **The portals** - the Owner's Home, Organizations, People, Billing,
-        Security, Features and jobs, and Team; one page for each other role.
-  - [ ] 69d. **Support's view-only sessions**, alerts by role, and who has each
-        piece of work on the Owner's Home.
+  - [x] 69c. **The portals** - the Owner's Home, Organizations, People, Billing,
+        Security, Features and jobs, and Team; one page for each other role;
+        logs that record everything known; alerts by role.
+  - [ ] 69d. **View an organization** - the Owner and Support see the app as an
+        organization does, view only, without impersonating anyone.
+  - [ ] 69e. **A sample organization** - a made-up one that the Owner, Support,
+        Operations and Engineering can open.

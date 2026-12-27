@@ -178,14 +178,13 @@ export const typographyRouteAuditManifest = [
     expectedPath: "/schedule",
     // The typography matrix visits as qa-super-admin, so the redirect is the
     // expectation here. "portal": e2e/gridmaster-portal-states.spec.ts signs
-    // in as qa-gridmaster and opens every sidebar view and the org detail.
-    // "loading": the same spec delays /api/gridmaster/dashboard and asserts
-    // the progress bar before the dashboard renders.
-    // "error": the same spec fails /api/gridmaster/dashboard and asserts the
-    // portal's inline failure message. error.tsx (RouteBoundary) is not what
-    // renders: dashboardQuery's failure is formatted into that inline state
-    // (GridmasterPortal.tsx:455, :1052) and nothing in the portal throws to
-    // the boundary, so the inline state carries the evidence.
+    // in as qa-gridmaster, the Owner, and opens every page, its tabs, an
+    // organization and a person.
+    // "loading": the same spec holds /api/gridmaster/overview and asserts the
+    // loading rows before Home renders.
+    // "error": the same spec fails /api/gridmaster/dashboard and asserts
+    // Home's banner. error.tsx (RouteBoundary) is not what renders: nothing in
+    // the portal throws to the boundary, so the banner carries the evidence.
     browserStates: ["authorization gate", "portal", "loading", "error"],
     // "not found": (app)/gridmaster/not-found.tsx exists but is unreachable.
     // Nothing under the route calls notFound() and there is no dynamic

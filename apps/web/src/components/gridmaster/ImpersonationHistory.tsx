@@ -1,25 +1,33 @@
 "use client";
-import { Clock } from "lucide-react";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchGridmasterImpersonationHistory } from "@/features/gridmaster/client";
+import { describeUserAgent } from "@/features/gridmaster/user-agent-label";
+import { Button } from "@/components/Button";
+import { Banner } from "@/components/ui/Banner";
 import { Pagination } from "@/components/ui/pagination";
-import type { ImpersonationHistoryEntry } from "@/types";
-import { sectionStyle } from "@/lib/styles";
-import { EmptyState } from "@/components/EmptyState";
-import { MaybeHint } from "@/components/ui/hint";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
+import type { ImpersonationHistoryEntry } from "@/types";
+import { formatMoment } from "./person/person-format";
 import {
-  gmHeaderStyle,
-  gmTableStyle,
-  gmTdStyle,
-  gmThStyle,
-} from "@/components/gridmaster/table-styles";
-import { Banner } from "@/components/ui/Banner";
+  FactRow,
+  PortalCard,
+  PortalEmptyRow,
+  PortalLoadingRows,
+  PortalRow,
+} from "./portal/PortalCard";
 
-function useNow(intervalMs = 60_000) {
+const PAGE_SIZE = 50;
+
+const END_REASONS: Record<string, string> = {
+  manual: "They ended it",
+  expired: "It ran out",
+  navigation: "They left it",
+};
+
+function useNow(intervalMs = 30_000) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), intervalMs);
@@ -28,310 +36,112 @@ function useNow(intervalMs = 60_000) {
   return now;
 }
 
-function StatusBadge({ entry, now }: { entry: ImpersonationHistoryEntry; now: number }) {
-  const isEnded = entry.endedAt !== null;
-  const isExpired = !isEnded && new Date(entry.expiresAt).getTime() < now;
-  const isActive = !isEnded && !isExpired;
+export function isImpersonationActive(entry: ImpersonationHistoryEntry, now: number): boolean {
+  return entry.endedAt === null && Date.parse(entry.expiresAt) > now;
+}
 
-  const config = isActive
-    ? {
-        bg: "var(--dg-color-warning-bg)",
-        text: "var(--dg-color-warning-text)",
-        border: "var(--dg-color-warning-border)",
-        label: "Active",
-      }
-    : isEnded
-      ? {
-          bg: "var(--dg-color-success-bg)",
-          text: "var(--dg-color-success-text)",
-          border: "var(--dg-color-success-border)",
-          label: "Ended",
-        }
-      : {
-          bg: "var(--dg-color-bg-secondary)",
-          text: "var(--dg-color-text-muted)",
-          border: "var(--dg-color-border)",
-          label: "Expired",
-        };
+function minutesOf(entry: ImpersonationHistoryEntry, now: number): number {
+  const end = Date.parse(entry.endedAt ?? entry.expiresAt);
+  return Math.max(0, Math.round((Math.min(end, now) - Date.parse(entry.createdAt)) / 60_000));
+}
 
+function SessionRow({ entry, now }: { entry: ImpersonationHistoryEntry; now: number }) {
+  const [open, setOpen] = useState(false);
+  const active = isImpersonationActive(entry, now);
+  const left = Math.max(1, Math.ceil((Date.parse(entry.expiresAt) - now) / 60_000));
   return (
-    <span
-      style={{
-        display: "inline-block",
-        fontSize: "var(--dg-fs-footnote)",
-        fontWeight: 600,
-        padding: "2px 8px",
-        borderRadius: "var(--dg-radius-xs)",
-        background: config.bg,
-        color: config.text,
-        border: `1px solid ${config.border}`,
-        textTransform: "uppercase",
-        letterSpacing: "0.03em",
-      }}
-    >
-      {config.label}
-    </span>
+    <div>
+      <PortalRow
+        title={`${entry.gridmasterEmail} as ${entry.targetEmail}`}
+        subtitle={[entry.targetOrgName, entry.justification].filter(Boolean).join(" · ")}
+        meta={
+          active
+            ? `${left} min left`
+            : `${formatMoment(entry.createdAt)}, ${minutesOf(entry, now)} min`
+        }
+        actions={
+          <Button
+            className="dg-btn dg-btn-ghost dg-btn-sm"
+            aria-expanded={open}
+            onClick={() => setOpen((current) => !current)}
+          >
+            {open ? "Hide details" : "Details"}
+          </Button>
+        }
+      />
+      {open ? (
+        <div className="border-t border-[var(--dg-color-border-light)] [&>*+*]:border-t [&>*+*]:border-[var(--dg-color-border-light)]">
+          <FactRow label="Reason">{entry.justification || "Not recorded"}</FactRow>
+          <FactRow label="Started">{formatMoment(entry.createdAt)}</FactRow>
+          <FactRow label="Ended">
+            {entry.endedAt
+              ? `${formatMoment(entry.endedAt)}. ${END_REASONS[entry.endReason ?? ""] ?? entry.endReason ?? ""}`
+              : active
+                ? "Still open"
+                : `Ran out ${formatMoment(entry.expiresAt)}`}
+          </FactRow>
+          <FactRow label="IP address">{entry.ipAddress ?? "Not recorded"}</FactRow>
+          <FactRow label="Device">
+            {entry.userAgent ? describeUserAgent(entry.userAgent) : "Not recorded"}
+          </FactRow>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
-function formatDuration(
-  startStr: string,
-  endStr: string | null,
-  expiresStr: string,
-  now: number,
-): string {
-  const start = new Date(startStr).getTime();
-  const end = endStr ? new Date(endStr).getTime() : Math.min(now, new Date(expiresStr).getTime());
-  const diffMs = Math.max(0, end - start);
-  const mins = Math.floor(diffMs / 60000);
-  const secs = Math.floor((diffMs % 60000) / 1000);
-  if (mins >= 60) {
-    const hrs = Math.floor(mins / 60);
-    return `${hrs}h ${mins % 60}m`;
-  }
-  return `${mins}m ${secs}s`;
-}
-
-function formatReason(reason: string | null): string {
-  if (!reason) return "-";
-  switch (reason) {
-    case "manual":
-      return "Manual";
-    case "expired":
-      return "Expired";
-    case "navigation":
-      return "Navigation";
-    default:
-      return reason;
-  }
-}
-
+/** Who is acting as someone else now, and every past time it happened. */
 export default function ImpersonationHistory() {
   const now = useNow();
   const [page, setPage] = useState(0);
-  const PAGE_SIZE = 50;
   const historyQuery = useQuery({
     queryKey: queryKeys.gridmaster.impersonationHistory(page, PAGE_SIZE),
     queryFn: () =>
-      fetchGridmasterImpersonationHistory({
-        limit: PAGE_SIZE,
-        offset: page * PAGE_SIZE,
-      }),
+      fetchGridmasterImpersonationHistory({ limit: PAGE_SIZE, offset: page * PAGE_SIZE }),
     staleTime: 30_000,
   });
   const entries = historyQuery.data ?? [];
-  const error = historyQuery.error
-    ? formatClientErrorMessage(
-        historyQuery.error,
-        "We couldn't load impersonation history. Refresh and try again.",
-      )
-    : null;
+  const active = entries.filter((entry) => isImpersonationActive(entry, now));
+  const past = entries.filter((entry) => !isImpersonationActive(entry, now));
 
   return (
-    <>
-      <h1 className="dg-type-page-title" style={{ margin: "0 0 4px" }}>
-        Impersonation History
-      </h1>
-      <p
-        style={{
-          margin: "0 0 16px",
-          fontSize: "var(--dg-fs-label)",
-          color: "var(--dg-color-text-muted)",
-        }}
-      >
-        Audit trail of all impersonation sessions.
-      </p>
-
-      {error && (
-        <Banner tone="danger" className="mb-4">
-          {error}
-        </Banner>
-      )}
-
-      {historyQuery.isLoading ? (
-        <div style={sectionStyle}>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                gap: 12,
-                padding: "12px 14px",
-                borderBottom: "1px solid var(--dg-color-border-light)",
-              }}
-            >
-              <div className="dg-skeleton dg-skeleton--text" style={{ width: "8%" }} />
-              <div className="dg-skeleton dg-skeleton--text" style={{ width: "16%" }} />
-              <div className="dg-skeleton dg-skeleton--text" style={{ width: "14%" }} />
-              <div className="dg-skeleton dg-skeleton--text" style={{ width: "14%" }} />
-              <div className="dg-skeleton dg-skeleton--text" style={{ width: "18%" }} />
-              <div className="dg-skeleton dg-skeleton--text" style={{ width: "12%" }} />
-              <div className="dg-skeleton dg-skeleton--text" style={{ width: "12%" }} />
-              <div className="dg-skeleton dg-skeleton--text" style={{ width: "6%" }} />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <>
-          {entries.length > 0 ? (
-            <div style={sectionStyle}>
-              <div style={{ overflowX: "auto" }}>
-                <table style={{ ...gmTableStyle, minWidth: 1560 }}>
-                  <thead>
-                    <tr>
-                      <th style={gmHeaderStyle("Status")}>Status</th>
-                      <th style={gmHeaderStyle("Target user")}>Target user</th>
-                      <th style={gmHeaderStyle("Organization")}>Organization</th>
-                      <th style={gmHeaderStyle("Gridmaster")}>Gridmaster</th>
-                      <th style={gmHeaderStyle("Justification")}>Justification</th>
-                      <th style={gmHeaderStyle("Started")}>Started</th>
-                      <th style={gmHeaderStyle("Ended")}>Ended</th>
-                      <th style={gmHeaderStyle("Duration")}>Duration</th>
-                      <th style={gmHeaderStyle("End reason")}>End reason</th>
-                      <th style={gmHeaderStyle("IP address")}>IP address</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {entries.map((e) => {
-                      const startDate = new Date(e.createdAt);
-                      const endDate = e.endedAt ? new Date(e.endedAt) : null;
-                      return (
-                        <tr key={e.sessionId}>
-                          <td style={gmTdStyle}>
-                            <StatusBadge entry={e} now={now} />
-                          </td>
-                          <td
-                            style={{
-                              ...gmTdStyle,
-                              fontWeight: 600,
-                              fontSize: "var(--dg-fs-caption)",
-                            }}
-                          >
-                            {e.targetEmail}
-                          </td>
-                          <td
-                            style={{
-                              ...gmTdStyle,
-                              fontSize: "var(--dg-fs-caption)",
-                              color: "var(--dg-color-text-muted)",
-                            }}
-                          >
-                            {e.targetOrgName ?? "-"}
-                          </td>
-                          <td
-                            style={{
-                              ...gmTdStyle,
-                              fontSize: "var(--dg-fs-caption)",
-                              color: "var(--dg-color-text-muted)",
-                            }}
-                          >
-                            {e.gridmasterEmail}
-                          </td>
-                          <td
-                            style={{
-                              ...gmTdStyle,
-                              fontSize: "var(--dg-fs-caption)",
-                              color: "var(--dg-color-text-primary)",
-                            }}
-                          >
-                            <MaybeHint content={e.justification} side="bottom">
-                              <span style={{ display: "block" }}>{e.justification || "-"}</span>
-                            </MaybeHint>
-                          </td>
-                          <td
-                            style={{
-                              ...gmTdStyle,
-                              fontSize: "var(--dg-fs-caption)",
-                              color: "var(--dg-color-text-muted)",
-                              whiteSpace: "nowrap",
-                              fontVariantNumeric: "tabular-nums",
-                            }}
-                          >
-                            {startDate.toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}{" "}
-                            {startDate.toLocaleTimeString("en-US", {
-                              hour: "numeric",
-                              minute: "2-digit",
-                            })}
-                          </td>
-                          <td
-                            style={{
-                              ...gmTdStyle,
-                              fontSize: "var(--dg-fs-caption)",
-                              color: "var(--dg-color-text-muted)",
-                              whiteSpace: "nowrap",
-                              fontVariantNumeric: "tabular-nums",
-                            }}
-                          >
-                            {endDate ? (
-                              <>
-                                {endDate.toLocaleDateString("en-US", {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                })}{" "}
-                                {endDate.toLocaleTimeString("en-US", {
-                                  hour: "numeric",
-                                  minute: "2-digit",
-                                })}
-                              </>
-                            ) : (
-                              "-"
-                            )}
-                          </td>
-                          <td
-                            style={{
-                              ...gmTdStyle,
-                              fontSize: "var(--dg-fs-caption)",
-                              color: "var(--dg-color-text-muted)",
-                              fontVariantNumeric: "tabular-nums",
-                            }}
-                          >
-                            {formatDuration(e.createdAt, e.endedAt, e.expiresAt, now)}
-                          </td>
-                          <td
-                            style={{
-                              ...gmTdStyle,
-                              fontSize: "var(--dg-fs-caption)",
-                              color: "var(--dg-color-text-muted)",
-                            }}
-                          >
-                            {formatReason(e.endReason)}
-                          </td>
-                          <td
-                            style={{
-                              ...gmTdStyle,
-                              fontSize: "var(--dg-fs-caption)",
-                              color: "var(--dg-color-text-muted)",
-                              fontVariantNumeric: "tabular-nums",
-                            }}
-                          >
-                            {e.ipAddress ?? "-"}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : (
-            <EmptyState icon={<Clock size={24} />} title="No impersonation sessions yet" />
+    <div className="flex flex-col gap-[18px]">
+      {historyQuery.error ? (
+        <Banner tone="danger">
+          {formatClientErrorMessage(
+            historyQuery.error,
+            "We couldn't load impersonation history. Refresh and try again.",
           )}
-
-          {/* Pagination */}
-          <Pagination
-            page={page + 1}
-            hasNext={entries.length >= PAGE_SIZE}
-            onPageChange={(next) => setPage(next - 1)}
-            summary={`Showing ${page * PAGE_SIZE + 1} - ${page * PAGE_SIZE + entries.length}`}
-            className="mt-4"
-          />
-        </>
-      )}
-    </>
+        </Banner>
+      ) : null}
+      {page === 0 ? (
+        <PortalCard title="Now">
+          {historyQuery.isLoading ? (
+            <PortalLoadingRows rows={1} />
+          ) : active.length === 0 ? (
+            <PortalEmptyRow>Nobody is impersonating anyone.</PortalEmptyRow>
+          ) : (
+            active.map((entry) => <SessionRow key={entry.sessionId} entry={entry} now={now} />)
+          )}
+        </PortalCard>
+      ) : null}
+      <PortalCard title="Past sessions">
+        {historyQuery.isLoading ? (
+          <PortalLoadingRows />
+        ) : past.length === 0 ? (
+          <PortalEmptyRow>No past sessions.</PortalEmptyRow>
+        ) : (
+          past.map((entry) => <SessionRow key={entry.sessionId} entry={entry} now={now} />)
+        )}
+      </PortalCard>
+      {page > 0 || entries.length >= PAGE_SIZE ? (
+        <Pagination
+          page={page + 1}
+          hasNext={entries.length >= PAGE_SIZE}
+          onPageChange={(next) => setPage(next - 1)}
+          summary={`Showing ${page * PAGE_SIZE + 1} - ${page * PAGE_SIZE + entries.length}`}
+        />
+      ) : null}
+    </div>
   );
 }

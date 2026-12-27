@@ -118,7 +118,7 @@ export function PersonMembershipActions({
   return (
     <>
       <Button
-        className="dg-btn dg-btn-secondary"
+        className="dg-btn dg-btn-secondary dg-btn-sm"
         onClick={() => {
           setNextRole(membership.orgRole === "user" ? "admin" : "user");
           setRoleConfirm(true);
@@ -129,7 +129,7 @@ export function PersonMembershipActions({
       </Button>
       {membership.orgRole === "admin" ? (
         <Button
-          className="dg-btn dg-btn-secondary"
+          className="dg-btn dg-btn-secondary dg-btn-sm"
           onClick={() => setEditingPermissions(true)}
           disabled={busy}
         >
@@ -137,7 +137,7 @@ export function PersonMembershipActions({
         </Button>
       ) : null}
       <Button
-        className="dg-btn dg-btn-danger"
+        className="dg-btn dg-btn-danger dg-btn-sm"
         onClick={() => setRemoveConfirm(true)}
         disabled={busy}
       >

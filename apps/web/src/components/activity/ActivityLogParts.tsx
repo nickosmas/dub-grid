@@ -39,7 +39,9 @@ import {
   type ActivityView,
 } from "@/lib/audit/activity-view";
 import type { ActivityDayChange } from "@/lib/audit/day-changes";
+import { recordedDetails, recordFacts } from "@/lib/audit/full-record";
 import {
+  describeAction,
   formatActivityTime,
   formatActivityTimestamp,
   getActionSeverity,
@@ -172,6 +174,7 @@ export function ActivityItemDialog({
   timeZone = null,
   showOrganization = false,
   subjectIsPage = false,
+  showFullRecord = false,
 }: {
   item: ActivityListItem<ActivityEntryLike>;
   onClose: () => void;
@@ -181,6 +184,8 @@ export function ActivityItemDialog({
   showOrganization?: boolean;
   /** On a person's own page, where the page already names them. */
   subjectIsPage?: boolean;
+  /** Gridmaster only: everything the log holds, with the address and device. */
+  showFullRecord?: boolean;
 }) {
   const viewerId = useViewerUserId();
   const viewer: ActivityViewer = { viewerId, subjectIsPage };
@@ -216,6 +221,9 @@ export function ActivityItemDialog({
       className="dg-activity-details-modal"
     >
       <ActivityViewBody view={view} subjectIsPage={subjectIsPage} />
+      {showFullRecord ? (
+        <FullRecords entries={group ? group.members : [entry]} timeZone={timeZone} />
+      ) : null}
     </Modal>
   );
 }
@@ -421,6 +429,70 @@ function FieldTable({ title, fields }: { title: string | null; fields: DetailIte
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** Everything recorded, one record per entry; a run's records start folded. */
+function FullRecords({
+  entries,
+  timeZone,
+}: {
+  entries: ActivityEntryLike[];
+  timeZone: string | null;
+}) {
+  if (entries.length === 1) {
+    return (
+      <section className="dg-activity-record">
+        <h3 className="dg-type-content-group-heading">Full record</h3>
+        <FullRecord entry={entries[0]} timeZone={timeZone} />
+      </section>
+    );
+  }
+  return (
+    <section className="dg-activity-record">
+      <h3 className="dg-type-content-group-heading">Full records</h3>
+      <FoldList folded>
+        {entries.map((entry, index) => (
+          <FoldedRecord key={`${entry.createdAt}:${index}`} entry={entry} timeZone={timeZone} />
+        ))}
+      </FoldList>
+    </section>
+  );
+}
+
+function FoldedRecord({ entry, timeZone }: { entry: ActivityEntryLike; timeZone: string | null }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="dg-activity-day" data-folded={!open}>
+      <button
+        type="button"
+        className="dg-activity-fold dg-activity-day-fold"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <FoldChevron />
+        <span className="dg-activity-fold-date">
+          {formatActivityTime(entry.createdAt, timeZone)}
+        </span>
+        <span className="dg-activity-fold-line">{describeAction(entry)}</span>
+      </button>
+      {open ? <FullRecord entry={entry} timeZone={timeZone} /> : null}
+    </div>
+  );
+}
+
+function FullRecord({ entry, timeZone }: { entry: ActivityEntryLike; timeZone: string | null }) {
+  const details = recordedDetails(entry.details);
+  return (
+    <>
+      <FactRows items={recordFacts(entry, timeZone)} />
+      {details.length > 0 ? (
+        <>
+          <h4 className="dg-type-field-title">Recorded details</h4>
+          <FactRows items={details} />
+        </>
+      ) : null}
+    </>
   );
 }
 

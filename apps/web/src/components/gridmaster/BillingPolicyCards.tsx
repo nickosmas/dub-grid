@@ -19,6 +19,12 @@ import {
   formatPolicyDays,
 } from "@/components/gridmaster/gridmaster-billing-rules";
 import {
+  FactRow,
+  PortalCard,
+  PortalEmptyRow,
+  PortalLoadingRows,
+} from "@/components/gridmaster/portal/PortalCard";
+import {
   fetchGridmasterBillingPolicy,
   updateGridmasterBillingPolicy,
   type GridmasterBillingPolicyInput,
@@ -26,7 +32,6 @@ import {
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
-import { sectionBodyStyle, sectionHeaderStyle, sectionStyle } from "@/lib/styles";
 import type { GridmasterBillingOrgSummary } from "@/types";
 
 function PolicyRows({
@@ -36,27 +41,21 @@ function PolicyRows({
   values: BillingPolicy;
   note?: (key: BillingPolicyKey) => string | null;
 }) {
-  return (
-    <dl style={{ display: "grid", gap: 10, margin: 0, fontSize: "var(--dg-fs-label)" }}>
-      {BILLING_POLICY_KEYS.map((key) => (
-        <div
-          key={key}
-          style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}
-        >
-          <dt style={{ color: "var(--dg-color-text-secondary)", fontWeight: 600 }}>
-            {BILLING_POLICY_LABELS[key].label}
-          </dt>
-          <dd className="dg-tabular-nums" style={{ margin: 0, textAlign: "right" }}>
-            {formatPolicyDays(values[key])}
-            {note?.(key) && (
-              <span style={{ display: "block", color: "var(--dg-color-text-muted)" }}>
-                {note(key)}
-              </span>
-            )}
-          </dd>
-        </div>
-      ))}
-    </dl>
+  return BILLING_POLICY_KEYS.map((key) => (
+    <FactRow key={key} label={BILLING_POLICY_LABELS[key].label}>
+      {formatPolicyDays(values[key])}
+      {note?.(key) ? (
+        <span className="block text-[13px] text-[var(--dg-color-text-muted)]">{note(key)}</span>
+      ) : null}
+    </FactRow>
+  ));
+}
+
+function PolicyNotLoaded({ failed }: { failed: boolean }) {
+  return failed ? (
+    <PortalEmptyRow>We couldn&apos;t load the billing policy.</PortalEmptyRow>
+  ) : (
+    <PortalLoadingRows />
   );
 }
 
@@ -106,39 +105,30 @@ export function PlatformBillingSwitchCard() {
   );
 
   return (
-    <div style={sectionStyle}>
-      <div
-        style={{
-          ...sectionHeaderStyle,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-        }}
+    <>
+      <PortalCard
+        title="Billing"
+        actions={
+          <Button
+            type="button"
+            className="dg-btn dg-btn-secondary dg-btn-sm"
+            disabled={!platform}
+            onClick={() => setReason("")}
+          >
+            {off ? "Turn billing on" : "Turn billing off"}
+          </Button>
+        }
       >
-        <span>Billing</span>
-        <Button
-          type="button"
-          className="dg-btn dg-btn-secondary dg-btn-sm"
-          disabled={!platform}
-          onClick={() => setReason("")}
-        >
-          {off ? "Turn billing on" : "Turn billing off"}
-        </Button>
-      </div>
-      <div style={sectionBodyStyle}>
         {platform ? (
-          <span>
+          <FactRow label="Now">
             {platform.billingOffSince
               ? `Billing has been off since ${formatSwitchDate(platform.billingOffSince)}. Every organization is open, trials aren't counting down, and customers see no billing.`
               : "Billing is on. Organizations lock when a trial or payment runs out."}
-          </span>
+          </FactRow>
         ) : (
-          <span style={{ color: "var(--dg-color-text-muted)" }}>
-            {policyQuery.isError ? "We couldn't load the billing policy." : "Loading"}
-          </span>
+          <PolicyNotLoaded failed={policyQuery.isError} />
         )}
-      </div>
+      </PortalCard>
       {reason !== null && platform && (
         <ConfirmDialog
           title={off ? "Turn billing back on?" : "Turn billing off for every organization?"}
@@ -173,7 +163,7 @@ export function PlatformBillingSwitchCard() {
         />
       )}
       {dialog}
-    </div>
+    </>
   );
 }
 
@@ -204,52 +194,33 @@ export function PlatformBillingPolicyCard() {
     });
 
   return (
-    <div style={sectionStyle}>
-      <div
-        style={{
-          ...sectionHeaderStyle,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-        }}
+    <>
+      <PortalCard
+        title="Billing policy"
+        actions={
+          <Button
+            type="button"
+            className="dg-btn dg-btn-secondary dg-btn-sm"
+            disabled={!platform}
+            onClick={() =>
+              platform &&
+              setDraft(
+                Object.fromEntries(
+                  BILLING_POLICY_KEYS.map((key) => [key, platform[key]]),
+                ) as Record<BillingPolicyKey, number | null>,
+              )
+            }
+          >
+            Edit
+          </Button>
+        }
       >
-        <span>Billing policy</span>
-        <Button
-          type="button"
-          className="dg-btn dg-btn-secondary dg-btn-sm"
-          disabled={!platform}
-          onClick={() =>
-            platform &&
-            setDraft(
-              Object.fromEntries(BILLING_POLICY_KEYS.map((key) => [key, platform[key]])) as Record<
-                BillingPolicyKey,
-                number | null
-              >,
-            )
-          }
-        >
-          Edit
-        </Button>
-      </div>
-      <div style={sectionBodyStyle}>
         {platform ? (
           <PolicyRows values={platform} />
         ) : (
-          <span style={{ color: "var(--dg-color-text-muted)" }}>
-            {policyQuery.isError ? "We couldn't load the billing policy." : "Loading"}
-          </span>
+          <PolicyNotLoaded failed={policyQuery.isError} />
         )}
-        <p
-          style={{
-            margin: "12px 0 0",
-            fontSize: "var(--dg-fs-caption)",
-            color: "var(--dg-color-text-muted)",
-          }}
-        >
-          Platform defaults. An organization's override on its Billing tab takes their place.
-        </p>
-      </div>
+      </PortalCard>
       {draft && platform && (
         <ConfirmDialog
           title="Edit the platform billing defaults?"
@@ -291,7 +262,7 @@ export function PlatformBillingPolicyCard() {
         />
       )}
       {dialog}
-    </div>
+    </>
   );
 }
 
@@ -339,29 +310,22 @@ export function OrganizationBillingPolicyCard({ org }: { org: GridmasterBillingO
   }
 
   return (
-    <div style={sectionStyle}>
-      <div
-        style={{
-          ...sectionHeaderStyle,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-        }}
+    <>
+      <PortalCard
+        title="Billing policy"
+        actions={
+          <Button type="button" className="dg-btn dg-btn-secondary dg-btn-sm" onClick={openEditor}>
+            Edit policy
+          </Button>
+        }
       >
-        <span>Billing policy</span>
-        <Button type="button" className="dg-btn dg-btn-secondary dg-btn-sm" onClick={openEditor}>
-          Edit overrides
-        </Button>
-      </div>
-      <div style={sectionBodyStyle}>
         <PolicyRows
           values={values}
           note={(key) =>
-            sources[key] === "organization" ? "Organization override" : "Platform default"
+            sources[key] === "organization" ? "Set for this organization" : "The default"
           }
         />
-      </div>
+      </PortalCard>
       {draft && (
         <ConfirmDialog
           title={`Override ${org.orgName}'s billing policy?`}
@@ -414,6 +378,6 @@ export function OrganizationBillingPolicyCard({ org }: { org: GridmasterBillingO
         />
       )}
       {dialog}
-    </div>
+    </>
   );
 }

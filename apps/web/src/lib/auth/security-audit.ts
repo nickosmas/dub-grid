@@ -1,5 +1,6 @@
 import "server-only";
 import { getServiceClient } from "@/lib/supabase-service";
+import { auditOrigin } from "@/lib/audit/origin";
 import logger from "@/lib/logger";
 import { TimeoutError, withTimeoutOrThrow } from "@/lib/with-timeout";
 
@@ -53,10 +54,12 @@ export type SecurityAuditEvent = {
 /** Writes bounded, secret-free security evidence without affecting the Auth result. */
 export async function writeSecurityAuditEvent(input: SecurityAuditEvent): Promise<void> {
   try {
+    const origin = await auditOrigin();
     const write = Promise.resolve(
       getServiceClient()
         .from("audit_log")
         .insert({
+          ...origin,
           org_id: input.orgId ?? null,
           actor_id: input.actorId ?? null,
           actor_email: null,
@@ -95,13 +98,19 @@ export async function recordSignInOnce(input: {
   orgId: string | null;
   metadata: SecurityEventMetadata & { sessionHash: string };
 }): Promise<boolean | null> {
+  const { ip_address, user_agent } = await auditOrigin();
+  // 182 moves `origin` out of the details and into the row's own columns.
+  const details =
+    ip_address || user_agent
+      ? { ...input.metadata, origin: { ip_address, user_agent } }
+      : input.metadata;
   for (let attempt = 1; ; attempt += 1) {
     try {
       const call = Promise.resolve(
         getServiceClient().rpc("record_sign_in_once", {
           p_actor_id: input.actorId,
           p_org_id: input.orgId,
-          p_details: input.metadata,
+          p_details: details,
         }),
       );
       const { data, error } = await withTimeoutOrThrow(

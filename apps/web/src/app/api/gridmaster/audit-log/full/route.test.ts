@@ -227,6 +227,27 @@ describe("GET /api/gridmaster/audit-log/full", () => {
     );
   });
 
+  it("keeps where an action came from out of an organization's own log", async () => {
+    fetchFilteredAuditRows.mockResolvedValue([
+      makeAuditRow({ ip_address: "203.0.113.7", user_agent: "Safari" }),
+    ]);
+
+    const own = await GET(
+      makeRequest(`http://localhost/api/gridmaster/audit-log/full?orgId=${ORG_ID}`),
+    );
+    const body = await own.text();
+    expect(body).toContain("employee.updated");
+    expect(body).not.toMatch(/203\.0\.113\.7|Safari|origin/);
+
+    const platform = await GET(makeRequest("http://localhost/api/gridmaster/audit-log/full"));
+    const { entries } = await platform.json();
+    expect(entries[0].origin).toEqual({
+      ipAddress: "203.0.113.7",
+      userAgent: "Safari",
+      impersonation: null,
+    });
+  });
+
   it("narrows an org admin's category filter to org-visible actions", async () => {
     await GET(
       makeRequest(

@@ -175,6 +175,11 @@ export async function loginAsQaAccount(page: Page, email: string, origin: string
   await expect(dashboardLink).toBeVisible({ timeout: 15_000 });
 }
 
+/** The Owner's side menu in the Gridmaster portal; no other role has one. */
+export function gridmasterMenu(page: Page) {
+  return page.getByRole("navigation", { name: "Gridmaster" });
+}
+
 /**
  * Signs the seeded QA gridmaster into the platform portal. The portal's form
  * ("Sign in", submit "Open portal") differs from the org
@@ -196,11 +201,10 @@ export async function loginAsQaGridmaster(page: Page): Promise<void> {
 
   // Same one-time Terms interstitial as org accounts on a fresh seed.
   const termsHeading = page.getByRole("heading", { name: "Updated Terms of Service" });
-  // GridmasterPortal's nav items are SidebarMenuButtons (view switches), not links.
-  const portalNavLink = page.getByRole("button", { name: "All Users" });
+  const portalMenu = gridmasterMenu(page);
   await Promise.race([
     termsHeading.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),
-    portalNavLink.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),
+    portalMenu.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),
   ]);
 
   if (await termsHeading.isVisible()) {
@@ -211,7 +215,7 @@ export async function loginAsQaGridmaster(page: Page): Promise<void> {
   }
 
   await clearBlockingOverlays(page);
-  await expect(portalNavLink).toBeVisible({ timeout: 15_000 });
+  await expect(portalMenu).toBeVisible({ timeout: 15_000 });
 }
 
 /** Logs in as the original seeded QA super admin used by existing specs. */

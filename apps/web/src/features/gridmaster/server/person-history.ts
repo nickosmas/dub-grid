@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { enrichAuditRows, type AuditRow, type EnrichedAuditEntry } from "@/lib/audit/enrich";
+import { isHashKey } from "@/lib/audit/full-record";
 import {
   buildEmployeeActivityRows,
   EMPLOYEE_AUDIT_ROW_LIMIT,
@@ -26,9 +27,8 @@ function realSubjects(rows: EmployeeSubjectRow[]): EmployeeActivitySubject[] {
     .map(({ organizations: _organizations, ...subject }) => subject);
 }
 
-// Explicit columns: the history never carries IP addresses or user agents.
 const AUDIT_COLUMNS =
-  "id, org_id, actor_id, actor_email, action, resource_type, resource_id, details, impersonation_session_id, created_at";
+  "id, org_id, actor_id, actor_email, action, resource_type, resource_id, details, ip_address, user_agent, impersonation_session_id, created_at";
 
 /** The session row says everything these do, so they are dropped for the person it targets. */
 const IMPERSONATION_EVENT_ACTIONS = new Set(["impersonation.started", "impersonation.ended"]);
@@ -69,6 +69,9 @@ function impersonationRow(session: Row, userId: string): AuditRow {
       endReason: (session.end_reason as string | null) ?? null,
       durationMinutes: minutesBetween(startedAt, endedAt),
     },
+    ip_address: session.ip_address ?? null,
+    user_agent: session.user_agent ?? null,
+    impersonation_session_id: session.session_id,
     created_at: startedAt,
   };
 }
@@ -107,7 +110,7 @@ export async function loadAccountHistoryRows(
     client
       .from("impersonation_sessions")
       .select(
-        "session_id, gridmaster_id, target_user_id, target_org_id, justification, expires_at, created_at, ended_at, end_reason",
+        "session_id, gridmaster_id, target_user_id, target_org_id, justification, ip_address, user_agent, expires_at, created_at, ended_at, end_reason",
       )
       .eq("target_user_id", userId)
       .order("created_at", { ascending: false })
@@ -171,35 +174,20 @@ async function loadStaffHistoryRows(
   };
 }
 
-/**
- * Keys naming a hash, an IP address or a user agent, whatever a writer calls
- * them: the security audit's `sourceHash`, `targetHash` and `sessionHash`, and
- * any later `ipHash`, `ip_address` or `userAgent` (F-85, F-105).
- */
-function isNetworkDetailKey(key: string): boolean {
-  const name = key.toLowerCase().replace(/[_-]/g, "");
-  return (
-    name.endsWith("hash") ||
-    name === "ip" ||
-    name.startsWith("ipaddr") ||
-    name.includes("useragent")
-  );
-}
-
-function withoutNetworkKeys(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(withoutNetworkKeys);
+/** Hashes tie security events together for the server and tell a reader nothing (F-85, F-105). */
+function withoutHashKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutHashKeys);
   if (!value || typeof value !== "object") return value;
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>)
-      .filter(([key]) => !isNetworkDetailKey(key))
-      .map(([key, entry]) => [key, withoutNetworkKeys(entry)]),
+      .filter(([key]) => !isHashKey(key))
+      .map(([key, entry]) => [key, withoutHashKeys(entry)]),
   );
 }
 
-function withoutNetworkDetails(row: AuditRow): AuditRow {
-  const { ip_address: _ip, user_agent: _agent, ...rest } = row;
-  if (!rest.details || typeof rest.details !== "object") return rest;
-  return { ...rest, details: withoutNetworkKeys(rest.details) as AuditRow["details"] };
+function withoutHashes(row: AuditRow): AuditRow {
+  if (!row.details || typeof row.details !== "object") return row;
+  return { ...row, details: withoutHashKeys(row.details) as AuditRow["details"] };
 }
 
 export type PersonHistoryTarget =
@@ -270,14 +258,14 @@ export async function loadPersonHistory(
     // too, through the target organization (F-87).
     if (IMPERSONATION_EVENT_ACTIONS.has(row.action as string) && row.actor_id !== userId) continue;
     const id = String(row.id);
-    if (!byId.has(id)) byId.set(id, { ...withoutNetworkDetails(row), id });
+    if (!byId.has(id)) byId.set(id, { ...withoutHashes(row), id });
   }
   const rows = [...byId.values()].sort((a, b) =>
     String(b.created_at).localeCompare(String(a.created_at)),
   );
 
   return {
-    entries: await enrichAuditRows<string>(client, rows),
+    entries: await enrichAuditRows<string>(client, rows, { includeOrigin: true }),
     truncated: sources.some((source) => source.truncated),
   };
 }

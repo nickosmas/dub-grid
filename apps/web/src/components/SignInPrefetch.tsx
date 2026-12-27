@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { decodeJwt } from "jose";
-import { extractJwtClaims } from "@dubgrid/authz";
+import { extractJwtClaims, platformRoleFromClaims } from "@dubgrid/authz";
 import { useAuth } from "@/components/AuthProvider";
 import { isSignInRoute } from "@/components/onboarding/public-routes";
 import { primeDashboardQueries } from "@/components/dashboard/dashboardQueries";
@@ -42,6 +42,14 @@ function bootstrapQueryOptions() {
   return { queryKey: queryKeys.org.bootstrap(), ...getOrganizationBootstrapQueryPolicy() };
 }
 
+function teamRoleFromToken(accessToken: string) {
+  try {
+    return platformRoleFromClaims(decodeJwt(accessToken));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Starts what the first app screen reads the moment a sign-in's session
  * exists, under the same keys its components use. Without it each piece waited
@@ -61,8 +69,9 @@ export function primeSignInQueries(
   // the dashboard's data would only be thrown away.
   { dashboard = true }: { dashboard?: boolean } = {},
 ): void {
-  if (extractJwtClaims(accessToken).effectiveRole === "gridmaster") {
-    primeGridmasterPortal(queryClient);
+  const teamRole = teamRoleFromToken(accessToken);
+  if (teamRole) {
+    primeGridmasterPortal(queryClient, teamRole === "owner");
     return;
   }
   const target = signInTarget(accessToken);
@@ -103,13 +112,10 @@ async function primeDefaultDashboard(queryClient: QueryClient, target: SignInTar
   }
 }
 
-/**
- * The portal waits for its dashboard data before it renders, and only then
- * asks for its first view's code, so start both now.
- */
-function primeGridmasterPortal(queryClient: QueryClient): void {
-  void queryClient.prefetchQuery(gridmasterDashboardQueryOptions());
-  void import("@/components/gridmaster/GridmasterDashboard").catch(() => {});
+/** The portal's code, and the Owner's dashboard data, which nobody else may read. */
+function primeGridmasterPortal(queryClient: QueryClient, isOwner: boolean): void {
+  if (isOwner) void queryClient.prefetchQuery(gridmasterDashboardQueryOptions());
+  void import("@/components/gridmaster/GridmasterPortal").catch(() => {});
 }
 
 /**
