@@ -52,8 +52,7 @@ describe("BillingHistoryCard", () => {
 
     wrap(<BillingHistoryCard />);
 
-    expect(await screen.findByText("No history recorded yet")).toBeTruthy();
-    expect(screen.getByText("Seat changes and invoices are recorded from now on.")).toBeTruthy();
+    expect(await screen.findByText(/^No history yet\./)).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
   });
 });
@@ -79,7 +78,7 @@ describe("OrgSeatHistoryCard", () => {
 
     wrap(<OrgSeatHistoryCard orgId="org-1" />);
 
-    expect(await screen.findByText("Seat true-up")).toBeTruthy();
+    expect(await screen.findByText("Matched here")).toBeTruthy();
     expect(screen.getByText("Starting count")).toBeTruthy();
     expect(screen.getByText("Not counted")).toBeTruthy();
     expect(fetchSeats).toHaveBeenCalledWith("org-1");
@@ -90,6 +89,6 @@ describe("OrgSeatHistoryCard", () => {
 
     wrap(<OrgSeatHistoryCard orgId="org-1" />);
 
-    expect(await screen.findByText("No seat changes recorded yet")).toBeTruthy();
+    expect(await screen.findByText("No seat changes yet.")).toBeTruthy();
   });
 });

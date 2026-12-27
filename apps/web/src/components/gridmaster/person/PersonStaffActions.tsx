@@ -195,7 +195,7 @@ export function PersonStaffActions({
   return (
     <>
       <Button
-        className="dg-btn dg-btn-secondary"
+        className="dg-btn dg-btn-secondary dg-btn-sm"
         onClick={() => {
           setDraft({
             firstName: employee.firstName,
@@ -215,7 +215,7 @@ export function PersonStaffActions({
         return (
           <MaybeHint key={option} content={blocked}>
             <Button
-              className="dg-btn dg-btn-secondary"
+              className="dg-btn dg-btn-secondary dg-btn-sm"
               onClick={() => setStatusChange(option)}
               disabled={busy || blocked != null}
             >

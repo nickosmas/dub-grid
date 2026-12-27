@@ -7,120 +7,28 @@ import { exportGridmasterAuditLog, fetchGridmasterCompliance } from "@/features/
 import { requireCredentialAssurance } from "@/features/account/client";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { Button } from "@/components/Button";
-import { Hint, MaybeHint } from "@/components/ui/hint";
-import { hint } from "@/components/ui/hint.types";
 import { RETENTION_RISK_DAYS, RETENTION_RISK_HINT } from "@/features/gridmaster/gridmaster-hints";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { EmptyState } from "@/components/EmptyState";
-import ProgressBar from "@/components/ProgressBar";
 import { queryKeys } from "@/lib/query-keys";
-import { sectionHeaderStyle, sectionStyle } from "@/lib/styles";
 import { describeAuditEvent } from "@/lib/activity-log-utils";
-import { formatClientErrorMessage, formatDateTimeLabel } from "@/lib/client-facing";
+import { formatClientErrorMessage } from "@/lib/client-facing";
 import { ButtonLoading } from "@/components/ButtonSpinner";
+import { formatMoment } from "./person/person-format";
+import { plural } from "./portal/labels";
 import {
-  gmHeaderStyle,
-  gmTableStyle,
-  gmTdStyle,
-  gmThStyle,
-} from "@/components/gridmaster/table-styles";
+  FactRow,
+  PortalCard,
+  PortalEmptyRow,
+  PortalLoadingRows,
+  PortalRow,
+} from "./portal/PortalCard";
 import { Banner } from "@/components/ui/Banner";
-
-function Stat({ label, value, cardHint }: { label: string; value: number; cardHint?: string }) {
-  return (
-    <MaybeHint content={cardHint}>
-      <div data-stat-card style={{ ...sectionStyle, padding: "14px 16px", flex: "1 1 170px" }}>
-        <div
-          style={{
-            fontSize: "var(--dg-fs-card-title)",
-            fontWeight: 700,
-            color: "var(--dg-color-text-primary)",
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          {value}
-        </div>
-        <div
-          style={{
-            fontSize: "var(--dg-fs-caption)",
-            fontWeight: 700,
-            color: "var(--dg-color-text-muted)",
-            marginTop: 2,
-          }}
-        >
-          {label}
-        </div>
-      </div>
-    </MaybeHint>
-  );
-}
-
-function ComplianceSkeleton() {
-  return (
-    <div aria-hidden>
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 20 }}>
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={i}
-            style={{
-              ...sectionStyle,
-              padding: "14px 16px",
-              flex: "1 1 170px",
-              display: "flex",
-              flexDirection: "column",
-              gap: 8,
-            }}
-          >
-            <div
-              className="dg-skeleton"
-              style={{ width: 48, height: 22, borderRadius: "var(--dg-radius-xs)" }}
-            />
-            <div
-              className="dg-skeleton"
-              style={{ width: 110, height: 10, borderRadius: "var(--dg-radius-xs)" }}
-            />
-          </div>
-        ))}
-      </div>
-      <div style={{ display: "grid", gap: 20 }}>
-        {Array.from({ length: 2 }).map((_, i) => (
-          <div key={i} style={sectionStyle}>
-            <div
-              style={{
-                padding: "12px 16px",
-                borderBottom: "1px solid var(--dg-color-border-light)",
-              }}
-            >
-              <div
-                className="dg-skeleton"
-                style={{ width: 140, height: 12, borderRadius: "var(--dg-radius-xs)" }}
-              />
-            </div>
-            <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
-              {Array.from({ length: 4 }).map((__, j) => (
-                <div key={j} style={{ display: "flex", gap: 16 }}>
-                  <div
-                    className="dg-skeleton"
-                    style={{ flex: 1, height: 12, borderRadius: "var(--dg-radius-xs)" }}
-                  />
-                  <div
-                    className="dg-skeleton"
-                    style={{ width: 80, height: 12, borderRadius: "var(--dg-radius-xs)" }}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export default function GridmasterComplianceView({
   onSelectOrg,
 }: {
-  onSelectOrg: (orgId: string) => void;
+  /** Absent for a role that can't open organizations. */
+  onSelectOrg?: (orgId: string) => void;
 }) {
   const stepUp = useStepUpAction();
   const [exporting, setExporting] = useState(false);
@@ -158,149 +66,86 @@ export default function GridmasterComplianceView({
     }
   }
 
-  return (
-    <>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          marginBottom: 16,
-        }}
-      >
-        <h1 className="dg-type-page-title" style={{ margin: 0 }}>
-          Compliance Oversight
-        </h1>
-        <Button
-          className="dg-btn dg-btn-secondary"
-          onClick={() => setExportConfirm(true)}
-          disabled={exporting}
-        >
-          <ButtonLoading loading={exporting} spinnerSize={16}>
-            Export High-Risk Audit
-          </ButtonLoading>
-        </Button>
-      </div>
+  const events = [
+    ...(compliance?.gdprEvents ?? []),
+    ...(compliance?.accountDeletionEvents ?? []),
+  ].sort((first, second) => second.createdAt.localeCompare(first.createdAt));
 
-      {complianceQuery.error instanceof Error && (
-        <Banner tone="danger" className="mb-4">
+  return (
+    <div className="flex flex-col gap-[18px]">
+      {complianceQuery.error ? (
+        <Banner tone="danger">
           {formatClientErrorMessage(
             complianceQuery.error,
-            "We couldn't load compliance oversight right now.",
+            "We couldn't load compliance. Refresh and try again.",
           )}
         </Banner>
-      )}
-
-      <ProgressBar loading={complianceQuery.isLoading || !compliance} />
-
-      {complianceQuery.isLoading || !compliance ? (
-        <ComplianceSkeleton />
-      ) : (
-        <>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 20 }}>
-            <Stat label="Terms Acceptances" value={compliance.termsAcceptanceCount} />
-            <Stat label="Cookie Consents" value={compliance.cookieConsentCount} />
-            <Stat
-              label="Pending Profile Requests"
-              value={compliance.pendingProfileChangeRequestCount}
+      ) : null}
+      <PortalCard
+        title="Records"
+        actions={
+          <Button
+            className="dg-btn dg-btn-secondary dg-btn-sm"
+            onClick={() => setExportConfirm(true)}
+            disabled={exporting}
+          >
+            <ButtonLoading loading={exporting}>Export high-risk activity</ButtonLoading>
+          </Button>
+        }
+      >
+        {compliance ? (
+          <>
+            <FactRow label="Terms">
+              Accepted {plural(compliance.termsAcceptanceCount, "time")}
+            </FactRow>
+            <FactRow label="Cookies">
+              {plural(compliance.cookieConsentCount, "choice")} recorded
+            </FactRow>
+            <FactRow label="Profile changes">
+              {plural(compliance.pendingProfileChangeRequestCount, "request")} waiting
+            </FactRow>
+          </>
+        ) : (
+          <PortalLoadingRows rows={3} />
+        )}
+      </PortalCard>
+      <PortalCard title="How long each organization keeps data">
+        {!compliance ? (
+          <PortalLoadingRows />
+        ) : compliance.orgRetention.length === 0 ? (
+          <PortalEmptyRow>No organizations yet.</PortalEmptyRow>
+        ) : (
+          compliance.orgRetention.map((org) => {
+            const atRisk = org.dataRetentionDays > RETENTION_RISK_DAYS;
+            return (
+              <PortalRow
+                key={org.orgId}
+                title={org.orgName}
+                subtitle={atRisk ? RETENTION_RISK_HINT : undefined}
+                tone={atRisk ? "warning" : "neutral"}
+                meta={plural(org.dataRetentionDays, "day")}
+                onOpen={onSelectOrg ? () => onSelectOrg(org.orgId) : undefined}
+              />
+            );
+          })
+        )}
+      </PortalCard>
+      <PortalCard title="Data requests and deleted accounts">
+        {!compliance ? (
+          <PortalLoadingRows rows={2} />
+        ) : events.length === 0 ? (
+          <PortalEmptyRow>None in the last 30 days.</PortalEmptyRow>
+        ) : (
+          events.map((event) => (
+            <PortalRow
+              key={`${event.action}-${event.id}`}
+              title={describeAuditEvent(event.action, event.details)}
+              subtitle={event.actorEmail ?? "Not recorded"}
+              meta={formatMoment(event.createdAt)}
             />
-            <Stat
-              label="Retention Risk"
-              value={compliance.dataRetentionRisk.length}
-              cardHint={`Organizations that keep data longer than ${RETENTION_RISK_DAYS} days`}
-            />
-          </div>
-
-          <div style={{ display: "grid", gap: 20 }}>
-            <div style={sectionStyle}>
-              <div style={sectionHeaderStyle}>Data Retention</div>
-              {compliance.orgRetention.length === 0 ? (
-                <div style={{ padding: 16 }}>
-                  <EmptyState
-                    size="compact"
-                    title="No retention data yet"
-                    description="Organization retention configuration will appear here once set."
-                  />
-                </div>
-              ) : (
-                <div style={{ overflowX: "auto" }}>
-                  <table style={gmTableStyle}>
-                    <thead>
-                      <tr>
-                        <th style={gmHeaderStyle("Organization")}>Organization</th>
-                        <th style={gmHeaderStyle("Retention days")}>Retention days</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {compliance.orgRetention.map((org) => {
-                        const atRisk = org.dataRetentionDays > RETENTION_RISK_DAYS;
-                        return (
-                          <Hint
-                            key={org.orgId}
-                            content={hint(RETENTION_RISK_HINT)}
-                            disabled={!atRisk}
-                          >
-                            <tr
-                              onClick={() => onSelectOrg(org.orgId)}
-                              style={{
-                                cursor: "pointer",
-                                background: atRisk ? "var(--dg-color-warning-bg)" : undefined,
-                              }}
-                            >
-                              <td style={{ ...gmTdStyle, fontWeight: 700 }}>{org.orgName}</td>
-                              <td style={gmTdStyle}>{org.dataRetentionDays}</td>
-                            </tr>
-                          </Hint>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-
-            <div style={sectionStyle}>
-              <div style={sectionHeaderStyle}>Recent Compliance Events</div>
-              {compliance.gdprEvents.length === 0 &&
-              compliance.accountDeletionEvents.length === 0 ? (
-                <div style={{ padding: 16 }}>
-                  <EmptyState
-                    size="compact"
-                    title="No compliance events"
-                    description="GDPR and account deletion activity will appear here."
-                  />
-                </div>
-              ) : (
-                <div style={{ overflowX: "auto" }}>
-                  <table style={gmTableStyle}>
-                    <thead>
-                      <tr>
-                        <th style={gmHeaderStyle("Action")}>Action</th>
-                        <th style={gmHeaderStyle("Actor")}>Actor</th>
-                        <th style={gmHeaderStyle("Created")}>Created</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[...compliance.gdprEvents, ...compliance.accountDeletionEvents].map(
-                        (event) => (
-                          <tr key={`${event.action}-${event.id}`}>
-                            <td style={{ ...gmTdStyle, fontWeight: 700 }}>
-                              {describeAuditEvent(event.action, event.details)}
-                            </td>
-                            <td style={gmTdStyle}>{event.actorEmail ?? "Unknown"}</td>
-                            <td style={gmTdStyle}>{formatDateTimeLabel(event.createdAt)}</td>
-                          </tr>
-                        ),
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </div>
-        </>
-      )}
+          ))
+        )}
+      </PortalCard>
       {stepUp.dialog}
       {exportConfirm && !stepUp.dialog && (
         <ConfirmDialog
@@ -312,6 +157,6 @@ export default function GridmasterComplianceView({
           onCancel={() => setExportConfirm(false)}
         />
       )}
-    </>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { isTeamAccount } from "@/features/gridmaster/team";
 import { useCallback, useEffect, useMemo } from "react";
 import { useOrganizationConfigGuard } from "@/hooks/useOrganizationConfigGuard";
 import dynamic from "next/dynamic";
@@ -146,14 +147,14 @@ function DashboardContent() {
 }
 
 export default function DashboardPageContent() {
-  const { isGridmaster, isLoading } = usePermissions();
+  const { isGridmaster, teamRole, isLoading } = usePermissions();
 
   if (isLoading) {
     return <ProgressBar loading />;
   }
 
   // Gridmaster users also see their portal from the default post-login route.
-  if (isGridmaster) {
+  if (isTeamAccount({ isGridmaster, teamRole })) {
     return <GridmasterPortal />;
   }
 

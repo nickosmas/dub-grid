@@ -6,11 +6,8 @@ import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import OrganizationChangeReviewModal from "@/components/organization/OrganizationChangeReviewModal";
 import OrganizationLocationFields from "@/components/organization/OrganizationLocationFields";
-import {
-  InfoRow,
-  MiniStat,
-  miniStatGridStyle,
-} from "@/components/gridmaster/organization-detail/shared";
+import { usePortal } from "@/components/gridmaster/portal/navigation";
+import { FactRow, PortalCard, PortalFoot } from "@/components/gridmaster/portal/PortalCard";
 import { getEditorDismissLabel } from "@/components/ui/editor-action-labels";
 import { EditorActionRow } from "@/components/ui/editor-action-row";
 import { NumberField } from "@/components/ui/number-field";
@@ -19,11 +16,10 @@ import {
   restoreGridmasterOrganization,
   suspendGridmasterOrganization,
   unsuspendGridmasterOrganization,
-  type TenantStats,
 } from "@/features/gridmaster/client";
 import { saveOrganizationSettingsWithRecovery } from "@/features/organization/client";
-import { useEmployeeCount } from "@/hooks";
-import { formatBillingStatusLabel, formatClientErrorMessage } from "@/lib/client-facing";
+import { usePortalOrganizationHealth } from "@/components/gridmaster/portal/usePortalData";
+import { formatClientErrorMessage } from "@/lib/client-facing";
 import {
   getOrganizationAddressFields,
   withComposedOrganizationAddress,
@@ -32,12 +28,11 @@ import {
   buildOrganizationSettingsChanges,
   pickOrganizationSettings,
 } from "@/lib/organization-settings";
-import { labelStyle, sectionBodyStyle, sectionHeaderStyle, sectionStyle } from "@/lib/styles";
+import { labelStyle, sectionBodyStyle, sectionStyle } from "@/lib/styles";
 import { formatTimezoneLabel } from "@/lib/timezones";
-import { type Employee, type Organization } from "@/types";
-import { useEffect, useMemo, useState } from "react";
+import type { Organization } from "@/types";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ButtonLoading } from "@/components/ButtonSpinner";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { changedElsewhereMessage, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 
@@ -49,14 +44,16 @@ const CONFLICT_PREVENTION_HINT =
 
 export function OverviewTab({
   organization,
-  stats,
   onOrgUpdated,
+  children,
 }: {
   organization: Organization;
-  stats: TenantStats | undefined;
   onOrgUpdated?: (updated: Organization) => void;
+  /** What the page adds between the details and what ends the organization. */
+  children?: ReactNode;
 }) {
-  const { employeeCount, loading: employeeCountLoading } = useEmployeeCount(organization.id);
+  const { can } = usePortal();
+  const health = usePortalOrganizationHealth(organization.id);
   const initialAddress = getOrganizationAddressFields(organization);
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(organization.name);
@@ -245,7 +242,7 @@ export function OverviewTab({
       }
       setArchiveConfirm(false);
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "That didn't work. Try again."));
+      toast.error(formatClientErrorMessage(err, "The action could not be completed. Try again."));
     } finally {
       setArchiving(false);
     }
@@ -298,39 +295,10 @@ export function OverviewTab({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      {/* Stats */}
-      <div style={miniStatGridStyle}>
-        <MiniStat label="Org users" value={stats?.userCount ?? 0} />
-        <MiniStat label="Employees" value={employeeCount} />
-      </div>
-
-      {/* Organization info */}
-      <div style={sectionStyle}>
-        <div
-          style={{
-            ...sectionHeaderStyle,
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <span>Organization Details</span>
-          {!editing && (
-            <Button
-              className="dg-btn dg-btn-ghost"
-              style={{ fontSize: "var(--dg-fs-caption)" }}
-              onClick={() => {
-                resetEditState();
-                setEditing(true);
-              }}
-            >
-              Edit
-            </Button>
-          )}
-        </div>
-        <div style={sectionBodyStyle}>
-          {editing ? (
+    <div className="flex flex-col gap-[18px]">
+      {editing ? (
+        <div style={sectionStyle}>
+          <div style={sectionBodyStyle}>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div>
                 <label style={labelStyle}>Name</label>
@@ -363,8 +331,8 @@ export function OverviewTab({
                   if (patch.addressCountry !== undefined)
                     setEditAddressCountry(patch.addressCountry);
                 }}
-                employeeCount={employeeCount}
-                employeeCountLoading={employeeCountLoading}
+                employeeCount={health.data?.supportSnapshot.employeeCount ?? null}
+                employeeCountLoading={!health.data}
                 gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))"
               />
               <div
@@ -413,6 +381,41 @@ export function OverviewTab({
                   />
                 </div>
               </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label style={labelStyle} htmlFor="editFocusAreaLabel">
+                    Schedule areas are called
+                  </label>
+                  <input
+                    id="editFocusAreaLabel"
+                    className="dg-input"
+                    value={editFocusAreaLabel}
+                    onChange={(e) => setEditFocusAreaLabel(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle} htmlFor="editCertLabel">
+                    Certifications are called
+                  </label>
+                  <input
+                    id="editCertLabel"
+                    className="dg-input"
+                    value={editCertLabel}
+                    onChange={(e) => setEditCertLabel(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle} htmlFor="editRoleLabel">
+                    Roles are called
+                  </label>
+                  <input
+                    id="editRoleLabel"
+                    className="dg-input"
+                    value={editRoleLabel}
+                    onChange={(e) => setEditRoleLabel(e.target.value)}
+                  />
+                </div>
+              </div>
               <EditorActionRow
                 className="dg-footer-bar dg-footer-bar--bleed"
                 floating
@@ -436,210 +439,86 @@ export function OverviewTab({
                 }
               />
             </div>
-          ) : (
-            <>
-              <InfoRow label="Name" value={organization.name} />
-              <InfoRow label="Slug" value={organization.slug} />
-              <InfoRow label="Address" value={organization.address} />
-              <InfoRow label="Phone" value={organization.phone} />
-              <InfoRow
-                label="Timezone"
-                value={
-                  organization.timezone
-                    ? `${formatTimezoneLabel(organization.timezone)} · ${organization.timezone}`
-                    : null
-                }
-              />
-              <InfoRow
-                label="Employee count"
-                value={
-                  employeeCountLoading ? (
-                    <span
-                      aria-hidden
-                      className="dg-skeleton"
-                      style={{
-                        display: "inline-block",
-                        width: 36,
-                        height: 12,
-                        borderRadius: "var(--dg-radius-xs)",
-                      }}
-                    />
-                  ) : (
-                    employeeCount.toString()
-                  )
-                }
-              />
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Custom labels */}
-      <div style={sectionStyle}>
-        <div
-          style={{
-            ...sectionHeaderStyle,
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <span>Custom Labels</span>
-          {editing && (
-            <span
-              style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-subtle)" }}
-            >
-              Editing above
-            </span>
-          )}
-        </div>
-        <div style={sectionBodyStyle}>
-          {editing ? (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 }}>
-              <div>
-                <label style={labelStyle}>Schedule areas</label>
-                <input
-                  className="dg-input"
-                  value={editFocusAreaLabel}
-                  onChange={(e) => setEditFocusAreaLabel(e.target.value)}
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Certifications</label>
-                <input
-                  className="dg-input"
-                  value={editCertLabel}
-                  onChange={(e) => setEditCertLabel(e.target.value)}
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Roles</label>
-                <input
-                  className="dg-input"
-                  value={editRoleLabel}
-                  onChange={(e) => setEditRoleLabel(e.target.value)}
-                />
-              </div>
-            </div>
-          ) : (
-            <>
-              <InfoRow label="Schedule areas" value={organization.focusAreaLabel} />
-              <InfoRow label="Certifications" value={organization.certificationLabel} />
-              <InfoRow label="Roles" value={organization.roleLabel} />
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Billing & Subscription */}
-      <div style={sectionStyle}>
-        <div style={sectionHeaderStyle}>Billing &amp; Subscription</div>
-        <div style={sectionBodyStyle}>
-          <InfoRow
-            label="Status"
-            value={
-              organization.subscriptionStatus
-                ? formatBillingStatusLabel(organization.subscriptionStatus)
-                : "No subscription"
-            }
-          />
-          <InfoRow
-            label="Trial ends"
-            value={
-              organization.trialEndsAt
-                ? new Date(organization.trialEndsAt).toLocaleDateString()
-                : organization.subscriptionStatus === "trialing" || !organization.subscriptionStatus
-                  ? "Not started"
-                  : "-"
-            }
-          />
-          <InfoRow
-            label="Stripe customer"
-            value={
-              organization.stripeCustomerId ? (
-                <a
-                  href={`https://dashboard.stripe.com/customers/${organization.stripeCustomerId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: "var(--dg-color-today-text)", textDecoration: "underline" }}
-                >
-                  {organization.stripeCustomerId}
-                </a>
-              ) : (
-                "Not connected"
-              )
-            }
-          />
-        </div>
-      </div>
-
-      {/* Danger zone: Archive / Restore */}
-      <div
-        style={{
-          ...sectionStyle,
-          borderColor: organization.archivedAt
-            ? "var(--dg-color-warning)"
-            : "var(--dg-color-danger)",
-        }}
-      >
-        <div
-          style={{
-            ...sectionHeaderStyle,
-            borderBottomColor: organization.archivedAt
-              ? "var(--dg-color-warning)"
-              : "var(--dg-color-danger)",
-            color: organization.archivedAt
-              ? "var(--dg-color-warning-text)"
-              : "var(--dg-color-danger-text)",
-          }}
-        >
-          Danger Zone
-        </div>
-        <div
-          style={{
-            ...sectionBodyStyle,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-          }}
-        >
-          <div>
-            <div
-              style={{
-                fontSize: "var(--dg-fs-label)",
-                fontWeight: 600,
-                color: "var(--dg-color-text-primary)",
-                marginBottom: 4,
-              }}
-            >
-              {organization.archivedAt ? "Restore this organization" : "Archive this organization"}
-            </div>
-            <div style={{ fontSize: "var(--dg-fs-caption)", color: "var(--dg-color-text-muted)" }}>
-              {organization.archivedAt
-                ? `Restoring reopens the organization. If its billing was canceled, it stays locked until billing is set up again. Unless restored, it's deleted for good on ${purgeDate(organization.archivedAt)}, with its staff data.`
-                : "Archiving hides the organization from active listings. Data is preserved."}
-            </div>
           </div>
-          <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-            {organization.archivedAt ? (
+        </div>
+      ) : (
+        <PortalCard
+          title="Details"
+          actions={
+            can("organizations.manage") ? (
               <Button
-                className="dg-btn dg-btn-secondary"
-                onClick={handleDownload}
-                disabled={downloading}
+                className="dg-btn dg-btn-secondary dg-btn-sm"
+                onClick={() => {
+                  resetEditState();
+                  setEditing(true);
+                }}
               >
-                <ButtonLoading loading={downloading}>Download data</ButtonLoading>
+                Edit
               </Button>
-            ) : null}
+            ) : null
+          }
+        >
+          <FactRow label="Name">{organization.name}</FactRow>
+          <FactRow label="Web address">
+            {organization.slug ? `${organization.slug}.dubgrid.com` : "Not set"}
+          </FactRow>
+          <FactRow label="Address">{organization.address || "Not set"}</FactRow>
+          <FactRow label="Phone">{organization.phone || "Not set"}</FactRow>
+          <FactRow label="Time zone">
+            {organization.timezone ? formatTimezoneLabel(organization.timezone) : "Not set"}
+          </FactRow>
+          <FactRow label="Shifts show as">
+            {organization.shiftDisplayMode === "code" ? "Short labels" : "Full names"}
+          </FactRow>
+          <FactRow label="Overlapping shifts">
+            {organization.enforceConflictPrevention ? "Blocked" : "Allowed"}
+          </FactRow>
+          <FactRow label="Data is kept for">{organization.dataRetentionDays ?? 365} days</FactRow>
+          <FactRow label="Their words">
+            {[organization.focusAreaLabel, organization.certificationLabel, organization.roleLabel]
+              .filter(Boolean)
+              .join(", ")}
+          </FactRow>
+        </PortalCard>
+      )}
+
+      {children}
+
+      {can("organizations.manage") || can("organizations.archive") ? (
+        <PortalFoot>
+          {can("organizations.export") ? (
             <Button
-              className={organization.archivedAt ? "dg-btn dg-btn-primary" : "dg-btn dg-btn-danger"}
-              onClick={() => setArchiveConfirm(true)}
+              className="dg-btn dg-btn-secondary"
+              onClick={handleDownload}
+              loading={downloading}
             >
-              {organization.archivedAt ? "Restore" : "Archive"}
+              Download data
             </Button>
-          </div>
-        </div>
-      </div>
+          ) : null}
+          {organization.archivedAt ? (
+            <Button className="dg-btn dg-btn-primary" onClick={() => setArchiveConfirm(true)}>
+              Restore
+            </Button>
+          ) : null}
+          {organization.suspendedAt ? (
+            <Button className="dg-btn dg-btn-primary" onClick={() => setUnsuspendConfirm(true)}>
+              Unsuspend
+            </Button>
+          ) : organization.archivedAt ? null : (
+            <Button
+              className={`dg-btn ${can("organizations.archive") ? "dg-btn-secondary" : "dg-btn-danger"}`}
+              onClick={() => setSuspendConfirm(true)}
+            >
+              Suspend
+            </Button>
+          )}
+          {can("organizations.archive") && !organization.archivedAt ? (
+            <Button className="dg-btn dg-btn-danger" onClick={() => setArchiveConfirm(true)}>
+              Archive
+            </Button>
+          ) : null}
+        </PortalFoot>
+      ) : null}
 
       {archiveConfirm && (
         <ConfirmDialog
@@ -667,99 +546,6 @@ export function OverviewTab({
           onCancel={() => setArchiveConfirm(false)}
         />
       )}
-
-      {/* Suspension */}
-      <div
-        style={{
-          ...sectionStyle,
-          borderColor: organization.suspendedAt
-            ? "var(--dg-color-warning)"
-            : "var(--dg-color-border)",
-        }}
-      >
-        <div
-          style={{
-            ...sectionHeaderStyle,
-            borderBottomColor: organization.suspendedAt ? "var(--dg-color-warning)" : undefined,
-            color: organization.suspendedAt
-              ? "var(--dg-color-warning-text)"
-              : sectionHeaderStyle.color,
-          }}
-        >
-          Suspension
-        </div>
-        <div
-          style={{
-            ...sectionBodyStyle,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-          }}
-        >
-          {organization.suspendedAt ? (
-            <>
-              <div>
-                <div
-                  style={{
-                    fontSize: "var(--dg-fs-label)",
-                    fontWeight: 600,
-                    color: "var(--dg-color-warning-text)",
-                    marginBottom: 4,
-                  }}
-                >
-                  Organization is suspended
-                </div>
-                {organization.suspendedReason && (
-                  <div
-                    style={{
-                      fontSize: "var(--dg-fs-caption)",
-                      color: "var(--dg-color-text-muted)",
-                    }}
-                  >
-                    Reason: {organization.suspendedReason}
-                  </div>
-                )}
-              </div>
-              <Button
-                className="dg-btn dg-btn-primary"
-                onClick={() => setUnsuspendConfirm(true)}
-                disabled={suspending}
-                style={{ flexShrink: 0 }}
-              >
-                <ButtonLoading loading={suspending}>Unsuspend</ButtonLoading>
-              </Button>
-            </>
-          ) : (
-            <>
-              <div>
-                <div
-                  style={{
-                    fontSize: "var(--dg-fs-label)",
-                    fontWeight: 600,
-                    color: "var(--dg-color-text-primary)",
-                    marginBottom: 4,
-                  }}
-                >
-                  Suspend this organization
-                </div>
-                <div
-                  style={{ fontSize: "var(--dg-fs-caption)", color: "var(--dg-color-text-muted)" }}
-                >
-                  Suspending blocks all members from accessing the app. Data is preserved.
-                </div>
-              </div>
-              <Button
-                className="dg-btn dg-btn-danger"
-                onClick={() => setSuspendConfirm(true)}
-                style={{ flexShrink: 0 }}
-              >
-                Suspend
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
 
       {suspendConfirm && (
         <ConfirmDialog
@@ -835,11 +621,4 @@ export function OverviewTab({
       {stepUp.dialog}
     </div>
   );
-}
-
-/** An archived organization is purged 90 days after it was deleted (F-203). */
-function purgeDate(archivedAt: string): string {
-  const date = new Date(archivedAt);
-  date.setUTCDate(date.getUTCDate() + 90);
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }

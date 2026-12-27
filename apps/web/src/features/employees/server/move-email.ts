@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import { auditOrigin } from "@/lib/audit/origin";
 import { NextResponse, after } from "next/server";
 import { normalizeRequiredStaffEmail } from "@dubgrid/contracts";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -222,6 +223,7 @@ export async function moveStaffRecordToNewEmail(
     }
 
     const { error: auditError } = await serviceClient.from("audit_log").insert({
+      ...(await auditOrigin()),
       org_id: orgId,
       actor_id: actor.id,
       actor_email: actor.email,

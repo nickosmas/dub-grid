@@ -47,10 +47,7 @@ export function PersonNotificationsCard({ record }: { record: GridmasterPersonRe
   if (!userId) return null;
 
   return (
-    <PersonSection
-      title="Notifications"
-      description="Their notification settings as stored, and the latest 50 notifications."
-    >
+    <PersonSection title="Notifications">
       {query.isPending ? (
         <p className="text-[13px] text-[var(--dg-color-text-muted)]">Loading notifications</p>
       ) : query.isError ? (

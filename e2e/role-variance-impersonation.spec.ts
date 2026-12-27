@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  gridmasterMenu,
   loginAsQaGridmaster,
   QA_GRIDMASTER_EMAIL,
   QA_GRIDMASTER_ORIGIN,
@@ -74,19 +75,18 @@ const BANNER_TEXT = `Viewing Calm Haven as user (${QA_REGULAR_EMAIL})`;
 async function startImpersonation(page: Page) {
   await loginAsQaGridmaster(page);
   await endOpenImpersonationSessions(page);
-  await page.getByRole("button", { name: "Impersonation", exact: true }).click();
 
-  // The portal header carries its own org chip and org search; only the
-  // picker inside the content region selects an impersonation target.
+  // Impersonation starts from the person's own page.
   const content = page.getByLabel("Gridmaster content");
-  await content.getByPlaceholder("Search organizations").fill("Calm");
+  await page.getByRole("banner").getByRole("searchbox").fill(QA_REGULAR_EMAIL);
   await content
-    .getByRole("button", { name: /Calm Haven/ })
+    .getByRole("button", { name: /QA Regular/ })
     .first()
     .click();
-
-  await content.getByPlaceholder("Search by email").fill("qa-regular");
-  await content.getByRole("button", { name: QA_REGULAR_EMAIL }).first().click();
+  await content.getByRole("button", { name: "Impersonate", exact: true }).click();
+  await content.getByRole("button", { name: "Organization", exact: true }).click();
+  await page.getByRole("option", { name: "Calm Haven" }).click();
+  await expect(content.getByText("in Calm Haven")).toBeVisible({ timeout: 20_000 });
 
   await content.getByPlaceholder(/Why are you impersonating/).fill(JUSTIFICATION);
   await content.getByRole("button", { name: `Impersonate ${QA_REGULAR_EMAIL}` }).click();
@@ -194,7 +194,7 @@ test.describe("role variance: gridmaster impersonation", () => {
     await expect(page.getByRole("button", { name: "Schedule", exact: true })).toHaveCount(0);
 
     // The banner ends the session directly (no confirmation; the "End
-    // Impersonation" dialog belongs to the portal's Impersonation view) and
+    // Impersonation" dialog belongs to the portal's Impersonate page) and
     // replaces the location with the portal. Landing on /login here was
     // F-73; the portal landing is asserted strictly now.
     const activeCookie = await impersonationCookie(page);
@@ -212,7 +212,7 @@ test.describe("role variance: gridmaster impersonation", () => {
       (await history.json()) as { entries: { sessionId: string; endedAt: string | null }[] }
     ).entries.find((entry) => entry.sessionId === sessionId);
     expect(ended?.endedAt, "session ended in the database").toBeTruthy();
-    await expect(page.getByRole("button", { name: "All Users" })).toBeVisible({
+    await expect(gridmasterMenu(page)).toBeVisible({
       timeout: 20_000,
     });
 
@@ -233,7 +233,7 @@ test.describe("role variance: gridmaster impersonation", () => {
       decodeURIComponent(escapedCookie!.value),
     ) as { sessionId: string };
     await page.goto(`${QA_GRIDMASTER_ORIGIN}/gridmaster`);
-    await expect(page.getByRole("button", { name: "All Users" })).toBeVisible({ timeout: 20_000 });
+    await expect(gridmasterMenu(page)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(BANNER_TEXT)).toHaveCount(0);
     expect(await impersonationCookie(page), "cookie after the escape").toBeNull();
     // The escape ends the row too (F-72), so the next start is not refused.

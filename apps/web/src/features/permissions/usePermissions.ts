@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { decodeJwt } from "jose";
 import { toast } from "sonner";
+import { platformRoleFromClaims, type PlatformTeamRole } from "@dubgrid/authz";
 import { getOwnOrgRoleChangedMessage } from "@dubgrid/domain";
 import { useAuth } from "@/lib/auth-context";
 import { fetchAccountPermissions, refreshBrowserSession } from "@/features/account/client";
@@ -21,6 +23,11 @@ import type { Permissions } from "./shared";
 export interface WebPermissions extends Permissions {
   isOnSchedule: boolean;
   isManagementUser: boolean;
+  /**
+   * The DubGrid team role on the session, "owner" for the Gridmaster account.
+   * It decides what the portal draws; every endpoint reads the live role.
+   */
+  teamRole?: PlatformTeamRole | null;
   /** Your own stored avatar color in this organization; absent without a staff row. */
   ownAvatarColor?: number | null;
 }
@@ -39,6 +46,15 @@ const NO_PERMS: WebPermissions = {
 };
 
 const NO_CLAIMS = { effectiveRole: "user", orgId: null as string | null };
+
+function readTeamRole(accessToken: string | null): PlatformTeamRole | null {
+  if (!accessToken) return null;
+  try {
+    return platformRoleFromClaims(decodeJwt(accessToken));
+  } catch {
+    return null;
+  }
+}
 
 // ── User View toggle ───────────────────────────────────────────────────────
 // Client-side-only flag that lets admins preview the UI as a regular user.
@@ -133,6 +149,8 @@ export function usePermissions(): WebPermissions {
     [accessToken],
   );
 
+  const teamRole = useMemo(() => readTeamRole(accessToken), [accessToken]);
+
   const signedOut = !authLoading && (!accessToken || !userId);
 
   const query = useQuery({
@@ -151,6 +169,8 @@ export function usePermissions(): WebPermissions {
     if (query.data) {
       return {
         ...query.data.permissions,
+        // Impersonating shows the member's own app, so nothing may draw the portal then.
+        teamRole: query.data.permissions.isImpersonating ? null : teamRole,
         isOnSchedule: query.data.isOnSchedule ?? false,
         isManagementUser: query.data.isManagementUser ?? false,
         ownAvatarColor: query.data.ownAvatarColor ?? null,
@@ -162,6 +182,7 @@ export function usePermissions(): WebPermissions {
     if (query.isError) {
       return {
         ...buildPerms(claims.effectiveRole, claims.orgId, false),
+        teamRole,
         isOnSchedule: false,
         isManagementUser: false,
       };
@@ -172,7 +193,7 @@ export function usePermissions(): WebPermissions {
     // waiting on this one. isLoading stays true, so gates that key off it are
     // unaffected.
     return claims.orgId ? { ...LOADING_PERMS, orgId: claims.orgId } : LOADING_PERMS;
-  }, [authLoading, accessToken, userId, query.data, query.isError, claims]);
+  }, [authLoading, accessToken, userId, query.data, query.isError, claims, teamRole]);
 
   // Membership and employees changes re-resolve permissions in the open tab.
   // The channels are shared per user (see permissionsRealtime.ts), so a token

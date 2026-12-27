@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditOrigin } from "@/lib/audit/origin";
 import { z } from "zod";
 import { requireOrgPermissions } from "@/app/api/shared/permissions";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
@@ -98,6 +99,7 @@ export async function POST(req: NextRequest) {
     });
 
     await serviceClient.from("audit_log").insert({
+      ...(await auditOrigin()),
       org_id: orgId,
       actor_id: user.id,
       actor_email: user.email ?? null,

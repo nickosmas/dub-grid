@@ -138,6 +138,8 @@ export const queryKeys = {
     allOrganizations: () => ["gm", "organizations"] as const,
     allUsers: () => ["gm", "users"] as const,
     accounts: () => ["gm", "accounts"] as const,
+    team: () => ["gm", "team"] as const,
+    platformHealth: () => ["gm", "platform-health"] as const,
     security: () => ["gm", "security"] as const,
     sessions: (page: number, limit: number, filters = "") =>
       ["gm", "security", "sessions", page, limit, filters] as const,

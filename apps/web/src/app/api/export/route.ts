@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import { auditOrigin } from "@/lib/audit/origin";
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -258,6 +259,7 @@ export async function GET(req: NextRequest) {
 
     // Audit log the export
     await serviceClient.from("audit_log").insert({
+      ...(await auditOrigin()),
       org_id: effectiveOrgId,
       actor_id: user.id,
       actor_email: user.email,

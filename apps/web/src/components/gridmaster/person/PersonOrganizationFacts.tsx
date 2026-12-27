@@ -9,7 +9,6 @@ import {
 } from "@dubgrid/domain";
 import type { ReactNode } from "react";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
-import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import type {
   GridmasterPersonOrganization,
@@ -19,9 +18,8 @@ import type {
 import { formatOrganizationRoleLabel } from "@/lib/client-facing";
 import { permissionLabel, uniqueLabels } from "@/lib/permission-labels";
 import type { Invitation } from "@/types";
-import { PersonField, PersonFieldGrid, PersonSection, PersonSubheading } from "./PersonField";
+import { PersonField, PersonFieldGrid } from "./PersonField";
 import { formatActor, formatDay, formatMoment } from "./person-format";
-import { PersonScheduleSection } from "./PersonScheduleSection";
 
 function namesOf(ids: number[], names: Record<number, string>, order?: number[]): string {
   const rank = new Map((order ?? []).map((id, index) => [id, index]));
@@ -51,7 +49,7 @@ function invitationState(
   return { label: "Pending", tone: "info" };
 }
 
-function MembershipFacts({
+export function MembershipFacts({
   organization,
   record,
 }: {
@@ -85,7 +83,6 @@ function MembershipFacts({
         label="Permissions"
         value={granted.length > 0 ? granted.join(", ") : null}
         empty={membership.orgRole === "admin" ? "None granted" : "Not applicable"}
-        wide
       />
       <PersonField
         label={terminology.departmentLabel}
@@ -126,7 +123,7 @@ function MembershipFacts({
   );
 }
 
-function StaffFacts({
+export function StaffFacts({
   employee,
   organization,
   record,
@@ -164,9 +161,7 @@ function StaffFacts({
       {employee.firstDay ? (
         <PersonField label="First day" value={formatFirstDay(employee.firstDay)} tabular />
       ) : null}
-      {employee.statusNote ? (
-        <PersonField label="Status note" value={employee.statusNote} wide />
-      ) : null}
+      {employee.statusNote ? <PersonField label="Status note" value={employee.statusNote} /> : null}
       <PersonField label="Email" value={employee.email} />
       <PersonField label="Phone" value={employee.phone} />
       <PersonField
@@ -200,7 +195,7 @@ function StaffFacts({
         empty="None"
       />
       {employee.contactNotes ? (
-        <PersonField label="Contact notes" value={employee.contactNotes} wide />
+        <PersonField label="Contact notes" value={employee.contactNotes} />
       ) : null}
       <PersonField
         label="Added"
@@ -219,7 +214,7 @@ function StaffFacts({
   );
 }
 
-function InvitationHistory({
+export function InvitationHistory({
   invitations,
   record,
   renderActions,
@@ -260,61 +255,5 @@ function InvitationHistory({
         );
       })}
     </ul>
-  );
-}
-
-/** Everything about the person in one organization. */
-export function PersonOrganizationCard({
-  organization,
-  record,
-  onOpenOrganization,
-  membershipActions,
-  renderStaffActions,
-  renderInvitationActions,
-}: {
-  organization: GridmasterPersonOrganization;
-  record: GridmasterPersonRecord;
-  onOpenOrganization: (orgId: string) => void;
-  membershipActions?: ReactNode;
-  renderStaffActions?: (employee: GridmasterStaffRecord) => ReactNode;
-  renderInvitationActions?: (invitation: Invitation) => ReactNode;
-}) {
-  const { org, employees, invitations } = organization;
-  return (
-    <PersonSection
-      title={org.name}
-      description={org.slug ? `${org.slug}.dubgrid.com` : undefined}
-      actions={
-        <Button className="dg-btn dg-btn-secondary" onClick={() => onOpenOrganization(org.id)}>
-          Open organization employees
-        </Button>
-      }
-    >
-      <PersonSubheading>Membership</PersonSubheading>
-      <MembershipFacts organization={organization} record={record} />
-      {membershipActions ? <div className="flex flex-wrap gap-2">{membershipActions}</div> : null}
-
-      <PersonSubheading>Staff record</PersonSubheading>
-      {employees.length === 0 ? (
-        <EmptyState size="inline" title="No staff record" />
-      ) : (
-        employees.map((employee) => (
-          <div key={employee.id} className="flex flex-col gap-3">
-            <StaffFacts employee={employee} organization={organization} record={record} />
-            {renderStaffActions ? (
-              <div className="flex flex-wrap gap-2">{renderStaffActions(employee)}</div>
-            ) : null}
-            <PersonScheduleSection employeeId={employee.id} />
-          </div>
-        ))
-      )}
-
-      <PersonSubheading>Invitations</PersonSubheading>
-      <InvitationHistory
-        invitations={invitations}
-        record={record}
-        renderActions={renderInvitationActions}
-      />
-    </PersonSection>
   );
 }

@@ -1,4 +1,5 @@
 import { isTestSandbox } from "./test-sandbox-account";
+import { auditOrigin } from "@/lib/audit/origin";
 import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
@@ -562,6 +563,7 @@ async function applyProfileUpdateRequest(input: {
   await Promise.all([
     cacheDel(CacheKey.orgDirectory(request.orgId), CacheKey.tenantStats()),
     input.serviceClient.from("audit_log").insert({
+      ...(await auditOrigin()),
       org_id: request.orgId,
       actor_id: input.actorId,
       actor_email: input.actorEmail,

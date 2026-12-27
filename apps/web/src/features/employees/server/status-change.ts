@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import { auditOrigin } from "@/lib/audit/origin";
 import type { getServiceClient } from "@/lib/supabase-service";
 import { endUserSessionsInOrganization } from "@/lib/auth/revocation";
 import {
@@ -764,6 +765,7 @@ export async function applyStatusChange(
   }
 
   const { error: auditError } = await serviceClient.from("audit_log").insert({
+    ...(await auditOrigin()),
     org_id: orgId,
     actor_id: actor.id,
     actor_email: actor.email ?? null,

@@ -1,0 +1,66 @@
+"use client";
+
+import { createContext, useContext } from "react";
+import type { PlatformPermission, PlatformTeamRole } from "@dubgrid/authz";
+import type { GridmasterPersonTarget } from "@/features/gridmaster/client";
+import type {
+  BillingTab,
+  OrganizationTab,
+  PersonTab,
+  PortalArea,
+  SecurityTab,
+} from "@/features/gridmaster/portal-areas";
+
+export type HomeTab = "todo" | "numbers";
+
+/** Where someone is in the portal. A page with tabs keeps the open one here, so Back returns to it. */
+export type PortalPlace =
+  | { page: "home"; tab?: HomeTab }
+  | { page: "organizations" }
+  | { page: "people" }
+  | { page: "billing"; tab?: BillingTab }
+  | { page: "security"; tab?: SecurityTab }
+  | { page: "platform" }
+  | { page: "team"; memberId?: string }
+  | { page: "organization"; orgId: string; tab?: OrganizationTab }
+  | { page: "person"; target: GridmasterPersonTarget; tab?: PersonTab }
+  | { page: "new-organization" }
+  | { page: "impersonate"; userId?: string; orgIds?: string[] }
+  | { page: "alerts"; alertId?: string };
+
+/** The menu item a place belongs to, so an organization keeps Organizations lit. */
+export function areaOf(place: PortalPlace): PortalArea | null {
+  switch (place.page) {
+    case "organization":
+    case "new-organization":
+      return "organizations";
+    case "person":
+    case "impersonate":
+      return "people";
+    case "alerts":
+      return null;
+    default:
+      return place.page;
+  }
+}
+
+export interface PortalNavigation {
+  role: PlatformTeamRole;
+  currentUserId: string | null;
+  can: (permission: PlatformPermission) => boolean;
+  /** Opens a place, asking first when something typed would be lost. */
+  go: (place: PortalPlace) => void;
+  /** Switches a tab in place, without adding a step for Back. */
+  switchTo: (place: PortalPlace) => void;
+  back: () => void;
+}
+
+const PortalNavigationContext = createContext<PortalNavigation | null>(null);
+
+export const PortalNavigationProvider = PortalNavigationContext.Provider;
+
+export function usePortal(): PortalNavigation {
+  const value = useContext(PortalNavigationContext);
+  if (!value) throw new Error("usePortal needs a PortalNavigationProvider");
+  return value;
+}
