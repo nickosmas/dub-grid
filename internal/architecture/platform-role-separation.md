@@ -59,8 +59,8 @@ These replace the points above that they contradict.
 
 - **Owners and Administrators are rows in `platform_leads`** (migration 190), which
   only the server reads; `is_platform_lead(id)` asks for either. Their token's
-  `platform_role` still says `gridmaster`. The columns on `profiles` are a copy
-  that migration 191 removes, and changing them is refused.
+  `platform_role` still says `gridmaster`. `profiles` says nothing about it
+  (migration 191).
   Impersonation, policies and `is_gridmaster()` work for them unchanged; what
   stays with an Owner asks `is_platform_owner()` or an Owner-only permission.
 - **`platform_rank` decides who may change whom**: 3 Owner, 2 Administrator,
