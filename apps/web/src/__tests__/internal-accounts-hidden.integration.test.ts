@@ -16,6 +16,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { Client } from "pg";
 import { beginWithLocks, policyGrantTables } from "./helpers/migration-locks";
 import { simulatedTokenClaims } from "./helpers/simulated-jwt";
+import { restoreProfilePlatformColumns } from "./helpers/profile-platform-columns";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -156,6 +157,7 @@ afterAll(async () => {
 describe.runIf(reachable)("internal accounts hidden from clients (081, live DB)", () => {
   beforeEach(async () => {
     await beginWithLocks(db, migrationLocks);
+    await restoreProfilePlatformColumns(db);
     // 155 added a column to get_org_directory, and CREATE OR REPLACE cannot
     // change a return type, so 081's version goes in over a dropped one.
     await db.query("DROP FUNCTION IF EXISTS public.get_org_directory(UUID, INT, INT)");
