@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const checkRateLimit = vi.fn();
@@ -159,7 +160,7 @@ function createServiceClientMock(input?: {
                   error: null,
                 }
               : {
-                  data: input?.profile ?? { platform_role: "none" },
+                  data: table === "platform_leads" ? leadRow(input?.profile) : null,
                   error: null,
                 },
           ),
