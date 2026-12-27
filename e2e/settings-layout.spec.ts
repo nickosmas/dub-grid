@@ -33,7 +33,7 @@ test("settings layouts stay contained as the desktop viewport narrows", async ({
     expect(displayLayout.cardsContained).toBe(true);
 
     await page.goto(`${QA_CALM_HAVEN_ORIGIN}/settings?section=staff-roles`);
-    await expect(page.getByText("Schedule eligibility")).toBeVisible();
+    await expect(page.getByText("Can limit jobs")).toBeVisible();
     const rolesLayout = await page.evaluate(() => {
       const table = document.querySelector<HTMLElement>("[data-compact-role-table]");
       const card = table?.closest<HTMLElement>(".dg-page-enter");
