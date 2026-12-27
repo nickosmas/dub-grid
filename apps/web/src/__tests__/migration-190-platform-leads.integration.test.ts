@@ -55,7 +55,7 @@ describe.runIf(ready)("who runs DubGrid (190, live DB)", () => {
     await db.query("BEGIN");
     await applyMissingMigrations(db, "190");
     const { rows: owners } = await db.query(
-      `SELECT user_id FROM public.platform_leads WHERE role = 'owner' LIMIT 1`,
+      `SELECT user_id FROM public.platform_leads WHERE role = 'owner' ORDER BY user_id LIMIT 1`,
     );
     owner = owners[0].user_id;
     const { rows } = await db.query(
