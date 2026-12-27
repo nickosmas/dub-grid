@@ -156,6 +156,13 @@ export const recoverySurgeLimiter = createSlidingWindowLimiter(100, "10 s");
  */
 export const emailTargetLimiter = createSlidingWindowLimiter(5, "1 h");
 
+/**
+ * How many high-impact changes one person on the DubGrid team can make in an
+ * hour (`lib/platform-impact.ts`), and how often an Owner hears it was reached.
+ */
+export const platformImpactLimiter = createSlidingWindowLimiter(20, "1 h");
+export const platformImpactAlertLimiter = createSlidingWindowLimiter(1, "1 h");
+
 export function getRateLimitConfigStatus(): {
   configured: boolean;
   productionReady: boolean;

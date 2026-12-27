@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { platformRoleCan, type PlatformPermission, type PlatformTeamRole } from "@dubgrid/authz";
+import { platformRoleCan, type PlatformPermission, type PlatformAccess } from "@dubgrid/authz";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requirePlatformPermission = vi.fn();
@@ -18,11 +18,11 @@ const rpc = vi.fn();
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: () => null }));
 vi.mock("@/lib/api-auth", () => ({
   requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
-    role: "owner",
+    access: ["owner"],
     ...(await requirePlatformPermission(req, permission)),
   }),
-  refusePlatformAction: (auth: { role: PlatformTeamRole }, permission: PlatformPermission) =>
-    platformRoleCan(auth.role, permission) ? null : NextResponse.json({}, { status: 403 }),
+  refusePlatformAction: (auth: { access: PlatformAccess }, permission: PlatformPermission) =>
+    platformRoleCan(auth.access, permission) ? null : NextResponse.json({}, { status: 403 }),
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 vi.mock("@/lib/rate-limit", () => ({
@@ -321,7 +321,7 @@ describe("who may change which policy", () => {
   it("keeps the defaults for every organization with the Owner", async () => {
     requirePlatformPermission.mockResolvedValueOnce({
       user: { id: "staff" },
-      role: "billing",
+      access: ["billing"],
     });
     const response = await post({ scope: "billing", off: true, reason: "Testing the refusal" });
     expect(response.status).toBe(403);

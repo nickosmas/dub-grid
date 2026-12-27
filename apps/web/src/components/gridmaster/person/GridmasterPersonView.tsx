@@ -87,7 +87,7 @@ export default function GridmasterPersonView({
   target: GridmasterPersonTarget;
   tab?: PersonTab;
 }) {
-  const { role, can, back, go, switchTo, currentUserId } = usePortal();
+  const { access, can, back, go, switchTo, currentUserId } = usePortal();
   const queryClient = useQueryClient();
   const stepUp = useStepUpAction();
   const [dialog, setDialog] = useState<AccountDialog>(null);
@@ -253,7 +253,10 @@ export default function GridmasterPersonView({
   const invited = record.organizations.filter(
     (organization) => organization.invitations.length > 0,
   );
-  const tabs = personTabs(role, { hasAccount: Boolean(account), hasStaffRecord: staff.length > 0 });
+  const tabs = personTabs(access, {
+    hasAccount: Boolean(account),
+    hasStaffRecord: staff.length > 0,
+  });
   const current = tabs.find((item) => item.value === tab)?.value ?? "overview";
   const mainOrganization =
     record.organizations.find((organization) => organization.org.id === primaryOrgId) ??

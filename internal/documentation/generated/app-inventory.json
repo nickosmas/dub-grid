@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:7b5dbcb24cd66db0fc8e611b8522415a384fd08d2159e51957287bce03f1cb63",
+  "sourceDigest": "sha256:db30284c9b3fe61ae718e4159988e59de430d52a668455d301e330c3fe4e2ac0",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1631,6 +1631,15 @@
       }
     },
     {
+      "id": "http:GET:/api/gridmaster/succession",
+      "method": "GET",
+      "path": "/api/gridmaster/succession",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/succession/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/gridmaster/team",
       "method": "GET",
       "path": "/api/gridmaster/team",
@@ -2858,6 +2867,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/subscription/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/succession",
+      "method": "POST",
+      "path": "/api/gridmaster/succession",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/succession/route.ts"
       }
     },
     {
@@ -6036,6 +6054,26 @@
       "source": {
         "path": "supabase/migrations/184_sample_organization.sql"
       }
+    },
+    {
+      "id": "migration:185_platform_administrators.sql",
+      "version": "185",
+      "name": "platform_administrators",
+      "file": "185_platform_administrators.sql",
+      "sha256": "1b8efae4ed5dde8ee1f26bba678cd7e8ab34311145bf8fb303d2050d5bb33270",
+      "source": {
+        "path": "supabase/migrations/185_platform_administrators.sql"
+      }
+    },
+    {
+      "id": "migration:186_platform_succession.sql",
+      "version": "186",
+      "name": "platform_succession",
+      "file": "186_platform_succession.sql",
+      "sha256": "a5539fcc6b1c2a843cbc3022db913760fd38570238fc0bf0faf52c0787b0d385",
+      "source": {
+        "path": "supabase/migrations/186_platform_succession.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6397,6 +6435,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/180_platform_team_roles.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_succession",
+      "schema": "public",
+      "table": "platform_succession",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/186_platform_succession.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/186_platform_succession.sql"
       }
     },
     {

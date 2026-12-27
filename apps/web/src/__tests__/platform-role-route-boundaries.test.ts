@@ -112,7 +112,7 @@ describe("Gridmaster routes by team role", () => {
   it("never hands a team role a client the database would refuse", () => {
     const userClient = routes
       .filter((route) => /createRequestSupabaseClient\(req\)/.test(route.source))
-      .filter((route) => !/auth\.role === "owner"/.test(route.source))
+      .filter((route) => !/isGridmasterAccess\(auth\.access\)/.test(route.source))
       .filter((route) =>
         route.permissions.some((permission) =>
           PLATFORM_STAFF_ROLES.some((role) => platformRoleCan(role, permission)),

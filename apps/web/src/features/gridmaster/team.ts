@@ -1,11 +1,17 @@
-import { platformRoleCan, type PlatformStaffRole, type PlatformTeamRole } from "@dubgrid/authz";
+import {
+  canManageTeamMember,
+  platformRank,
+  platformRoleCan,
+  type PlatformAccess,
+  type PlatformTeamRole,
+} from "@dubgrid/authz";
 
 export interface PlatformTeamMember {
   id: string;
   email: string | null;
   firstName: string | null;
   lastName: string | null;
-  role: PlatformTeamRole;
+  access: PlatformAccess;
   createdAt: string | null;
   lastSignInAt: string | null;
   deactivatedAt: string | null;
@@ -17,14 +23,15 @@ export type PlatformTeamAction =
       email: string;
       firstName: string;
       lastName: string;
-      role: PlatformStaffRole;
+      access: PlatformTeamRole[];
     }
-  | { action: "changeRole"; userId: string; role: PlatformStaffRole }
+  | { action: "changeAccess"; userId: string; access: PlatformTeamRole[] }
   | { action: "setActive"; userId: string; active: boolean }
   | { action: "remove"; userId: string };
 
 export const TEAM_ROLE_LABELS: Record<PlatformTeamRole, string> = {
   owner: "Owner",
+  administrator: "Administrator",
   support: "Support",
   security: "Security",
   operations: "Operations",
@@ -32,12 +39,29 @@ export const TEAM_ROLE_LABELS: Record<PlatformTeamRole, string> = {
   engineering: "Engineering",
 };
 
-/** A DubGrid team account: the Owner or a team role. It belongs to no organization. */
+/** "Support, Billing": every role someone holds. */
+export function teamAccessLabel(access: PlatformAccess): string {
+  return access.map((role) => TEAM_ROLE_LABELS[role]).join(", ");
+}
+
+/** What the signed-in person may do to someone else on the team. */
+export function teamMemberActions(
+  caller: { id: string | null; access: PlatformAccess },
+  member: PlatformTeamMember,
+): { manage: boolean; deactivate: boolean; reactivate: boolean } {
+  if (member.id === caller.id) return { manage: false, deactivate: false, reactivate: false };
+  const manage = canManageTeamMember(caller.access, member.access);
+  // In an emergency an Administrator may deactivate another; only an Owner undoes it.
+  const peers = platformRank(caller.access) === 2 && platformRank(member.access) === 2;
+  return { manage, deactivate: manage || peers, reactivate: manage };
+}
+
+/** A DubGrid team account: an Owner, an Administrator or a working role. It belongs to no organization. */
 export function isTeamAccount(permissions: {
   isGridmaster: boolean;
-  teamRole?: PlatformTeamRole | null;
+  teamAccess?: PlatformAccess;
 }): boolean {
-  return permissions.isGridmaster || Boolean(permissions.teamRole);
+  return permissions.isGridmaster || Boolean(permissions.teamAccess?.length);
 }
 
 /**
@@ -47,7 +71,7 @@ export function isTeamAccount(permissions: {
 export function opensPortal(permissions: {
   isGridmaster: boolean;
   isImpersonating: boolean;
-  teamRole?: PlatformTeamRole | null;
+  teamAccess?: PlatformAccess;
 }): boolean {
   return isTeamAccount(permissions) && !permissions.isImpersonating;
 }
@@ -55,15 +79,20 @@ export function opensPortal(permissions: {
 /** Billing belongs to its own team role, so a view leaves it out for the others. */
 export function hidesBilling(permissions: {
   isImpersonating: boolean;
-  teamRole?: PlatformTeamRole | null;
+  viewerAccess?: PlatformAccess;
 }): boolean {
-  const { isImpersonating, teamRole } = permissions;
-  return isImpersonating && Boolean(teamRole) && !platformRoleCan(teamRole!, "billing.read");
+  const { isImpersonating, viewerAccess } = permissions;
+  return (
+    isImpersonating &&
+    Boolean(viewerAccess?.length) &&
+    !platformRoleCan(viewerAccess, "billing.read")
+  );
 }
 
 /** What each role does, said where a role is given out. */
 export const TEAM_ROLE_DUTIES: Record<PlatformTeamRole, string> = {
-  owner: "Full access, including this page",
+  owner: "Everything, including pricing, Owners and Administrators",
+  administrator: "Everything customers need, and the team below them",
   support: "Helps customers and fixes staff records",
   security: "Access, sessions, activity and compliance",
   operations: "Sets up, suspends and restores organizations",

@@ -26,6 +26,7 @@ import {
 } from "./PortalCard";
 import { FindBox, FindResults, MIN_FIND_LENGTH } from "./PortalFind";
 import { readRecent } from "./recent";
+import { SuccessionBanner, usePendingSuccession } from "./Succession";
 import { useOwnerDashboard } from "./usePortalData";
 
 /** The activity of an organization that is gone still counts, but there is nothing to open. */
@@ -83,6 +84,8 @@ function OwnerHome({ tab }: { tab: HomeTab }) {
     billing: billingProblems(billing.data),
     down,
   });
+  const awaitsAnswer = usePendingSuccession() !== null;
+  const open = tasks.length + (awaitsAnswer ? 1 : 0);
   const loading = overview.isLoading || billing.isLoading;
   const failure = overview.error ?? billing.error ?? dashboard.error;
   const withTeam = tasks.filter((task) => holdersOf(task.role, team).length > 0).length;
@@ -101,9 +104,9 @@ function OwnerHome({ tab }: { tab: HomeTab }) {
         title={
           loading || tab === "numbers"
             ? "Home"
-            : tasks.length === 0
+            : open === 0
               ? "No items need attention"
-              : `${plural(tasks.length, "item needs", "items need")} attention`
+              : `${plural(open, "item needs", "items need")} attention`
         }
         subtitle={
           !loading && tab === "todo" && withTeam > 0
@@ -111,6 +114,7 @@ function OwnerHome({ tab }: { tab: HomeTab }) {
             : undefined
         }
       />
+      <SuccessionBanner members={team} />
       {failure ? (
         <Banner tone="danger">
           {formatClientErrorMessage(failure, "We couldn't load everything. Refresh and try again.")}
@@ -147,7 +151,7 @@ function OwnerHome({ tab }: { tab: HomeTab }) {
                 ))}
               </PortalCard>
             ) : null}
-            {tasks.length === 0 && !failure ? (
+            {open === 0 && !failure ? (
               <PortalCard>
                 <PortalEmptyRow>There are no open issues.</PortalEmptyRow>
               </PortalCard>
@@ -329,6 +333,6 @@ function SupportHome() {
 }
 
 export default function PortalHome({ tab = "todo" }: { tab?: HomeTab }) {
-  const { role } = usePortal();
-  return role === "owner" ? <OwnerHome tab={tab} /> : <SupportHome />;
+  const { can } = usePortal();
+  return can("numbers.read") ? <OwnerHome tab={tab} /> : <SupportHome />;
 }

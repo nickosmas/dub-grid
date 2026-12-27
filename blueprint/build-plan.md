@@ -1568,7 +1568,7 @@
   - [x] 68o. **Lessons are learned by doing** - each step says what to do and
         waits for the person to do it; Show me is gone, and help is offered only
         to someone who is stuck (owner, 2026-12-25).
-- [ ] 69. **Gridmaster roles and one portal per role** - the one Gridmaster
+- [x] 69. **Gridmaster roles and one portal per role** - the one Gridmaster
       account becomes the Owner; Support, Security, Operations, Billing and
       Engineering each see only what their job needs, and nothing the portal
       does today is lost (owner, 2026-12-26). Design: "Gridmaster by role"
@@ -1585,3 +1585,10 @@
         organization does, view only, without impersonating anyone.
   - [x] 69e. **A sample organization** - one with invented data that the Owner, Support,
         Operations and Engineering can open.
+  - [x] 69f. **Administrator, and protections for the team** - an Administrator
+        does everything customers need and manages the roles below; several
+        roles per person; two-factor for the whole team; a log nobody can
+        rewrite; an hourly limit and alerts to the Owners.
+  - [x] 69g. **No single person can lock DubGrid out** - an Owner helps another
+        Owner back in, a successor can take over after seven days without a
+        refusal, a weekly summary, and a tested recovery runbook.

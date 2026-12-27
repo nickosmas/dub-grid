@@ -52,10 +52,10 @@ describe("the Owner's to-do list", () => {
 
   it("gives a job only to someone active who has its role", () => {
     const team = [
-      { id: "a", role: "billing", deactivatedAt: "2026-12-01" },
-      { id: "b", role: "billing", deactivatedAt: null },
-      { id: "c", role: "owner", deactivatedAt: null },
-    ] as PlatformTeamMember[];
+      { id: "a", access: ["billing"], deactivatedAt: "2026-12-01" },
+      { id: "b", access: ["billing"], deactivatedAt: null },
+      { id: "c", access: ["owner"], deactivatedAt: null },
+    ] as unknown as PlatformTeamMember[];
     expect(holdersOf("billing", team).map((member) => member.id)).toEqual(["b"]);
     expect(holdersOf("support", team)).toEqual([]);
   });

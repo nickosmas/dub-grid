@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40 and 69, which
-are in progress.
+Items appear in build-plan order. Every item has shipped except 40, which is
+in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -101,7 +101,7 @@ are in progress.
 - **66** - On the phone, Home on a day off is one calm page: a sentence read from the absence's name over a picture of the sky, with the next shift and the week a tap away.
 - **67** - The landing page opens on a facility's spreadsheet wiped away to the same two weeks in DubGrid; every screen on it is the app's own.
 - **68** - Tours of the real schedule and hands-on lessons in Practice Mode, for everyone, regular users included.
-- **69** (in progress) - Gridmaster roles: the Owner runs everything, and Support, Security, Operations, Billing and Engineering each get one portal page for their job.
+- **69** - Gridmaster roles: the Owner runs everything, an Administrator everything customers need, and Support, Security, Operations, Billing and Engineering each get one portal page for their job.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -1120,11 +1120,26 @@ one it names.
 ### Platform and security
 
 - Each Gridmaster role sees only what its job needs; the Owner sees everything,
-  with who has each piece of work (owner, 2026-12-26). Only the Owner keeps the
-  platform role in the database. Everyone else on the team is refused unless
-  `platform-permissions.ts` allows it, checked by the endpoint, never by the
-  token. A team account belongs to no organization, and only the Owner sees or
-  changes one.
+  with who has each piece of work (owner, 2026-12-26). Only Owners and
+  Administrators keep the platform role in the database, and
+  `profiles.is_platform_owner` tells them apart. Everyone else on the team is
+  refused unless `platform-permissions.ts` allows it, checked by the endpoint,
+  never by the token. A team account belongs to no organization.
+- You can manage anyone below you on the team, never yourself, your equals or
+  anyone above you; an Owner also manages other Owners. Customers never wait for
+  the Owner: an Administrator does everything they need. Only an Owner adds or
+  removes Administrators, changes default prices, turns billing off for
+  everyone, or exports every organization at once. In an emergency an
+  Administrator may deactivate another, which only an Owner undoes (owner,
+  2026-12-26).
+- Everyone on the team has two-factor. The activity log can't be changed or
+  deleted, by the server included. High-impact changes stop at 20 an hour, and
+  every Owner is emailed about team changes (owner, 2026-12-26).
+- No single person can lock DubGrid out (owner, 2026-12-26): an Owner can reset
+  another's two-factor, and the Administrator named as successor can become an
+  Owner seven days after asking if no Owner refuses. The last resort is
+  `internal/operations/owner-recovery.md`. Email about anything less urgent
+  waits for Monday's summary.
 - Gridmaster's logs show everything recorded, more than an organization's own
   log ever does: the address and browser, the role of who acted, and every field
   before and after (owner, 2026-12-26).
@@ -1340,7 +1355,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `182`.
+  checksum-locked through `186`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

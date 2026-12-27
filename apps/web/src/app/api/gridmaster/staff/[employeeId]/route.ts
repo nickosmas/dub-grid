@@ -21,10 +21,10 @@ export async function GET(req: NextRequest, context: { params: Promise<{ employe
     const person = await buildPersonRecordForStaff(
       getServiceClient(),
       parsed.data.employeeId,
-      auth.role,
+      auth.access,
     );
     if (!person) return NextResponse.json({ error: NOT_FOUND }, { status: 404 });
-    return NextResponse.json({ person: personRecordFor(auth.role, person) });
+    return NextResponse.json({ person: personRecordFor(auth.access, person) });
   } catch (error) {
     logger.error({ error }, "gridmaster staff person GET failed");
     return NextResponse.json(

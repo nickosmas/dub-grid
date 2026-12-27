@@ -20,7 +20,9 @@ const HOOK_MINTED_CLAIMS = [
   "org_role",
   "org_slug",
   "platform_role",
+  "platform_owner",
   "platform_staff_role",
+  "platform_staff_roles",
 ] as const;
 
 describe("the live access token hook keeps minting every claim the app gates on", () => {
@@ -39,7 +41,7 @@ describe("the live access token hook keeps minting every claim the app gates on"
   });
 
   it("resolves the newest definition rather than a fixed migration", () => {
-    expect(hook.file).toBe("180_platform_team_roles.sql");
+    expect(hook.file).toBe("185_platform_administrators.sql");
   });
 });
 

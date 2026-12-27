@@ -1,4 +1,4 @@
-import { platformRoleCan, type PlatformTeamRole } from "@dubgrid/authz";
+import { platformRoleCan, type PlatformAccess } from "@dubgrid/authz";
 import type { GridmasterPersonRecord } from "../person-record";
 
 /**
@@ -6,7 +6,7 @@ import type { GridmasterPersonRecord } from "../person-record";
  * on the server, so nothing a role may not see reaches its browser.
  */
 export function personRecordFor(
-  role: PlatformTeamRole,
+  role: PlatformAccess,
   record: GridmasterPersonRecord,
 ): GridmasterPersonRecord {
   const seesStaffRecord = platformRoleCan(role, "people.record.read");

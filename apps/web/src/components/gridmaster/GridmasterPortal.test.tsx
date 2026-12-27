@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import GridmasterPortal from "./GridmasterPortal";
 
 const permissions = vi.hoisted(() => ({
-  current: { isGridmaster: false, teamRole: null as string | null, isLoading: false },
+  current: { isGridmaster: false, teamAccess: [] as string[], isLoading: false },
 }));
 const client = vi.hoisted(() => ({
   fetchPlatformOrganizations: vi.fn(),
@@ -42,7 +42,7 @@ vi.mock("next/dynamic", () => ({
 function renderAs(role: string | null) {
   permissions.current = {
     isGridmaster: role === "owner",
-    teamRole: role === "owner" ? null : role,
+    teamAccess: role ? [role] : [],
     isLoading: false,
   };
   render(

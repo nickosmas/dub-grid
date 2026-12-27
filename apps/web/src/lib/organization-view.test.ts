@@ -17,6 +17,9 @@ const client = {
         return query;
       };
     }
+    // The roles are read as a list, every other table as one row.
+    query.then = (done: (rows: unknown) => unknown) =>
+      Promise.resolve(tables.get(table) ?? { data: [], error: null }).then(done);
     query.maybeSingle = async () => tables.get(table) ?? { data: null, error: null };
     return query;
   },
@@ -52,14 +55,14 @@ beforeEach(() => {
     target_user_id: null,
   });
   set("profiles", { platform_role: "none" });
-  set("platform_role_assignments", { role: "support" });
+  set("platform_role_assignments", [{ role: "support" }]);
   set("organizations", { slug: "calm-haven" });
 });
 
 describe("verifyOrganizationView", () => {
   it("answers the role shown, with every permission an Admin can have", async () => {
     const view = await verifyOrganizationView(client, input);
-    expect(view).toMatchObject({ orgId: "o1", orgRole: "admin", viewerRole: "support" });
+    expect(view).toMatchObject({ orgId: "o1", orgRole: "admin", viewerAccess: ["support"] });
     expect(Object.values(view!.adminPermissions!).every(Boolean)).toBe(true);
     expect(filters).toEqual(
       expect.arrayContaining([
@@ -87,7 +90,7 @@ describe("verifyOrganizationView", () => {
   });
 
   it.each([
-    ["a role that may not view", () => set("platform_role_assignments", { role: "billing" })],
+    ["a role that may not view", () => set("platform_role_assignments", [{ role: "billing" }])],
     ["a role taken away", () => tables.delete("platform_role_assignments")],
     [
       "a deactivated viewer",

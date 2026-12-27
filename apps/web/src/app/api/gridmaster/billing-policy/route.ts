@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import type { PlatformPermission } from "@dubgrid/authz";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import {
   changedElsewhereMessage,
@@ -107,6 +108,12 @@ async function readPlatform(serviceClient: ReturnType<typeof getServiceClient>) 
   return platformFromRow(data as unknown as Record<string, unknown>);
 }
 
+const SCOPE_PERMISSIONS = {
+  organization: "billing.manage",
+  platform: "billing.defaults",
+  billing: "billing.switch",
+} as const satisfies Record<z.infer<typeof bodySchema>["scope"], PlatformPermission>;
+
 export async function GET(req: NextRequest) {
   const auth = await requirePlatformPermission(req, "billing.read");
   if ("response" in auth) return auth.response;
@@ -127,7 +134,11 @@ export async function POST(req: NextRequest) {
   const csrfError = validateCsrfOrigin(req);
   if (csrfError) return csrfError;
 
-  const auth = await requirePlatformPermission(req, ["billing.manage", "billing.defaults"]);
+  const auth = await requirePlatformPermission(req, [
+    "billing.manage",
+    "billing.defaults",
+    "billing.switch",
+  ]);
   if ("response" in auth) return auth.response;
   const { user } = auth;
 
@@ -142,10 +153,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
   }
 
-  const refusal = refusePlatformAction(
-    auth,
-    parsed.data.scope === "organization" ? "billing.manage" : "billing.defaults",
-  );
+  const refusal = refusePlatformAction(auth, SCOPE_PERMISSIONS[parsed.data.scope]);
   if (refusal) return refusal;
 
   // Either write changes when organizations lock, for one organization or all.

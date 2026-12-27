@@ -1,5 +1,7 @@
 "use client";
 
+import { usePortal } from "./portal/navigation";
+
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -121,6 +123,7 @@ function getFlagInfo(flag: PlatformFeatureFlag): { label: string; description: s
 }
 
 export default function PlatformFeatureFlagsView() {
+  const { can } = usePortal();
   const queryClient = useQueryClient();
   const [pendingFlag, setPendingFlag] = useState<PlatformFeatureFlag | null>(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -211,7 +214,11 @@ export default function PlatformFeatureFlagsView() {
         actions={
           <Switch
             checked={flag.enabled}
-            disabled={mutation.isPending}
+            disabled={
+              mutation.isPending ||
+              // Turning billing off for everyone is an Owner's decision.
+              (flag.key === "stripe" && flag.enabled && !can("billing.switch"))
+            }
             ariaLabel={`${info.label}: ${info.description}`}
             onChange={() => setPendingFlag(flag)}
           />

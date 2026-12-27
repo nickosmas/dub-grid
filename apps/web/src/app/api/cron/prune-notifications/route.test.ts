@@ -49,6 +49,9 @@ vi.mock("@/features/notifications/server/events", () => ({
   REPEAT_GUARD_NOTIFICATION_TYPES: ["billing_trial_expired", "invitation_expired"],
 }));
 
+const runOwnerDigest = vi.hoisted(() => vi.fn());
+vi.mock("@/features/gridmaster/server/owner-digest", () => ({ runOwnerDigest }));
+
 import { GET } from "./route";
 
 const NOW = new Date("2026-12-01T10:00:00.000Z");
@@ -69,12 +72,24 @@ describe("GET /api/cron/prune-notifications", () => {
     deleted.length = 0;
     batches = { in_app: [], email: [] };
     isFeatureEnabled.mockResolvedValue(true);
+    runOwnerDigest.mockReset().mockResolvedValue({ reminded: false, summary: false });
   });
 
   it("refuses a request without the cron secret", async () => {
     const response = await GET(request("Bearer wrong"));
     expect(response.status).toBe(401);
     expect(calls).toHaveLength(0);
+    expect(runOwnerDigest).not.toHaveBeenCalled();
+  });
+
+  it("still reminds the Owners with the switch off, and prunes when that fails", async () => {
+    isFeatureEnabled.mockResolvedValue(false);
+    await GET(request());
+    expect(runOwnerDigest).toHaveBeenCalledOnce();
+    isFeatureEnabled.mockResolvedValue(true);
+    runOwnerDigest.mockRejectedValue(new Error("down"));
+    expect((await GET(request())).status).toBe(200);
+    expect(calls).not.toHaveLength(0);
   });
 
   it("does nothing while the kill switch is off", async () => {
