@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { isGridmasterAccess } from "@dubgrid/authz";
 import {
   createRequestSupabaseClient,
   requirePlatformPermission,
   requireSensitiveActionAuth,
   stepUpResponseForRefusal,
 } from "@/lib/api-auth";
+import { refuseActionBurst } from "@/lib/platform-impact";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
@@ -34,6 +36,8 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
     if ("response" in assurance) {
       return assurance.response;
     }
+    const burst = await refuseActionBurst(req, auth.user);
+    if (burst) return burst;
 
     const params = await context.params;
     const parsed = paramsSchema.safeParse(params);
@@ -59,7 +63,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
     }
 
     const serviceClient = getServiceClient();
-    if (auth.role === "owner") {
+    if (isGridmasterAccess(auth.access)) {
       const result = await createRequestSupabaseClient(req).rpc("force_logout_user", {
         p_target_user_id: parsed.data.userId,
       });
@@ -67,9 +71,15 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
       if (result.error) {
         const stepUp = await stepUpResponseForRefusal(req, result.error);
         if (stepUp) return stepUp;
+        if (result.error.message === "TEAM_ACCOUNT_ABOVE_YOU") {
+          return NextResponse.json(
+            { error: "Only an Owner can end this person's sessions." },
+            { status: 403 },
+          );
+        }
         throw result.error;
       }
-    } else if (!(await loadPersonTarget(serviceClient, parsed.data.userId, auth.role))) {
+    } else if (!(await loadPersonTarget(serviceClient, parsed.data.userId, auth))) {
       return NextResponse.json(
         { error: "We couldn't find that account. Refresh the page and try again." },
         { status: 404 },

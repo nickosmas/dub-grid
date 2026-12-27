@@ -3,6 +3,7 @@ import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { fetchHiddenInternalUserIds } from "@dubgrid/data-access";
 import { requirePlatformPermission, requireSensitiveActionAuth } from "@/lib/api-auth";
+import { refuseActionBurst } from "@/lib/platform-impact";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
@@ -32,6 +33,8 @@ export async function GET(req: NextRequest) {
 
   const assurance = await requireSensitiveActionAuth(req);
   if ("response" in assurance) return assurance.response;
+  const burst = await refuseActionBurst(req, auth.user);
+  if (burst) return burst;
 
   const serviceClient = getServiceClient();
   const { orgId } = parsed.data;

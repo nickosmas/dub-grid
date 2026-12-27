@@ -1,32 +1,40 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { PLATFORM_STAFF_ROLES, type PlatformTeamRole } from "@dubgrid/authz";
+import {
+  isPlatformStaffRole,
+  PLATFORM_STAFF_ROLES,
+  type PlatformAccess,
+  type PlatformStaffRole,
+  type PlatformTeamRole,
+} from "@dubgrid/authz";
 import { Button } from "@/components/Button";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import CustomSelect from "@/components/CustomSelect";
 import { EmptyState } from "@/components/EmptyState";
+import { CheckboxChoices } from "@/components/ui/checkbox-choices";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Banner } from "@/components/ui/Banner";
-import { requireCredentialAssurance } from "@/features/account/client";
 import {
   changePlatformTeam,
   demoteGridmasterAccount,
   fetchPlatformTeam,
   forceLogoutGridmasterUser,
   promoteGridmasterAccount,
+  resetGridmasterPersonTwoFactor,
   sendGridmasterPasswordReset,
   updateGridmasterAccountActivation,
 } from "@/features/gridmaster/client";
 import {
   TEAM_ROLE_DUTIES,
   TEAM_ROLE_LABELS,
+  teamAccessLabel,
+  teamMemberActions,
   teamMemberName,
   type PlatformTeamMember,
 } from "@/features/gridmaster/team";
-import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import type { AssignableOrganizationRole } from "@/types";
@@ -40,70 +48,93 @@ import {
   PortalLoadingRows,
   PortalRow,
 } from "./PortalCard";
+import { SuccessionCard } from "./Succession";
 import { usePortalOrganizations } from "./usePortalData";
+import { useTeamAction } from "./useTeamAction";
 
-const ROLE_OPTIONS = (["owner", ...PLATFORM_STAFF_ROLES] as PlatformTeamRole[]).map((role) => ({
+const roleOption = <T extends PlatformTeamRole>(role: T) => ({
   value: role,
   label: `${TEAM_ROLE_LABELS[role]}: ${TEAM_ROLE_DUTIES[role]}`,
-}));
+});
 
-type Dialog = "role" | "reset" | "sessions" | "active" | "remove" | null;
+type AccessLevel = "working" | "administrator" | "owner";
 
-/** Runs a team change with fresh proof, then refreshes the list. */
-function useTeamAction() {
-  const queryClient = useQueryClient();
-  const stepUp = useStepUpAction();
-  const [busy, setBusy] = useState(false);
+const LEVEL_OPTIONS: { value: AccessLevel; label: string }[] = [
+  { value: "working", label: "One or more roles" },
+  roleOption("administrator"),
+  roleOption("owner"),
+];
 
-  async function run(
-    action: (accessToken: string) => Promise<unknown>,
-    success: string,
-    failure: string,
-  ): Promise<boolean> {
-    setBusy(true);
-    try {
-      const completed = await stepUp.run(async (accessToken) => {
-        await requireCredentialAssurance(accessToken);
-        await action(accessToken);
-      });
-      if (!completed) return false;
-      toast.success(success);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.gridmaster.team() });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.gridmaster.auditAll() });
-      return true;
-    } catch (error) {
-      toast.error(formatClientErrorMessage(error, failure));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return { run, busy, stepUpDialog: stepUp.dialog };
+function levelOf(access: PlatformAccess): AccessLevel {
+  if (access.includes("owner")) return "owner";
+  return access.includes("administrator") ? "administrator" : "working";
 }
+
+const sameAccess = (left: PlatformAccess, right: PlatformAccess) =>
+  left.length === right.length && left.every((role) => right.includes(role));
+
+/** What someone will hold. Only an Owner is offered more than the working roles. */
+function AccessPicker({
+  value,
+  onChange,
+}: {
+  value: PlatformAccess;
+  onChange: (access: PlatformTeamRole[]) => void;
+}) {
+  const { can } = usePortal();
+  const level = levelOf(value);
+  const roles: readonly PlatformStaffRole[] = value.filter(isPlatformStaffRole);
+  return (
+    <>
+      {can("team.administrators") ? (
+        <CustomSelect
+          ariaLabel="Access"
+          value={level}
+          options={LEVEL_OPTIONS}
+          onChange={(next) => onChange(next === "working" ? [] : [next as PlatformTeamRole])}
+        />
+      ) : null}
+      {level === "working" ? (
+        <CheckboxChoices
+          aria-label="Roles"
+          items={PLATFORM_STAFF_ROLES.map(roleOption)}
+          value={roles}
+          onChange={onChange}
+        />
+      ) : null}
+    </>
+  );
+}
+
+type Dialog = "role" | "reset" | "twoFactor" | "sessions" | "active" | "remove" | null;
 
 function AddMember({ onClose }: { onClose: () => void }) {
   const team = useTeamAction();
   const [draft, setDraft] = useState({ firstName: "", lastName: "", email: "" });
-  const [role, setRole] = useState<PlatformTeamRole>("support");
+  const [access, setAccess] = useState<PlatformTeamRole[]>([]);
+  const asOwner = access.includes("owner");
   const complete =
-    draft.email.trim() && (role === "owner" || (draft.firstName.trim() && draft.lastName.trim()));
+    draft.email.trim() && (asOwner || (draft.firstName.trim() && draft.lastName.trim()));
 
   async function add() {
     if (!complete) {
       toast.error("Fill in every field.");
       return;
     }
+    if (access.length === 0) {
+      toast.error("Choose at least one role.");
+      return;
+    }
     const email = draft.email.trim();
     const added = await team.run(
       (accessToken) =>
-        role === "owner"
+        asOwner
           ? promoteGridmasterAccount(email, accessToken)
           : changePlatformTeam(
               {
                 action: "add",
                 email,
-                role,
+                access,
                 firstName: draft.firstName.trim(),
                 lastName: draft.lastName.trim(),
               },
@@ -122,10 +153,8 @@ function AddMember({ onClose }: { onClose: () => void }) {
           title="Add someone to the team"
           message={
             <div className="flex flex-col gap-3">
-              {role === "owner" ? (
-                <span>
-                  An Owner must already have an account, and has full access, including this page.
-                </span>
+              {asOwner ? (
+                <span>An Owner must already have an account, and can remove any other Owner.</span>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
@@ -155,12 +184,7 @@ function AddMember({ onClose }: { onClose: () => void }) {
                 value={draft.email}
                 onChange={(event) => setDraft({ ...draft, email: event.target.value })}
               />
-              <CustomSelect
-                ariaLabel="Role"
-                value={role}
-                options={ROLE_OPTIONS}
-                onChange={(next) => setRole(next as PlatformTeamRole)}
-              />
+              <AccessPicker value={access} onChange={setAccess} />
             </div>
           }
           confirmLabel="Add to team"
@@ -177,16 +201,21 @@ function AddMember({ onClose }: { onClose: () => void }) {
 }
 
 function MemberPage({ member }: { member: PlatformTeamMember }) {
-  const { back, currentUserId } = usePortal();
+  const { access: ownAccess, back, currentUserId } = usePortal();
   const team = useTeamAction();
   const organizations = usePortalOrganizations();
   const [dialog, setDialog] = useState<Dialog>(null);
-  const [role, setRole] = useState<PlatformTeamRole>(member.role);
+  const [access, setAccess] = useState<PlatformTeamRole[]>([...member.access]);
+  const [reason, setReason] = useState("");
   const [nextOrg, setNextOrg] = useState("");
   const [nextOrgRole, setNextOrgRole] = useState<AssignableOrganizationRole>("user");
-  const isOwner = member.role === "owner";
+  const isOwner = member.access.includes("owner");
   const isYou = member.id === currentUserId;
   const name = teamMemberName(member);
+  const allowed = teamMemberActions({ id: currentUserId, access: ownAccess }, member);
+  const deactivated = Boolean(member.deactivatedAt);
+  // Reactivating an Administrator takes an Owner, so another one is told first.
+  const cannotUndo = !allowed.reactivate;
   const close = () => setDialog(null);
   const asking = team.stepUpDialog ? null : dialog;
 
@@ -202,38 +231,46 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
           <PersonAvatar person={{ id: member.id, userId: member.id }} name={name} size={52} />
         }
         title={isYou ? "You" : name}
-        subtitle={TEAM_ROLE_LABELS[member.role]}
+        subtitle={teamAccessLabel(member.access)}
       />
       {member.deactivatedAt ? (
-        <Banner tone="warning">They cannot sign in until you reactivate them.</Banner>
+        <Banner tone="warning">
+          {allowed.reactivate
+            ? "They cannot sign in until you reactivate them."
+            : "They cannot sign in until an Owner reactivates them."}
+        </Banner>
       ) : null}
       <PortalCard title="Account">
         <FactRow
-          label="Role"
+          label={member.access.length > 1 ? "Roles" : "Role"}
           actions={
-            isOwner ? null : (
+            isOwner || !allowed.manage ? null : (
               <Button
                 className="dg-btn dg-btn-secondary dg-btn-sm"
                 onClick={() => {
-                  setRole(member.role);
+                  setAccess([...member.access]);
                   setDialog("role");
                 }}
               >
-                Change role
+                Change access
               </Button>
             )
           }
         >
-          {TEAM_ROLE_LABELS[member.role]}
-          <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
-            {TEAM_ROLE_DUTIES[member.role]}
-          </span>
+          {member.access.map((role) => (
+            <span key={role} className="block">
+              {TEAM_ROLE_LABELS[role]}
+              <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
+                {TEAM_ROLE_DUTIES[role]}
+              </span>
+            </span>
+          ))}
         </FactRow>
         <FactRow label="Email">{member.email ?? "Not recorded"}</FactRow>
         <FactRow
           label="Password"
           actions={
-            member.email ? (
+            member.email && (isYou || allowed.manage) ? (
               <Button
                 className="dg-btn dg-btn-secondary dg-btn-sm"
                 onClick={() => setDialog("reset")}
@@ -245,66 +282,84 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
         >
           They set it themselves
         </FactRow>
+        {allowed.manage ? (
+          <FactRow
+            label="Two-factor"
+            actions={
+              <Button
+                className="dg-btn dg-btn-secondary dg-btn-sm"
+                onClick={() => setDialog("twoFactor")}
+              >
+                Reset two-factor
+              </Button>
+            }
+          >
+            Required for everyone on the team
+          </FactRow>
+        ) : null}
         <FactRow
           label="Last signed in"
           actions={
-            isYou ? null : (
+            allowed.manage ? (
               <Button
                 className="dg-btn dg-btn-secondary dg-btn-sm"
                 onClick={() => setDialog("sessions")}
               >
                 End all sessions
               </Button>
-            )
+            ) : null
           }
         >
           {member.lastSignInAt ? formatMoment(member.lastSignInAt) : "Never"}
         </FactRow>
       </PortalCard>
-      {isYou ? null : (
+      {(deactivated ? allowed.reactivate : allowed.deactivate) || allowed.manage ? (
         <PortalFoot>
-          <Button
-            className={`dg-btn ${member.deactivatedAt ? "dg-btn-primary" : "dg-btn-secondary"}`}
-            onClick={() => setDialog("active")}
-          >
-            {member.deactivatedAt ? "Reactivate" : "Deactivate"}
-          </Button>
-          <Button className="dg-btn dg-btn-danger" onClick={() => setDialog("remove")}>
-            Remove from team
-          </Button>
+          {(deactivated ? allowed.reactivate : allowed.deactivate) ? (
+            <Button
+              className={`dg-btn ${deactivated ? "dg-btn-primary" : allowed.manage ? "dg-btn-secondary" : "dg-btn-danger"}`}
+              onClick={() => setDialog("active")}
+            >
+              {deactivated ? "Reactivate" : "Deactivate"}
+            </Button>
+          ) : null}
+          {allowed.manage ? (
+            <Button className="dg-btn dg-btn-danger" onClick={() => setDialog("remove")}>
+              Remove from team
+            </Button>
+          ) : null}
         </PortalFoot>
-      )}
+      ) : null}
 
       {asking === "role" ? (
         <ConfirmDialog
-          title={`Change the role of ${name}?`}
+          title={`Change what ${name} can do?`}
           message={
             <div className="flex flex-col gap-3">
-              <span>They are signed out and see the new portal next time.</span>
-              <CustomSelect
-                ariaLabel="New role"
-                value={role}
-                options={ROLE_OPTIONS}
-                onChange={(next) => setRole(next as PlatformTeamRole)}
-              />
+              <span>They are signed out now, and the change applies when they sign in again.</span>
+              <AccessPicker value={access} onChange={setAccess} />
             </div>
           }
-          confirmLabel="Change role"
+          confirmLabel="Change access"
           variant="warning"
           isLoading={team.busy}
           onCancel={close}
           onConfirm={() => {
-            if (role === member.role) return close();
+            if (sameAccess(access, member.access)) return close();
+            if (access.length === 0) {
+              toast.error("Choose at least one role.");
+              return;
+            }
             return confirm(
               (accessToken) =>
-                role === "owner"
+                access.includes("owner")
                   ? promoteGridmasterAccount(member.email ?? "", accessToken)
                   : changePlatformTeam(
-                      { action: "changeRole", userId: member.id, role },
+                      { action: "changeAccess", userId: member.id, access },
                       accessToken,
                     ),
-              "Role changed",
-              "We couldn't change that role. Try again.",
+              "Access changed",
+              "We couldn't change their access. Try again.",
             );
           }}
         />
@@ -323,6 +378,43 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
               "We couldn't send that password reset.",
             )
           }
+        />
+      ) : null}
+      {asking === "twoFactor" ? (
+        <ConfirmDialog
+          title={`Reset two-factor for ${name}?`}
+          message={
+            <div className="flex flex-col gap-3">
+              <span>
+                Confirm by phone or in person that they asked for this. They are signed out now and
+                set up two-factor again when they sign in.
+              </span>
+              <input
+                className="dg-input"
+                aria-label="Reason"
+                placeholder="Reason"
+                maxLength={500}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </div>
+          }
+          confirmLabel="Reset two-factor"
+          variant="danger"
+          isLoading={team.busy}
+          onCancel={close}
+          onConfirm={() => {
+            if (!reason.trim()) {
+              toast.error("Give a reason. It is recorded in the activity log.");
+              return;
+            }
+            return confirm(
+              (accessToken) =>
+                resetGridmasterPersonTwoFactor(member.id, reason.trim(), accessToken),
+              "Two-factor reset",
+              "We couldn't reset their two-factor. Try again.",
+            );
+          }}
         />
       ) : null}
       {asking === "sessions" ? (
@@ -348,7 +440,9 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
           message={
             member.deactivatedAt
               ? "They can sign in again."
-              : "They cannot sign in until you reactivate them."
+              : cannotUndo
+                ? "They cannot sign in until an Owner reactivates them. You can't undo this."
+                : "They cannot sign in until you reactivate them."
           }
           confirmLabel={member.deactivatedAt ? "Reactivate" : "Deactivate"}
           variant={member.deactivatedAt ? "info" : "danger"}
@@ -433,9 +527,9 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
   );
 }
 
-/** Everyone who works on DubGrid, and the one role each of them has. */
+/** Everyone who works on DubGrid, and what each of them can do. */
 export default function PortalTeam({ memberId }: { memberId?: string }) {
-  const { go, back, currentUserId } = usePortal();
+  const { go, back, can, currentUserId } = usePortal();
   const [adding, setAdding] = useState(false);
   const teamQuery = useQuery({
     queryKey: queryKeys.gridmaster.team(),
@@ -463,7 +557,11 @@ export default function PortalTeam({ memberId }: { memberId?: string }) {
     <div className="flex flex-col gap-[18px]">
       <PortalHeading
         title="Team"
-        subtitle="Each person has one role. Only you can assign roles."
+        subtitle={
+          can("team.administrators")
+            ? "Administrators can manage everyone except Owners and other Administrators."
+            : "Only an Owner can add or change Administrators."
+        }
         actions={
           <Button className="dg-btn dg-btn-primary" onClick={() => setAdding(true)}>
             Add someone
@@ -490,17 +588,20 @@ export default function PortalTeam({ memberId }: { memberId?: string }) {
                 />
               }
               title={member.id === currentUserId ? "You" : teamMemberName(member)}
-              subtitle={TEAM_ROLE_DUTIES[member.role]}
+              subtitle={
+                member.access.length === 1 ? TEAM_ROLE_DUTIES[member.access[0]!] : undefined
+              }
               meta={
                 member.deactivatedAt
-                  ? `${TEAM_ROLE_LABELS[member.role]}, deactivated`
-                  : TEAM_ROLE_LABELS[member.role]
+                  ? `${teamAccessLabel(member.access)}, deactivated`
+                  : teamAccessLabel(member.access)
               }
               onOpen={() => go({ page: "team", memberId: member.id })}
             />
           ))
         )}
       </PortalCard>
+      <SuccessionCard members={members} />
       {adding ? <AddMember onClose={() => setAdding(false)} /> : null}
     </div>
   );

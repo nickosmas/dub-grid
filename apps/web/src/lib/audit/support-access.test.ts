@@ -118,8 +118,10 @@ describe("a visit as the organization reads it", () => {
       profiles: [
         { id: "owner-id", platform_role: "gridmaster" },
         { id: "member-id", platform_role: "none" },
+        { id: "former-owner-id", platform_role: "none" },
       ],
       platform_role_assignments: [{ user_id: "support-id" }],
+      impersonation_sessions: [{ gridmaster_id: "former-owner-id" }],
     };
     const client = {
       from: (table: string) => ({
@@ -129,10 +131,11 @@ describe("a visit as the organization reads it", () => {
     const by = (actorId: string) => entry({ actorId, action: "shift.created", details: {} });
     const shown = await forOrganizationReaders(
       client,
-      [by("owner-id"), by("support-id"), by("member-id")],
+      [by("owner-id"), by("support-id"), by("former-owner-id"), by("member-id")],
       "viewer-id",
     );
     expect(shown.map((row) => [row.actorId, row.actorName, row.actorEmail])).toEqual([
+      ["dubgrid", "DubGrid Support", null],
       ["dubgrid", "DubGrid Support", null],
       ["dubgrid", "DubGrid Support", null],
       ["member-id", "Sam Support", "support.person@example.com"],

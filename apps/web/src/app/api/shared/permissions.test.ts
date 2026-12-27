@@ -334,7 +334,7 @@ describe("requireOrgPermissions", () => {
       expect("response" in asOwner && asOwner.response.status).toBe(403);
 
       const read = await look(() => true);
-      expect(read).toMatchObject({ orgId: ORG, platformRole: null, viewing: view });
+      expect(read).toMatchObject({ orgId: ORG, platformAccess: [], viewing: view });
     });
 
     it("opens no organization but the one being viewed", async () => {
@@ -390,7 +390,7 @@ describe("requireOrgPermissions", () => {
     beforeEach(() => {
       requirePlatformPermission.mockImplementation(async (_req, permission) =>
         permission === "people.lookup"
-          ? { user: { id: STAFF }, role: "support" }
+          ? { user: { id: STAFF }, access: ["support"] }
           : { response: Response.json({}, { status: 403 }) },
       );
     });
@@ -398,7 +398,7 @@ describe("requireOrgPermissions", () => {
     it("admits a role that holds the permission the endpoint names", async () => {
       const result = await ask({ platformPermission: "people.lookup" });
       expect("response" in result).toBe(false);
-      if (!("response" in result)) expect(result.platformRole).toBe("support");
+      if (!("response" in result)) expect(result.platformAccess).toEqual(["support"]);
     });
 
     it("refuses a role that doesn't hold it, and any endpoint that names none", async () => {

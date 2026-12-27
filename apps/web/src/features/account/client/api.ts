@@ -408,7 +408,11 @@ export function requestMfaLifecycle(body: MfaLifecycleRequest, accessToken?: str
   );
 }
 
-export function fetchMfaReenrollStatus(): Promise<{ reenrollRequired: boolean }> {
+export function fetchMfaReenrollStatus(): Promise<{
+  reenrollRequired: boolean;
+  /** Asked of everyone on the DubGrid team, not after a reset. */
+  forTeam?: boolean;
+}> {
   return requestJson("/api/account/mfa-status", { method: "GET" }, { deadline: true });
 }
 

@@ -37,7 +37,7 @@ describe("usePermissions team role", () => {
     });
     const { result } = renderHook(() => usePermissions(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.teamRole).toBe("owner");
+    expect(result.current.teamAccess).toEqual(["owner"]);
   });
 
   it("is absent while impersonating, so the member's own app is shown", async () => {
@@ -47,6 +47,6 @@ describe("usePermissions team role", () => {
     const { result } = renderHook(() => usePermissions(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.isImpersonating).toBe(true);
-    expect(result.current.teamRole).toBeNull();
+    expect(result.current.teamAccess).toEqual([]);
   });
 });

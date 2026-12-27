@@ -1,6 +1,7 @@
 "use client";
 
 import type { BillingPolicy, BillingPolicyOverrides } from "@dubgrid/domain";
+import type { PlatformSuccession, SuccessionAction } from "../succession";
 import type { PlatformTeamAction, PlatformTeamMember } from "@/features/gridmaster/team";
 import type {
   PlatformOrganizationDetail,
@@ -171,6 +172,24 @@ export function fetchGridmasterUsers(): Promise<{ users: PlatformUser[] }> {
 
 export function fetchPlatformTeam(): Promise<{ members: PlatformTeamMember[] }> {
   return requestGridmasterJson("/api/gridmaster/team");
+}
+
+export function fetchPlatformSuccession(): Promise<{ succession: PlatformSuccession | null }> {
+  return requestGridmasterJson("/api/gridmaster/succession");
+}
+
+export function changePlatformSuccession(
+  input: SuccessionAction,
+  accessToken?: string,
+): Promise<{ success: true }> {
+  return requestGridmasterJson("/api/gridmaster/succession", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: JSON.stringify(input),
+  });
 }
 
 export function changePlatformTeam(

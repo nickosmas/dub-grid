@@ -35,7 +35,7 @@ import { organizationBillingQueryOptions } from "@/features/billing/queries";
 import { billingToneColors, describeHeaderBillingNotice } from "@/features/billing/trial-status";
 import MobileNavSheet from "@/components/MobileNavSheet";
 import { canSeeAllOpenShifts } from "@/lib/open-shift-visibility";
-import { isTeamAccount, TEAM_ROLE_LABELS } from "@/features/gridmaster/team";
+import { isTeamAccount, teamAccessLabel } from "@/features/gridmaster/team";
 import { queryKeys } from "@/lib/query-keys";
 import { getAvatarInitials } from "@/lib/utils";
 import { getAvatarTypography, getAvatarTone } from "@dubgrid/design-tokens";
@@ -162,7 +162,7 @@ export default function Header({ orgName }: HeaderProps) {
   const {
     orgId,
     isGridmaster,
-    teamRole,
+    teamAccess,
     inSample,
     role,
     canViewSchedule,
@@ -183,7 +183,7 @@ export default function Header({ orgName }: HeaderProps) {
     isManagementUser,
     isLoading: permsLoading,
   } = usePermissions();
-  const onTeam = isTeamAccount({ isGridmaster, teamRole });
+  const onTeam = isTeamAccount({ isGridmaster, teamAccess });
   const queryClient = useQueryClient();
   // Reaching for the tab starts its grid, so the click usually finds it ready.
   const primeSchedule = () => {
@@ -354,7 +354,9 @@ export default function Header({ orgName }: HeaderProps) {
   // and in presence; the auth user id seeds it when you have no staff row.
   const avatarSeed = authUser?.id ?? "";
   const avatarTone = getAvatarTone(avatarSeed, resolvedTheme === "dark", ownAvatarColor);
-  const roleLabel = teamRole ? TEAM_ROLE_LABELS[teamRole] : (ROLE_LABELS[role] ?? "User");
+  const roleLabel = teamAccess?.length
+    ? teamAccessLabel(teamAccess)
+    : (ROLE_LABELS[role] ?? "User");
   const canSeeBilling = useCanSeeBilling(isSuperAdmin && !inSample);
   const canShowBillingNotice =
     Boolean(orgId) && !isUserViewActive && !isImpersonating && (canSeeBilling || isGridmaster);

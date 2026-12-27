@@ -57,6 +57,16 @@ describe("TwoFactorReenrollGate", () => {
     expect(fetchMfaReenrollStatus).toHaveBeenCalledTimes(2);
   });
 
+  it("holds someone on the team until they set it up, and says why", async () => {
+    permissions = { isLoading: false, isGridmaster: true, isImpersonating: false };
+    fetchMfaReenrollStatus.mockResolvedValue({ reenrollRequired: true, forTeam: true });
+    renderGate();
+    expect(
+      await screen.findByRole("heading", { name: "Set up two-factor authentication" }),
+    ).toBeVisible();
+    expect(screen.queryByText("The app")).not.toBeInTheDocument();
+  });
+
   it("lets them sign out instead", async () => {
     fetchMfaReenrollStatus.mockResolvedValue({ reenrollRequired: true });
     renderGate();
@@ -73,10 +83,6 @@ describe("TwoFactorReenrollGate", () => {
 
   it.each([
     ["a public route", () => (pathname = "/login")],
-    [
-      "a Gridmaster",
-      () => (permissions = { isLoading: false, isGridmaster: true, isImpersonating: false }),
-    ],
     [
       "an impersonation",
       () => (permissions = { isLoading: false, isGridmaster: false, isImpersonating: true }),

@@ -23,9 +23,9 @@ function FindPeople() {
 }
 
 export default function PortalSecurity({ tab }: { tab?: SecurityTab }) {
-  const { role, switchTo, go, can } = usePortal();
+  const { access, switchTo, go, can } = usePortal();
   const { query } = useOwnerDashboard();
-  const tabs = securityTabs(role);
+  const tabs = securityTabs(access);
   const current = tabs.find((item) => item.value === tab)?.value ?? tabs[0]!.value;
   return (
     <div className="flex flex-col gap-[18px]">

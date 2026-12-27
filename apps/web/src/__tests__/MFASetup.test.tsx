@@ -279,6 +279,15 @@ describe("MFASetup", () => {
     expect(mockStartEnrollment).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    [false, "Set up two-factor"],
+    [true, "Turn off two-factor"],
+  ])("lets the button say whether it is on (%s)", (mfaEnabled, action) => {
+    render(<MFASetup mfaEnabled={mfaEnabled} onStatusChange={vi.fn()} />);
+    expect(screen.getByRole("button", { name: action })).toBeInTheDocument();
+    expect(screen.queryByText(/enabled/i)).not.toBeInTheDocument();
+  });
+
   it("cancelling removal discards the code without touching factors", async () => {
     render(<MFASetup mfaEnabled onStatusChange={vi.fn()} />);
     await userEvent.click(screen.getByRole("button", { name: "Turn off two-factor" }));

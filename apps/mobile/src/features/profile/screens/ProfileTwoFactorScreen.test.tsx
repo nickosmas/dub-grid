@@ -125,7 +125,8 @@ describe("ProfileTwoFactorScreen", () => {
 
     render(<ProfileTwoFactorScreen />);
 
-    expect(screen.getByText("Not enabled")).toBeInTheDocument();
+    // The button says whether it is on, so no status repeats it.
+    expect(screen.queryByText("Status")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Set up two-factor" }));
 
@@ -241,8 +242,7 @@ describe("ProfileTwoFactorScreen", () => {
 
     render(<ProfileTwoFactorScreen />);
 
-    expect(screen.getByText("Enabled")).toBeInTheDocument();
-
+    expect(screen.queryByText("Status")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Turn off two-factor" }));
 
     expect(screen.getByText("Turn off two-factor?")).toBeInTheDocument();

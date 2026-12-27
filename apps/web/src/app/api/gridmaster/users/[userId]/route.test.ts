@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { platformRoleCan, type PlatformPermission, type PlatformTeamRole } from "@dubgrid/authz";
+import { platformRoleCan, type PlatformPermission, type PlatformAccess } from "@dubgrid/authz";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requirePlatformPermission = vi.fn();
@@ -24,11 +24,11 @@ const { LoginEmailConflictError } = vi.hoisted(() => ({
 
 vi.mock("@/lib/api-auth", () => ({
   requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
-    role: "owner",
+    access: ["owner"],
     ...(await requirePlatformPermission(req, permission)),
   }),
-  refusePlatformAction: (auth: { role: PlatformTeamRole }, permission: PlatformPermission) =>
-    platformRoleCan(auth.role, permission) ? null : NextResponse.json({}, { status: 403 }),
+  refusePlatformAction: (auth: { access: PlatformAccess }, permission: PlatformPermission) =>
+    platformRoleCan(auth.access, permission) ? null : NextResponse.json({}, { status: 403 }),
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: () => null }));
@@ -173,7 +173,11 @@ describe("PATCH /api/gridmaster/users/[userId]", () => {
     expect(writeGridmasterAuditLog).not.toHaveBeenCalled();
   });
 
-  it("refuses a Gridmaster target", async () => {
+  it("refuses an Administrator who aims at another one", async () => {
+    requirePlatformPermission.mockResolvedValueOnce({
+      user: { id: "admin" },
+      access: ["administrator"],
+    });
     profileRow = { platform_role: "gridmaster", first_name: null, last_name: null };
     const response = await patch({ action: "editName", firstName: "A", lastName: "B" });
     expect(response.status).toBe(404);
@@ -288,12 +292,12 @@ describe("each team role's own changes", () => {
   it("lets Support fix a name but not a sign-in email", async () => {
     requirePlatformPermission.mockResolvedValueOnce({
       user: { id: "staff" },
-      role: "support",
+      access: ["support"],
     });
     expect((await patch({ action: "changeEmail", email: "a@example.com" })).status).toBe(403);
     requirePlatformPermission.mockResolvedValueOnce({
       user: { id: "staff" },
-      role: "support",
+      access: ["support"],
     });
     expect((await patch({ action: "editName", firstName: "A", lastName: "B" })).status).toBe(200);
   });
@@ -301,12 +305,12 @@ describe("each team role's own changes", () => {
   it("lets Security change a sign-in email but not a name", async () => {
     requirePlatformPermission.mockResolvedValueOnce({
       user: { id: "staff" },
-      role: "security",
+      access: ["security"],
     });
     expect((await patch({ action: "editName", firstName: "A", lastName: "B" })).status).toBe(403);
     requirePlatformPermission.mockResolvedValueOnce({
       user: { id: "staff" },
-      role: "security",
+      access: ["security"],
     });
     const response = await patch({ action: "changeEmail", email: "augusta@example.com" });
     expect(response.status).toBe(200);

@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { alertOwnersOfTeamEvent } from "@/features/gridmaster/server/owner-alerts";
 import { auditOrigin } from "@/lib/audit/origin";
 import type { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
@@ -58,6 +59,7 @@ export async function writeGridmasterAuditLog({
     );
     throw error;
   }
+  alertOwnersOfTeamEvent(serviceClient, { action, actor, details });
 }
 
 /** For a change that has already committed: a failed audit write is reported, not answered. */

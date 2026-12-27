@@ -1,4 +1,10 @@
-import { platformRoleCan, type PlatformPermission, type PlatformTeamRole } from "@dubgrid/authz";
+import {
+  isGridmasterAccess,
+  platformRoleCan,
+  type PlatformAccess,
+  type PlatformPermission,
+  type PlatformStaffRole,
+} from "@dubgrid/authz";
 
 export type PortalArea =
   "home" | "organizations" | "people" | "billing" | "security" | "platform" | "team";
@@ -22,9 +28,8 @@ const AREA_LABELS: Record<PortalArea, string> = {
   team: "Team",
 };
 
-/** Everyone but the Owner has one page, the page for their job. */
-const START: Record<PlatformTeamRole, PortalArea> = {
-  owner: "home",
+/** The page for each working role's job. */
+const PAGES: Record<PlatformStaffRole, PortalArea> = {
   support: "home",
   security: "security",
   operations: "organizations",
@@ -32,32 +37,37 @@ const START: Record<PlatformTeamRole, PortalArea> = {
   engineering: "platform",
 };
 
-export function startArea(role: PlatformTeamRole): PortalArea {
-  return START[role];
+function pagesOf(access: PlatformAccess): PortalArea[] {
+  const every = Object.keys(AREA_LABELS) as PortalArea[];
+  if (isGridmasterAccess(access)) return every;
+  const held = new Set(access.map((role) => PAGES[role as PlatformStaffRole]));
+  return every.filter((area) => held.has(area));
 }
 
-/** The side menu. Only the Owner has more than one page to choose from. */
-export function portalAreas(role: PlatformTeamRole): PortalTab<PortalArea>[] {
-  if (role !== "owner") return [];
-  return (Object.keys(AREA_LABELS) as PortalArea[]).map((value) => ({
-    value,
-    label: AREA_LABELS[value],
-  }));
+export function startArea(access: PlatformAccess): PortalArea {
+  return pagesOf(access)[0] ?? "home";
 }
 
-function allowed<T extends string>(role: PlatformTeamRole, rules: Rule<T>[]): PortalTab<T>[] {
+/** The side menu, empty for someone with a single page. */
+export function portalAreas(access: PlatformAccess): PortalTab<PortalArea>[] {
+  const pages = pagesOf(access);
+  if (pages.length < 2) return [];
+  return pages.map((value) => ({ value, label: AREA_LABELS[value] }));
+}
+
+function allowed<T extends string>(access: PlatformAccess, rules: Rule<T>[]): PortalTab<T>[] {
   return rules
-    .filter((rule) => rule.needs === null || platformRoleCan(role, rule.needs))
+    .filter((rule) => rule.needs === null || platformRoleCan(access, rule.needs))
     .map(({ value, label }) => ({ value, label }));
 }
 
 export type SecurityTab = "people" | "sessions" | "impersonation" | "activity" | "compliance";
 
-/** The Owner finds people from the menu, so only Security has them as a tab here. */
-export function securityTabs(role: PlatformTeamRole): PortalTab<SecurityTab>[] {
+/** An Owner and an Administrator find people from the menu, so only Security has them as a tab here. */
+export function securityTabs(access: PlatformAccess): PortalTab<SecurityTab>[] {
   return [
-    ...(role === "owner" ? [] : [{ value: "people" as const, label: "People" }]),
-    ...allowed<SecurityTab>(role, [
+    ...(isGridmasterAccess(access) ? [] : [{ value: "people" as const, label: "People" }]),
+    ...allowed<SecurityTab>(access, [
       { value: "sessions", label: "Sessions", needs: "sessions.read" },
       { value: "impersonation", label: "Impersonation", needs: "impersonation.history" },
       { value: "activity", label: "Activity", needs: "activity.read" },
@@ -68,8 +78,8 @@ export function securityTabs(role: PlatformTeamRole): PortalTab<SecurityTab>[] {
 
 export type BillingTab = "accounts" | "history" | "defaults";
 
-export function billingTabs(role: PlatformTeamRole): PortalTab<BillingTab>[] {
-  return allowed<BillingTab>(role, [
+export function billingTabs(access: PlatformAccess): PortalTab<BillingTab>[] {
+  return allowed<BillingTab>(access, [
     { value: "accounts", label: "Accounts", needs: "billing.read" },
     { value: "history", label: "History", needs: "billing.read" },
     { value: "defaults", label: "Defaults", needs: "billing.defaults" },
@@ -86,10 +96,14 @@ export type OrganizationTab =
   | "configuration"
   | "activity";
 
-/** For the billing role an organization is only its billing, so there is one tab and no row of them. */
-export function organizationTabs(role: PlatformTeamRole): PortalTab<OrganizationTab>[] {
-  if (role === "billing") return [{ value: "billing", label: "Billing" }];
-  return allowed<OrganizationTab>(role, [
+/** For someone who only does billing an organization is its billing, so there is one tab and no row of them. */
+export function onlyBilling(access: PlatformAccess): boolean {
+  return access.length === 1 && access[0] === "billing";
+}
+
+export function organizationTabs(access: PlatformAccess): PortalTab<OrganizationTab>[] {
+  if (onlyBilling(access)) return [{ value: "billing", label: "Billing" }];
+  return allowed<OrganizationTab>(access, [
     { value: "overview", label: "Overview", needs: null },
     { value: "staff", label: "Staff", needs: "people.record.read" },
     { value: "accounts", label: "Accounts", needs: "people.record.read" },
@@ -104,12 +118,12 @@ export function organizationTabs(role: PlatformTeamRole): PortalTab<Organization
 export type PersonTab = "overview" | "staff" | "schedule" | "notifications" | "devices" | "history";
 
 export function personTabs(
-  role: PlatformTeamRole,
+  access: PlatformAccess,
   person: { hasAccount: boolean; hasStaffRecord: boolean },
 ): PortalTab<PersonTab>[] {
   const needsAccount = new Set<PersonTab>(["notifications", "devices"]);
   const needsStaff = new Set<PersonTab>(["staff", "schedule"]);
-  return allowed<PersonTab>(role, [
+  return allowed<PersonTab>(access, [
     { value: "overview", label: "Overview", needs: null },
     { value: "staff", label: "Staff record", needs: "people.record.read" },
     { value: "schedule", label: "Schedule", needs: "impersonation.view" },

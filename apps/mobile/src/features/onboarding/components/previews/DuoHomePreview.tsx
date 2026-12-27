@@ -114,8 +114,8 @@ function OpenDay() {
   return (
     <View style={duo.day}>
       <HeroCard oneShift />
-      {/* Past where the wash turns light, which only the full-size screen can measure. */}
-      {isDark ? people : <WashInkFixed tone="light">{people}</WashInkFixed>}
+      {/* Still over the blue, which only the full-size screen can measure. */}
+      {isDark ? people : <WashInkFixed tone="blue">{people}</WashInkFixed>}
     </View>
   );
 }

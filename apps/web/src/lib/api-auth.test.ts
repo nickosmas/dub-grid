@@ -474,31 +474,6 @@ describe("api auth helpers", () => {
       expect(authMocks.serviceFrom).not.toHaveBeenCalled();
     });
 
-    it("allows a gridmaster whose JWT platform_role is gridmaster", async () => {
-      authMocks.serviceFrom.mockReturnValueOnce({
-        select: () => ({
-          eq: () => ({
-            maybeSingle: () =>
-              Promise.resolve({
-                data: {
-                  platform_role: "gridmaster",
-                  deactivated_at: null,
-                  scheduled_deletion_at: null,
-                },
-                error: null,
-              }),
-          }),
-        }),
-      });
-      const token = await signToken({ claims: { platform_role: "gridmaster" } });
-      const result = await requirePlatformPermission(bearerRequest(token), "team.manage");
-
-      expect("response" in result).toBe(false);
-      if (!("response" in result)) {
-        expect(result.user.id).toBe(USER_ID);
-      }
-    });
-
     it("rejects a stale gridmaster claim when the live profile no longer has that role", async () => {
       const token = await signToken({ claims: { platform_role: "gridmaster" } });
       const result = await requirePlatformPermission(bearerRequest(token), "team.manage");
@@ -523,11 +498,11 @@ describe("api auth helpers", () => {
 
     function mockTeam(profile: object | null, assignment: object | null) {
       authMocks.serviceFrom.mockImplementation((table: string) => {
-        const data = table === "profiles" ? profile : assignment;
+        const data = table === "profiles" ? profile : null;
         const chain = {
           select: () => chain,
           eq: () => chain,
-          is: () => chain,
+          is: () => Promise.resolve({ data: assignment ? [assignment].flat() : [], error: null }),
           maybeSingle: () => Promise.resolve({ data, error: null }),
         };
         return chain;
@@ -536,18 +511,38 @@ describe("api auth helpers", () => {
 
     async function ask(
       claims: Record<string, unknown>,
-      permission: "billing.read" | "team.manage",
+      permission: "billing.read" | "features.manage" | "team.manage" | "team.administrators",
     ) {
       const result = await requirePlatformPermission(
         bearerRequest(await signToken({ claims })),
         permission,
       );
-      return "response" in result ? result.response.status : result.role;
+      return "response" in result ? result.response.status : result.access.join();
     }
 
     it("admits the Owner everywhere", async () => {
+      mockTeam({ ...activeProfile, platform_role: "gridmaster", is_platform_owner: true }, null);
+      expect(await ask({ platform_role: "gridmaster" }, "team.administrators")).toBe("owner");
+    });
+
+    it("takes a Gridmaster without the Owner mark for an Administrator", async () => {
       mockTeam({ ...activeProfile, platform_role: "gridmaster" }, null);
-      expect(await ask({ platform_role: "gridmaster" }, "team.manage")).toBe("owner");
+      const token = { platform_role: "gridmaster", platform_owner: true };
+      expect(await ask(token, "team.manage")).toBe("administrator");
+      expect(await ask(token, "team.administrators")).toBe(403);
+    });
+
+    it("admits someone for each of the roles they hold", async () => {
+      mockTeam(activeProfile, [{ role: "billing" }, { role: "engineering" }]);
+      const token = { platform_staff_roles: ["billing"] };
+      expect(await ask(token, "billing.read")).toBe("billing,engineering");
+      expect(await ask(token, "features.manage")).toBe("billing,engineering");
+      expect(await ask(token, "team.manage")).toBe(403);
+    });
+
+    it("refuses a Gridmaster whose token was issued before they became one", async () => {
+      mockTeam({ ...activeProfile, platform_role: "gridmaster" }, null);
+      expect(await ask({ platform_staff_role: "billing" }, "billing.read")).toBe(403);
     });
 
     it("admits a team member only for what their role holds", async () => {

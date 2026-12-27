@@ -12,7 +12,7 @@ const serviceClient = { service: true };
 
 vi.mock("@/lib/api-auth", () => ({
   requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
-    role: "owner",
+    access: ["owner"],
     ...(await requirePlatformPermission(req, permission)),
   }),
   refusePlatformAction: () => null,

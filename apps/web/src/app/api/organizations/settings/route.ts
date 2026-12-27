@@ -259,8 +259,8 @@ export async function PUT(req: NextRequest) {
     }
     if (
       fields.featureOverrides !== undefined &&
-      orgAuth.platformRole &&
-      !platformRoleCan(orgAuth.platformRole, "features.manage")
+      orgAuth.platformAccess.length > 0 &&
+      !platformRoleCan(orgAuth.platformAccess, "features.manage")
     ) {
       return NextResponse.json({ error: API_ERRORS.INSUFFICIENT_PERMISSION }, { status: 403 });
     }

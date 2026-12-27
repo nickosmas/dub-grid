@@ -137,9 +137,9 @@ describe("DashboardPageContent", () => {
     vi.mocked(usePermissions).mockReturnValue({
       ...basePermissions,
       role: "super_admin",
-      teamRole: "support",
+      teamAccess: ["support"],
       isImpersonating: true,
-    } as ReturnType<typeof usePermissions>);
+    } as unknown as ReturnType<typeof usePermissions>);
 
     renderDashboard();
 

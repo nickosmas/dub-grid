@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 /**
- * Migration 185: an organization learns that DubGrid visited, never who came,
+ * Migration 187: an organization learns that DubGrid visited, never who came,
  * from where, or the private reason, through the data API or an alert.
  *
  * Runs inside BEGIN/ROLLBACK. Skipped when the local Postgres is unreachable
@@ -30,7 +30,7 @@ async function connect(): Promise<Client | null> {
 
 const db = await connect();
 
-describe.runIf(db)("support visits stay anonymous (185, live DB)", () => {
+describe.runIf(db)("support visits stay anonymous (187, live DB)", () => {
   const superAdmin = randomUUID();
   const org = randomUUID();
   const oldAlert = randomUUID();
@@ -86,7 +86,7 @@ describe.runIf(db)("support visits stay anonymous (185, live DB)", () => {
       "CREATE POLICY super_admin_read_org_audit_log ON public.audit_log FOR SELECT USING (true)",
     );
     await insertAlert(oldAlert, "impersonation_start");
-    await db!.query(readFileSync(migrationPath("185_support_visit_privacy.sql"), "utf8"));
+    await db!.query(readFileSync(migrationPath("187_support_visit_privacy.sql"), "utf8"));
   });
 
   afterAll(async () => {

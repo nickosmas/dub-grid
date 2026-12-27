@@ -1,12 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AdminPermissions, OrganizationRole } from "@/types";
-import {
-  READ_ONLY_PERMS,
-  isPlatformStaffRole,
-  platformRoleCan,
-  type PlatformTeamRole,
-} from "@dubgrid/authz";
+import { READ_ONLY_PERMS, platformRoleCan, type PlatformAccess } from "@dubgrid/authz";
 import { orgDb } from "@/lib/db/org-db";
+import { readLivePlatformAccess } from "@/lib/platform-team";
 
 /** An Admin given everything, so the view shows all an Admin could ever see. */
 const EVERY_ADMIN_PERMISSION = Object.fromEntries(
@@ -16,7 +12,7 @@ const EVERY_ADMIN_PERMISSION = Object.fromEntries(
 /** A read-only look at an organization, confirmed from its own row. */
 export interface OrganizationView {
   sessionId: string;
-  viewerRole: PlatformTeamRole;
+  viewerAccess: PlatformAccess;
   orgId: string;
   orgSlug: string;
   orgRole: OrganizationRole;
@@ -24,35 +20,9 @@ export interface OrganizationView {
   targetUserId: string | null;
 }
 
-async function readViewerRole(
-  serviceClient: SupabaseClient,
-  viewerId: string,
-): Promise<PlatformTeamRole | null> {
-  const [profile, assignment] = await Promise.all([
-    serviceClient
-      .from("profiles")
-      .select("platform_role, deactivated_at, scheduled_deletion_at, terminated_at")
-      .eq("id", viewerId)
-      .maybeSingle(),
-    serviceClient
-      .from("platform_role_assignments")
-      .select("role")
-      .eq("user_id", viewerId)
-      .is("revoked_at", null)
-      .maybeSingle(),
-  ]);
-  if (profile.error) throw profile.error;
-  if (assignment.error) throw assignment.error;
-  const account = profile.data;
-  if (!account || account.deactivated_at || account.scheduled_deletion_at || account.terminated_at)
-    return null;
-  if (account.platform_role === "gridmaster") return "owner";
-  return isPlatformStaffRole(assignment.data?.role) ? assignment.data.role : null;
-}
-
 /**
- * The view this session is in now, or null when it has ended. The team role,
- * the organization and the followed person's access are all read live, so
+ * The view this session is in now, or null when it has ended. What the viewer
+ * holds, the organization and the followed person's access are all read live, so
  * taking any of them away works on the next request. Runs in the Edge proxy too.
  */
 export async function verifyOrganizationView(
@@ -73,8 +43,8 @@ export async function verifyOrganizationView(
 
   const orgId = session.org_id as string;
   const targetUserId = (session.target_user_id as string | null) ?? null;
-  const [viewerRole, organization, membership] = await Promise.all([
-    readViewerRole(serviceClient, input.viewerId),
+  const [viewerAccess, organization, membership] = await Promise.all([
+    readLivePlatformAccess(serviceClient, input.viewerId),
     serviceClient
       .from("organizations")
       .select("slug")
@@ -91,13 +61,13 @@ export async function verifyOrganizationView(
   ]);
   if (organization.error) throw organization.error;
   if (membership?.error) throw membership.error;
-  if (!viewerRole || !platformRoleCan(viewerRole, "impersonation.view")) return null;
+  if (!platformRoleCan(viewerAccess, "impersonation.view")) return null;
   if (!organization.data || (targetUserId && !membership?.data)) return null;
 
   const orgRole = (membership?.data?.org_role ?? session.org_role) as OrganizationRole;
   return {
     sessionId: input.sessionId,
-    viewerRole,
+    viewerAccess,
     orgId,
     orgSlug: organization.data.slug as string,
     orgRole,
