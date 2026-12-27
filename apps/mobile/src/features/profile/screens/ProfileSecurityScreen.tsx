@@ -145,6 +145,7 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
   return (
     <Screen
       bottomPaddingMode="tabbed"
+      opensOnCard={!embedded}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       scrollEnabled={contentState.kind !== "loading"}

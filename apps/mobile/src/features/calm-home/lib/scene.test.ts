@@ -219,7 +219,7 @@ describe("the words over each picture", () => {
   it.each(SEASONS.flatMap((season) => [false, true].map((isDark) => ({ season, isDark }))))(
     "keep every word and card readable over the veiled picture in $season, dark $isDark, whatever is drawn under them",
     ({ season, isDark }) => {
-      const glass = (token: Exclude<keyof MobileColors, "buttonIdleFg">, under: string) =>
+      const glass = (token: keyof MobileColors, under: string) =>
         over(calmGlassColors[token], under);
       const colorsOf = (markup: string) => markup.match(/#[0-9a-fA-F]{6}/g) ?? [];
       // One list and one assertion: an `expect` for each of the many colors

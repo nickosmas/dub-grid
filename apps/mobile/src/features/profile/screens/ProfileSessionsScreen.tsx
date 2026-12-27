@@ -208,6 +208,7 @@ export default function ProfileSessionsScreen() {
   return (
     <Screen
       bottomPaddingMode="tabbed"
+      opensOnCard
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       scrollEnabled={contentState.kind !== "loading"}

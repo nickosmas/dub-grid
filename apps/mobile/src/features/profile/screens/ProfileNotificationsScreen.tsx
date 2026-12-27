@@ -189,6 +189,7 @@ export default function ProfileNotificationsScreen({
   return (
     <Screen
       bottomPaddingMode="tabbed"
+      opensOnCard={!embedded}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       scrollEnabled={contentState.kind !== "loading"}

@@ -8,6 +8,8 @@ Every sheet in the app now has one layout (owner, 2026-12-26): the title centere
 - Password, Two-factor authentication and Calendar subscription open as sheets instead of pages. Changing a password asks for the current one first, and every password field can be shown.
 - Rows that open a sheet carry no chevron; rows that open a page keep one.
 - Profile opens on your own face at the size teammates' faces have, with your name and the organization's details, then Settings.
+- A button that can't be pressed yet is a faded version of its own color, never gray, everywhere, sign-in and onboarding included. Only its fill fades (72%), so its label still reads.
+- A page that opens on a card leaves a clear step under its title.
 - Small titles over cards are gray, and one shows only where the rows need it: over choices, a note, a list of people or requests. Gone are "Sign-in", "Signed in", "Policies", "Categories", "Organization", "Settings", "Personal details", "Work", "Access", "Contact", "Staffing", "Assignments" and "Name". Profile's "Name" row reads "Organization".
 - On the closed iPhone Duo a tall sheet keeps its content, and its X, clear of the camera and clock.
 

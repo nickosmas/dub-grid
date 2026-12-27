@@ -636,6 +636,7 @@ export default function ProfileWorkScreen({
   return (
     <Screen
       bottomPaddingMode="tabbed"
+      opensOnCard={!embedded}
       footer={actionsInBar ? null : footer}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}

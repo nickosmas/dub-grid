@@ -1,4 +1,5 @@
 import type { HolidayLook } from "@dubgrid/domain";
+import { inked } from "./faded-fill";
 import { HOLIDAY_WASH, homeWash, homeWashKeys, type HomeWash } from "./home-wash";
 import { toHex, toLab } from "./oklab";
 import { colorPath, firstAsLight, steadyWash, type Turn } from "./steady-wash";
@@ -208,9 +209,6 @@ const deepen = (hex: string, by: number) =>
     )
     .join("")}`;
 
-const inked = (hex: string, alpha: number) =>
-  `rgba(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")}, ${alpha})`;
-
 /** The logo on the color: white, its outer cards a step quieter. */
 export function dayPageMark(look: HolidayLook | null) {
   return { center: "#FFFFFF", side: look ? "rgba(255, 255, 255, 0.66)" : "#A6C2F8" };
@@ -242,13 +240,12 @@ const TINTED_INKS = {
  * button and links as the page has them.
  */
 export function dayPageSheetColors(look: HolidayLook | null, isDark: boolean): MobileColors {
-  const { brand, buttonPrimaryBg, buttonIdleFg, textInverse } = dayPageFormColors(look, isDark);
+  const { brand, buttonPrimaryBg, textInverse } = dayPageFormColors(look, isDark);
   return {
     ...(isDark ? raisedDarkMobileColors : mobileColors),
     brand,
     brandText: brand,
     buttonPrimaryBg,
-    buttonIdleFg,
     textInverse,
   };
 }
@@ -265,7 +262,6 @@ export function dayPageFormColors(look: HolidayLook | null, isDark: boolean): Mo
       ...TINTED_INKS,
       brand: deepen(top, 0.27),
       buttonPrimaryBg: look ? top : mobileColors.buttonPrimaryBg,
-      buttonIdleFg: look ? "rgba(255, 255, 255, 0.8)" : "rgba(255, 255, 255, 0.94)",
       inputBackgroundOnHalo: "#FFFFFF",
       // The day's own color, one pixel wide: a white field still shows where the page is
       // nearly white (owner, 2026-12-26).
@@ -291,7 +287,6 @@ export function dayPageFormColors(look: HolidayLook | null, isDark: boolean): Mo
     brand: "#FFFFFF",
     buttonPrimaryBg: "#FFFFFF",
     textInverse: top,
-    buttonIdleFg: inked(top, 0.8),
     ripplePrimary: darkMobileColors.rippleNeutral,
     inputBackgroundOnHalo: "rgba(255, 255, 255, 0.14)",
     inputEdgeOnHalo: "rgba(255, 255, 255, 0.2)",

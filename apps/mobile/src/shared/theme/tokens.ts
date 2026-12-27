@@ -473,10 +473,7 @@ export const raisedDarkMobileColors = {
   inputBackgroundError: "#743030",
   dangerText: "#FF9A9A",
 } as const;
-export type MobileColors = Record<keyof typeof mobileColors, string> & {
-  /** Where a gray button would look out of place, the main button keeps its fill while it can't be pressed, under this label. */
-  buttonIdleFg?: string;
-};
+export type MobileColors = Record<keyof typeof mobileColors, string>;
 /**
  * The week's cards over a deep calm sky (owner, 2026-12-16, option E of the
  * "Calm week cards over the night sky" canvas): smoky glass, navy at 30% with

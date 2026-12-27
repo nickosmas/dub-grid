@@ -1040,8 +1040,8 @@ one it names.
   and the button straight on the page on the right half, clear of the
   keyboard. Every word reads to AA on the pool and where the form stands,
   every day, both themes (`day-page.test.ts`). In every pose fields carry a faint hairline in the
-  day's color, the main button keeps the day's color before it can be pressed
-  (never gray), and nothing falls behind the page dots (owner, 2026-12-26). Opened out, each slide's
+  day's color, the main button is a faded version of the day's color before it can be
+  pressed (never gray), and nothing falls behind the page dots (owner, 2026-12-26). Opened out, each slide's
   preview is an iPhone Duo held wide showing the app's own split for it, and
   so is the lock screen; the words on the left follow the slide. Every
   mock-up matches the real app in that pose, from its layout and side column to

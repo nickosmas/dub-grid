@@ -127,7 +127,10 @@
   hierarchy. A bold heading stays white until the color is truly light, since
   near-black on a strong color passes the formula yet reads poorly (owner,
   2026-12-26) (`WashInk.test.ts`, `home-wash.test.ts`, `day-page.test.ts`). A
-  disabled filled button turns gray with a label that still reads.
+  filled button that can't be pressed yet is a faded version of its own color,
+  never gray, on every page, sign-in and onboarding included (owner,
+  2026-12-27): only its fill fades, so its label still reads
+  (`faded-fill.test.ts`).
 - Neutral grays use one consistent family: light mode is hue-neutral and dark
   mode uses zinc. Brand and status colors retain their semantic hue. New
   interface grays must use the existing semantic tokens instead of introducing

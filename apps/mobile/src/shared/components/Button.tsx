@@ -24,6 +24,7 @@ import {
   mobileText,
   type MobileColors,
 } from "../theme/tokens";
+import { fadedFill } from "../theme/faded-fill";
 import { AppIcon } from "./AppIcon";
 import type { AppIconName } from "./app-icons";
 
@@ -189,14 +190,12 @@ export function Button({
   const isDisabled = disabled || isBusy;
   const stretches = fullWidth ?? !iconOnly;
 
-  // Unavailable, a filled button turns gray with a label that still reads
-  // (owner, 2026-12-26); at work it keeps its colors beside the spinner. On the
-  // day's colors the main button keeps its fill under a quieter label.
+  // Unavailable, a filled button is a faded version of its own color, never
+  // gray (owner, 2026-12-27); at work it keeps its colors beside the spinner.
+  // Only the fill fades, so the label still reads.
   const isUnavailable = disabled && !isBusy;
-  const idleLabel = isUnavailable && tone === "primary" ? mobileColors.buttonIdleFg : undefined;
-  const turnsGray = isUnavailable && !idleLabel && FILLED_TONES.has(tone);
-  const labelColor =
-    idleLabel ?? (turnsGray ? mobileColors.textMuted : resolveLabelColor(tone, mobileColors));
+  const fillToken = FILL_TOKEN[tone];
+  const labelColor = resolveLabelColor(tone, mobileColors);
   const rippleColor = resolveRippleColor(tone, mobileColors);
   const isBorderlessRipple = tone === "ghost" || tone === "link" || iconOnly;
 
@@ -253,7 +252,10 @@ export function Button({
         shape === "pill" && styles.buttonPill,
         stretches ? styles.buttonFullWidth : styles.buttonHugging,
         styles[TONE_STYLE[tone]],
-        turnsGray ? styles.toneNeutral : isUnavailable && !idleLabel && styles.buttonDisabled,
+        isUnavailable &&
+          (fillToken
+            ? { backgroundColor: fadedFill(mobileColors[fillToken]) }
+            : styles.buttonDisabled),
         animatedStyle,
       ]}
     >
@@ -311,13 +313,12 @@ export function Button({
   );
 }
 
-const FILLED_TONES: ReadonlySet<ButtonTone> = new Set([
-  "primary",
-  "secondary",
-  "danger",
-  "success",
-  "warning",
-]);
+const FILL_TOKEN: Partial<Record<ButtonTone, keyof MobileColors>> = {
+  primary: "buttonPrimaryBg",
+  danger: "buttonDangerBg",
+  success: "buttonSuccessBg",
+  warning: "buttonWarningBg",
+};
 
 const TONE_STYLE = {
   primary: "tonePrimary",
