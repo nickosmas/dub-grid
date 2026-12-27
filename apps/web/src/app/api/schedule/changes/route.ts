@@ -33,6 +33,7 @@ export async function GET(req: NextRequest) {
       orgId: auth.orgId,
       userId: auth.actor.id,
       visibility: auth.scheduleVisibility,
+      readOnly: Boolean(auth.viewing),
     });
     return NextResponse.json(scheduleChangesResponseSchema.parse(payload));
   } catch (error) {

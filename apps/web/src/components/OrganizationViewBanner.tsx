@@ -10,6 +10,7 @@ import { endOrganizationView } from "@/features/gridmaster/client";
 import { markAuthTransition } from "@/lib/auth-transition";
 import { formatOrganizationRoleLabel } from "@/lib/client-facing";
 import {
+  ORGANIZATION_VIEW_REFRESH_MS,
   readOrganizationViewCookie,
   type OrganizationViewCookie,
 } from "@/lib/organization-view-cookie";
@@ -50,6 +51,17 @@ export default function OrganizationViewBanner() {
     check();
     return () => clearInterval(interval);
   }, [queryClient]);
+
+  // No live changes reach a view, so what's on screen is read again instead.
+  const viewing = view !== null;
+  useEffect(() => {
+    if (!viewing) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      void queryClient.invalidateQueries({}, { cancelRefetch: false });
+    }, ORGANIZATION_VIEW_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [queryClient, viewing]);
 
   async function end() {
     setEnding(true);
