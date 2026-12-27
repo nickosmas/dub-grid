@@ -13,6 +13,7 @@ import { ProtectedRoute } from "@/components/RouteGuards";
 import { fetchOrganizationBilling } from "@/features/billing/client";
 import { queryKeys } from "@/lib/query-keys";
 import { useOrganizationData, usePermissions } from "@/hooks";
+import { hidesBilling } from "@/features/gridmaster/team";
 import OrganizationBootstrapRecovery from "@/components/onboarding/OrganizationBootstrapRecovery";
 
 // Shown only on the billing-locked screen. A static import here also put it in
@@ -66,12 +67,17 @@ function SettingsPageContent() {
     canManageOrgSettings,
     canManageCoverageRequirements,
     canViewCoverageRequirements,
+    isImpersonating,
+    teamRole,
+    inSample,
   } = usePermissions();
+  const billingHidden = inSample || hidesBilling({ isImpersonating, teamRole });
   const canViewSettingsPage =
     isGridmaster || isSuperAdmin || (role === "admin" && canAccessSettings);
   const isBillingRecoverySection = searchParams.get("section") === "org-billing";
   const shouldCheckBillingRecovery =
     !permissionsLoading &&
+    !billingHidden &&
     isBillingRecoverySection &&
     isSuperAdmin &&
     !isGridmaster &&
@@ -163,6 +169,7 @@ function SettingsPageContent() {
         </main>
       ) : (
         <SettingsPage
+          billingHidden={billingHidden}
           organization={org}
           focusAreas={focusAreas}
           shiftCategories={shiftCategories}

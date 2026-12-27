@@ -1266,8 +1266,11 @@ describe("middleware: viewing an organization", () => {
     );
   });
 
-  it("goes back to the portal once the view has ended", async () => {
-    mockSessionWithClaims(support);
+  it.each([
+    ["the Owner", { platform_role: "gridmaster", org_role: "user", sub: "team-1" }],
+    ["Support", support],
+  ])("sends %s back to the portal once the view has ended", async (_name, claims) => {
+    mockSessionWithClaims(claims);
     const res = await visit("/schedule");
     expect(res._redirectUrl).toBe("http://gridmaster.localhost:3000/gridmaster");
     expect(res.cookies._jar[VIEW_COOKIE].value).toBe("");

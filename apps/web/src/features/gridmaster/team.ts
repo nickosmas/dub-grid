@@ -1,4 +1,4 @@
-import type { PlatformStaffRole, PlatformTeamRole } from "@dubgrid/authz";
+import { platformRoleCan, type PlatformStaffRole, type PlatformTeamRole } from "@dubgrid/authz";
 
 export interface PlatformTeamMember {
   id: string;
@@ -50,6 +50,15 @@ export function opensPortal(permissions: {
   teamRole?: PlatformTeamRole | null;
 }): boolean {
   return isTeamAccount(permissions) && !permissions.isImpersonating;
+}
+
+/** Billing belongs to its own team role, so a view leaves it out for the others. */
+export function hidesBilling(permissions: {
+  isImpersonating: boolean;
+  teamRole?: PlatformTeamRole | null;
+}): boolean {
+  const { isImpersonating, teamRole } = permissions;
+  return isImpersonating && Boolean(teamRole) && !platformRoleCan(teamRole!, "billing.read");
 }
 
 /** What each role does, said where a role is given out. */

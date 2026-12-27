@@ -132,6 +132,8 @@ export interface SettingsPageProps {
   canAccessSettings: boolean;
   isSuperAdmin: boolean;
   isGridmaster: boolean;
+  /** In a sample organization, or for a team member whose role has no billing. */
+  billingHidden?: boolean;
   canManageOrgLabels: boolean;
   canViewOrgLabels: boolean;
   canManageFocusAreas: boolean;
@@ -175,6 +177,7 @@ export default function SettingsPage({
   canAccessSettings,
   isSuperAdmin,
   isGridmaster,
+  billingHidden = false,
   canManageOrgLabels,
   canViewOrgLabels,
   canManageFocusAreas,
@@ -195,9 +198,9 @@ export default function SettingsPage({
   const searchParams = useSearchParams();
   const billingQuery = useQuery({
     ...organizationBillingQueryOptions(organization.id),
-    enabled: isSuperAdmin || isGridmaster,
+    enabled: (isSuperAdmin || isGridmaster) && !billingHidden,
   });
-  const billingOff = billingQuery.data?.billingAccess.state === "billing_off";
+  const billingOff = billingHidden || billingQuery.data?.billingAccess.state === "billing_off";
 
   const perms: NavPermissions = useMemo(
     () => ({
