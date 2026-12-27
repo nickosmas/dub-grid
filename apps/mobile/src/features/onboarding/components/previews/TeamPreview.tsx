@@ -52,9 +52,9 @@ function withJob(entry: MobileScheduleEntry, job: typeof SUPERVISOR | undefined)
 
 /**
  * Today's shift as its own page draws it (`ShiftDetailScreen`), then who is
- * working with you. On a phone the page stands in a phone, named by its date;
- * on the open iPhone Duo it is the right pane beside Home's week, where the
- * card keeps its date tile since the pane has no title.
+ * working with you: the card's corner holds the date box. On a phone the page
+ * stands in a phone under its title, Shift; on the open iPhone Duo it is the
+ * right pane beside Home's week.
  */
 export function TeamPreview() {
   const split = useSplitLayout();
@@ -110,11 +110,6 @@ function ShiftPage({ pane }: { pane: boolean }) {
   const area = getScheduleItemFocusArea(item);
   const timeRange = getScheduleItemTimeRange(item);
   const hours = formatShiftHours(item.segment.startTime ?? null, item.segment.endTime ?? null);
-  const title = new Date(`${sample.today}T12:00:00`).toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
 
   return (
     <View style={[local.page, !pane && { paddingHorizontal: getScreenGutter() }]}>
@@ -123,7 +118,7 @@ function ShiftPage({ pane }: { pane: boolean }) {
           <View style={[local.back, { backgroundColor: mobileColors.surfaceSecondary }]}>
             <AppIcon color={mobileColors.textPrimary} name="back" size={20} />
           </View>
-          <Text style={[local.barTitle, { color: mobileColors.textPrimary }]}>{title}</Text>
+          <Text style={[local.barTitle, { color: mobileColors.textPrimary }]}>Shift</Text>
           <View style={local.backSlot} />
         </View>
       )}
@@ -144,7 +139,7 @@ function ShiftPage({ pane }: { pane: boolean }) {
               </View>
             </View>
           </View>
-          {pane ? <ScheduleDateTile date={sample.today} todayDate={sample.today} /> : null}
+          <ScheduleDateTile date={sample.today} todayDate={sample.today} />
         </View>
         {area ? (
           <ShiftFactRow icon="area" label={AREA_LABEL}>

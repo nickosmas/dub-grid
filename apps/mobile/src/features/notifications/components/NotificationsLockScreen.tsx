@@ -9,11 +9,7 @@ import {
   mobileTextWeighted,
   mobileText,
 } from "../../../shared/theme/tokens";
-import {
-  addDaysToIsoDate,
-  formatCompactScheduleDate,
-  getScheduleRangeForDate,
-} from "../../schedule/lib/schedule";
+import { addDaysToIsoDate, formatCompactScheduleDate } from "../../schedule/lib/schedule";
 
 import {
   DUO_OPEN,
@@ -43,19 +39,14 @@ function longDate(isoDate: string, options: Intl.DateTimeFormatOptions): string 
 
 /**
  * Three notifications as they would arrive, in DubGrid's real alert wording:
- * a changed shift, an answered request, and a published schedule, or for
- * someone who approves requests, one waiting on them.
+ * a changed shift, an answered request, and a teammate asking you to swap, or
+ * for someone who approves requests, one waiting on them.
  */
 export function buildSampleNotifications(
   today: string,
   approvesRequests: boolean,
 ): SampleNotification[] {
   const tomorrow = formatCompactScheduleDate(addDaysToIsoDate(today, 1));
-  const periodStart = getScheduleRangeForDate(today).startDate;
-  const period = `${longDate(periodStart, { month: "long", day: "numeric" })} - ${longDate(
-    addDaysToIsoDate(periodStart, 13),
-    { month: "long", day: "numeric" },
-  )}`;
   return [
     {
       title: `Your schedule for ${tomorrow} changed`,
@@ -74,8 +65,8 @@ export function buildSampleNotifications(
           when: "1h ago",
         }
       : {
-          title: "Schedule updated",
-          body: `Maria Lopez published the schedule for ${period}. Open the schedule to see your shifts.`,
+          title: "Swap request for you",
+          body: "Chloe Park sent you a swap request.",
           when: "1h ago",
         },
   ];
