@@ -2,13 +2,12 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { DEFAULT_ORGANIZATION_LABELS, capitalizeFirst, singularLabelNoun } from "@dubgrid/domain";
 import { AppIcon } from "../../../../shared/components/AppIcon";
-import { Button } from "../../../../shared/components/Button";
 import { Text } from "../../../../shared/components/Text";
 import { getScreenGutter } from "../../../../shared/components/screen-layout";
 import { useSplitLayout } from "../../../../shared/layout/SplitView";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
 import { mobileSpace, mobileTextWeighted } from "../../../../shared/theme/tokens";
-import { HeroStatusBadge } from "../../../schedule/components/MyScheduleSections";
+import { HeroProgressBar, HeroStatusBadge } from "../../../schedule/components/MyScheduleSections";
 import { PublishedFooter } from "../../../schedule/components/PublishedFooter";
 import { ScheduleDateTile } from "../../../schedule/components/ScheduleDateTile";
 import { ShiftFactRow, ShiftTimeFact } from "../../../schedule/components/ShiftFactRows";
@@ -26,10 +25,8 @@ import { OpenDuoFrame, PhoneFrame } from "./PreviewFrames";
 import { usePreviewHome } from "./preview-home";
 import { PREVIEW_EMPLOYEE_ID } from "./sample-data";
 
-const PUBLISHER = "Maria Lopez";
 // No organization is known before sign-in, so the default name for an area.
 const AREA_LABEL = capitalizeFirst(singularLabelNoun(DEFAULT_ORGANIZATION_LABELS.focusArea));
-const noop = () => undefined;
 
 /**
  * Today's shift as its own page draws it (`ShiftDetailScreen`), then who is
@@ -69,13 +66,6 @@ function ShiftPage({ pane }: { pane: boolean }) {
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const { sample } = usePreviewHome();
   const item = sample.week.featuredItem;
-  const publishedAt = useMemo(() => {
-    // Late on a weekday afternoon a few days back, in the phone's own time.
-    const published = new Date();
-    published.setDate(published.getDate() - 4);
-    published.setHours(16, 12, 0, 0);
-    return published.toISOString();
-  }, []);
   if (!item) return null;
 
   const chip = getVisibleScheduleItemTypeChip(mobileColors, isDark, item);
@@ -120,37 +110,24 @@ function ShiftPage({ pane }: { pane: boolean }) {
           </ShiftFactRow>
         ) : null}
         {timeRange ? (
-          <ShiftTimeFact hours={hours} timeRange={timeRange} timing={sample.timing} />
+          <ShiftTimeFact
+            hours={hours}
+            progressBar={
+              sample.timing?.progress != null ? (
+                <HeroProgressBar progress={sample.timing.progress} surface />
+              ) : null
+            }
+            timeRange={timeRange}
+            timing={sample.timing}
+          />
         ) : null}
-        <View style={styles.detailActionsRow}>
-          <View style={styles.detailActionButtonWrap}>
-            <Button
-              fullWidth
-              icon="dropShift"
-              label="Drop shift"
-              onPress={noop}
-              shape="pill"
-              size="md"
-              tone="neutral"
-            />
-          </View>
-          <View style={styles.detailActionButtonWrap}>
-            <Button
-              fullWidth
-              icon="swap"
-              label="Swap"
-              onPress={noop}
-              shape="pill"
-              size="md"
-              tone="neutral"
-            />
-          </View>
-        </View>
-        <PublishedFooter
-          publishedAt={publishedAt}
-          publishedByName={PUBLISHER}
-          timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
-        />
+        {item.entry.publishedAt ? (
+          <PublishedFooter
+            publishedAt={item.entry.publishedAt}
+            publishedByName={item.entry.publishedByName}
+            timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
+          />
+        ) : null}
       </View>
       <View style={styles.sectionBlock}>
         <Text style={styles.sectionTitle}>Working with you</Text>
