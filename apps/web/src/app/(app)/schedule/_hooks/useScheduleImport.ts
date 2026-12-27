@@ -1,5 +1,6 @@
 "use client";
 
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import * as Sentry from "@/lib/sentry";
@@ -224,7 +225,7 @@ export function useScheduleImport({
     } catch (err) {
       clearScheduleOperation("import_previous");
       Sentry.captureException(err);
-      toast.error("Couldn't import the previous schedule. Refreshing now.");
+      toast.error(changeFailedMessage("Couldn't import the previous schedule. Refreshing now."));
       await refetchScheduleData();
     } finally {
       setIsImportingPrevious(false);

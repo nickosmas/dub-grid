@@ -470,7 +470,12 @@ import { useOrganizationConfigGuard } from "@/hooks/useOrganizationConfigGuard";
 import { useSettledComputation } from "@/hooks/useSettledComputation";
 import { createConcurrencyLimit } from "@/lib/concurrency-limit";
 import { queryKeys } from "@/lib/query-keys";
-import { liveUpdatesOrgId } from "@/lib/organization-view-cookie";
+import {
+  changeFailedMessage,
+  liveUpdatesOrgId,
+  ORGANIZATION_VIEW_REFRESH_MS,
+  selfUserId,
+} from "@/lib/organization-view-cookie";
 import {
   draftDatedNeeds,
   publishedDatedNeeds,
@@ -1169,10 +1174,10 @@ function SchedulerContent({
     todayAnchor,
   ]);
 
-  const currentEmpId = useMemo(
-    () => (authUser ? (employees.find((e) => e.userId === authUser.id)?.id ?? null) : null),
-    [employees, authUser],
-  );
+  const currentEmpId = useMemo(() => {
+    const selfId = selfUserId(authUser?.id);
+    return selfId ? (employees.find((e) => e.userId === selfId)?.id ?? null) : null;
+  }, [employees, authUser]);
   const currentEmployee = useMemo(
     () => (currentEmpId ? (employees.find((e) => e.id === currentEmpId) ?? null) : null),
     [employees, currentEmpId],
@@ -2751,7 +2756,9 @@ function SchedulerContent({
       });
     } catch (error) {
       Sentry.captureException(error);
-      toast.error("We couldn't close the schedule in your other tabs. Try again.");
+      toast.error(
+        changeFailedMessage("We couldn't close the schedule in your other tabs. Try again."),
+      );
       return;
     }
 
@@ -3161,6 +3168,21 @@ function SchedulerContent({
     removeBrowserRealtimeChannel,
     resetPendingDraftBroadcasts,
   ]);
+
+  // A view of the organization gets no live changes, so it reads the schedule again.
+  const refreshesOnTimer = Boolean(org?.id) && !realtimeOrgId;
+  useEffect(() => {
+    if (!refreshesOnTimer) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible" || editPanelRef.current) return;
+      // A read that fails tries again on the next turn.
+      void Promise.allSettled([
+        refetchVisibleFirstRef.current(),
+        refetchPublishedRangesRef.current(),
+      ]);
+    }, ORGANIZATION_VIEW_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [refreshesOnTimer]);
 
   // Track presence once currentUser and schedule-editor permissions are available.
   // Handles the case where the channel subscribes before user profile loads.
@@ -6089,7 +6111,7 @@ function SchedulerContent({
           if (err instanceof OptimisticLockError) {
             await handleShiftWriteConflict();
           } else {
-            toast.error("We couldn't save that shift. Try again.");
+            toast.error(changeFailedMessage("We couldn't save that shift. Try again."));
             broadcastDraftReconcile();
             Sentry.captureException(err);
           }
@@ -6799,7 +6821,7 @@ function SchedulerContent({
           toast.error("This shift changed in another tab or by another editor.");
           await refetchScheduleDataRef.current();
         } else {
-          toast.error("We couldn't save your shift changes. Try again.");
+          toast.error(changeFailedMessage("We couldn't save your shift changes. Try again."));
           // The panel's edits are already on this grid, and some of the batch
           // may have committed before the failure, so go back to the server
           // and tell peers to do the same rather than leaving either side on
@@ -7430,9 +7452,11 @@ function SchedulerContent({
             toast.error("Entry was modified by another editor or another tab. Refreshing.");
           } else {
             toast.error(
-              mode === "copy"
-                ? "We couldn't copy that. Try again."
-                : "We couldn't move that. Try again.",
+              changeFailedMessage(
+                mode === "copy"
+                  ? "We couldn't copy that. Try again."
+                  : "We couldn't move that. Try again.",
+              ),
             );
             Sentry.captureException(err);
           }
@@ -7752,7 +7776,7 @@ function SchedulerContent({
       }
     } catch (err) {
       clearScheduleOperation("autofill");
-      toast.error("We couldn't apply the recurring schedule. Try again.");
+      toast.error(changeFailedMessage("We couldn't apply the recurring schedule. Try again."));
       Sentry.captureException(err);
     } finally {
       setIsApplyingRecurring(false);
@@ -7997,7 +8021,7 @@ function SchedulerContent({
       }
     } catch (err: unknown) {
       Sentry.captureException(err);
-      toast.error("We couldn't publish the schedule. Try again.");
+      toast.error(changeFailedMessage("We couldn't publish the schedule. Try again."));
     } finally {
       setIsPublishing(false);
     }
@@ -8074,7 +8098,7 @@ function SchedulerContent({
           toast.error("Discarded, but the view couldn't refresh. Reload to see the latest.");
         }
       } catch (err: unknown) {
-        toast.error("We couldn't discard your changes. Try again.");
+        toast.error(changeFailedMessage("We couldn't discard your changes. Try again."));
         Sentry.captureException(err);
       } finally {
         setCancelingMode(null);

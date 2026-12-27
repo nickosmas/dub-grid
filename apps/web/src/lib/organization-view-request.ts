@@ -8,6 +8,7 @@ import {
   ORGANIZATION_VIEW_COOKIE_NAME,
   ORGANIZATION_VIEW_ENDED_CODE,
   ORGANIZATION_VIEW_ONLY_CODE,
+  ORGANIZATION_VIEW_ONLY_MESSAGE,
   parseOrganizationView,
 } from "./organization-view-cookie";
 import { isOutsideOrganizationView, organizationViewAllows } from "./organization-view-rules";
@@ -39,7 +40,7 @@ export async function refuseWhileViewing(req: NextRequest): Promise<NextResponse
   if (allowed) return null;
   return NextResponse.json(
     {
-      error: "This session is view only. Changes are disabled.",
+      error: ORGANIZATION_VIEW_ONLY_MESSAGE,
       code: ORGANIZATION_VIEW_ONLY_CODE,
     },
     { status: 403 },

@@ -16,6 +16,8 @@ interface ScheduleChangesViewer {
   orgId: string;
   userId: string;
   visibility: Pick<ScheduleVisibility, "showChangeDetails" | "showPublisher">;
+  /** A DubGrid view of the organization, which leaves no trace on it. */
+  readOnly?: boolean;
 }
 
 /**
@@ -31,6 +33,7 @@ async function fetchSeenAt(serviceClient: SupabaseClient, viewer: ScheduleChange
     .maybeSingle();
   if (error) throw error;
   if (data?.seen_at) return data.seen_at as string;
+  if (viewer.readOnly) return new Date().toISOString();
 
   const { data: created, error: insertError } = await serviceClient
     .from("schedule_change_views")
