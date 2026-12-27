@@ -250,11 +250,7 @@ describe("ShiftRequestBoard", () => {
     renderBoard({ openPickups: [makeRequest()] });
 
     await user.click(screen.getByRole("button", { name: /^Claim / }));
-    expect(
-      screen.getByText(
-        "It goes on the schedule once it's approved, right away if whoever posted it can approve requests.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("It goes on the schedule once it's approved.")).toBeInTheDocument();
   });
 
   it("tells a claimant a call-off's open shift goes for approval", async () => {
@@ -270,9 +266,7 @@ describe("ShiftRequestBoard", () => {
     renderBoard({ openPickups: [makeRequest()], canApprove: true });
 
     await user.click(screen.getByRole("button", { name: /^Claim / }));
-    expect(
-      screen.getByText("You can approve requests, so it goes on the schedule right away."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("It goes on the schedule right away.")).toBeInTheDocument();
   });
 
   it("never promises right away while a Gridmaster impersonates", async () => {
@@ -367,16 +361,10 @@ describe("ShiftRequestBoard", () => {
     // The note waits in the row's details; typed once, it rides along with
     // whichever button on the row is pressed, and clears after the decision.
     await openDetails(user);
-    await user.type(
-      screen.getByPlaceholderText(/^Note to .*\? \(Optional\)$/),
-      "Thanks for asking",
-    );
+    await user.type(screen.getByPlaceholderText(/^Note to .* \(optional\)$/), "Thanks for asking");
     await user.click(screen.getByRole("button", { name: /^Approve / }));
     await confirmDialogAction(user, "Approve");
-    await user.type(
-      screen.getByPlaceholderText(/^Note to .*\? \(Optional\)$/),
-      "Need more coverage",
-    );
+    await user.type(screen.getByPlaceholderText(/^Note to .* \(optional\)$/), "Need more coverage");
     await user.click(screen.getByRole("button", { name: /^Decline / }));
     await confirmDialogAction(user, "Decline");
 
@@ -1043,7 +1031,7 @@ describe("ShiftRequestBoard", () => {
       const user = userEvent.setup();
       const { onRetry } = renderBoard({ error: "boom" });
 
-      expect(screen.getByRole("alert")).toHaveTextContent("We couldn't load the shift requests.");
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load the shift requests.");
       expect(screen.queryByText("No active requests")).toBeNull();
       await user.click(screen.getByRole("button", { name: "Try again" }));
       expect(onRetry).toHaveBeenCalledTimes(1);
@@ -1081,7 +1069,7 @@ describe("ShiftRequestBoard", () => {
       renderBoard({ initialTab: "history" });
 
       await user.click(await screen.findByRole("button", { name: "Show older" }));
-      expect(await screen.findByText("We couldn't load more requests.")).toBeInTheDocument();
+      expect(await screen.findByText("Couldn't load more requests.")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
       expect(screen.getByText(/Picked up this open shift/)).toBeInTheDocument();
       fetchShiftRequestHistory.mockImplementation(async () => emptyHistoryPage());
@@ -1238,7 +1226,7 @@ describe("ShiftRequestBoard", () => {
     await openDetails(user);
     // The note goes to both people; it is optional and travels with the cancel.
     await user.type(
-      screen.getByLabelText("Note to Alice and Bob? (Optional)"),
+      screen.getByLabelText("Note to Alice and Bob (optional)"),
       "Covered another way",
     );
     await user.click(screen.getByRole("button", { name: /^Cancel request / }));

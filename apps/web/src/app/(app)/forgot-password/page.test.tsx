@@ -79,7 +79,7 @@ describe("ForgotPasswordPage", () => {
 
     await waitFor(() => {
       expect(toastError).toHaveBeenCalledWith(
-        "We couldn't reach DubGrid. Check your connection and try again.",
+        "Couldn't reach DubGrid. Check your connection and try again.",
       );
     });
     expect(screen.getByRole("button", { name: "Send reset link" })).toBeEnabled();

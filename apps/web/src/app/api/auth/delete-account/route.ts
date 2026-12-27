@@ -72,7 +72,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Account deletion must be requested and approved by an admin from People requests.",
+            "Account deletion must be requested and approved by an Admin from People requests.",
         },
         { status: 403 },
       );
@@ -197,7 +197,7 @@ export async function DELETE(req: NextRequest) {
         "Account deletion cleanup failed; auth user preserved",
       );
       return NextResponse.json(
-        { error: "We couldn't delete that account. Try again." },
+        { error: "Couldn't delete that account. Try again." },
         { status: 500 },
       );
     }
@@ -212,7 +212,7 @@ export async function DELETE(req: NextRequest) {
         "Auth delete failed after successful cleanup; user has no profile",
       );
       return NextResponse.json(
-        { error: "We couldn't delete that account. Try again." },
+        { error: "Couldn't delete that account. Try again." },
         { status: 500 },
       );
     }
@@ -239,7 +239,7 @@ export async function DELETE(req: NextRequest) {
     Sentry.captureException(err, { extra: { context: "account-deletion" } });
     logger.error({ error: err }, "Account deletion failed");
     return NextResponse.json(
-      { error: "We couldn't delete your account. Try again." },
+      { error: "Couldn't delete your account. Try again." },
       { status: 500 },
     );
   }

@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
       "gridmaster overview GET failed",
     );
     return NextResponse.json(
-      { error: "We couldn't load the overview. Refresh and try again." },
+      { error: "Couldn't load the overview. Refresh and try again." },
       { status: 500 },
     );
   }

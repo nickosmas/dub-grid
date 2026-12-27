@@ -2046,7 +2046,7 @@ function SchedulerContent({
                       endDate: initialEnd,
                     },
                   });
-                  toast.error("We couldn't load the open shifts. Refresh and try again.");
+                  toast.error("Couldn't load the open shifts. Refresh and try again.");
                   return [] as GridOpenShift[];
                 },
               ),
@@ -2119,7 +2119,7 @@ function SchedulerContent({
           return;
         }
         if (cachedWindow) {
-          toast.error("We couldn't refresh the schedule. It may be out of date.");
+          toast.error("Couldn't refresh the schedule. It may be out of date.");
         } else {
           setScheduleLoadFailed(true);
         }
@@ -2757,7 +2757,7 @@ function SchedulerContent({
     } catch (error) {
       Sentry.captureException(error);
       toast.error(
-        changeFailedMessage("We couldn't close the schedule in your other tabs. Try again."),
+        changeFailedMessage("Couldn't close the schedule in your other tabs. Try again."),
       );
       return;
     }
@@ -5136,8 +5136,8 @@ function SchedulerContent({
             canApprove: canApproveShiftRequests,
           }),
         notePlaceholder: request
-          ? `Note to ${describeShiftRequestNoteRecipients(request)}? (Optional)`
-          : "Note (Optional)",
+          ? `Note to ${describeShiftRequestNoteRecipients(request)} (optional)`
+          : "Note (optional)",
       };
     });
   }, [
@@ -6018,7 +6018,7 @@ function SchedulerContent({
       if (!provisional) {
         return {
           status: "invalid",
-          message: "We couldn't place that shift. Refresh and try again.",
+          message: "Couldn't place that shift. Refresh and try again.",
         };
       }
       const dk = computeScheduleEntryDraftKind(provisional);
@@ -6085,7 +6085,7 @@ function SchedulerContent({
       if (prepared.status === "delete") {
         void applyShiftDeleteUpdates([prepared.update], {
           broadcast: true,
-          failureMessage: "We couldn't delete that shift. Try again.",
+          failureMessage: "Couldn't delete that shift. Try again.",
         });
         return true;
       }
@@ -6111,7 +6111,7 @@ function SchedulerContent({
           if (err instanceof OptimisticLockError) {
             await handleShiftWriteConflict();
           } else {
-            toast.error(changeFailedMessage("We couldn't save that shift. Try again."));
+            toast.error(changeFailedMessage("Couldn't save that shift. Try again."));
             broadcastDraftReconcile();
             Sentry.captureException(err);
           }
@@ -6459,7 +6459,7 @@ function SchedulerContent({
         updatedAt: currentShift?.updatedAt ?? null,
       });
       if (!provisional) {
-        toast.error("We couldn't place that shift. Refresh and try again.");
+        toast.error("Couldn't place that shift. Refresh and try again.");
         return currentShift;
       }
 
@@ -6821,7 +6821,7 @@ function SchedulerContent({
           toast.error("This shift changed in another tab or by another editor.");
           await refetchScheduleDataRef.current();
         } else {
-          toast.error(changeFailedMessage("We couldn't save your shift changes. Try again."));
+          toast.error(changeFailedMessage("Couldn't save your shift changes. Try again."));
           // The panel's edits are already on this grid, and some of the batch
           // may have committed before the failure, so go back to the server
           // and tell peers to do the same rather than leaving either side on
@@ -6966,7 +6966,7 @@ function SchedulerContent({
       } catch (err) {
         clearScheduleOperation("repeat_series");
         toast.error(
-          formatClientErrorMessage(err, "We couldn't create that repeating shift. Try again."),
+          formatClientErrorMessage(err, "Couldn't create that repeating shift. Try again."),
         );
         Sentry.captureException(err);
       } finally {
@@ -7023,7 +7023,7 @@ function SchedulerContent({
       } catch (err) {
         clearScheduleOperation("repeat_series");
         toast.error(
-          formatClientErrorMessage(err, `We couldn't update that repeating ${noun}. Try again.`),
+          formatClientErrorMessage(err, `Couldn't update that repeating ${noun}. Try again.`),
         );
         Sentry.captureException(err);
       } finally {
@@ -7361,7 +7361,7 @@ function SchedulerContent({
         ? buildMovedEntry(computeScheduleEntryDraftKind(provisionalEntry))
         : null;
       if (!movedEntry) {
-        toast.error("We couldn't move that assignment.");
+        toast.error("Couldn't move that assignment.");
         return;
       }
       const sourceReplacement =
@@ -7454,8 +7454,8 @@ function SchedulerContent({
             toast.error(
               changeFailedMessage(
                 mode === "copy"
-                  ? "We couldn't copy that. Try again."
-                  : "We couldn't move that. Try again.",
+                  ? "Couldn't copy that. Try again."
+                  : "Couldn't move that. Try again.",
               ),
             );
             Sentry.captureException(err);
@@ -7776,7 +7776,7 @@ function SchedulerContent({
       }
     } catch (err) {
       clearScheduleOperation("autofill");
-      toast.error(changeFailedMessage("We couldn't apply the recurring schedule. Try again."));
+      toast.error(changeFailedMessage("Couldn't apply the recurring schedule. Try again."));
       Sentry.captureException(err);
     } finally {
       setIsApplyingRecurring(false);
@@ -8021,7 +8021,7 @@ function SchedulerContent({
       }
     } catch (err: unknown) {
       Sentry.captureException(err);
-      toast.error(changeFailedMessage("We couldn't publish the schedule. Try again."));
+      toast.error(changeFailedMessage("Couldn't publish the schedule. Try again."));
     } finally {
       setIsPublishing(false);
     }
@@ -8098,7 +8098,7 @@ function SchedulerContent({
           toast.error("Discarded, but the view couldn't refresh. Reload to see the latest.");
         }
       } catch (err: unknown) {
-        toast.error(changeFailedMessage("We couldn't discard your changes. Try again."));
+        toast.error(changeFailedMessage("Couldn't discard your changes. Try again."));
         Sentry.captureException(err);
       } finally {
         setCancelingMode(null);
@@ -8920,7 +8920,7 @@ function SchedulerContent({
             );
       setBusySuggestionId(null);
       if (!applied) {
-        toast.error("We couldn't save that change, so nothing changed. Try again.");
+        toast.error("Couldn't save that change, so nothing changed. Try again.");
         return;
       }
       const text = appliedSuggestionText(view.text.title);
@@ -8965,7 +8965,7 @@ function SchedulerContent({
       const written: SuggestionWrite[] = [];
       const fail = () => {
         setBusySuggestionId(null);
-        toast.error("We couldn't save those changes, so nothing changed. Try again.");
+        toast.error("Couldn't save those changes, so nothing changed. Try again.");
         return null;
       };
       for (const write of fixedWrites) {
@@ -9512,7 +9512,7 @@ function SchedulerContent({
     if (!built) {
       setBuildApplying(null);
       setBusySuggestionId(null);
-      toast.error("We couldn't build the schedule, so nothing changed. Try again.");
+      toast.error("Couldn't build the schedule, so nothing changed. Try again.");
       return;
     }
     // Planned again at Build; if anything moved on, show what Build would do now.
@@ -9599,7 +9599,7 @@ function SchedulerContent({
       const { restore, kept } = planUndo(entry, shiftsRef.current);
       if (restore.length > 1) {
         if (!applyShiftWriteBatch(restore)) {
-          toast.error("We couldn't undo that, so nothing changed. Try again.");
+          toast.error("Couldn't undo that, so nothing changed. Try again.");
           return;
         }
       } else {
@@ -9720,7 +9720,7 @@ function SchedulerContent({
         .filter((update): update is ShiftDeleteUpdate => update != null);
       const { deleted } = await applyShiftDeleteUpdates(updates, {
         broadcast: true,
-        failureMessage: `We couldn't remove "${absenceName}". Try again.`,
+        failureMessage: `Couldn't remove "${absenceName}". Try again.`,
       });
       if (deleted === 0) return;
       toast.success(`Removed ${deleted} ${deleted === 1 ? "day" : "days"} of "${absenceName}"`, {
@@ -9730,7 +9730,7 @@ function SchedulerContent({
             const { restore, kept } = planUndo(applied, shiftsRef.current);
             if (restore.length > 1) {
               if (!applyShiftWriteBatch(restore)) {
-                toast.error("We couldn't undo that, so nothing changed. Try again.");
+                toast.error("Couldn't undo that, so nothing changed. Try again.");
                 return;
               }
             } else {
@@ -10193,7 +10193,7 @@ function SchedulerContent({
     try {
       const { deleted, failed } = await applyShiftDeleteUpdates(updates, {
         broadcast: true,
-        failureMessage: "We couldn't remove one or more entries. Try again.",
+        failureMessage: "Couldn't remove one or more entries. Try again.",
       });
 
       if (failed > 0) {
@@ -10450,16 +10450,14 @@ function SchedulerContent({
               <div className="dg-draft-banner no-print" role="status">
                 <BannerIcon tone="warning" icon={Lock} />
                 <strong>You're no longer editing in this tab</strong>
-                <span>
-                  This tab is read-only. Any unsaved schedule changes here were not saved.
-                </span>
+                <span>Unsaved changes here were lost.</span>
                 <div className="dg-draft-banner-actions">
                   <Button
                     type="button"
                     className="dg-btn dg-btn-secondary dg-btn-sm"
                     onClick={() => window.location.reload()}
                   >
-                    Reload to start a new session
+                    Reload to edit
                   </Button>
                 </div>
               </div>
@@ -10552,9 +10550,9 @@ function SchedulerContent({
                 canPublish={canPublishSchedule}
                 publishBlockedReason={
                   periodPassed
-                    ? "These days have passed, so their drafts can't be published. Use Correct this day to change a past day."
+                    ? "Past days can't be published. Use Correct this day instead."
                     : publishBreakdown.totalChanges === 0
-                      ? "Every draft here is on a day that has passed, so none can be published. Use Correct this day to change a past day."
+                      ? "Past days can't be published. Use Correct this day instead."
                       : null
                 }
               />
@@ -10717,7 +10715,7 @@ function SchedulerContent({
                             className={`dg-btn ${showPublishDiff ? "dg-btn-info" : "dg-btn-secondary"}`}
                             style={{ fontSize: "var(--dg-fs-caption)", padding: "5px 12px" }}
                           >
-                            {showPublishDiff ? "Hide changes" : "Show changes"}
+                            {showPublishDiff ? "Hide changes" : "Highlight changes"}
                           </Button>
                         )
                       ) : isMobile ? (
@@ -10733,7 +10731,7 @@ function SchedulerContent({
                               padding: "5px 12px",
                             }}
                           >
-                            Hide Changes
+                            Hide changes
                           </Button>
                         ) : (
                           <span
@@ -10761,7 +10759,7 @@ function SchedulerContent({
                                   padding: "5px 12px",
                                 }}
                               >
-                                {showPublishDiff ? "Hide Changes" : "Highlight Changes"}
+                                {showPublishDiff ? "Hide changes" : "Highlight changes"}
                               </Button>
                             </Hint>
                           )}
@@ -10787,7 +10785,7 @@ function SchedulerContent({
                               padding: "5px 12px",
                             }}
                           >
-                            View History
+                            Publish history
                           </Button>
                           <Hint
                             content={hint("Hide this banner until something new is published")}
@@ -10924,7 +10922,7 @@ function SchedulerContent({
           >
             {scheduleLoadFailed && (
               <EmptyState
-                heading="We couldn't load the schedule"
+                heading="Couldn't load the schedule"
                 description="Check your connection and try again."
                 action={
                   <Button
@@ -10940,7 +10938,7 @@ function SchedulerContent({
 
             {showPublicationRangeErrorForViewer && !scheduleLoadFailed && (
               <EmptyState
-                heading="We couldn't confirm this period's publication status"
+                heading="Couldn't confirm this period's publication status"
                 description="Check your connection and try loading the publication status again."
                 action={
                   <Button
@@ -11210,7 +11208,7 @@ function SchedulerContent({
             ) : null}
             {coverageGapSelection && currentEmpId && (
               <Modal
-                title="Choose Assignment"
+                title="Choose a shift and job"
                 onClose={() => setCoverageGapSelection(null)}
                 footer={
                   <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
@@ -11278,7 +11276,7 @@ function SchedulerContent({
                         });
                       }}
                     >
-                      Volunteer
+                      Continue
                     </Button>
                   </div>
                 }
@@ -11296,9 +11294,8 @@ function SchedulerContent({
                         coverageGapSelection.openShift.ruleLabel ??
                         coverageGapSelection.openShift.assignmentLabel}
                     </strong>{" "}
-                    on <strong>{longDayLabel(coverageGapSelection.openShift.date)}</strong> can be
-                    covered by more than one exact assignment option. Choose which option you want
-                    to volunteer for.
+                    on <strong>{longDayLabel(coverageGapSelection.openShift.date)}</strong> needs
+                    someone. You qualify for more than one.
                   </div>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>

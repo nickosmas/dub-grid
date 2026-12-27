@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
     // The client retries, so a failed detection delays the alert instead of losing it.
     logger.error({ error }, "mobile new sign-in detection failed");
     return json(
-      { error: "We couldn't add this device to your signed-in devices. Try again." },
+      { error: "Couldn't add this device to your signed-in devices. Try again." },
       { status: 503 },
     );
   }
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "mobile session-presence upsert failed");
     return json(
-      { error: "We couldn't add this device to your signed-in devices. Try again." },
+      { error: "Couldn't add this device to your signed-in devices. Try again." },
       { status: 500 },
     );
   }

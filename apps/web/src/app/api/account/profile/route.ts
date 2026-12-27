@@ -76,14 +76,14 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json(
       {
-        error: "Only an admin can change these details. Ask for a change instead.",
+        error: "Only an Admin can change these details. Ask for a change instead.",
       },
       { status: 403 },
     );
   } catch (error) {
     logger.error({ error }, "account profile PATCH failed");
     return NextResponse.json(
-      { error: "We couldn't save your account details. Try again." },
+      { error: "Couldn't save your account details. Try again." },
       { status: 500 },
     );
   }

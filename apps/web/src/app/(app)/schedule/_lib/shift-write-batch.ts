@@ -116,7 +116,7 @@ export function cellWriteBatchMessage(tally: CellWriteTally): string | null {
   }
   const failedPart =
     total === 1
-      ? "We couldn't save that shift, so it was put back."
+      ? "Couldn't save that shift, so it was put back."
       : saved === 0 && conflicts === 0
         ? `None of the ${total} shifts could be saved, so they were put back.`
         : `Saved ${saved} of ${total} shifts. ${failed} couldn't be saved, so ${failed === 1 ? "it was" : "they were"} put back.`;

@@ -36,11 +36,10 @@ import {
 } from "../components/ProfilePrimitives";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { ProfileSkeleton } from "../components/ProfileSkeleton";
-import { formatSessionCount } from "../components/session-format";
+
 import { APP_LOCK_DESCRIPTION } from "../lib/device-copy";
 
-const PENDING_ACCOUNT_DELETION_MESSAGE =
-  "An account deletion request is pending Super Admin review.";
+const PENDING_ACCOUNT_DELETION_MESSAGE = "Waiting for a Super Admin to review it.";
 
 /**
  * The security hub: a list of places, not a page of editors.
@@ -95,7 +94,7 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't request deletion",
-        fallbackMessage: "We couldn't send that request right now.",
+        fallbackMessage: "Try again.",
       });
     },
   });
@@ -124,7 +123,7 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
         if (!hasHardware || !isEnrolled) {
           pushToast({
             tone: "error",
-            title: "Couldn't enable app lock",
+            title: "Couldn't turn on app lock",
             message: "Set up a passcode or biometrics in your device settings first.",
           });
           return;
@@ -154,9 +153,10 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
         contentState.showSkeleton ? (
           <ProfileSkeleton
             sections={[
-              { rows: 2, rowVariant: "nav" },
-              { rows: 1, rowVariant: "nav" },
-              ...(appLockUnsupported ? [] : [{ rows: 1, rowVariant: "toggle" as const }]),
+              { rows: 3, rowVariant: "nav" },
+              ...(appLockUnsupported
+                ? []
+                : [{ rows: 1, rowVariant: "toggle" as const, title: false }]),
             ]}
             showHero={false}
           />
@@ -177,7 +177,10 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
       ) : profileQuery.data ? (
         <>
           {profileQuery.data.pendingAccountDeletionRequest ? (
-            <StatusBanner body={PENDING_ACCOUNT_DELETION_MESSAGE} title="Request pending" />
+            <StatusBanner
+              body={PENDING_ACCOUNT_DELETION_MESSAGE}
+              title="Account deletion requested"
+            />
           ) : null}
 
           <ProfileSection title="Sign-in">
@@ -189,35 +192,30 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
               />
               <ProfileNavRow
                 iconName="permissions"
-                isLast
                 label="Two-factor authentication"
-                value={profileQuery.data.user.mfaEnabled ? "Enabled" : "Not enabled"}
+                value={profileQuery.data.user.mfaEnabled ? "On" : "Off"}
                 onPress={() => router.push("/(tabs)/profile/two-factor")}
               />
-            </ProfileList>
-          </ProfileSection>
 
-          <ProfileSection title="Devices">
-            <ProfileList>
               <ProfileNavRow
                 iconName="phone"
                 isLast
                 label="Signed-in devices"
-                value={formatSessionCount(activeSessionCount)}
+                value={String(activeSessionCount)}
                 onPress={() => router.push("/(tabs)/profile/sessions")}
               />
             </ProfileList>
           </ProfileSection>
 
           {!appLockUnsupported ? (
-            <ProfileSection title="App lock">
+            <ProfileSection>
               <ProfileList>
                 <ProfileSwitchRow
                   accessibilityLabel="App lock"
                   detail={APP_LOCK_DESCRIPTION}
                   disabled={appLockToggling}
                   isLast
-                  label="Require unlock on this device"
+                  label="App lock"
                   value={appLockEnabled}
                   onValueChange={(next) => void toggleAppLock(next)}
                 />
@@ -225,13 +223,12 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
             </ProfileSection>
           ) : null}
 
-          {canRequestDeletion ? (
+          {canRequestDeletion && !profileQuery.data.pendingAccountDeletionRequest ? (
             <ProfileSection>
               {IS_NATIVE_LIST ? (
                 <ProfileList>
                   <ProfileListAction
                     align="center"
-                    disabled={Boolean(profileQuery.data.pendingAccountDeletionRequest)}
                     isLast
                     label="Request account deletion"
                     loading={deletionRequestMutation.isPending}
@@ -241,10 +238,7 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
                 </ProfileList>
               ) : (
                 <Button
-                  disabled={
-                    deletionRequestMutation.isPending ||
-                    Boolean(profileQuery.data.pendingAccountDeletionRequest)
-                  }
+                  disabled={deletionRequestMutation.isPending}
                   label="Request account deletion"
                   loading={deletionRequestMutation.isPending}
                   onPress={() => setIsConfirmingDeletion(true)}

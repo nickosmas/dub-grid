@@ -19,10 +19,10 @@ export function getWebAuthRecoveryMessage(error: unknown, fallback: string): str
     return "That took too long. Check your connection and try again.";
   }
   if (isNetworkConnectionError(error)) {
-    return "We couldn't reach DubGrid. Check your connection and try again.";
+    return "Couldn't reach DubGrid. Check your connection and try again.";
   }
   if (isRetryableAuthRecoveryError(error)) {
-    return "We can't reach DubGrid right now. Try again in a moment.";
+    return "We can't reach DubGrid right now. Try again.";
   }
   return fallback;
 }

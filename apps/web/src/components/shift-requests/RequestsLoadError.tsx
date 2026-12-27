@@ -27,8 +27,8 @@ export function RequestsLoadError({
     >
       <span>
         {hasRequests
-          ? "We couldn't update the shift requests. What you see may be out of date."
-          : "We couldn't load the shift requests."}
+          ? "Couldn't update the shift requests. What you see may be out of date."
+          : "Couldn't load the shift requests."}
       </span>
     </Banner>
   );

@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ userId:
     const parsed = paramsSchema.safeParse(await context.params);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "We couldn't find that account. Refresh the page and try again." },
+        { error: "Couldn't find that account. Refresh the page and try again." },
         { status: 400 },
       );
     }
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ userId:
     const target = await loadPersonTarget(serviceClient, parsed.data.userId, auth);
     if (!target) {
       return NextResponse.json(
-        { error: "We couldn't find that account. Refresh the page and try again." },
+        { error: "Couldn't find that account. Refresh the page and try again." },
         { status: 404 },
       );
     }
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ userId:
   } catch (error) {
     logger.error({ error }, "gridmaster person notifications GET failed");
     return NextResponse.json(
-      { error: "We couldn't load notifications. Refresh and try again." },
+      { error: "Couldn't load notifications. Refresh and try again." },
       { status: 500 },
     );
   }

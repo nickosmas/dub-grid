@@ -13,6 +13,7 @@ import { resolvePostLoginDestination } from "../lib/post-login-destination";
 import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Button } from "../../../shared/components/Button";
+import { PasswordVisibilityButton } from "../../../shared/components/PasswordVisibilityButton";
 import { DayPageSheet } from "../../../shared/components/DayPage";
 import { AuthField } from "../components/AuthField";
 import { DomainHelpSheet } from "../components/DomainHelp";
@@ -168,7 +169,7 @@ export default function LoginScreen() {
       if (!isCurrentLookup()) return;
       const nextError = getInlineErrorMessageOrToast(pushToast, {
         error: organizationError,
-        fallbackMessage: "We couldn't find that organization. Check the domain and try again.",
+        fallbackMessage: "Couldn't find that organization. Check the domain and try again.",
         preferInlineNetworkError: true,
       });
       setError(nextError);
@@ -335,7 +336,7 @@ export default function LoginScreen() {
         authEntryRecorder.cancel("cold_sign_in");
         const nextError = getInlineErrorMessageOrToast(pushToast, {
           error: sessionError,
-          fallbackMessage: "We couldn't sign you in. Try again in a moment.",
+          fallbackMessage: "Couldn't sign you in. Try again.",
         });
         setError(nextError);
         return false;
@@ -381,7 +382,7 @@ export default function LoginScreen() {
     } catch (organizationError) {
       const nextError = getInlineErrorMessageOrToast(pushToast, {
         error: organizationError,
-        fallbackMessage: "We couldn't find that organization. Check the domain and try again.",
+        fallbackMessage: "Couldn't find that organization. Check the domain and try again.",
         preferInlineNetworkError: true,
       });
       setError(nextError);
@@ -457,7 +458,7 @@ export default function LoginScreen() {
       }
       const nextError = getInlineErrorMessageOrToast(pushToast, {
         error: loginError,
-        fallbackMessage: "We couldn't sign you in right now. Try again in a moment.",
+        fallbackMessage: "Couldn't sign you in. Try again.",
       });
       setError(nextError);
     } finally {
@@ -487,7 +488,7 @@ export default function LoginScreen() {
     } catch (mfaError) {
       const nextError = getInlineErrorMessageOrToast(pushToast, {
         error: mfaError,
-        fallbackMessage: "We couldn't verify that code right now. Try again in a moment.",
+        fallbackMessage: "Couldn't verify that code. Try again.",
       });
       setError(nextError);
       if (!isRetryableAuthRecoveryError(mfaError)) {
@@ -666,9 +667,7 @@ export default function LoginScreen() {
             </AuthActions>
             {orgLoading ? (
               <AuthProgress>
-                {slowSubmission
-                  ? "This is taking longer than usual. We’re still checking your organization."
-                  : "Checking your organization"}
+                {slowSubmission ? "Still checking your organization" : "Checking your organization"}
               </AuthProgress>
             ) : null}
             <TermsLine />
@@ -715,12 +714,9 @@ export default function LoginScreen() {
               secureTextEntry={!showPassword}
               trailingAccessory={
                 <View style={styles.eyeButton}>
-                  <Button
-                    accessibilityLabel={showPassword ? "Hide password" : "Show password"}
-                    icon={showPassword ? "hidePassword" : "showPassword"}
-                    iconOnly
-                    onPress={() => setShowPassword((current) => !current)}
-                    tone="ghost"
+                  <PasswordVisibilityButton
+                    visible={showPassword}
+                    onToggle={() => setShowPassword((current) => !current)}
                   />
                 </View>
               }
@@ -758,9 +754,7 @@ export default function LoginScreen() {
               <Button label="Switch organization" onPress={switchOrganization} tone="link" />
             </AuthActions>
             {submitting && slowSubmission ? (
-              <AuthProgress>
-                Signing in is taking longer than usual. We’re still working in the background.
-              </AuthProgress>
+              <AuthProgress>Still signing you in</AuthProgress>
             ) : null}
             <TermsLine />
           </View>
@@ -813,9 +807,7 @@ export default function LoginScreen() {
               />
             </AuthActions>
             {submitting && slowSubmission ? (
-              <AuthProgress>
-                Verification is taking longer than usual. We’re still working in the background.
-              </AuthProgress>
+              <AuthProgress>Still checking your code</AuthProgress>
             ) : submitting ? (
               <AuthProgress>Checking your code</AuthProgress>
             ) : null}

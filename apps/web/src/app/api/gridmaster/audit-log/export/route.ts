@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
       "gridmaster audit export POST failed",
     );
     return NextResponse.json(
-      { error: "We couldn't export the activity log. Try again." },
+      { error: "Couldn't export the activity log. Try again." },
       { status: 500 },
     );
   }

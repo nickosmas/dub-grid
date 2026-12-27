@@ -187,7 +187,7 @@ export function BulkImportModal({
     (file: File) => {
       setFileError(null);
       if (!isCsvFileName(file.name)) {
-        setFileError(`We couldn't read ${file.name}. Save it as a CSV file and choose it again.`);
+        setFileError(`Couldn't read ${file.name}. Save it as a CSV file and choose it again.`);
         return;
       }
       if (file.size > STAFF_IMPORT_MAX_BYTES) {
@@ -206,7 +206,7 @@ export function BulkImportModal({
         setFilter("all");
         setStep("check");
       };
-      reader.onerror = () => setFileError(`We couldn't read ${file.name}. Choose it again.`);
+      reader.onerror = () => setFileError(`Couldn't read ${file.name}. Choose it again.`);
       reader.readAsText(file);
     },
     [labels],
@@ -231,7 +231,7 @@ export function BulkImportModal({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(formatClientErrorMessage(data?.error, "We couldn't import those people."));
+        throw new Error(formatClientErrorMessage(data?.error, "Couldn't import those people."));
       }
       const added = (data.added ?? []) as ImportOutcome["added"];
       const refusedHere = checks
@@ -268,7 +268,7 @@ export function BulkImportModal({
       setStep("done");
     } catch (error) {
       setFileError(
-        error instanceof Error ? error.message : "We couldn't import those people. Try again.",
+        error instanceof Error ? error.message : "Couldn't import those people. Try again.",
       );
     } finally {
       setImporting(false);
@@ -654,7 +654,7 @@ function InviteSummary({ result, added }: { result: InviteNewStaffResult | null;
       ) : null}
       {onPeople}
       {result.failed.length > 0
-        ? ` We couldn't invite ${result.failed.join(", ")}. Invite ${result.failed.length === 1 ? "them" : "each"} from their page.`
+        ? ` Couldn't invite ${result.failed.join(", ")}. Invite ${result.failed.length === 1 ? "them" : "each"} from their page.`
         : ""}
     </div>
   );

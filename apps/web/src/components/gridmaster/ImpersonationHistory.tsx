@@ -133,7 +133,7 @@ export default function ImpersonationHistory() {
         <Banner tone="danger">
           {formatClientErrorMessage(
             historyQuery.error,
-            "We couldn't load impersonation history. Refresh and try again.",
+            "Couldn't load impersonation history. Refresh and try again.",
           )}
         </Banner>
       ) : null}

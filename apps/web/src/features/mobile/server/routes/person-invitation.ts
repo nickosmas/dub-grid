@@ -274,7 +274,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
     body = await req.json();
   } catch {
     return NextResponse.json(
-      { error: "We couldn't read that invitation. Try again." },
+      { error: "Couldn't read that invitation. Try again." },
       { status: 400 },
     );
   }
@@ -368,7 +368,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       );
     });
     return NextResponse.json(
-      { error: "We couldn't send that invitation email. Try again in a moment." },
+      { error: "Couldn't send that invitation email. Try again." },
       { status: 502 },
     );
   }
@@ -499,7 +499,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       );
     });
     return NextResponse.json(
-      { error: "We couldn't send that invitation email. Try again in a moment." },
+      { error: "Couldn't send that invitation email. Try again." },
       { status: 502 },
     );
   }

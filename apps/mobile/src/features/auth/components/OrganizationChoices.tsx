@@ -135,7 +135,7 @@ export function OrganizationChoices({
         </BottomSheetModal>
 
         <ConfirmationModal
-          body="It comes off this phone's list. You can still sign in to it with its domain."
+          body="You can still sign in with its domain."
           confirmLabel="Forget"
           confirmTone="danger"
           title={`Forget ${forgetting?.name ?? forgetting?.slug ?? ""}?`}

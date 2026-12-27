@@ -14,6 +14,7 @@ import {
 } from "@dubgrid/domain";
 import type { TextInput } from "react-native";
 import { Button } from "../../../shared/components/Button";
+import { PasswordVisibilityButton } from "../../../shared/components/PasswordVisibilityButton";
 import { requestPasswordRecovery, signOutMobileSessions } from "../../../shared/lib/api";
 import { createEphemeralSupabaseClient } from "../../../shared/lib/supabase";
 import { useToast } from "../../../shared/providers/ToastProvider";
@@ -37,7 +38,7 @@ const RESEND_COOLDOWN_SECONDS = 60;
 type Stage = "link" | "code" | "factor" | "no-factor" | "password";
 
 const NO_FACTOR_MESSAGE =
-  "We couldn't find an authenticator app on this account. Contact support for help.";
+  "Couldn't find an authenticator app on this account. Contact support for help.";
 const USED_LINK_MESSAGE = "That reset link has expired or was already used. Request a new code.";
 const WRONG_FACTOR_CODE_MESSAGE =
   "That code didn't work. Check your authenticator app and try again.";
@@ -309,7 +310,7 @@ export default function ResetPasswordScreen() {
     if (!confirmed) {
       pushToast({
         message:
-          "We couldn't confirm your new password. Try signing in with it. If it doesn't work, request a new code.",
+          "Couldn't confirm the change. Try your new password. If it doesn't work, request a new code.",
         tone: "info",
       });
     } else if (revoked) {
@@ -394,12 +395,7 @@ export default function ResetPasswordScreen() {
       ) : stage === "factor" ? (
         <AuthStage key="factor">
           <AuthHeader
-            subtitle={
-              <>
-                Your account uses two-factor authentication. Enter the {TOTP_CODE_LENGTH}-digit code
-                from your authenticator app.
-              </>
-            }
+            subtitle={<>Enter the {TOTP_CODE_LENGTH}-digit code from your authenticator app.</>}
             title="Enter your authenticator code"
           />
 
@@ -466,12 +462,9 @@ export default function ResetPasswordScreen() {
               returnKeyType="next"
               secureTextEntry={!showPassword}
               trailingAccessory={
-                <Button
-                  accessibilityLabel={showPassword ? "Hide password" : "Show password"}
-                  icon={showPassword ? "hidePassword" : "showPassword"}
-                  iconOnly
-                  onPress={() => setShowPassword((current) => !current)}
-                  tone="ghost"
+                <PasswordVisibilityButton
+                  visible={showPassword}
+                  onToggle={() => setShowPassword((current) => !current)}
                 />
               }
               value={password}

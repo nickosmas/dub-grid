@@ -98,7 +98,7 @@ export async function GET(req: NextRequest) {
       "gridmaster accounts GET failed",
     );
     return NextResponse.json(
-      { error: "We couldn't load the gridmaster accounts. Refresh and try again." },
+      { error: "Couldn't load the gridmaster accounts. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -149,7 +149,7 @@ export async function POST(req: NextRequest) {
         if (stepUp) return stepUp;
         return apiErrorResponse(
           result.error,
-          "We couldn't promote gridmaster account. Try again.",
+          "Couldn't promote gridmaster account. Try again.",
           400,
         );
       }
@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
         if (stepUp) return stepUp;
         return apiErrorResponse(
           result.error,
-          "We couldn't demote gridmaster account. Try again.",
+          "Couldn't demote gridmaster account. Try again.",
           400,
         );
       }
@@ -207,11 +207,7 @@ export async function POST(req: NextRequest) {
     if (result.error) {
       const stepUp = await stepUpResponseForRefusal(req, result.error);
       if (stepUp) return stepUp;
-      return apiErrorResponse(
-        result.error,
-        "We couldn't update gridmaster account. Try again.",
-        400,
-      );
+      return apiErrorResponse(result.error, "Couldn't update gridmaster account. Try again.", 400);
     }
     await writeGridmasterAuditLog({
       serviceClient,
@@ -235,7 +231,7 @@ export async function POST(req: NextRequest) {
       "gridmaster accounts POST failed",
     );
     return NextResponse.json(
-      { error: "We couldn't update that gridmaster account. Try again." },
+      { error: "Couldn't update that gridmaster account. Try again." },
       { status: 500 },
     );
   }

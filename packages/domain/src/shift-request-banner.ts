@@ -113,10 +113,10 @@ function describeOpen(
         glyph,
         title: "Waiting for your answer",
         line: settles
-          ? `Accepting approves it, since you can approve requests.${request.type === "swap" ? " Both shifts change at once." : ""}`
+          ? `Accepting approves it.${request.type === "swap" ? " Both shifts change at once." : ""}`
           : goesAhead
             ? "If you accept, it goes on the schedule right away, unless a manager needs to approve it."
-            : "If you accept, a manager decides next. Nothing changes until then.",
+            : "If you accept, a manager decides next.",
       };
     }
     return {
@@ -125,7 +125,7 @@ function describeOpen(
       title: `Waiting for ${target} to respond`,
       line: isRequester
         ? settles
-          ? `If ${target} accepts, it's approved at once, since you can approve requests.`
+          ? `It's approved once ${target} accepts.`
           : goesAhead
             ? `If ${target} accepts, it goes on the schedule right away, unless a manager needs to approve it.`
             : `If ${target} accepts, a manager decides next.`
@@ -144,8 +144,8 @@ function describeOpen(
       tone: "teammate",
       glyph,
       title: "Waiting for someone to pick it up",
-      line: `Anyone qualified and free that day can claim it. ${
-        settles ? "A claim is approved at once, since you can approve requests." : claimLine
+      line: `Anyone qualified and free can claim it. ${
+        settles ? "Claims are approved right away." : claimLine
       }`,
     };
   }
@@ -156,7 +156,7 @@ function describeOpen(
       tone: "teammate",
       glyph,
       title: "Open for pickup",
-      line: `Anyone qualified and free that day can claim it. ${claimLine}`,
+      line: `Anyone qualified and free can claim it. ${claimLine}`,
     };
   }
   return {
@@ -164,7 +164,7 @@ function describeOpen(
     glyph,
     title: "Open for pickup",
     line: claimSettles
-      ? "Claiming it puts it on your schedule at once, since you can approve requests."
+      ? "Claiming it puts it on your schedule right away."
       : goesAhead
         ? "Claiming it puts it on your schedule right away, unless a manager needs to approve it."
         : "Claiming it sends it for approval.",

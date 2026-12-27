@@ -76,9 +76,6 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     Sentry.captureException(err, { extra: { context: "gridmaster-stripe-sync" } });
     logger.error({ err, path: "/api/gridmaster/stripe-sync" }, "Stripe sync failed");
-    return NextResponse.json(
-      { error: "We couldn't sync that. Try again in a moment." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Couldn't sync that. Try again." }, { status: 500 });
   }
 }

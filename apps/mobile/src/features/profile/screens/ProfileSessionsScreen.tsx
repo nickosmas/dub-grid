@@ -102,7 +102,7 @@ export default function ProfileSessionsScreen() {
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't sign out that device",
-        fallbackMessage: "Try again in a moment.",
+        fallbackMessage: "Try again.",
       });
     },
   });
@@ -146,7 +146,7 @@ export default function ProfileSessionsScreen() {
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't sign out",
-        fallbackMessage: "We couldn't sign out that device. Try again.",
+        fallbackMessage: "Try again.",
       });
     } finally {
       setSessionScopeLoading(null);

@@ -145,7 +145,7 @@ export default function PlatformFeatureFlagsView() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.gridmaster.platformFlags() });
     },
     onError: (err: unknown) => {
-      toast.error(formatClientErrorMessage(err, "We couldn't change that feature. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't change that feature. Try again."));
       void queryClient.invalidateQueries({ queryKey: queryKeys.gridmaster.platformFlags() });
     },
     onSettled: () => setPendingFlag(null),
@@ -159,7 +159,7 @@ export default function PlatformFeatureFlagsView() {
       closeAddModal();
     },
     onError: (err: unknown) => {
-      toast.error(formatClientErrorMessage(err, "We couldn't add that feature. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't add that feature. Try again."));
     },
   });
 
@@ -242,7 +242,7 @@ export default function PlatformFeatureFlagsView() {
       />
       {flagsQuery.error ? (
         <Banner tone="danger">
-          {formatClientErrorMessage(flagsQuery.error, "We couldn't load features. Try again.")}
+          {formatClientErrorMessage(flagsQuery.error, "Couldn't load features. Try again.")}
         </Banner>
       ) : null}
       <PlatformHealth />

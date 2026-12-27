@@ -192,7 +192,9 @@ describe("ProfilePasswordScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Update password" }));
 
     expect(screen.getByText("Update password?")).toBeInTheDocument();
-    expect(screen.getByText("You'll be signed out of every device.")).toBeInTheDocument();
+    expect(
+      screen.getByText("You'll be signed out on every device, including this one."),
+    ).toBeInTheDocument();
 
     await act(async () => {
       fireEvent.click(
@@ -273,7 +275,7 @@ describe("ProfilePasswordScreen", () => {
     });
     expect(pushToast).toHaveBeenCalledWith({
       message:
-        "We couldn't confirm your new password, so we signed you out everywhere. Sign in with your new password. If it doesn't work, use your previous one.",
+        "Couldn't confirm the change, so you're signed out everywhere. Try your new password, then your old one.",
       tone: "info",
     });
   });
@@ -352,44 +354,54 @@ describe("ProfilePasswordScreen", () => {
     expect(signOutMobileSessions).toHaveBeenCalledTimes(2);
   });
 
-  // iOS's secure field is the system's own, with no reveal, as Settings' are.
-  it("keeps every field masked on iOS, with no reveal, and shows the strength rules", () => {
+  it.each(["ios", "android"] as const)(
+    "shows what was typed when the eye is pressed, one eye per group, on %s",
+    async (platformOS) => {
+      getSupabaseClient.mockReturnValue({ auth: {} } as never);
+      vi.resetModules();
+      vi.doMock("react-native", async () =>
+        createReactNativeModule(await import("react"), { platformOS }),
+      );
+      const Screen = (await import("./ProfilePasswordScreen")).default;
+
+      render(<Screen />);
+
+      const current = screen.getByLabelText("Current password");
+      const next = screen.getByLabelText("New password");
+      const confirm = screen.getByLabelText("Confirm new password");
+      for (const field of [current, next, confirm]) {
+        expect(field).toHaveAttribute("type", "password");
+      }
+
+      fireEvent.click(screen.getByRole("button", { name: "Show current password" }));
+      expect(current).toHaveAttribute("type", "text");
+      expect(next).toHaveAttribute("type", "password");
+
+      fireEvent.click(screen.getByRole("button", { name: "Show new password" }));
+      expect(next).toHaveAttribute("type", "text");
+      expect(confirm).toHaveAttribute("type", "text");
+
+      fireEvent.click(screen.getByRole("button", { name: "Hide new password" }));
+      expect(next).toHaveAttribute("type", "password");
+      expect(confirm).toHaveAttribute("type", "password");
+      vi.doUnmock("react-native");
+    },
+  );
+
+  it("lists every rule for the new password on the page", () => {
     getSupabaseClient.mockReturnValue({ auth: {} } as never);
 
     render(<ProfilePasswordScreen />);
 
-    expect(screen.getByLabelText("Current password")).toHaveAttribute("type", "password");
-    expect(screen.getByLabelText("New password")).toHaveAttribute("type", "password");
-    expect(screen.getByLabelText("Confirm new password")).toHaveAttribute("type", "password");
-    expect(screen.queryByRole("button", { name: /^Show / })).not.toBeInTheDocument();
-
-    expect(screen.getByText("At least 10 characters")).toBeInTheDocument();
-    expect(screen.getByText("Lowercase letter")).toBeInTheDocument();
-    expect(screen.getByText("Uppercase letter")).toBeInTheDocument();
-    expect(screen.getByText("Number")).toBeInTheDocument();
-    expect(screen.getByText("Symbol")).toBeInTheDocument();
-    expect(screen.queryByText("Too short")).not.toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText("New password"), {
-      target: { value: "New-password-123" },
-    });
-    expect(screen.getByText("Strong")).toBeInTheDocument();
-  });
-
-  it("keeps every field masked on Android too, with no reveal", async () => {
-    getSupabaseClient.mockReturnValue({ auth: {} } as never);
-    vi.resetModules();
-    vi.doMock("react-native", async () =>
-      createReactNativeModule(await import("react"), { platformOS: "android" }),
-    );
-    const AndroidScreen = (await import("./ProfilePasswordScreen")).default;
-
-    render(<AndroidScreen />);
-
-    expect(screen.getByLabelText("New password")).toHaveAttribute("type", "password");
-    expect(screen.getByLabelText("Confirm new password")).toHaveAttribute("type", "password");
-    expect(screen.queryByRole("button", { name: /^Show / })).not.toBeInTheDocument();
-    vi.doUnmock("react-native");
+    for (const rule of [
+      "At least 10 characters",
+      "Lowercase letter",
+      "Uppercase letter",
+      "Number",
+      "Symbol",
+    ]) {
+      expect(screen.getByText(rule)).toBeInTheDocument();
+    }
   });
 
   it("does not reach Supabase when the assurance preflight fails", async () => {
@@ -489,7 +501,7 @@ describe("ProfilePasswordScreen", () => {
 
   it("keeps the confirmation and typed password when the current password is wrong", async () => {
     reauthenticateMobileMfa.mockRejectedValue(
-      new Error("We couldn't confirm your password. Try again."),
+      new Error("Couldn't confirm your password. Try again."),
     );
     const updateUser = vi.fn();
     getSupabaseClient.mockReturnValue({ auth: { updateUser, signOut: vi.fn() } } as never);

@@ -570,7 +570,7 @@ export async function createMobileShiftRequest(
   });
 
   if (error || !requestId) {
-    throw error ?? new Error("We couldn't send your request. Try again.");
+    throw error ?? new Error("Couldn't send your request. Try again.");
   }
 
   const result = await settleOrNotify(
@@ -729,7 +729,7 @@ export async function updateMobileShiftRequest(
         },
       );
       if (error || !createdRequestId) {
-        throw error ?? new Error("We couldn't sign you up for that shift. Try again.");
+        throw error ?? new Error("Couldn't sign you up for that shift. Try again.");
       }
 
       return settleOrNotify(

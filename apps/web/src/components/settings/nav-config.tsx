@@ -196,17 +196,16 @@ export function buildNavGroups(
         id: "staff-roles",
         label: overrides?.roleLabel ?? "Roles",
         Icon: RolesIcon,
-        description: `The ${roles} your staff can hold, and which of them qualify someone for a job.`,
+        description: `What your staff do, and who qualifies for each job.`,
       });
     if (perms.canManageOrgLabels || perms.canViewOrgLabels)
       staffItems.push({
         id: "staff-certifications",
         label: overrides?.certificationLabel ?? "Certifications",
         Icon: AwardIcon,
-        description: `The ${certifications} your staff hold. They show beside each name on the schedule and can limit who's given a job.`,
+        description: `Shown beside names on the schedule. They can limit who gets a job.`,
       });
-    if (staffItems.length > 0)
-      groups.push({ id: "staff", label: "Staff designations", items: staffItems });
+    if (staffItems.length > 0) groups.push({ id: "staff", label: "Staff", items: staffItems });
   }
 
   // Scheduling — operational config used by anyone running the schedule
@@ -241,14 +240,14 @@ export function buildNavGroups(
         id: "schedule-absence-types",
         label: "Absence Types",
         Icon: AbsenceIcon,
-        description: "Sick, vacation, and the other reasons someone isn't working a shift.",
+        description: "Reasons someone is off, like sick or vacation.",
       });
     if (perms.canManageCoverageRequirements || perms.canViewCoverageRequirements)
       schedItems.push({
         id: "schedule-coverage",
         label: "Coverage",
         Icon: CoverageIcon,
-        description: `How many people each shift and job needs in each ${focusArea}, and the most Auto-build will schedule.`,
+        description: `How many people each shift needs.`,
       });
     if (perms.canManageIndicatorTypes || perms.canViewIndicatorTypes)
       schedItems.push({

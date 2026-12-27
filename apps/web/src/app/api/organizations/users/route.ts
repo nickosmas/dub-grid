@@ -120,7 +120,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "organization users GET failed");
     return NextResponse.json(
-      { error: "We couldn't load the people in that organization. Refresh and try again." },
+      { error: "Couldn't load the people in that organization. Refresh and try again." },
       { status: 500 },
     );
   }

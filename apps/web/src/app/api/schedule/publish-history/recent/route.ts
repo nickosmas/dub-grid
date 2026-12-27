@@ -255,7 +255,7 @@ export async function GET(req: NextRequest) {
       "Publish history load failed",
     );
     return NextResponse.json(
-      { error: "We couldn't load the recent publish history. Refresh and try again." },
+      { error: "Couldn't load the recent publish history. Refresh and try again." },
       { status: 500 },
     );
   }

@@ -324,7 +324,7 @@ describe("ResetPasswordScreen", () => {
     });
     expect(pushToast).toHaveBeenCalledWith({
       message:
-        "We couldn't confirm your new password. Try signing in with it. If it doesn't work, request a new code.",
+        "Couldn't confirm the change. Try your new password. If it doesn't work, request a new code.",
       tone: "info",
     });
     expect(routerReplace).toHaveBeenCalledWith("/(auth)/login");
@@ -362,7 +362,7 @@ describe("ResetPasswordScreen", () => {
       target: { value: "Str0ng!Diff" },
     });
 
-    expect(screen.getByText("Passwords do not match.")).toBeInTheDocument();
+    expect(screen.getByText("Passwords don't match.")).toBeInTheDocument();
     expect(updateUser).not.toHaveBeenCalled();
   });
 
@@ -374,7 +374,7 @@ describe("ResetPasswordScreen", () => {
       target: { value: "Str0ng!Passphrase" },
     });
 
-    expect(screen.queryByText("Passwords do not match.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Passwords don't match.")).not.toBeInTheDocument();
   });
 
   it("clears the warning once the passwords agree", async () => {
@@ -386,10 +386,10 @@ describe("ResetPasswordScreen", () => {
     });
     const confirm = screen.getByPlaceholderText("Confirm password");
     fireEvent.change(confirm, { target: { value: "Str0ng!Diff" } });
-    expect(screen.getByText("Passwords do not match.")).toBeInTheDocument();
+    expect(screen.getByText("Passwords don't match.")).toBeInTheDocument();
 
     fireEvent.change(confirm, { target: { value: "Str0ng!Passphrase" } });
-    expect(screen.queryByText("Passwords do not match.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Passwords don't match.")).not.toBeInTheDocument();
   });
 
   it("disables the submit while the passwords differ", async () => {
@@ -572,7 +572,7 @@ describe("ResetPasswordScreen", () => {
 
       expect(
         await screen.findByText(
-          "We couldn't find an authenticator app on this account. Contact support for help.",
+          "Couldn't find an authenticator app on this account. Contact support for help.",
         ),
       ).toBeInTheDocument();
       expect(screen.queryByText("Set a new password")).not.toBeInTheDocument();

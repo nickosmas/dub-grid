@@ -145,7 +145,7 @@ function Totals() {
   if (error) {
     return (
       <Banner tone="danger">
-        {formatClientErrorMessage(error, "We couldn't load the totals. Refresh and try again.")}
+        {formatClientErrorMessage(error, "Couldn't load the totals. Refresh and try again.")}
       </Banner>
     );
   }
@@ -250,7 +250,7 @@ export default function GridmasterSecurityView({
         <Banner tone="danger">
           {formatClientErrorMessage(
             query.error,
-            "We couldn't load the sessions. Refresh and try again.",
+            "Couldn't load the sessions. Refresh and try again.",
           )}
         </Banner>
       ) : (

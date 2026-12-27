@@ -577,7 +577,7 @@ export default function PersonDetailScreen({
         return;
       }
       setConfirmationError(
-        getClientFriendlyErrorMessage(error, "We couldn't save those staff details right now."),
+        getClientFriendlyErrorMessage(error, "Couldn't save those staff details."),
       );
     },
     onSuccess: async (result) => {
@@ -620,9 +620,7 @@ export default function PersonDetailScreen({
       }),
     onMutate: () => setConfirmationError(null),
     onError: (error) => {
-      setConfirmationError(
-        getClientFriendlyErrorMessage(error, "We couldn't update that teammate right now."),
-      );
+      setConfirmationError(getClientFriendlyErrorMessage(error, "Couldn't update that teammate."));
     },
     onSuccess: async (result, variables) => {
       updateCachedPerson(result.person);
@@ -687,9 +685,7 @@ export default function PersonDetailScreen({
         handoffInvitation(() => setAccountLinkChallenge(challenge));
         return;
       }
-      setInvitationError(
-        getClientFriendlyErrorMessage(error, "We couldn't update that invitation right now."),
-      );
+      setInvitationError(getClientFriendlyErrorMessage(error, "Couldn't update that invitation."));
       // A failed send restores the previous link, which changes the row's
       // version, so refetch before the next attempt checks it.
       void personQuery.refetch();
@@ -821,7 +817,7 @@ export default function PersonDetailScreen({
       setMoveEmailError(
         parseMobileContactConflict(error)?.message ??
           parseMobileStaffFieldErrors(error)?.email ??
-          getClientFriendlyErrorMessage(error, "We couldn't move them to that email. Try again."),
+          getClientFriendlyErrorMessage(error, "Couldn't move them to that email. Try again."),
       );
       void personQuery.refetch();
     }
@@ -1670,7 +1666,7 @@ export default function PersonDetailScreen({
     invitationConfirmAction === "create"
       ? undefined
       : invitationConfirmAction === "resend"
-        ? "A new invitation link is sent, and the current one stops working."
+        ? "They get a new link, and the old one stops working."
         : "The invite link stops working.";
   const invitationConfirmationLabel =
     invitationConfirmAction === "create"
@@ -2152,7 +2148,7 @@ export default function PersonDetailScreen({
           </ProfileSection>
 
           {canManageEmployees && person.contactNotes ? (
-            <ProfileSection title="Notes">
+            <ProfileSection title="Internal notes">
               <ProfilePanel>
                 <Text style={styles.noteText}>{person.contactNotes}</Text>
               </ProfilePanel>
@@ -2177,7 +2173,7 @@ export default function PersonDetailScreen({
                       {
                         key: "revoke",
                         disabled: invitationMutation.isPending,
-                        label: "Revoke invite",
+                        label: "Revoke invitation",
                         onPress: () => setInvitationConfirmAction("revoke"),
                         tone: "danger" as const,
                       },
@@ -2591,7 +2587,7 @@ export default function PersonDetailScreen({
             // Here rather than in the mutation's onError, which also sees the
             // identity check a grant asks for first (F-249).
             setPermissionsError(
-              getClientFriendlyErrorMessage(error, "We couldn't save those permissions right now."),
+              getClientFriendlyErrorMessage(error, "Couldn't save those permissions."),
             );
             void personQuery.refetch();
             return false;
@@ -2615,9 +2611,7 @@ export default function PersonDetailScreen({
               orgRoleMutation.mutateAsync({ orgRole, accessToken: actionAccessToken }),
             );
           } catch (error) {
-            setOrgRoleError(
-              getClientFriendlyErrorMessage(error, "We couldn't change that role right now."),
-            );
+            setOrgRoleError(getClientFriendlyErrorMessage(error, "Couldn't change that role."));
           }
         }}
         subject={getPersonOrgRoleSubject(person)}
@@ -3004,7 +2998,7 @@ function EditPanel({
         />
       </ProfileSection>
 
-      <ProfileSection title="Notes">
+      <ProfileSection title="Internal notes">
         <ProfilePanel>
           <ProfileTextInput
             accessibilityLabel="Internal notes"
@@ -3013,7 +3007,7 @@ function EditPanel({
             focused={focusedField === "contactNotes"}
             label="Internal notes"
             multiline
-            placeholder="Internal notes"
+            placeholder="Add notes"
             value={draft.contactNotes}
             onBlur={() => setFocusedField(null)}
             onChangeText={(value) => setField("contactNotes", value)}

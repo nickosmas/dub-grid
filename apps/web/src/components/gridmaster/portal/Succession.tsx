@@ -90,7 +90,7 @@ function OwnerSuccession({
     const sent = await team.run(
       (accessToken) => changePlatformSuccession(input, accessToken),
       success,
-      "We couldn't save this. Try again.",
+      "Couldn't save this. Try again.",
     );
     if (sent) close();
   }
@@ -205,7 +205,7 @@ function OwnSuccession({ succession }: { succession: PlatformSuccession }) {
     const sent = await team.run(
       (accessToken) => changePlatformSuccession({ action }, accessToken),
       success,
-      "We couldn't save this. Try again.",
+      "Couldn't save this. Try again.",
     );
     if (!sent) return;
     close();
@@ -277,7 +277,7 @@ export function SuccessionCard({ members }: { members: PlatformTeamMember[] }) {
   if (query.error) {
     return isOwner ? (
       <Banner tone="danger">
-        {formatClientErrorMessage(query.error, "We couldn't load the successor. Try again.")}
+        {formatClientErrorMessage(query.error, "Couldn't load the successor. Try again.")}
       </Banner>
     ) : null;
   }

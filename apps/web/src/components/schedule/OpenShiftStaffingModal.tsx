@@ -179,7 +179,7 @@ export function OpenShiftStaffingModal({
         <SectionNotice
           tone="warning"
           messages={[
-            "We couldn't load shifts on the days before and after, so overnight overlaps weren't checked.",
+            "Couldn't load shifts on the days before and after, so overnight overlaps weren't checked.",
           ]}
         />
       )}

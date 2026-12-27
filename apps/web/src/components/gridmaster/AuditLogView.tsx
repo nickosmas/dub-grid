@@ -166,7 +166,7 @@ export default function AuditLogView({
   const categories = useMemo(() => summarizeCategories(entries), [entries]);
 
   const error = auditQuery.error
-    ? formatClientErrorMessage(auditQuery.error, "We couldn't load the audit log right now.")
+    ? formatClientErrorMessage(auditQuery.error, "Couldn't load the audit log.")
     : null;
 
   const restart = () => {

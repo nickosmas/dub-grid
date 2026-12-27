@@ -202,7 +202,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     body = await req.json();
   } catch {
     return NextResponse.json(
-      { error: "We couldn't read that staff update. Try again." },
+      { error: "Couldn't read that staff update. Try again." },
       { status: 400 },
     );
   }

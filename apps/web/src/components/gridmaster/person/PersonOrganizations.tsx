@@ -57,7 +57,7 @@ function AddToOrganization({
       setOrgId("");
       onChanged();
     } catch (error) {
-      toast.error(formatClientErrorMessage(error, "We couldn't add them. Try again."));
+      toast.error(formatClientErrorMessage(error, "Couldn't add them. Try again."));
     } finally {
       setBusy(false);
     }

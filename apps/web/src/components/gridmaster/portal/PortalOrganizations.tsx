@@ -50,7 +50,7 @@ export default function PortalOrganizations() {
         <Banner tone="danger">
           {formatClientErrorMessage(
             organizations.error,
-            "We couldn't load organizations. Refresh and try again.",
+            "Couldn't load organizations. Refresh and try again.",
           )}
         </Banner>
       ) : null}

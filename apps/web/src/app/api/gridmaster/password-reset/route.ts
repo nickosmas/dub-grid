@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
   const account = await findAuthUserByEmail(email);
   if (!account) {
     return NextResponse.json(
-      { success: false, error: "We couldn't find an account with that email." },
+      { success: false, error: "Couldn't find an account with that email." },
       { status: 404 },
     );
   }
@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
         "Supabase resetPasswordForEmail failed",
       );
       return NextResponse.json(
-        { success: false, error: "We couldn't send that password reset email. Try again." },
+        { success: false, error: "Couldn't send that password reset email. Try again." },
         { status: 500 },
       );
     }
@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
     Sentry.captureException(err, { extra: { context: "gridmaster-password-reset" } });
     logger.error({ err, path: "/api/gridmaster/password-reset" }, "Password reset failed");
     return NextResponse.json(
-      { success: false, error: "We couldn't send that password reset email. Try again." },
+      { success: false, error: "Couldn't send that password reset email. Try again." },
       { status: 500 },
     );
   }

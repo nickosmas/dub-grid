@@ -2356,7 +2356,7 @@ export default function ShiftEditPanel({
             : pendingRequestConfirmation.kind === "targeted_pickup"
               ? `Request pickup of your ${withShiftWord(selectedRequesterLabel)} on ${formatDate(modal.date)}?`
               : pendingRequestConfirmation.kind === "calloff"
-                ? `Submit a call off for your ${withShiftWord(selectedRequesterLabel)} on ${formatDate(modal.date)}?`
+                ? `Call off your ${withShiftWord(selectedRequesterLabel)} on ${formatDate(modal.date)}?`
                 : `Request a swap of your ${withShiftWord(selectedRequesterLabel)} on ${formatDate(modal.date)}?`
         }
         message={
@@ -2374,7 +2374,7 @@ export default function ShiftEditPanel({
             : pendingRequestConfirmation.kind === "targeted_pickup"
               ? "Request pickup"
               : pendingRequestConfirmation.kind === "calloff"
-                ? "Submit call off"
+                ? "Request call-off"
                 : "Request swap"
         }
         confirmTourTarget="request-confirm"
@@ -2543,8 +2543,8 @@ export default function ShiftEditPanel({
               </div>
               <div style={choiceBodyStyle}>
                 {canAskAbsence
-                  ? "For a shift you can't work. Once it's approved, you're marked absent and the shift opens for others to pick up."
-                  : "You have another request waiting for this day. You can call off once it's decided or canceled."}
+                  ? "Once approved, you're marked absent and others can pick up the shift."
+                  : "Cancel your other request for this day first, or wait for an answer."}
               </div>
             </div>
           </Button>
@@ -2594,24 +2594,13 @@ export default function ShiftEditPanel({
                     color: "var(--dg-color-text-primary)",
                   }}
                 >
-                  Request specific person
+                  Ask one person
                 </div>
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 6,
-                  }}
-                >
-                  <div style={choiceBodyStyle}>
-                    Only teammates with an absence on this date are shown.
-                  </div>
-                </div>
+                {targetedPickupTargets.length > 0 && (
+                  <div style={choiceBodyStyle}>Teammates absent that day</div>
+                )}
                 {targetedPickupTargets.length === 0 ? (
-                  <EmptyState
-                    size="compact"
-                    title="No absent teammates are available on this date"
-                  />
+                  <EmptyState size="compact" title="Nobody is absent that day" />
                 ) : (
                   <div
                     className="dg-choice-list"
@@ -5025,7 +5014,7 @@ export default function ShiftEditPanel({
                 }}
               >
                 {seriesPatternLoad === "failed"
-                  ? "We couldn't load this repeating series. Try again."
+                  ? "Couldn't load this repeating series. Try again."
                   : "Save or cancel the change above first."}
               </div>
             ) : null}
@@ -5369,15 +5358,6 @@ export default function ShiftEditPanel({
                       >
                         Nothing scheduled
                       </div>
-                      <div
-                        style={{
-                          fontSize: "var(--dg-fs-caption)",
-                          color: "var(--dg-color-text-muted)",
-                          marginTop: 4,
-                        }}
-                      >
-                        No shift or absence on this day.
-                      </div>
                     </div>
                   )}
                   {renderDepartedShifts()}
@@ -5547,7 +5527,7 @@ export default function ShiftEditPanel({
                       <polyline points="7 23 3 19 7 15" />
                       <path d="M21 13v2a4 4 0 0 1-4 4H3" />
                     </svg>
-                    Make Repeating
+                    Make repeating
                   </Button>
                   {repeatBlockedReason && (
                     <div
@@ -5894,10 +5874,10 @@ export default function ShiftEditPanel({
               <ButtonLoading loading={isCreatingRepeatSeries} spinnerSize={16}>
                 {showSeriesPatternForm
                   ? isAbsence
-                    ? "Save repeating Absence"
-                    : "Save repeating Shift"
+                    ? "Save repeating absence"
+                    : "Save repeating shift"
                   : isAbsence
-                    ? "Create Repeating Absence"
+                    ? "Create repeating absence"
                     : "Create repeating shift"}
               </ButtonLoading>
             </Button>

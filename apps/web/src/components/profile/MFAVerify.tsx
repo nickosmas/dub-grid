@@ -62,14 +62,14 @@ export function MFAVerify({
       );
       if (!totpFactor) {
         setFactorError(
-          "We couldn't find an authenticator app on this account. Contact support for help.",
+          "Couldn't find an authenticator app on this account. Contact support for help.",
         );
         return;
       }
       setFactorId(totpFactor.id);
     } catch (loadError) {
       setFactorError(
-        getWebAuthRecoveryMessage(loadError, "We couldn't load your sign-in methods. Try again."),
+        getWebAuthRecoveryMessage(loadError, "Couldn't load your sign-in methods. Try again."),
       );
     } finally {
       loadingFactorsRef.current = false;
@@ -125,9 +125,7 @@ export function MFAVerify({
       setError(
         getWebAuthRecoveryMessage(
           verifyError,
-          retryable
-            ? "We couldn't verify your code. Try again."
-            : "That code isn't right. Try again.",
+          retryable ? "Couldn't verify your code. Try again." : "That code isn't right. Try again.",
         ),
       );
       if (!retryable) setCode("");

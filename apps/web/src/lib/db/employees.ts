@@ -182,7 +182,7 @@ async function updateEmployeeStatus(input: {
 
   if (!response.ok || !body?.employee) {
     throw new Error(
-      formatClientErrorMessage(body?.error, "We couldn't update their status. Try again."),
+      formatClientErrorMessage(body?.error, "Couldn't update their status. Try again."),
     );
   }
 
@@ -278,7 +278,7 @@ async function postCreateEmployeeFromOrgUser(
   if (mismatchError) throw mismatchError;
   if (!response.ok || !payload?.employee) {
     throw new Error(
-      formatClientErrorMessage(payload?.error, "We couldn't add them to the schedule. Try again."),
+      formatClientErrorMessage(payload?.error, "Couldn't add them to the schedule. Try again."),
     );
   }
   return payload.employee;

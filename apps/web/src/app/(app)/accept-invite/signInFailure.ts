@@ -41,10 +41,10 @@ export function describeSignInFailure(error: SignInFailure, registerStatus: stri
   // A 5xx from GoTrue (the custom_access_token_hook or its DB connection
   // blipping) is an infra failure, not a rejected password.
   if (httpStatus !== null && httpStatus >= 500) {
-    return "We couldn't sign you in just now. Try again in a moment.";
+    return "Couldn't sign you in. Try again.";
   }
 
   return registerStatus === "existing"
     ? EXISTING_ACCOUNT_MESSAGE
-    : "We couldn't sign you in. Try again, or contact support.";
+    : "Couldn't sign you in. Try again, or contact support.";
 }

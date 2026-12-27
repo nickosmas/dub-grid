@@ -152,9 +152,7 @@ export function AddManagementUserToScheduleModal({
         toast.error(changedElsewhereMessage("their details"));
         return;
       }
-      toast.error(
-        formatClientErrorMessage(err, "We couldn't add them to the schedule. Try again."),
-      );
+      toast.error(formatClientErrorMessage(err, "Couldn't add them to the schedule. Try again."));
     } finally {
       setSaving(false);
     }

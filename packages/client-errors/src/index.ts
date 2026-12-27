@@ -43,27 +43,26 @@ export const API_ERRORS = {
   INVALID_REQUEST: "That didn't work. Refresh the page and try again.",
   UNAUTHORIZED: "Sign in to continue.",
   /** Something broke on our side. Never expose the underlying cause. */
-  UNEXPECTED: "Something went wrong on our end. Try again in a moment.",
+  UNEXPECTED: "Something went wrong. Try again.",
   /**
    * The 503 an endpoint returns when it fails closed — a misconfigured rate
    * limiter, a dependency it can't reach. "Service temporarily unavailable"
    * named the mechanism and left the reader with nothing to do.
    */
-  SERVICE_UNAVAILABLE: "We can't do that right now. Try again in a moment.",
+  SERVICE_UNAVAILABLE: "We can't do that right now. Try again.",
   /**
    * The 503 for a session nobody could check, such as when Supabase is slow.
    * Never a 401: the phone signs the person out on one.
    */
-  SESSION_UNCONFIRMED: "We couldn't confirm you're signed in. Try again in a moment.",
-  RATE_LIMITED: "Too many tries in a short time. Wait a minute and try again.",
+  SESSION_UNCONFIRMED: "Couldn't confirm you're signed in. Try again.",
+  RATE_LIMITED: "Too many tries. Wait a minute and try again.",
   // Generic fallback — used by CLIENT_FRIENDLY_ERROR_PATTERNS' catch-all regex
   // for any forbidden/unauthorized error that isn't one of the specific
   // causes below. Prefer a specific constant at new call sites.
   FORBIDDEN: "You don't have permission to do that.",
   NOT_ORG_MEMBER: "You don't have access to this organization.",
-  INSUFFICIENT_PERMISSION: "You don't have permission to do that. Ask an admin for help.",
-  CANNOT_MANAGE_EMPLOYEES:
-    "You don't have permission to manage employees. Ask an admin to make this change.",
+  INSUFFICIENT_PERMISSION: "You don't have permission to do that. Ask an Admin.",
+  CANNOT_MANAGE_EMPLOYEES: "You don't have permission to change staff. Ask an Admin.",
   CANNOT_ASSIGN_SUPER_ADMIN: "Only a Super Admin can make someone a Super Admin.",
   SUPER_ADMIN_ONLY: "Only a Super Admin can do this.",
   CANNOT_ACT_FOR_OTHERS: "You can only do this for your own shift requests.",
@@ -187,7 +186,7 @@ export const CLIENT_FRIENDLY_ERROR_PATTERNS: ReadonlyArray<{
   },
   {
     pattern: /eligibility requirements|do not meet the eligibility/i,
-    message: "You don't meet the eligibility requirements for this shift.",
+    message: "You don't qualify for this shift.",
   },
   // The database still says "focus area", the retired name for a schedule area.
   {
@@ -226,7 +225,7 @@ export const CLIENT_FRIENDLY_ERROR_PATTERNS: ReadonlyArray<{
   {
     pattern:
       /organization.*not found|could not find organization|no organization matched that slug/i,
-    message: "We couldn't find that organization. Check the domain and try again.",
+    message: "Couldn't find that organization. Check the domain and try again.",
   },
   {
     pattern: /email not confirmed/i,
@@ -242,7 +241,7 @@ export const CLIENT_FRIENDLY_ERROR_PATTERNS: ReadonlyArray<{
     // so an in-flight response from either version still lands here.
     pattern:
       /email service not configured|invitation email could not be sent|failed to send (?:invitation )?email|couldn't send that (?:invitation )?email/i,
-    message: "We couldn't send that invitation email. Try again in a moment.",
+    message: "Couldn't send that invitation email. Try again.",
   },
 ];
 

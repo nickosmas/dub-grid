@@ -54,7 +54,7 @@ export function getRecoveryErrorMessage(error: unknown): string {
     haystack.includes("fetch") ||
     haystack.includes("failed to fetch")
   ) {
-    return "We couldn't connect right now. Check your connection and try again.";
+    return "Couldn't connect. Check your connection and try again.";
   }
 
   return "Something went wrong. Try again.";

@@ -245,17 +245,13 @@ describe("ManagementAccessSheet", () => {
     fireEvent.click(screen.getByText("Operations"));
 
     expect(
-      screen.getByText(
-        "Saving now takes them off every administrative team. Their staff profile stays as it is.",
-      ),
+      screen.getByText("Saving takes them off every administrative team."),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Save access" }));
 
     expect(allMutatePayloads(mutationCalls)).toHaveLength(0);
-    fireEvent.click(
-      within(screen.getByRole("alert")).getByRole("button", { name: "Remove access" }),
-    );
+    fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Remove" }));
 
     expect(allMutatePayloads(mutationCalls).filter((payload) => payload?.remove)).toHaveLength(1);
   });
@@ -270,7 +266,7 @@ describe("ManagementAccessSheet", () => {
     fireEvent.click(screen.getByText("Operations"));
     fireEvent.click(screen.getByRole("button", { name: "Save access" }));
     const confirm = within(screen.getByRole("alert")).getByRole("button", {
-      name: "Remove access",
+      name: "Remove",
     });
     fireEvent.click(confirm);
     fireEvent.click(confirm);

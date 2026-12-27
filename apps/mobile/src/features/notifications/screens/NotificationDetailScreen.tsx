@@ -133,10 +133,7 @@ export default function NotificationDetailScreen() {
       <Screen>
         <StatusBanner
           actionLabel="Try again"
-          body={getClientFriendlyErrorMessage(
-            detailQuery.error,
-            "We couldn't load that alert right now.",
-          )}
+          body={getClientFriendlyErrorMessage(detailQuery.error, "Couldn't load that alert.")}
           cause={isNetworkConnectionError(detailQuery.error) ? "network" : "generic"}
           fillScreen
           title="Couldn't load this alert"

@@ -135,7 +135,7 @@ export default function ProfileNotificationsScreen({
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't save preferences",
-        fallbackMessage: "We couldn't save your notification preferences.",
+        fallbackMessage: "Try again.",
       });
       // A later save still sends this toggle; after the last, show the server's.
       if (finishSave()) void prefsQuery.refetch();
@@ -170,7 +170,7 @@ export default function ProfileNotificationsScreen({
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't update push notifications",
-        fallbackMessage: "We couldn't update your push notification setting.",
+        fallbackMessage: "Try again.",
       });
     }
   };
@@ -198,7 +198,7 @@ export default function ProfileNotificationsScreen({
         contentState.showSkeleton ? (
           <ProfileSkeleton
             sections={[
-              { rows: 1, rowVariant: "switch" },
+              { rows: 1, rowVariant: "switch", title: false },
               { rows: CATEGORIES.length, rowVariant: "nav" },
             ]}
             showHero={false}
@@ -218,7 +218,7 @@ export default function ProfileNotificationsScreen({
         />
       ) : (
         <View style={styles.body}>
-          <ProfileSection title="Push notifications">
+          <ProfileSection>
             <ProfileList>
               <ProfileSwitchRow
                 accessibilityLabel="Push notifications"
@@ -231,7 +231,7 @@ export default function ProfileNotificationsScreen({
                 }
                 disabled={!pushSwitchEnabled || push.permissionState === "denied"}
                 isLast={!(push.isSupported && push.permissionState === "denied")}
-                label="Push to this device"
+                label="Push notifications"
                 value={push.isEnabled}
                 onValueChange={() => {
                   void togglePush();

@@ -54,7 +54,7 @@ export function usePersonSecurityActions(userId: string | null, onChanged: () =>
       setPending(null);
       onChanged();
     } catch (error) {
-      toast.error(formatClientErrorMessage(error, "We couldn't do that. Try again."));
+      toast.error(formatClientErrorMessage(error, "Couldn't do that. Try again."));
       onChanged();
     } finally {
       setBusy(false);

@@ -146,7 +146,7 @@ export default function OrganizationLabels({
       return true;
     } catch (err) {
       lastSaveErrorRef.current = err;
-      toast.error(changeFailedMessage("We couldn't save your labels. Try again."));
+      toast.error(changeFailedMessage("Couldn't save your labels. Try again."));
       Sentry.captureException(err);
       return false;
     } finally {

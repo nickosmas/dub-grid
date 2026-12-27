@@ -7,8 +7,8 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import { formatDateKey } from "@/lib/utils";
 
 const FALLBACK = {
-  exit: "We couldn't exit Practice Mode. Try again.",
-  reset: "We couldn't reset Practice Mode. Try again.",
+  exit: "Couldn't exit Practice Mode. Try again.",
+  reset: "Couldn't reset Practice Mode. Try again.",
 };
 
 /** The date a lesson's schedule opens on, when it isn't this week. */
@@ -67,6 +67,6 @@ export async function changeSandbox(
     reopenPage(lesson);
     return null;
   } catch {
-    return "We couldn't reach the server. Try again in a moment.";
+    return "Couldn't reach the server. Try again.";
   }
 }

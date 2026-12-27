@@ -48,7 +48,7 @@ export default function DeleteAccountCard() {
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           throw Object.assign(
-            new Error(data?.error || "We couldn't delete your account. Try again."),
+            new Error(data?.error || "Couldn't delete your account. Try again."),
             { status: res.status, code: data?.code, method: data?.method },
           );
         }
@@ -59,11 +59,11 @@ export default function DeleteAccountCard() {
         signOut({ scope: "local" });
       } catch (signOutErr) {
         Sentry.captureException(signOutErr);
-        toast.error("We couldn't sign you out. Refresh the page and try again.");
+        toast.error("Couldn't sign you out. Refresh the page and try again.");
         setIsDeleting(false);
       }
     } catch (err) {
-      toast.error(formatClientErrorMessage(err, "We couldn't delete your account. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't delete your account. Try again."));
       setIsDeleting(false);
     } finally {
       if (confirmOpen) setIsDeleting(false);

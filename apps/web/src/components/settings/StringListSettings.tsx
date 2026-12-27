@@ -47,7 +47,6 @@ export default function StringListSettings({
   onCheckDependencies,
   sectionTitle,
   showScheduleRoleToggle = false,
-  scheduleEligibilityHelpText,
   certifications,
   showRequiredCertifications = false,
   maxWidth,
@@ -78,8 +77,6 @@ export default function StringListSettings({
   sectionTitle?: string;
   /** Shows an extra toggle used to mark which roles affect schedule job eligibility. */
   showScheduleRoleToggle?: boolean;
-  /** Optional visible helper copy for the schedule-eligibility header. */
-  scheduleEligibilityHelpText?: string;
   /** Certifications selectable as a role's requirement. Roles list only. */
   certifications?: NamedItem[];
   /** Shows the per-role picker for which certifications qualify someone for a role. */
@@ -277,7 +274,7 @@ export default function StringListSettings({
       if (!isWizardMode) setIsEditing(false);
     } catch (err) {
       lastSaveErrorRef.current = err;
-      toast.error(formatClientErrorMessage(err, `We couldn't save ${label.toLowerCase()}.`));
+      toast.error(formatClientErrorMessage(err, `Couldn't save ${label.toLowerCase()}.`));
     } finally {
       setSaving(false);
     }
@@ -500,7 +497,7 @@ export default function StringListSettings({
     }
     if (showScheduleRoleToggle) {
       columns.push({
-        header: "Schedule eligibility",
+        header: "Can limit jobs",
         values: ["Yes", "No"],
         minWidth: 170,
         maxWidth: 200,
@@ -614,16 +611,14 @@ export default function StringListSettings({
             borderBottom: "1px solid var(--dg-color-border-light)",
           }}
         >
-          <span style={{ fontSize: "var(--dg-fs-caption)", color: "var(--dg-color-text-muted)" }}>
-            Compact labels are used only where space is limited, such as the schedule grid.
-          </span>
+          <span />
           <Button
             type="button"
             aria-expanded={showCompactLabelControls}
             onClick={() => setShowCompactLabelControls((current) => !current)}
             className="dg-btn dg-btn-secondary dg-btn-sm"
           >
-            {showCompactLabelControls ? "Hide compact labels" : "Customize compact labels"}
+            {showCompactLabelControls ? "Hide abbreviations" : "Edit abbreviations"}
           </Button>
         </div>
       ) : null}
@@ -672,7 +667,7 @@ export default function StringListSettings({
                   ? [
                       "",
                       "Name",
-                      ...(showScheduleRoleToggle ? ["Schedule eligibility"] : []),
+                      ...(showScheduleRoleToggle ? ["Can limit jobs"] : []),
                       ...(showDept ? ["Department"] : []),
                       ...(showCerts ? ["Requires"] : []),
                       "",
@@ -681,7 +676,7 @@ export default function StringListSettings({
                       "",
                       "Full name",
                       "Abbreviation",
-                      ...(showScheduleRoleToggle ? ["Schedule eligibility"] : []),
+                      ...(showScheduleRoleToggle ? ["Can limit jobs"] : []),
                       ...(showDept ? ["Department"] : []),
                       ...(showCerts ? ["Requires"] : []),
                       "",
@@ -689,14 +684,14 @@ export default function StringListSettings({
                 : hideAbbrFields
                   ? [
                       "Name",
-                      ...(showScheduleRoleToggle ? ["Schedule eligibility"] : []),
+                      ...(showScheduleRoleToggle ? ["Can limit jobs"] : []),
                       ...(showDept ? ["Department"] : []),
                       ...(showCerts ? ["Requires"] : []),
                     ]
                   : [
                       "Full name",
                       "Abbreviation",
-                      ...(showScheduleRoleToggle ? ["Schedule eligibility"] : []),
+                      ...(showScheduleRoleToggle ? ["Can limit jobs"] : []),
                       ...(showDept ? ["Department"] : []),
                       ...(showCerts ? ["Requires"] : []),
                     ]
@@ -711,25 +706,7 @@ export default function StringListSettings({
                     lineHeight: "var(--dg-type-table-heading-line-height)",
                   }}
                 >
-                  {h === "Schedule eligibility" && scheduleEligibilityHelpText ? (
-                    <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                      <span>{h}</span>
-                      <span
-                        style={{
-                          fontSize: "var(--dg-type-metadata-size)",
-                          fontWeight: "var(--dg-type-metadata-weight)",
-                          letterSpacing: "normal",
-                          textTransform: "none",
-                          color: "var(--dg-color-text-muted)",
-                          lineHeight: 1.35,
-                        }}
-                      >
-                        {scheduleEligibilityHelpText}
-                      </span>
-                    </span>
-                  ) : (
-                    h
-                  )}
+                  {h}
                 </div>
               ))}
             </div>
@@ -877,7 +854,7 @@ export default function StringListSettings({
                           onMouseDown={(e) => e.stopPropagation()}
                           draggable={false}
                           placeholder="Abbreviation"
-                          aria-label={`Compact label for ${item.name || "new item"}`}
+                          aria-label={`Abbreviation for ${item.name || "new item"}`}
                           style={{
                             ...fieldStyle,
                             fontWeight: 600,
@@ -956,7 +933,7 @@ export default function StringListSettings({
                           }}
                           draggable={false}
                         />
-                        <span>Use for job eligibility</span>
+                        <span className="sr-only">Can limit jobs</span>
                       </label>
                     ) : (
                       <div
@@ -1124,10 +1101,7 @@ export default function StringListSettings({
 
       {(duplicateName || error) && (
         <Banner tone="danger" className="mt-3">
-          <span className="whitespace-pre-wrap break-words">
-            <strong>{duplicateName ? "Validation Error:" : "Save Error:"}</strong>{" "}
-            {duplicateName ?? error}
-          </span>
+          <span className="whitespace-pre-wrap break-words">{duplicateName ?? error}</span>
         </Banner>
       )}
 

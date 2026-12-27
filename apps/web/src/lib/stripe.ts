@@ -21,7 +21,7 @@ let _stripe: Stripe | null | undefined;
 export async function requireStripeEnabled(): Promise<NextResponse | null> {
   if (await isFeatureEnabled("stripe")) return null;
   return NextResponse.json(
-    { error: "Billing is unavailable right now. Try again in a moment." },
+    { error: "Billing is unavailable right now. Try again." },
     { status: 503 },
   );
 }

@@ -270,7 +270,7 @@ export default function InviteEmployeeModal({
           ? err.message
           : typeof err === "object" && err !== null && "message" in err
             ? (err as { message: string }).message
-            : "We couldn't send that invitation. Try again.";
+            : "Couldn't send that invitation. Try again.";
       setError(message);
     } finally {
       setSending(false);
@@ -546,8 +546,7 @@ export default function InviteEmployeeModal({
           {/* Sandbox notice */}
           {isInSandbox && (
             <Banner tone="info" icon={FlaskConical}>
-              Sending invitations isn&apos;t available in Practice Mode. Exit Practice Mode to
-              invite people to your real organization.
+              Exit Practice Mode to send invitations.
             </Banner>
           )}
 

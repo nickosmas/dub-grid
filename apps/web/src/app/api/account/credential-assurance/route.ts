@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "credential assurance POST failed");
     return NextResponse.json(
-      { error: "We couldn't confirm your identity. Try again." },
+      { error: "Couldn't confirm your identity. Try again." },
       { status: 500 },
     );
   }

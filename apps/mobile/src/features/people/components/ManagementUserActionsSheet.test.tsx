@@ -68,9 +68,9 @@ describe("management confirmation errors", () => {
   });
 
   it.each([
-    ["member", "Remove from administrative teams", "Remove access"],
-    ["pending_invite", "Resend invite", "Resend"],
-    ["pending_invite", "Revoke invite", "Revoke"],
+    ["member", "Remove from administrative teams", "Remove"],
+    ["pending_invite", "Resend invitation", "Resend"],
+    ["pending_invite", "Revoke invitation", "Revoke"],
   ] as const)(
     "shows %s / %s failures in the active confirmation",
     async (source, trigger, confirm) => {

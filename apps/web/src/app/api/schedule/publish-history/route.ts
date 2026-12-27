@@ -144,6 +144,6 @@ export async function GET(req: NextRequest) {
       entries: showChangeDetails ? flagged : withoutChangeDetails(flagged),
     });
   } catch (error) {
-    return apiErrorResponse(error, "We couldn't load publish history. Refresh and try again.");
+    return apiErrorResponse(error, "Couldn't load publish history. Refresh and try again.");
   }
 }

@@ -29,7 +29,7 @@ describe("sendOrganizationInvitations", () => {
     vi.stubGlobal("fetch", fetchSpy);
     createOrganizationInvitation
       .mockResolvedValueOnce({ invitationId: "a", expiresAt: "2099-01-01T00:00:00Z" })
-      .mockRejectedValueOnce(new Error("We couldn't send the invitation email."));
+      .mockRejectedValueOnce(new Error("Couldn't send the invitation email."));
 
     const result = await sendOrganizationInvitations(ORG, [
       { employeeId: "e1", name: "One", email: "one@example.com", selected: true, role: "user" },

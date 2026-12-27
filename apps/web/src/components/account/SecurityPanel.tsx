@@ -138,9 +138,7 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
           setServerAskedForCode(true);
           setError("Enter the code from your authenticator app to continue.");
         } else {
-          setError(
-            extractErrorMessage(reauthError, "We couldn't confirm your password. Try again."),
-          );
+          setError(extractErrorMessage(reauthError, "Couldn't confirm your password. Try again."));
         }
         return;
       }
@@ -174,7 +172,7 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
         toast.error(
           passwordUpdated
             ? "Password updated, but we couldn't sign you out. Sign out and sign in again."
-            : "We couldn't update your password. Try again.",
+            : "Couldn't update your password. Try again.",
         );
       }
     } finally {
@@ -200,7 +198,7 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
       }
     } catch {
       toast.error(
-        "We couldn't sign out every device. Check which devices are still signed in, then try again.",
+        "Couldn't sign out every device. Check which devices are still signed in, then try again.",
       );
     } finally {
       setSigningOut(null);
@@ -227,10 +225,6 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
                   <div className="text-[14px] font-medium text-[var(--dg-color-text-primary)]">
                     Password
                   </div>
-                  <p className="dg-card-description">
-                    Choose a strong password: at least 10 characters with a lowercase letter, an
-                    uppercase letter, a number and a symbol.
-                  </p>
                 </div>
                 {!showPasswordForm && (
                   <MaybeHint
@@ -255,7 +249,7 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
                 >
                   <div>
                     <label className="dg-label" htmlFor="security-current-password">
-                      Current Password
+                      Current password
                     </label>
                     <PasswordInput
                       id="security-current-password"
@@ -271,7 +265,7 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
                   {needsCode && (
                     <div>
                       <label className="dg-label" htmlFor="security-authenticator-code">
-                        Authenticator Code
+                        Authenticator code
                       </label>
                       <input
                         id="security-authenticator-code"
@@ -288,7 +282,7 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
                     </div>
                   )}
                   <div>
-                    <label className="dg-label">New Password</label>
+                    <label className="dg-label">New password</label>
                     <PasswordInput
                       placeholder="Enter new password"
                       value={newPassword}
@@ -302,7 +296,7 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
                     <PasswordStrength password={newPassword} />
                   </div>
                   <div>
-                    <label className="dg-label">Confirm New Password</label>
+                    <label className="dg-label">Confirm new password</label>
                     <PasswordInput
                       placeholder="Confirm new password"
                       value={confirmPassword}
@@ -338,7 +332,7 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
                         spinnerColor="var(--dg-color-text-inverse)"
                         spinnerSize={16}
                       >
-                        Update Password
+                        Update password
                       </ButtonLoading>
                     </button>
                   </div>

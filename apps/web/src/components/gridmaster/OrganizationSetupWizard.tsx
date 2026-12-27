@@ -237,7 +237,7 @@ export default function OrganizationSetupWizard({
           toast.error(
             formatClientErrorMessage(
               superAdmin.message,
-              "We couldn't create the invitation. Try again.",
+              "Couldn't create the invitation. Try again.",
             ),
           );
         } else {
@@ -255,7 +255,7 @@ export default function OrganizationSetupWizard({
         await create();
       }
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "We couldn't create the organization. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't create the organization. Try again."));
     } finally {
       setSaving(false);
     }
@@ -303,7 +303,7 @@ export default function OrganizationSetupWizard({
       }
       setCurrentStep("employees");
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "We couldn't save the setup. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't save the setup. Try again."));
     } finally {
       setSaving(false);
     }
@@ -354,7 +354,7 @@ export default function OrganizationSetupWizard({
         onCreated(createdOrg);
       }
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "We couldn't add the staff. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't add the staff. Try again."));
     } finally {
       setSaving(false);
     }
@@ -389,7 +389,7 @@ export default function OrganizationSetupWizard({
         onCreated(createdOrg);
       });
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "We couldn't send the invitations. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't send the invitations. Try again."));
     } finally {
       setSaving(false);
     }

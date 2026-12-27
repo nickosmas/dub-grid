@@ -32,9 +32,7 @@ export function CalendarSubscriptionCard() {
     try {
       setStatus(await fetchCalendarSubscriptionStatus());
     } catch (loadError) {
-      setError(
-        loadError instanceof Error ? loadError.message : "We couldn't load this subscription.",
-      );
+      setError(loadError instanceof Error ? loadError.message : "Couldn't load this subscription.");
     } finally {
       setIsLoading(false);
     }
@@ -52,9 +50,7 @@ export function CalendarSubscriptionCard() {
       setFeedUrl(issued.feedUrl);
       toast.success("Private calendar link created");
     } catch (createError) {
-      toast.error(
-        createError instanceof Error ? createError.message : "We couldn't create the link.",
-      );
+      toast.error(createError instanceof Error ? createError.message : "Couldn't create the link.");
     } finally {
       setIsWorking(false);
     }
@@ -69,7 +65,7 @@ export function CalendarSubscriptionCard() {
       toast.success("Private calendar link replaced");
     } catch (rotateError) {
       toast.error(
-        rotateError instanceof Error ? rotateError.message : "We couldn't replace the link.",
+        rotateError instanceof Error ? rotateError.message : "Couldn't replace the link.",
       );
     } finally {
       setIsWorking(false);
@@ -84,7 +80,7 @@ export function CalendarSubscriptionCard() {
       setFeedUrl(null);
       toast.success("Calendar subscription disabled");
     } catch (revokeError) {
-      toast.error(revokeError instanceof Error ? revokeError.message : "We couldn't disable it.");
+      toast.error(revokeError instanceof Error ? revokeError.message : "Couldn't disable it.");
     } finally {
       setIsWorking(false);
     }
@@ -100,7 +96,7 @@ export function CalendarSubscriptionCard() {
     <EditorActionRow
       primaryAction={
         <Button type="button" onClick={() => loadStatus()} className="dg-btn dg-btn-secondary">
-          Retry
+          Try again
         </Button>
       }
     />
@@ -126,7 +122,7 @@ export function CalendarSubscriptionCard() {
           disabled={isWorking}
           className="dg-btn dg-btn-danger"
         >
-          Disable subscription
+          Turn off
         </Button>
       }
       primaryAction={
@@ -179,8 +175,8 @@ export function CalendarSubscriptionCard() {
                     type="button"
                     onClick={() =>
                       navigator.clipboard.writeText(feedUrl).then(
-                        () => toast.success("Calendar URL copied to clipboard"),
-                        () => toast.error("We couldn't copy that link. Copy it manually instead."),
+                        () => toast.success("Link copied"),
+                        () => toast.error("Couldn't copy that link. Copy it manually instead."),
                       )
                     }
                     className="dg-btn dg-btn-secondary"
@@ -191,8 +187,7 @@ export function CalendarSubscriptionCard() {
               </div>
             ) : (
               <p className="m-0 text-[14px] text-[var(--dg-color-text-muted)]">
-                Your subscription is enabled. For security, its private link is shown only when
-                created or replaced.
+                Your calendar link is on. Replace it to see a new one.
               </p>
             )}
           </div>
@@ -206,7 +201,7 @@ export function CalendarSubscriptionCard() {
           title="Replace private link?"
           summary={{
             points: [
-              "The previous URL stops working immediately.",
+              "The old link stops working immediately.",
               "Every calendar app that uses it needs the new link.",
             ],
           }}
@@ -218,9 +213,9 @@ export function CalendarSubscriptionCard() {
       )}
       {pendingAction === "disable" && (
         <ConfirmDialog
-          title="Disable calendar subscription?"
+          title="Turn off calendar sync?"
           message="Calendar apps stop receiving updates until you create a new link."
-          confirmLabel="Disable subscription"
+          confirmLabel="Turn off"
           variant="danger"
           onConfirm={confirmPendingAction}
           onCancel={() => setPendingAction(null)}

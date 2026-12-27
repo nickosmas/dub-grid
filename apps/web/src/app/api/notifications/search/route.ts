@@ -149,9 +149,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     logger.error({ error }, "notifications search failed");
-    return NextResponse.json(
-      { error: "We couldn't search your alerts. Try again." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Couldn't search your alerts. Try again." }, { status: 500 });
   }
 }

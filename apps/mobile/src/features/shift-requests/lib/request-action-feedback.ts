@@ -84,12 +84,12 @@ function firstNameOf(name: string | null | undefined): string | null {
 
 function cancelMessage(request: MobileRequestActionSubject | undefined): string {
   if (request && isAwaitingRecipient(request)) {
-    return `The other person hasn't responded to this ${request.type === "swap" ? "swap" : "pickup"} yet. Canceling withdraws it for both people and the schedule stays as it is.`;
+    return "They haven't answered yet. The schedule stays as it is.";
   }
   // Someone already said yes, so they lose it too.
   if (request?.status === "pending_approval" && request.targetEmpId != null) {
     const who = firstNameOf(request.targetName) ?? "Your teammate";
-    return `${who} already ${isShiftClaim(request) ? "claimed it" : "accepted"}. Canceling withdraws it for both of you, and the schedule stays as it is.`;
+    return `${who} already ${isShiftClaim(request) ? "claimed it" : "accepted"}. Canceling withdraws it for both of you.`;
   }
   if (!request) return "The schedule stays as it is.";
   return request.type === "pickup"

@@ -87,7 +87,7 @@ export function PersonMembershipActions({
       setRoleConfirm(false);
       onChanged();
     } catch (error) {
-      handleFailure(error, "We couldn't change their role. Try again.");
+      handleFailure(error, "Couldn't change their role. Try again.");
     } finally {
       setBusy(false);
     }
@@ -109,7 +109,7 @@ export function PersonMembershipActions({
       setRemoveConfirm(false);
       onChanged();
     } catch (error) {
-      handleFailure(error, "We couldn't remove their access. Try again.");
+      handleFailure(error, "Couldn't remove their access. Try again.");
     } finally {
       setBusy(false);
     }

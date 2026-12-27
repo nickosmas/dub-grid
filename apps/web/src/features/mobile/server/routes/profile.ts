@@ -149,7 +149,7 @@ export async function PATCHAccount(req: NextRequest) {
     body = await req.json();
   } catch {
     return NextResponse.json(
-      { error: "We couldn't read that profile update. Try again." },
+      { error: "Couldn't read that profile update. Try again." },
       { status: 400 },
     );
   }
@@ -162,7 +162,7 @@ export async function PATCHAccount(req: NextRequest) {
   if (!auth.permissions.canManageEmployees) {
     return NextResponse.json(
       {
-        error: "Only an admin can change these details. Ask for a change instead.",
+        error: "Only an Admin can change these details. Ask for a change instead.",
       },
       { status: 403 },
     );
@@ -197,7 +197,7 @@ export async function PATCHPhone(req: NextRequest) {
     body = await req.json();
   } catch {
     return NextResponse.json(
-      { error: "We couldn't read that phone update. Try again." },
+      { error: "Couldn't read that phone update. Try again." },
       { status: 400 },
     );
   }

@@ -47,7 +47,7 @@ describe("CalendarSubscriptionCard", () => {
     expect(await screen.findByText(PRIVATE_URL)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Replace link" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Disable subscription" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Turn off" })).toBeInTheDocument();
   });
 
   it("offers one-click subscribe links once the URL is disclosed", async () => {
@@ -78,9 +78,7 @@ describe("CalendarSubscriptionCard", () => {
 
     render(<CalendarSubscriptionCard />);
 
-    expect(
-      await screen.findByText(/its private link is shown only when created or replaced/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Replace it to see a new one/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copy link" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Apple Calendar" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Google Calendar" })).not.toBeInTheDocument();
@@ -97,7 +95,7 @@ describe("CalendarSubscriptionCard", () => {
     const replaceDialog = screen.getByRole("alertdialog", { name: "Replace private link?" });
     expect(
       within(within(replaceDialog).getByRole("region", { name: "Keep in mind" })).getByText(
-        "The previous URL stops working immediately.",
+        "The old link stops working immediately.",
       ),
     ).toBeInTheDocument();
     expect(rotateSubscription).not.toHaveBeenCalled();
@@ -105,16 +103,16 @@ describe("CalendarSubscriptionCard", () => {
     expect(await screen.findByText(`${PRIVATE_URL}-new`)).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Disable subscription" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
     const disableDialog = screen.getByRole("alertdialog", {
-      name: "Disable calendar subscription?",
+      name: "Turn off calendar sync?",
     });
     expect(
       within(disableDialog).getByText(
         "Calendar apps stop receiving updates until you create a new link.",
       ),
     ).toBeInTheDocument();
-    fireEvent.click(within(disableDialog).getByRole("button", { name: "Disable subscription" }));
+    fireEvent.click(within(disableDialog).getByRole("button", { name: "Turn off" }));
     await waitFor(() => expect(revokeSubscription).toHaveBeenCalled());
     expect(await screen.findByRole("button", { name: "Create private link" })).toBeInTheDocument();
   });
@@ -126,12 +124,12 @@ describe("CalendarSubscriptionCard", () => {
     });
     render(<CalendarSubscriptionCard />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Disable subscription" }));
-    const dialog = screen.getByRole("alertdialog", { name: "Disable calendar subscription?" });
+    fireEvent.click(await screen.findByRole("button", { name: "Turn off" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Turn off calendar sync?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(revokeSubscription).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Disable subscription" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Turn off" })).toBeInTheDocument();
   });
 });

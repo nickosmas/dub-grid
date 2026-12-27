@@ -32,7 +32,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
     const parsed = paramsSchema.safeParse(await context.params);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "We couldn't find that account. Refresh the page and try again." },
+        { error: "Couldn't find that account. Refresh the page and try again." },
         { status: 400 },
       );
     }
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
       p_target_user_id: userId,
     });
     if (result.error) {
-      return apiErrorResponse(result.error, "We couldn't reinstate that account. Try again.", 400);
+      return apiErrorResponse(result.error, "Couldn't reinstate that account. Try again.", 400);
     }
 
     await writeGridmasterAuditLog({
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
   } catch (error) {
     logger.error({ error }, "gridmaster reinstate POST failed");
     return NextResponse.json(
-      { error: "We couldn't reinstate that account. Try again." },
+      { error: "Couldn't reinstate that account. Try again." },
       { status: 500 },
     );
   }

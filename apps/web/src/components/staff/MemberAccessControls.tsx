@@ -77,7 +77,7 @@ export function MemberAccessControls({
     <>
       {showRole && onRoleChange && orgRole && isSelf && (
         <div>
-          <label style={fieldLabelStyle}>Role</label>
+          <label style={fieldLabelStyle}>Access role</label>
           <div style={{ maxWidth: 240 }}>
             <CustomSelect
               value={orgRole}
@@ -99,7 +99,7 @@ export function MemberAccessControls({
       )}
       {showRole && onRoleChange && orgRole && !isSelf && (
         <div>
-          <label style={fieldLabelStyle}>Role</label>
+          <label style={fieldLabelStyle}>Access role</label>
           <div style={{ maxWidth: 240 }}>
             <CustomSelect
               value={orgRole}
@@ -164,7 +164,7 @@ export function MemberAccessControls({
                   toast.error(
                     formatClientErrorMessage(
                       error,
-                      "We couldn't change their access role. Try again.",
+                      "Couldn't change their access role. Try again.",
                     ),
                   );
                 } finally {
@@ -182,7 +182,7 @@ export function MemberAccessControls({
             className={`dg-btn dg-btn-secondary${permissionActionClassName ? " w-full" : " dg-btn-sm"}`}
             onClick={() => setShowPermissions(true)}
           >
-            Edit admin access
+            Edit permissions
           </Button>
           {showPermissions && (
             <PermissionsEditor

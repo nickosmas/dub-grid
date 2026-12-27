@@ -445,7 +445,7 @@ async function handleGET(req: NextRequest, timer: Timer) {
     // bootstrap failure impossible to diagnose from the log drain.
     logger.error({ err: error, orgId, userId }, "organization bootstrap GET failed");
     return NextResponse.json(
-      { error: "We couldn't load your organization. Refresh and try again." },
+      { error: "Couldn't load your organization. Refresh and try again." },
       { status: 500 },
     );
   }

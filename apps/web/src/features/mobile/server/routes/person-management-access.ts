@@ -352,7 +352,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
       });
     }
     return NextResponse.json(
-      { error: "We couldn't send that invitation email. Try again in a moment." },
+      { error: "Couldn't send that invitation email. Try again." },
       { status: 502 },
     );
   }

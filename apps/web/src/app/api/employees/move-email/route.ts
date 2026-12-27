@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
       { error, empId: parsed.data.empId },
       "moving a staff record to a new email failed",
     );
-    return refuse("We couldn't move them to that email. Try again.", 500);
+    return refuse("Couldn't move them to that email. Try again.", 500);
   }
 
   const result = await moveStaffRecordToNewEmail({

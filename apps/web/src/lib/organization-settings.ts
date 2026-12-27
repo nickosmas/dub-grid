@@ -94,57 +94,57 @@ const FIELD_DESCRIPTORS: Record<OrganizationSettingsKey, FieldDescriptor> = {
   roleLabel: { label: "Roles Label", sensitive: false },
   departmentLabel: { label: "Departments Label", sensitive: false },
   shiftDisplayMode: {
-    label: "Shift Display Mode",
+    label: "Shift display",
     sensitive: false,
     format: (value) =>
       value === "code" || value === "name" ? SHIFT_DISPLAY_MODE_LABELS[value] : DEFAULT_EMPTY,
   },
   showShiftDetailHoverCards: {
-    label: "Shift detail Hover Cards",
+    label: "Shift detail hover cards",
     sensitive: false,
     format: (value) => (value ? "Enabled" : "Disabled"),
   },
   useCompactRoleCertificationLabels: {
-    label: "Compact Role and Certification Labels",
+    label: "Role and certification abbreviations",
     sensitive: false,
     format: (value) => (value ? "Enabled" : "Disabled"),
   },
   staffSeeShiftChanges: {
-    label: "Staff See What Changed",
+    label: "What changed",
     sensitive: false,
     format: (value) => (value ? "Shown" : "Hidden"),
   },
   staffSeePublisher: {
-    label: "Staff See Who Published",
+    label: "Who published",
     sensitive: false,
     format: (value) => (value ? "Shown" : "Hidden"),
   },
   staffSeeAbsenceNames: {
-    label: "Staff See Absence Names",
+    label: "Absence names",
     sensitive: false,
     format: (value) => (value ? "Shown" : "Hidden"),
   },
   requestsNeedApproval: {
-    label: "Approval for Pickups and Swaps",
+    label: "Approval for pickups and swaps",
     sensitive: true,
     format: (value) => (value ? "Required" : "Not required"),
   },
   payPeriodStartDate: {
-    label: "Pay Period Start date",
+    label: "Pay period start",
     sensitive: true,
   },
   enforceConflictPrevention: {
-    label: "Conflict Prevention",
+    label: "Block overlapping shifts",
     sensitive: true,
     format: (value) => (value ? "Enabled" : "Disabled"),
   },
   defaultShiftEnabled: {
-    label: "Shift-only Assignments",
+    label: "Shift-only assignments",
     sensitive: false,
     format: (value) => (value ? "Enabled" : "Disabled"),
   },
   coverageRuleConfig: {
-    label: "Coverage Rules",
+    label: "Coverage rules",
     sensitive: true,
     format: (value) =>
       value &&

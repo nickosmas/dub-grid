@@ -444,7 +444,7 @@ export default function TeamHoursCard({
     pastLimit > 0
       ? `${pastLimit} ${pastLimit === 1 ? "person" : "people"} went past 40 hours or 5 days in a week. `
       : "";
-  const note = `${went}Darker is a longer day; red from the day a limit breaks. Point at a day to see it.`;
+  const note = `${went}Red marks days past a limit.`;
   return (
     <TeamCard
       title={title}

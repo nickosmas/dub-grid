@@ -123,7 +123,7 @@ export default function ReadOnlyScheduleView({
   });
   const shifts = scheduleQuery.data?.shifts ?? [];
   const error = scheduleQuery.error
-    ? formatClientErrorMessage(scheduleQuery.error, "We couldn't load this schedule right now.")
+    ? formatClientErrorMessage(scheduleQuery.error, "Couldn't load this schedule.")
     : null;
 
   // Group by date

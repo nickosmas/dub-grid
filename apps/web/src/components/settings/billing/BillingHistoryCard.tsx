@@ -103,16 +103,18 @@ export function BillingHistoryCard({ operations }: { operations: BillingOperatio
                       </span>
                     )}
                   </div>
-                  <div
-                    style={{
-                      marginTop: 2,
-                      fontSize: "var(--dg-fs-caption)",
-                      color: "var(--dg-color-text-muted)",
-                      lineHeight: 1.45,
-                    }}
-                  >
-                    {view.detail}
-                  </div>
+                  {view.detail && (
+                    <div
+                      style={{
+                        marginTop: 2,
+                        fontSize: "var(--dg-fs-caption)",
+                        color: "var(--dg-color-text-muted)",
+                        lineHeight: 1.45,
+                      }}
+                    >
+                      {view.detail}
+                    </div>
+                  )}
                   <div
                     className="dg-tabular-nums"
                     style={{
@@ -151,16 +153,18 @@ export function BillingHistoryCard({ operations }: { operations: BillingOperatio
                           <IconTile icon={view.icon} tone={view.tone} size={30} />
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontWeight: 600 }}>{view.title}</div>
-                            <div
-                              style={{
-                                marginTop: 2,
-                                fontSize: "var(--dg-fs-caption)",
-                                color: "var(--dg-color-text-muted)",
-                                lineHeight: 1.45,
-                              }}
-                            >
-                              {view.detail}
-                            </div>
+                            {view.detail && (
+                              <div
+                                style={{
+                                  marginTop: 2,
+                                  fontSize: "var(--dg-fs-caption)",
+                                  color: "var(--dg-color-text-muted)",
+                                  lineHeight: 1.45,
+                                }}
+                              >
+                                {view.detail}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>

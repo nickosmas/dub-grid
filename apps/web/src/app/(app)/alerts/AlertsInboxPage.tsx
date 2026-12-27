@@ -208,7 +208,7 @@ export function InboxView({
       setCursor(response.nextCursor);
       setHasMore(incoming.length >= PAGE_SIZE && response.nextCursor !== null);
     } catch (err) {
-      toast.error(formatClientErrorMessage(err, "We couldn't load older alerts. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't load older alerts. Try again."));
     } finally {
       setLoadingMore(false);
     }

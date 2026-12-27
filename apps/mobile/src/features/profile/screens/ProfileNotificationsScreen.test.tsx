@@ -231,6 +231,19 @@ describe("ProfileNotificationsScreen", () => {
     });
   });
 
+  it("names the push switch once, with no heading repeating it", () => {
+    useQuery.mockReturnValue({
+      data: { prefs: {} },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    render(<ProfileNotificationsScreen />);
+
+    expect(screen.getAllByText("Push notifications")).toHaveLength(1);
+  });
+
   it("lists the categories in the tour's order, under its names", () => {
     useQuery.mockReturnValue({
       data: { prefs: {} },

@@ -66,7 +66,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     <ThemeModeProvider>
       <RouteErrorScreen
         actionLabel="Try again"
-        body="Something went wrong and this screen couldn't load. Trying again usually clears it."
+        body="Trying again usually clears it."
         detail={error.message}
         onAction={() => {
           void retry();

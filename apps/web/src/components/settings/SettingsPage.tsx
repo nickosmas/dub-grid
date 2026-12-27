@@ -428,7 +428,7 @@ export default function SettingsPage({
               onCertificationsChange(saved);
               toast.success("Certifications saved");
             } catch (err) {
-              toast.error(changeFailedMessage("We couldn't save the certifications. Try again."));
+              toast.error(changeFailedMessage("Couldn't save the certifications. Try again."));
               throw err;
             }
           }}
@@ -457,14 +457,13 @@ export default function SettingsPage({
               onOrgRolesChange(saved);
               toast.success("Roles saved");
             } catch (err) {
-              toast.error(changeFailedMessage("We couldn't save the roles. Try again."));
+              toast.error(changeFailedMessage("Couldn't save the roles. Try again."));
               throw err;
             }
           }}
           canEdit={canManageOrgLabels}
           departments={departments}
           showScheduleRoleToggle
-          scheduleEligibilityHelpText="Only schedule-eligible roles can limit jobs."
           certifications={certifications}
           showRequiredCertifications
           onCheckDependencies={(id) => checkRoleDependencies(id, organization.id)}

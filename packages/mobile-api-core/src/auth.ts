@@ -147,7 +147,7 @@ async function requireMobileOrganization(
     if (!organization) {
       throw new MobileApiRequestError(
         404,
-        "We couldn't find that organization. Check the domain and try again.",
+        "Couldn't find that organization. Check the domain and try again.",
       );
     }
 
@@ -157,10 +157,7 @@ async function requireMobileOrganization(
       throw error;
     }
 
-    throw new MobileApiRequestError(
-      503,
-      "We couldn't find that organization right now. Try again in a moment.",
-    );
+    throw new MobileApiRequestError(503, "Couldn't find that organization. Try again.");
   }
 }
 
@@ -241,7 +238,7 @@ async function assertMobileProfileSupported(
     .maybeSingle();
 
   if (profileError) {
-    throw new MobileApiRequestError(503, "We couldn't sign you in. Try again in a moment.");
+    throw new MobileApiRequestError(503, "Couldn't sign you in. Try again.");
   }
 
   if ((profile?.platform_role as string | null) === "gridmaster") {
@@ -258,7 +255,7 @@ async function loadMobileMemberships(sessionClient: SupabaseClient): Promise<Org
   if (membershipsResult.error) {
     throw new MobileApiRequestError(
       403,
-      "We couldn't check your access to this organization. Sign in again.",
+      "Couldn't check your access to this organization. Sign in again.",
     );
   }
 
@@ -331,7 +328,7 @@ async function switchMobileOrgIfNeeded(
   }
 
   if (switchResult.error) {
-    throw new MobileApiRequestError(400, "We couldn't switch organizations. Try again.");
+    throw new MobileApiRequestError(400, "Couldn't switch organizations. Try again.");
   }
 
   const refreshResult = await sessionClient.auth.refreshSession();
@@ -512,10 +509,7 @@ export async function resolveMobileAuthContext<
 
   // A phone signs the person out on a 401, so a slow Auth must not read as one.
   if (userError && !isAuthUserRefusal(userError)) {
-    throw new MobileApiRequestError(
-      503,
-      "We couldn't confirm you're signed in. Try again in a moment.",
-    );
+    throw new MobileApiRequestError(503, "Couldn't confirm you're signed in. Try again.");
   }
 
   // The reads above were keyed on the verified token's subject; Auth must agree.

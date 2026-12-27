@@ -183,9 +183,7 @@ describe("ActivityLog date navigation", () => {
 
     renderLog();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "We couldn't load activity right now.",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load activity.");
   });
 
   it("counts the whole period, not just the page that loaded", async () => {

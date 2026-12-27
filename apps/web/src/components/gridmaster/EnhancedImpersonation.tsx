@@ -190,7 +190,7 @@ export default function EnhancedImpersonation({
       window.location.replace("/schedule");
     } catch (err: unknown) {
       Sentry.captureException(err, { extra: { context: "impersonation-start" } });
-      toast.error(formatClientErrorMessage(err, "We couldn't start impersonation. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't start impersonation. Try again."));
       setLoading(false);
     }
   }
@@ -416,7 +416,7 @@ export default function EnhancedImpersonation({
               >
                 {formatClientErrorMessage(
                   usersQuery.error,
-                  "We couldn't load the people list. Refresh and try again.",
+                  "Couldn't load the people list. Refresh and try again.",
                 )}
               </div>
             ) : !selectedUser ? (
@@ -569,7 +569,7 @@ export default function EnhancedImpersonation({
               >
                 {formatClientErrorMessage(
                   usersQuery.error,
-                  "We couldn't load users. Refresh and try again.",
+                  "Couldn't load users. Refresh and try again.",
                 )}
               </div>
             ) : (

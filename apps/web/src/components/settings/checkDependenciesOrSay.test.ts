@@ -18,11 +18,11 @@ describe("checkDependenciesOrSay", () => {
 
   it("says the check's own message when it fails", async () => {
     const result = await checkDependenciesOrSay(async () => {
-      throw new Error("We couldn't check job dependencies. Try again.");
+      throw new Error("Couldn't check job dependencies. Try again.");
     });
 
     expect(result).toBeNull();
-    expect(toastError).toHaveBeenCalledWith("We couldn't check job dependencies. Try again.");
+    expect(toastError).toHaveBeenCalledWith("Couldn't check job dependencies. Try again.");
   });
 
   it("says something plain when the network fails", async () => {
@@ -30,6 +30,6 @@ describe("checkDependenciesOrSay", () => {
       throw new TypeError("Failed to fetch");
     });
 
-    expect(toastError).toHaveBeenCalledWith("We couldn't check what uses this. Try again.");
+    expect(toastError).toHaveBeenCalledWith("Couldn't check what uses this. Try again.");
   });
 });

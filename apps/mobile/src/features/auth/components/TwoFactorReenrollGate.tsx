@@ -72,11 +72,11 @@ export function TwoFactorReenrollGate({ children }: PropsWithChildren) {
             <Button label="Sign out" onPress={() => handleExpiredMobileSession()} tone="neutral" />
           </SheetActions>
         }
-        header={<SheetHeader title="Set up two-factor again" />}
+        header={<SheetHeader title="Your two-factor was reset" />}
         onDismiss={() => {}}
         visible={visible}
       >
-        <SheetCopy body="We reset two-factor on your account. Set it up again to keep using the app." />
+        <SheetCopy body="Set it up again to keep using the app." />
       </BottomSheetModal>
     </>
   );

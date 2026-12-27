@@ -27,8 +27,7 @@ export const INVITATION_ACTION_COPY: Record<
     // The revoked link never comes back, but inviting the person again is
     // always open and issues a new one. Saying only the first half read as
     // though they could never be invited again.
-    message:
-      "Their invite link stops working right away, but you can send them a new invitation if you change your mind.",
+    message: "Their link stops working. You can invite them again later.",
   },
   resend: {
     title: (who) => `Resend the invitation to ${who}?`,
@@ -36,7 +35,7 @@ export const INVITATION_ACTION_COPY: Record<
     variant: "warning",
     // Reissuing rotates the token on the same invitation, so the link the
     // invitee already holds dies the moment this is confirmed.
-    message: "A new invitation link is sent, and the current one stops working immediately.",
+    message: "They get a new link, and the old one stops working.",
   },
 };
 

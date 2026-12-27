@@ -148,7 +148,7 @@ export async function PATCH(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "organization app-only-user PATCH failed");
     return NextResponse.json(
-      { error: "We couldn't update that account. Try again." },
+      { error: "Couldn't update that account. Try again." },
       { status: 500 },
     );
   }

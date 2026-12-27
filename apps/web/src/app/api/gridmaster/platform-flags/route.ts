@@ -81,7 +81,7 @@ export async function GET(req: NextRequest) {
     Sentry.captureException(err, { extra: { context: "gridmaster-platform-flags-get" } });
     logger.error({ err }, "Failed to load platform feature flags");
     return NextResponse.json(
-      { error: "We couldn't load the feature controls. Refresh and try again." },
+      { error: "Couldn't load the feature controls. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -177,7 +177,7 @@ export async function POST(req: NextRequest) {
     Sentry.captureException(err, { extra: { context: "gridmaster-platform-flags-post" } });
     logger.error({ err, key }, "Failed to update platform feature flag");
     return NextResponse.json(
-      { error: "We couldn't update that control. Try again." },
+      { error: "Couldn't update that control. Try again." },
       { status: 500 },
     );
   }
@@ -271,7 +271,7 @@ export async function PUT(req: NextRequest) {
     Sentry.captureException(err, { extra: { context: "gridmaster-platform-flags-put" } });
     logger.error({ err, key }, "Failed to create platform feature flag");
     return NextResponse.json(
-      { error: "We couldn't create that control. Try again." },
+      { error: "Couldn't create that control. Try again." },
       { status: 500 },
     );
   }

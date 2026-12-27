@@ -97,7 +97,7 @@ describe("describeInviteOnSaveNote", () => {
       "We email a new link here when you save. The link sent to old@example.com stops working.",
     );
     expect(describeInviteOnSaveNote("reinvite", false, "old@example.com")).toBe(
-      "Their invitation to old@example.com is canceled when you save, because it was for the old email.",
+      "Saving cancels their invitation to old@example.com.",
     );
   });
 });

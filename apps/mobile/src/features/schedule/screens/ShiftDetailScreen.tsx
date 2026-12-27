@@ -366,7 +366,7 @@ export default function ShiftDetailScreen({
       pushClientFriendlyErrorToast(pushToast, {
         error: teamScheduleQuery.error,
         title: "Couldn't load who you're working with",
-        fallbackMessage: "We couldn't load who is working with you right now.",
+        fallbackMessage: "Try again.",
       });
     }
   }, [teamScheduleQuery.error, pushToast]);
@@ -974,7 +974,7 @@ export default function ShiftDetailScreen({
     onClose: () => resetRequestMode(null),
   });
   const createRequestError = createRequestMutation.error
-    ? getClientFriendlyErrorMessage(createRequestMutation.error, "We couldn't create that request.")
+    ? getClientFriendlyErrorMessage(createRequestMutation.error, "Couldn't create that request.")
     : null;
 
   function submitSwapRequest() {
@@ -1045,10 +1045,10 @@ export default function ShiftDetailScreen({
     const absenceTypeLabel = options?.absenceTypeLabel ?? "selected";
 
     setPendingConfirmation({
-      title: "Submit this call-off?",
+      title: "Call off this shift?",
       body: canApproveShiftRequests
-        ? `You'll be marked ${absenceTypeLabel} for your ${withShiftWord(shiftLabel)} on ${shiftDateLabel}. You can approve requests, so it goes on the schedule right away.`
-        : `If it's approved, you'll be marked ${absenceTypeLabel} for your ${withShiftWord(shiftLabel)} on ${shiftDateLabel}.`,
+        ? `You'll be marked ${absenceTypeLabel} for your ${withShiftWord(shiftLabel)} on ${shiftDateLabel}. It goes on the schedule right away.`
+        : `Once approved, you'll be marked ${absenceTypeLabel} for your ${withShiftWord(shiftLabel)} on ${shiftDateLabel}.`,
       confirmLabel: "Call off",
       confirmTone: "danger",
       onConfirm: () =>
@@ -1253,7 +1253,7 @@ export default function ShiftDetailScreen({
           </View>
           {coverageRequestType == null && activeAbsenceTypes.length === 0 ? (
             <Text style={sheetStyles.coverageNotice}>
-              {"Calling off isn't set up for your organization yet. Ask an admin."}
+              {"Calling off isn't set up for your organization yet. Ask an Admin."}
             </Text>
           ) : null}
           {coverageRequestType === "pickup" ? (
@@ -1340,7 +1340,7 @@ export default function ShiftDetailScreen({
                   all; Back reopens the list. */}
               {selectedTargetEntry ? null : (
                 <View style={sheetStyles.modalInlinePanel}>
-                  <Text style={sheetStyles.subsectionLabel}>Eligible teammates</Text>
+                  <Text style={sheetStyles.subsectionLabel}>Who you can swap with</Text>
                   {/* The app's only text-based loading state and only
                     icon-less, retry-less error lived here. Both now read
                     like every other surface. */}
@@ -1353,7 +1353,7 @@ export default function ShiftDetailScreen({
                       actionLabel="Try again"
                       body={getQueryErrorMessage(
                         swapOptionsQuery.error,
-                        "We couldn't load teammate shifts.",
+                        "Couldn't load teammate shifts.",
                       )}
                       title="Couldn't load teammate shifts"
                       onAction={() => {
@@ -1364,7 +1364,7 @@ export default function ShiftDetailScreen({
                     <EmptyStateCard
                       compact
                       title="No shifts to swap with"
-                      body="Teammates' shifts you could swap with show here once published."
+                      body="Check back once more shifts are published."
                     />
                   ) : (
                     <View style={sheetStyles.swapDateFilteredList}>

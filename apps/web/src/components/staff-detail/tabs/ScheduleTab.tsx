@@ -357,7 +357,7 @@ function RecurringWeekCard({
             href={editHref}
             className="text-[13px] font-semibold text-[var(--dg-color-link)] no-underline hover:underline"
           >
-            Edit on Recurring Shifts
+            Edit
           </Link>
         ) : null}
       </div>
