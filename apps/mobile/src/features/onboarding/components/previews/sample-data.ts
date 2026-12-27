@@ -1,4 +1,5 @@
 import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
+import { sortShiftmateEntries } from "@dubgrid/schedule-core";
 import {
   addDaysToIsoDate,
   buildScheduleWeekDays,
@@ -113,6 +114,11 @@ export function buildPreviewScheduleEntry(
     publishedByName: null,
     indicators: [],
   };
+}
+
+/** Late on a weekday afternoon a few days back, on the phone's own clock. */
+function publishedDaysAgo(today: string): string {
+  return new Date(`${addDaysToIsoDate(today, -4)}T16:12:00`).toISOString();
 }
 
 /** Three initials in the stack and one more behind them. */
@@ -239,13 +245,15 @@ export function buildPreviewHomeWeek(today: string) {
   ]
     .slice(0, HOME_WEEK_SHIFTS)
     .sort((a, b) => a - b);
-  const entries = offsets.map((offset) =>
-    buildPreviewScheduleEntry(
+  const entries = offsets.map((offset) => ({
+    ...buildPreviewScheduleEntry(
       PREVIEW_EMPLOYEE_ID,
       "You",
       addDaysToIsoDate(range.startDate, offset),
     ),
-  );
+    publishedAt: publishedDaysAgo(today),
+    publishedByName: "Maria Lopez",
+  }));
   const items = buildUpcomingMeScheduleItems({ entries, featuredItem: null, selectedDate: today });
   const featuredItem = items.find((item) => item.date === today) ?? null;
 
@@ -262,6 +270,7 @@ export function buildPreviewHomeWeek(today: string) {
 /** One job with a color of its own; a plain shift shows no pill. */
 const SUPERVISOR = {
   jobName: "Supervisor",
+  jobSortOrder: 0,
   jobColor: "#ECFEFF",
   jobBorderColor: "#A5F3FC",
   jobTextColor: "#0E7490",
@@ -278,9 +287,11 @@ function withJob(entry: MobileScheduleEntry, job: typeof SUPERVISOR | undefined)
   };
 }
 
-/** Who works today's shift with you, the first of them its supervisor. */
+/** Who works today's shift with you, in the app's own order: its supervisor first. */
 export function buildPreviewShiftmates(today: string): MobileScheduleEntry[] {
-  return PREVIEW_SHIFTMATES.map(([id, name], index) =>
-    withJob(buildPreviewScheduleEntry(id, name, today), index === 0 ? SUPERVISOR : undefined),
+  return sortShiftmateEntries(
+    PREVIEW_SHIFTMATES.map(([id, name], index) =>
+      withJob(buildPreviewScheduleEntry(id, name, today), index === 0 ? SUPERVISOR : undefined),
+    ),
   );
 }

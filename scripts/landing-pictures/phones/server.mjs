@@ -28,7 +28,7 @@ const alias = [
   [/^react-native$/, here("react-native.js")],
   [/^react-native-web$/, path.join(MOBILE, "node_modules/react-native-web/dist/index.js")],
   [/^react-native-svg$/, here("svg.jsx")],
-  [/^react-native-reanimated$/, test("reanimated-stub.tsx")],
+  [/^react-native-reanimated$/, here("reanimated.js")],
   [/^react-native-gesture-handler$/, test("gesture-handler-stub.tsx")],
   [/^react-native-gesture-handler\/ReanimatedSwipeable$/, test("reanimated-swipeable-stub.tsx")],
   [/^react-native-keyboard-controller$/, shim("keyboard-controller.tsx")],

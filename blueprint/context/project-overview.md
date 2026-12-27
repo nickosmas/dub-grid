@@ -1019,7 +1019,9 @@ one it names.
   preview is an iPhone Duo held wide showing the app's own split for it, and
   so is the lock screen; the words on the left follow the slide. Every
   mock-up matches the real app in that pose, from its layout and side column to
-  its words (owner, 2026-12-26). No mock-up draws a crease. Closed, the first slide shows a closed Duo; otherwise a
+  its words (owner, 2026-12-26);
+  `npm run onboarding:pictures`, run by CI, draws the slides beside the real
+  screens and fails when one falls behind. No mock-up draws a crease. Closed, the first slide shows a closed Duo; otherwise a
   phone. Closed or held tall the pages are a
   phone's. Home wears the holiday's drawing beside the week, with its
   pieces drifting across the header, in every pose, Team and an empty week
