@@ -85,15 +85,15 @@ describe("OrganizationBillingPolicyCard", () => {
     wrap(<OrganizationBillingPolicyCard org={org} />);
 
     expect(screen.getByText("10 days")).toBeInTheDocument();
-    expect(screen.getAllByText("Platform default")).toHaveLength(3);
-    expect(screen.getByText("Organization override")).toBeInTheDocument();
+    expect(screen.getAllByText("The default")).toHaveLength(3);
+    expect(screen.getByText("Set for this organization")).toBeInTheDocument();
   });
 
   it("sends only the changes: a new override and a cleared one", async () => {
     const user = userEvent.setup();
     wrap(<OrganizationBillingPolicyCard org={org} />);
 
-    await user.click(screen.getByRole("button", { name: "Edit overrides" }));
+    await user.click(screen.getByRole("button", { name: "Edit policy" }));
     const dialog = await screen.findByRole("alertdialog", {
       name: /^Override .*'s billing policy\?$/,
     });

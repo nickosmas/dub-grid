@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import { auditOrigin } from "@/lib/audit/origin";
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeOptionalUsPhone } from "@dubgrid/contracts";
 import { normalizeCoverageRuleConfig } from "@dubgrid/schedule-core";
@@ -523,6 +524,7 @@ export async function PUT(req: NextRequest) {
     );
 
     const auditPayload = {
+      ...(await auditOrigin()),
       org_id: orgId,
       actor_id: user.id,
       actor_email: user.email ?? null,
@@ -553,6 +555,7 @@ export async function PUT(req: NextRequest) {
 
     if (changeKeys.has("featureOverrides")) {
       const { error: featureAuditError } = await serviceClient.from("audit_log").insert({
+        ...(await auditOrigin()),
         org_id: orgId,
         actor_id: user.id,
         actor_email: user.email ?? null,

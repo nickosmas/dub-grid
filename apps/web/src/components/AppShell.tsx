@@ -24,6 +24,7 @@ import {
   usePermissions,
   useSandboxSourceOrgId,
 } from "@/hooks";
+import { isTeamAccount } from "@/features/gridmaster/team";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/components/AuthProvider";
 
@@ -47,6 +48,7 @@ function isAppRoute(pathname: string): boolean {
 
 function AppHeader() {
   const perms = usePermissions();
+  const onTeam = isTeamAccount(perms);
   // Draft cells, snapshots and notes arrive on their own topic, which only
   // someone who edits the schedule may join (migration 140).
   useOrgRealtimeInvalidation({
@@ -65,12 +67,11 @@ function AppHeader() {
   const canSeeBilling = useCanSeeBilling(perms.isSuperAdmin);
   const { data: billing, isLoading: billingLoading } = useQuery({
     ...organizationBillingQueryOptions(billingOrgId!),
-    enabled:
-      Boolean(billingOrgId) && canSeeBilling && !perms.isGridmaster && !perms.isImpersonating,
+    enabled: Boolean(billingOrgId) && canSeeBilling && !onTeam && !perms.isImpersonating,
   });
   const shouldLoadOrgHeader =
     !canSeeBilling ||
-    perms.isGridmaster ||
+    onTeam ||
     perms.isImpersonating ||
     (!billingLoading && billing?.billingAccess.isLocked !== true);
   const {
@@ -93,7 +94,7 @@ function AppHeader() {
   // condition the gate does, or a member who has finished onboarding is left
   // in the app with no header whenever the org config is mid-edit.
   const hideForSetupLock =
-    !perms.isGridmaster &&
+    !onTeam &&
     !perms.isImpersonating &&
     entryGate?.onboardingCompleted !== true &&
     (setupLoading || !isOrgSetupComplete);
@@ -102,9 +103,7 @@ function AppHeader() {
   // confirmed lock still hides it, a pending or refused read does not.
   const inSandbox = useIsInSandbox();
   const hideForBillingLock =
-    !perms.isGridmaster &&
-    !perms.isImpersonating &&
-    ((billingLoading && !inSandbox) || billingLocked);
+    !onTeam && !perms.isImpersonating && ((billingLoading && !inSandbox) || billingLocked);
 
   if (hideForSetupLock || hideForBillingLock) {
     // Still loading: hold the header's height so the page does not jump down
@@ -125,7 +124,9 @@ function AppHeader() {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user } = useAuth();
-  const { isGridmaster, isLoading, orgId } = usePermissions();
+  const perms = usePermissions();
+  const { isLoading, orgId } = perms;
+  const onTeam = isTeamAccount(perms);
   const shellRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   useClipPageTrailingWhitespace();
@@ -177,7 +178,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const bootstrapQuery = useQuery<OrganizationBootstrap>({
     queryKey: queryKeys.org.bootstrap(),
     ...getOrganizationBootstrapQueryPolicy(),
-    enabled: Boolean(user) && !isGridmaster && Boolean(orgId),
+    enabled: Boolean(user) && !onTeam && Boolean(orgId),
   });
   // Keyed remount of the page subtree resets form state on sandbox org switches.
   // Only apply it on app routes: on public routes (e.g. /login) the org id
@@ -187,13 +188,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     ? (bootstrapQuery.data?.org?.id ?? orgId ?? "bootstrap-pending")
     : "public";
 
-  // Show the org header on app routes, but not when gridmaster is at /dashboard
+  // Show the org header on app routes, but not when a team account is at /dashboard
   // (the gridmaster portal renders its own header).
   // Skip while permissions are loading to prevent mounting AppHeader (and its
   // useOrganizationData hook) before we know the user's role — gridmaster users
   // have no org and the unnecessary fetches add significant latency.
-  const showHeader =
-    !isLoading && isAppRoute(pathname) && !(isGridmaster && pathname === "/dashboard");
+  const showHeader = !isLoading && isAppRoute(pathname) && !(onTeam && pathname === "/dashboard");
 
   return (
     <div ref={shellRef} className="contents">
@@ -201,7 +201,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {isAppRoute(pathname) && (
           <>
             <ImpersonationBanner />
-            {!isGridmaster && <SandboxBanner />}
+            {!onTeam && <SandboxBanner />}
             <UserViewBanner />
             <InactiveAccountBanner />
           </>
@@ -217,7 +217,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       {/* Authenticated app routes only: the modal reads organization data,
           which the sign-in page has none of. */}
-      {isAppRoute(pathname) && Boolean(user) && !isGridmaster && <TrialWelcomeModal />}
+      {isAppRoute(pathname) && Boolean(user) && !onTeam && <TrialWelcomeModal />}
       <InactivityGuard />
     </div>
   );

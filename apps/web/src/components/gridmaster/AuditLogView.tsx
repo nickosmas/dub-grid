@@ -209,9 +209,7 @@ export default function AuditLogView({
         <h2 className="dg-card-title" style={{ marginBottom: 12 }}>
           {title}
         </h2>
-      ) : (
-        <h1 className="dg-type-page-title mb-4">Audit Log</h1>
-      )}
+      ) : null}
 
       <div className="dg-activity-toolbar dg-field-raised">
         <PeriodNavigator
@@ -327,6 +325,7 @@ export default function AuditLogView({
           item={selectedItem}
           timeZone={timeZone}
           showOrganization={!orgId}
+          showFullRecord
           onClose={() => setSelectedItem(null)}
         />
       ) : null}

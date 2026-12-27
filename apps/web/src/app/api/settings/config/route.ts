@@ -1,4 +1,5 @@
 import { redirectBodyOrgIds } from "@/app/api/shared/redirect-org-ids";
+import { auditOrigin } from "@/lib/audit/origin";
 import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -475,6 +476,7 @@ async function writeAudit(args: {
   try {
     const serviceClient = getServiceClient();
     await serviceClient.from("audit_log").insert({
+      ...(await auditOrigin()),
       org_id: args.orgId ?? null,
       actor_id: args.actor.id,
       actor_email: args.actor.email ?? null,
@@ -501,10 +503,12 @@ async function writeAudits(
 ) {
   if (entries.length === 0) return;
   try {
+    const origin = await auditOrigin();
     await getServiceClient()
       .from("audit_log")
       .insert(
         entries.map((entry) => ({
+          ...origin,
           org_id: orgId,
           actor_id: actor.id,
           actor_email: actor.email ?? null,

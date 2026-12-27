@@ -15,25 +15,33 @@ import { changedElsewhereMessage } from "@dubgrid/domain";
 
 const CONFLICT_MESSAGE = changedElsewhereMessage("this invitation");
 
+/** An open invitation, as the person page and an organization's list both hold it. */
+export interface OpenInvitation {
+  id: string;
+  orgId: string;
+  email: string;
+  /** When it last changed, so a change made elsewhere is caught. */
+  version: string;
+}
+
 /**
  * Resend or revoke an open invitation. The resend route rotates an expired
  * one, so an expired invitation is resent rather than re-sent from scratch.
  */
-export function PersonInvitationActions({
+export function InvitationActions({
   invitation,
   onChanged,
 }: {
-  invitation: Invitation;
+  invitation: OpenInvitation;
   onChanged: () => void;
 }) {
   const [confirm, setConfirm] = useState<"resend" | "revoke" | null>(null);
   const [busy, setBusy] = useState(false);
-  if (invitation.acceptedAt || invitation.revokedAt) return null;
 
   const input = {
     orgId: invitation.orgId,
     invitationId: invitation.id,
-    expectedUpdatedAt: invitation.updatedAt ?? invitation.createdAt,
+    expectedUpdatedAt: invitation.version,
   };
 
   async function handleConfirm() {
@@ -63,13 +71,17 @@ export function PersonInvitationActions({
   return (
     <>
       <Button
-        className="dg-btn dg-btn-secondary"
+        className="dg-btn dg-btn-secondary dg-btn-sm"
         onClick={() => setConfirm("resend")}
         disabled={busy}
       >
         Resend
       </Button>
-      <Button className="dg-btn dg-btn-danger" onClick={() => setConfirm("revoke")} disabled={busy}>
+      <Button
+        className="dg-btn dg-btn-danger dg-btn-sm"
+        onClick={() => setConfirm("revoke")}
+        disabled={busy}
+      >
         Revoke
       </Button>
       {confirm && (
@@ -90,5 +102,26 @@ export function PersonInvitationActions({
         />
       )}
     </>
+  );
+}
+
+export function PersonInvitationActions({
+  invitation,
+  onChanged,
+}: {
+  invitation: Invitation;
+  onChanged: () => void;
+}) {
+  if (invitation.acceptedAt || invitation.revokedAt) return null;
+  return (
+    <InvitationActions
+      invitation={{
+        id: invitation.id,
+        orgId: invitation.orgId,
+        email: invitation.email,
+        version: invitation.updatedAt ?? invitation.createdAt,
+      }}
+      onChanged={onChanged}
+    />
   );
 }

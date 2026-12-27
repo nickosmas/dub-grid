@@ -34,7 +34,6 @@ export function PersonHistoryCard({
   target: GridmasterPersonTarget;
   record: GridmasterPersonRecord;
 }) {
-  const [open, setOpen] = useState(false);
   const [exportConfirm, setExportConfirm] = useState(false);
   const [exporting, setExporting] = useState(false);
   const stepUp = useStepUpAction();
@@ -42,7 +41,6 @@ export function PersonHistoryCard({
   const query = useQuery({
     queryKey: queryKeys.gridmaster.personHistory(target.kind, id),
     queryFn: () => fetchGridmasterPersonHistory(target),
-    enabled: open,
     staleTime: 30_000,
   });
 
@@ -80,64 +78,49 @@ export function PersonHistoryCard({
   return (
     <PersonSection
       title="History"
-      description="Everything done by or to this person, in every organization and on the platform."
       actions={
-        open ? (
-          <Button
-            className="dg-btn dg-btn-secondary"
-            onClick={() => setExportConfirm(true)}
-            disabled={exporting}
-          >
-            <ButtonLoading loading={exporting} spinnerSize={16}>
-              Export history
-            </ButtonLoading>
-          </Button>
-        ) : undefined
+        <Button
+          className="dg-btn dg-btn-secondary dg-btn-sm"
+          onClick={() => setExportConfirm(true)}
+          disabled={exporting}
+        >
+          <ButtonLoading loading={exporting} spinnerSize={16}>
+            Export history
+          </ButtonLoading>
+        </Button>
       }
     >
-      <Button
-        className="dg-btn dg-btn-ghost dg-btn-sm self-start"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        {open ? "Hide history" : "Show history"}
-      </Button>
-      {open ? (
-        <>
-          {query.data?.truncated ? (
-            <SectionNotice
-              tone="warning"
-              messages={[
-                "This history is partial: at least one source has more rows than it reads. The platform audit log holds the rest.",
-              ]}
-            />
-          ) : null}
-          {query.isError ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[13px] text-[var(--dg-color-danger-text)]">
-                {query.error instanceof Error
-                  ? query.error.message
-                  : "We couldn't load this history."}
-              </p>
-              <Button
-                className="dg-btn dg-btn-secondary dg-btn-sm"
-                onClick={() => void query.refetch()}
-              >
-                Try again
-              </Button>
-            </div>
-          ) : (
-            <PersonActivityTimeline
-              entries={query.data?.entries ?? []}
-              loading={query.isPending}
-              error={null}
-              categories={ALL_CATEGORIES}
-              organizations={organizations}
-              emptyDescription="Nothing has been recorded by or about this person yet."
-            />
-          )}
-        </>
+      {query.data?.truncated ? (
+        <SectionNotice
+          tone="warning"
+          messages={[
+            "This history is partial: at least one source has more rows than it reads. The activity log holds the rest.",
+          ]}
+        />
       ) : null}
+      {query.isError ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-[13px] text-[var(--dg-color-danger-text)]">
+            {query.error instanceof Error ? query.error.message : "We couldn't load this history."}
+          </p>
+          <Button
+            className="dg-btn dg-btn-secondary dg-btn-sm"
+            onClick={() => void query.refetch()}
+          >
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <PersonActivityTimeline
+          entries={query.data?.entries ?? []}
+          loading={query.isPending}
+          error={null}
+          categories={ALL_CATEGORIES}
+          organizations={organizations}
+          showFullRecord
+          emptyDescription="Nothing has been recorded by or about this person yet."
+        />
+      )}
       {stepUp.dialog}
       {exportConfirm && !stepUp.dialog ? (
         <ConfirmDialog

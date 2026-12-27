@@ -1311,7 +1311,7 @@ export interface GridmasterComplianceSummary {
 export interface GridmasterAuditExportResult {
   exportedAt: string;
   rowCount: number;
-  entries: GridmasterAuditEventSummary[];
+  entries: FullAuditLogEntry[];
 }
 
 /** An audit log entry from the role_change_log table, denormalized with user emails. */
@@ -1358,6 +1358,20 @@ export interface FullAuditLogEntry {
   shiftCells?: AuditShiftCell[];
   /** A publish's changed days, the people they belong to, and the notes it added. */
   publishDays?: PublishDays;
+  /** Where it came from. Gridmaster's logs only; an organization's own never carries it. */
+  origin?: AuditOrigin;
+}
+
+export interface AuditOrigin {
+  ipAddress: string | null;
+  userAgent: string | null;
+  /** Set when a Gridmaster did it while signed in as someone else. */
+  impersonation: {
+    sessionId: string;
+    reason: string | null;
+    startedAt: string | null;
+    targetName: string | null;
+  } | null;
 }
 
 /**

@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   archivedNamesHint,
-  billingRowRiskHint,
   coverageShortHint,
   markAwayBlockedReason,
   oversightScore,
   oversightScoreHint,
-  staffCountHint,
 } from "./gridmaster-hints";
 
 describe("oversight score", () => {
@@ -23,23 +21,6 @@ describe("oversight score", () => {
       "Pending Invites: -10",
     ]);
     expect(oversightScoreHint([])).toEqual(["Out of 100. No risks found, so nothing is taken off"]);
-  });
-});
-
-describe("billing row risk", () => {
-  it("names each reason a row is red", () => {
-    expect(billingRowRiskHint("Past Due", true, -2)).toEqual([
-      "At risk: billing status is Past Due",
-      "At risk: 2 more app users than billed seats",
-    ]);
-    expect(billingRowRiskHint("Active", false, -1)).toEqual([
-      "At risk: 1 more app user than billed seats",
-    ]);
-  });
-
-  it("is null for a row that isn't red", () => {
-    expect(billingRowRiskHint("Active", false, 0)).toBeNull();
-    expect(billingRowRiskHint("Active", false, null)).toBeNull();
   });
 });
 
@@ -67,13 +48,6 @@ describe("archivedNamesHint", () => {
         { name: "E" },
       ]),
     ).toBe("Archived: A, B, C and 2 more");
-  });
-});
-
-describe("staffCountHint", () => {
-  it("counts staff in words", () => {
-    expect(staffCountHint(1)).toBe("1 staff member, not counting archived");
-    expect(staffCountHint(12)).toBe("12 staff members, not counting archived");
   });
 });
 

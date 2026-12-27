@@ -71,6 +71,8 @@ describe("POST /api/gridmaster/audit-log/export", () => {
         resource_type: "user",
         resource_id: "11111111-1111-4111-8111-111111111111",
         details: { targetUserId: "11111111-1111-4111-8111-111111111111" },
+        ip_address: "203.0.113.7",
+        user_agent: "Safari",
         created_at: "2026-05-02T00:00:00.000Z",
       },
     ]);
@@ -80,6 +82,19 @@ describe("POST /api/gridmaster/audit-log/export", () => {
     serviceFrom.mockImplementation((table: string) => {
       if (table === "audit_log") {
         return { select: auditSelect, insert: auditInsert };
+      }
+      if (table === "profiles" || table === "employees") {
+        const query = {
+          select: () => query,
+          in: async () => ({
+            data:
+              table === "profiles"
+                ? [{ id: "gridmaster-user", first_name: "Dana", last_name: "Ruiz" }]
+                : [],
+            error: null,
+          }),
+        };
+        return query;
       }
       throw new Error(`Unexpected table: ${table}`);
     });
@@ -123,7 +138,11 @@ describe("POST /api/gridmaster/audit-log/export", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.rowCount).toBe(1);
-    expect(body.entries[0].action).toBe("user.force_logout");
+    expect(body.entries[0]).toMatchObject({
+      action: "user.force_logout",
+      actorName: "Dana Ruiz",
+      origin: { ipAddress: "203.0.113.7", userAgent: "Safari" },
+    });
     expect(auditInsert).toHaveBeenCalledWith(
       expect.objectContaining({
         action: "audit.exported",

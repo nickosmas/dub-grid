@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import { auditOrigin } from "@/lib/audit/origin";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -187,6 +188,7 @@ export async function PATCH(req: NextRequest) {
 
     if (changedFields.length > 0) {
       const { error: auditError } = await serviceClient.from("audit_log").insert({
+        ...(await auditOrigin()),
         org_id: orgId,
         actor_id: user.id,
         actor_email: user.email ?? null,

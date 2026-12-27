@@ -101,7 +101,9 @@ export async function GET(req: NextRequest) {
     const entries = await withPublishDays(
       reader.serviceClient,
       await withShiftChanges(
-        await enrichAuditRows(reader.serviceClient, page.rows),
+        await enrichAuditRows(reader.serviceClient, page.rows, {
+          includeOrigin: reader.audience === "platform",
+        }),
         loadResolvers,
         (orgId) => fetchNoteTypeNames(reader.serviceClient, orgId),
       ),

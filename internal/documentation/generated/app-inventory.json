@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:d54dfe6229581c6dfc08931e8ddaa0b3511597767db38846fa1f95d0c902047c",
+  "sourceDigest": "sha256:238ed98d2f4b6eed6497a36e1a8b47271a109956b3cb31b5a5aaf044050db087",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1622,6 +1622,15 @@
       }
     },
     {
+      "id": "http:GET:/api/gridmaster/team",
+      "method": "GET",
+      "path": "/api/gridmaster/team",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/team/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/gridmaster/users",
       "method": "GET",
       "path": "/api/gridmaster/users",
@@ -2831,6 +2840,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/subscription/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/team",
+      "method": "POST",
+      "path": "/api/gridmaster/team",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/team/route.ts"
       }
     },
     {
@@ -5969,6 +5987,16 @@
       "sha256": "8e9dc83615485710ede321745e153dac7767e59b820e2eae7a264e6b24c69617",
       "source": {
         "path": "supabase/migrations/181_platform_team_access.sql"
+      }
+    },
+    {
+      "id": "migration:182_activity_origin.sql",
+      "version": "182",
+      "name": "activity_origin",
+      "file": "182_activity_origin.sql",
+      "sha256": "f40e9f5404388886672d78f8aa06127476b1432760ceebe84066655478b0dece",
+      "source": {
+        "path": "supabase/migrations/182_activity_origin.sql"
       }
     }
   ],

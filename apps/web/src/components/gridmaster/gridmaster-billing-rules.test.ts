@@ -7,7 +7,6 @@ import {
   describeResumeOutcome,
   displayStatusFor,
   holdControlsFor,
-  disabledActionSummary,
   stripeDashboardUrl,
   trialActionReasons,
 } from "./gridmaster-billing-rules";
@@ -103,15 +102,6 @@ describe("billingActionStates", () => {
     expect(billingActionStates({ ...subscribed, status: "canceled" }).cancel.reason).toBe(
       "The subscription is already canceled.",
     );
-  });
-});
-
-describe("disabledActionSummary", () => {
-  it("groups the disabled actions under each reason", () => {
-    expect(disabledActionSummary(billingActionStates(noStripe))).toEqual([
-      "Sync Stripe: No Stripe customer yet.",
-      "True up seats, Cancel at period end, Cancel: No Stripe subscription.",
-    ]);
   });
 });
 

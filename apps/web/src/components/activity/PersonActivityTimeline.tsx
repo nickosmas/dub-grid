@@ -51,6 +51,8 @@ interface PersonActivityTimelineProps {
   range?: { startDate: string; endDate: string; phrase: string };
   /** Moves the host page's period to the month holding this date. */
   onJumpToDate?: (date: string) => void;
+  /** Gridmaster only: an opened entry shows everything the log holds. */
+  showFullRecord?: boolean;
 }
 
 /** One person's activity: period navigation, search, filters and the day-grouped table. */
@@ -64,6 +66,7 @@ export function PersonActivityTimeline({
   organizations,
   range,
   onJumpToDate,
+  showFullRecord = false,
 }: PersonActivityTimelineProps) {
   const [selectedItem, setSelectedItem] = useState<ActivityListItem<EmployeeActivityEntry> | null>(
     null,
@@ -266,6 +269,7 @@ export function PersonActivityTimeline({
           timeZone={timeZone}
           showOrganization={Boolean(organizations)}
           subjectIsPage
+          showFullRecord={showFullRecord}
           onClose={() => setSelectedItem(null)}
         />
       ) : null}

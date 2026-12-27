@@ -89,4 +89,42 @@ describe("enrichAuditRows", () => {
 
     expect(entry?.actorAvatarColor).toBe(4);
   });
+
+  it("names an impersonation only for the account that opened it", async () => {
+    const row = {
+      id: 3,
+      org_id: null,
+      action: "employee.updated",
+      resource_type: "employee",
+      resource_id: "emp-1",
+      impersonation_session_id: "s-1",
+      details: {},
+      created_at: "2026-12-14T12:00:00.000Z",
+    };
+    const entries = await enrichAuditRows(
+      fakeClient({
+        impersonation_sessions: [
+          {
+            session_id: "s-1",
+            gridmaster_id: "owner",
+            target_user_id: "user-2",
+            justification: "Ticket 42",
+            created_at: "2026-12-14T11:50:00.000Z",
+          },
+        ],
+        profiles: [{ id: "user-2", first_name: "Maria", last_name: "Garcia" }],
+      }),
+      [
+        { ...row, actor_id: "owner" },
+        { ...row, id: 4, actor_id: "someone-else" },
+      ],
+      { includeOrigin: true },
+    );
+
+    expect(entries[0]?.origin?.impersonation).toMatchObject({
+      reason: "Ticket 42",
+      targetName: "Maria Garcia",
+    });
+    expect(entries[1]?.origin?.impersonation).toBeNull();
+  });
 });

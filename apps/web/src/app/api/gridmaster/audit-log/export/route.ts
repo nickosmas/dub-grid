@@ -6,6 +6,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
 import logger from "@/lib/logger";
+import { enrichAuditRows } from "@/lib/audit/enrich";
 import { fetchFilteredAuditRows } from "@/lib/audit/server-query";
 
 const exportSchema = z.object({
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
 
     const serviceClient = getServiceClient();
     const rows = await fetchFilteredAuditRows(serviceClient, parsed.data);
-    const entries = rows.map(mapAuditExportRow);
+    const entries = await enrichAuditRows(serviceClient, rows, { includeOrigin: true });
 
     const exportedAt = new Date().toISOString();
     await writeGridmasterAuditLog({
@@ -85,28 +86,4 @@ export async function POST(req: NextRequest) {
       { status: 500 },
     );
   }
-}
-
-function mapAuditExportRow(row: Record<string, unknown>) {
-  return {
-    id: Number(row.id),
-    orgId: stringOrNull(row.org_id),
-    actorId: stringOrNull(row.actor_id),
-    actorEmail: stringOrNull(row.actor_email),
-    action: String(row.action ?? ""),
-    resourceType: String(row.resource_type ?? ""),
-    resourceId: stringOrNull(row.resource_id),
-    details: objectOrEmpty(row.details),
-    createdAt: String(row.created_at ?? ""),
-  };
-}
-
-function stringOrNull(value: unknown) {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-function objectOrEmpty(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
 }

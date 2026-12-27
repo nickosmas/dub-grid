@@ -17,6 +17,7 @@ import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/cli
 import type { Organization, OrganizationUser } from "@/types";
 import { sectionStyle, sectionHeaderStyle, sectionBodyStyle } from "@/lib/styles";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import CustomSelect from "@/components/CustomSelect";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import {
   SEARCH_CLEAR_PADDING,
@@ -36,15 +37,16 @@ const JUSTIFICATION_HINT = `Write at least ${MIN_JUSTIFICATION_LENGTH} character
 
 export default function EnhancedImpersonation({
   organizations,
-  initialOrgId,
+  targetOrgIds,
   initialTargetId,
 }: {
   organizations: Organization[];
-  initialOrgId?: string;
+  /** The organizations the target belongs to, any of which they can be impersonated in. */
+  targetOrgIds?: string[];
   initialTargetId?: string;
 }) {
   const queryClient = useQueryClient();
-  const [selectedOrgId, setSelectedOrgId] = useState<string | null>(initialOrgId ?? null);
+  const [selectedOrgId, setSelectedOrgId] = useState<string | null>(targetOrgIds?.[0] ?? null);
   const [orgSearch, setOrgSearch] = useState("");
   const [search, setSearch] = useState("");
   const [selectedUser, setSelectedUser] = useState<OrganizationUser | null>(null);
@@ -68,8 +70,8 @@ export default function EnhancedImpersonation({
     [organizations, selectedOrgId],
   );
 
-  // When both org and user are pre-selected (e.g. from org detail view), skip the pickers
-  const preSelected = !!(initialOrgId && initialTargetId);
+  // When both org and user are pre-selected (from a person's page), skip the pickers
+  const preSelected = !!(targetOrgIds?.length && initialTargetId);
 
   const usersQuery = useQuery({
     queryKey: selectedOrgId
@@ -228,21 +230,6 @@ export default function EnhancedImpersonation({
 
   return (
     <div>
-      <h1 className="dg-type-page-title" style={{ margin: "0 0 4px" }}>
-        User Impersonation
-      </h1>
-      <p
-        style={{
-          margin: "0 0 20px",
-          fontSize: "var(--dg-fs-label)",
-          color: "var(--dg-color-text-muted)",
-        }}
-      >
-        {preSelected
-          ? "Provide a justification to start the impersonation session. Sessions are capped at 30 minutes."
-          : "Select an organization, then choose a user to impersonate. Sessions are capped at 30 minutes."}
-      </p>
-
       {/* Active session */}
       {sessionId && (
         <Banner
@@ -277,7 +264,7 @@ export default function EnhancedImpersonation({
         </Banner>
       )}
 
-      {/* Organization selector (hidden when pre-selected from org detail) */}
+      {/* Organization selector (hidden when the person is already chosen) */}
       {!sessionId && !preSelected && (
         <div style={sectionStyle}>
           <div style={sectionHeaderStyle}>1. Select Organization</div>
@@ -381,6 +368,18 @@ export default function EnhancedImpersonation({
         <div style={sectionStyle}>
           <div style={sectionHeaderStyle}>Confirm Impersonation</div>
           <div style={sectionBodyStyle}>
+            {targetOrgIds.length > 1 ? (
+              <div className="mb-3">
+                <CustomSelect
+                  ariaLabel="Organization"
+                  value={selectedOrgId}
+                  options={organizations
+                    .filter((org) => targetOrgIds.includes(org.id))
+                    .map((org) => ({ value: org.id, label: org.name }))}
+                  onChange={setSelectedOrgId}
+                />
+              </div>
+            ) : null}
             {usersQuery.isLoading ? (
               <div
                 aria-hidden

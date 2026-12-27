@@ -49,13 +49,13 @@ describe("loadAccountHistoryRows", () => {
     expect(calls.audit_log.some(([op, column]) => op === "eq" && column === "org_id")).toBe(false);
   });
 
-  it("never reads IP addresses or user agents", async () => {
+  it("reads where each action came from", async () => {
     const { client, calls } = makeClient({});
     await loadAccountHistoryRows(client as never, USER);
 
     for (const table of ["audit_log", "impersonation_sessions"]) {
       const select = calls[table].find(([op]) => op === "select")?.[1] as string;
-      expect(select).not.toMatch(/ip_address|user_agent/);
+      expect(select).toMatch(/ip_address, user_agent/);
       expect(select).not.toContain("*");
     }
   });

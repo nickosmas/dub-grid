@@ -1,4 +1,5 @@
 import { getServiceClient } from "@/lib/supabase-service";
+import { auditOrigin } from "@/lib/audit/origin";
 import logger from "@/lib/logger";
 
 export type InvitationAuditChange = {
@@ -43,6 +44,7 @@ async function insertRow(
   const { error } = await getServiceClient()
     .from("audit_log")
     .insert({
+      ...(await auditOrigin()),
       org_id: input.orgId,
       actor_id: input.actorId,
       actor_email: input.actorEmail,

@@ -53,11 +53,13 @@ function List({ empty, children }: { empty: string; children: ReactNode[] }) {
 /** Every session, push device and calendar feed, with the action that ends each. */
 export function PersonSessionsCard({
   record,
+  actions,
   renderSessionActions,
   renderPushActions,
   renderFeedActions,
 }: {
   record: GridmasterPersonRecord;
+  actions?: ReactNode;
   renderSessionActions?: (session: GridmasterSession) => ReactNode;
   renderPushActions?: (device: GridmasterPushDevice) => ReactNode;
   renderFeedActions?: (feed: GridmasterCalendarFeed) => ReactNode;
@@ -66,10 +68,7 @@ export function PersonSessionsCard({
   if (!sessions) return null;
 
   return (
-    <PersonSection
-      title="Sessions and devices"
-      description="Where they are signed in, the phones that get their alerts, and their calendar feeds."
-    >
+    <PersonSection title="Sessions and devices" actions={actions}>
       <PersonSubheading>Sessions</PersonSubheading>
       <List empty="No sessions">
         {sessions.sessions.map((session) => (

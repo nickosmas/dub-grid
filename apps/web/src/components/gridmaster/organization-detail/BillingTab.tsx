@@ -1,34 +1,36 @@
-import AuditLogView from "@/components/gridmaster/AuditLogView";
 import CustomSelect from "@/components/CustomSelect";
 import { Button } from "@/components/Button";
-import { MaybeHint } from "@/components/ui/hint";
-import { SEAT_DELTA_HINT } from "@/features/gridmaster/gridmaster-hints";
+import Modal from "@/components/Modal";
 import { useGridmasterBillingActions } from "@/components/gridmaster/useGridmasterBillingActions";
 import { OrganizationBillingPolicyCard } from "@/components/gridmaster/BillingPolicyCards";
 import { OrgSeatHistoryCard } from "@/components/gridmaster/BillingHistoryCards";
 import {
   billingActionStates,
-  disabledActionSummary,
   displayStatusFor,
   holdControlsFor,
   stripeDashboardUrl,
-  summarizeReasons,
   trialActionReasons,
 } from "@/components/gridmaster/gridmaster-billing-rules";
-import { InfoRow } from "@/components/gridmaster/organization-detail/shared";
+import { plural } from "@/components/gridmaster/portal/labels";
+import { usePortal } from "@/components/gridmaster/portal/navigation";
+import {
+  FactRow,
+  PortalCard,
+  PortalEmptyRow,
+  PortalFoot,
+  PortalLoadingRows,
+  type FactTone,
+} from "@/components/gridmaster/portal/PortalCard";
+import { formatDay } from "@/components/gridmaster/person/person-format";
 import { fetchGridmasterOrgBilling } from "@/features/gridmaster/client";
 import { formatBillingStatusLabel, formatClientErrorMessage } from "@/lib/client-facing";
 import { evaluateOrganizationBillingAccess, trialControls } from "@dubgrid/domain";
 import { queryKeys } from "@/lib/query-keys";
-import { sectionBodyStyle, sectionHeaderStyle, sectionStyle } from "@/lib/styles";
-import { type Organization } from "@/types";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Banner } from "@/components/ui/Banner";
 
-// Billing tab for the gridmaster OrganizationDetail view.
-
-export const BILLING_STATUSES = [
+const BILLING_STATUSES = [
   "trialing",
   "active",
   "past_due",
@@ -38,86 +40,32 @@ export const BILLING_STATUSES = [
   "incomplete_expired",
 ] as const;
 
-export function formatBillingDate(value: string | null) {
-  return value ? new Date(value).toLocaleDateString() : "-";
+function formatBillingDate(value: string | null) {
+  return value ? formatDay(value) : "Not set";
 }
 
-export function billingStatusTone(status: string | null) {
-  if (status === "active" || status === "trialing") return "var(--dg-color-success-text)";
-  if (status === "billing_paused") return "var(--dg-color-info-text)";
-  if (status === "past_due" || status === "incomplete" || status === "trial_grace")
-    return "var(--dg-color-warning-text)";
-  if (
-    status === "canceled" ||
+function billingStatusTone(status: string | null): FactTone {
+  if (status === "past_due" || status === "incomplete" || status === "trial_grace") {
+    return "warning";
+  }
+  return status === "canceled" ||
     status === "unpaid" ||
     status === "incomplete_expired" ||
     status === "trial_expired"
-  )
-    return "var(--dg-color-danger-text)";
-  return "var(--dg-color-text-muted)";
+    ? "danger"
+    : "neutral";
 }
 
-export function BillingMetric({
-  label,
-  value,
-  tone = "neutral",
-  labelHint,
-}: {
-  label: string;
-  value: React.ReactNode;
-  tone?: "neutral" | "good" | "warning" | "danger";
-  labelHint?: string;
-}) {
-  const color =
-    tone === "good"
-      ? "var(--dg-color-success-text)"
-      : tone === "warning"
-        ? "var(--dg-color-warning-text)"
-        : tone === "danger"
-          ? "var(--dg-color-danger-text)"
-          : "var(--dg-color-text-primary)";
-
-  return (
-    <div data-stat-card style={{ ...sectionStyle, padding: "14px 16px" }}>
-      <div
-        style={{
-          fontSize: "var(--dg-fs-card-title)",
-          fontWeight: 700,
-          color,
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {value}
-      </div>
-      <MaybeHint content={labelHint}>
-        <div
-          style={{
-            fontSize: "var(--dg-fs-caption)",
-            fontWeight: 700,
-            color: "var(--dg-color-text-muted)",
-            marginTop: 2,
-            width: "fit-content",
-          }}
-        >
-          {label}
-        </div>
-      </MaybeHint>
-    </div>
-  );
-}
-
-const actionNoteStyle: React.CSSProperties = {
-  margin: 0,
-  fontSize: "var(--dg-fs-caption)",
-  color: "var(--dg-color-text-muted)",
-};
-
-export function BillingTab({ organization }: { organization: Organization }) {
+/** One organization's subscription: each fact with what can be changed about it beside it. */
+export function BillingTab({ orgId }: { orgId: string }) {
+  const { can } = usePortal();
+  const mayManage = can("billing.manage");
   const [status, setStatus] = useState<string>("");
+  const [overriding, setOverriding] = useState(false);
   const actions = useGridmasterBillingActions();
   const billingQuery = useQuery({
-    queryKey: queryKeys.gridmaster.orgBilling(organization.id),
-    queryFn: () => fetchGridmasterOrgBilling(organization.id),
+    queryKey: queryKeys.gridmaster.orgBilling(orgId),
+    queryFn: () => fetchGridmasterOrgBilling(orgId),
     staleTime: 30_000,
   });
   const billingOrg = billingQuery.data?.organization ?? null;
@@ -133,17 +81,9 @@ export function BillingTab({ organization }: { organization: Organization }) {
 
   if (billingQuery.isLoading) {
     return (
-      <div style={sectionStyle}>
-        <div
-          style={{
-            padding: 24,
-            color: "var(--dg-color-text-muted)",
-            fontSize: "var(--dg-fs-label)",
-          }}
-        >
-          Loading billing
-        </div>
-      </div>
+      <PortalCard title="Subscription">
+        <PortalLoadingRows rows={5} />
+      </PortalCard>
     );
   }
 
@@ -152,7 +92,7 @@ export function BillingTab({ organization }: { organization: Organization }) {
       <Banner tone="danger">
         {formatClientErrorMessage(
           billingQuery.error,
-          "We couldn't load your billing details. Refresh and try again.",
+          "We couldn't load this billing. Refresh and try again.",
         )}
       </Banner>
     );
@@ -160,14 +100,9 @@ export function BillingTab({ organization }: { organization: Organization }) {
 
   if (!billingOrg) {
     return (
-      <div style={sectionStyle}>
-        <div style={{ padding: 24 }}>
-          <h3 className="dg-card-title">Billing summary unavailable</h3>
-          <p className="dg-card-description">
-            Refresh billing oversight to rebuild this organization&apos;s billing snapshot.
-          </p>
-        </div>
-      </div>
+      <PortalCard title="Subscription">
+        <PortalEmptyRow>This organization has no billing yet.</PortalEmptyRow>
+      </PortalCard>
     );
   }
 
@@ -186,7 +121,6 @@ export function BillingTab({ organization }: { organization: Organization }) {
   });
   const mode = billingQuery.data?.stripeMode ?? null;
   const stripeActions = billingActionStates(billingOrg);
-  const stripeActionNotes = disabledActionSummary(stripeActions);
   const trial = trialControls({
     status: billingOrg.status,
     trialEndsAt: billingOrg.trialEndsAt,
@@ -195,346 +129,261 @@ export function BillingTab({ organization }: { organization: Organization }) {
   });
   const trialReasons = trialActionReasons(trial);
   const holdControls = holdControlsFor(billingOrg);
-  const holdNotes = summarizeReasons([
-    [hold ? "Resume billing" : "Pause billing", hold ? null : holdControls.pause.reason],
-    ["Extend grace", holdControls.extendGrace.reason],
-  ]);
-  const trialNotes = summarizeReasons([
-    ["Change trial", trialReasons.change],
-    ["End trial", trialReasons.end],
-  ]);
-  const deltaTone =
-    billingOrg.seatDelta == null
-      ? "neutral"
-      : billingOrg.seatDelta < 0
-        ? "danger"
-        : billingOrg.seatDelta > 0
-          ? "warning"
-          : "good";
+  const noTrial =
+    billingOrg.status === "trialing" || !billingOrg.status ? "Not started" : "Not on a trial";
+  const small = "dg-btn dg-btn-secondary dg-btn-sm";
+  const stripeId = (kind: "customers" | "subscriptions", id: string | null) =>
+    id ? (
+      <a
+        href={stripeDashboardUrl(mode, kind, id)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-[var(--dg-color-link)] hover:underline"
+      >
+        {id}
+      </a>
+    ) : (
+      "Not connected"
+    );
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          gap: 16,
-          flexWrap: "wrap",
-        }}
-      >
-        <div>
-          <h2 className="dg-card-title">Billing</h2>
-          <p className="dg-card-description">
-            Manage this organization&apos;s Stripe status, trial timing, cancellation state, and
-            billable app-user seat count.
-          </p>
-        </div>
-        <Button
-          type="button"
-          className="dg-btn dg-btn-secondary dg-btn-sm"
-          onClick={() => billingQuery.refetch()}
-          disabled={billingQuery.isFetching}
-        >
-          Refresh
-        </Button>
-      </div>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-          gap: 12,
-        }}
-      >
-        <BillingMetric label="Stripe seats" value={billingOrg.seats ?? "-"} />
-        <BillingMetric label="App users" value={billingOrg.appUsers} />
-        <BillingMetric
-          label="Seat delta"
-          value={billingOrg.seatDelta ?? "-"}
-          tone={deltaTone}
-          labelHint={SEAT_DELTA_HINT}
-        />
-        <BillingMetric label="Employees" value={billingOrg.employeeCount} />
-      </div>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
-          gap: 16,
-        }}
-      >
-        <div style={sectionStyle}>
-          <div style={sectionHeaderStyle}>Subscription State</div>
-          <div style={sectionBodyStyle}>
-            <InfoRow
-              label="Status"
-              value={
-                <span style={{ color: billingStatusTone(displayStatus), fontWeight: 600 }}>
-                  {formatBillingStatusLabel(displayStatus)}
-                </span>
-              }
-            />
-            <InfoRow
-              label="Access"
-              value={
-                access.isLocked
-                  ? "Locked"
-                  : access.state === "billing_off"
-                    ? "Open while billing is off"
-                    : access.state === "paused"
-                      ? "Open while billing is paused"
-                      : access.state === "payment_attention_required" && access.paymentGraceEndsAt
-                        ? `Open until ${formatBillingDate(access.paymentGraceEndsAt)}, then locks`
-                        : access.state === "trial_grace" && access.trialGraceEndsAt
-                          ? `Open until ${formatBillingDate(access.trialGraceEndsAt)}, then locks`
-                          : "Open"
-              }
-            />
-            {hold && (
-              <InfoRow
-                label="Paused"
-                value={
-                  <span>
-                    Since {formatBillingDate(hold.pausedAt)}
-                    {hold.reason && (
-                      <span style={{ display: "block", color: "var(--dg-color-text-muted)" }}>
-                        {hold.reason}
-                      </span>
-                    )}
-                  </span>
-                }
-              />
-            )}
-            <InfoRow
-              label="Trial started"
-              value={
-                billingOrg.trialStartedAt
-                  ? new Date(billingOrg.trialStartedAt).toLocaleDateString()
-                  : billingOrg.status === "trialing" || !billingOrg.status
-                    ? "Not started"
-                    : "-"
-              }
-            />
-            <InfoRow
-              label="Trial ends"
-              value={
-                billingOrg.trialEndsAt
-                  ? new Date(billingOrg.trialEndsAt).toLocaleDateString()
-                  : billingOrg.status === "trialing" || !billingOrg.status
-                    ? "Not started"
-                    : "-"
-              }
-            />
-            <InfoRow label="Period end" value={formatBillingDate(billingOrg.currentPeriodEnd)} />
-            <InfoRow label="Cancel at" value={formatBillingDate(billingOrg.cancelAt)} />
-            <InfoRow label="Canceled at" value={formatBillingDate(billingOrg.canceledAt)} />
-            <InfoRow label="Updated" value={formatBillingDate(billingOrg.updatedAt)} />
-          </div>
-        </div>
-
-        <div style={sectionStyle}>
-          <div style={sectionHeaderStyle}>Stripe Links</div>
-          <div style={sectionBodyStyle}>
-            <InfoRow
-              label="Customer"
-              value={
-                billingOrg.stripeCustomerId ? (
-                  <a
-                    href={stripeDashboardUrl(mode, "customers", billingOrg.stripeCustomerId)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ color: "var(--dg-color-link)", fontWeight: 700 }}
-                  >
-                    {billingOrg.stripeCustomerId}
-                  </a>
-                ) : (
-                  "Not connected"
-                )
-              }
-            />
-            <InfoRow
-              label="Subscription"
-              value={
-                billingOrg.stripeSubscriptionId ? (
-                  <a
-                    href={stripeDashboardUrl(
-                      mode,
-                      "subscriptions",
-                      billingOrg.stripeSubscriptionId,
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ color: "var(--dg-color-link)", fontWeight: 700 }}
-                  >
-                    {billingOrg.stripeSubscriptionId}
-                  </a>
-                ) : (
-                  "Not connected"
-                )
-              }
-            />
-            <InfoRow label="Org slug" value={billingOrg.orgSlug ?? "-"} />
-          </div>
-        </div>
-      </div>
-
-      <OrganizationBillingPolicyCard org={billingOrg} />
-
-      <OrgSeatHistoryCard orgId={billingOrg.orgId} />
-
-      <div style={sectionStyle}>
-        <div style={sectionHeaderStyle}>Billing Actions</div>
-        <div style={{ ...sectionBodyStyle, display: "grid", gap: 14 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+    <div className="flex flex-col gap-[18px]">
+      <PortalCard
+        title="Subscription"
+        actions={
+          mayManage && stripeActions.sync.enabled ? (
             <Button
-              type="button"
-              className="dg-btn dg-btn-secondary dg-btn-sm"
-              disabled={busy || !stripeActions.sync.enabled}
+              className={small}
+              disabled={busy}
               onClick={() => actions.confirm({ kind: "sync_billing", org: billingOrg })}
             >
-              Sync Stripe
+              Sync with Stripe
             </Button>
-            <Button
-              type="button"
-              className="dg-btn dg-btn-secondary dg-btn-sm"
-              disabled={busy || !stripeActions.trueUp.enabled}
-              loading={running("sync_seats")}
-              onClick={() => actions.confirm({ kind: "sync_seats", org: billingOrg })}
-            >
-              True up seats
-            </Button>
-            <Button
-              type="button"
-              className="dg-btn dg-btn-secondary dg-btn-sm"
-              disabled={busy || !stripeActions.cancelAtPeriodEnd.enabled}
-              loading={running("cancel_at_period_end")}
-              onClick={() => actions.confirm({ kind: "cancel_at_period_end", org: billingOrg })}
-            >
-              Cancel at period end
-            </Button>
-            <Button
-              type="button"
-              className="dg-btn dg-btn-danger dg-btn-sm"
-              disabled={busy || !stripeActions.cancel.enabled}
-              loading={running("cancel")}
-              onClick={() => actions.confirm({ kind: "cancel", org: billingOrg })}
-            >
-              Cancel
-            </Button>
-          </div>
-          {stripeActionNotes.length > 0 && (
-            <div style={{ display: "grid", gap: 2, marginTop: -6 }}>
-              {stripeActionNotes.map((note) => (
-                <p key={note} style={actionNoteStyle}>
-                  {note}
-                </p>
-              ))}
-            </div>
-          )}
-
-          <div style={{ display: "grid", gap: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <Button
-                type="button"
-                className="dg-btn dg-btn-secondary dg-btn-sm"
-                disabled={busy || !trial.change}
-                loading={running("set_trial_days")}
-                onClick={() => actions.changeTrial(billingOrg)}
-              >
-                Change trial
+          ) : null
+        }
+      >
+        <FactRow
+          label="Status"
+          tone={billingStatusTone(displayStatus)}
+          actions={
+            mayManage ? (
+              <Button className={small} disabled={busy} onClick={() => setOverriding(true)}>
+                Override status
               </Button>
+            ) : null
+          }
+        >
+          {formatBillingStatusLabel(displayStatus)}
+        </FactRow>
+        <FactRow label="Access" tone={access.isLocked ? "danger" : "neutral"}>
+          {access.isLocked
+            ? "Locked"
+            : access.state === "billing_off"
+              ? "Open while billing is off"
+              : access.state === "paused"
+                ? "Open while billing is paused"
+                : access.state === "payment_attention_required" && access.paymentGraceEndsAt
+                  ? `Open until ${formatBillingDate(access.paymentGraceEndsAt)}, then locks`
+                  : access.state === "trial_grace" && access.trialGraceEndsAt
+                    ? `Open until ${formatBillingDate(access.trialGraceEndsAt)}, then locks`
+                    : "Open"}
+        </FactRow>
+        {hold ? (
+          <FactRow label="Paused">
+            Since {formatBillingDate(hold.pausedAt)}
+            {hold.reason ? (
+              <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
+                {hold.reason}
+              </span>
+            ) : null}
+          </FactRow>
+        ) : null}
+        <FactRow
+          label="Trial"
+          actions={
+            mayManage && (trial.change || !trialReasons.end) ? (
+              <>
+                {trial.change ? (
+                  <Button
+                    className={small}
+                    disabled={busy}
+                    loading={running("set_trial_days")}
+                    onClick={() => actions.changeTrial(billingOrg)}
+                  >
+                    Change trial
+                  </Button>
+                ) : null}
+                {trialReasons.end ? null : (
+                  <Button
+                    className={small}
+                    disabled={busy}
+                    loading={running("end_trial", "expire_trial")}
+                    onClick={() => actions.endTrial(billingOrg)}
+                  >
+                    End trial
+                  </Button>
+                )}
+              </>
+            ) : null
+          }
+        >
+          {billingOrg.trialStartedAt && billingOrg.trialEndsAt
+            ? `${formatBillingDate(billingOrg.trialStartedAt)} to ${formatBillingDate(billingOrg.trialEndsAt)}`
+            : billingOrg.trialEndsAt
+              ? `Ends ${formatBillingDate(billingOrg.trialEndsAt)}`
+              : noTrial}
+          {billingOrg.status === "trialing" && billingOrg.stripeSubscriptionId ? (
+            <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
+              Stripe bills this trial. Cancel the subscription to end it.
+            </span>
+          ) : null}
+        </FactRow>
+        <FactRow
+          label="Grace"
+          actions={
+            mayManage && holdControls.extendGrace.allowed ? (
               <Button
-                type="button"
-                className="dg-btn dg-btn-secondary dg-btn-sm"
-                disabled={busy || Boolean(trialReasons.end)}
-                loading={running("end_trial", "expire_trial")}
-                onClick={() => actions.endTrial(billingOrg)}
-              >
-                End trial
-              </Button>
-            </div>
-            {trialNotes.map((note) => (
-              <p key={note} style={actionNoteStyle}>
-                {note}
-              </p>
-            ))}
-          </div>
-
-          <div style={{ display: "grid", gap: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              {hold ? (
-                <Button
-                  type="button"
-                  className="dg-btn dg-btn-secondary dg-btn-sm"
-                  disabled={busy}
-                  loading={running("resume_billing")}
-                  onClick={() => actions.confirm({ kind: "resume_billing", org: billingOrg })}
-                >
-                  Resume billing
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  className="dg-btn dg-btn-secondary dg-btn-sm"
-                  disabled={busy || !holdControls.pause.allowed}
-                  loading={running("pause_billing")}
-                  onClick={() => actions.pauseBilling(billingOrg)}
-                >
-                  Pause billing
-                </Button>
-              )}
-              <Button
-                type="button"
-                className="dg-btn dg-btn-secondary dg-btn-sm"
-                disabled={busy || !holdControls.extendGrace.allowed}
+                className={small}
+                disabled={busy}
                 loading={running("extend_grace")}
                 onClick={() => actions.extendGrace(billingOrg)}
               >
                 Extend grace
               </Button>
-            </div>
-            {holdNotes.map((note) => (
-              <p key={note} style={actionNoteStyle}>
-                {note}
-              </p>
-            ))}
-          </div>
+            ) : null
+          }
+        >
+          {plural(policy.trialGraceDays, "day")} after the trial,{" "}
+          {plural(policy.paymentGraceDays, "day")} after a failed payment
+        </FactRow>
+        <FactRow
+          label="Seats"
+          tone={billingOrg.seatDelta ? "warning" : "neutral"}
+          actions={
+            mayManage && stripeActions.trueUp.enabled ? (
+              <Button
+                className={small}
+                disabled={busy}
+                loading={running("sync_seats")}
+                onClick={() => actions.confirm({ kind: "sync_seats", org: billingOrg })}
+              >
+                Match seats
+              </Button>
+            ) : null
+          }
+        >
+          {billingOrg.seats === null
+            ? `None in Stripe, ${plural(billingOrg.appUsers, "person", "people")} in the app`
+            : `${plural(billingOrg.seats, "seat")} in Stripe, ${plural(billingOrg.appUsers, "person", "people")} in the app`}
+        </FactRow>
+        <FactRow label="Staff">{plural(billingOrg.employeeCount, "person", "people")}</FactRow>
+        <FactRow label="Period ends">
+          {billingOrg.currentPeriodEnd
+            ? formatBillingDate(billingOrg.currentPeriodEnd)
+            : "No paid period yet"}
+        </FactRow>
+        {billingOrg.cancelAt || billingOrg.canceledAt ? (
+          <FactRow label="Cancellation" tone="warning">
+            {billingOrg.canceledAt
+              ? `Canceled ${formatBillingDate(billingOrg.canceledAt)}`
+              : `Cancels ${formatBillingDate(billingOrg.cancelAt)}`}
+          </FactRow>
+        ) : null}
+        {billingOrg.updatedAt ? (
+          <FactRow label="Last updated">{formatDay(billingOrg.updatedAt)}</FactRow>
+        ) : null}
+      </PortalCard>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <CustomSelect
-              ariaLabel={`Billing status for ${billingOrg.orgName}`}
-              value={status}
-              placeholder="Choose a status"
-              disabled={busy}
-              onChange={setStatus}
-              options={BILLING_STATUSES.map((nextStatus) => ({
-                value: nextStatus,
-                label: formatBillingStatusLabel(nextStatus),
-              }))}
-              height={34}
-              fontSize="var(--dg-fs-label)"
-            />
+      <OrganizationBillingPolicyCard org={billingOrg} />
+
+      <PortalCard title="Stripe">
+        <FactRow label="Customer">{stripeId("customers", billingOrg.stripeCustomerId)}</FactRow>
+        <FactRow label="Subscription">
+          {stripeId("subscriptions", billingOrg.stripeSubscriptionId)}
+        </FactRow>
+      </PortalCard>
+
+      <OrgSeatHistoryCard orgId={billingOrg.orgId} />
+
+      {mayManage ? (
+        <PortalFoot>
+          {hold ? (
             <Button
-              type="button"
-              className="dg-btn dg-btn-primary dg-btn-sm"
-              disabled={busy || !status || status === billingOrg.status}
-              loading={running("override_status")}
-              onClick={() => actions.confirm({ kind: "override_status", org: billingOrg, status })}
+              className="dg-btn dg-btn-primary"
+              disabled={busy}
+              loading={running("resume_billing")}
+              onClick={() => actions.confirm({ kind: "resume_billing", org: billingOrg })}
             >
-              Override status
+              Resume billing
             </Button>
-          </div>
-        </div>
-      </div>
+          ) : holdControls.pause.allowed ? (
+            <Button
+              className="dg-btn dg-btn-secondary"
+              disabled={busy}
+              loading={running("pause_billing")}
+              onClick={() => actions.pauseBilling(billingOrg)}
+            >
+              Pause billing
+            </Button>
+          ) : null}
+          {stripeActions.cancelAtPeriodEnd.enabled ? (
+            <Button
+              className="dg-btn dg-btn-secondary"
+              disabled={busy}
+              loading={running("cancel_at_period_end")}
+              onClick={() => actions.confirm({ kind: "cancel_at_period_end", org: billingOrg })}
+            >
+              Cancel at period end
+            </Button>
+          ) : null}
+          {stripeActions.cancel.enabled ? (
+            <Button
+              className="dg-btn dg-btn-danger"
+              disabled={busy}
+              loading={running("cancel")}
+              onClick={() => actions.confirm({ kind: "cancel", org: billingOrg })}
+            >
+              Cancel now
+            </Button>
+          ) : null}
+        </PortalFoot>
+      ) : null}
 
-      <AuditLogView
-        orgId={organization.id}
-        title="Billing Activity"
-        initialActionFilter="billing"
-        timeZone={organization.timezone ?? null}
-      />
+      {overriding ? (
+        <Modal
+          title="Override the billing status"
+          onClose={() => setOverriding(false)}
+          style={{ maxWidth: 480 }}
+          footer={
+            <div className="flex justify-end gap-2">
+              <Button className="dg-btn dg-btn-secondary" onClick={() => setOverriding(false)}>
+                Cancel
+              </Button>
+              <Button
+                className="dg-btn dg-btn-primary"
+                disabled={!status || status === billingOrg.status}
+                onClick={() => {
+                  setOverriding(false);
+                  actions.confirm({ kind: "override_status", org: billingOrg, status });
+                }}
+              >
+                Continue
+              </Button>
+            </div>
+          }
+        >
+          <CustomSelect
+            ariaLabel={`Billing status for ${billingOrg.orgName}`}
+            value={status}
+            placeholder="Choose a status"
+            onChange={setStatus}
+            options={BILLING_STATUSES.map((nextStatus) => ({
+              value: nextStatus,
+              label: formatBillingStatusLabel(nextStatus),
+            }))}
+          />
+        </Modal>
+      ) : null}
       {actions.dialogs}
     </div>
   );

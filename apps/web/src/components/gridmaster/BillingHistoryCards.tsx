@@ -6,19 +6,20 @@ import {
   fetchGridmasterOrgSeatHistory,
   type GridmasterSeatHistoryRow,
 } from "@/features/gridmaster/client";
-import { EmptyState } from "@/components/EmptyState";
+import {
+  PortalCard,
+  PortalEmptyRow,
+  PortalLoadingRows,
+} from "@/components/gridmaster/portal/PortalCard";
 import { gmTableStyle, gmTdStyle, gmThStyle } from "@/components/gridmaster/table-styles";
 import { queryKeys } from "@/lib/query-keys";
-import { sectionBodyStyle, sectionHeaderStyle, sectionStyle } from "@/lib/styles";
 
 const SEAT_SOURCE_LABELS: Record<GridmasterSeatHistoryRow["source"], string> = {
   stripe: "Stripe",
   checkout: "Checkout",
-  gridmaster: "Seat true-up",
+  gridmaster: "Matched here",
   backfill: "Starting count",
 };
-
-const mutedStyle = { color: "var(--dg-color-text-muted)" } as const;
 
 function formatMoney(cents: number, currency: string): string {
   try {
@@ -57,37 +58,28 @@ export function BillingHistoryCard() {
   const report = historyQuery.data;
 
   return (
-    <div style={sectionStyle}>
-      <div
-        style={{
-          ...sectionHeaderStyle,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-        }}
-      >
-        <span>Revenue and seats</span>
-        {report?.since && (
-          <span className="dg-tabular-nums" style={{ ...mutedStyle, fontWeight: 500 }}>
+    <PortalCard
+      title="Seats over time"
+      actions={
+        report?.since ? (
+          <span className="dg-tabular-nums text-[13px] text-[var(--dg-color-text-muted)]">
             Since {formatDay(report.since)}
           </span>
-        )}
-      </div>
+        ) : null
+      }
+    >
       {!report ? (
-        <div style={{ ...sectionBodyStyle, ...mutedStyle }}>
-          {historyQuery.isError ? "We couldn't load the billing history." : "Loading"}
-        </div>
+        historyQuery.isError ? (
+          <PortalEmptyRow>We couldn&apos;t load the billing history.</PortalEmptyRow>
+        ) : (
+          <PortalLoadingRows />
+        )
       ) : report.months.length === 0 ? (
-        <div style={sectionBodyStyle}>
-          <EmptyState
-            size="compact"
-            title="No history recorded yet"
-            description="Seat changes and invoices are recorded from now on."
-          />
-        </div>
+        <PortalEmptyRow>
+          No history yet. Seat changes and invoices are recorded from now on.
+        </PortalEmptyRow>
       ) : (
-        <div style={{ overflowX: "auto" }}>
+        <div className="overflow-x-auto">
           <table style={gmTableStyle}>
             <thead>
               <tr>
@@ -120,7 +112,7 @@ export function BillingHistoryCard() {
           </table>
         </div>
       )}
-    </div>
+    </PortalCard>
   );
 }
 
@@ -134,24 +126,23 @@ export function OrgSeatHistoryCard({ orgId }: { orgId: string }) {
   const rows = seatsQuery.data?.seats;
 
   return (
-    <div style={sectionStyle}>
-      <div style={sectionHeaderStyle}>Seat history</div>
+    <PortalCard title="Seat history">
       {!rows ? (
-        <div style={{ ...sectionBodyStyle, ...mutedStyle }}>
-          {seatsQuery.isError ? "We couldn't load the seat history." : "Loading"}
-        </div>
+        seatsQuery.isError ? (
+          <PortalEmptyRow>We couldn&apos;t load the seat history.</PortalEmptyRow>
+        ) : (
+          <PortalLoadingRows />
+        )
       ) : rows.length === 0 ? (
-        <div style={sectionBodyStyle}>
-          <EmptyState size="compact" title="No seat changes recorded yet" />
-        </div>
+        <PortalEmptyRow>No seat changes yet.</PortalEmptyRow>
       ) : (
-        <div style={{ overflowX: "auto" }}>
+        <div className="overflow-x-auto">
           <table style={gmTableStyle}>
             <thead>
               <tr>
                 <th style={gmThStyle}>Date</th>
                 <th style={gmThStyle}>Billed seats</th>
-                <th style={gmThStyle}>App users</th>
+                <th style={gmThStyle}>People in the app</th>
                 <th style={gmThStyle}>Source</th>
               </tr>
             </thead>
@@ -174,6 +165,6 @@ export function OrgSeatHistoryCard({ orgId }: { orgId: string }) {
           </table>
         </div>
       )}
-    </div>
+    </PortalCard>
   );
 }

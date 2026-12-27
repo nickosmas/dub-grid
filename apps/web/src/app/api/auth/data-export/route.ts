@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditOrigin } from "@/lib/audit/origin";
 import { getServiceClient } from "@/lib/supabase-service";
 import { forbidIfSandboxCookie, requireSensitiveActionAuth } from "@/lib/api-auth";
 import logger from "@/lib/logger";
@@ -125,6 +126,7 @@ export async function GET(req: NextRequest) {
 
     // Log the export to audit trail
     await serviceClient.from("audit_log").insert({
+      ...(await auditOrigin()),
       actor_id: userId,
       actor_email: user.email,
       action: GDPR_EXPORT_AUDIT_ACTION,
