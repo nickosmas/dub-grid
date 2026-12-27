@@ -358,11 +358,11 @@ describe("GridmasterPersonView", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it("goes back and impersonates in the person's active organization", async () => {
+  it("goes back and impersonates in any of the person's active organizations", async () => {
     const { back, go } = renderView(linkedRecord());
 
     fireEvent.click(await screen.findByRole("button", { name: "Impersonate" }));
-    expect(go).toHaveBeenCalledWith({ page: "impersonate", userId: USER, orgId: ORG });
+    expect(go).toHaveBeenCalledWith({ page: "impersonate", userId: USER, orgIds: [ORG] });
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(back).toHaveBeenCalled();
   });
