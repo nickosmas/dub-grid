@@ -6,6 +6,7 @@ const requestRpc = vi.fn();
 const fetchLive = vi.fn();
 const writeGridmasterAuditLog = vi.fn();
 const scheduleImpersonationNotice = vi.fn();
+const endOpenOrganizationViews = vi.fn();
 
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: () => null }));
 vi.mock("@/lib/api-auth", () => ({
@@ -21,6 +22,9 @@ vi.mock("@/app/api/gridmaster/_lib/audit", () => ({
 }));
 vi.mock("@/app/api/gridmaster/_lib/impersonation-notice", () => ({
   scheduleImpersonationNotice: (input: unknown) => scheduleImpersonationNotice(input),
+}));
+vi.mock("@/app/api/gridmaster/_lib/organization-view", () => ({
+  endOpenOrganizationViews: (_client: unknown, input: unknown) => endOpenOrganizationViews(input),
 }));
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
 
@@ -79,6 +83,27 @@ describe("POST /api/account/logout-cleanup (F-35)", () => {
     expect(response.status).toBe(200);
     expect(fetchLive).not.toHaveBeenCalled();
     expect(requestRpc).not.toHaveBeenCalled();
+  });
+
+  it("closes a view-only look, for a team role as well as the Owner", async () => {
+    requireAuthenticatedUserWithClaims.mockResolvedValue({
+      user: { id: "team-1" },
+      sessionId: "auth-1",
+      claims: { platform_role: "none", platform_staff_role: "support" },
+    });
+    await POST(request());
+    expect(endOpenOrganizationViews).not.toHaveBeenCalled();
+
+    const viewing = request();
+    viewing.cookies.set("dubgrid-organization-view", "{}");
+    expect((await POST(viewing)).status).toBe(200);
+    expect(endOpenOrganizationViews).toHaveBeenCalledWith(
+      expect.objectContaining({
+        viewer: { id: "team-1" },
+        authSessionId: "auth-1",
+        trigger: "sign_out",
+      }),
+    );
   });
 
   it("tells no one and records nothing when the end fails", async () => {

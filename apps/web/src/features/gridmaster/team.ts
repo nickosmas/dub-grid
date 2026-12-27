@@ -1,4 +1,4 @@
-import type { PlatformStaffRole, PlatformTeamRole } from "@dubgrid/authz";
+import { platformRoleCan, type PlatformStaffRole, type PlatformTeamRole } from "@dubgrid/authz";
 
 export interface PlatformTeamMember {
   id: string;
@@ -38,6 +38,27 @@ export function isTeamAccount(permissions: {
   teamRole?: PlatformTeamRole | null;
 }): boolean {
   return permissions.isGridmaster || Boolean(permissions.teamRole);
+}
+
+/**
+ * Whether the app is this person's portal rather than an organization's app. A
+ * team account viewing or impersonating an organization is in that organization.
+ */
+export function opensPortal(permissions: {
+  isGridmaster: boolean;
+  isImpersonating: boolean;
+  teamRole?: PlatformTeamRole | null;
+}): boolean {
+  return isTeamAccount(permissions) && !permissions.isImpersonating;
+}
+
+/** Billing belongs to its own team role, so a view leaves it out for the others. */
+export function hidesBilling(permissions: {
+  isImpersonating: boolean;
+  teamRole?: PlatformTeamRole | null;
+}): boolean {
+  const { isImpersonating, teamRole } = permissions;
+  return isImpersonating && Boolean(teamRole) && !platformRoleCan(teamRole!, "billing.read");
 }
 
 /** What each role does, said where a role is given out. */

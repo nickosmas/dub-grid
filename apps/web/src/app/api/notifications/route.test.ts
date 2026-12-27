@@ -77,3 +77,13 @@ it("reads the real inbox through the caller's own token", async () => {
   await expect(response.json()).resolves.toMatchObject({ unreadCount: 4 });
   expect(from).not.toHaveBeenCalled();
 });
+
+it("shows none of the viewer's own alerts while they view an organization", async () => {
+  requireAuthenticatedUserWithClaims.mockResolvedValue({
+    user: { id: USER_ID },
+    claims: { org_id: SANDBOX_ID, viewing_organization: true },
+  });
+  const response = await GET(new NextRequest(`${URL}?includeNotifications=1`));
+  await expect(response.json()).resolves.toEqual({ unreadCount: 0, notifications: [] });
+  expect(rpc).not.toHaveBeenCalled();
+});

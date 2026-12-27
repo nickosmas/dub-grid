@@ -16,6 +16,9 @@ import {
   requireAuthenticatedUser,
   requirePlatformPermission,
 } from "@/lib/api-auth";
+import type { OrganizationView } from "@/lib/organization-view";
+import { ORGANIZATION_VIEW_COOKIE_NAME } from "@/lib/organization-view-cookie";
+import { readOrganizationView } from "@/lib/organization-view-request";
 import { sandboxEndedResponse } from "@/lib/sandbox-ended";
 import { getServiceClient } from "@/lib/supabase-service";
 import {
@@ -133,6 +136,11 @@ export interface AuthorizedOrgRequest {
   orgId: string;
   /** What this viewer may see about a publish (item 46f). */
   scheduleVisibility: ScheduleVisibility;
+  /**
+   * Set when a DubGrid team member is only viewing. `actor` is then not a member
+   * of the organization, so a read made as them comes back empty.
+   */
+  viewing?: OrganizationView;
 }
 
 function forbiddenResponse(message: string = API_ERRORS.FORBIDDEN) {
@@ -403,6 +411,60 @@ export async function resolveEffectiveOrgId(
   return ownedSandbox.id as string;
 }
 
+/**
+ * Admits a DubGrid team member viewing an organization, as the role they chose.
+ * Null when this request isn't part of a view. Changes never get this far: the
+ * sign-in check refuses them first.
+ */
+async function authorizeOrganizationView(
+  req: NextRequest,
+  orgId: string,
+  isAllowed: (permissions: PermissionContext) => boolean,
+  caller: { user: User; sessionId: string | null },
+): Promise<AuthorizedOrgRequest | { response: NextResponse } | null> {
+  let sessionId = caller.sessionId;
+  if (sessionId == null) {
+    const auth = await requireAuthenticatedUser(req);
+    if ("response" in auth) return { response: auth.response };
+    if (auth.user.id !== caller.user.id) return { response: forbiddenResponse() };
+    sessionId = auth.sessionId;
+  }
+  const viewing = await readOrganizationView(req, caller.user.id, sessionId);
+  if (!viewing) return null;
+  if ("response" in viewing) return viewing;
+  const { view } = viewing;
+  if (view.orgId !== orgId) return { response: forbiddenResponse(API_ERRORS.NOT_ORG_MEMBER) };
+
+  const serviceClient = getServiceClient();
+  const { data: organization, error } = await serviceClient
+    .from("organizations")
+    .select("staff_see_shift_changes, staff_see_publisher, staff_see_absence_names")
+    .eq("id", orgId)
+    .maybeSingle();
+  if (error || !organization) {
+    logger.error({ err: error, orgId }, "organization view: organization read failed");
+    return { response: unavailableResponse() };
+  }
+  const permissions = buildPermissionContext(view.orgRole, orgId, view.adminPermissions);
+  if (!isAllowed(permissions)) {
+    return { response: forbiddenResponse(API_ERRORS.INSUFFICIENT_PERMISSION) };
+  }
+  return {
+    actor: caller.user,
+    permissions,
+    platformRole: null,
+    serviceClient,
+    userClient: createRequestSupabaseClient(req),
+    orgId,
+    scheduleVisibility: scheduleViewerVisibility(permissions, {
+      staffSeeShiftChanges: organization.staff_see_shift_changes as boolean | null,
+      staffSeePublisher: organization.staff_see_publisher as boolean | null,
+      staffSeeAbsenceNames: organization.staff_see_absence_names as boolean | null,
+    }),
+    viewing: view,
+  };
+}
+
 export async function requireOrgPermissions(
   req: NextRequest,
   orgId: string,
@@ -414,6 +476,11 @@ export async function requireOrgPermissions(
     : await requireAuthenticatedUser(req);
   if ("response" in auth) {
     return { response: auth.response };
+  }
+
+  if (req.cookies?.get(ORGANIZATION_VIEW_COOKIE_NAME)) {
+    const viewed = await authorizeOrganizationView(req, orgId, isAllowed, auth);
+    if (viewed) return viewed;
   }
 
   // `ignoreSandbox` exists so read-only endpoints (billing) can show the

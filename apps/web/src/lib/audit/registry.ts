@@ -1990,6 +1990,26 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     details: (d) => factRows([["Ended", IMPERSONATION_END[d.text("reason") ?? ""] ?? null]]),
   },
 
+  "impersonation.view_started": {
+    audience: "platform",
+    category: "impersonation",
+    severity: "warning",
+    headline: (d, ctx) => {
+      const place = ctx.orgName ?? "an organization";
+      return d.text("targetUserId")
+        ? `Started a view-only session in ${place} as ${who(d, ctx, "a team member", "this person")}`
+        : `Started a view-only session in ${place} as ${d.label("role") ?? "User"}`;
+    },
+    details: (d) => factRows([["Reason", d.text("reason")]]),
+  },
+  "impersonation.view_ended": {
+    audience: "platform",
+    category: "impersonation",
+    severity: "update",
+    headline: (_d, ctx) => `Ended the view-only session in ${ctx.orgName ?? "an organization"}`,
+    details: () => [],
+  },
+
   // ── Billing ────────────────────────────────────────────────────────────────
   "billing.subscription_created": {
     category: "billing",

@@ -47,6 +47,7 @@ import { loadRequestWorkLimits } from "@/features/schedule/server/request-work-l
 import { assertSafeFilterValue, fetchAllRows } from "@/lib/db/shared";
 import { apiErrorResponse } from "@/lib/error-handling";
 import logger from "@/lib/logger";
+import { readJsonBody } from "@/lib/request-body";
 import { canReviewEveryRequest, canSeeAllOpenShifts } from "@/lib/open-shift-visibility";
 import type { ShiftRequestStatus, ShiftRequestType } from "@/types";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -495,7 +496,7 @@ export async function POST(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
+    body = await readJsonBody(req);
   } catch {
     return NextResponse.json({ error: API_ERRORS.INVALID_BODY }, { status: 400 });
   }
@@ -964,6 +965,8 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
+        // Answered only to an approver by name; the approval it warns about can't happen here.
+        if (auth.viewing) return NextResponse.json({ success: true, draftCells: [] });
         const { data: rows, error } = await auth.userClient.rpc("shift_request_draft_cells", {
           p_request_id: data.requestId,
         });

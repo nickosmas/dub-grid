@@ -133,6 +133,19 @@ describe("DashboardPageContent", () => {
     expect(await screen.findByTestId("dashboard-view")).toBeInTheDocument();
   });
 
+  it("shows the organization's dashboard to a team member who has it open", async () => {
+    vi.mocked(usePermissions).mockReturnValue({
+      ...basePermissions,
+      role: "super_admin",
+      teamRole: "support",
+      isImpersonating: true,
+    } as ReturnType<typeof usePermissions>);
+
+    renderDashboard();
+
+    expect(await screen.findByTestId("dashboard-view")).toBeInTheDocument();
+  });
+
   it("keeps tenant-safe cached content visible during a warm bootstrap failure", async () => {
     vi.mocked(useOrganizationData).mockReturnValue({
       ...organizationData,

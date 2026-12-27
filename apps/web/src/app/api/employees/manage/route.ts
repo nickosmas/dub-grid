@@ -48,6 +48,7 @@ import {
 } from "@/features/employees/server/focus-area-shifts";
 import { apiErrorResponse } from "@/lib/error-handling";
 import logger from "@/lib/logger";
+import { readJsonBody } from "@/lib/request-body";
 import {
   buildStaffValidationErrorResponse,
   employeeEmploymentTypeSchema,
@@ -541,7 +542,7 @@ export async function POST(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
+    body = await readJsonBody(req);
   } catch {
     return NextResponse.json({ error: API_ERRORS.INVALID_BODY }, { status: 400 });
   }
