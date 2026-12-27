@@ -70,6 +70,7 @@ import { dispatchNotificationEvent } from "@/features/notifications/server/event
 import { reorderSeniority } from "@/features/employees/server/reorder-seniority";
 import { insertEmployees, MAX_EMPLOYEE_BATCH } from "@/features/employees/server/insert-employees";
 import { enrichAuditRows } from "@/lib/audit/enrich";
+import { forOrganizationReaders } from "@/lib/audit/support-access";
 import { withShiftChanges } from "@/lib/audit/shift-changes";
 import { fetchNoteTypeNames } from "@/lib/audit/note-names";
 import {
@@ -1345,7 +1346,11 @@ export async function POST(req: NextRequest) {
           (orgId) => fetchNoteTypeNames(auth.serviceClient, orgId),
         );
 
-        return NextResponse.json({ entries });
+        return NextResponse.json({
+          entries: auth.permissions.isGridmaster
+            ? entries
+            : await forOrganizationReaders(auth.serviceClient, entries, auth.actor.id),
+        });
       }
     }
   } catch (error) {

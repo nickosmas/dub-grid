@@ -81,7 +81,7 @@ const billingSummary: OrganizationBillingSummary = {
       id: "43",
       action: "billing.trial_extended",
       label: "Trial extended",
-      actorLabel: "DubGrid",
+      actorLabel: "DubGrid Billing",
       resourceType: "billing",
       resourceId: null,
       details: {},
@@ -156,7 +156,7 @@ describe("BillingSettings", () => {
     expect(within(table).getByText("Subscription canceled.")).toBeInTheDocument();
     expect(within(table).getByText("Payment provider")).toBeInTheDocument();
     expect(within(table).getByText("Free trial extended.")).toBeInTheDocument();
-    expect(within(table).getByText("DubGrid")).toBeInTheDocument();
+    expect(within(table).getByText("DubGrid Billing")).toBeInTheDocument();
     expect(within(table).getByText("You")).toBeInTheDocument();
     expect(screen.queryByText(/Olivia/)).not.toBeInTheDocument();
     expect(screen.queryByText("sub_123")).not.toBeInTheDocument();
@@ -282,7 +282,7 @@ describe("BillingSettings", () => {
           id: "50",
           action: "billing.paused",
           label: "Billing paused",
-          actorLabel: "DubGrid",
+          actorLabel: "DubGrid Billing",
           resourceType: "organization",
           resourceId: null,
           details: {},
@@ -308,7 +308,7 @@ describe("BillingSettings", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Start subscription" })).not.toBeInTheDocument();
     const row = screen.getAllByText("Billing paused.").find((node) => node.closest("tr"));
-    expect(row?.closest("tr")).toHaveTextContent("DubGrid");
+    expect(row?.closest("tr")).toHaveTextContent("DubGrid Billing");
   });
 
   it("tells an admin who tries to subscribe twice to use Manage billing", async () => {
