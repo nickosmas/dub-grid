@@ -14,7 +14,6 @@ import {
 } from "@dubgrid/domain";
 import type { TextInput } from "react-native";
 import { Button } from "../../../shared/components/Button";
-import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
 import { requestPasswordRecovery, signOutMobileSessions } from "../../../shared/lib/api";
 import { createEphemeralSupabaseClient } from "../../../shared/lib/supabase";
 import { useToast } from "../../../shared/providers/ToastProvider";
@@ -69,9 +68,6 @@ export default function ResetPasswordScreen() {
   // Held from the verification itself: a timed-out update can still hold the
   // client's auth lock, and reading the session back would wait behind it.
   const recoveryAccessTokenRef = useRef<string | null>(null);
-  const { inputAccessoryViewID, keyboardDoneAccessory } = useKeyboardDoneAccessory({
-    always: true,
-  });
 
   /**
    * One client for the whole flow, and deliberately the *ephemeral* one.
@@ -328,7 +324,7 @@ export default function ResetPasswordScreen() {
   }
 
   return (
-    <AuthShell footer={keyboardDoneAccessory}>
+    <AuthShell>
       {stage === "link" ? (
         <AuthStage key="link">
           <AuthHeader subtitle="Checking your reset link." title="Reset your password" />
@@ -348,7 +344,6 @@ export default function ResetPasswordScreen() {
             <CodeBoxes
               accessibilityLabel="Reset code"
               hasError={Boolean(error)}
-              inputAccessoryViewID={inputAccessoryViewID}
               ref={codeInputRef}
               value={code}
               onChangeCode={(entered) => {
@@ -412,7 +407,6 @@ export default function ResetPasswordScreen() {
             <CodeBoxes
               accessibilityLabel="Authenticator code"
               hasError={Boolean(error)}
-              inputAccessoryViewID={inputAccessoryViewID}
               ref={factorInputRef}
               value={factorCode}
               onChangeCode={(entered) => {
@@ -458,7 +452,6 @@ export default function ResetPasswordScreen() {
               autoComplete="new-password"
               autoCorrect={false}
               hasError={Boolean(error)}
-              inputAccessoryViewID={inputAccessoryViewID}
               onChangeText={(value) => {
                 setPassword(value);
                 if (error) setError(null);
@@ -489,7 +482,6 @@ export default function ResetPasswordScreen() {
               autoComplete="new-password"
               autoCorrect={false}
               hasError={Boolean(error) || Boolean(mismatchError)}
-              inputAccessoryViewID={inputAccessoryViewID}
               onChangeText={(value) => {
                 setConfirmPassword(value);
                 if (error) setError(null);

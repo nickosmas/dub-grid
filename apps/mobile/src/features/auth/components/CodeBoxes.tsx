@@ -27,10 +27,7 @@ export function readCode(text: string): string {
   return text.replace(/\D/g, "").slice(0, CODE_LENGTH);
 }
 
-type CodeBoxesProps = Pick<
-  TextInputProps,
-  "accessibilityLabel" | "autoFocus" | "inputAccessoryViewID"
-> & {
+type CodeBoxesProps = Pick<TextInputProps, "accessibilityLabel" | "autoFocus"> & {
   value: string;
   hasError?: boolean;
   onChangeCode: (code: string) => void;
@@ -43,7 +40,7 @@ type CodeBoxesProps = Pick<
  * from Messages or a password manager lands whole; the boxes only draw it.
  */
 export const CodeBoxes = forwardRef<NativeTextInput, CodeBoxesProps>(function CodeBoxes(
-  { value, hasError = false, onChangeCode, accessibilityLabel, autoFocus, inputAccessoryViewID },
+  { value, hasError = false, onChangeCode, accessibilityLabel, autoFocus },
   ref,
 ) {
   const mobileColors = useMobileColors();
@@ -79,7 +76,6 @@ export const CodeBoxes = forwardRef<NativeTextInput, CodeBoxesProps>(function Co
         autoComplete="one-time-code"
         autoFocus={autoFocus}
         caretHidden
-        inputAccessoryViewID={inputAccessoryViewID}
         inputMode="numeric"
         keyboardType="number-pad"
         ref={ref}
