@@ -74,6 +74,8 @@ const AUTHENTICATED_SCOPED_ROUTES: Record<string, string> = {
 };
 
 const DELEGATED_SERVICE_HELPERS: Record<string, string> = {
+  "apps/web/src/lib/platform-impact.ts":
+    "Runs after a Gridmaster route has admitted the caller; counts and records only that caller's own changes.",
   "apps/web/src/app/api/employees/shared.ts": "Central live employee-management authorization.",
   "apps/web/src/app/api/gridmaster/_lib/audit.ts":
     "Called only after Gridmaster route authorization.",
@@ -224,6 +226,10 @@ describe("privileged service-role authorization boundaries", () => {
       path.join(repoRoot, "apps/web/src/app/api/employees/shared.ts"),
       "utf8",
     );
+    const liveAccess = readFileSync(
+      path.join(repoRoot, "apps/web/src/lib/platform-team.ts"),
+      "utf8",
+    );
     const gridmasterGuard = readFileSync(
       path.join(repoRoot, "apps/web/src/lib/api-auth.ts"),
       "utf8",
@@ -235,7 +241,10 @@ describe("privileged service-role authorization boundaries", () => {
     expect(employeeGuard).toMatch(/from\("organizations"\)[\s\S]*?\.is\("archived_at", null\)/);
     expect(employeeGuard).toMatch(/adminPerms\?\.canManageEmployees === true/);
     expect(gridmasterGuard).toMatch(
-      /requirePlatformPermission[\s\S]*?from\("profiles"\)[\s\S]*?from\("platform_role_assignments"\)[\s\S]*?platform_role === "gridmaster" \? "owner" : null/,
+      /function requirePlatformPermission[\s\S]*?await readCallerAccess\([\s\S]*?function readCallerAccess[\s\S]*?await readLivePlatformAccess\(/,
+    );
+    expect(liveAccess).toMatch(
+      /from\("profiles"\)[\s\S]*?from\("platform_role_assignments"\)[\s\S]*?platform_role === "gridmaster"[\s\S]*?is_platform_owner === true \? "owner" : "administrator"/,
     );
   });
 });

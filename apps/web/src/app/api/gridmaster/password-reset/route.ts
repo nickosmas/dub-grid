@@ -15,7 +15,7 @@ import {
 } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { getServiceClient } from "@/lib/supabase-service";
-import { isPlatformTeamAccount } from "@/lib/platform-team";
+import { mayChangeAccount } from "@/features/gridmaster/server/person-target";
 import { findAuthUserByEmail } from "@/lib/supabase-admin-users";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
@@ -72,21 +72,23 @@ export async function POST(req: NextRequest) {
 
   const { email } = parsed.data;
 
-  // A reset link for a team account is a way into it, so only the Owner sends one.
-  if (auth.role !== "owner") {
-    const account = await findAuthUserByEmail(email);
-    if (!account) {
-      return NextResponse.json(
-        { success: false, error: "We couldn't find an account with that email." },
-        { status: 404 },
-      );
-    }
-    if (await isPlatformTeamAccount(getServiceClient(), account.id)) {
-      return NextResponse.json(
-        { success: false, error: "Only the Owner can reset a team member's password." },
-        { status: 403 },
-      );
-    }
+  // A reset link for a team account is a way into it, so it takes someone above
+  // that person, or the person themselves.
+  const account = await findAuthUserByEmail(email);
+  if (!account) {
+    return NextResponse.json(
+      { success: false, error: "We couldn't find an account with that email." },
+      { status: 404 },
+    );
+  }
+  if (
+    account.id !== auth.user.id &&
+    !(await mayChangeAccount(getServiceClient(), account.id, auth))
+  ) {
+    return NextResponse.json(
+      { success: false, error: "You can't reset this team member's password." },
+      { status: 403 },
+    );
   }
 
   // ── Per-target-email rate limit ───────────────────────────────────────

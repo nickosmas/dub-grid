@@ -11,7 +11,7 @@ const writeGridmasterAuditLog = vi.fn();
 
 vi.mock("@/lib/platform-team", () => ({
   platformActorCan: async () => false,
-  isPlatformTeamAccount: async (_client: unknown, id: string) => id === "team-1",
+  readTeamAccess: async (_client: unknown, id: string) => (id === "team-1" ? ["support"] : []),
 }));
 
 const findAuthUserByEmail = vi.fn();
@@ -22,7 +22,7 @@ vi.mock("@/lib/supabase-admin-users", () => ({
 vi.mock("@/lib/api-auth", () => ({
   createAnonClient: () => ({ auth: { resetPasswordForEmail } }),
   requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
-    role: "owner",
+    access: ["owner"],
     ...(await requirePlatformPermission(req, permission)),
   }),
   refusePlatformAction: () => null,
@@ -68,6 +68,7 @@ describe("POST /api/gridmaster/password-reset", () => {
     requireSensitiveActionAuth.mockResolvedValue({ user: { id: "gm-1" } });
     checkRateLimit.mockResolvedValue({ limited: false, misconfigured: false });
     resetPasswordForEmail.mockResolvedValue({ error: null });
+    findAuthUserByEmail.mockResolvedValue({ id: "user-1" });
     writeGridmasterAuditLog.mockResolvedValue(undefined);
   });
 
@@ -131,7 +132,7 @@ describe("a reset link asked for by Support", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
-    requirePlatformPermission.mockResolvedValue({ user: { id: "staff" }, role: "support" });
+    requirePlatformPermission.mockResolvedValue({ user: { id: "staff" }, access: ["support"] });
     requireSensitiveActionAuth.mockResolvedValue({ user: { id: "staff" } });
     checkRateLimit.mockResolvedValue({ limited: false, misconfigured: false });
     resetPasswordForEmail.mockResolvedValue({ error: null });
@@ -143,6 +144,15 @@ describe("a reset link asked for by Support", () => {
     findAuthUserByEmail.mockResolvedValueOnce(null);
     expect((await POST(makeRequest({ email: "nobody@example.com" }))).status).toBe(404);
     expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  it("goes to a team account when someone above it asks", async () => {
+    requirePlatformPermission.mockResolvedValue({
+      user: { id: "admin" },
+      access: ["administrator"],
+    });
+    findAuthUserByEmail.mockResolvedValueOnce({ id: "team-1" });
+    expect((await POST(makeRequest({ email: "team@example.com" }))).status).toBe(200);
   });
 
   it("goes to anyone else", async () => {

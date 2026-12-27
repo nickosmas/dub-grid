@@ -42,7 +42,7 @@ async function handleGET(req: NextRequest, timer: Timer) {
     return auth.response;
   }
   // Billing belongs to its own team role, so a view never opens it to Support.
-  if (auth.viewing && !platformRoleCan(auth.viewing.viewerRole, "billing.read")) {
+  if (auth.viewing && !platformRoleCan(auth.viewing.viewerAccess, "billing.read")) {
     return NextResponse.json(
       { error: "Billing isn't available in this session." },
       { status: 403 },

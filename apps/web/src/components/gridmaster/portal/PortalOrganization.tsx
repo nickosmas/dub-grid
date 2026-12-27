@@ -24,7 +24,11 @@ import type {
   PlatformOrganizationDetail,
   PlatformOrganizationSummary,
 } from "@/features/gridmaster/organization-summary";
-import { organizationTabs, type OrganizationTab } from "@/features/gridmaster/portal-areas";
+import {
+  onlyBilling,
+  organizationTabs,
+  type OrganizationTab,
+} from "@/features/gridmaster/portal-areas";
 import { fetchOrganizationUsers } from "@/features/organization/client";
 import {
   fetchAbsenceTypes,
@@ -194,15 +198,15 @@ export default function PortalOrganization({
   orgId: string;
   tab?: OrganizationTab;
 }) {
-  const { role, can, back, switchTo, currentUserId } = usePortal();
+  const { access, can, back, switchTo, currentUserId } = usePortal();
   const queryClient = useQueryClient();
-  const tabs = organizationTabs(role);
+  const tabs = organizationTabs(access);
   const current = tabs.find((item) => item.value === tab)?.value ?? tabs[0]!.value;
 
   const organizations = usePortalOrganizations();
   const detail = usePortalOrganization(orgId);
   // Billing never sees the organization itself, so its name comes from its billing.
-  const billing = useBillingSummary(role === "billing");
+  const billing = useBillingSummary(onlyBilling(access));
   const summary = organizations.data?.find((entry) => entry.id === orgId);
   const billed = billing.data?.organizations.find((entry) => entry.orgId === orgId);
   const organization = detail.data?.organization;

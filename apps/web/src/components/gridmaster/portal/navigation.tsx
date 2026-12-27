@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { PlatformPermission, PlatformTeamRole } from "@dubgrid/authz";
+import type { PlatformPermission, PlatformAccess } from "@dubgrid/authz";
 import type { GridmasterPersonTarget } from "@/features/gridmaster/client";
 import type {
   BillingTab,
@@ -45,7 +45,7 @@ export function areaOf(place: PortalPlace): PortalArea | null {
 }
 
 export interface PortalNavigation {
-  role: PlatformTeamRole;
+  access: PlatformAccess;
   currentUserId: string | null;
   can: (permission: PlatformPermission) => boolean;
   /** Opens a place, asking first when something typed would be lost. */

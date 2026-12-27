@@ -7,6 +7,7 @@ import {
   requireSensitiveActionAuth,
   stepUpResponseForRefusal,
 } from "@/lib/api-auth";
+import { refuseActionBurst } from "@/lib/platform-impact";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { getServiceClient } from "@/lib/supabase-service";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
@@ -82,7 +83,7 @@ async function loadGridmasterAccounts(): Promise<GridmasterAccount[]> {
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requirePlatformPermission(req, "team.manage");
+    const auth = await requirePlatformPermission(req, "team.owners");
     if ("response" in auth) {
       return auth.response;
     }
@@ -110,7 +111,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const auth = await requirePlatformPermission(req, "team.manage");
+    const auth = await requirePlatformPermission(req, "team.owners");
     if ("response" in auth) {
       return auth.response;
     }
@@ -121,6 +122,8 @@ export async function POST(req: NextRequest) {
     if ("response" in assurance) {
       return assurance.response;
     }
+    const burst = await refuseActionBurst(req, auth.user);
+    if (burst) return burst;
 
     let body: unknown;
     try {
@@ -188,6 +191,7 @@ export async function POST(req: NextRequest) {
         orgId: parsed.data.orgId,
         details: {
           targetUserId: parsed.data.userId,
+          targetEmail: getRpcPayload(result.data).email ?? null,
           targetOrgId: parsed.data.orgId,
           orgRole: parsed.data.orgRole,
         },
@@ -219,6 +223,7 @@ export async function POST(req: NextRequest) {
       resourceId: parsed.data.userId,
       details: {
         targetUserId: parsed.data.userId,
+        targetEmail: getRpcPayload(result.data).email ?? null,
         deactivate: parsed.data.deactivate,
       },
       request: req,

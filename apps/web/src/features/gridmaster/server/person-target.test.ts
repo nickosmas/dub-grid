@@ -1,11 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { describe, expect, it, vi } from "vitest";
+import type { PlatformAccess, PlatformTeamRole } from "@dubgrid/authz";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadPersonTarget } from "./person-target";
 
-const isPlatformTeamAccount = vi.fn();
-vi.mock("@/lib/platform-team", () => ({
-  isPlatformTeamAccount: () => isPlatformTeamAccount(),
-}));
+const readTeamAccess = vi.fn<() => Promise<PlatformAccess>>();
+vi.mock("@/lib/platform-team", () => ({ readTeamAccess: () => readTeamAccess() }));
 
 const client = {
   from: () => {
@@ -13,7 +12,7 @@ const client = {
       select: () => chain,
       eq: () => chain,
       maybeSingle: async () => ({
-        data: { platform_role: "none", first_name: "Robin", last_name: "Hale" },
+        data: { first_name: "Robin", last_name: "Hale" },
         error: null,
       }),
     };
@@ -26,16 +25,31 @@ const client = {
   },
 } as unknown as SupabaseClient;
 
+const target = (access: PlatformTeamRole, userId = "u") =>
+  loadPersonTarget(client, userId, { user: { id: "caller" }, access: [access] });
+
 describe("loadPersonTarget", () => {
-  it("hides a team account from every role but the Owner", async () => {
-    isPlatformTeamAccount.mockResolvedValue(true);
-    expect(await loadPersonTarget(client, "u", "security")).toBeNull();
-    expect(await loadPersonTarget(client, "u", "support")).toBeNull();
-    expect((await loadPersonTarget(client, "u", "owner"))?.email).toBe("robin@example.com");
+  beforeEach(() => readTeamAccess.mockReset());
+
+  it("gives a team account only to someone above it", async () => {
+    readTeamAccess.mockResolvedValue(["billing"]);
+    expect(await target("security")).toBeNull();
+    expect((await target("administrator"))?.email).toBe("robin@example.com");
+    readTeamAccess.mockResolvedValue(["administrator"]);
+    expect(await target("administrator")).toBeNull();
+    expect((await target("owner"))?.email).toBe("robin@example.com");
+    readTeamAccess.mockResolvedValue(["owner"]);
+    expect(await target("administrator")).toBeNull();
+    expect((await target("owner"))?.email).toBe("robin@example.com");
+  });
+
+  it("never gives someone on the team their own account", async () => {
+    readTeamAccess.mockResolvedValue(["owner"]);
+    expect(await target("owner", "CALLER")).toBeNull();
   });
 
   it("gives everyone else's account to a team role", async () => {
-    isPlatformTeamAccount.mockResolvedValue(false);
-    expect((await loadPersonTarget(client, "u", "support"))?.firstName).toBe("Robin");
+    readTeamAccess.mockResolvedValue([]);
+    expect((await target("support"))?.firstName).toBe("Robin");
   });
 });

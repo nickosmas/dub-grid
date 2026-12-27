@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { PublicRoute } from "@/components/RouteGuards";
 import { useAuth } from "@/components/AuthProvider";
 import { primeSignInQueries } from "@/components/SignInPrefetch";
-import { platformRoleFromClaims } from "@dubgrid/authz";
+import { platformAccessFromClaims } from "@dubgrid/authz";
 import { ACCOUNT_DISABLED_CODE } from "@dubgrid/domain";
 import { markAuthTransition } from "@/lib/auth-transition";
 import { GRIDMASTER_POST_LOGIN_DESTINATION } from "@/lib/auth/integrity-contract";
@@ -39,7 +39,7 @@ import { withThemeParam, type ThemePreference } from "@/lib/theme-preference";
 
 function carriesGridmasterRole(accessToken: string): boolean {
   try {
-    return platformRoleFromClaims(decodeJwt(accessToken)) !== null;
+    return platformAccessFromClaims(decodeJwt(accessToken)).length > 0;
   } catch {
     return false;
   }

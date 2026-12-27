@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { z } from "zod";
+import { isGridmasterAccess } from "@dubgrid/authz";
 import type { OrganizationRole, PlatformRole } from "@dubgrid/domain";
 import { platformRpcClient, requirePlatformPermission } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -132,15 +133,20 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // The team's sessions are few, and who on it is signed in is the Owner's to
-    // see, so they're read in full, and only for the Owner.
+    // The team's sessions are few, so they're read in full: all of them for an
+    // Owner, and for an Administrator those of the people below them.
+    const visibleTeamIds = auth.access.includes("owner")
+      ? teamUserIds
+      : isGridmasterAccess(auth.access)
+        ? staffIds
+        : [];
     let gridmasterSessionRows: Row[] = [];
-    if (auth.role === "owner" && teamUserIds.length > 0) {
+    if (visibleTeamIds.length > 0) {
       const { data, error } = await serviceClient
         .from("user_sessions")
         .select(SESSION_SELECT)
         .not("refresh_token_hash", "is", null)
-        .in("user_id", teamUserIds)
+        .in("user_id", visibleTeamIds)
         .order("last_active_at", { ascending: false });
       if (error) {
         throw error;

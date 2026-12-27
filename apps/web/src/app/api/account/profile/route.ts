@@ -12,7 +12,7 @@ import {
   buildStaffValidationErrorResponse,
   getStaffFieldErrorsFromZod,
 } from "@/lib/staff-validation";
-import { platformRoleFromClaims } from "@dubgrid/authz";
+import { platformAccessFromClaims } from "@dubgrid/authz";
 import { staffNameSchema } from "@dubgrid/contracts";
 import { z } from "zod";
 
@@ -43,7 +43,8 @@ export async function PATCH(req: NextRequest) {
     const claimOrgId = typeof auth.claims.org_id === "string" ? auth.claims.org_id : null;
     const claimOrgRole = (auth.claims.org_role as string) || "user";
     // A team account belongs to no organization, so nobody else keeps its name.
-    const effectiveRole = platformRoleFromClaims(auth.claims) ? "gridmaster" : claimOrgRole;
+    const effectiveRole =
+      platformAccessFromClaims(auth.claims).length > 0 ? "gridmaster" : claimOrgRole;
     const requestedOrgId = parsed.data.orgId ?? claimOrgId;
     // Whether a manager edits directly is their role in the session's
     // organization, not one the browser names (F-217).

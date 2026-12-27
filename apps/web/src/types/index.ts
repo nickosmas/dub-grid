@@ -944,6 +944,8 @@ export type NotificationType =
   | "security_mfa_changed"
   | "security_new_device"
   | "security_session_revoked"
+  | "security_team_changed"
+  | "platform_weekly_summary"
   // platform / gridmaster (org lifecycle events, org_id = NULL)
   | "org_created"
   | "org_trial_started"

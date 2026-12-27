@@ -118,8 +118,8 @@ function Accounts() {
 }
 
 export default function PortalBilling({ tab }: { tab?: BillingTab }) {
-  const { role, switchTo } = usePortal();
-  const tabs = billingTabs(role);
+  const { access, switchTo } = usePortal();
+  const tabs = billingTabs(access);
   const current = tabs.find((item) => item.value === tab)?.value ?? "accounts";
   return (
     <div className="flex flex-col gap-[18px]">

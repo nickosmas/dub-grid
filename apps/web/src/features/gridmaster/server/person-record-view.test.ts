@@ -24,11 +24,11 @@ const record = {
 
 describe("personRecordFor", () => {
   it("gives the Owner the whole record", () => {
-    expect(personRecordFor("owner", record)).toEqual(record);
+    expect(personRecordFor(["owner"], record)).toEqual(record);
   });
 
   it("gives Support the staff record without devices, consent or permissions", () => {
-    const seen = personRecordFor("support", record);
+    const seen = personRecordFor(["support"], record);
     expect(seen.loginLock).toEqual({ locked: true });
     expect(seen.organizations[0].employees).toHaveLength(1);
     expect(seen.organizations[0].membership?.adminPermissions).toBeNull();
@@ -40,7 +40,7 @@ describe("personRecordFor", () => {
   });
 
   it("gives Security devices and access without the staff record", () => {
-    const seen = personRecordFor("security", record);
+    const seen = personRecordFor(["security"], record);
     expect(seen.sessions).toHaveLength(1);
     expect(seen.organizations[0].membership?.adminPermissions).not.toBeNull();
     expect(seen.organizations[0].employees).toEqual([]);
@@ -48,7 +48,7 @@ describe("personRecordFor", () => {
   });
 
   it("gives a role with no business in a person's record nothing personal", () => {
-    const seen = personRecordFor("billing", record);
+    const seen = personRecordFor(["billing"], record);
     expect(seen.sessions).toBeNull();
     expect(seen.organizations[0].employees).toEqual([]);
   });

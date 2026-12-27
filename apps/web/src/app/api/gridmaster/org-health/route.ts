@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requirePlatformPermission } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 import { loadGridmasterOrgHealth } from "@/app/api/gridmaster/_lib/oversight";
-import { platformRoleCan, type PlatformTeamRole } from "@dubgrid/authz";
+import { platformRoleCan, type PlatformAccess } from "@dubgrid/authz";
 import type { GridmasterOrgHealthSummary } from "@/types";
 import logger from "@/lib/logger";
 
@@ -14,7 +14,7 @@ const querySchema = z.object({
 
 /** Billing details stay with the roles that work on billing. */
 function orgHealthFor(
-  role: PlatformTeamRole,
+  role: PlatformAccess,
   summary: GridmasterOrgHealthSummary,
 ): GridmasterOrgHealthSummary {
   if (platformRoleCan(role, "billing.read")) return summary;
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
 
     const summaries = await loadGridmasterOrgHealth(getServiceClient(), parsed.data.orgId);
     return NextResponse.json({
-      organizations: summaries.map((summary) => orgHealthFor(auth.role, summary)),
+      organizations: summaries.map((summary) => orgHealthFor(auth.access, summary)),
     });
   } catch (error) {
     logger.error(

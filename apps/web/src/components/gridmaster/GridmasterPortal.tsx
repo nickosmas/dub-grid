@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
-import { platformRoleCan, type PlatformTeamRole } from "@dubgrid/authz";
+import { isGridmasterAccess, platformRoleCan, type PlatformAccess } from "@dubgrid/authz";
 import { InboxView } from "@/app/(app)/alerts/AlertsInboxPage";
 import { useAuth } from "@/components/AuthProvider";
 import { Button } from "@/components/Button";
@@ -148,11 +148,11 @@ function Page({
   }
 }
 
-function Portal({ role, onSignOut }: { role: PlatformTeamRole; onSignOut: () => void }) {
+function Portal({ access, onSignOut }: { access: PlatformAccess; onSignOut: () => void }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const confirmLeave = useConfirmLeave();
-  const start = useMemo<PortalPlace>(() => ({ page: startArea(role) }), [role]);
+  const start = useMemo<PortalPlace>(() => ({ page: startArea(access) }), [access]);
   const [trail, setTrail] = useState<PortalPlace[]>([start]);
   const [term, setTerm] = useState("");
   const place = trail[trail.length - 1]!;
@@ -167,7 +167,7 @@ function Portal({ role, onSignOut }: { role: PlatformTeamRole; onSignOut: () => 
     [clipRef],
   );
 
-  useGridmasterRealtimeInvalidation({ enabled: role === "owner", queryClient });
+  useGridmasterRealtimeInvalidation({ enabled: isGridmasterAccess(access), queryClient });
 
   // A page opens at its top; switching a tab inside it stays where it is.
   const step = trail.length;
@@ -177,9 +177,9 @@ function Portal({ role, onSignOut }: { role: PlatformTeamRole; onSignOut: () => 
 
   const navigation = useMemo<PortalNavigation>(
     () => ({
-      role,
+      access,
       currentUserId: user?.id ?? null,
-      can: (permission) => platformRoleCan(role, permission),
+      can: (permission) => platformRoleCan(access, permission),
       go: (next) =>
         confirmLeave(() => {
           setTerm("");
@@ -194,7 +194,7 @@ function Portal({ role, onSignOut }: { role: PlatformTeamRole; onSignOut: () => 
           setTrail((current) => (current.length > 1 ? current.slice(0, -1) : [start])),
         ),
     }),
-    [role, user?.id, confirmLeave, start],
+    [access, user?.id, confirmLeave, start],
   );
 
   function handleOrganizationCreated(organization: Organization) {
@@ -223,7 +223,7 @@ function Portal({ role, onSignOut }: { role: PlatformTeamRole; onSignOut: () => 
     ]);
   }
 
-  const areas = portalAreas(role);
+  const areas = portalAreas(access);
   const area = areaOf(place);
   const searching = areas.length > 0 && term.trim().length >= MIN_FIND_LENGTH;
 
@@ -294,12 +294,11 @@ function Portal({ role, onSignOut }: { role: PlatformTeamRole; onSignOut: () => 
   );
 }
 
-/** The portal, drawn for the one role the signed-in person has. */
+/** The portal, drawn for the roles the signed-in person holds. */
 export default function GridmasterPortal() {
-  const { isGridmaster, teamRole, isLoading } = usePermissions();
+  const { teamAccess, isLoading } = usePermissions();
   const { signOut } = useLogout();
   const [signingOut, setSigningOut] = useState(false);
-  const role: PlatformTeamRole | null = isGridmaster ? "owner" : (teamRole ?? null);
 
   if (isLoading || signingOut) {
     return (
@@ -308,7 +307,7 @@ export default function GridmasterPortal() {
       </div>
     );
   }
-  if (!role) {
+  if (!teamAccess?.length) {
     return (
       <div className="grid min-h-[calc(100dvh-var(--dg-app-shell-header-height,0px))] place-items-center bg-[var(--dg-color-bg)] p-6 text-center">
         <div className="max-w-[520px]">
@@ -322,8 +321,8 @@ export default function GridmasterPortal() {
   }
   return (
     <Portal
-      key={role}
-      role={role}
+      key={teamAccess.join()}
+      access={teamAccess}
       onSignOut={() => {
         // /goodbye does the teardown, so this stays until the page leaves.
         setSigningOut(true);

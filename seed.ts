@@ -3202,6 +3202,18 @@ async function main() {
     console.log(`    ✓ ${user.label}: ${user.email}`);
   }
 
+  // The seeded Gridmasters are Owners, as migration 185 made those before it. A
+  // rehearsal can seed an older schema, which has no such column.
+  const { rows: ownerColumn } = await db.query(
+    `SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name = 'is_platform_owner'`,
+  );
+  if (ownerColumn.length > 0) {
+    await db.query(
+      `UPDATE public.profiles SET is_platform_owner = TRUE WHERE platform_role = 'gridmaster'`,
+    );
+  }
+
   // ── Organization Memberships ─────────────────────────────────────────
   // Create memberships for each non-gridmaster user across all seeded organizations.
   // Gridmaster bypasses RLS globally and doesn't need memberships.

@@ -1,4 +1,4 @@
-import type { PlatformTeamRole } from "@dubgrid/authz";
+import { isGridmasterAccess, type PlatformAccess } from "@dubgrid/authz";
 import { orderFocusAreasByDepartment } from "@dubgrid/domain";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DbEmployee, DbInvitation, DbOrganization } from "@/lib/db/types";
@@ -349,12 +349,12 @@ async function loadSecurityAndSessions(
 /**
  * The whole record for an account. Null when there is no such account, or
  * when it belongs to a Gridmaster: those are managed on Gridmaster Accounts.
- * A team member's opens for the Owner only.
+ * A team member's opens for an Owner and an Administrator.
  */
 export async function buildPersonRecordForUser(
   client: SupabaseClient,
   userId: string,
-  callerRole: PlatformTeamRole,
+  callerAccess: PlatformAccess,
 ): Promise<GridmasterPersonRecord | null> {
   const [profileRow, authResult] = await Promise.all([
     client.from("profiles").select(PROFILE_COLUMNS).eq("id", userId).maybeSingle(),
@@ -362,7 +362,8 @@ export async function buildPersonRecordForUser(
   ]);
   const profile = unwrap(profileRow) as Row | null;
   if (profile?.platform_role === "gridmaster") return null;
-  if (callerRole !== "owner" && (await isPlatformTeamAccount(client, userId))) return null;
+  if (!isGridmasterAccess(callerAccess) && (await isPlatformTeamAccount(client, userId)))
+    return null;
   throwUnlessNotFound(authResult.error);
   const authUser = authResult.data?.user ?? null;
   if (!authUser && !profile) return null;
@@ -457,7 +458,7 @@ export async function buildPersonRecordForUser(
 export async function buildPersonRecordForStaff(
   client: SupabaseClient,
   employeeId: string,
-  callerRole: PlatformTeamRole,
+  callerAccess: PlatformAccess,
 ): Promise<GridmasterPersonRecord | null> {
   const row = unwrap(
     await client
@@ -468,7 +469,7 @@ export async function buildPersonRecordForStaff(
   ) as (EmployeeRow & { organizations: { workspace_kind: string } | null }) | null;
   // A Test Sandbox's staff are clones, not people.
   if (!row || row.organizations?.workspace_kind !== "real") return null;
-  if (row.user_id) return buildPersonRecordForUser(client, row.user_id, callerRole);
+  if (row.user_id) return buildPersonRecordForUser(client, row.user_id, callerAccess);
 
   const staff = mapStaff(row);
   const invitations = await fetchInvitations(client, staff.email.trim() || null, [staff.id]);

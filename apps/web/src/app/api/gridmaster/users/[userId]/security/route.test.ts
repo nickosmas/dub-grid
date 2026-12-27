@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { platformRoleCan, type PlatformPermission, type PlatformTeamRole } from "@dubgrid/authz";
+import { platformRoleCan, type PlatformPermission, type PlatformAccess } from "@dubgrid/authz";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requirePlatformPermission = vi.fn();
@@ -16,11 +16,11 @@ const serviceClient = { service: true };
 
 vi.mock("@/lib/api-auth", () => ({
   requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
-    role: "owner",
+    access: ["owner"],
     ...(await requirePlatformPermission(req, permission)),
   }),
-  refusePlatformAction: (auth: { role: PlatformTeamRole }, permission: PlatformPermission) =>
-    platformRoleCan(auth.role, permission) ? null : NextResponse.json({}, { status: 403 }),
+  refusePlatformAction: (auth: { access: PlatformAccess }, permission: PlatformPermission) =>
+    platformRoleCan(auth.access, permission) ? null : NextResponse.json({}, { status: 403 }),
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
 }));
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: () => validateCsrfOrigin() }));
@@ -172,12 +172,12 @@ describe("each team role's own changes", () => {
   it("lets Support clear a sign-in lock and nothing else here", async () => {
     requirePlatformPermission.mockResolvedValueOnce({
       user: { id: "staff" },
-      role: "support",
+      access: ["support"],
     });
     expect((await post({ action: "endSession", sessionId: ROW })).status).toBe(403);
     requirePlatformPermission.mockResolvedValueOnce({
       user: { id: "staff" },
-      role: "support",
+      access: ["support"],
     });
     expect((await post({ action: "clearLoginLock" })).status).not.toBe(403);
   });

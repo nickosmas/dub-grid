@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { platformRoleCan, type PlatformPermission, type PlatformTeamRole } from "@dubgrid/authz";
+import { platformRoleCan, type PlatformPermission, type PlatformAccess } from "@dubgrid/authz";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const validateCsrfOrigin = vi.fn();
@@ -32,11 +32,11 @@ vi.mock("@/lib/api-auth", () => ({
     rpc: requestRpc,
   }),
   requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
-    role: "owner",
+    access: ["owner"],
     ...(await requirePlatformPermission(req, permission)),
   }),
-  refusePlatformAction: (auth: { role: PlatformTeamRole }, permission: PlatformPermission) =>
-    platformRoleCan(auth.role, permission) ? null : NextResponse.json({}, { status: 403 }),
+  refusePlatformAction: (auth: { access: PlatformAccess }, permission: PlatformPermission) =>
+    platformRoleCan(auth.access, permission) ? null : NextResponse.json({}, { status: 403 }),
   requireSensitiveActionAuth: (req: NextRequest) => requireSensitiveActionAuth(req),
   // As the real helper: a database STEP_UP_REQUIRED becomes the route's step-up answer.
   stepUpResponseForRefusal: async (
@@ -669,7 +669,7 @@ describe("each team role's own actions", () => {
     ],
     ["security", { action: "suspendOrganization", orgId: ORG, reason: "Reported" }],
   ])("refuses %s what isn't their work", async (role, body) => {
-    requirePlatformPermission.mockResolvedValueOnce({ user: { id: "staff" }, role });
+    requirePlatformPermission.mockResolvedValueOnce({ user: { id: "staff" }, access: [role] });
     expect((await POST(makeRequest(body))).status).toBe(403);
     expect(requestRpc).not.toHaveBeenCalled();
   });

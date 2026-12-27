@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { resolveVerifiedTotpFactorPresence } from "@dubgrid/authz";
+import { platformAccessFromClaims, resolveVerifiedTotpFactorPresence } from "@dubgrid/authz";
 import {
   resolveMfaReenrollRequired,
   settleMfaReenrollment,
   updateSelfMfaStatus,
 } from "@/features/account/server";
 import { createRequestSupabaseClient, requireAuthenticatedUserWithClaims } from "@/lib/api-auth";
+import { teamMustEnrollTwoFactor } from "@/lib/platform-two-factor";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import logger from "@/lib/logger";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -19,7 +20,8 @@ const mfaStatusSchema = z.object({
 });
 
 /**
- * Whether a two-factor reset still requires this person to enroll again. A
+ * Whether this person has to set up two-factor: everyone on the DubGrid team
+ * does, and so does anyone whose two-factor was reset. For a reset, a
  * verified factor found here settles it, so enrolling any other way still lifts
  * the gate.
  */
@@ -27,6 +29,9 @@ export async function GET(req: NextRequest) {
   try {
     const auth = await requireAuthenticatedUserWithClaims(req);
     if ("response" in auth) return auth.response;
+    if (teamMustEnrollTwoFactor(platformAccessFromClaims(auth.claims), auth.claims)) {
+      return NextResponse.json({ reenrollRequired: true, forTeam: true });
+    }
     return NextResponse.json({ reenrollRequired: await resolveMfaReenrollRequired(auth.user.id) });
   } catch (error) {
     logger.error({ error }, "account mfa status GET failed");

@@ -48,10 +48,10 @@ export async function GET(req: NextRequest, context: { params: Promise<{ userId:
     const person = await buildPersonRecordForUser(
       getServiceClient(),
       parsed.data.userId,
-      auth.role,
+      auth.access,
     );
     if (!person) return NextResponse.json({ error: NOT_FOUND }, { status: 404 });
-    return NextResponse.json({ person: personRecordFor(auth.role, person) });
+    return NextResponse.json({ person: personRecordFor(auth.access, person) });
   } catch (error) {
     logger.error({ error }, "gridmaster person GET failed");
     return NextResponse.json(
@@ -96,7 +96,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ userI
     if (refusal) return refusal;
 
     const serviceClient = getServiceClient();
-    const target = await loadPersonTarget(serviceClient, params.data.userId, auth.role);
+    const target = await loadPersonTarget(serviceClient, params.data.userId, auth);
     if (!target) return NextResponse.json({ error: NOT_FOUND }, { status: 404 });
 
     if (parsed.data.action === "editName") {
