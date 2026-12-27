@@ -54,6 +54,21 @@ The code is in `scripts/landing-pictures/`:
 - `snapshot.mjs` reads a screen into markup, `replay.mjs` checks it, and
   `compose.mjs` merges the two themes and writes the files.
 
+## The app's first run slides
+
+The slides a person sees when they first open the app aren't stored pictures:
+they draw the app's own cards with sample data, so colors, words and cards
+change with the app. Where those cards stand is written by hand, so the same
+phones check it. `npm run onboarding:pictures` draws each slide and the real
+page it shows, on a phone and the open iPhone Duo, in both themes, and compares
+every word and symbol by place, size and color. It needs only Google Chrome,
+and says what differs and where the two images are. It is part of
+`npm run pictures`, and CI's Mobile Verify runs it on every pull request.
+
+`phones/slides.jsx` holds both sides and `phones/compare-slides.mjs` compares
+them. What iOS draws itself (bars, large titles, the Duo's side column) isn't
+compared.
+
 ## How the page uses them
 
 Buttons that work carry `data-do` (what a press sets) and pieces that depend on

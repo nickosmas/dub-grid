@@ -19,6 +19,7 @@ export function SymbolView({ name, size = 24, tintColor }) {
   return (
     <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
       <svg
+        data-symbol={name}
         width={symbol.width * scale}
         height={symbol.height * scale}
         viewBox={`0 0 ${symbol.width} ${symbol.height}`}
@@ -121,6 +122,8 @@ export const Image = nothing;
 export const StatusBar = nothing;
 export const Screen = passThrough;
 export const ScreenStack = passThrough;
+/** A split view's pane, without the bar and large title iOS draws over it. */
+export const ScreenStackItem = ({ children }) => <View style={{ flex: 1 }}>{children}</View>;
 export const FullWindowOverlay = passThrough;
 export const enableScreens = noop;
 export const featureFlags = { experiment: {} };

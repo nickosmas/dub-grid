@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>First run slides beside the app</title>
+    <style>
+      * {
+        -webkit-font-smoothing: antialiased;
+      }
+      html,
+      body {
+        margin: 0;
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      // What the app loads with `require`: the hinge's view here, a pane's screens in slides.jsx.
+      const requireNativeView =
+        () =>
+        ({ children }) =>
+          children;
+      window.require = () => ({ requireNativeView, ...window.nativeScreens });
+      // The iPhone Duo's own hinge and safe areas, set before the app reads them.
+      if (new URLSearchParams(location.search).get("device") === "duo") {
+        const hinge = { getStatus: () => "fullyOpen", addListener: () => ({ remove() {} }) };
+        globalThis.expo = { modules: { Hinge: hinge } };
+        window.deviceInsets = { top: 0, right: 84, bottom: 34, left: 0 };
+      }
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/slides.jsx"></script>
+  </body>
+</html>
