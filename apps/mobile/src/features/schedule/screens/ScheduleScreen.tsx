@@ -58,6 +58,8 @@ import { useCalmPlaced } from "../../calm-home/hooks/useCalmPlaced";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { useCalmPageMoved } from "../../calm-home/lib/foot";
 import { BackdropFade } from "../../../shared/motion/BackdropFade";
+import { HomeDayColors } from "../../../shared/layout/HomeDayColors";
+import { calmGlassTint, washGlassTint } from "../../../shared/layout/GlassSky";
 import { HomeGlassWash, homeWashId } from "../../dashboard/components/HomeGlassWash";
 import { HomeTopSkeleton } from "../../dashboard/components/HomeTopSkeleton";
 import { useHomeGreeting } from "../../dashboard/hooks/useHomeGreeting";
@@ -1983,6 +1985,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           }
           greeting={homeGreeting.greeting}
           holiday={homeDayCalm ? null : homeHoliday}
+          look={homeGreeting.look}
           hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
           loading={isRangeSwitching}
           range={range}
@@ -2113,12 +2116,18 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   );
   // On the phone's blue wash, text over it follows the wash as the page scrolls.
   const listScreen = homeGlass ? (
-    <WashInkProvider
-      height={skyLook ? calmInkHeight(calmSky) : isTopUndecided ? 0 : viewportHeight}
-      look={skyLook || !homeGlass ? null : homeGreeting.look}
+    <HomeDayColors
+      look={
+        isTopUndecided || !homeGlass || (skyLook && !calmSky.isHoliday) ? null : homeGreeting.look
+      }
     >
-      {listScreenBody}
-    </WashInkProvider>
+      <WashInkProvider
+        height={skyLook ? calmInkHeight(calmSky) : isTopUndecided ? 0 : viewportHeight}
+        look={skyLook || !homeGlass ? null : homeGreeting.look}
+      >
+        {listScreenBody}
+      </WashInkProvider>
+    </HomeDayColors>
   ) : (
     listScreenBody
   );
@@ -2178,6 +2187,13 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       // Only Home has the bell, in the side column unless its glass header
       // shows it (owner, 2026-12-01).
       bell={!isTeamScope && !homeGlass}
+      glassTint={
+        isTeamScope || homeMonthView || isTopUndecided
+          ? null
+          : skyLook
+            ? calmGlassTint(calmSky)
+            : washGlassTint(homeGreeting.look, isDark)
+      }
       shown={sideColumn}
       stepper={sideColumnStepper}
       unreadCount={unreadNotificationCount}

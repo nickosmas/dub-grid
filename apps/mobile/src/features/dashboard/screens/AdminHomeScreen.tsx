@@ -35,7 +35,7 @@ import {
 import { ScheduleChangesLine } from "../../schedule/components/ScheduleChanges";
 import { HomeMonthGrid } from "../../schedule/components/HomeMonthGrid";
 import { getCalendarMonthTitleParts } from "../../schedule/lib/schedule";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { mobileSpace, mobileSpacing } from "../../../shared/theme/tokens";
 import { useAdminDashboard } from "../hooks/useAdminDashboard";
@@ -54,6 +54,8 @@ import { WeekNavigatorHeader } from "../../schedule/components/WeekNavigatorHead
 import { DashboardSkeleton } from "../components/DashboardSkeleton";
 import { DuoHomeWeek, HomeGlassGreeting, HomeGlassHeader } from "../components/HomeGlassHeader";
 import { BackdropFade } from "../../../shared/motion/BackdropFade";
+import { HomeDayColors } from "../../../shared/layout/HomeDayColors";
+import { calmGlassTint, washGlassTint } from "../../../shared/layout/GlassSky";
 import { HomeGlassWash, homeWashId } from "../components/HomeGlassWash";
 import { HomeTopSkeleton } from "../components/HomeTopSkeleton";
 import { useHomeGreeting } from "../hooks/useHomeGreeting";
@@ -168,6 +170,7 @@ export function AdminHomeScreen() {
   const inSplit = splitLayout !== null;
   // Week | Month, and the month the grid shows, for My schedule.
   const [span, setSpan] = useHomeSpan();
+  const isDark = useIsDarkMode();
   const monthView = inSplit && view === "mine" && span === "month";
   const month = useHomeMonth(selectedDate);
   const spanControl = {
@@ -508,33 +511,39 @@ export function AdminHomeScreen() {
 
   if (contentState.kind === "loading") {
     return (
-      <WashInkProvider
-        height={inSplit || isTopUndecided ? 0 : windowHeight}
-        look={homeGreeting.look}
+      <HomeDayColors
+        look={
+          monthView || isTopUndecided || (calmLook && !calmSky.isHoliday) ? null : homeGreeting.look
+        }
       >
-        <Screen
-          bottomPaddingMode="tabbed"
-          pageBackground={!isTopUndecided && (!inSplit || duoGlass) ? glassWash : undefined}
-          scrollViewRef={scrollViewRef}
-          // A skeleton stands in for content; it must not scroll.
-          scrollEnabled={false}
-          stickyHeader={inSplit && !duoGlass ? header : undefined}
+        <WashInkProvider
+          height={inSplit || isTopUndecided ? 0 : windowHeight}
+          look={homeGreeting.look}
         >
-          <View style={styles.cards}>
-            {isTopUndecided ? (
-              <HomeTopSkeleton isShown={contentState.showSkeleton} />
-            ) : !inSplit ? (
-              glassHeader
-            ) : duoGlass ? (
-              <>
-                {duoGreeting}
-                {duoFigure}
-              </>
-            ) : null}
-            {contentState.showSkeleton ? <DashboardSkeleton view={view} /> : null}
-          </View>
-        </Screen>
-      </WashInkProvider>
+          <Screen
+            bottomPaddingMode="tabbed"
+            pageBackground={!isTopUndecided && (!inSplit || duoGlass) ? glassWash : undefined}
+            scrollViewRef={scrollViewRef}
+            // A skeleton stands in for content; it must not scroll.
+            scrollEnabled={false}
+            stickyHeader={inSplit && !duoGlass ? header : undefined}
+          >
+            <View style={styles.cards}>
+              {isTopUndecided ? (
+                <HomeTopSkeleton isShown={contentState.showSkeleton} />
+              ) : !inSplit ? (
+                glassHeader
+              ) : duoGlass ? (
+                <>
+                  {duoGreeting}
+                  {duoFigure}
+                </>
+              ) : null}
+              {contentState.showSkeleton ? <DashboardSkeleton view={view} /> : null}
+            </View>
+          </Screen>
+        </WashInkProvider>
+      </HomeDayColors>
     );
   }
 
@@ -815,6 +824,13 @@ export function AdminHomeScreen() {
           : undefined
       }
       bell={inSplit}
+      glassTint={
+        monthView || isTopUndecided
+          ? null
+          : calmLook || homeDayCalm
+            ? calmGlassTint(calmSky)
+            : washGlassTint(homeGreeting.look, isDark)
+      }
       shown={sideColumn}
       stepper={
         // Not while a shift is open beside the week: they step the week.
@@ -851,12 +867,20 @@ export function AdminHomeScreen() {
     return (
       <>
         {alertsBar}
-        <WashInkProvider
-          look={calmLook ? null : homeGreeting.look}
-          {...(!calmLook ? { height: windowHeight } : { height: calmInkHeight(calmSky) })}
+        <HomeDayColors
+          look={
+            monthView || isTopUndecided || (calmLook && !calmSky.isHoliday)
+              ? null
+              : homeGreeting.look
+          }
         >
-          <FoldFade entering={foldEntering}>{page}</FoldFade>
-        </WashInkProvider>
+          <WashInkProvider
+            look={calmLook ? null : homeGreeting.look}
+            {...(!calmLook ? { height: windowHeight } : { height: calmInkHeight(calmSky) })}
+          >
+            <FoldFade entering={foldEntering}>{page}</FoldFade>
+          </WashInkProvider>
+        </HomeDayColors>
       </>
     );
   }
