@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40 and 70,
-which are in progress.
+Items appear in build-plan order. Every item has shipped except 40, which is
+in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -102,7 +102,7 @@ which are in progress.
 - **67** - The landing page opens on a facility's spreadsheet wiped away to the same two weeks in DubGrid; every screen on it is the app's own.
 - **68** - Tours of the real schedule and hands-on lessons in Practice Mode, for everyone, regular users included.
 - **69** - Gridmaster roles: the Owner runs everything, an Administrator everything customers need, and Support, Security, Operations, Billing and Engineering each get one portal page for their job.
-- **70** (in progress) - What only the DubGrid team may know has tables of its own that only the server reads: the private half of the activity log, and who the Owners and Administrators are.
+- **70** - What only the DubGrid team may know has tables of its own that only the server reads: the private half of the activity log, and who the Owners and Administrators are.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -1366,7 +1366,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `190`.
+  checksum-locked through `191`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

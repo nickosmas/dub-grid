@@ -1592,7 +1592,7 @@
   - [x] 69g. **No single person can lock DubGrid out** - an Owner helps another
         Owner back in, a successor can take over after seven days without a
         refusal, a weekly summary, and a tested recovery runbook.
-- [ ] 70. **DubGrid's own data in its own tables** - what only the DubGrid team
+- [x] 70. **DubGrid's own data in its own tables** - what only the DubGrid team
       may know lives in tables no organization's data shares, read by the server
       alone (owner, 2026-12-27). The activity log itself, sign-in accounts and
       customer data stay shared.
@@ -1601,4 +1601,4 @@
   - [x] 70b. **The copies left in the log are cleared**, past entries included.
   - [x] 70c. **Owners and Administrators in a table of their own** instead of
         columns on everyone's profile.
-  - [ ] 70d. **The old profile columns go** once 70c is live.
+  - [x] 70d. **The old profile columns are gone**, now that 70c is live.

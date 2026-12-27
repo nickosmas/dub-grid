@@ -53,7 +53,7 @@ afterAll(async () => {
 describe.runIf(ready)("who runs DubGrid (190, live DB)", () => {
   beforeEach(async () => {
     await db.query("BEGIN");
-    await applyMissingMigrations(db, "190");
+    await applyMissingMigrations(db, "191");
     const { rows: owners } = await db.query(
       `SELECT user_id FROM public.platform_leads WHERE role = 'owner' LIMIT 1`,
     );
@@ -112,27 +112,22 @@ describe.runIf(ready)("who runs DubGrid (190, live DB)", () => {
     }
   });
 
-  it("keeps the copy the version before it reads, and refuses a change to the copy", async () => {
-    const copy = async () =>
-      (
-        await db.query(
-          `SELECT platform_role::text AS role, is_platform_owner AS owner
-             FROM public.profiles WHERE id = $1`,
-          [person],
-        )
-      ).rows[0];
-    await makePlatformLeads(db, [person]);
-    expect(await copy()).toEqual({ role: "gridmaster", owner: false });
-    await makePlatformLeads(db, [person], "owner");
-    expect(await copy()).toEqual({ role: "gridmaster", owner: true });
-    await db.query(`DELETE FROM public.platform_leads WHERE user_id = $1`, [person]);
-    expect(await copy()).toEqual({ role: "none", owner: false });
-
-    const change = await attempt(
-      "postgres",
-      `UPDATE public.profiles SET platform_role = 'gridmaster', org_id = NULL WHERE id = $1`,
-      [person],
+  it("is the only place that says so, and keeps them out of every organization (191)", async () => {
+    const { rows } = await db.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'profiles'
+          AND column_name IN ('platform_role', 'is_platform_owner')`,
     );
-    expect(change.error).toBe("Owners and Administrators are kept in platform_leads");
+    expect(rows).toEqual([]);
+
+    const { rows: orgs } = await db.query(
+      `SELECT id FROM public.organizations WHERE workspace_kind = 'real' LIMIT 1`,
+    );
+    const join = `UPDATE public.profiles SET org_id = $2 WHERE id = $1`;
+    const refusal = "An Owner or Administrator belongs to no organization";
+    expect((await attempt("postgres", join, [owner, orgs[0].id])).error).toBe(refusal);
+    expect((await attempt("postgres", join, [person, orgs[0].id])).error).toBeNull();
+    const promote = `INSERT INTO public.platform_leads (user_id, role) VALUES ($1, 'administrator')`;
+    expect((await attempt("postgres", promote, [person])).error).toBe(refusal);
   });
 });
