@@ -41,8 +41,8 @@ import {
 } from "../lib/scheduleScreenHelpers";
 import { getHeroStatus, type HeroStatus } from "../lib/hero-status";
 import { useMyNextShift } from "../lib/useMyNextShift";
-import { JobPill, MeHeroCard, getInitials } from "./MyScheduleSections";
-import { AvatarFill } from "../../../shared/components/AvatarFill";
+import { MeHeroCard } from "./MyScheduleSections";
+import { WorkingWithYou } from "./WorkingWithYou";
 
 /**
  * The day beside Home's week on an open iPhone Duo. A day you work shows each
@@ -145,9 +145,7 @@ export function HomeDayPane({
                 )}
                 onPress={() => onOpenEntry(item.entry)}
               />
-              {shiftmates.length > 0 ? (
-                <PeopleList people={shiftmates} styles={styles} title="Working with you" />
-              ) : null}
+              {shiftmates.length > 0 ? <WorkingWithYou people={shiftmates} /> : null}
             </View>
           );
         })}
@@ -157,68 +155,6 @@ export function HomeDayPane({
 }
 
 const NO_SHIFTMATES: MobileScheduleEntry[] = [];
-
-/** Who works beside the viewer, each with their job, under a heading. */
-function PeopleList({
-  people,
-  title,
-  styles,
-}: {
-  people: MobileScheduleEntry[];
-  title: string;
-  styles: ReturnType<typeof createStyles>;
-}) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  return (
-    <View style={styles.section}>
-      {/* White while it sits over the blue at the top of the wash. */}
-      <WashInk initial="light">
-        {(tone) => (
-          <Text
-            accessibilityRole="header"
-            style={[styles.sectionTitle, tone === "blue" && styles.sectionTitleOnBlue]}
-          >
-            {title}
-          </Text>
-        )}
-      </WashInk>
-      <View style={styles.peopleCard}>
-        {people.map((entry, index) => {
-          const tone = getAvatarTone(entry.employeeId, isDark, entry.employeeAvatarColor);
-          const item = firstItemOf(entry);
-          const chip = getScheduleItemTypeChip(mobileColors, isDark, item);
-          return (
-            <View
-              key={entry.employeeId}
-              style={[styles.personRow, index > 0 && styles.personRowDivider]}
-            >
-              <View style={styles.avatar}>
-                <AvatarFill size={AVATAR_SIZE} tone={tone} />
-                <Text fit="fixed" style={[styles.avatarText, { color: tone.textColor }]}>
-                  {getInitials(entry.employeeName)}
-                </Text>
-              </View>
-              {/* The pill drops under the name when both don't fit, so a long
-                  job never cuts the name short. */}
-              <View style={styles.personCopy}>
-                <Text style={styles.personName}>{entry.employeeName}</Text>
-                <View style={styles.personJob}>
-                  {/* A General shift has no pill: its own name says what they work. */}
-                  {chip ? (
-                    <JobPill chip={chip} compact />
-                  ) : item ? (
-                    <Text style={styles.personShift}>{getScheduleItemShiftName(item)}</Text>
-                  ) : null}
-                </View>
-              </View>
-            </View>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
 
 /** A picked day's card: live today, Upcoming for the next shift, Away for an absence. */
 function heroStatus(
@@ -238,18 +174,6 @@ function heroStatus(
   });
 }
 
-function firstItemOf(entry: MobileScheduleEntry): MeScheduleSegmentItem | null {
-  return (
-    buildUpcomingMeScheduleItems({
-      entries: [entry],
-      featuredItem: null,
-      selectedDate: entry.date,
-    })[0] ?? null
-  );
-}
-
-const AVATAR_SIZE = 40;
-
 const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     // The card's glow blurs 20pt, as wide as the page's gutter, so the pane's
@@ -261,67 +185,5 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     // A shift's card, then who works it with you.
     shift: {
       gap: mobileSpace.xl,
-    },
-    section: {
-      gap: mobileSpace.sm,
-    },
-    sectionTitle: {
-      ...mobileTextWeighted("sectionTitle", "semibold"),
-      paddingHorizontal: mobileSpace.sm,
-      color: mobileColors.textPrimary,
-    },
-    sectionTitleOnBlue: {
-      color: mobileHomeGlass.text,
-    },
-    peopleCard: {
-      backgroundColor: mobileColors.surface,
-      borderRadius: mobileRadii.card,
-      borderCurve: "continuous",
-      paddingHorizontal: mobileSpace.lg,
-      ...mobileElevation("card", isDark),
-    },
-    personRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.md,
-      paddingVertical: mobileSpace.md,
-    },
-    personRowDivider: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: mobileColors.borderSubtle,
-    },
-    avatar: {
-      width: AVATAR_SIZE,
-      height: AVATAR_SIZE,
-      borderRadius: AVATAR_SIZE / 2,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    avatarText: {
-      ...mobileAvatarText(AVATAR_SIZE),
-    },
-    personCopy: {
-      flex: 1,
-      minWidth: 0,
-      flexDirection: "row",
-      flexWrap: "wrap",
-      alignItems: "center",
-      justifyContent: "space-between",
-      columnGap: mobileSpace.md,
-      rowGap: mobileSpace.xs,
-    },
-    personName: {
-      ...mobileTextWeighted("rowTitle", "semibold"),
-      flexShrink: 1,
-      color: mobileColors.textPrimary,
-    },
-    personJob: {
-      justifyContent: "center",
-      flexShrink: 0,
-      maxWidth: "100%",
-    },
-    personShift: {
-      ...mobileText.body,
-      color: mobileColors.textSecondary,
     },
   });

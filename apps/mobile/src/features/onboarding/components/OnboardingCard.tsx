@@ -18,6 +18,8 @@ import { mobileHomeGlass, mobileSpace, mobileText } from "../../../shared/theme/
 const VISUAL_DRIFT = 0.3;
 const COPY_DRIFT = 0.12;
 const VISUAL_MIN_SCALE = 0.9;
+/** The room between a preview's foot and the dots. */
+export const PREVIEW_FOOT_GAP = mobileSpace["2xl"];
 const PAGE_PADDING_TOP = mobileSpace["2xl"];
 // The copy sits on the day's color, in white either way the theme goes.
 const ON_COLOR = "rgba(255, 255, 255, 0.98)";
@@ -108,9 +110,7 @@ export function OnboardingCard({
             <Text style={styles.body}>{body}</Text>
           </Animated.View>
         ) : null}
-        <Animated.View style={[styles.visualFrame, wide && styles.visualFrameWide, visualStyle]}>
-          {visual}
-        </Animated.View>
+        <Animated.View style={[styles.visualFrame, visualStyle]}>{visual}</Animated.View>
       </View>
     </View>
   );
@@ -153,11 +153,7 @@ const styles = StyleSheet.create({
     minHeight: 0,
     alignSelf: "stretch",
     marginTop: mobileSpace.xs,
-  },
-  // The open Duo is drawn whole, where a phone fades out under the dots, so
-  // it stops a step above them, and centers in the half's height.
-  visualFrameWide: {
-    marginBottom: mobileSpace.lg,
+    marginBottom: PREVIEW_FOOT_GAP,
   },
   copy: {
     alignItems: "center",

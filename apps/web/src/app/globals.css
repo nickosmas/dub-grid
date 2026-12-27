@@ -436,29 +436,25 @@
   --dg-color-auth-shell-bg: linear-gradient(
     to bottom,
     #0b2d75 0%,
-    #133886 4.38%,
-    #1a4298 8.75%,
-    #204cab 13.12%,
-    #2757be 17.5%,
-    #2f61cf 21.88%,
-    #376cde 26.25%,
-    #4077e9 30.62%,
-    #4a83ef 35%,
-    #5790f2 39.13%,
-    #6a9ef5 43.25%,
-    #7faef7 47.38%,
-    #96bdfa 51.5%,
-    #acccfb 55.63%,
-    #c0d9fd 59.75%,
-    #d0e3fe 63.88%,
-    #dbeafe 68%,
-    #e2eefe 72%,
-    #e9f2fe 76%,
-    #eff6ff 80%,
-    #f4f9ff 84%,
-    #f9fbff 88%,
-    #fcfdff 92%,
-    #feffff 96%,
+    #123786 5%,
+    #184099 10%,
+    #1f4bad 15%,
+    #2857c1 20%,
+    #3164d4 25%,
+    #3c73e4 30%,
+    #4b84ef 35%,
+    #5c93f6 40%,
+    #70a2f8 45%,
+    #84b0f9 50%,
+    #96bdfa 55%,
+    #a9cafc 60%,
+    #bad5fd 65%,
+    #c9dffd 70%,
+    #d9e8fe 75%,
+    #e6f1fe 80%,
+    #f4f9ff 85%,
+    #fcfdff 90%,
+    #fefeff 95%,
     #ffffff 100%
   );
   --dg-color-onboarding-shell-bg: linear-gradient(to bottom, #f8fafc 0%, #eff6ff 100%);
@@ -1691,7 +1687,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   max-width: 860px;
   margin-top: 36px;
   padding: 0 8px;
-  color: var(--dg-color-text-label);
+  color: var(--dg-color-text-secondary);
   font-size: var(--dg-fs-label);
 }
 .dg-auth-footer-content {
@@ -1715,7 +1711,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--dg-color-text-label);
+  color: var(--dg-color-text-secondary);
   cursor: pointer;
   font: inherit;
 }

@@ -303,7 +303,11 @@ export function LastPublishedLine({ text }: { text: string | null }) {
       {(tone) => (
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={[styles.publishedText, tone === "blue" ? styles.publishedOnBlue : null]}
+          style={[
+            styles.publishedText,
+            tone === "blue" && styles.publishedOnBlue,
+            tone === "light" && styles.publishedOnPale,
+          ]}
         >
           {text}
         </Text>
@@ -408,5 +412,8 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     publishedOnBlue: {
       color: mobileHomeGlass.textSecondary,
+    },
+    publishedOnPale: {
+      color: mobileHomeGlass.inkOnPale,
     },
   });

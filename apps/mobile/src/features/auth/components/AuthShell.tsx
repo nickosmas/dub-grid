@@ -526,7 +526,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: mobileSpace.lg,
     paddingVertical: mobileSpace.md,
     borderRadius: mobileRadii.control,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   fields: {
     gap: mobileSpace.md,

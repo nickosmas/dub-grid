@@ -32,8 +32,7 @@ export function SectionHeading({
 }) {
   const mobileColors = useMobileColors();
   const wash = useWashInk("light");
-  const onBlue = wash.tone === "blue";
-  const ink = onBlue ? styles.titleOnBlue : null;
+  const ink = wash.tone ? styles[wash.tone] : null;
 
   if (!onOpen) {
     return (
@@ -64,17 +63,9 @@ export function SectionHeading({
           {title}
         </Text>
         {IS_ANDROID ? (
-          <AppIcon
-            color={onBlue ? mobileHomeGlass.textSecondary : mobileColors.textSecondary}
-            name="arrow"
-            size={22}
-          />
+          <AppIcon color={ink ? ink.color : mobileColors.textSecondary} name="arrow" size={22} />
         ) : (
-          <AppIcon
-            color={onBlue ? mobileHomeGlass.textSecondary : mobileColors.textSubtle}
-            name="forward"
-            size={18}
-          />
+          <AppIcon color={ink ? ink.color : mobileColors.textSubtle} name="forward" size={18} />
         )}
       </Pressable>
       {accessory}
@@ -83,8 +74,11 @@ export function SectionHeading({
 }
 
 const styles = StyleSheet.create({
-  titleOnBlue: {
+  blue: {
     color: mobileHomeGlass.text,
+  },
+  light: {
+    color: mobileHomeGlass.inkOnPale,
   },
   row: {
     flexDirection: "row",
