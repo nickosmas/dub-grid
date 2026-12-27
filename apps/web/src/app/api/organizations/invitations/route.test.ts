@@ -388,7 +388,9 @@ describe("POST /api/organizations/invitations", () => {
     );
 
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({ error: "Email service not configured" });
+    await expect(response.json()).resolves.toEqual({
+      error: "We can't send invitations right now, and we're working to fix it. Try again later.",
+    });
   });
 
   it("restores the previous token and expiry when a resend email cannot be delivered", async () => {

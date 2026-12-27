@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { ApiResponseError } from "@dubgrid/api-client";
+import { isAppOutageError } from "./app-outage";
 
 /**
  * `NetworkStateProvider` wires react-query's `focusManager` to AppState, so
@@ -25,6 +26,7 @@ export function shouldRetryMobileQuery(failureCount: number, error: unknown): bo
   if (error instanceof ApiResponseError && TERMINAL_STATUSES.has(error.status)) {
     return false;
   }
+  if (isAppOutageError(error)) return false;
   // A request that ran out its whole deadline met a busy server, not a
   // dropped connection; sending it again only lengthens the queue it waited in.
   // By name, since the class lives in api.ts, which imports this module.

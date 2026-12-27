@@ -297,8 +297,9 @@ export default function StaffView({
           collapsible="icon"
           className="border-r border-[var(--dg-color-border)] bg-[var(--dg-color-surface)]"
           style={{
-            top: "var(--dg-app-shell-header-height)",
-            height: "calc(100dvh - var(--dg-app-shell-header-height))",
+            top: "calc(var(--dg-app-shell-header-height) + var(--dg-app-shell-notice-height))",
+            height:
+              "calc(100dvh - var(--dg-app-shell-header-height) - var(--dg-app-shell-notice-height))",
           }}
           onWheel={(event: WheelEvent) => event.preventDefault()}
         >

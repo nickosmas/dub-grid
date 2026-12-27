@@ -20,7 +20,7 @@ export function scheduleTwoFactorResetNotice(
 ): void {
   after(async () => {
     try {
-      const config = getInvitationEmailConfig();
+      const config = await getInvitationEmailConfig();
       if (!config) {
         logger.warn("Two-factor reset notice not sent: no email provider");
         return;

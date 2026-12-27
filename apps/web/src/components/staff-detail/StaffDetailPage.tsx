@@ -1376,7 +1376,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
       {employee && org && !showSkeleton && (
         <div
           ref={contentScrollerRef}
-          className="h-[calc(100dvh-var(--dg-app-shell-header-height))] dg-own-scroll px-[var(--dg-page-gutter)] py-4 md:py-6 xl:py-8"
+          className="h-[calc(100dvh-var(--dg-app-shell-header-height)-var(--dg-app-shell-notice-height))] dg-own-scroll px-[var(--dg-page-gutter)] py-4 md:py-6 xl:py-8"
         >
           <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
             <PersonGuides

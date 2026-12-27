@@ -63,7 +63,7 @@ async function sendNotices(
   input: LoginEmailChangeFollowUp,
   signOut: LoginEmailSignOut,
 ): Promise<void> {
-  const config = getInvitationEmailConfig();
+  const config = await getInvitationEmailConfig();
   if (!config) return;
   const changedBy: LoginEmailChangedBy =
     input.userId === input.actorId ? "self" : input.byPlatform ? "support" : "administrator";

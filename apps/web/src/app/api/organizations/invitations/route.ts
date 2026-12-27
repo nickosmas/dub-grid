@@ -35,6 +35,11 @@ import {
 } from "@/features/organization/server/invitation-delivery";
 import { INVITATION_LIFETIME_MS } from "@/lib/auth/invitation-capability";
 import { changedElsewhereMessage, getOrgRoleGrantRefusal } from "@dubgrid/domain";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
+import {
+  createInvitationEmailUnavailableResponse,
+  getInvitationEmailConfig,
+} from "@/features/mobile/server/invitation-email";
 
 export const dynamic = "force-dynamic";
 
@@ -509,7 +514,7 @@ export async function PATCH(req: NextRequest) {
         return NextResponse.json(
           {
             error: isEmailNotConfigured(emailError)
-              ? "Email service not configured"
+              ? OUTAGE_REASONS.sendInvitation
               : "Couldn't send the invitation to that address. Nothing was changed.",
           },
           { status: isEmailNotConfigured(emailError) ? 503 : 502 },
@@ -677,6 +682,9 @@ export async function POST(req: NextRequest) {
       parsed.data.action === "resend" ? "invitations.manage" : "organizations.manage",
     );
     if (!allowed.ok) return allowed.response;
+
+    // The link they hold keeps working when its replacement can't be emailed.
+    if (!(await getInvitationEmailConfig())) return createInvitationEmailUnavailableResponse();
 
     const currentSnapshot = await fetchInvitationWithToken(orgId, invitationId);
     if (!currentSnapshot) {
@@ -855,7 +863,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             error: isEmailNotConfigured(emailError)
-              ? "Email service not configured"
+              ? OUTAGE_REASONS.sendInvitation
               : "Couldn't send the replacement invitation. The original invitation is still active.",
           },
           {
@@ -971,7 +979,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error: isEmailNotConfigured(emailError)
-            ? "Email service not configured"
+            ? OUTAGE_REASONS.sendInvitation
             : "Couldn't send that invitation email. Try again.",
         },
         {

@@ -5,6 +5,7 @@ import {
   getUserIdFromAccessToken,
 } from "../../../shared/lib/access-token";
 import { getBootstrap } from "../../../shared/lib/api";
+import { isAppOutageError } from "../../../shared/lib/app-outage";
 
 /**
  * Every bootstrap cache entry lives under this prefix, so invalidators can
@@ -57,7 +58,8 @@ export function createBootstrapQueryOptions(accessToken: string | null) {
     queryFn: (context: { signal?: AbortSignal } | undefined) =>
       context?.signal ? getBootstrap(accessToken!, context.signal) : getBootstrap(accessToken!),
     enabled: Boolean(accessToken),
-    retry: shouldRetryAuthRecovery,
+    retry: (failureCount: number, error: unknown) =>
+      !isAppOutageError(error) && shouldRetryAuthRecovery(failureCount, error),
     retryDelay: (failureCount: number, error: unknown) =>
       getAuthRecoveryRetryDelay(error, failureCount),
     refetchOnReconnect: true,

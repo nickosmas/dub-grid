@@ -1,3 +1,4 @@
+import { getOrgUnavailableMessage } from "@dubgrid/client-errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const fetchMobileOrganizationMembershipRows = vi.fn();
@@ -25,8 +26,10 @@ vi.mock("@/lib/db/mappers", () => ({
 }));
 
 vi.mock("@/lib/feature-flags", () => ({
-  isFeatureEnabled: async () => true,
+  isFeatureEnabled: async () => mobileApi.enabled,
 }));
+
+const mobileApi = vi.hoisted(() => ({ enabled: true }));
 
 const env = vi.hoisted(() => ({ MOBILE_MIN_APP_VERSION: undefined as string | undefined }));
 vi.mock("@/lib/env.server", () => ({ serverEnv: env }));
@@ -238,6 +241,27 @@ describe("mobile auth server boundaries", () => {
       expect("response" in current && current.response.status).not.toBe(426);
     } finally {
       env.MOBILE_MIN_APP_VERSION = undefined;
+    }
+  });
+
+  it("tells an app of any age that it is switched off", async () => {
+    getServiceClient.mockReturnValue(createServiceClient({ setupComplete: true }));
+    mobileApi.enabled = false;
+    try {
+      const { requireMobileAuth } = await import("./auth");
+      const result = await requireMobileAuth(
+        new Request("http://localhost/api/mobile/v1/bootstrap", {
+          headers: { authorization: "Bearer access-token" },
+        }) as never,
+      );
+      if (!("response" in result)) throw new Error("expected a refusal");
+      expect(result.response.status).toBe(503);
+      const body = await result.response.json();
+      expect(body.code).toBe("app_unavailable");
+      // Apps that predate the code show only a message that opens this way.
+      expect(getOrgUnavailableMessage(body.error)).toBe(body.error);
+    } finally {
+      mobileApi.enabled = true;
     }
   });
 

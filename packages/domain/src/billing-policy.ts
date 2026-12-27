@@ -22,6 +22,8 @@ export interface BillingPolicyDays {
 export interface BillingPolicy extends BillingPolicyDays {
   /** When billing went off for the whole platform; null or absent while it's on. */
   billingOffSince?: string | null;
+  /** When payments were switched off for now; null or absent while they work. */
+  paymentsOffSince?: string | null;
 }
 
 export type BillingPolicyKey = keyof BillingPolicyDays;
@@ -100,7 +102,11 @@ export const BILLING_ACCESS_SELECT =
 export function evaluateBillingAccessWithPolicy(
   input: Omit<
     BillingAccessInput,
-    "trialGraceDays" | "trialAdminNoticeDays" | "paymentGraceDays" | "billingOffSince"
+    | "trialGraceDays"
+    | "trialAdminNoticeDays"
+    | "paymentGraceDays"
+    | "billingOffSince"
+    | "paymentsOffSince"
   >,
   platform: BillingPolicy | null | undefined,
   overrides: BillingPolicyOverrides | null | undefined,
@@ -109,6 +115,7 @@ export function evaluateBillingAccessWithPolicy(
   return evaluateOrganizationBillingAccess({
     ...input,
     billingOffSince: values.billingOffSince ?? null,
+    paymentsOffSince: values.paymentsOffSince ?? null,
     trialGraceDays: values.trialGraceDays,
     trialAdminNoticeDays: values.trialReminderDays,
     paymentGraceDays: values.paymentGraceDays,

@@ -549,7 +549,7 @@ export async function POST(req: NextRequest) {
                   kind: "invite-error",
                   displayName,
                   message: isEmailNotConfigured(sendError)
-                    ? "Email service not configured"
+                    ? `${displayName}'s invitation wasn't sent because email is off. Invite them from People once it's back.`
                     : `Couldn't send ${displayName}'s invitation email. Invite them again from People.`,
                 };
               }

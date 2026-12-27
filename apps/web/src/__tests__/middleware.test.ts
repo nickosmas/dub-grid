@@ -747,7 +747,7 @@ describe("middleware: route guards", () => {
     const res = await visit();
 
     expect((res as { _redirectUrl: string })._redirectUrl).toBe("http://acme.localhost:3000/login");
-    expect(mockServiceFrom).toHaveBeenCalledTimes(2); // state and policy, first visit only
+    expect(mockServiceFrom).toHaveBeenCalledTimes(3); // state, policy and payments switch, first visit only
     // Neither answer goes to Redis: the memo is the only cache.
     expect(mockCacheSet).not.toHaveBeenCalled();
   });
@@ -779,12 +779,13 @@ describe("middleware: route guards", () => {
     const response = runMiddleware(
       makeNextRequest("http://acme.localhost:3000/schedule", { host: "acme.localhost:3000" }),
     );
-    await vi.waitFor(() => expect(pending).toHaveLength(3));
+    await vi.waitFor(() => expect(pending).toHaveLength(4));
 
     expect(pending.map(({ source, table }) => `${source}:${table}`).sort()).toEqual([
       "caller:organizations",
       "service:organizations",
       "service:platform_billing_settings",
+      "service:platform_feature_flags",
     ]);
     for (const read of pending) {
       read.resolve(

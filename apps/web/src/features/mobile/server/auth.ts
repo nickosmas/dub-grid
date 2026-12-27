@@ -10,6 +10,7 @@ import { API_ERRORS } from "@dubgrid/client-errors";
 import {
   isMobileAppVersionBelow,
   MOBILE_APP_VERSION_HEADER,
+  MOBILE_APP_UNAVAILABLE_CODE,
   MOBILE_UPDATE_REQUIRED_CODE,
 } from "@dubgrid/contracts";
 import { serverEnv } from "@/lib/env.server";
@@ -107,6 +108,22 @@ function resolveTokenContext(
   });
 }
 
+/**
+ * The answer while the Mobile App switch is off. Apps that predate the code
+ * show a message opening "Organization unavailable." word for word, and call
+ * anything else a connection problem.
+ */
+export function mobileAppUnavailableResponse(): NextResponse {
+  return NextResponse.json(
+    {
+      error:
+        "Organization unavailable. We're working to bring the app back. You can still see your schedule on the web.",
+      code: MOBILE_APP_UNAVAILABLE_CODE,
+    },
+    { status: 503 },
+  );
+}
+
 async function resolveMobileRequestAuth(
   req: NextRequest,
   allowAal1ForStepUp: boolean,
@@ -117,12 +134,7 @@ async function resolveMobileRequestAuth(
   context?.catch(() => {});
 
   if (!(await isFeatureEnabled("mobile_api"))) {
-    return {
-      response: NextResponse.json(
-        { error: "DubGrid is unavailable right now. Try again." },
-        { status: 503 },
-      ),
-    };
+    return { response: mobileAppUnavailableResponse() };
   }
 
   if (

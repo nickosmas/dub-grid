@@ -25,6 +25,7 @@ import {
   type StaffImportReferences,
   type StaffImportRow,
 } from "@/features/employees/staff-import";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
 
 export const dynamic = "force-dynamic";
 
@@ -185,10 +186,7 @@ export async function POST(req: NextRequest) {
     // Checked after auth + rate-limiting (not before) so a disabled flag can't be
     // used to probe this route for free, unauthenticated and unrate-limited.
     if (!(await isFeatureEnabled("csv_import"))) {
-      return NextResponse.json(
-        { error: "Importing is unavailable right now. Try again." },
-        { status: 503 },
-      );
+      return NextResponse.json({ error: OUTAGE_REASONS.import }, { status: 503 });
     }
 
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));

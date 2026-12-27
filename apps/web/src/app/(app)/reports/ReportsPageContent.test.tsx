@@ -775,7 +775,7 @@ describe("ReportsPageContent", () => {
     expect(fetchOperationsReport).not.toHaveBeenCalled();
   });
 
-  it("redirects admins away when the reports feature flag is off", async () => {
+  it("says Reports are unavailable while they are switched off", async () => {
     useClientFeatureFlags.mockReturnValue({
       stripe: true,
       csvImport: true,
@@ -787,9 +787,9 @@ describe("ReportsPageContent", () => {
     renderReports();
 
     await waitFor(() => {
-      expect(toastInfo).toHaveBeenCalledWith("Reports are unavailable right now. Try again.");
-      expect(routerReplace).toHaveBeenCalledWith("/dashboard");
+      expect(screen.getByText("Reports are unavailable right now")).toBeTruthy();
     });
+    expect(routerReplace).not.toHaveBeenCalled();
     expect(fetchOperationsReport).not.toHaveBeenCalled();
   });
 });

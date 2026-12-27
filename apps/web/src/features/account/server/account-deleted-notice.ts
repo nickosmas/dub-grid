@@ -21,7 +21,7 @@ export function scheduleAccountDeletedNotice(email: string | null | undefined): 
   if (!email) return;
   after(async () => {
     try {
-      const config = getInvitationEmailConfig();
+      const config = await getInvitationEmailConfig();
       if (!config) return;
       await sendResendEmail({
         apiKey: config.apiKey,

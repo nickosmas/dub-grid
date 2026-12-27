@@ -138,7 +138,8 @@ export function SettingsShell<TId extends string = string>({
         style={{
           display: "flex",
           flexDirection: isMobile ? "column" : "row",
-          height: "calc(100dvh - var(--dg-app-shell-header-height))",
+          height:
+            "calc(100dvh - var(--dg-app-shell-header-height) - var(--dg-app-shell-notice-height))",
           flex: 1,
           minWidth: 0,
           overflow: "hidden",
@@ -151,8 +152,9 @@ export function SettingsShell<TId extends string = string>({
             collapsible="icon"
             className="border-r border-[var(--dg-color-border)] bg-[var(--dg-color-surface)]"
             style={{
-              top: "var(--dg-app-shell-header-height)",
-              height: "calc(100dvh - var(--dg-app-shell-header-height))",
+              top: "calc(var(--dg-app-shell-header-height) + var(--dg-app-shell-notice-height))",
+              height:
+                "calc(100dvh - var(--dg-app-shell-header-height) - var(--dg-app-shell-notice-height))",
             }}
           >
             <SidebarContent className="pt-2 overscroll-contain">

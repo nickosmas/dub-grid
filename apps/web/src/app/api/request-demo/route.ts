@@ -24,6 +24,7 @@ import {
 } from "@/lib/form-validation";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { serverEnv } from "@/lib/env.server";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 
 const bodySchema = z.object({
   contactName: z.string().trim().min(1, "Name is required").max(100),
@@ -123,10 +124,15 @@ export async function POST(req: NextRequest) {
 
   const recipientEmail = serverEnv?.DEMO_RECIPIENT_EMAIL;
 
-  if (!apiKey || !recipientEmail) {
-    logger.error("RESEND_API_KEY or DEMO_RECIPIENT_EMAIL not set");
+  const sending = await isFeatureEnabled("resend_email");
+  if (!sending || !apiKey || !recipientEmail) {
+    if (sending) logger.error("RESEND_API_KEY or DEMO_RECIPIENT_EMAIL not set");
     return NextResponse.json(
-      { success: false, error: "Email service not configured" },
+      {
+        success: false,
+        error:
+          "We can't take demo requests right now, and we're working to fix it. Try again later.",
+      },
       { status: 503 },
     );
   }

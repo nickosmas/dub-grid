@@ -4,6 +4,9 @@ export const MOBILE_APP_VERSION_HEADER = "x-dubgrid-app-version";
 /** The `code` the server answers, with status 426, to an app below the minimum. */
 export const MOBILE_UPDATE_REQUIRED_CODE = "app_update_required";
 
+/** The `code` the server answers, with status 503, while the phone app is switched off. */
+export const MOBILE_APP_UNAVAILABLE_CODE = "app_unavailable";
+
 function parts(version: string): number[] | null {
   const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version.trim());
   return match ? match.slice(1, 4).map(Number) : null;

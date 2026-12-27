@@ -55,8 +55,11 @@ export interface BannerProps {
   children?: ReactNode;
   /** A control on the right, such as a button or link. */
   action?: ReactNode;
-  /** `bar` spans the top of a page edge to edge in a solid fill that calls for attention. */
-  layout?: "box" | "bar";
+  /**
+   * `bar` spans the top of a page edge to edge in a solid fill that calls for
+   * attention; `strip` spans it in the box's quiet tint.
+   */
+  layout?: "box" | "bar" | "strip";
   role?: "note" | "status" | "alert";
   "aria-label"?: string;
   className?: string;
@@ -77,7 +80,9 @@ export function Banner({
   const shape =
     layout === "bar"
       ? "items-center justify-center px-4 py-2"
-      : "items-start rounded-[var(--dg-btn-radius)] border px-[13px] py-[11px]";
+      : layout === "strip"
+        ? "items-center border-b px-[var(--dg-page-gutter)] py-2"
+        : "items-start rounded-[var(--dg-btn-radius)] border px-[13px] py-[11px]";
 
   return (
     <div

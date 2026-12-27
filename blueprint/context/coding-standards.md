@@ -232,9 +232,9 @@
   use `@supabase/supabase-js` / `@supabase/ssr` clients directly
 - Schema changes are new numbered forward migrations under
   `supabase/migrations/` (never edit an applied file; lock the hash in
-  `checksums.sha256` and run `npm run db:migrations:check`). Feature flags are
-  seeded in `001` and created through the Gridmaster UI; a new switch is one
-  INSERT in a forward migration plus a call site
+  `checksums.sha256` and run `npm run db:migrations:check`). A platform
+  switch is an entry in `features/gridmaster/platform-switches.ts` plus a call
+  site; a missing row reads as on, and turning it off creates the row
 - In a policy, call `caller_org_id()`, `is_gridmaster()`, `caller_org_role()`,
   `auth.uid()` and `check_admin_permission('<permission>')` as
   `(SELECT ...)`, so Postgres runs them once per query rather than once per

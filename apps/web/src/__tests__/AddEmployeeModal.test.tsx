@@ -4,8 +4,18 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import * as fc from "fast-check";
 import AddEmployeeModal from "@/components/AddEmployeeModal";
+import { useClientFeatureFlags } from "@/hooks/useClientFeatureFlags";
 import { FocusArea } from "@/types";
 import type { MockFn } from "./helpers/mock-fn";
+
+const ALL_ON = {
+  stripe: true,
+  email: true,
+  csvImport: true,
+  csvExport: true,
+  reports: true,
+  printing: true,
+};
 
 const focusAreas: FocusArea[] = [
   {
@@ -230,6 +240,29 @@ describe("AddEmployeeModal", () => {
   });
 
   describe("Invites", () => {
+    it("adds people without inviting them while email is switched off", async () => {
+      vi.mocked(useClientFeatureFlags).mockReturnValue({
+        ...ALL_ON,
+        email: false,
+      });
+      try {
+        const { onAdd } = renderModal();
+        await userEvent.type(getFirstNameInputs()[0]!, "Jane");
+        await userEvent.type(getLastNameInputs()[0]!, "Doe");
+        await userEvent.type(getEmailInputs()[0]!, "jane@calmhaven.org");
+
+        const invite = screen.getByRole("checkbox", { name: /Invite to the app/ });
+        expect(invite).not.toBeChecked();
+        expect(invite).toBeDisabled();
+        expect(screen.getByText(/We can't send invitations right now/)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: /^Add 1/ }));
+        expect(onAdd.mock.calls[0][1]).toEqual([]);
+      } finally {
+        vi.mocked(useClientFeatureFlags).mockReset();
+        vi.mocked(useClientFeatureFlags).mockReturnValue(ALL_ON);
+      }
+    });
+
     function getEmailInputs() {
       return Array.from(
         document.body.querySelectorAll<HTMLInputElement>('input[placeholder="name@example.com"]'),
