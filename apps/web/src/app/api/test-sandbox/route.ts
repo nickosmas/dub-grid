@@ -157,7 +157,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             error: isSample
-              ? "You already have the sample organization open in another window or device. Opening it here closes it there and discards those changes."
+              ? "Your sample organization is open in another window or on another device. Opening it here ends that session and discards its changes."
               : "You already have Practice Mode open in another window or device. Starting it here closes it there and discards those changes.",
             code: SANDBOX_OPEN_ELSEWHERE_CODE,
             startedAt: elsewhere.startedAt,

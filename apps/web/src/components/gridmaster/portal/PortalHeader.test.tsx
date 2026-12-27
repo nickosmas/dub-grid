@@ -60,7 +60,7 @@ describe("PortalHeader's sample organization", () => {
     openMenu("support");
     fireEvent.click(screen.getByRole("menuitem", { name: "Sample organization" }));
 
-    fireEvent.click(await screen.findByRole("button", { name: "Open here instead" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open here" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/schedule"));
     expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body as string))).toEqual([
       { action: "enter", sample: true, replaceExisting: false },
@@ -74,7 +74,7 @@ describe("PortalHeader's sample organization", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Sample organization" }));
     await waitFor(() =>
       expect(toastError).toHaveBeenCalledWith(
-        "We couldn't open the sample organization. Try again.",
+        "We couldn't open your sample organization. Try again.",
       ),
     );
     expect(assign).not.toHaveBeenCalled();

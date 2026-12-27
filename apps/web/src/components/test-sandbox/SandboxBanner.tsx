@@ -71,9 +71,9 @@ export default function SandboxBanner() {
   const words = isSample
     ? {
         label: "Sample organization",
-        text: "This is the sample organization. It contains no customer data.",
+        text: "This is a sample organization. It contains no customer data.",
         reset: "Reset",
-        resetting: "Resetting the sample organization",
+        resetting: "Resetting your sample organization",
         exit: "Back to portal",
         exiting: "Back to portal",
       }
@@ -126,7 +126,11 @@ export default function SandboxBanner() {
               onClick={() => run("reset")}
               disabled={pendingAction != null}
               className="dg-btn dg-btn-secondary dg-btn-sm"
-              title="Discard your changes here and start over."
+              title={
+                isSample
+                  ? "Discard your changes and restore the original data."
+                  : "Discard your changes here and start over."
+              }
             >
               <ButtonLoading loading={pendingAction === "reset"}>{words.reset}</ButtonLoading>
             </Button>

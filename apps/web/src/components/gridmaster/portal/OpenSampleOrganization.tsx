@@ -38,7 +38,7 @@ export function OpenSampleOrganization({ onClose }: { onClose: () => void }) {
       toast.error(
         formatClientErrorMessage(
           body?.error,
-          "We couldn't open the sample organization. Try again.",
+          "We couldn't open your sample organization. Try again.",
         ),
       );
     } catch {
@@ -58,9 +58,9 @@ export function OpenSampleOrganization({ onClose }: { onClose: () => void }) {
   if (openElsewhere && !isOpening) {
     return (
       <ConfirmDialog
-        title="Open the sample organization here instead?"
-        message="It's open in another window or device. Opening it here closes it there and discards those changes."
-        confirmLabel="Open here instead"
+        title="Open your sample organization here?"
+        message="It is open in another window or on another device. Opening it here ends that session and discards its changes."
+        confirmLabel="Open here"
         cancelLabel="Cancel"
         variant="danger"
         onConfirm={() => open(true)}
@@ -72,7 +72,7 @@ export function OpenSampleOrganization({ onClose }: { onClose: () => void }) {
     <BrandLoadingScreen
       animation="climb"
       revealAfterMs={0}
-      label="Opening the sample organization"
+      label="Opening your sample organization"
     />
   );
 }
