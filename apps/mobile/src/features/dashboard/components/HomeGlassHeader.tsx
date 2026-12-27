@@ -19,7 +19,6 @@ import { NumericBadge } from "../../../shared/components/NumericBadge";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
 import { WashInk, type WashTone } from "../../../shared/layout/WashInk";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { homeWash } from "../../../shared/theme/home-wash";
 import { mobileHomeGlass, mobileSpace } from "../../../shared/theme/tokens";
 import { moonAge } from "../../calm-home/art/moon";
@@ -106,13 +105,12 @@ export function HomeGlassGreeting({
   ownsStatusBar?: boolean;
 }) {
   const focused = useIsFocused() && ownsStatusBar;
-  const ink = useLightInk();
   return (
     <WashInk initial="blue" style={styles.greetingCopy}>
       {(tone) => (
         <>
           {focused ? <StatusBar style="light" /> : null}
-          <Text fit="fixed" style={[styles.date, ink.secondary(tone)]}>
+          <Text fit="fixed" style={[styles.date, LIGHT_INK.secondary(tone)]}>
             {formatHomeDateLine(todayDate)}
           </Text>
           {/* Its designed size at any text size; `fit` would hold it to one line. */}
@@ -120,7 +118,7 @@ export function HomeGlassGreeting({
             accessibilityRole="header"
             allowFontScaling={false}
             maxLines={oneLine ? 1 : 2}
-            style={[styles.greeting, ink.primary(tone)]}
+            style={[styles.greeting, LIGHT_INK.primary(tone)]}
             wrapAs={firstName && !oneLine ? `${greeting}\n${firstName}` : undefined}
           >
             {firstName ? `${greeting} ${firstName}` : greeting}
@@ -178,7 +176,6 @@ export function HomeGlassWeek({
         : heading.dates;
   const weekLabel = coveragePercent != null ? `${heading.title} · Coverage` : heading.title;
   const openCoverage = coveragePercent != null ? coverage?.onOpen : undefined;
-  const ink = useLightInk();
   // While another week loads its figure isn't known, only its dates, so the
   // caption's line stays empty rather than close up: the arrows would move
   // under the finger that is stepping with them.
@@ -203,7 +200,7 @@ export function HomeGlassWeek({
               onTint={tone !== "light"}
             >
               <AppIcon
-                color={ink.glyph(tone)}
+                color={LIGHT_INK.glyph(tone)}
                 name={TODAY_ICON[todayLies(range.startDate, todayDate)]}
                 size={18}
               />
@@ -214,14 +211,14 @@ export function HomeGlassWeek({
             onPress={steps.onPreviousWeek}
             onTint={tone !== "light"}
           >
-            <AppIcon color={ink.glyph(tone)} name="back" size={18} />
+            <AppIcon color={LIGHT_INK.glyph(tone)} name="back" size={18} />
           </ChromeIconButton>
           <ChromeIconButton
             accessibilityLabel="Next week"
             onPress={steps.onNextWeek}
             onTint={tone !== "light"}
           >
-            <AppIcon color={ink.glyph(tone)} name="forward" size={18} />
+            <AppIcon color={LIGHT_INK.glyph(tone)} name="forward" size={18} />
           </ChromeIconButton>
         </>
       )}
@@ -231,13 +228,13 @@ export function HomeGlassWeek({
     <WashInk initial="blue" style={styles.weekLabelRow}>
       {(tone) => (
         <>
-          <Text fit="fixed" style={[styles.eyebrow, ink.secondary(tone)]}>
+          <Text fit="fixed" style={[styles.eyebrow, LIGHT_INK.secondary(tone)]}>
             {weekLabel}
           </Text>
           {loading ? (
             <ActivityIndicator
               accessibilityLabel="Loading week"
-              color={ink.secondaryColor(tone)}
+              color={LIGHT_INK.secondaryColor(tone)}
               size="small"
               testID="period-loading"
             />
@@ -260,10 +257,13 @@ export function HomeGlassWeek({
               <Text
                 accessibilityLabel={figure.label}
                 fit="fixed"
-                style={[styles.figure, ink.primary(tone)]}
+                style={[styles.figure, LIGHT_INK.primary(tone)]}
               >
                 {figure.whole}
-                <Text fit="fixed" style={[styles.figure, styles.figureFaint, ink.faint(tone)]}>
+                <Text
+                  fit="fixed"
+                  style={[styles.figure, styles.figureFaint, LIGHT_INK.faint(tone)]}
+                >
                   {figure.rest}
                 </Text>
               </Text>
@@ -282,7 +282,7 @@ export function HomeGlassWeek({
                 allowFontScaling={false}
                 ellipsizeMode="tail"
                 numberOfLines={2}
-                style={[styles.dates, ink.primary(tone)]}
+                style={[styles.dates, LIGHT_INK.primary(tone)]}
               >
                 {caption}
               </Text>
@@ -291,7 +291,7 @@ export function HomeGlassWeek({
                 align="start"
                 fit="fixed"
                 waitsForFit={caption.length > SHORT_DATES}
-                style={[styles.dates, ink.primary(tone)]}
+                style={[styles.dates, LIGHT_INK.primary(tone)]}
               >
                 {caption}
               </FitText>
@@ -308,7 +308,7 @@ export function HomeGlassWeek({
         <WashInk initial="blue">
           {(tone) => (
             <Pressable accessible={false} disabled={!openCoverage} onPress={openCoverage}>
-              <Text fit="fixed" style={[styles.caption, ink.secondary(tone)]}>
+              <Text fit="fixed" style={[styles.caption, LIGHT_INK.secondary(tone)]}>
                 {caption}
               </Text>
             </Pressable>
@@ -400,7 +400,6 @@ function HolidayDrawing({
  * open iPhone Duo held tall, which has no side column for it.
  */
 export function HomeGlassBell({ unreadCount }: { unreadCount: number }) {
-  const ink = useLightInk();
   return (
     <WashInk initial="blue" style={styles.bell}>
       {(tone) => (
@@ -419,7 +418,7 @@ export function HomeGlassBell({ unreadCount }: { unreadCount: number }) {
           onPress={() => router.push("/alerts")}
           onTint={tone !== "light"}
         >
-          <AppIcon color={ink.glyph(tone)} name="alerts" size={19} />
+          <AppIcon color={LIGHT_INK.glyph(tone)} name="alerts" size={19} />
         </ChromeIconButton>
       )}
     </WashInk>
@@ -502,25 +501,21 @@ export function HomeGlassHeader<Value extends string>({
 }
 
 /**
- * Home's white type turned to the theme's ink once it scrolls onto the light
- * end of the wash; off the wash, or over the blue, nothing is added.
+ * Home's white type turned near-black once it scrolls past the blue; off the
+ * wash, or over the blue, nothing is added.
  */
-function useLightInk() {
-  const mobileColors = useMobileColors();
-  const onLight = (tone: WashTone | null) => tone === "light";
-  return {
-    primary: (tone: WashTone | null) =>
-      onLight(tone) ? { color: mobileColors.textPrimary } : null,
-    secondary: (tone: WashTone | null) =>
-      onLight(tone) ? { color: mobileColors.textSecondary } : null,
-    secondaryColor: (tone: WashTone | null) =>
-      onLight(tone) ? mobileColors.textSecondary : mobileHomeGlass.textSecondary,
-    faint: (tone: WashTone | null) => (onLight(tone) ? { color: mobileColors.textSubtle } : null),
-    /** A button's glyph: white on the blue's dark glass, ink on the light's. */
-    glyph: (tone: WashTone | null) =>
-      onLight(tone) ? mobileColors.textPrimary : mobileHomeGlass.text,
-  };
-}
+const onLight = (tone: WashTone | null) => tone === "light";
+const LIGHT_INK = {
+  primary: (tone: WashTone | null) => (onLight(tone) ? { color: mobileHomeGlass.inkOnPale } : null),
+  secondary: (tone: WashTone | null) =>
+    onLight(tone) ? { color: mobileHomeGlass.inkOnPale } : null,
+  secondaryColor: (tone: WashTone | null) =>
+    onLight(tone) ? mobileHomeGlass.inkOnPale : mobileHomeGlass.textSecondary,
+  faint: (tone: WashTone | null) => (onLight(tone) ? { color: mobileHomeGlass.inkOnPale } : null),
+  /** A button's glyph: white on the blue's dark glass, ink on the light's. */
+  glyph: (tone: WashTone | null) =>
+    onLight(tone) ? mobileHomeGlass.inkOnPale : mobileHomeGlass.text,
+};
 
 const EYEBROW = {
   ...mobileHomeGlass.type.eyebrow,

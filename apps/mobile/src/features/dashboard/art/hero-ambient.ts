@@ -23,6 +23,8 @@ export type AmbientPage = {
   formFoot: number;
   colors: readonly string[] | null;
   across?: boolean;
+  /** Small marks nothing may fall behind, such as page dots. */
+  clear?: readonly AmbientRect[];
   /** Where the ground is pale, for a ground neither down nor across. Replaces `from`. */
   pale?: (x: number, y: number) => boolean;
 };
@@ -343,6 +345,7 @@ export function heroAmbient(
     const key = `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
     grid.set(key, [...(grid.get(key) ?? []), { x, y, reach }]);
     widest = Math.max(widest, reach);
+    if (page?.clear?.some((rect) => distance(x, y, rect) < reach + GAP)) continue;
     const color = kind.colors[i % kind.colors.length]!;
     const at = `<g transform="translate(${n(x)} ${n(y)})"`;
     const overText = text.some((rect) => within(x, y, rect)) ? AMBIENT_OVER_TEXT : 1;

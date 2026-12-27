@@ -14,13 +14,14 @@ import { homeHolidayArt } from "../../features/dashboard/art/holiday-art";
 import { useSplitLayout } from "../layout/SplitView";
 import { ThemeScope, useIsDarkMode } from "../providers/ThemeModeProvider";
 import {
-  DAY_PAGE_BELOW_FORM,
   DAY_PAGE_FALL,
   DAY_PAGE_FOLD_GUTTER,
   DAY_PAGE_FORM_GUTTER,
   dayPageFormColors,
   dayPageHeadColors,
+  dayPageHeight,
   dayPagePool,
+  dayPageSheetColors,
   dayPageWash,
   drawnIn,
   type DayPagePool,
@@ -85,7 +86,28 @@ export function DayPageForm({ look, children }: PropsWithChildren<{ look: Holida
   );
 }
 
-/** The app's own colors again, for a sheet opened from the form. */
+/**
+ * A sheet opened over the page: its main button and links in the day's color
+ * too. `overDayPage` is false where the app itself is behind, which stays blue.
+ */
+export function DayPageSheet({
+  overDayPage = true,
+  children,
+}: PropsWithChildren<{ overDayPage?: boolean }>) {
+  const isDark = useIsDarkMode();
+  const { look } = usePhoneDay();
+  const colors = useMemo(
+    () => (overDayPage ? dayPageSheetColors(look, isDark) : undefined),
+    [look, isDark, overDayPage],
+  );
+  return (
+    <ThemeScope colors={colors} theme={isDark ? "dark" : "light"}>
+      {children}
+    </ThemeScope>
+  );
+}
+
+/** The app's own colors again, for a picture of the app on the page. */
 export function AppColors({ children }: PropsWithChildren) {
   return <ThemeScope theme={useIsDarkMode() ? "dark" : "light"}>{children}</ThemeScope>;
 }
@@ -109,6 +131,7 @@ export function DayPageBackdrop({
   formFoot,
   text = NO_TEXT,
   focus = null,
+  clear = NO_TEXT,
   fold = null,
   scrollY,
 }: {
@@ -120,6 +143,8 @@ export function DayPageBackdrop({
   text?: readonly AmbientRect[];
   /** The drawing's place, which pieces keep clear of. */
   focus?: AmbientRect | null;
+  /** Small marks nothing falls behind. */
+  clear?: readonly AmbientRect[];
   /** Opened out on an iPhone Duo, where the form's half starts (`useDayPageFold`). */
   fold?: number | null;
   scrollY?: SharedValue<number>;
@@ -127,8 +152,7 @@ export function DayPageBackdrop({
   const isDark = useIsDarkMode();
   const { width, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const height =
-    fold === null ? Math.max(windowHeight, formTop + DAY_PAGE_BELOW_FORM) : windowHeight;
+  const height = fold === null ? dayPageHeight(formTop, windowHeight) : windowHeight;
   const { look, art, night } = day;
   const wash = fold === null ? dayPageWash(look, isDark, formTop, height) : null;
   const pool = useMemo(
@@ -146,10 +170,11 @@ export function DayPageBackdrop({
             from: fold ?? (isDark ? top : top + 60),
             across: fold !== null,
             formFoot: foot,
+            clear,
             colors: isDark ? null : DAY_PAGE_FALL[look],
           })
         : null,
-    [art, focus, fold, foot, height, isDark, look, night, text, top, width],
+    [art, clear, focus, fold, foot, height, isDark, look, night, text, top, width],
   );
   const moving = useAnimatedStyle(() => ({
     transform: [{ translateY: scrollY ? -scrollY.value : 0 }],

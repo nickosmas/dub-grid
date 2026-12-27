@@ -22,7 +22,6 @@ import { REQUEST_SEARCH_PLACEHOLDER } from "../../../shift-requests/lib/request-
 import { formatRequestRowWhen } from "../../../shift-requests/lib/request-shift-label";
 import { buildRequestActions } from "../../../shift-requests/screens/RequestsScreen";
 import { createStyles as createRequestsStyles } from "../../../shift-requests/screens/requestsScreenStyles";
-import { DuoPane } from "./DuoHomePreview";
 import { OpenDuoFrame, PhoneFrame } from "./PreviewFrames";
 import {
   PREVIEW_REQUEST_EMPLOYEE_ID,
@@ -35,6 +34,8 @@ const noop = () => undefined;
 // What else a staff member's tab holds beside what waits on them.
 const OPEN_SHIFTS = 2;
 const YOUR_REQUESTS = 1;
+// Where iOS starts a large title in the list half, under the navigation bar.
+const LARGE_TITLE_TOP = 84;
 
 /**
  * The Requests tab as a staff member has it (`shift-requests/screens/RequestsScreen.tsx`):
@@ -113,19 +114,17 @@ export function CoverShiftsPreview() {
 
   return (
     <OpenDuoFrame
-      detail={
-        <DuoPane detail>
-          <SwapDetail request={swap} today={today} />
-        </DuoPane>
-      }
+      detail={<SwapDetail request={swap} today={today} />}
       list={
-        <DuoPane detail>
-          {title}
-          <PaneSearch placeholder={REQUEST_SEARCH_PLACEHOLDER} onChange={noop} />
+        <View style={styles.list}>
+          <View style={styles.title}>{title}</View>
+          <View style={styles.search}>
+            <PaneSearch placeholder={REQUEST_SEARCH_PLACEHOLDER} onChange={noop} />
+          </View>
           {page}
           <View style={styles.spacer} />
           <PastRequestsButton onPress={noop} />
-        </DuoPane>
+        </View>
       }
       tab="requests"
     />
@@ -134,6 +133,7 @@ export function CoverShiftsPreview() {
 
 /** The swap as the Duo's right pane opens it: the phone's card, with who else works its shifts. */
 function SwapDetail({ request, today }: { request: MobileShiftRequest; today: string }) {
+  const mobileColors = useMobileColors();
   const now = useMemo(() => new Date(`${today}T09:41:00`), [today]);
   const working = useMemo(() => {
     const entries = buildPreviewSwapRoster(today);
@@ -171,7 +171,9 @@ function SwapDetail({ request, today }: { request: MobileShiftRequest; today: st
           working={working}
         />
       </View>
-      <RequestCardActions actions={actions} />
+      <View style={[styles.answers, { borderTopColor: mobileColors.borderSubtle }]}>
+        <RequestCardActions actions={actions} />
+      </View>
     </>
   );
 }
@@ -181,11 +183,33 @@ const styles = StyleSheet.create({
     gap: mobileSpace.lg,
     paddingTop: mobileSpace.md,
   },
+  // Under the navigation bar's height, as iOS stands a large title.
+  list: {
+    flex: 1,
+    paddingTop: LARGE_TITLE_TOP,
+    paddingHorizontal: getScreenGutter(),
+    paddingBottom: mobileSpace.xl,
+  },
+  title: {
+    marginLeft: -mobileSpace.xs,
+    marginBottom: mobileSpace.sm,
+  },
+  search: {
+    marginBottom: mobileSpace["3xl"],
+  },
   // Scrolls under the answers in the app, so here it ends where they start.
   detail: {
     flex: 1,
     minHeight: 0,
     overflow: "hidden",
+    paddingTop: mobileSpace["2xl"],
+    paddingHorizontal: getScreenGutter(),
+  },
+  answers: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: mobileSpace.md,
+    paddingBottom: mobileSpace["3xl"],
+    paddingHorizontal: getScreenGutter(),
   },
   spacer: {
     flex: 1,

@@ -367,14 +367,19 @@ one it names.
   (Home, a staff member's Requests, the shift page) in a phone or iPhone Duo
   standing on the page, never in a card, and Turn on notifications shows its
   lock screen the same way ("mockups should not be in white cards like login
-  page forms, notification mockups", owner, 2026-12-22). Light: solid white fields, a button and links in the
+  page forms, notification mockups", owner, 2026-12-22).
+  A phone's foot melts into the page's own colors where it stands, a step above
+  the dots, never into one flat color, and no half-faded words show under it
+  (owner, 2026-12-26). Light: solid white fields, a button and links in the
   day's color. Dark: see-through fields, a white button and white links.
   What drifts on a holiday goes all the way down, barely there behind the
   form and in the day's deeper colors where the light page is pale. The
   colors turn pale by where the form starts, never by a share of the screen,
   and scroll with the page, so every word reads to AA on every day in both
   themes; messages and password rules sit on the fields' own fill
-  (`day-page.test.ts`). The privacy sheet over them only darkens the page.
+  (`day-page.test.ts`). A sheet over them, the privacy
+  sheet included, wears the day's color too, while buttons inside the app stay
+  blue (owner, 2026-12-26).
   The web's sign-in keeps its own. Design: "Sign-in screens in the day's
   colors" canvas.
 - Drawings follow the hour where the organization is (owner, 2026-12-12):
@@ -995,14 +1000,17 @@ one it names.
   2026-12-22, "build it" on the "First run and sign-in redesign" canvas,
   replacing 2026-12-21's card on the right half and the first run centered on
   the fold): the logo, the words and the day's drawing on the left half, on a
-  pool of the day's color that gathers behind them and melts out toward the
-  far corner with no ring or band; the form, preview or lock screen, the dots
+  pool of the day's color that thins at one steady pace from the left edge of
+  the screen to the right, which turns nearly as pale as a phone (owner, 2026-12-26); the form, preview or lock screen, the dots
   and the button straight on the page on the right half, clear of the
   keyboard. Every word reads to AA on the pool and where the form stands,
-  every day, both themes (`day-page.test.ts`). Opened out, each slide's
+  every day, both themes (`day-page.test.ts`). In every pose fields carry a faint hairline in the
+  day's color, the main button keeps the day's color before it can be pressed
+  (never gray), and nothing falls behind the page dots (owner, 2026-12-26). Opened out, each slide's
   preview is an iPhone Duo held wide showing the app's own split for it, and
-  so is the lock screen; the words on the left follow the slide. No mock-up
-  draws a crease. Closed, the first slide shows a closed Duo; otherwise a
+  so is the lock screen; the words on the left follow the slide. Every
+  mock-up matches the real app in that pose, from its layout and side column to
+  its words (owner, 2026-12-26). No mock-up draws a crease. Closed, the first slide shows a closed Duo; otherwise a
   phone. Closed or held tall the pages are a
   phone's. Home wears the holiday's drawing beside the week, with its
   pieces drifting across the header, in every pose, Team and an empty week
