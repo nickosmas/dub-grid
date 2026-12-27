@@ -318,7 +318,7 @@ async function loadOversightFactsUncached(serviceClient: QueryClient) {
     // organization's last publish and the compliance lists read them (F-265).
     selectAllPages(() =>
       serviceClient
-        .from("audit_log")
+        .from("audit_log_full")
         .select(
           "id, org_id, actor_id, actor_email, action, resource_type, resource_id, details, created_at, impersonation_session_id",
         )

@@ -2,6 +2,7 @@ import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withoutPrivateDetails } from "@/lib/audit/support-access";
 import { fetchAllRows } from "@/lib/db/shared";
 import {
   fetchPublishedShiftRows,
@@ -109,12 +110,29 @@ async function requestsCsv(
   );
 }
 
+/** One line of the activity log. Who on the DubGrid team acted, and why, stays out. */
+export function activityRow(row: Record<string, unknown>): string[] {
+  const byDubGrid = row.by_dubgrid === true;
+  const details =
+    byDubGrid && row.details != null
+      ? withoutPrivateDetails(row.details as Record<string, unknown>)
+      : row.details;
+  return [
+    text(row.created_at),
+    byDubGrid ? "DubGrid" : text(row.actor_email),
+    text(row.action),
+    text(row.resource_type),
+    text(row.resource_id),
+    details == null ? "" : JSON.stringify(details),
+  ];
+}
+
 /** The organization's own activity; DubGrid support's platform records stay out. */
 async function activityCsv(client: SupabaseClient, orgId: string): Promise<string> {
   const rows = await pagedRows((from, to) =>
     client
       .from("audit_log")
-      .select("created_at, actor_email, action, resource_type, resource_id, details")
+      .select("created_at, actor_email, action, resource_type, resource_id, details, by_dubgrid")
       .eq("org_id", orgId)
       .or("details->>initiated_by.is.null,details->>initiated_by.neq.gridmaster")
       .order("created_at")
@@ -123,14 +141,7 @@ async function activityCsv(client: SupabaseClient, orgId: string): Promise<strin
   );
   return buildCsv(
     ["Time", "By", "Action", "Subject", "Subject id", "Details"],
-    rows.map((row) => [
-      text(row.created_at),
-      text(row.actor_email),
-      text(row.action),
-      text(row.resource_type),
-      text(row.resource_id),
-      row.details == null ? "" : JSON.stringify(row.details),
-    ]),
+    rows.map(activityRow),
   );
 }
 

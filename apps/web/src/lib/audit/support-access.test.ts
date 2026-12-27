@@ -80,11 +80,28 @@ describe("a visit as the organization reads it", () => {
     );
   });
 
+  it("knows a change made inside a member's account once it no longer names anyone", () => {
+    const shown = forOrganizationReader(
+      entry({ action: "role.changed", actorId: null, details: { from: "a" }, byDubGrid: true }),
+    );
+    expect(shown).toMatchObject({ actorName: "DubGrid Support", details: { from: "a" } });
+    expect(isSystemActivity(shown)).toBe(false);
+  });
+
   it("carries no reason, session or team member", () => {
     const sent = JSON.stringify(forOrganizationReader(entry()));
     for (const secret of [REASON, "session-1", "team-member-id", "support.person", "Sam Support"]) {
       expect(sent).not.toContain(secret);
     }
+  });
+
+  it("says an organization was suspended without the reason typed for the team", () => {
+    const details = { initiated_by: "gridmaster", reason: REASON };
+    const shown = forOrganizationReader(
+      entry({ action: "org.suspended", resourceType: "organization", details }),
+    );
+    expect(describeAction(shown)).toBe("Suspended the organization");
+    expect(JSON.stringify(shown)).not.toContain(REASON);
   });
 
   it("reads as DubGrid Support's, not as an automatic update", () => {

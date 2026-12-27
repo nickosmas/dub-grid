@@ -280,6 +280,7 @@ describe.runIf(dbReachable)("caller_org_id / caller_org_role SQL layer", () => {
     `);
     // Service-role only by design: each revokes anon and authenticated.
     expect(policylessTables.map((row) => row.table_name)).toEqual([
+      "audit_log_private",
       "billing_invoice_events",
       "calendar_feed_tokens",
       "day_staffing_needs",

@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
       serviceClient.from("organization_memberships").select("*").eq("user_id", userId),
       serviceClient.from("employees").select("*").eq("user_id", userId),
       serviceClient
-        .from("audit_log")
+        .from("audit_log_full")
         .select("*")
         .eq("actor_id", userId)
         .order("created_at", { ascending: false })

@@ -1360,6 +1360,8 @@ export interface FullAuditLogEntry {
   shiftCells?: AuditShiftCell[];
   /** A publish's changed days, the people they belong to, and the notes it added. */
   publishDays?: PublishDays;
+  /** The DubGrid team did this, inside a member's account included. */
+  byDubGrid?: boolean;
   /** Where it came from. Gridmaster's logs only; an organization's own never carries it. */
   origin?: AuditOrigin;
 }

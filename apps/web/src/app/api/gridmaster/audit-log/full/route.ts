@@ -96,10 +96,17 @@ export async function GET(req: NextRequest) {
     const page = group
       ? await collectGroupedPage(
           (offset, limit) =>
-            fetchFilteredAuditRows(reader.serviceClient, { ...filters, offset, limit }),
+            fetchFilteredAuditRows(
+              reader.serviceClient,
+              { ...filters, offset, limit },
+              reader.audience,
+            ),
           { offset: filters.offset ?? 0, limit: filters.limit ?? 50 },
         )
-      : { rows: await fetchFilteredAuditRows(reader.serviceClient, filters), nextOffset: null };
+      : {
+          rows: await fetchFilteredAuditRows(reader.serviceClient, filters, reader.audience),
+          nextOffset: null,
+        };
     const loadResolvers = (orgId: string) => fetchShiftChangeResolvers(reader.serviceClient, orgId);
     const named = await withPublishDays(
       reader.serviceClient,
