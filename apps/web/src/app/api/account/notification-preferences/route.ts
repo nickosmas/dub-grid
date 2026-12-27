@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "account notification preferences GET failed");
     return NextResponse.json(
-      { error: "We couldn't load your notification settings. Refresh and try again." },
+      { error: "Couldn't load your notification settings. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -60,7 +60,7 @@ export async function PUT(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "account notification preferences PUT failed");
     return NextResponse.json(
-      { error: "We couldn't save your notification settings. Try again." },
+      { error: "Couldn't save your notification settings. Try again." },
       { status: 500 },
     );
   }

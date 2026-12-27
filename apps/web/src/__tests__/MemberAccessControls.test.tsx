@@ -71,7 +71,7 @@ describe("MemberAccessControls: a cancelled step-up (F-69)", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Edit admin access" }));
+    await user.click(screen.getByRole("button", { name: "Edit permissions" }));
     await user.click(await screen.findByRole("switch", { name: "Coverage view" }));
     await user.click(screen.getByRole("button", { name: /^save$/i }));
     await user.click(await screen.findByRole("button", { name: /^save$/i }));

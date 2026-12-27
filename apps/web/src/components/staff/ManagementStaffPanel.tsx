@@ -921,7 +921,7 @@ export function ManagementStaffPanel({
                             marginBottom: 4,
                           }}
                         >
-                          Role
+                          Access role
                         </div>
                         <span
                           style={{
@@ -987,7 +987,7 @@ export function ManagementStaffPanel({
                             marginBottom: 4,
                           }}
                         >
-                          Last Active
+                          Last active
                         </div>
                         <div
                           style={{

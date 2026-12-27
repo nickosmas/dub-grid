@@ -4,5 +4,5 @@
 // names replacement because a reissue is the likeliest reason a link the
 // person still holds has stopped working.
 export const DEAD_INVITATION_MESSAGE =
-  "This invitation link no longer works. A new invitation replaces any earlier one, so if you have a more recent invitation email, use its link. If you've already accepted, sign in. Otherwise, ask the organization that invited you for a new invitation.";
+  "Use the link in your newest invitation email. If you already accepted, sign in. Otherwise, ask for a new invitation.";
 export const DEAD_INVITATION_CODE = "INVITATION_INVALID";

@@ -102,9 +102,7 @@ describe("AcceptTermsPage recovery", () => {
     rejectAcceptance?.({ status: 503, message: "private provider detail" });
 
     await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith(
-        "We can't reach DubGrid right now. Try again in a moment.",
-      );
+      expect(toastError).toHaveBeenCalledWith("We can't reach DubGrid right now. Try again.");
     });
     expect(screen.queryByText("private provider detail")).not.toBeInTheDocument();
     expect(button).toBeEnabled();

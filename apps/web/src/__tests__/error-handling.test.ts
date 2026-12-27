@@ -113,7 +113,7 @@ describe("handleApiError", () => {
   it("includes action context when provided", async () => {
     await handleApiError(new Error("connection refused"), "save employee");
     expect(mockToastError).toHaveBeenCalledWith(
-      expect.stringContaining("We couldn't save employee."),
+      expect.stringContaining("Couldn't save employee."),
       expect.any(Object),
     );
   });

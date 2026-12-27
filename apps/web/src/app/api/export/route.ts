@@ -203,7 +203,7 @@ export async function GET(req: NextRequest) {
     // used to probe this route for free, unauthenticated and unrate-limited.
     if (!(await isFeatureEnabled("csv_export"))) {
       return NextResponse.json(
-        { error: "Exports are unavailable right now. Try again in a moment." },
+        { error: "Exports are unavailable right now. Try again." },
         { status: 503 },
       );
     }
@@ -280,6 +280,6 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     Sentry.captureException(err, { extra: { context: "export" } });
     logger.error({ error: err }, "Export failed");
-    return NextResponse.json({ error: "We couldn't export that. Try again." }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't export that. Try again." }, { status: 500 });
   }
 }

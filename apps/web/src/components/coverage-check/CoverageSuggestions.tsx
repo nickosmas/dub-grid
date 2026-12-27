@@ -208,7 +208,7 @@ export function CoverageDayDetail({
         <EmptyState
           size="inline"
           title="No fixes found for this day"
-          description="Select a short cell to see why each qualified person isn't suggested."
+          description="Select a short cell to see why."
         />
       ) : null}
     </section>

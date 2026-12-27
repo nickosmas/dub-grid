@@ -623,7 +623,7 @@ async function offboardHereOnly(input: {
     },
   );
   if (result.status >= 400) {
-    throw new Error(String(result.body.error ?? "We couldn't offboard them. Try again."));
+    throw new Error(String(result.body.error ?? "Couldn't offboard them. Try again."));
   }
 }
 

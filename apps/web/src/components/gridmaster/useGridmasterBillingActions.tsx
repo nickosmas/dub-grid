@@ -93,7 +93,7 @@ export function useGridmasterBillingActions(): GridmasterBillingActions {
       invalidateBilling();
     } catch (error) {
       toast.error(
-        formatClientErrorMessage(error, "We couldn't refresh the billing details. Try again."),
+        formatClientErrorMessage(error, "Couldn't refresh the billing details. Try again."),
       );
     } finally {
       setBusyOrgId(null);
@@ -119,7 +119,7 @@ export function useGridmasterBillingActions(): GridmasterBillingActions {
       invalidateBilling();
     } catch (error) {
       toast.error(
-        formatClientErrorMessage(error, "We couldn't complete that billing action. Try again."),
+        formatClientErrorMessage(error, "Couldn't complete that billing action. Try again."),
       );
     } finally {
       setBusyOrgId(null);

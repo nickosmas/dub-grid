@@ -125,7 +125,7 @@ async function handlePOST(req: NextRequest, timer: Timer) {
   try {
     body = await req.json();
   } catch {
-    return json({ error: "We couldn't sign you in. Try again." }, { status: 400 });
+    return json({ error: "Couldn't sign you in. Try again." }, { status: 400 });
   }
 
   const parsed = mobileAuthLoginBodySchema.safeParse(body);
@@ -273,7 +273,7 @@ async function handlePOST(req: NextRequest, timer: Timer) {
       });
       return json(
         {
-          error: formatClientErrorMessage(error, "We couldn't sign you in. Try again in a moment."),
+          error: formatClientErrorMessage(error, "Couldn't sign you in. Try again."),
           ...(error.code ? { code: error.code } : {}),
           ...error.details,
         },
@@ -287,7 +287,7 @@ async function handlePOST(req: NextRequest, timer: Timer) {
       reason: "service_unavailable",
       metadata: { targetHash: emailHash, sourceHash, surface: "mobile" },
     });
-    return json({ error: "We couldn't sign you in. Try again in a moment." }, { status: 503 });
+    return json({ error: "Couldn't sign you in. Try again." }, { status: 503 });
   }
 }
 

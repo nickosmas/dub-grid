@@ -512,7 +512,7 @@ export async function requireAuthenticatedUserWithClaims(
       // state is present but cannot be verified.
       return {
         response: NextResponse.json(
-          { error: "We couldn't verify your Practice Mode session. Try again." },
+          { error: "Couldn't verify your Practice Mode session. Try again." },
           { status: 503 },
         ),
       };

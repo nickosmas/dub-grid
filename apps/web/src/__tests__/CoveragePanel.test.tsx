@@ -196,11 +196,7 @@ describe("CoveragePanel", () => {
   it("compares the draft with the published schedule", () => {
     renderPanel();
 
-    expect(
-      screen.getByText(
-        "Compared with the published schedule, this draft opens 1 gap and closes 1.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("This draft opens 1 gap and closes 1.")).toBeInTheDocument();
   });
 
   it("marks opened and closed cells in the changes view and fades only started ones", () => {
@@ -654,9 +650,7 @@ describe("CoveragePanel", () => {
       ).toBeInTheDocument();
       fireEvent.click(dateHeading(/Wednesday, October 28/));
       expect(day().getByText("No fixes found for this day")).toBeInTheDocument();
-      expect(
-        day().getByText("Select a short cell to see why each qualified person isn't suggested."),
-      ).toBeInTheDocument();
+      expect(day().getByText("Select a short cell to see why.")).toBeInTheDocument();
     });
 
     it("gives someone who cannot edit shifts no suggestions and plain date headings", () => {
@@ -778,7 +772,7 @@ describe("CoveragePanel", () => {
           .getAllByRole("listitem")
           .map((item) => item.textContent),
       ).toEqual([
-        "Auto-build starts from recurring schedules and works around absences and waiting requests.",
+        "Fills short shifts, starting with recurring schedules.",
         "Nothing changes until you apply it.",
       ]);
       fireEvent.click(section().getByRole("button", { name: "Build schedule" }));
@@ -801,7 +795,7 @@ describe("CoveragePanel", () => {
       );
 
       expect(section().getByRole("status")).toHaveTextContent(
-        "Every shift is staffedThere's nothing for Auto-build to do in this period. To build it again from the start, clear it with bulk delete first.",
+        "Every shift is staffedTo rebuild this period, clear it with Bulk Delete first.",
       );
       expect(section().queryByRole("button")).not.toBeInTheDocument();
       expect(section().queryByRole("switch")).not.toBeInTheDocument();
@@ -814,7 +808,7 @@ describe("CoveragePanel", () => {
       withBuild({ status: "idle" }, { todayKey: "2026-11-02" });
 
       expect(section().getByRole("status")).toHaveTextContent(
-        "This period has passedAuto-build only fills days from today on. To fix a past day, select it on the schedule and choose Correct this day.",
+        "This period has passedTo fix a past day, select it and choose Correct this day.",
       );
       expect(section().queryByRole("button")).not.toBeInTheDocument();
       expect(section().queryByRole("switch")).not.toBeInTheDocument();
@@ -1166,8 +1160,7 @@ describe("CoveragePanel", () => {
             { employeeId: "ben", dateKey: "2026-10-26", days: 6 },
           ],
         });
-        const name =
-          "These recurring shifts were left out to avoid too many workdays in a row or in a week.";
+        const name = "Left out to avoid too many workdays.";
         expect(
           within(section().getByRole("list", { name })).getAllByRole("listitem").map(spokenText),
         ).toEqual(["Ben Shepherd on Mon, Oct 26 and Tue, Oct 27."]);

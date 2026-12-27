@@ -138,12 +138,10 @@ describe("PermissionsEditor", () => {
     renderEditor({ labels: { certificationLabel: "Skill Levels", focusAreaLabel: "Wings" } });
 
     expect(
-      screen.getByText(
-        /Seeing everyone's requests comes with Approve, Staff: Edit, or Schedule: Edit/,
-      ),
+      screen.getByText(/Anyone who can edit staff or the schedule sees every request/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/contact details, and skill levels/)).toBeInTheDocument();
-    expect(screen.getByText(/departments and wings/)).toBeInTheDocument();
+    expect(screen.getByText(/contact details and skill levels/)).toBeInTheDocument();
+    expect(screen.getByText(/Departments, wings,/)).toBeInTheDocument();
   });
 
   it("runs the review step before saving when one is supplied", async () => {

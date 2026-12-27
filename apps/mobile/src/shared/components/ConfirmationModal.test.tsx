@@ -83,7 +83,7 @@ describe("ConfirmationModal", () => {
       <ConfirmationModal
         body="The staff profile will be updated."
         confirmLabel="Save"
-        error="We couldn't save those staff details right now."
+        error="Couldn't save those staff details."
         onCancel={vi.fn()}
         onConfirm={vi.fn()}
         title="Save these changes?"
@@ -92,9 +92,7 @@ describe("ConfirmationModal", () => {
     );
 
     expect(
-      within(screen.getByRole("alert")).getByText(
-        "We couldn't save those staff details right now.",
-      ),
+      within(screen.getByRole("alert")).getByText("Couldn't save those staff details."),
     ).toBeInTheDocument();
   });
 

@@ -279,7 +279,7 @@ export default function PortalOrganization({
       <div className="flex flex-col gap-[18px]">
         <PortalHeading title="Organization" onBack={back} />
         <Banner tone="danger">
-          {formatClientErrorMessage(failure, "We couldn't load this organization. Try again.")}
+          {formatClientErrorMessage(failure, "Couldn't load this organization. Try again.")}
         </Banner>
       </div>
     ) : (
@@ -328,7 +328,7 @@ export default function PortalOrganization({
           <Banner tone="danger">
             {formatClientErrorMessage(
               tabQuery.error,
-              "We couldn't load this section. Refresh and try again.",
+              "Couldn't load this section. Refresh and try again.",
             )}
           </Banner>
         ) : null}

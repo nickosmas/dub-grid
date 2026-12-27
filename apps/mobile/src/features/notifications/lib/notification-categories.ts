@@ -15,20 +15,19 @@ export const NOTIFICATION_CATEGORIES = [
     key: "schedule",
     icon: "calendar",
     title: "Schedule updates",
-    detail: "One of your shifts is added, changed, or removed when a schedule is published.",
+    detail: "When a published schedule changes your shifts.",
   },
   {
     key: "shift_requests",
     icon: "swap",
     title: "Shift requests",
-    detail:
-      "Your pickup, swap, or call-off request is answered, or someone else's needs your approval.",
+    detail: "When a request is answered or needs your approval.",
   },
   {
     key: "system",
     icon: "permissions",
     title: "Account and sign-in",
-    detail: "Your role or access changes, or a new device signs in to your account.",
+    detail: "When your access changes or a new device signs in.",
   },
 ] as const satisfies ReadonlyArray<{
   key: NotificationCategoryKey;

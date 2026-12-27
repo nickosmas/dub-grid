@@ -154,12 +154,7 @@ function ProfileUpdateDetails({
   const changeKeys = Object.keys(request.requestedChanges);
 
   if (changeKeys.length === 0) {
-    return (
-      <EmptyState
-        size="inline"
-        title="No structured profile fields were included with this request"
-      />
-    );
+    return <EmptyState size="inline" title="This request doesn't list any changes" />;
   }
 
   return (
@@ -286,7 +281,7 @@ export function ProfileChangeRequestQueue({
       toast.error(
         extractErrorMessage(
           requestsQuery.error,
-          "We couldn't load profile requests. Refresh and try again.",
+          "Couldn't load profile requests. Refresh and try again.",
         ),
       );
     }
@@ -316,7 +311,7 @@ export function ProfileChangeRequestQueue({
       toast.success(variables.action === "approve" ? "Request approved." : "Request declined.");
     },
     onError: (error) => {
-      toast.error(extractErrorMessage(error, "We couldn't update that request. Try again."));
+      toast.error(extractErrorMessage(error, "Couldn't update that request. Try again."));
     },
   });
 
@@ -351,7 +346,7 @@ export function ProfileChangeRequestQueue({
           data-tour="people-requests-title"
           className="m-0 text-[length:var(--dg-type-page-title-size)] font-bold tracking-tight text-[var(--dg-color-text-primary)]"
         >
-          People requests
+          Requests
         </h1>
       </div>
 
@@ -360,7 +355,7 @@ export function ProfileChangeRequestQueue({
       {loading ? (
         <RequestQueueSkeleton />
       ) : requests.length === 0 ? (
-        <EmptyState size="compact" heading="No pending people requests" />
+        <EmptyState size="compact" heading="No requests waiting" />
       ) : (
         requests.map((request) => (
           <div key={request.id} className="dg-card">
@@ -386,7 +381,7 @@ export function ProfileChangeRequestQueue({
             </div>
             <div className="dg-card-body flex flex-col gap-3">
               <div className="grid gap-3 rounded-[var(--dg-radius-md)] bg-[var(--dg-color-bg)] p-3 sm:grid-cols-3">
-                <DetailRow label="Requester email" value={request.requesterEmail} />
+                <DetailRow label="Email" value={request.requesterEmail} />
                 <DetailRow label="Submitted" value={formatDate(request.createdAt)} />
                 <DetailRow label="Last updated" value={formatDate(request.updatedAt)} />
               </div>
@@ -409,8 +404,8 @@ export function ProfileChangeRequestQueue({
               {request.resolverNote || request.resolvedAt || request.cancelledAt ? (
                 <div className="rounded-[var(--dg-radius-md)] bg-[var(--dg-color-bg)] p-3">
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <DetailRow label="Resolved at" value={formatDate(request.resolvedAt)} />
-                    <DetailRow label="Canceled at" value={formatDate(request.cancelledAt)} />
+                    <DetailRow label="Answered" value={formatDate(request.resolvedAt)} />
+                    <DetailRow label="Canceled" value={formatDate(request.cancelledAt)} />
                   </div>
                   {request.resolverNote ? (
                     <p className="m-0 mt-3 whitespace-pre-wrap text-[13px] leading-5 text-[var(--dg-color-text-muted)]">

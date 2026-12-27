@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
       "Mobile shift request history failed",
     );
     return NextResponse.json(
-      { error: "We couldn't load request history. Try again." },
+      { error: "Couldn't load request history. Try again." },
       { status: 500 },
     );
   }

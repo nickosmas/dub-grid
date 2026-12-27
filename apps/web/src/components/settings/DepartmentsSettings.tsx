@@ -744,7 +744,7 @@ function DepartmentSection({
         onDepartmentsChange(savedDepts);
         toast.error(focusAreaFailureMessage(focusAreaWrites, focusAreaWrites));
       } else {
-        toast.error(formatClientErrorMessage(err, `We couldn't save ${title.toLowerCase()}.`));
+        toast.error(formatClientErrorMessage(err, `Couldn't save ${title.toLowerCase()}.`));
       }
       Sentry.captureException(err);
     } finally {
@@ -1206,11 +1206,6 @@ function DepartmentSection({
       {(duplicateDepartmentName || duplicateFocusAreaName || error) && (
         <Banner tone="danger" className="mx-4 mb-3">
           <span className="whitespace-pre-wrap break-words">
-            <strong>
-              {duplicateDepartmentName || duplicateFocusAreaName
-                ? "Validation Error:"
-                : "Save Error:"}
-            </strong>{" "}
             {duplicateDepartmentName ?? duplicateFocusAreaName ?? error}
           </span>
         </Banner>
@@ -1371,7 +1366,7 @@ export default function DepartmentsSettings({
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <DepartmentSection
         title={scheduledDepartmentLabel}
-        description={`Appear on the grid, split into ${focusAreaLabel.toLowerCase()}.`}
+        description={"Shown on the schedule."}
         depts={scheduledDepts}
         allDepartments={departments}
         focusAreas={focusAreas}
@@ -1386,7 +1381,7 @@ export default function DepartmentsSettings({
 
       <DepartmentSection
         title={managementDepartmentLabel}
-        description="For people who use the app but don't appear on the schedule (e.g. HR, Reception, Finance)."
+        description="App access without shifts, like HR or Reception."
         depts={managementDepts}
         allDepartments={departments}
         focusAreas={focusAreas}

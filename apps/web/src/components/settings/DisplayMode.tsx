@@ -431,7 +431,7 @@ export default function DisplayMode({
       }
     } catch (err) {
       Sentry.captureException(err);
-      toast.error(changeFailedMessage("We couldn't save that display setting. Try again."));
+      toast.error(changeFailedMessage("Couldn't save that display setting. Try again."));
       return false;
     } finally {
       setSaving(false);
@@ -600,24 +600,14 @@ export default function DisplayMode({
                 color: "var(--dg-color-text-primary)",
               }}
             >
-              Shift detail hover cards
-            </div>
-            <div
-              style={{
-                marginTop: 4,
-                fontSize: "var(--dg-fs-caption)",
-                color: "var(--dg-color-text-muted)",
-                lineHeight: 1.5,
-              }}
-            >
-              Show shift details when hovering a shift on the schedule.
+              Show shift details on hover
             </div>
           </div>
           <Switch
             checked={showShiftDetailHoverCards}
             onChange={setShowShiftDetailHoverCards}
             disabled={saving}
-            ariaLabel="Show shift detail hover cards"
+            ariaLabel="Show shift details on hover"
           />
         </div>
 
@@ -649,7 +639,7 @@ export default function DisplayMode({
                 lineHeight: 1.5,
               }}
             >
-              Show their abbreviations everywhere in the app instead of full names.
+              Uses abbreviations across the app.
             </div>
           </div>
           <Switch
@@ -674,8 +664,8 @@ export default function DisplayMode({
             title="What changed"
             description={
               staffSeeShiftChanges
-                ? "Staff see what each changed shift was before, as well as what it is now."
-                : "Staff see that a shift is new, changed or removed, but not what it was before."
+                ? "Staff see each changed shift before and after."
+                : "Staff see that a shift changed, not what it was before."
             }
             checked={staffSeeShiftChanges}
             onChange={setStaffSeeShiftChanges}
@@ -686,8 +676,8 @@ export default function DisplayMode({
             title="Who published"
             description={
               staffSeePublisher
-                ? "Staff see who published the schedule and when."
-                : "Staff see when the schedule was published, but not who published it."
+                ? "Staff see the publisher's name."
+                : "Staff see only when it was published."
             }
             checked={staffSeePublisher}
             onChange={setStaffSeePublisher}
@@ -708,8 +698,8 @@ export default function DisplayMode({
             title="Absence names"
             description={
               staffSeeAbsenceNames
-                ? "Staff see the name of each colleague's absence, such as Vacation or Sick."
-                : "Staff see a colleague's absence as Time off. Their own absences and the day off keep their names."
+                ? "Staff see why a colleague is off, like Vacation or Sick."
+                : "Colleagues' absences show as Time off."
             }
             checked={staffSeeAbsenceNames}
             onChange={setStaffSeeAbsenceNames}

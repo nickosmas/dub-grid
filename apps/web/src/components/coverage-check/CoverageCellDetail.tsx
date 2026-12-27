@@ -102,7 +102,7 @@ export function CoverageCellDetail({
                 ? formatCellCount(cell.published.actual, cell.published.required)
                 : "Not published yet"}
             </div>
-            <div className="dg-cc-side-note">Published</div>
+            {cell.published ? <div className="dg-cc-side-note">Published</div> : null}
           </div>
           <div className="dg-cc-side">
             <div className="dg-cc-caption">After</div>

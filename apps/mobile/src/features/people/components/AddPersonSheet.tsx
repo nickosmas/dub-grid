@@ -263,9 +263,7 @@ export function AddPersonSheet({
         setServerFieldErrors((current) => ({ ...current, ...fieldErrorsFromServer }));
       } else {
         // In the sheet: a toast from here paints behind it.
-        setCreateError(
-          getClientFriendlyErrorMessage(error, "We couldn't add that person right now."),
-        );
+        setCreateError(getClientFriendlyErrorMessage(error, "Couldn't add that person."));
       }
     },
   });

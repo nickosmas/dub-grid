@@ -125,7 +125,7 @@ export default function GridmasterLogin({
           return;
         }
         toast.error(
-          getWebAuthRecoveryMessage({ status: res.status }, "We couldn't sign you in. Try again."),
+          getWebAuthRecoveryMessage({ status: res.status }, "Couldn't sign you in. Try again."),
         );
         setLoading(false);
         return;
@@ -164,7 +164,7 @@ export default function GridmasterLogin({
       markAuthTransition();
       router.replace(takeReturnDestination(result.destination, result.user?.id));
     } catch (err: unknown) {
-      toast.error(getWebAuthRecoveryMessage(err, "We couldn't sign you in. Try again."));
+      toast.error(getWebAuthRecoveryMessage(err, "Couldn't sign you in. Try again."));
       setLoading(false);
     } finally {
       submittingRef.current = false;

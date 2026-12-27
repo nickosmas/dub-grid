@@ -114,12 +114,12 @@ export function DomainHelpModal({
         return;
       }
       if (!res.ok) {
-        setError("We couldn't send that email. Try again.");
+        setError("Couldn't send that email. Try again.");
         return;
       }
       setSentTo(address);
     } catch {
-      setError("We couldn't send that email. Check your connection and try again.");
+      setError("Couldn't send that email. Check your connection and try again.");
     } finally {
       setSending(false);
     }
@@ -143,11 +143,10 @@ export function DomainHelpModal({
             <PlaceIcon name="mail" size={30} />
           </span>
           <p className="dg-domain-help__sent-copy">
-            If <strong>{sentTo}</strong> has an account, we&apos;ve sent it the organizations it
-            belongs to, each with its domain.
+            If <strong>{sentTo}</strong> has an account, we&apos;ve emailed its domains.
           </p>
           <p className="dg-auth-modal-copy dg-domain-help__aside">
-            Nothing there in a few minutes? Check spam, or ask your manager or a coworker.
+            Nothing yet? Check spam or ask your manager.
           </p>
         </div>
       </Modal>

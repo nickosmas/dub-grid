@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "account sessions GET failed");
     return NextResponse.json(
-      { error: "We couldn't load your devices. Refresh and try again." },
+      { error: "Couldn't load your devices. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -98,7 +98,7 @@ export async function DELETE(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "account sessions DELETE failed");
     return NextResponse.json(
-      { error: "We couldn't sign out that device. Try again." },
+      { error: "Couldn't sign out that device. Try again." },
       { status: 500 },
     );
   }

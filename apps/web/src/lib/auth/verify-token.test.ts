@@ -19,7 +19,7 @@ import {
 } from "./verify-token";
 
 const SUPABASE_URL = "https://project.supabase.co";
-const UNCONFIRMED = "We couldn't confirm you're signed in. Try again in a moment.";
+const UNCONFIRMED = "Couldn't confirm you're signed in. Try again.";
 
 async function signingKey() {
   const { publicKey, privateKey } = await generateKeyPair("ES256", { extractable: true });

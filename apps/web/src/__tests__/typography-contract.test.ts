@@ -179,7 +179,6 @@ const documentedHeavyWeightCounts = {};
 const documentedUppercaseStyleCounts = {
   "components/MobileDayView.tsx": 2,
   "components/PillTimeEditor.tsx": 2,
-  "components/ScheduleOperationModal.tsx": 1,
   "components/ShiftEditPanel.tsx": 1,
   "components/settings/Indicators.tsx": 1,
   "components/settings/ShiftCategories.tsx": 1,
@@ -571,7 +570,7 @@ describe("productive typography contract", () => {
 
   it("keeps configurable settings headings in sentence case", () => {
     expect(stringListSettings).toContain('"Full name"');
-    expect(stringListSettings).toContain('"Schedule eligibility"');
+    expect(stringListSettings).toContain('"Can limit jobs"');
     expect(stringListSettings).not.toContain('textTransform: "uppercase"');
   });
 

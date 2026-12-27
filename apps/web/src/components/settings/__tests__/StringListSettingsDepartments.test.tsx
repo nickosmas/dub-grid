@@ -232,7 +232,7 @@ describe("StringListSettings — name-first compact labels", () => {
 
     expect(screen.queryByPlaceholderText("Abbreviation")).not.toBeInTheDocument();
 
-    await click(user, /customize compact labels/i);
+    await click(user, /edit abbreviations/i);
     const compactLabel = screen.getByPlaceholderText("Abbreviation");
     expect(compactLabel).toHaveValue("CN");
 
@@ -247,10 +247,10 @@ describe("StringListSettings — name-first compact labels", () => {
     const user = userEvent.setup();
     const onSave = renderNameFirstCertifications([{ ...rn(), name: "Charge Nurse", abbr: "LEAD" }]);
 
-    await click(user, /customize compact labels/i);
+    await click(user, /edit abbreviations/i);
     await click(user, /use automatic/i);
 
-    const automaticCell = screen.getByLabelText("Compact label for Charge Nurse");
+    const automaticCell = screen.getByLabelText("Abbreviation for Charge Nurse");
     expect(automaticCell).toHaveValue("");
     expect(automaticCell).toHaveAttribute("placeholder", "Abbreviation");
     expect(screen.getByRole("button", { name: "Using automatic: CN" })).toBeDisabled();

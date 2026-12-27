@@ -450,9 +450,7 @@ describe("EmployeeStatusActions", () => {
     const dialog = await openDialog(user);
     await user.click(within(dialog).getByRole("radio", { name: /^Offboarded/ }));
 
-    expect(dialog).toHaveTextContent(
-      "Open requests they're part of are closed, and pickups they claimed go back up for others.",
-    );
+    expect(dialog).toHaveTextContent("Open requests close, and shifts they claimed reopen.");
   });
 
   it("restores an archived person", async () => {
@@ -484,7 +482,7 @@ describe("EmployeeStatusActions", () => {
 
       const dialog = await openDialog(user);
       await user.click(within(dialog).getByRole("radio", { name: /^Active/ }));
-      expect(within(dialog).getByText("Leave it empty to restore them today.")).toBeInTheDocument();
+      expect(within(dialog).getByText("Empty means today.")).toBeInTheDocument();
       await user.click(within(dialog).getByRole("button", { name: "Starts" }));
       await user.click(screen.getByRole("button", { name: day.label }));
 
@@ -711,7 +709,7 @@ describe("EmployeeStatusActions", () => {
 
     const dialog = await openDialog(user);
     await user.click(within(dialog).getByRole("radio", { name: /^Offboarded/ }));
-    expect(within(dialog).getByText("Leave it empty to offboard them now.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Empty means now.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Last day" }));
     await user.click(screen.getByRole("button", { name: lastDay.label }));
 

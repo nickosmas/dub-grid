@@ -117,7 +117,9 @@ describe("ProfileCalendarScreen", () => {
     expect(screen.getByRole("button", { name: "Google Calendar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Outlook" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Share link" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Disable subscription" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Turn off calendar sync" }),
+    ).not.toBeInTheDocument();
   });
 
   it("creates and opens the calendar on first tap without a confirmation", async () => {
@@ -209,9 +211,9 @@ describe("ProfileCalendarScreen", () => {
   it("disables an active subscription after confirming", async () => {
     mockStatus(true);
     const api = await renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Disable subscription" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off calendar sync" }));
     await act(async () => {
-      fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Disable" }));
+      fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Turn off" }));
     });
     expect(api.revokeCalendarSubscription).toHaveBeenCalledWith("token-123");
   });

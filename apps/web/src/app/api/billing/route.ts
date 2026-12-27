@@ -60,7 +60,7 @@ async function handleGET(req: NextRequest, timer: Timer) {
     Sentry.captureException(error, { extra: { context: "billing-summary" } });
     logger.error({ error, orgId: parsed.data.orgId }, "Failed to load billing summary");
     return NextResponse.json(
-      { error: "We couldn't load your billing details. Refresh and try again." },
+      { error: "Couldn't load your billing details. Refresh and try again." },
       { status: 500 },
     );
   }

@@ -1805,7 +1805,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       ) : isBlockedTeamView ? (
         <EmptyStateCard
           fillScreen
-          body="Your access role doesn't include the team schedule. Ask an admin if you need it."
+          body="Ask an Admin if you need access."
           scene="team-locked"
           title="Team schedule unavailable"
         />
@@ -1814,8 +1814,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           fillScreen
           body={
             canManageEmployees
-              ? "Open the People tab to link your account to a staff profile. This page updates once you're done."
-              : "Ask an admin to finish setting up your account. This page updates once they're done."
+              ? "Open the People tab to link your account to a staff profile. "
+              : "Ask an Admin to finish setting up your account."
           }
           scene="account-not-linked"
           title="Your account isn't linked yet"

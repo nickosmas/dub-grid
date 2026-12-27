@@ -295,7 +295,7 @@ export default function PermissionsEditor({
       setReviewConfig(null);
       onClose();
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "We couldn't update those permissions."));
+      toast.error(formatClientErrorMessage(err, "Couldn't update those permissions."));
     } finally {
       setSaving(false);
     }

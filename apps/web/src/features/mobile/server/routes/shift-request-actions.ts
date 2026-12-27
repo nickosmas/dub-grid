@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  * the same catch also sees Postgres and Zod errors. `formatClientErrorMessage`
  * keeps the intentional copy and swaps anything technical for the fallback.
  */
-const SHIFT_REQUEST_FALLBACK = "We couldn't update that request. Try again.";
+const SHIFT_REQUEST_FALLBACK = "Couldn't update that request. Try again.";
 
 function clientSafeError(err: unknown): string {
   return formatClientErrorMessage(err, SHIFT_REQUEST_FALLBACK);

@@ -182,7 +182,7 @@ describe("describeSeatBreakdown", () => {
     key: "active",
     label: "Active staff",
     count: 42,
-    detail: "Everyone on staff with an Active status, whether or not they have an account.",
+    detail: "With or without an account.",
   };
 
   it("always lists active staff and leaves empty lines out", () => {
@@ -195,7 +195,7 @@ describe("describeSeatBreakdown", () => {
       key: "away-managing",
       label: "Away Admins and Super Admins",
       count: 1,
-      detail: "They keep their seat while away, since they can still sign in and manage.",
+      detail: "They can still sign in, so they keep a seat.",
     });
   });
 
@@ -205,7 +205,7 @@ describe("describeSeatBreakdown", () => {
       key: "suspended",
       label: "Suspended staff",
       count: 1,
-      detail: "People who are suspended keep their seat, even though they can't sign in.",
+      detail: "Suspended people still use a seat.",
     });
   });
 
@@ -219,7 +219,7 @@ describe("describeSeatBreakdown", () => {
           key: "management-only",
           label: "Members not on staff",
           count: 2,
-          detail: "People who can sign in but have no staff profile.",
+          detail: "They can sign in but have no staff profile.",
         },
       ],
       notBilled: [

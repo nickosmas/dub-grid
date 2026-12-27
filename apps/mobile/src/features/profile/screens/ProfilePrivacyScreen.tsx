@@ -46,7 +46,7 @@ export default function ProfilePrivacyScreen({ embedded = false }: { embedded?: 
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't save preference",
-        fallbackMessage: "We couldn't save that preference. Try again in a moment.",
+        fallbackMessage: "Try again.",
       });
     } finally {
       setSaving(false);
@@ -60,10 +60,7 @@ export default function ProfilePrivacyScreen({ embedded = false }: { embedded?: 
           web consent banner, and a native app sets no cookies. `analytics` is
           the only user-controlled flag here (see consent.ts). The cookie policy
           still has a home below, under Policies, because it documents the site. */}
-      <ProfileSection
-        title="Analytics"
-        description="Essential data, including error monitoring, keeps the app working and can't be turned off."
-      >
+      <ProfileSection description="Essential data, including error monitoring, keeps the app working and can't be turned off.">
         <ProfileList>
           <ProfileSwitchRow
             accessibilityLabel="Analytics consent"

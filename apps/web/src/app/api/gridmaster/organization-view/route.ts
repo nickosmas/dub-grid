@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
       .maybeSingle();
     if (organizationError) throw organizationError;
     if (!organization || organization.workspace_kind === "sandbox") {
-      return refuse("We couldn't find that organization. Refresh and try again.", 404);
+      return refuse("Couldn't find that organization. Refresh and try again.", 404);
     }
     if (organization.archived_at) {
       return refuse("This organization is archived. Restore it to view it.", 409);
@@ -182,7 +182,7 @@ export async function POST(req: NextRequest) {
       { err: error, path: "/api/gridmaster/organization-view" },
       "organization view POST failed",
     );
-    return refuse("We couldn't start the session. Try again.", 500);
+    return refuse("Couldn't start the session. Try again.", 500);
   }
 }
 
@@ -243,6 +243,6 @@ export async function GET(req: NextRequest) {
       { err: error, path: "/api/gridmaster/organization-view" },
       "organization view GET failed",
     );
-    return refuse("We couldn't load the viewing history. Refresh and try again.", 500);
+    return refuse("Couldn't load the viewing history. Refresh and try again.", 500);
   }
 }

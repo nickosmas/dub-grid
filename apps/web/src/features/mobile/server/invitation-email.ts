@@ -48,7 +48,7 @@ export async function sendInvitationEmail(input: {
   kind: InvitationEmailKind;
 }) {
   if (!input.token) {
-    throw new Error("We couldn't create that invitation link. Try again.");
+    throw new Error("Couldn't create that invitation link. Try again.");
   }
 
   const baseUrl = emailBaseUrl();

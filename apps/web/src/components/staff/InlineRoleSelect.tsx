@@ -125,7 +125,7 @@ export function InlineRoleSelect({
               setPending(null);
             } catch (error) {
               toast.error(
-                formatClientErrorMessage(error, "We couldn't change their access role. Try again."),
+                formatClientErrorMessage(error, "Couldn't change their access role. Try again."),
               );
             } finally {
               setSaving(false);

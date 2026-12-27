@@ -170,7 +170,7 @@ test.describe("gridmaster portal states", () => {
       });
     });
     await page.goto(`${QA_GRIDMASTER_ORIGIN}/gridmaster`);
-    await expect(page.getByText(/Temporary test failure|We couldn't load everything/)).toBeVisible(
+    await expect(page.getByText(/Temporary test failure|Couldn't load everything/)).toBeVisible(
       LOADED,
     );
     await openArea(page, "Billing");

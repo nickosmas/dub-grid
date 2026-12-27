@@ -199,8 +199,7 @@ export default function TrialWelcomeModal() {
                 While you&rsquo;re trying it out
               </div>
               <div style={{ fontSize: 12, color: "var(--dg-color-text-muted)", lineHeight: 1.4 }}>
-                Everything&rsquo;s included. There&rsquo;s one plan, so nothing is held back for an
-                upgrade.
+                Every feature is included.
               </div>
             </div>
           </div>

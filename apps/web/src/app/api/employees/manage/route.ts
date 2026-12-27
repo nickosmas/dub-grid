@@ -1359,6 +1359,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(contactConflict, { status: 409 });
     }
 
-    return apiErrorResponse(error, "We couldn't save that. Try again.");
+    return apiErrorResponse(error, "Couldn't save that. Try again.");
   }
 }

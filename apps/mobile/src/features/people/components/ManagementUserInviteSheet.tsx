@@ -169,7 +169,7 @@ export function ManagementUserInviteSheet({
     >
       {managementDepartments.length === 0 ? (
         <AppText tone="secondary" variant="body">
-          {`There are no ${ADMINISTRATIVE_TEAM_LABELS.pluralLower} yet. Add one in Settings on the web before inviting anyone to one.`}
+          {`No ${ADMINISTRATIVE_TEAM_LABELS.pluralLower} yet. Add one in Settings on the web.`}
         </AppText>
       ) : (
         <View style={styles.body}>

@@ -99,7 +99,7 @@ export async function moveStaffRecordToNewEmail(
       .is("archived_at", null)
       .maybeSingle();
     if (rowError) throw rowError;
-    if (!row) return refuse("We couldn't find that person.", 404);
+    if (!row) return refuse("Couldn't find that person.", 404);
     const employee = rowToEmployee(row as Parameters<typeof rowToEmployee>[0]);
     const previousUserId = employee.userId ?? null;
 
@@ -271,7 +271,7 @@ export async function moveStaffRecordToNewEmail(
       return { response: NextResponse.json(contactConflict, { status: 409 }) };
     }
     logger.error({ error, empId }, "moving a staff record to a new email failed");
-    return refuse("We couldn't move them to that email. Try again.", 500);
+    return refuse("Couldn't move them to that email. Try again.", 500);
   }
 }
 

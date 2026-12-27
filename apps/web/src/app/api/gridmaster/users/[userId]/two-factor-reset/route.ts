@@ -17,7 +17,7 @@ import {
 const paramsSchema = z.object({ userId: z.guid() });
 const bodySchema = z.object({ reason: z.string().trim().min(1).max(500) });
 
-const NOT_FOUND = "We couldn't find that account. Refresh the page and try again.";
+const NOT_FOUND = "Couldn't find that account. Refresh the page and try again.";
 
 /**
  * A Gridmaster, and only a Gridmaster, resets someone's two-factor: the
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
   } catch (error) {
     logger.error({ error }, "gridmaster two-factor reset failed");
     return NextResponse.json(
-      { error: "We couldn't reset their two-factor. Try again; each step is safe to repeat." },
+      { error: "Couldn't reset their two-factor. Try again; each step is safe to repeat." },
       { status: 500 },
     );
   }

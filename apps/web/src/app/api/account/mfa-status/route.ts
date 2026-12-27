@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "account mfa status POST failed");
     return NextResponse.json(
-      { error: "We couldn't update two-factor authentication. Try again." },
+      { error: "Couldn't update two-factor authentication. Try again." },
       { status: 500 },
     );
   }

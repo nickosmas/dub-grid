@@ -88,12 +88,8 @@ describe("DisplayMode: what staff see after a publish (46f)", () => {
     );
 
     expect(
-      screen.getByText(
-        "Staff see that a shift is new, changed or removed, but not what it was before.",
-      ),
+      screen.getByText("Staff see that a shift changed, not what it was before."),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Staff see when the schedule was published, but not who published it."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Staff see only when it was published.")).toBeInTheDocument();
   });
 });

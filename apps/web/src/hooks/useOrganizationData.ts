@@ -446,7 +446,7 @@ export function useOrganizationData(options?: UseOrganizationDataOptions): Organ
   const loadError = bootstrapQuery.isError
     ? formatClientErrorMessage(
         bootstrapQuery.error,
-        "We couldn't load your organization. Refresh and try again.",
+        "Couldn't load your organization. Refresh and try again.",
       )
     : null;
   const bootstrapRetryable =
@@ -588,7 +588,7 @@ export function useOrganizationData(options?: UseOrganizationDataOptions): Organ
         broadcastInvalidation(queryKeys.org.assignments(effectiveOrgId));
       } catch (error) {
         Sentry.captureException(error);
-        toast.error("We couldn't load the latest schedule settings. Refresh the page.");
+        toast.error("Couldn't load the latest schedule settings. Refresh the page.");
       }
     },
     [broadcastOrgInvalidations, queryClient, effectiveOrgId, updateBootstrapCache],

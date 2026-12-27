@@ -73,7 +73,7 @@ export async function handleApiError(error: unknown, action?: string) {
     console.error("handleApiError:", rawMessage);
   }
 
-  const lead = action ? `We couldn't ${action}.` : "";
+  const lead = action ? `Couldn't ${action}.` : "";
   const detail = message && message.length < 120 ? message : "";
   const text = lead
     ? `${lead} ${detail || "Try again."}`

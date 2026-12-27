@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error, orgId }, "Gridmaster organization export failed");
     return NextResponse.json(
-      { error: "We couldn't prepare that organization's data. Try again." },
+      { error: "Couldn't prepare that organization's data. Try again." },
       { status: 500 },
     );
   }

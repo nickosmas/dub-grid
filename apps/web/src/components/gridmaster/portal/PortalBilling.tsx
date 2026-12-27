@@ -60,7 +60,7 @@ function Accounts() {
     <div className="flex flex-col gap-[18px]">
       {billing.error ? (
         <Banner tone="danger">
-          {formatClientErrorMessage(billing.error, "We couldn't load billing. Try again.")}
+          {formatClientErrorMessage(billing.error, "Couldn't load billing. Try again.")}
         </Banner>
       ) : null}
       {problems.length > 0 ? (

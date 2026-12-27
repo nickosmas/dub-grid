@@ -119,8 +119,7 @@ function RecurringSkipped({
   words: SkippedWords;
 }) {
   if (entries.length === 0) return null;
-  const caption =
-    "These recurring shifts were left out to avoid too many workdays in a row or in a week.";
+  const caption = "Left out to avoid too many workdays.";
   const rows = dateLines(entries, words, (_name, dates) => `on ${joinWords(dates)}.`);
   return (
     <div className="flex flex-col gap-1.5">
@@ -311,20 +310,18 @@ function LeftOut({ preview, words }: { preview: CoverageBuildPreview; words?: Sk
 
 /** Shown in place of the points when nothing is short. */
 export const ALL_STAFFED_TITLE = "Every shift is staffed";
-export const ALL_STAFFED_NOTE =
-  "There's nothing for Auto-build to do in this period. To build it again from the start, clear it with bulk delete first.";
+export const ALL_STAFFED_NOTE = "To rebuild this period, clear it with Bulk Delete first.";
 
 /** Shown in place of the points when every day in scope is before today. */
 export const PERIOD_PASSED_TITLE = "This period has passed";
-export const PERIOD_PASSED_NOTE =
-  "Auto-build only fills days from today on. To fix a past day, select it on the schedule and choose Correct this day.";
+export const PERIOD_PASSED_NOTE = "To fix a past day, select it and choose Correct this day.";
 
 /** Under a build's result: a build only fills. */
 export const KEEPS_SCHEDULED = "Everyone already scheduled keeps their shifts.";
 
 /** What a build does, one point each, shown under the title. */
 export const BUILD_POINTS = [
-  "Auto-build starts from recurring schedules and works around absences and waiting requests.",
+  "Fills short shifts, starting with recurring schedules.",
   "Nothing changes until you apply it.",
 ];
 

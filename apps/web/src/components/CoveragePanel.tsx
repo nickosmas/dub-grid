@@ -522,7 +522,7 @@ export default function CoveragePanel({
                     <p className="dg-cc-detail-line dg-cc-detail-line--muted" role="note">
                       {build?.state.status === "previewing"
                         ? "Filling in as Auto-build plans. Nothing changes until you apply it."
-                        : "Shown as Auto-build leaves the draft."}
+                        : "This is the draft after Auto-build."}
                     </p>
                   )}
                   <CoverageMatrixGrid

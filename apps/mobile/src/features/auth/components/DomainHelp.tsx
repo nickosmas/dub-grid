@@ -155,7 +155,7 @@ export function DomainHelpSheet({
           ? "Too many requests. Wait a few minutes and try again."
           : getInlineErrorMessageOrToast(pushToast, {
               error: sendError,
-              fallbackMessage: "We couldn't send that email. Try again.",
+              fallbackMessage: "Couldn't send that email. Try again.",
               preferInlineNetworkError: true,
             }),
       );
@@ -185,10 +185,10 @@ export function DomainHelpSheet({
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.strong}>
               {sentTo}
             </Text>{" "}
-            has an account, we've sent it the organizations it belongs to, each with its domain.
+            has an account, we've emailed its domains.
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.sheetAside}>
-            Nothing there in a few minutes? Check spam, or ask your manager or a coworker.
+            Nothing yet? Check spam or ask your manager.
           </Text>
         </View>
       ) : !asking ? (

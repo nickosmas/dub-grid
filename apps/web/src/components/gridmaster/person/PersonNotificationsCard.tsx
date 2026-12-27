@@ -53,7 +53,7 @@ export function PersonNotificationsCard({ record }: { record: GridmasterPersonRe
       ) : query.isError ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-[13px] text-[var(--dg-color-danger-text)]">
-            {query.error instanceof Error ? query.error.message : "We couldn't load notifications."}
+            {query.error instanceof Error ? query.error.message : "Couldn't load notifications."}
           </p>
           <Button
             className="dg-btn dg-btn-secondary dg-btn-sm"

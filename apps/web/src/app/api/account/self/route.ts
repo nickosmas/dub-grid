@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "account self GET failed");
     return NextResponse.json(
-      { error: "We couldn't load your profile. Refresh and try again." },
+      { error: "Couldn't load your profile. Refresh and try again." },
       { status: 500 },
     );
   }

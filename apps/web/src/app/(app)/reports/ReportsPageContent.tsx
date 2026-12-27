@@ -443,7 +443,7 @@ function ReportsContent() {
       toast.info("Reports aren't included in your permissions.");
       router.replace("/dashboard");
     } else if (!featureFlags.reports) {
-      toast.info("Reports are unavailable right now. Try again in a moment.");
+      toast.info("Reports are unavailable right now. Try again.");
       router.replace("/dashboard");
     }
   }, [hasReportsPermission, featureFlags.reports, permissions.isLoading, router]);
@@ -596,7 +596,7 @@ function ReportsContent() {
     selectedDates.length === 0 ? "All dates" : `${selectedDates.length} selected`;
   const shiftCategorySummary =
     selectedShiftCategoryIds.length === 0
-      ? "All shift categories"
+      ? "All shifts"
       : `${selectedShiftCategoryIds.length} selected`;
   const jobsSummary =
     selectedJobIds.length === 0 ? "All jobs" : `${selectedJobIds.length} selected`;
@@ -632,7 +632,7 @@ function ReportsContent() {
       }
       toast.success(`${format.toUpperCase()} report exported`);
     } catch (error) {
-      toast.error(formatClientErrorMessage(error, "We couldn't export that report. Try again."));
+      toast.error(formatClientErrorMessage(error, "Couldn't export that report. Try again."));
     } finally {
       setExportingFormat(null);
     }
@@ -900,12 +900,12 @@ function ReportsContent() {
                     .filter((option) => selectedShiftCategoryIds.includes(Number(option.id)))
                     .map((option) => option.label),
                 )}
-                title="Shift categories"
+                title="Shifts"
                 tourName="reports-shifts"
               >
                 <div style={targetListStyle}>
                   {shiftCategoryOptions.length === 0 ? (
-                    <div style={targetEmptyStyle}>No shift categories</div>
+                    <div style={targetEmptyStyle}>No shifts</div>
                   ) : (
                     shiftCategoryOptions.map((option, index) => {
                       const id = Number(option.id);
@@ -1070,16 +1070,16 @@ function ReportsContent() {
           <EmptyState
             data-testid="reports-start"
             heading="No report yet"
-            description="Choose a report and its dates, then select Generate report."
+            description="Choose a report and its dates."
           />
         )}
 
         {appliedRequest && reportsQuery.error ? (
           <EmptyState
-            description="Refresh the report or adjust the selected filters and try again."
+            description="Change the filters or refresh."
             heading={formatClientErrorMessage(
               reportsQuery.error,
-              "We couldn't load reports. Try again.",
+              "Couldn't load reports. Try again.",
             )}
           />
         ) : null}
@@ -1120,7 +1120,7 @@ function ReportsContent() {
             ) : (
               <EmptyState
                 data-testid="reports-empty-state"
-                description="Try a different date range or adjust the selected filters."
+                description="Try other dates or filters."
                 heading={preview?.emptyText}
                 size="compact"
               />

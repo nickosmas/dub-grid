@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     if (!canEraseDirectly) {
       return NextResponse.json(
         {
-          error: "Account erasure must be requested and approved by an admin from People requests.",
+          error: "Account erasure must be requested and approved by an Admin from People requests.",
         },
         { status: 403 },
       );
@@ -129,10 +129,7 @@ export async function POST(req: NextRequest) {
 
     if (rpcError) {
       logger.error({ error: rpcError, userId }, "GDPR erasure RPC failed");
-      return NextResponse.json(
-        { error: "We couldn't erase that data. Try again." },
-        { status: 500 },
-      );
+      return NextResponse.json({ error: "Couldn't erase that data. Try again." }, { status: 500 });
     }
 
     // Delete the auth user
@@ -169,6 +166,6 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     Sentry.captureException(err, { extra: { context: "gdpr-erase" } });
     logger.error({ error: err }, "GDPR erasure failed");
-    return NextResponse.json({ error: "We couldn't erase that data. Try again." }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't erase that data. Try again." }, { status: 500 });
   }
 }

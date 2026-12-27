@@ -103,7 +103,7 @@ export function isPasswordAcceptable(password: string): boolean {
 }
 
 /** One wording everywhere. Mobile reset previously said "Those passwords don't match." */
-export const PASSWORD_MISMATCH_MESSAGE = "Passwords do not match.";
+export const PASSWORD_MISMATCH_MESSAGE = "Passwords don't match.";
 
 export function passwordsMatch(password: string, confirmation: string): boolean {
   return password === confirmation;

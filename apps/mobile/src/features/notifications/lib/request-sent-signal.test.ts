@@ -50,13 +50,13 @@ describe("sentRequestFromAction", () => {
 describe("describeWaitingRequest", () => {
   it("names the request, its day and who answers it", () => {
     expect(describeWaitingRequest({ kind: "claim", date: "2026-12-13", targeted: false })).toBe(
-      "Your claim on Sun, Dec 13 is waiting for a manager. Turn on notifications to hear back the moment they decide.",
+      "Your claim on Sun, Dec 13 is waiting for a manager. Get notified when they decide.",
     );
     expect(describeWaitingRequest({ kind: "swap", date: "2026-12-13", targeted: true })).toBe(
-      "Your swap on Sun, Dec 13 is waiting for your teammate. Turn on notifications to hear back the moment they decide.",
+      "Your swap on Sun, Dec 13 is waiting for your teammate. Get notified when they decide.",
     );
     expect(describeWaitingRequest({ kind: "pickup", date: null, targeted: false })).toBe(
-      "Your shift is posted for pickup. Turn on notifications to hear back the moment it's covered.",
+      "Your shift is posted for pickup. Get notified when it's covered.",
     );
   });
 });

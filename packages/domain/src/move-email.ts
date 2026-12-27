@@ -28,8 +28,8 @@ export function canOfferMoveToNewEmail({
 }
 
 /** What a manager reads on opening a joined person's email, on web and in the app. */
-export const LOCKED_EMAIL_TITLE = "Only users can change their own email";
-export const MOVE_EMAIL_STEPS_TITLE = "What happens when you move them";
+export const LOCKED_EMAIL_TITLE = "People change their own email";
+export const MOVE_EMAIL_STEPS_TITLE = "What happens next";
 
 export function describeLockedEmail(firstName: string, canMove: boolean): string {
   const name = firstName.trim() || "this person";
