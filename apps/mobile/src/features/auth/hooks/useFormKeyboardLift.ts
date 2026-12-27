@@ -21,9 +21,8 @@ const SETTLE_MS = 250;
  * correct once the keyboard has stopped. When the form grows (an error under
  * the fields) or another field takes the focus, it settles into its new place.
  *
- * It never follows the keyboard frame by frame: with a Done bar attached, iOS
- * reports heights along the way that stall and jump, and may end on the height
- * without the bar.
+ * It never follows the keyboard frame by frame: iOS can report heights along
+ * the way that stall and jump.
  */
 export function useFormKeyboardLift({
   formBottom,
@@ -42,7 +41,12 @@ export function useFormKeyboardLift({
   visibleTop: number;
   margin: number;
   scrollY: SharedValue<number>;
-}): { lift: SharedValue<number>; footRoom: SharedValue<number> } {
+}): {
+  lift: SharedValue<number>;
+  /** Where the lift ends with the keyboard up, known before the page moves. */
+  liftTarget: SharedValue<number>;
+  footRoom: SharedValue<number>;
+} {
   const { height } = useWindowDimensions();
   const { input } = useReanimatedFocusedInput();
   const { timing } = useMotionPreference();
@@ -58,6 +62,7 @@ export function useFormKeyboardLift({
   const fieldTop = useSharedValue<number | null>(null);
   const fullLift = useSharedValue(0);
   const fullRoom = useSharedValue(0);
+  const liftTarget = useSharedValue(0);
 
   const aim = useCallback(
     (settle: boolean) => {
@@ -72,6 +77,7 @@ export function useFormKeyboardLift({
         margin,
       });
       const room = beyond > 0 ? Math.max(0, beyond + viewportBottom - pageBottom) : 0;
+      liftTarget.value = next;
       if (settle) {
         fullLift.value = withTiming(next, settling);
         fullRoom.value = withTiming(room, settling);
@@ -87,6 +93,7 @@ export function useFormKeyboardLift({
       fullRoom,
       height,
       keyboardHeight,
+      liftTarget,
       margin,
       pageBottom,
       scrollY,
@@ -113,7 +120,7 @@ export function useFormKeyboardLift({
     (height: number, duration: number) => {
       "worklet";
       if (height > 0) {
-        // The tallest it has been since it opened, so the Done bar always counts.
+        // The tallest it has been since it opened, so its suggestions bar always counts.
         const next = isOpen.value ? Math.max(keyboardHeight.value, height) : height;
         const isTaller = next !== keyboardHeight.value;
         keyboardHeight.value = next;
@@ -152,5 +159,5 @@ export function useFormKeyboardLift({
     })();
   }, [aim, isOpen]);
 
-  return { lift, footRoom };
+  return { lift, liftTarget, footRoom };
 }

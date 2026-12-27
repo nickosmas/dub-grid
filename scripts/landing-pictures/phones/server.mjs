@@ -51,6 +51,7 @@ const resolveFromMobile = {
     }
     if (/\/RevealSheet$/.test(id)) return here("reveal-sheet.jsx");
     if (/\/SegmentedSwitch$/.test(id)) return here("segmented-switch.jsx");
+    if (/\/inline-view-offset$/.test(id)) return here("inline-view-offset.js");
     if (/useBootstrap$|useAccessToken$/.test(id)) return here("native-stand-ins.jsx");
     // This folder has no node_modules of its own, so it borrows the app's.
     if (importer?.startsWith(HERE) && /^[@a-z]/.test(id)) {

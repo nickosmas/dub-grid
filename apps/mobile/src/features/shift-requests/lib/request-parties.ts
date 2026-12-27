@@ -136,3 +136,27 @@ export function requestParties(request: PartyRequest, viewerEmpId: string | null
   }
   return parties;
 }
+
+/**
+ * Each day the request touches and the shift on it the request is about: the
+ * asker's on their date, the other person's on theirs (both when it's one day).
+ */
+export function requestDays(
+  request: MobileShiftRequest,
+): { date: string; shifts: ReadonlySet<string> }[] {
+  const days = new Map<string, Set<string>>();
+  const add = (
+    date: string | null,
+    state: MobileShiftRequest["requesterState"] | null | undefined,
+    presentation: MobileShiftRequest["requesterPresentation"] | null | undefined,
+  ) => {
+    if (!date || !state || !presentation) return;
+    const shifts = days.get(date) ?? new Set<string>();
+    days.set(date, shifts);
+    const key = shiftRosterKey(state, presentation);
+    if (key) shifts.add(key);
+  };
+  add(request.requesterShiftDate, request.requesterState, request.requesterPresentation);
+  add(request.targetShiftDate, request.targetState, request.targetPresentation);
+  return [...days].map(([date, shifts]) => ({ date, shifts }));
+}

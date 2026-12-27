@@ -98,7 +98,7 @@ describe("mobile typography contract", () => {
     );
 
     // Each stage mounts fresh and focuses a frame later, never in the tick that
-    // changes the stage, and never through autoFocus, which hides its Done bar.
+    // changes the stage, and never through autoFocus.
     expect(loginSource).toMatch(/key="credentials"/);
     expect(loginSource).toMatch(/requestAnimationFrame\(\(\) => field\.current\?\.focus\(\)\)/);
     expect(loginSource).not.toMatch(/setStage\([^)]*\);\s*[^;]*\.focus\(\)/);

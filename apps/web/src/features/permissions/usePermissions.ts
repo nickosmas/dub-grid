@@ -171,7 +171,8 @@ export function usePermissions(): WebPermissions {
     if (query.data) {
       return {
         ...query.data.permissions,
-        teamRole: query.data.inSample ? null : teamRole,
+        // Impersonating, or in the sample, shows the member's own app, so nothing may draw the portal then.
+        teamRole: query.data.permissions.isImpersonating || query.data.inSample ? null : teamRole,
         inSample: query.data.inSample ?? false,
         isOnSchedule: query.data.isOnSchedule ?? false,
         isManagementUser: query.data.isManagementUser ?? false,

@@ -1014,7 +1014,7 @@ const rollover = (year: number) => {
     firework(262, 172, 16, PINK, CREAM, 16) +
     firework(374, 166, 13, MINT, CREAM, 16) +
     ground(316, 330, 62) +
-    `<rect x="268" y="300" width="10" height="26" fill="#C98A55"/><rect x="354" y="300" width="10" height="26" fill="#C98A55"/>` +
+    `<rect x="268" y="300" width="10" height="26" fill="#D69A66"/><rect x="354" y="300" width="10" height="26" fill="#D69A66"/>` +
     on(FOIL, `<rect x="242" y="220" width="146" height="54" fill="${NAVY}"/>`) +
     on(NAVY, tiles) +
     on(CREAM, digits) +
@@ -1063,6 +1063,7 @@ const midnightClock = (year: number) => {
 const clockTower = () => {
   const stone = "#E0B878";
   const shade = "#B08848";
+  const ledge = "#C79E5A";
   const windows = Array.from({ length: 7 }, (_, row) =>
     [308, 323]
       .map(
@@ -1076,7 +1077,7 @@ const clockTower = () => {
     firework(360, 160, 11, GOLD, CREAM, 16) +
     firework(274, 164, 10, CREAM, CREAM, 16) +
     ground(318, 330, 34) +
-    `<rect x="294" y="314" width="48" height="12" fill="${shade}"/>` +
+    `<rect x="294" y="314" width="48" height="12" fill="${ledge}"/>` +
     `<rect x="302" y="226" width="32" height="88" fill="${stone}"/>` +
     on(stone, windows) +
     `<rect x="298" y="190" width="40" height="38" fill="${stone}"/>` +
@@ -1085,13 +1086,13 @@ const clockTower = () => {
       CREAM,
       `<path d="M318 209V198M318 209V201" fill="none" stroke="${NAVY}" stroke-width="2.4" stroke-linecap="round"/><circle cx="318" cy="209" r="2" fill="${NAVY}"/>`,
     ) +
-    `<rect x="296" y="186" width="44" height="6" fill="${shade}"/>` +
+    `<rect x="296" y="186" width="44" height="6" fill="${ledge}"/>` +
     `<rect x="303" y="172" width="30" height="15" fill="${stone}"/>` +
     on(
       stone,
       `<path d="M309 186V179Q309 176 312 176Q315 176 315 179V186ZM321 186V179Q321 176 324 176Q327 176 327 179V186Z" fill="${shade}"/>`,
     ) +
-    `<path d="M301 173L318 146L335 173Z" fill="${shade}"/>` +
+    `<path d="M301 173L318 146L335 173Z" fill="${ledge}"/>` +
     `<path d="M318 148V141" fill="none" stroke="${GOLD}" stroke-width="2.4" stroke-linecap="round"/>`
   );
 };

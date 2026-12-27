@@ -15,7 +15,9 @@ import {
   SheetCopy,
   SheetHeader,
 } from "../../../shared/components/BottomSheetModal";
+import { DayPageSheet } from "../../../shared/components/DayPage";
 import { openInAppBrowser } from "../../../shared/lib/inAppBrowser";
+import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { getLegalUrls, needsConsentDecision, setStoredConsent } from "../lib/consent";
 
@@ -52,6 +54,8 @@ export function useRecheckConsentDecision() {
  */
 export function ConsentGate({ children }: PropsWithChildren) {
   const mobileColors = useMobileColors();
+  // Signed out, the page behind is the first run or signing in.
+  const { session, isLoading } = useSessionState();
   // null = still checking storage; once resolved we know whether to prompt.
   const [needsDecision, setNeedsDecision] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
@@ -110,46 +114,48 @@ export function ConsentGate({ children }: PropsWithChildren) {
       {/* `dismissDisabled` is what makes this blocking: it disables the drag,
           the outside tap and the Android back gesture in one place, so the user
           has to answer with one of the two buttons. */}
-      <BottomSheetModal
-        presentationKind="gate"
-        accessibilityRole="alert"
-        dismissDisabled
-        footer={
-          <SheetActions
-            primaryAction={
-              <Button
-                disabled={saving}
-                label="Accept all"
-                loading={saving}
-                onPress={() => choose(true)}
-                tone="primary"
-              />
-            }
-          >
-            {/* Returning the promise is what latches the button against a second
+      <DayPageSheet overDayPage={!isLoading && session === null}>
+        <BottomSheetModal
+          presentationKind="gate"
+          accessibilityRole="alert"
+          dismissDisabled
+          footer={
+            <SheetActions
+              primaryAction={
+                <Button
+                  disabled={saving}
+                  label="Accept all"
+                  loading={saving}
+                  onPress={() => choose(true)}
+                  tone="primary"
+                />
+              }
+            >
+              {/* Returning the promise is what latches the button against a second
                 tap. `void`-ing it left `useAsyncAction` with nothing to await, so
                 the only guard was a state flag that lands a render too late. */}
-            <Button
-              disabled={saving}
-              label="Essential only"
-              onPress={() => choose(false)}
-              tone="neutral"
-            />
-          </SheetActions>
-        }
-        header={<SheetHeader title="Your privacy" />}
-        onDismiss={() => {}}
-        visible={needsDecision === true}
-      >
-        <SheetCopy
-          body="DubGrid uses only the data it needs to run the app. You can also choose whether we may use analytics to improve it. You can change this any time in Profile, Privacy & data."
-          error={error}
-          linkLabel="Read our cookie policy"
-          // In-app: leaving for Safari mid-decision would drop the user out of
-          // a sheet they still have to answer.
-          onLinkPress={() => void openInAppBrowser(getLegalUrls().cookies, mobileColors)}
-        />
-      </BottomSheetModal>
+              <Button
+                disabled={saving}
+                label="Essential only"
+                onPress={() => choose(false)}
+                tone="neutral"
+              />
+            </SheetActions>
+          }
+          header={<SheetHeader title="Your privacy" />}
+          onDismiss={() => {}}
+          visible={needsDecision === true}
+        >
+          <SheetCopy
+            body="DubGrid uses only the data it needs to run the app. You can also choose whether we may use analytics to improve it. You can change this any time in Profile, Privacy & data."
+            error={error}
+            linkLabel="Read our cookie policy"
+            // In-app: leaving for Safari mid-decision would drop the user out of
+            // a sheet they still have to answer.
+            onLinkPress={() => void openInAppBrowser(getLegalUrls().cookies, mobileColors)}
+          />
+        </BottomSheetModal>
+      </DayPageSheet>
     </>
   );
 }

@@ -436,8 +436,25 @@
   --dg-color-auth-shell-bg: linear-gradient(
     to bottom,
     #0b2d75 0%,
-    #4a83ef 42%,
-    #dbeafe 70%,
+    #123786 5%,
+    #184099 10%,
+    #1f4bad 15%,
+    #2857c1 20%,
+    #3164d4 25%,
+    #3c73e4 30%,
+    #4b84ef 35%,
+    #5c93f6 40%,
+    #70a2f8 45%,
+    #84b0f9 50%,
+    #96bdfa 55%,
+    #a9cafc 60%,
+    #bad5fd 65%,
+    #c9dffd 70%,
+    #d9e8fe 75%,
+    #e6f1fe 80%,
+    #f4f9ff 85%,
+    #fcfdff 90%,
+    #fefeff 95%,
     #ffffff 100%
   );
   --dg-color-onboarding-shell-bg: linear-gradient(to bottom, #f8fafc 0%, #eff6ff 100%);
@@ -589,8 +606,32 @@
   --dg-color-shadow-strong: rgba(0, 0, 0, 0.75);
   --dg-color-grid-divider-strong: #a1a1aa;
   --dg-color-table-divider-strong: #ffffff;
-  --dg-color-auth-shell-bg: linear-gradient(to bottom, #040e33 0%, #000 60%, #000 100%);
-  --dg-color-onboarding-shell-bg: linear-gradient(to bottom, #000 0%, #000 40%, #040e33 100%);
+  --dg-color-auth-shell-bg: linear-gradient(
+    to bottom,
+    #040e33 0%,
+    #030c2c 7.5%,
+    #030a24 15%,
+    #02081b 22.5%,
+    #020513 30%,
+    #01030c 37.5%,
+    #000206 45%,
+    #000001 52.5%,
+    #000000 60%,
+    #000000 100%
+  );
+  --dg-color-onboarding-shell-bg: linear-gradient(
+    to bottom,
+    #000000 0%,
+    #000000 40%,
+    #000102 47.5%,
+    #010208 55%,
+    #010410 62.5%,
+    #02071a 70%,
+    #030a23 77.5%,
+    #030c2b 85%,
+    #040d31 92.5%,
+    #040e33 100%
+  );
   --dg-color-cta-shell-bg: linear-gradient(to top right, #0a1442 0%, #1d3aa0 55%, #2075ff 100%);
   --shadow-raised: 0 1px 4px rgba(0, 0, 0, 0.6);
   --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.7);
@@ -1646,7 +1687,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   max-width: 860px;
   margin-top: 36px;
   padding: 0 8px;
-  color: var(--dg-color-text-label);
+  color: var(--dg-color-text-secondary);
   font-size: var(--dg-fs-label);
 }
 .dg-auth-footer-content {
@@ -1670,7 +1711,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--dg-color-text-label);
+  color: var(--dg-color-text-secondary);
   cursor: pointer;
   font: inherit;
 }

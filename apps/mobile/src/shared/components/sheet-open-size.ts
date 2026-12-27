@@ -23,6 +23,24 @@ export function isSheetMeasurement(input: {
   return !input.wide || input.width < input.windowWidth;
 }
 
+/** An iPhone Duo's screens are both squarer than 1.6 to 1; every other iPhone's is taller. */
+const FOLDING_MAX_RATIO = 1.6;
+
+/**
+ * Whether this is an iPhone that folds, told by its shape: that is the same in
+ * every pose and known at once, where the hinge reports late.
+ */
+export function isFoldingPhone(input: {
+  isIos: boolean;
+  isPad: boolean;
+  windowWidth: number;
+  windowHeight: number;
+}): boolean {
+  const { windowWidth, windowHeight } = input;
+  const ratio = Math.max(windowWidth, windowHeight) / Math.min(windowWidth, windowHeight);
+  return input.isIos && !input.isPad && ratio < FOLDING_MAX_RATIO;
+}
+
 export type SheetOpenSizeInput = {
   isIos: boolean;
   /** iOS 26 floats a sheet that isn't full height above the screen's foot. */
@@ -52,6 +70,12 @@ export type SheetOpenSizeInput = {
    * detent sheet passes both.
    */
   wide?: boolean;
+  /**
+   * A phone that folds takes a detent in every pose. Going from content-sized
+   * to a detent while the sheet showed can leave it deaf to touch: `@expo/ui` can drop
+   * its touch handler on the way.
+   */
+  folding?: boolean;
   /**
    * Android's choice of sized or full screen, held while the sheet shows;
    * null before it is made, when the content decides.
@@ -94,7 +118,7 @@ export function sheetOpenSize(input: SheetOpenSizeInput): SheetOpenSize {
   const overflows = naturalHeight > fullHeight;
   const resizable =
     (input.scrollable && (isIos || (input.androidResizable ?? overflows))) ||
-    (isIos && input.wide === true);
+    (isIos && (input.wide === true || input.folding === true));
   const snapPoints = !resizable
     ? undefined
     : !isIos || overflows

@@ -365,17 +365,22 @@ one it names.
   line sit beside the day's drawing, the same one while the app is open,
   which gives way at large text sizes, and the first run's slides keep their own
   previews instead. A slide's preview is the app's real screen as it is today
-  (Home, a manager's Requests, the shift page) in a phone or iPhone Duo
+  (Home, a staff member's Requests, the shift page) in a phone or iPhone Duo
   standing on the page, never in a card, and Turn on notifications shows its
   lock screen the same way ("mockups should not be in white cards like login
-  page forms, notification mockups", owner, 2026-12-22). Light: solid white fields, a button and links in the
+  page forms, notification mockups", owner, 2026-12-22).
+  A phone's foot melts into the page's own colors where it stands, a step above
+  the dots, never into one flat color, and no half-faded words show under it
+  (owner, 2026-12-26). Light: solid white fields, a button and links in the
   day's color. Dark: see-through fields, a white button and white links.
   What drifts on a holiday goes all the way down, barely there behind the
   form and in the day's deeper colors where the light page is pale. The
   colors turn pale by where the form starts, never by a share of the screen,
   and scroll with the page, so every word reads to AA on every day in both
   themes; messages and password rules sit on the fields' own fill
-  (`day-page.test.ts`). The privacy sheet over them only darkens the page.
+  (`day-page.test.ts`). A sheet over them, the privacy
+  sheet included, wears the day's color too, while buttons inside the app stay
+  blue (owner, 2026-12-26).
   The web's sign-in keeps its own. Design: "Sign-in screens in the day's
   colors" canvas.
 - Drawings follow the hour where the organization is (owner, 2026-12-12):
@@ -682,6 +687,9 @@ one it names.
   pickup", "Sick call-off", "Swap with Owen Lee"; `describeOwnShiftRequest`).
   "You" stays in a list that mixes people, such as Past requests, where it
   tells rows apart. Rows under Open shifts don't say they are open.
+- Between a swap's two names stands the app's own swap symbol, two arrows, in the
+  gray of the row's second line, never a typed "↔"; a pickup offered to one
+  person keeps "→", since the shift goes one way (owner, 2026-12-26).
 - An alert about a request opens that request, waiting or past, on the web and
   the phone (2026-12-24). A request that was turned down reads Declined
   everywhere, never Rejected, and the button reads Decline (2026-12-24).
@@ -729,7 +737,10 @@ one it names.
   (`RevealSheet`). The faces beside that line fade little by little the
   whole time they fold away to the left, and the line follows at the same
   pace, so its words never touch them (owner, 2026-12-21). Alerts and Home still open the request's page, and the open
-  iPhone Duo keeps its right pane. Design: "Requests, many and few" boards,
+  iPhone Duo keeps its right pane. Both show the same card, with who else
+  works the request's shifts always open under it, since there is room
+  (owner, 2026-12-26, option B on the "Request pane on the open iPhone Duo"
+  canvas). Design: "Requests, many and few" boards,
   phone option B (https://claude.ai/artifact/UuQp1vaXSfLRK31vTCXxig).
 - Every step a request takes is recorded with who took it and when: asked,
   a teammate's yes or no, a manager's approval or no, canceled, expired
@@ -955,7 +966,12 @@ one it names.
   which never move as it comes and goes (owner, 2026-12-26). The iPhone Duo's
   side column keeps Today under them.
 - Sign-in pages rise and settle with the keyboard in one movement, never frame
-  by frame, and the logo fades rather than being cut off (owner, 2026-12-26).
+  by frame. The logo never moves: it is gone before the title is halfway to
+  it, never over it, and what stays above the keyboard stays whole, never half
+  faded (owner, 2026-12-26).
+- No keyboard in the app has a Done button over it, a number pad or a note
+  included (owner, 2026-12-26). The keyboard's own key moves on or submits, and
+  a tap on empty space or a drag closes it, on pages and in sheets alike.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 
@@ -985,18 +1001,19 @@ one it names.
   2026-12-22, "build it" on the "First run and sign-in redesign" canvas,
   replacing 2026-12-21's card on the right half and the first run centered on
   the fold): the logo, the words and the day's drawing on the left half, on a
-  pool of the day's color that gathers behind them and melts out toward the
-  far corner with no ring or band; the form, preview or lock screen, the dots
+  pool of the day's color that thins at one steady pace from the left edge of
+  the screen to the right, which turns nearly as pale as a phone (owner, 2026-12-26); the form, preview or lock screen, the dots
   and the button straight on the page on the right half, clear of the
   keyboard. Every word reads to AA on the pool and where the form stands,
-  every day, both themes (`day-page.test.ts`). Opened out, each slide's
+  every day, both themes (`day-page.test.ts`). In every pose fields carry a faint hairline in the
+  day's color, the main button keeps the day's color before it can be pressed
+  (never gray), and nothing falls behind the page dots (owner, 2026-12-26). Opened out, each slide's
   preview is an iPhone Duo held wide showing the app's own split for it, and
-  so is the lock screen; the words on the left follow the slide. No mock-up
-  draws a crease. Closed, the first slide shows a closed Duo; otherwise a
+  so is the lock screen; the words on the left follow the slide. Every
+  mock-up matches the real app in that pose, from its layout and side column to
+  its words (owner, 2026-12-26). No mock-up draws a crease. Closed, the first slide shows a closed Duo; otherwise a
   phone. Closed or held tall the pages are a
-  phone's. Beside the side column no
-  Done bar sits over a letter keyboard, whose return key already moves on
-  and submits. Home wears the holiday's drawing beside the week, with its
+  phone's. Home wears the holiday's drawing beside the week, with its
   pieces drifting across the header, in every pose, Team and an empty week
   included; Month stays plain. On a short calm page a holiday's scene is
   drawn smaller, so nothing flies through the words.

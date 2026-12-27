@@ -23,10 +23,9 @@ import {
   wideFrame,
 } from "../lib/foot";
 import {
-  DARK_SHADE,
   SCENE_HEIGHT,
   SCENE_WIDTH,
-  SHADE_END,
+  SHADE_STOPS,
   VEIL_STOPS,
   clearStars,
   deepenMarkup,
@@ -239,10 +238,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
           />
           <Layer
             id="calm-shade"
-            stops={[
-              { at: 0, color: dark.deep, opacity: DARK_SHADE },
-              { at: SHADE_END, color: dark.deep, opacity: 0 },
-            ]}
+            stops={SHADE_STOPS.map((stop) => ({ ...stop, color: dark.deep }))}
           />
         </>
       ) : null}

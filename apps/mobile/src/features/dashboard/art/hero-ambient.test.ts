@@ -199,6 +199,28 @@ describe("what falls down a whole page with a form on it", () => {
     }
   });
 
+  it("drops only what would fall behind a mark it must keep clear of", () => {
+    const dots = { x: 640, y: 520, width: 80, height: 40 };
+    const opened = (clear: (typeof dots)[]) =>
+      heroAmbient("christmas", false, 951, 669, [], null, {
+        from: 508,
+        formFoot: 669,
+        colors,
+        across: true,
+        clear,
+      })!.match(/translate\([\d.]+ [\d.]+\)/g)!;
+    const [all, kept] = [opened([]), opened([dots])];
+    const dropped = all.filter((piece) => !kept.includes(piece));
+    expect(dropped.length).toBeGreaterThan(0);
+    expect(dropped.length).toBeLessThan(8);
+    expect(all.filter((piece) => kept.includes(piece))).toEqual(kept);
+    for (const piece of kept) {
+      const [x, y] = piece.match(/[\d.]+/g)!.map(Number);
+      const inside = x! > dots.x && x! < dots.x + 80 && y! > dots.y && y! < dots.y + 40;
+      expect(inside).toBe(false);
+    }
+  });
+
   it("reads the pale ground from the page's own shape when the color pools", () => {
     const pale = (x: number, y: number) => Math.hypot((x - 475) / 1000, (y - 120) / 900) > 0.6;
     const pooled = heroAmbient("christmas", false, 951, 669, [], null, {

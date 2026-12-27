@@ -34,7 +34,7 @@ export function isDown(check: HealthCheck | undefined): boolean {
 function describe(check: HealthCheck | undefined): string {
   if (!check) return "Not reported";
   if (check.status === "unconfigured") return "Not set up here";
-  if (isDown(check)) return `Down. ${check.error ?? "It did not answer."}`;
+  if (isDown(check)) return `Down. ${check.error ?? "It did not respond."}`;
   return check.latencyMs === undefined ? "Working" : `Working, answered in ${check.latencyMs} ms`;
 }
 

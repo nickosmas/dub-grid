@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponseError } from "@dubgrid/api-client";
 import { createReactNativeModule, createSafeAreaContextModule } from "../../../test/native";
@@ -330,7 +330,7 @@ describe("LoginScreen", () => {
 
   // The keyboard should already be up on arrival; the stage only mounts once
   // the privacy choice is settled, so it never rises under the consent sheet.
-  // Focus lands a frame after mount, once the field's Done bar is attached.
+  // Focus lands a frame after mount.
   it("focuses the organization field on arrival", async () => {
     await renderLogin();
 
@@ -591,43 +591,6 @@ describe("LoginScreen", () => {
     view.rerender(<LoginScreen />);
 
     expect(await screen.findByPlaceholderText("Email")).toBeInTheDocument();
-  });
-
-  // The keyboard covers each stage's submit button, and the 2FA stage's numeric
-  // keypad has no return key at all, so the screen offers its own way out.
-  it("offers a keyboard dismissal on every stage", async () => {
-    lookupOrganization.mockResolvedValue({
-      organization: {
-        id: "577a93d3-8f6a-4b45-a93d-b9731122ce11",
-        name: "DubGrid Health",
-        slug: "dubgrid-health",
-      },
-    });
-
-    await renderLogin();
-
-    // Each field has a bar of its own: a bar shared across fields attached only
-    // to the first one, and too late for a field that focused on arrival.
-    const barFor = (placeholder: string) => {
-      const id = screen
-        .getByPlaceholderText(placeholder)
-        .getAttribute("data-input-accessory-view-id");
-      expect(id).toBeTruthy();
-      const bar = document.querySelector<HTMLElement>(`[data-native-id="${id}"]`);
-      expect(bar).not.toBeNull();
-      expect(within(bar as HTMLElement).getByRole("button", { name: "Done" })).toBeTruthy();
-      return id;
-    };
-
-    const orgBar = barFor("yourorg");
-
-    fireEvent.change(screen.getByPlaceholderText("yourorg"), {
-      target: { value: "dubgrid-health" },
-    });
-    fireEvent.click(screen.getByText("Continue"));
-    await screen.findByPlaceholderText("Email");
-
-    expect(new Set([orgBar, barFor("Email"), barFor("Password")]).size).toBe(3);
   });
 
   // Resetting a password in Safari would strand the user outside a half-filled
@@ -1301,7 +1264,7 @@ describe("LoginScreen", () => {
     expect(loginToOrganization).toHaveBeenCalledTimes(1);
   });
 
-  it("focuses the code field on the code step and gives it a Done bar of its own", async () => {
+  it("focuses the code field on the code step", async () => {
     lookupOrganization.mockResolvedValue({
       organization: { id: "org-1", name: "DubGrid Health", slug: "dubgrid-health" },
     });
@@ -1323,24 +1286,11 @@ describe("LoginScreen", () => {
     fireEvent.change(screen.getByPlaceholderText("Password"), {
       target: { value: "super-secret" },
     });
-    const emailBarId = screen
-      .getByPlaceholderText("Email")
-      .getAttribute("data-input-accessory-view-id");
-    const emailBar = document.querySelector(`[data-native-id="${emailBarId}"]`);
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await screen.findByText("Two-factor authentication");
 
     const code = screen.getByLabelText("Verification code");
     await waitFor(() => expect(code).toHaveFocus());
-    const id = code.getAttribute("data-input-accessory-view-id");
-    expect(id).toBeTruthy();
-    const bar = document.querySelector<HTMLElement>(`[data-native-id="${id}"]`);
-    expect(bar).not.toBeNull();
-    expect(within(bar as HTMLElement).getByRole("button", { name: "Done" })).toBeTruthy();
-    // A native bar finds its field only when it mounts, so the code step's bar
-    // must be a new one, never the email field's reused with a new ID.
-    expect(bar).not.toBe(emailBar);
-    expect(emailBar?.isConnected).toBe(false);
   });
 
   it("retains the MFA code after a recoverable connection failure", async () => {

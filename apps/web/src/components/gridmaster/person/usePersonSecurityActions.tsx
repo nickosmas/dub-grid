@@ -115,7 +115,7 @@ export function usePersonSecurityActions(userId: string | null, onChanged: () =>
         title: "Forget this device?",
         points: [
           "Their next sign-in from it sends a new-device alert.",
-          "Any session on it stays signed in.",
+          "Its sessions stay signed in.",
         ],
         confirmLabel: "Forget device",
         success: "Device forgotten",

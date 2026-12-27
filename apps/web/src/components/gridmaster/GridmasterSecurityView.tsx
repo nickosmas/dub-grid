@@ -259,7 +259,7 @@ export default function GridmasterSecurityView({
             <PortalLoadingRows />
           ) : sessions.length === 0 ? (
             <PortalEmptyRow>
-              {loaded.length > 0 ? "No session on this page matches." : "Nobody is signed in."}
+              {loaded.length > 0 ? "No session on this page matches." : "There are no sessions."}
             </PortalEmptyRow>
           ) : (
             sessions.map((session) => <SessionRow key={session.id} session={session} />)

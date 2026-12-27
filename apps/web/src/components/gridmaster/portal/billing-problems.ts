@@ -21,7 +21,7 @@ export function billingProblems(billing: GridmasterBillingSummary | undefined): 
     if (ending.has(org.orgId)) continue;
     problems.push({
       org,
-      title: `${org.orgName} has a billing problem`,
+      title: `${org.orgName} has a billing issue`,
       detail: formatBillingStatusLabel(displayStatusFor(org)),
       urgent: true,
     });
@@ -37,7 +37,7 @@ export function billingProblems(billing: GridmasterBillingSummary | undefined): 
   for (const org of billing.seatMismatches) {
     problems.push({
       org,
-      title: `${org.orgName} pays for the wrong number of seats`,
+      title: `${org.orgName} has a seat count mismatch`,
       detail: `${plural(org.seats ?? 0, "seat")} in Stripe, ${plural(org.appUsers, "person", "people")} in the app`,
       urgent: false,
       fix: "sync_seats",

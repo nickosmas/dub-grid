@@ -623,11 +623,16 @@ export default function ShiftRequestBoard({
     return asker && asked ? describeSwapShifts(asker, asked, todayIso) : null;
   }
 
+  // Some managers have no staff record, and some requests ask nobody by name:
+  // the two never match.
+  const isAskedOfViewer = (req: ShiftRequest) =>
+    currentEmpId != null && req.targetEmpId === currentEmpId;
+
   // A row: the day of its soonest shift, who is on it, and what was asked,
   // with the shift spelled out so the row can be answered unopened.
   function describeRow(req: ShiftRequest, listedIn?: RequestSectionKey): ActiveRequestRow {
     const copy = describeShiftRequest(req, currentEmpId);
-    const target = req.targetEmpId === currentEmpId ? "You" : req.targetName;
+    const target = isAskedOfViewer(req) ? "You" : req.targetName;
     const requesterParty = describeParty(req, "requester", "", req.requesterShiftLabel);
     const shift =
       describeSwapPair(req) ??
@@ -651,7 +656,10 @@ export default function ShiftRequestBoard({
         ? describeOwnShiftRequest(req, currentEmpId, absence)
         : target == null
           ? copy.title
-          : `${copy.title} ${req.type === "swap" ? "\u2194" : "\u2192"} ${target}`;
+          : req.type === "swap"
+            ? copy.title
+            : `${copy.title} \u2192 ${target}`;
+    const swapsWith = listedIn !== "yours" && req.type === "swap" ? target : null;
     // Your requests leads with the kind, and every row of Open shifts is one.
     let what =
       listedIn === "yours" || listedIn === "open-shifts" ? shift : `${kind} \u00b7 ${shift}`;
@@ -665,6 +673,7 @@ export default function ShiftRequestBoard({
       weekday: day.weekday,
       date: day.date,
       who,
+      swapsWith,
       summary: what,
       waiting: home === "yours" || home === "team" ? describeShiftRequestWaitingOn(req) : null,
       timeLeft: isActive ? formatTimeLeft(req.expiresAt) : null,
@@ -836,7 +845,7 @@ export default function ShiftRequestBoard({
   // and when it was asked.
   function renderDetails(req: ShiftRequest) {
     const isOwnRequest = isOwnShiftRequest(req, currentEmpId);
-    const isTarget = currentEmpId === req.targetEmpId;
+    const isTarget = isAskedOfViewer(req);
     const copy = describeShiftRequest(req, currentEmpId);
     const banner = describeShiftRequestBanner(req, {
       employeeId: currentEmpId,
@@ -933,7 +942,7 @@ export default function ShiftRequestBoard({
     if (req.absenceTypeId == null || (req.type !== "calloff" && !isCover)) return null;
     const name = absenceTypeMap?.get(req.absenceTypeId)?.name?.trim();
     const covering = isCover
-      ? req.targetEmpId === currentEmpId
+      ? isAskedOfViewer(req)
         ? "you"
         : (req.targetName?.trim().split(/\s+/)[0] ?? null)
       : null;
@@ -1282,12 +1291,7 @@ export default function ShiftRequestBoard({
     isPeriod: true,
   }));
   const renderRowActions = (req: ShiftRequest) =>
-    renderActions(
-      req,
-      isOwnShiftRequest(req, currentEmpId),
-      currentEmpId === req.targetEmpId,
-      "row",
-    );
+    renderActions(req, isOwnShiftRequest(req, currentEmpId), isAskedOfViewer(req), "row");
   const toggleRequest = (id: string) => setOpenRequestId((current) => (current === id ? null : id));
   const renderResultActions = (req: ShiftRequest) =>
     sectionOf.has(req.id) ? renderRowActions(req) : renderRequestPill(req);

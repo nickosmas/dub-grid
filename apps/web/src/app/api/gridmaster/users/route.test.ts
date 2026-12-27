@@ -14,7 +14,7 @@ const userSessionsIn = vi.fn();
 const mobileTokensIn = vi.fn();
 const membershipsIn = vi.fn();
 const forceLogoutOrder = vi.fn();
-const terminationsNot = vi.fn();
+const profilesIn = vi.fn();
 const endUserSessions = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
 const loadPersonTarget = vi.fn();
@@ -123,15 +123,21 @@ describe("GET /api/gridmaster/users", () => {
       data: [{ resource_id: USER_ID, created_at: "2026-05-01T17:00:00.000Z" }],
       error: null,
     });
-    terminationsNot.mockResolvedValue({
+    profilesIn.mockResolvedValue({
       data: [
-        { id: USER_ID, terminated_at: "2026-05-02T09:00:00.000Z", terminated_reason: "abuse" },
+        {
+          id: USER_ID,
+          first_name: "Dana",
+          last_name: "Reyes",
+          terminated_at: "2026-05-02T09:00:00.000Z",
+          terminated_reason: "abuse",
+        },
       ],
       error: null,
     });
     serviceFrom.mockImplementation((table: string) => {
       if (table === "profiles") {
-        return { select: () => ({ in: () => ({ not: terminationsNot }) }) };
+        return { select: () => ({ in: profilesIn }) };
       }
       if (table === "user_sessions") {
         return { select: () => ({ in: userSessionsIn }) };
@@ -178,8 +184,8 @@ describe("GET /api/gridmaster/users", () => {
         {
           id: USER_ID,
           email: "user@example.com",
-          firstName: null,
-          lastName: null,
+          firstName: "Dana",
+          lastName: "Reyes",
           platformRole: "none",
           orgRole: "admin",
           orgId: ORG_ID,
