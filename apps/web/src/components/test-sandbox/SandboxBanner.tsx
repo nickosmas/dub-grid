@@ -70,10 +70,10 @@ export default function SandboxBanner() {
   const isSample = isSampleOrganization(org);
   const words = isSample
     ? {
-        label: "You're in the sample organization",
-        text: "You\u2019re in the sample organization. Everything here is made up.",
-        reset: "Start over",
-        resetting: "Starting the sample over",
+        label: "Sample organization",
+        text: "This is the sample organization. It contains no customer data.",
+        reset: "Reset",
+        resetting: "Resetting the sample organization",
         exit: "Back to portal",
         exiting: "Back to portal",
       }
@@ -141,7 +141,11 @@ export default function SandboxBanner() {
           </div>
         }
       >
-        <TruncatedText text={words.text} style={{ minWidth: 0 }} />
+        {isSample ? (
+          <span>{words.text}</span>
+        ) : (
+          <TruncatedText text={words.text} style={{ minWidth: 0 }} />
+        )}
       </Banner>
     </>
   );

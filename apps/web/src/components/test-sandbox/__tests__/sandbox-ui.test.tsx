@@ -107,7 +107,7 @@ describe("SandboxBanner", () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByRole("button", { name: "Start over" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Back to portal" }));
     expect(assign).toHaveBeenCalledWith("/gridmaster");
     expect(fetchMock).not.toHaveBeenCalled();
