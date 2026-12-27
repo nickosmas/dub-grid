@@ -41,6 +41,7 @@ import {
   type BottomSheetModalProps,
 } from "./BottomSheetModalDrawn";
 import { AppIcon } from "./AppIcon";
+import { TAP_CLOSES_KEYBOARD } from "./keyboard-dismiss";
 
 export * from "./BottomSheetModalDrawn";
 
@@ -280,6 +281,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
               ]}
             >
               <View
+                {...TAP_CLOSES_KEYBOARD}
                 onLayout={(event) => measure("header", event.nativeEvent.layout)}
                 style={styles.measured}
               >
@@ -291,6 +293,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
                 // a keyboard's height of blank space to scroll into.
                 <BottomSheetScrollView
                   contentContainerStyle={bodyPadding}
+                  keyboardDismissMode="on-drag"
                   keyboardShouldPersistTaps="handled"
                   // The sheet's height always counts the indicator's room, so
                   // the keyboard coming and going never resizes it.
@@ -309,6 +312,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
                 </BottomSheetScrollView>
               ) : (
                 <View
+                  {...TAP_CLOSES_KEYBOARD}
                   onLayout={(event) => measure("content", event.nativeEvent.layout)}
                   style={[styles.body, styles.measured]}
                 >

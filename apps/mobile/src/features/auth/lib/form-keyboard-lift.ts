@@ -6,7 +6,7 @@ export type FormKeyboardLiftInput = {
   fieldTop: number;
   /** The end of the form (its last line), in window coordinates, before any lift. */
   formBottom: number;
-  /** The keyboard's top, its Done bar included, in window coordinates. */
+  /** The keyboard's top, its suggestions bar included, in window coordinates. */
   keyboardTop: number;
   /** The highest the focused field may rise: the safe area's top plus a margin. */
   visibleTop: number;

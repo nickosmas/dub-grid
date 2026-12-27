@@ -21,9 +21,8 @@ const SETTLE_MS = 250;
  * correct once the keyboard has stopped. When the form grows (an error under
  * the fields) or another field takes the focus, it settles into its new place.
  *
- * It never follows the keyboard frame by frame: with a Done bar attached, iOS
- * reports heights along the way that stall and jump, and may end on the height
- * without the bar.
+ * It never follows the keyboard frame by frame: iOS can report heights along
+ * the way that stall and jump.
  */
 export function useFormKeyboardLift({
   formBottom,
@@ -121,7 +120,7 @@ export function useFormKeyboardLift({
     (height: number, duration: number) => {
       "worklet";
       if (height > 0) {
-        // The tallest it has been since it opened, so the Done bar always counts.
+        // The tallest it has been since it opened, so its suggestions bar always counts.
         const next = isOpen.value ? Math.max(keyboardHeight.value, height) : height;
         const isTaller = next !== keyboardHeight.value;
         keyboardHeight.value = next;
