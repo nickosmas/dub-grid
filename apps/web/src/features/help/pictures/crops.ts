@@ -87,7 +87,7 @@ export const HELP_PICTURES = {
   access: { shot: help("access", 520, 285, [0, 0, 486, 166]), widest: WINDOW_WIDTH },
   permissions: top(help("permissions", 680, 462)),
   profile: top(guide("profile", [0, 62, 1024, 505], [0, 60, 484, 182])),
-  security: top(help("security", 868, 475)),
+  security: top(help("security", 868, 432)),
   calendar: whole(help("calendar", 868, 237, [0, 0, 460, 173])),
   settings: top(guide("settings", [0, 0, 1100, 502], [0, 0, 828, 285])),
   shifts: top(help("shifts", 820, 438, [0, 0, 774, 274])),
