@@ -996,7 +996,7 @@ one it names.
   replacing 2026-12-21's card on the right half and the first run centered on
   the fold): the logo, the words and the day's drawing on the left half, on a
   pool of the day's color that thins at one steady pace from the left edge of
-  the screen to the right, which stays tinted (owner, 2026-12-26); the form, preview or lock screen, the dots
+  the screen to the right, which turns nearly as pale as a phone (owner, 2026-12-26); the form, preview or lock screen, the dots
   and the button straight on the page on the right half, clear of the
   keyboard. Every word reads to AA on the pool and where the form stands,
   every day, both themes (`day-page.test.ts`). Opened out, each slide's

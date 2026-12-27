@@ -68,10 +68,9 @@ export const DAY_PAGE_FORM_GUTTER = 48;
  * The page opened out on an iPhone Duo (owner, 2026-12-22, replacing
  * 2026-12-21's card): the day's color gathers behind the words and drawing on
  * the left half and thins across the right, so the form, preview or lock
- * screen stands straight on the page with no card. Smoothness comes before a
- * pale page (owner, 2026-12-26): the light page stays tinted to its far edge and
- * the form's words are nearly black for it, so the color changes at one steady
- * pace, mixed in OKLab, from one edge of the screen to the other.
+ * screen stands straight on the page with no card. The light page
+ * turns nearly as pale as a phone's (owner, 2026-12-26), at one steady pace,
+ * mixed in OKLab, from one edge of the screen to the other.
  */
 export type DayPagePool = {
   cx: number;
@@ -85,8 +84,8 @@ export type DayPagePool = {
 const DARK_GROUND = "#09090C";
 /** Where it gathers, as shares of the fold and the height, and how far down it reaches. */
 const POOL = { x: 0, y: 0.4, down: 3 } as const;
-/** The lightest the light page turns, and the least it must. */
-const FAR_EDGE = { most: 0.62, least: 0.46 } as const;
+/** How light the light page turns: as pale as a white field still shows on. */
+const FAR_EDGE = 0.88;
 
 export function dayPagePool(
   look: HolidayLook | null,
@@ -96,20 +95,14 @@ export function dayPagePool(
   height: number,
 ): DayPagePool {
   const colorAt = colorPath(
-    isDark
-      ? [...homeWashKeys(look, true).colors.slice(0, 3), DARK_GROUND]
-      : lightKeys(look).slice(0, 4),
+    isDark ? [...homeWashKeys(look, true).colors.slice(0, 3), DARK_GROUND] : lightKeys(look),
   );
   const cx = fold * POOL.x;
   const rx = width - cx;
   const reach = (x: number) => (x - cx) / rx;
   const words = reach(fold - DAY_PAGE_FOLD_GUTTER);
   const underWords = firstAsLight(colorAt, UNDER_WORDS);
-  // On from the words at the pace that got there, as far as the light page may go.
-  const far = Math.min(
-    firstAsLight(colorAt, FAR_EDGE.most),
-    Math.max(firstAsLight(colorAt, FAR_EDGE.least), underWords / words),
-  );
+  const far = firstAsLight(colorAt, FAR_EDGE);
   const steady =
     underWords + ((far - underWords) * (reach(fold + DAY_PAGE_FORM_GUTTER) - words)) / (1 - words);
   // The dark ground takes white words anywhere.

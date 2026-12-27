@@ -198,7 +198,9 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
       return Math.hypot(...to.map((v, i) => v - from[i]!));
     });
     const average = paces.reduce((sum, pace) => sum + pace, 0) / paces.length;
-    expect(Math.max(...paces) / average).toBeLessThan(isDark ? 2.4 : 1.8);
+    expect(Math.max(...paces) / average).toBeLessThan(isDark ? 2.4 : 1.95);
+    // As pale as a phone's page by the far edge (owner, 2026-12-26).
+    if (!isDark) expect(ratio([1, 1, 1], at(width, pool.cy))).toBeLessThan(1.2);
     // No card (owner, 2026-12-22): fields, words, links and the button stand
     // on the pool itself.
     const form = dayPageFormColors(look, isDark);
