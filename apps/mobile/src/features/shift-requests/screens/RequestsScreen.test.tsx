@@ -1430,7 +1430,7 @@ describe("RequestsScreen", () => {
     const team = render(<RequestsScreen view="team" />);
     expect(screen.getByTestId("request-mark-arrows-none")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Owen Lee\./ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^Jane Morgan \u2194 Laura Marshall/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Jane Morgan swaps with Laura Marshall/ }));
     expect(screen.getByText("asked Laura Marshall to swap shifts")).toBeInTheDocument();
     team.unmount();
 
@@ -2146,9 +2146,11 @@ describe("RequestsScreen", () => {
       expect(screen.getByText("Showing 25 of 30")).toBeInTheDocument();
       // The day heads its rows, so they don't repeat it.
       expect(screen.getAllByText("Call-off \u00b7 Day Shift").length).toBeGreaterThan(0);
-      expect(screen.queryByText("Person 29 \u2194 Zed Ray")).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Person 29 swaps with Zed Ray/ })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-      expect(screen.getByText("Person 29 \u2194 Zed Ray")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^Person 29 swaps with Zed Ray/ }),
+      ).toBeInTheDocument();
       expect(screen.queryByText(/^Showing/)).toBeNull();
     });
 
@@ -2215,9 +2217,9 @@ describe("RequestsScreen", () => {
 
       search("ray zed");
       // Zed Ray's ten swaps as rows, the first eight before See all.
-      expect(screen.getAllByText(/\u2194 Zed Ray$/)).toHaveLength(8);
+      expect(screen.getAllByRole("button", { name: /swaps with Zed Ray/ })).toHaveLength(8);
       fireEvent.click(screen.getByRole("link", { name: "See all waiting" }));
-      expect(screen.getAllByText(/\u2194 Zed Ray$/)).toHaveLength(10);
+      expect(screen.getAllByRole("button", { name: /swaps with Zed Ray/ })).toHaveLength(10);
       expect(screen.queryByText("Person 00")).toBeNull();
       expect(screen.queryByRole("button", { name: "Past requests" })).toBeNull();
       expect(screen.getByText("Zedd Older")).toBeInTheDocument();
@@ -2378,7 +2380,9 @@ describe("RequestsScreen", () => {
       useLocalSearchParams.mockReturnValue({ requestId: "wait-29" });
       render(<RequestsScreen view="needs-you" />);
 
-      expect(screen.getByText("Person 29 \u2194 Zed Ray")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^Person 29 swaps with Zed Ray/ }),
+      ).toBeInTheDocument();
     });
 
     it("lands an old link to the approval tab on Needs you", () => {

@@ -169,7 +169,7 @@ describe("CoverShiftsPreview", () => {
     ).toBeInTheDocument();
     // Asked of you, a row names only who asked.
     expect(
-      screen.getByRole("button", { name: /^Chloe Park \u2194 You\./, hidden: true }),
+      screen.getByRole("button", { name: /^Chloe Park swaps with You\./, hidden: true }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /^Ethan Hall \u2192 You\./, hidden: true }),

@@ -710,7 +710,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:771554a8335c13af98ffe775fe5e1a6e1e40a8db956608a4ea07ba8496e92832"
+      "evidenceFingerprint": "sha256:a92d84e9d8e14dbb2bb5cc60a0de8896c7f68bc207b673de9ee3cc75b46c4a5f"
     },
     {
       "id": "dashboard",
@@ -2218,7 +2218,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:f76de2451451b407bb688b4020e3dfe4acfbbe66411b7d0f6bdbfc2b75c3dc07"
+      "evidenceFingerprint": "sha256:7812a65a8a204236cf1896bdeca8e5127dc4039b0b39aace929c6462acbb9842"
     },
     {
       "id": "integrations-exports",
