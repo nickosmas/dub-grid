@@ -7,6 +7,9 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import { INVITATION_ACTION_COPY } from "@/components/staff/useInvitationActionConfirm";
 import { describeInvitationCard, type PersonAccountState } from "@/lib/person-account-state";
 import { StatusSymbol } from "./StatusMarkIcon";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
+import { MaybeHint } from "@/components/ui/hint";
+import { useClientFeatureFlags } from "@/hooks/useClientFeatureFlags";
 
 type Result = Promise<boolean | void> | boolean | void;
 
@@ -39,7 +42,12 @@ export function InvitationCard({
   const { title, detail } = describeInvitationCard(state);
   const invitation = state.kind === "pending" || state.kind === "expired" ? state : null;
   const copy = confirming ? INVITATION_ACTION_COPY[confirming] : null;
-  const disabled = Boolean(disabledReason);
+  const { email: canSendEmail } = useClientFeatureFlags();
+  const reasonFor = (key: string) =>
+    disabledReason ??
+    (!canSendEmail && (key === "invite" || key === "resend")
+      ? OUTAGE_REASONS.sendInvitation
+      : undefined);
 
   const actions = [
     state.kind === "not-invited" && onInvite
@@ -107,16 +115,16 @@ export function InvitationCard({
         {actions.length > 0 ? (
           <div className="flex shrink-0 items-center gap-1">
             {actions.map((action) => (
-              <Button
-                key={action.key}
-                type="button"
-                className={`dg-btn dg-btn-sm ${action.key === "revoke" ? "dg-btn-danger" : "dg-btn-secondary"}`}
-                disabled={disabled}
-                title={disabledReason}
-                onClick={action.onClick}
-              >
-                {action.label}
-              </Button>
+              <MaybeHint key={action.key} content={reasonFor(action.key) ?? null}>
+                <Button
+                  type="button"
+                  className={`dg-btn dg-btn-sm ${action.key === "revoke" ? "dg-btn-danger" : "dg-btn-secondary"}`}
+                  disabled={reasonFor(action.key) !== undefined}
+                  onClick={action.onClick}
+                >
+                  {action.label}
+                </Button>
+              </MaybeHint>
             ))}
           </div>
         ) : null}

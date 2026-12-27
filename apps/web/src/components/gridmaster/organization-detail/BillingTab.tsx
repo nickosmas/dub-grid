@@ -118,6 +118,7 @@ export function BillingTab({ orgId }: { orgId: string }) {
     trialAdminNoticeDays: policy.trialReminderDays,
     paymentGraceDays: policy.paymentGraceDays,
     billingOffSince: policy.billingOffSince ?? null,
+    paymentsOffSince: policy.paymentsOffSince ?? null,
   });
   const mode = billingQuery.data?.stripeMode ?? null;
   const stripeActions = billingActionStates(billingOrg);

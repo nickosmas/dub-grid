@@ -97,7 +97,6 @@ const orgRoles: NamedItem[] = [
     abbr: "SUP",
     isScheduleRole: true,
     sortOrder: 0,
-    departmentIds: [],
   },
   {
     id: 9,
@@ -106,7 +105,6 @@ const orgRoles: NamedItem[] = [
     abbr: "MEN",
     isScheduleRole: true,
     sortOrder: 2,
-    departmentIds: [],
   },
   {
     id: 8,
@@ -115,7 +113,6 @@ const orgRoles: NamedItem[] = [
     abbr: "DIR",
     isScheduleRole: false,
     sortOrder: 1,
-    departmentIds: [],
   },
 ];
 
@@ -126,7 +123,6 @@ const certifications: NamedItem[] = [
     name: "CSN III",
     abbr: "CSN3",
     sortOrder: 0,
-    departmentIds: [],
   },
   {
     id: 2,
@@ -134,7 +130,6 @@ const certifications: NamedItem[] = [
     name: "CSN II",
     abbr: "CSN2",
     sortOrder: 1,
-    departmentIds: [],
   },
 ];
 

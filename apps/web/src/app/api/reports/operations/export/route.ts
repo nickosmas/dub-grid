@@ -20,6 +20,7 @@ import {
 } from "@/features/reports/server/operations";
 import { apiErrorResponse } from "@/lib/error-handling";
 import { operationsQuerySchema, parseOperationsFilters, parseOperationsRange } from "../params";
+import { OUTAGE_REASONS, outageMessage } from "@/lib/feature-outage";
 
 export const dynamic = "force-dynamic";
 
@@ -70,10 +71,10 @@ export async function GET(req: NextRequest) {
     }
 
     if (!(await isFeatureEnabled("reports"))) {
-      return NextResponse.json(
-        { error: "Reports are unavailable right now. Try again." },
-        { status: 503 },
-      );
+      return NextResponse.json({ error: outageMessage("reports") }, { status: 503 });
+    }
+    if (parsed.data.format === "csv" && !(await isFeatureEnabled("csv_export"))) {
+      return NextResponse.json({ error: OUTAGE_REASONS.export }, { status: 503 });
     }
 
     const payload = await loadOperationsReport(auth.serviceClient, {

@@ -1710,6 +1710,7 @@ export async function POST(req: NextRequest) {
           )
           .eq("type", "pickup")
           .eq("status", "open")
+          .gt("expires_at", new Date().toISOString())
           .not("parent_request_id", "is", null)
           .gte("requester_shift_date", data.startDate)
           .lte("requester_shift_date", data.endDate);

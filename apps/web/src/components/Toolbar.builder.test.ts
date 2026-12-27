@@ -56,6 +56,17 @@ describe("why a schedule tool is disabled", () => {
     });
   });
 
+  it("says a switched-off tool is unavailable, whatever the period holds", () => {
+    const reasons = toolsDisabledReasons({ ...open, printingOff: true, csvExportOff: true });
+    expect(reasons.print).toBe(
+      "Printing is unavailable right now. We're working to bring it back.",
+    );
+    expect(reasons.exportCsv).toBe(
+      "Exports are unavailable right now. We're working to bring them back.",
+    );
+    expect(reasons.fill).toBeNull();
+  });
+
   it("says nothing is scheduled to print or export on an empty period", () => {
     const reasons = toolsDisabledReasons({
       ...open,

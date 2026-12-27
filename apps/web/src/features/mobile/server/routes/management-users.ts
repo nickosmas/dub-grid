@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const emailConfig = getInvitationEmailConfig();
+  const emailConfig = await getInvitationEmailConfig();
   if (!emailConfig) {
     return createInvitationEmailUnavailableResponse();
   }

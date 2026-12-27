@@ -26,6 +26,7 @@ export function describeOverrideOutcome(
     trialGraceDays: org.policy?.values.trialGraceDays,
     trialAdminNoticeDays: org.policy?.values.trialReminderDays,
     billingOffSince: org.policy?.values.billingOffSince ?? null,
+    paymentsOffSince: org.policy?.values.paymentsOffSince ?? null,
   });
   const lines: string[] = [];
   if (access.state === "billing_off") {

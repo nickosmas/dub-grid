@@ -5,6 +5,8 @@ import { InviteEmail, type InvitationEmailKind } from "@/emails/InviteEmail";
 import { sanitizeHeaderValue, emailBaseUrl } from "@/lib/email";
 import { findAuthUserByEmail } from "@/lib/supabase-admin-users";
 import logger from "@/lib/logger";
+import { isFeatureEnabled } from "@/lib/feature-flags";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
 import { sendResendEmail } from "@/lib/resend";
 import { serverEnv } from "@/lib/env.server";
 
@@ -19,9 +21,10 @@ export type InvitationEmailConfig = {
   from: string;
 };
 
-export function getInvitationEmailConfig(): InvitationEmailConfig | null {
+/** Null when no email can go out: no key here, or DubGrid has sending switched off. */
+export async function getInvitationEmailConfig(): Promise<InvitationEmailConfig | null> {
   const apiKey = serverEnv?.RESEND_API_KEY;
-  if (!apiKey) {
+  if (!apiKey || !(await isFeatureEnabled("resend_email"))) {
     return null;
   }
 
@@ -34,7 +37,7 @@ export function getInvitationEmailConfig(): InvitationEmailConfig | null {
 }
 
 export function createInvitationEmailUnavailableResponse() {
-  return NextResponse.json({ error: "Email service not configured" }, { status: 503 });
+  return NextResponse.json({ error: OUTAGE_REASONS.sendInvitation }, { status: 503 });
 }
 
 export async function sendInvitationEmail(input: {

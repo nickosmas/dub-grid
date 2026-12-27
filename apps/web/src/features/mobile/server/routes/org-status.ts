@@ -12,6 +12,8 @@ import { rowToOrganization } from "@/lib/db/mappers";
 import { getServiceClient } from "@/lib/supabase-service";
 import { verifyAccessToken, type VerifiedToken } from "@/lib/auth/verify-token";
 import { isSessionRevoked } from "@/lib/auth/revocation";
+import { isFeatureEnabled } from "@/lib/feature-flags";
+import { mobileAppUnavailableResponse } from "@/features/mobile/server";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,9 @@ export const dynamic = "force-dynamic";
 // This route does the same minimal identity + membership lookup but returns
 // recovery detail only to roles that own billing or platform operations.
 export async function GET(req: NextRequest) {
+  // Older apps explain an outage only when this read fails too.
+  if (!(await isFeatureEnabled("mobile_api"))) return mobileAppUnavailableResponse();
+
   const accessToken = extractMobileBearerToken(req.headers.get("authorization"));
   if (!accessToken) {
     return NextResponse.json(

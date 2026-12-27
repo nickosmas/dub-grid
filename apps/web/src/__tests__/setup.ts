@@ -97,3 +97,17 @@ beforeEach(async () => {
     await import("@dubgrid/data-access");
   if ("resetInternalUserIdsMemo" in dataAccess) dataAccess.resetInternalUserIdsMemo?.();
 });
+
+// Every platform switch is on unless a test says otherwise; the real hook needs
+// the auth and query providers around whatever is being tested.
+vi.mock("@/hooks/useClientFeatureFlags", () => {
+  const flags = {
+    stripe: true,
+    email: true,
+    csvImport: true,
+    csvExport: true,
+    reports: true,
+    printing: true,
+  };
+  return { useClientFeatureFlags: vi.fn(() => flags) };
+});

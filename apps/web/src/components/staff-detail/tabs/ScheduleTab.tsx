@@ -40,6 +40,9 @@ import type {
 } from "@/types";
 import { buildDayPills, type DayPill } from "../RecurringScheduleCard";
 import { PersonMonthCalendar } from "../PersonMonthCalendar";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
+import { MaybeHint } from "@/components/ui/hint";
+import { useClientFeatureFlags } from "@/hooks/useClientFeatureFlags";
 
 type Filter = "all" | "shift" | "timeoff";
 
@@ -95,6 +98,7 @@ export function ScheduleTab({
   afterRecurringSchedule,
   timeZone,
 }: ScheduleTabProps) {
+  const { csvExport: canExport } = useClientFeatureFlags();
   // The month grid comes first for every period; the list is a click away.
   const [asList, setAsList] = useState(false);
   const asCalendar = !asList;
@@ -194,9 +198,16 @@ export function ScheduleTab({
             {asList ? "Show as calendar" : "Show as list"}
           </Button>
           {records.length > 0 ? (
-            <Button type="button" className="dg-btn dg-btn-secondary dg-btn-sm" onClick={exportCsv}>
-              Export CSV
-            </Button>
+            <MaybeHint content={canExport ? null : OUTAGE_REASONS.export}>
+              <Button
+                type="button"
+                className="dg-btn dg-btn-secondary dg-btn-sm"
+                disabled={!canExport}
+                onClick={exportCsv}
+              >
+                Export CSV
+              </Button>
+            </MaybeHint>
           ) : null}
         </div>
       </div>

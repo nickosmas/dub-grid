@@ -49,12 +49,6 @@ export interface NamedItem {
   isScheduleRole?: boolean;
   sortOrder: number;
   /**
-   * Scheduled departments this item belongs to. Empty = org-wide (not scoped to
-   * any department). An array because a credential or role can legitimately
-   * span departments, e.g. an RN covering both Nursing and Emergency.
-   */
-  departmentIds?: number[];
-  /**
    * Roles only: certifications that qualify someone for this role. Empty means
    * no requirement, so the role stays assignable to anyone. An employee holds
    * one certification, so satisfying this is a membership test.

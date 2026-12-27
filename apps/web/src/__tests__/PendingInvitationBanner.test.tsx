@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { PendingInvitationBanner } from "@/components/staff/PendingInvitationBanner";
@@ -115,7 +115,12 @@ describe("PendingInvitationBanner", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Resend" })).toBeDisabled();
+    // Still focusable, so its reason can be read.
+    const resend = screen.getByRole("button", { name: "Resend" });
+    expect(resend).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(resend);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.getByRole("button", { name: "Revoke" })).toBeDisabled();
   });
 });

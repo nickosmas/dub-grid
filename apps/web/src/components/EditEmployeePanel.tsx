@@ -31,6 +31,7 @@ import {
 import { Button } from "@/components/Button";
 import CustomSelect from "@/components/CustomSelect";
 import { useMediaQuery, MOBILE, useIsInSandbox } from "@/hooks";
+import { useClientFeatureFlags } from "@/hooks/useClientFeatureFlags";
 import { useStepUpAction, type StepUpRun } from "@/hooks/useStepUpAction";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import {
@@ -69,6 +70,7 @@ import { toast } from "sonner";
 import { EMAIL_UNAVAILABLE_MESSAGE } from "@dubgrid/client-errors";
 import { requireCredentialAssurance, updateBrowserUserEmail } from "@/features/account/client";
 import { extractErrorMessage } from "@/lib/error-handling";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
 
 export interface EditEmployeePanelProps {
   employee: Employee;
@@ -246,6 +248,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
   ) {
     const isMobile = useMediaQuery(MOBILE);
     const isInSandbox = useIsInSandbox();
+    const { email: canSendEmail } = useClientFeatureFlags();
     // Your own sign-in email is yours to change here; anyone else's is locked.
     const emailLocked = Boolean(employee.userId) && !isOwnRecord;
     // Their own email is their real sign-in, even in a test sandbox.
@@ -484,7 +487,9 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
             inSandbox: isInSandbox,
           })
         : null;
-    const sendingInvite = Boolean(inviteOption && (inviteTicked ?? inviteOption.defaultChecked));
+    const sendingInvite = Boolean(
+      canSendEmail && inviteOption && (inviteTicked ?? inviteOption.defaultChecked),
+    );
     // Only an invite renames the host's save button; otherwise each host keeps its own wording.
     const saveLabel = sendingInvite ? INVITE_ON_SAVE_BUTTON_LABEL : undefined;
 
@@ -1195,12 +1200,16 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                           ? { value: invitePermissions, onChange: setInvitePermissions }
                           : undefined
                       }
-                      note={describeInviteOnSaveNote(
-                        inviteOption.kind,
-                        sendingInvite,
-                        pendingInvitation?.email ?? "",
-                      )}
-                      disabled={readOnly}
+                      note={
+                        canSendEmail
+                          ? describeInviteOnSaveNote(
+                              inviteOption.kind,
+                              sendingInvite,
+                              pendingInvitation?.email ?? "",
+                            )
+                          : OUTAGE_REASONS.sendInvitation
+                      }
+                      disabled={readOnly || !canSendEmail}
                     />
                   ) : null}
 

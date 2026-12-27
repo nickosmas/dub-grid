@@ -2,6 +2,7 @@ import {
   BILLING_POLICY_LIMITS,
   PAYMENT_ATTENTION_STATUSES,
   billingPolicyOverridesFromRow,
+  deadlineHeldByPaymentsOff,
   isLiveSubscriptionStatus,
   resolveBillingPolicy,
 } from "@dubgrid/domain";
@@ -27,7 +28,12 @@ const DAY_MS = 86_400_000;
 // window covers a missed run without alerting organizations locked long ago.
 const LOCK_ALERT_WINDOW_DAYS = 3;
 
-function lockedRecently(lockedAt: number, now: Date): boolean {
+function lockedRecently(
+  lockedAt: number,
+  now: Date,
+  paymentsOffSince: string | null | undefined,
+): boolean {
+  if (deadlineHeldByPaymentsOff(new Date(lockedAt), paymentsOffSince)) return false;
   return lockedAt <= now.getTime() && lockedAt > now.getTime() - LOCK_ALERT_WINDOW_DAYS * DAY_MS;
 }
 
@@ -152,6 +158,8 @@ export async function GET(req: NextRequest) {
   for (const org of (expired ?? []) as Array<Record<string, unknown>>) {
     const trialEndsAt = org.trial_ends_at as string | null;
     if (!trialEndsAt || hasLiveSubscription(org)) continue;
+    // Asking for a subscription nobody can start waits until they can.
+    if (deadlineHeldByPaymentsOff(new Date(trialEndsAt), platformPolicy.paymentsOffSince)) continue;
     await dispatchNotificationEvent("trial-expiry-cron", {
       action: "billing_trial_expired",
       orgId: org.id as string,
@@ -160,7 +168,7 @@ export async function GET(req: NextRequest) {
     expiredDispatched += 1;
     const { values } = resolveBillingPolicy(platformPolicy, billingPolicyOverridesFromRow(org));
     const lockedAt = Date.parse(trialEndsAt) + values.trialGraceDays * DAY_MS;
-    if (lockedRecently(lockedAt, now)) {
+    if (lockedRecently(lockedAt, now, platformPolicy.paymentsOffSince)) {
       await dispatchNotificationEvent("trial-expiry-cron", {
         action: "billing_access_locked",
         orgId: org.id as string,
@@ -193,7 +201,7 @@ export async function GET(req: NextRequest) {
     if (!startedAt) continue;
     const { values } = resolveBillingPolicy(platformPolicy, billingPolicyOverridesFromRow(org));
     const lockedAt = Date.parse(startedAt) + values.paymentGraceDays * DAY_MS;
-    if (!lockedRecently(lockedAt, now)) continue;
+    if (!lockedRecently(lockedAt, now, platformPolicy.paymentsOffSince)) continue;
     await dispatchNotificationEvent("trial-expiry-cron", {
       action: "billing_access_locked",
       orgId: org.id as string,

@@ -103,18 +103,8 @@ async function addSetupAndStaff(
       "focus_areas",
       inOrder(SAMPLE_AREAS.map(({ name, color }) => ({ name, color, department_id: nursing[0] }))),
     ),
-    insertRows(
-      svc,
-      orgId,
-      "certifications",
-      inOrder(SAMPLE_CERTIFICATIONS.map((row) => ({ ...row, department_ids: nursing }))),
-    ),
-    insertRows(
-      svc,
-      orgId,
-      "organization_roles",
-      inOrder(SAMPLE_ROLES.map((row) => ({ ...row, department_ids: nursing }))),
-    ),
+    insertRows(svc, orgId, "certifications", inOrder(SAMPLE_CERTIFICATIONS)),
+    insertRows(svc, orgId, "organization_roles", inOrder(SAMPLE_ROLES)),
   ]);
 
   const areaOfShift = SAMPLE_AREAS.flatMap(({ shifts }, area) => shifts.map(() => area));

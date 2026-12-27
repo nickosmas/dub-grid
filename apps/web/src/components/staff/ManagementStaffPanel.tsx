@@ -33,6 +33,8 @@ import { StaffPanelFooter } from "./StaffPanelFooter";
 import { getAvatarTypography, getAvatarTone } from "@dubgrid/design-tokens";
 import { hasSavedScheduleAssignment } from "./capability-state";
 import { formatDateTimeLabel } from "@/lib/client-facing";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
+import { useClientFeatureFlags } from "@/hooks/useClientFeatureFlags";
 
 const ROLE_LABELS: Record<string, string> = {
   super_admin: "Super Admin",
@@ -153,6 +155,7 @@ export function ManagementStaffPanel({
   const [saving, setSaving] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [resending, setResending] = useState(false);
+  const { email: canSendEmail } = useClientFeatureFlags();
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const personDraft = useMemo(
     () =>
@@ -1066,16 +1069,18 @@ export function ManagementStaffPanel({
                 )}
 
                 {showResendInvitationAction && (
-                  <Button
-                    onClick={handleResend}
-                    disabled={resending}
-                    className="dg-btn dg-btn-secondary"
-                    style={{ width: "100%" }}
-                  >
-                    <ButtonLoading loading={resending} spinnerSize={14}>
-                      Resend Invitation
-                    </ButtonLoading>
-                  </Button>
+                  <MaybeHint content={canSendEmail ? null : OUTAGE_REASONS.sendInvitation}>
+                    <Button
+                      onClick={handleResend}
+                      disabled={resending || !canSendEmail}
+                      className="dg-btn dg-btn-secondary"
+                      style={{ width: "100%" }}
+                    >
+                      <ButtonLoading loading={resending} spinnerSize={14}>
+                        Resend Invitation
+                      </ButtonLoading>
+                    </Button>
+                  </MaybeHint>
                 )}
 
                 {showRevokeInvitationAction && (

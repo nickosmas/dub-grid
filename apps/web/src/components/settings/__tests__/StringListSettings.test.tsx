@@ -4,30 +4,16 @@ import { describe, expect, it, vi } from "vitest";
 import StringListSettings, {
   getTwoRowRequirementFit,
 } from "@/components/settings/StringListSettings";
-import type { Department, NamedItem } from "@/types";
+import type { NamedItem } from "@/types";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const dept = (id: number, name: string, sortOrder: number): Department => ({
-  id,
-  orgId: "org-1",
-  name,
-  abbr: name.slice(0, 3).toUpperCase(),
-  type: "scheduled",
-  sortOrder,
-});
-
-const NURSING = dept(1, "Nursing", 0);
-const EMERGENCY = dept(2, "Emergency", 1);
-const OUTPATIENT = dept(3, "Outpatient", 2);
-
-const rn = (departmentIds: number[] = []): NamedItem => ({
+const rn = (): NamedItem => ({
   id: 1,
   orgId: "org-1",
   name: "RN",
   abbr: "RN",
   sortOrder: 0,
-  departmentIds,
 });
 
 const lpn = (): NamedItem => ({
@@ -54,8 +40,7 @@ const md = (): NamedItem => ({
   sortOrder: 3,
 });
 
-/** Three departments by default, so a multi-selection stays a genuine subset. */
-function renderCertifications(items: NamedItem[], departments = [NURSING, EMERGENCY, OUTPATIENT]) {
+function renderCertifications(items: NamedItem[]) {
   const onSave = vi.fn().mockResolvedValue(undefined);
   render(
     <StringListSettings
@@ -63,7 +48,6 @@ function renderCertifications(items: NamedItem[], departments = [NURSING, EMERGE
       items={items}
       onSave={onSave}
       placeholder="Certification"
-      departments={departments}
       initialEditing
     />,
   );
@@ -87,125 +71,10 @@ function renderNameFirstCertifications(items: NamedItem[]) {
 
 const savedItem = (onSave: ReturnType<typeof vi.fn>) => onSave.mock.calls[0]![0][0];
 
-const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
-
 const click = (user: ReturnType<typeof userEvent.setup>, name: string | RegExp) =>
   user.click(screen.getByRole("button", { name }));
 
-describe("StringListSettings — department assignment", () => {
-  // The reported bug: a credential could only ever belong to one department, so
-  // an RN covering two units had no way to say so.
-  it("lets one certification belong to several departments", async () => {
-    const user = userEvent.setup();
-    const onSave = renderCertifications([rn([NURSING.id])]);
-
-    await click(user, "Emergency");
-    await click(user, /^save$/i);
-
-    expect(savedItem(onSave)).toMatchObject({ departmentIds: [NURSING.id, EMERGENCY.id] });
-  });
-
-  it("marks the departments an item already belongs to as selected", () => {
-    renderCertifications([rn([EMERGENCY.id])]);
-
-    expect(pressed("Emergency")).toBe("true");
-    expect(pressed("Nursing")).toBe("false");
-  });
-
-  it("uses the shared rounded selectable-pill treatment for departments", () => {
-    renderCertifications([rn([NURSING.id])]);
-
-    const selected = screen.getByRole("button", { name: "Nursing" });
-    const unselected = screen.getByRole("button", { name: "Emergency" });
-    expect(selected.style).toMatchObject({
-      background: "var(--dg-color-brand)",
-      color: "var(--dg-color-text-inverse)",
-      borderRadius: "999px",
-    });
-    expect(unselected.style).toMatchObject({
-      background: "var(--dg-color-surface)",
-      color: "var(--dg-color-text-secondary)",
-      borderRadius: "999px",
-    });
-  });
-
-  it("deselects a department when toggled off", async () => {
-    const user = userEvent.setup();
-    const onSave = renderCertifications([rn([NURSING.id, EMERGENCY.id])]);
-
-    await click(user, "Nursing");
-    await click(user, /^save$/i);
-
-    expect(savedItem(onSave)).toMatchObject({ departmentIds: [EMERGENCY.id] });
-  });
-
-  // Selecting no department is how an org says a credential isn't tied to one,
-  // which is a real state (an MD, or a catch-all), not missing data.
-  it("clears every department back to org-wide", async () => {
-    const user = userEvent.setup();
-    const onSave = renderCertifications([rn([NURSING.id, EMERGENCY.id])]);
-
-    await click(user, "Org-wide");
-    await click(user, /^save$/i);
-
-    expect(savedItem(onSave)).toMatchObject({ departmentIds: [] });
-  });
-
-  it("shows Org-wide as selected when no department is set", () => {
-    renderCertifications([rn([])]);
-
-    expect(pressed("Org-wide")).toBe("true");
-  });
-
-  it("preserves all current departments as distinct from org-wide", async () => {
-    const user = userEvent.setup();
-    const onSave = renderCertifications([rn([NURSING.id, EMERGENCY.id])]);
-
-    await click(user, "Outpatient");
-
-    expect(pressed("Org-wide")).toBe("false");
-    expect(pressed("Nursing")).toBe("true");
-    expect(pressed("Emergency")).toBe("true");
-    expect(pressed("Outpatient")).toBe("true");
-
-    await click(user, /^save$/i);
-    expect(savedItem(onSave)).toMatchObject({
-      departmentIds: [NURSING.id, EMERGENCY.id, OUTPATIENT.id],
-    });
-  });
-
-  it("preserves all current departments in a two-department organization", async () => {
-    const user = userEvent.setup();
-    const onSave = renderCertifications([rn([NURSING.id])], [NURSING, EMERGENCY]);
-
-    await click(user, "Emergency");
-    await click(user, /^save$/i);
-
-    expect(savedItem(onSave)).toMatchObject({ departmentIds: [NURSING.id, EMERGENCY.id] });
-  });
-
-  it("preserves the only current department as an explicit scope", async () => {
-    const user = userEvent.setup();
-    const onSave = renderCertifications([rn([])], [NURSING]);
-
-    await click(user, "Nursing");
-    await click(user, /^save$/i);
-
-    expect(savedItem(onSave)).toMatchObject({ departmentIds: [NURSING.id] });
-  });
-
-  it("does not convert a saved all-current-departments scope to org-wide", async () => {
-    const user = userEvent.setup();
-    const onSave = renderCertifications([rn([NURSING.id, EMERGENCY.id, OUTPATIENT.id])]);
-
-    await user.type(screen.getByPlaceholderText("Full name"), "x");
-    await click(user, /^save$/i);
-
-    expect(savedItem(onSave)).toMatchObject({
-      departmentIds: [NURSING.id, EMERGENCY.id, OUTPATIENT.id],
-    });
-  });
-
+describe("StringListSettings: ordering", () => {
   it("moves a row with its keyboard reorder control", async () => {
     const user = userEvent.setup();
     const onSave = renderCertifications([rn(), lpn()]);
@@ -348,14 +217,12 @@ describe("StringListSettings — role certification requirements", () => {
             abbr: "CN",
             sortOrder: 0,
             isScheduleRole: true,
-            departmentIds: [NURSING.id],
             requiredCertificationIds: [rn().id, lpn().id, cna().id],
           },
         ]}
         onSave={vi.fn().mockResolvedValue(undefined)}
         placeholder="Role"
         hideAbbr
-        departments={[NURSING, EMERGENCY]}
         showScheduleRoleToggle
         certifications={[rn(), lpn(), cna(), md()]}
         showRequiredCertifications
@@ -383,7 +250,7 @@ describe("StringListSettings — role certification requirements", () => {
     expect(table?.style.maxWidth).toBe("1120px");
     expect(table).toHaveAttribute("data-settings-table-mode", "read");
     expect(row!.style.gridTemplateColumns).toBe(
-      "minmax(0px, 1fr) minmax(0px, 1fr) minmax(0px, 1fr) minmax(0px, 1fr)",
+      "minmax(0px, 1fr) minmax(0px, 1fr) minmax(0px, 1fr)",
     );
     expect(row!.style.minWidth).toBe("");
     expect(row!.parentElement?.style.overflowX).toBe("");

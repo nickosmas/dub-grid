@@ -129,6 +129,8 @@ const DELEGATED_SERVICE_HELPERS: Record<string, string> = {
     "Delegates to canonical organization or Gridmaster authorization.",
   "apps/web/src/lib/audit/invitation.ts":
     "Writes an invitation audit row for an org and actor the calling route has already authorized.",
+  "apps/web/src/lib/sentry-switch.ts":
+    "server-only read of the error reporting switch's own row, by a fixed key and with no caller input",
   "apps/web/src/lib/feature-flags.ts":
     "Resolves global flags for a verified user or public default.",
   "apps/web/src/lib/org-lookup.ts":

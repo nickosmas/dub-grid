@@ -54,12 +54,16 @@ vi.mock("@/lib/feature-flags", () => ({
 }));
 
 const billingOff = vi.fn();
+const paymentsOffSince = vi.fn<() => string | null>(() => null);
 vi.mock("@/lib/billing-policy", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/billing-policy")>();
   const { DEFAULT_BILLING_POLICY } = await import("@dubgrid/domain");
   return {
     ...actual,
-    getPlatformBillingPolicy: async () => DEFAULT_BILLING_POLICY,
+    getPlatformBillingPolicy: async () => ({
+      ...DEFAULT_BILLING_POLICY,
+      paymentsOffSince: paymentsOffSince(),
+    }),
     isPlatformBillingOff: () => billingOff(),
   };
 });
@@ -111,6 +115,16 @@ describe("GET /api/cron/trial-expiry", () => {
     billingOff.mockResolvedValue(true);
     const res = await GET(makeReq({ authorization: `Bearer ${SECRET}` }));
     await expect(res.json()).resolves.toEqual({ ok: true, skipped: true, reason: "billing_off" });
+    expect(dispatchNotificationEvent).not.toHaveBeenCalled();
+  });
+
+  it("announces no trial's end or lock that payments being off holds back", async () => {
+    // Its trial ended June 1 and would have locked June 4; payments went off on May 31.
+    const expired = { data: [{ id: "org-a", trial_ends_at: "2026-06-01T00:00:00Z" }], error: null };
+    expiredQuery.mockResolvedValueOnce(expired);
+    paymentsOffSince.mockReturnValueOnce("2026-05-31T00:00:00Z");
+    const res = await GET(makeReq({ authorization: `Bearer ${SECRET}` }));
+    await expect(res.json()).resolves.toMatchObject({ expiredDispatched: 0, lockedDispatched: 0 });
     expect(dispatchNotificationEvent).not.toHaveBeenCalled();
   });
 

@@ -1153,6 +1153,23 @@ one it names.
   screen differs, a User gets their own version of it. A picture never cuts
   through words, an icon or a button (`crops.test.ts`).
 
+### When DubGrid turns a feature off (owner, 2026-12-27)
+
+- People are told plainly, never as their connection or their access: what is
+  unavailable, that we're working on it, and what still works. No time estimate
+  and no "it's back".
+- One quiet amber strip under the header says it across the web app, naming
+  everything that is off in one sentence, only to those who use it: billing to
+  Super Admins, email and importing to people who manage staff, reports to
+  people who open Reports. Staff see none, nor does Practice Mode or View as a
+  User. Closing it lasts until something else goes off.
+- A control that is off stays in place, disabled, and says why. The phone app
+  shows a full screen that opens the schedule on the web.
+- While payments are off, nobody is locked out for a deadline that passed in the
+  meantime. A lock from before stands.
+- Every switch says what happens when it is off, and turning one off shows the
+  exact words people will read (`feature-outage.ts`, `platform-switches.ts`).
+
 ### Platform and security
 
 - Each Gridmaster role sees only what its job needs; the Owner sees everything,
@@ -1404,8 +1421,8 @@ Main mobile surfaces:
   (F-273); Vercel runs the five daily jobs above. They require
   `CRON_SECRET`.
 - **Health:** `GET /api/health`.
-- **Feature controls:** Gridmasters create and manage feature flags through the
-  platform UI.
+- **Feature controls:** Gridmasters turn a fixed list of features and jobs on
+  and off through the platform UI.
 - **Native boundary:** the repository contains an Expo application, but the plan
   does not claim signed builds, store distribution, or released native versions.
 - **Documentation boundary:** Mintlify publishes `docs/`; public pages are

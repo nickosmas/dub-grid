@@ -27,9 +27,11 @@ import {
 } from "@/features/organization/client";
 import { checkEmployeePhoneConflict } from "@/features/employees/client";
 import { useIsInSandbox } from "@/hooks";
+import { useClientFeatureFlags } from "@/hooks/useClientFeatureFlags";
 import { usePermissions } from "@/features/permissions/client";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { ADMINISTRATIVE_TEAM_LABELS } from "@dubgrid/domain";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
 
 interface InviteEmployeeModalProps {
   /** Employee to invite. When null, operates in management staff mode (no employee link). */
@@ -56,6 +58,7 @@ export default function InviteEmployeeModal({
 }: InviteEmployeeModalProps) {
   const isManagementInvite = !employee;
   const isInSandbox = useIsInSandbox();
+  const { email: canSendEmail } = useClientFeatureFlags();
   const { isSuperAdmin, isGridmaster } = usePermissions();
   const stepUp = useStepUpAction();
   const roleOptions = useMemo(
@@ -183,6 +186,7 @@ export default function InviteEmployeeModal({
 
   const canSend =
     !isInSandbox &&
+    canSendEmail &&
     !requiredEmailError &&
     !emailLookup?.existsInThisOrg &&
     !employeePhoneConflict &&
@@ -544,6 +548,10 @@ export default function InviteEmployeeModal({
           )}
 
           {/* Sandbox notice */}
+          {!isInSandbox && !canSendEmail && (
+            <Banner tone="warning">{OUTAGE_REASONS.sendInvitation}</Banner>
+          )}
+
           {isInSandbox && (
             <Banner tone="info" icon={FlaskConical}>
               Exit Practice Mode to send invitations.

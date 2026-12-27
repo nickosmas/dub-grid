@@ -8,6 +8,7 @@ import { API_ERRORS } from "@dubgrid/client-errors";
 import { DomainReminderEmail, domainReminderSubject } from "@/emails/DomainReminderEmail";
 import { getInvitationEmailConfig } from "@/features/mobile/server/invitation-email";
 import { emailBaseUrl, emailOrgUrl } from "@/lib/email";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 import logger from "@/lib/logger";
 import {
   apiLimiter,
@@ -75,6 +76,16 @@ export async function handleDomainReminderRequest(request: Request): Promise<Res
       { status: 429, headers: { "Retry-After": String(retryAfter) } },
     );
   }
+  // The same answer for every address, so it says nothing about any of them.
+  if (!(await isFeatureEnabled("resend_email"))) {
+    return Response.json(
+      {
+        success: false,
+        error: "Email isn't sending right now, and we're working to fix it. Try again later.",
+      },
+      { status: 503 },
+    );
+  }
   after(() => checkRateLimit(recoverySurgeLimiter, "recovery:global"));
   after(() => sendDomainReminder(email));
   return Response.json({ success: true });
@@ -89,7 +100,7 @@ export async function sendDomainReminder(email: string): Promise<void> {
     const organizations = (data ?? []) as SignInOrganization[];
     if (organizations.length === 0) return;
 
-    const config = getInvitationEmailConfig();
+    const config = await getInvitationEmailConfig();
     if (!config) {
       logger.warn("Domain reminder not sent: no email provider");
       return;

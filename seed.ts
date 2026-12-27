@@ -179,17 +179,17 @@ const TENANTS = [
       { name: "Respite Care" },
     ],
     certifications: [
-      { name: "Registered Nurse", abbr: "RN", deptIndexes: [0] },
-      { name: "Licensed Practical Nurse", abbr: "LPN", deptIndexes: [0] },
-      { name: "Certified Nursing Assistant", abbr: "CNA", deptIndexes: [0] },
-      { name: "Home Health Aide", abbr: "HHA", deptIndexes: [1] },
-      { name: "Medication Aide", abbr: "MA", deptIndexes: [] },
+      { name: "Registered Nurse", abbr: "RN" },
+      { name: "Licensed Practical Nurse", abbr: "LPN" },
+      { name: "Certified Nursing Assistant", abbr: "CNA" },
+      { name: "Home Health Aide", abbr: "HHA" },
+      { name: "Medication Aide", abbr: "MA" },
     ],
     orgRoles: [
-      { name: "Charge Nurse", abbr: "CN", deptIndexes: [0] },
-      { name: "Supervisor", abbr: "SUP", deptIndexes: [] },
-      { name: "Activities Director", abbr: "AD", deptIndexes: [1] },
-      { name: "Med Tech", abbr: "MT", deptIndexes: [0] },
+      { name: "Charge Nurse", abbr: "CN" },
+      { name: "Supervisor", abbr: "SUP" },
+      { name: "Activities Director", abbr: "AD" },
+      { name: "Med Tech", abbr: "MT" },
     ],
     departments: [
       // Departments, with their areas linked to these
@@ -462,17 +462,17 @@ const TENANTS = [
       { name: "Outpatient" },
     ],
     certifications: [
-      { name: "Registered Nurse", abbr: "RN", deptIndexes: [0] },
-      { name: "Licensed Vocational Nurse", abbr: "LVN", deptIndexes: [0] },
-      { name: "Certified Nursing Assistant", abbr: "CNA", deptIndexes: [0] },
-      { name: "Physical Therapist", abbr: "PT", deptIndexes: [1] },
-      { name: "Occupational Therapist", abbr: "OT", deptIndexes: [1] },
+      { name: "Registered Nurse", abbr: "RN" },
+      { name: "Licensed Vocational Nurse", abbr: "LVN" },
+      { name: "Certified Nursing Assistant", abbr: "CNA" },
+      { name: "Physical Therapist", abbr: "PT" },
+      { name: "Occupational Therapist", abbr: "OT" },
     ],
     orgRoles: [
-      { name: "Charge Nurse", abbr: "CN", deptIndexes: [0] },
-      { name: "Floor Lead", abbr: "FL", deptIndexes: [0] },
-      { name: "Rehab Tech", abbr: "RT", deptIndexes: [1] },
-      { name: "Case Manager", abbr: "CM", deptIndexes: [2] },
+      { name: "Charge Nurse", abbr: "CN" },
+      { name: "Floor Lead", abbr: "FL" },
+      { name: "Rehab Tech", abbr: "RT" },
+      { name: "Case Manager", abbr: "CM" },
     ],
     departments: [
       { name: "Nursing", type: "scheduled" as const },
@@ -688,14 +688,14 @@ const TENANTS = [
       { name: "North Wing" },
     ],
     certifications: [
-      { name: "Caregiver", abbr: "CG", deptIndexes: [0] },
-      { name: "Medication Technician", abbr: "MT", deptIndexes: [0] },
-      { name: "Senior Caregiver", abbr: "SC", deptIndexes: [0] },
+      { name: "Caregiver", abbr: "CG" },
+      { name: "Medication Technician", abbr: "MT" },
+      { name: "Senior Caregiver", abbr: "SC" },
     ],
     orgRoles: [
-      { name: "Lead Caregiver", abbr: "LC", deptIndexes: [0] },
-      { name: "Medication Aide", abbr: "MA", deptIndexes: [0] },
-      { name: "Shift Supervisor", abbr: "SS", deptIndexes: [] },
+      { name: "Lead Caregiver", abbr: "LC" },
+      { name: "Medication Aide", abbr: "MA" },
+      { name: "Shift Supervisor", abbr: "SS" },
     ],
     departments: [
       { name: "Caregiving", type: "scheduled" as const },
@@ -937,22 +937,19 @@ const TENANTS = [
       { name: "Behavioral Health" },
     ],
     certifications: [
-      { name: "Doctor of Medicine", abbr: "MD", deptIndexes: [] },
-      // Spans Nursing and Emergency Medicine but not Outpatient. This org has
-      // three scheduled departments, so the selection stays a genuine subset
-      // rather than collapsing to org-wide the way "all departments" would.
-      { name: "Registered Nurse", abbr: "RN", deptIndexes: [0, 2] },
-      { name: "Physician Assistant", abbr: "PA", deptIndexes: [] },
-      { name: "Medical Assistant", abbr: "MA", deptIndexes: [] },
-      { name: "Respiratory Therapist", abbr: "RT", deptIndexes: [0] },
-      { name: "Social Worker", abbr: "SW", deptIndexes: [] },
+      { name: "Doctor of Medicine", abbr: "MD" },
+      { name: "Registered Nurse", abbr: "RN" },
+      { name: "Physician Assistant", abbr: "PA" },
+      { name: "Medical Assistant", abbr: "MA" },
+      { name: "Respiratory Therapist", abbr: "RT" },
+      { name: "Social Worker", abbr: "SW" },
     ],
     orgRoles: [
-      { name: "Attending", abbr: "ATT", deptIndexes: [] },
-      { name: "Charge Nurse", abbr: "CN", deptIndexes: [0] },
-      { name: "Nurse Manager", abbr: "NM", deptIndexes: [0] },
-      { name: "Technician", abbr: "Tech", deptIndexes: [] },
-      { name: "Social Worker", abbr: "SW", deptIndexes: [] },
+      { name: "Attending", abbr: "ATT" },
+      { name: "Charge Nurse", abbr: "CN" },
+      { name: "Nurse Manager", abbr: "NM" },
+      { name: "Technician", abbr: "Tech" },
+      { name: "Social Worker", abbr: "SW" },
     ],
     departments: [
       { name: "Nursing", type: "scheduled" as const },
@@ -1179,15 +1176,15 @@ const TENANTS = [
     role_label: "Disciplines",
     focusAreas: [{ name: "Inpatient Hospice" }, { name: "Home Care" }, { name: "Bereavement" }],
     certifications: [
-      { name: "Registered Nurse", abbr: "RN", deptIndexes: [0] },
-      { name: "Licensed Practical Nurse", abbr: "LPN", deptIndexes: [0] },
-      { name: "Social Worker", abbr: "SW", deptIndexes: [] },
-      { name: "Chaplain", abbr: "CH", deptIndexes: [] },
+      { name: "Registered Nurse", abbr: "RN" },
+      { name: "Licensed Practical Nurse", abbr: "LPN" },
+      { name: "Social Worker", abbr: "SW" },
+      { name: "Chaplain", abbr: "CH" },
     ],
     orgRoles: [
-      { name: "Case Manager", abbr: "CM", deptIndexes: [0] },
-      { name: "Team Lead", abbr: "TL", deptIndexes: [] },
-      { name: "On-Call", abbr: "OC", deptIndexes: [0] },
+      { name: "Case Manager", abbr: "CM" },
+      { name: "Team Lead", abbr: "TL" },
+      { name: "On-Call", abbr: "OC" },
     ],
     departments: [
       { name: "Clinical Services", type: "scheduled" as const },
@@ -2488,17 +2485,16 @@ async function main() {
     const certIds: number[] = [];
     if (tenant.certifications.length > 0) {
       const certSeeds = tenant.certifications.map((c, i) => ({
-        department_ids: c.deptIndexes.map((idx) => deptIds[idx]),
         name: c.name,
         abbr: c.abbr,
         sort_order: i,
       }));
       const { rows } = await db.query(
         `WITH inserted AS (
-           INSERT INTO public.certifications (org_id, department_ids, name, abbr, sort_order)
-           SELECT $1, department_ids, name, abbr, sort_order
+           INSERT INTO public.certifications (org_id, name, abbr, sort_order)
+           SELECT $1, name, abbr, sort_order
            FROM jsonb_to_recordset($2::jsonb) AS x(
-             department_ids bigint[], name text, abbr text, sort_order int
+             name text, abbr text, sort_order int
            )
            RETURNING id, sort_order
          )
@@ -2512,7 +2508,6 @@ async function main() {
     const roleIds: number[] = [];
     if (tenant.orgRoles.length > 0) {
       const roleSeeds = tenant.orgRoles.map((r, i) => ({
-        department_ids: r.deptIndexes.map((idx) => deptIds[idx]),
         name: r.name,
         abbr: r.abbr,
         is_schedule_role: (r as { isScheduleRole?: boolean }).isScheduleRole ?? true,
@@ -2520,10 +2515,10 @@ async function main() {
       }));
       const { rows } = await db.query(
         `WITH inserted AS (
-           INSERT INTO public.organization_roles (org_id, department_ids, name, abbr, is_schedule_role, sort_order)
-           SELECT $1, department_ids, name, abbr, is_schedule_role, sort_order
+           INSERT INTO public.organization_roles (org_id, name, abbr, is_schedule_role, sort_order)
+           SELECT $1, name, abbr, is_schedule_role, sort_order
            FROM jsonb_to_recordset($2::jsonb) AS x(
-             department_ids bigint[], name text, abbr text, is_schedule_role boolean, sort_order int
+             name text, abbr text, is_schedule_role boolean, sort_order int
            )
            RETURNING id, sort_order
          )

@@ -13,6 +13,7 @@ import { EDITOR_ACTION_LABELS } from "@/components/ui/editor-action-labels";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import { InviteOptionBox } from "@/components/staff/InviteOptionBox";
 import { useEmployees } from "@/hooks";
+import { useClientFeatureFlags } from "@/hooks/useClientFeatureFlags";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { downloadCsvFile } from "@/lib/export-csv";
 import { formatDateKey } from "@/lib/utils";
@@ -36,6 +37,7 @@ import {
 } from "@/features/employees/staff-import";
 import type { AdminPermissions, AssignableOrganizationRole, FocusArea, NamedItem } from "@/types";
 import { TruncationHint } from "@/components/ui/truncation-hint";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
 
 type Step = "choose" | "check" | "done";
 type RowFilter = "all" | "ready" | "blocked";
@@ -136,6 +138,7 @@ export function BulkImportModal({
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const newStaffInvites = useInviteNewStaff(orgId);
+  const { email: canSendEmail } = useClientFeatureFlags();
 
   // Everyone in any status holds their name, email and phone, so all are checked.
   const { employees, inactiveEmployees, removedEmployees } = useEmployees(orgId);
@@ -167,7 +170,7 @@ export function BulkImportModal({
   );
   const blockedCount = checks.length - addable.length;
   const invitable = addable.filter((check) => check.resolved.email).length;
-  const inviting = invite && invitable > 0;
+  const inviting = canSendEmail && invite && invitable > 0;
   const visible = checks.filter(
     (check) =>
       filter === "all" ||
@@ -464,8 +467,10 @@ export function BulkImportModal({
       {invitable > 0 ? (
         <InviteOptionBox
           label={`Invite everyone with an email (${invitable} of ${addable.length})`}
-          checked={invite}
+          checked={canSendEmail && invite}
           onCheckedChange={setInvite}
+          disabled={!canSendEmail}
+          note={canSendEmail ? null : OUTAGE_REASONS.invite}
           role={
             roleOptions.length > 1
               ? { value: role, options: roleOptions, onChange: setRole }

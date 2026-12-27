@@ -547,22 +547,11 @@ export function fetchPlatformFeatureFlags(): Promise<{ flags: PlatformFeatureFla
 export function updatePlatformFeatureFlag(input: {
   key: string;
   enabled: boolean;
-  expectedUpdatedAt: string;
+  /** Null for a switch nobody has touched yet. */
+  expectedUpdatedAt: string | null;
 }): Promise<{ flag: PlatformFeatureFlag }> {
   return requestGridmasterJson("/api/gridmaster/platform-flags", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-}
-
-export function createPlatformFeatureFlag(input: {
-  key: string;
-  description: string;
-  enabled?: boolean;
-}): Promise<{ flag: PlatformFeatureFlag }> {
-  return requestGridmasterJson("/api/gridmaster/platform-flags", {
-    method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });

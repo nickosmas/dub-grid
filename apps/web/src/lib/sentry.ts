@@ -298,10 +298,16 @@ export const captureRequestError: (...args: any[]) => any = (...args) => {
   dispatch(() => _sdk!.captureRequestError(...args));
 };
 
-// init — used in sentry.server/edge/client config files
-export const init: (options: Record<string, unknown>) => void = (...args) => {
-  dispatch(() => _sdk!.init(...args));
+// init: used by the browser's config. The options are built when the SDK is
+// here, by which time the page says whether error reporting is switched off.
+export const init: (options: () => Record<string, unknown>) => void = (options) => {
+  dispatch(() => _sdk!.init(options()));
 };
+
+/** The Gridmaster's Error Reporting switch, as this page was served with it. */
+export function browserReportingEnabled(): boolean {
+  return document.querySelector('meta[name="dg-error-reporting"][content="off"]') === null;
+}
 
 // ── Convenience helpers ──────────────────────────────────────────────────────
 

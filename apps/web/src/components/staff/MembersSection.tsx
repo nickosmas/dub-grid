@@ -140,6 +140,7 @@ import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-pro
 import ScrollableTabs from "@/components/ScrollableTabs";
 import { lockPageScroll } from "@/lib/page-scroll-lock";
 import { TruncationHint } from "@/components/ui/truncation-hint";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
 
 const REORDER_SETTLE_MS = 220;
 
@@ -1434,13 +1435,7 @@ export function MembersSection({
               )}
 
               {!showManagement && canManageEmployees && orgId && !isMobile && (
-                <MaybeHint
-                  content={
-                    !featureFlags.csvImport
-                      ? "Importing is unavailable right now. Try again."
-                      : null
-                  }
-                >
+                <MaybeHint content={!featureFlags.csvImport ? OUTAGE_REASONS.import : null}>
                   <Button
                     onClick={() => setShowImport(true)}
                     data-tour="people-import"
@@ -1456,7 +1451,7 @@ export function MembersSection({
                 <MaybeHint
                   content={
                     !featureFlags.csvExport
-                      ? "Exports are unavailable right now. Try again."
+                      ? OUTAGE_REASONS.export
                       : !hasExportableStaffRows
                         ? "No staff to export"
                         : null

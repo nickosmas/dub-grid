@@ -229,7 +229,7 @@ export function ProfilePage() {
   return (
     <div
       ref={scrollerRef}
-      className="h-[calc(100dvh-var(--dg-app-shell-header-height))] dg-own-scroll px-[var(--dg-page-gutter)] py-4 md:py-6 xl:py-8"
+      className="h-[calc(100dvh-var(--dg-app-shell-header-height)-var(--dg-app-shell-notice-height))] dg-own-scroll px-[var(--dg-page-gutter)] py-4 md:py-6 xl:py-8"
     >
       {orgId ? (
         <PageTour

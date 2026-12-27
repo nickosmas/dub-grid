@@ -805,6 +805,7 @@ describe("POST /api/schedule/manage", () => {
     for (const method of [
       "select",
       "eq",
+      "gt",
       "gte",
       "lte",
       "is",

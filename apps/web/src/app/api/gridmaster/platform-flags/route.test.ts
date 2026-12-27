@@ -43,10 +43,15 @@ vi.mock("@/app/api/gridmaster/_lib/audit", () => ({
   writeGridmasterAuditLog: (...args: unknown[]) => writeGridmasterAuditLog(...args),
 }));
 
+const invalidatePlatformBillingPolicyCache = vi.fn();
+vi.mock("@/lib/billing-policy", () => ({
+  invalidatePlatformBillingPolicyCache: () => invalidatePlatformBillingPolicyCache(),
+}));
+
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
 vi.mock("@/lib/sentry", () => ({ captureException: vi.fn() }));
 
-import { GET, POST, PUT } from "./route";
+import { GET, POST } from "./route";
 
 const GRIDMASTER = { id: "gridmaster-user", email: "gm@example.com" };
 const FLAG_ROW = {
@@ -61,13 +66,6 @@ function makeRequest(body?: unknown) {
   return new NextRequest("http://localhost/api/gridmaster/platform-flags", {
     method: body ? "POST" : "GET",
     body: body ? JSON.stringify(body) : undefined,
-  });
-}
-
-function makePutRequest(body: unknown) {
-  return new NextRequest("http://localhost/api/gridmaster/platform-flags", {
-    method: "PUT",
-    body: JSON.stringify(body),
   });
 }
 
@@ -149,6 +147,57 @@ describe("/api/gridmaster/platform-flags", () => {
       expect(writeGridmasterAuditLog).not.toHaveBeenCalled();
     });
 
+    it("refuses a key no code checks", async () => {
+      const response = await POST(
+        makeRequest({ key: "made_up", enabled: false, expectedUpdatedAt: null }),
+      );
+
+      expect(response.status).toBe(404);
+      expect(serviceFrom).not.toHaveBeenCalled();
+    });
+
+    it("creates the row the first time a switch is used", async () => {
+      const insert = vi.fn(() => ({
+        select: () => ({
+          maybeSingle: async () => ({
+            data: { ...FLAG_ROW, key: "reports", enabled: false },
+            error: null,
+          }),
+        }),
+      }));
+      serviceFrom.mockReturnValue({ insert });
+
+      const response = await POST(
+        makeRequest({ key: "reports", enabled: false, expectedUpdatedAt: null }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(insert).toHaveBeenCalledWith(
+        expect.objectContaining({ key: "reports", enabled: false, updated_by: GRIDMASTER.id }),
+      );
+      expect(invalidatePlatformBillingPolicyCache).toHaveBeenCalledTimes(1);
+    });
+
+    it("says so when someone else used it first", async () => {
+      serviceFrom.mockReturnValue({
+        insert: () => ({
+          select: () => ({
+            maybeSingle: async () => ({ data: null, error: { code: "23505" } }),
+          }),
+        }),
+        select: () => ({
+          eq: () => ({ maybeSingle: async () => ({ data: FLAG_ROW, error: null }) }),
+        }),
+      });
+
+      const response = await POST(
+        makeRequest({ key: "reports", enabled: false, expectedUpdatedAt: null }),
+      );
+
+      expect(response.status).toBe(409);
+      expect(invalidatePlatformFlagsCache).not.toHaveBeenCalled();
+    });
+
     it("updates the flag, invalidates the cache, and writes an audit log", async () => {
       const updatedRow = { ...FLAG_ROW, enabled: false, updated_by: GRIDMASTER.id };
       const updateMaybeSingle = vi.fn().mockResolvedValue({ data: updatedRow, error: null });
@@ -188,100 +237,6 @@ describe("/api/gridmaster/platform-flags", () => {
           resourceType: "platform_feature_flag",
           resourceId: "stripe",
           details: { key: "stripe", enabled: false },
-        }),
-      );
-    });
-  });
-
-  describe("PUT", () => {
-    it("rejects CSRF failures before gridmaster auth", async () => {
-      validateCsrfOrigin.mockReturnValueOnce(
-        NextResponse.json({ error: "Forbidden" }, { status: 403 }),
-      );
-
-      const response = await PUT(
-        makePutRequest({ key: "reports", description: "The Reports page.", enabled: true }),
-      );
-
-      expect(response.status).toBe(403);
-      expect(requirePlatformPermission).not.toHaveBeenCalled();
-    });
-
-    it("rejects a malformed key before touching the database", async () => {
-      const response = await PUT(
-        makePutRequest({ key: "Reports", description: "The Reports page.", enabled: true }),
-      );
-
-      expect(response.status).toBe(400);
-      expect(serviceFrom).not.toHaveBeenCalled();
-    });
-
-    it("returns 409 when the key already exists", async () => {
-      const insertMaybeSingle = vi
-        .fn()
-        .mockResolvedValue({ data: null, error: { code: "23505", message: "duplicate key" } });
-      serviceFrom.mockReturnValue({
-        insert: vi.fn(() => ({ select: vi.fn(() => ({ maybeSingle: insertMaybeSingle })) })),
-      });
-
-      const response = await PUT(
-        makePutRequest({ key: "stripe", description: "Already exists.", enabled: true }),
-      );
-
-      expect(response.status).toBe(409);
-      expect(invalidatePlatformFlagsCache).not.toHaveBeenCalled();
-      expect(revalidateTag).not.toHaveBeenCalled();
-    });
-
-    it("creates the flag, invalidates the cache, and writes an audit log", async () => {
-      const createdRow = {
-        key: "reports",
-        enabled: true,
-        description: "The Reports page.",
-        updated_by: GRIDMASTER.id,
-        updated_at: "2026-01-01T00:00:00.000Z",
-      };
-      const insertFn = vi.fn();
-      const insertMaybeSingle = vi.fn().mockResolvedValue({ data: createdRow, error: null });
-      serviceFrom.mockReturnValue({
-        insert: (...args: unknown[]) => {
-          insertFn(...args);
-          return { select: vi.fn(() => ({ maybeSingle: insertMaybeSingle })) };
-        },
-      });
-      writeGridmasterAuditLog.mockResolvedValue(undefined);
-
-      const response = await PUT(
-        makePutRequest({ key: "reports", description: "The Reports page.", enabled: true }),
-      );
-
-      expect(response.status).toBe(201);
-      expect(insertFn).toHaveBeenCalledWith({
-        key: "reports",
-        description: "The Reports page.",
-        enabled: true,
-        updated_by: GRIDMASTER.id,
-      });
-      await expect(response.json()).resolves.toEqual({
-        flag: {
-          key: "reports",
-          enabled: true,
-          description: "The Reports page.",
-          updatedBy: GRIDMASTER.id,
-          updatedAt: "2026-01-01T00:00:00.000Z",
-        },
-      });
-      expect(invalidatePlatformFlagsCache).toHaveBeenCalledTimes(1);
-      // Both layers: Redis above, and Next's Data Cache, which is what the
-      // prerendered pages read the flags through.
-      expect(revalidateTag).toHaveBeenCalledWith("platform-feature-flags", { expire: 0 });
-      expect(writeGridmasterAuditLog).toHaveBeenCalledWith(
-        expect.objectContaining({
-          actor: GRIDMASTER,
-          action: "platform_feature_flags.created",
-          resourceType: "platform_feature_flag",
-          resourceId: "reports",
-          details: { key: "reports", enabled: true, description: "The Reports page." },
         }),
       );
     });
