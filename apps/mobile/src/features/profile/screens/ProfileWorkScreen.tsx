@@ -1,6 +1,5 @@
 import type { AppIconName } from "../../../shared/components/app-icons";
 import { useEffect, useRef, useState } from "react";
-import { PaneTitle } from "../../../shared/layout/PaneTitle";
 import { useReturnToSplit } from "../../../shared/layout/useReturnToSplit";
 import { mobileSpace } from "../../../shared/theme/tokens";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -28,7 +27,6 @@ import { Button } from "../../../shared/components/Button";
 import { InlineError } from "../../../shared/components/InlineError";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
-import { Screen } from "../../../shared/components/Screen";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { DISCARD_CONFIRM, EditBarActions } from "../../../shared/navigation/EditBarActions";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
@@ -72,6 +70,7 @@ import {
   ProfileSection,
   ProfileTextInput,
 } from "../components/ProfilePrimitives";
+import { SettingsPage } from "../components/SettingsPage";
 import { isRoleCertificationBlocked } from "../lib/role-certification";
 import {
   makeProfileDraft as makeDraft,
@@ -604,12 +603,9 @@ export default function ProfileWorkScreen({
   // and the tests keep them along the bottom. They join the bar once the push
   // has finished: during it, iOS morphed Profile's Edit into a long pill on
   // the way to this checkmark.
-  // Embedded beside Profile on an open iPhone Duo, the bar is the list's: the
-  // actions join it once there is an edit, in place of its pen, so editing
-  // reads the same as on the phone.
-  const actionsInBar = IS_NATIVE_LIST && (!embedded || hasChanges);
+  // They appear with an edit, so a page only being read has Back alone.
   const barActions =
-    actionsInBar && pushSettled ? (
+    IS_NATIVE_LIST && hasChanges && pushSettled ? (
       <EditBarActions
         save={{
           label: isNameRequest ? "Send" : "Save",
@@ -618,26 +614,23 @@ export default function ProfileWorkScreen({
             !draft ||
             !profile ||
             saveMutation.isPending ||
-            !hasChanges ||
             hasValidationErrors ||
             contactCheck.checking ||
             !permissionsKnown,
           loading: saveMutation.isPending,
           onPress: handleSave,
         }}
-        discard={
-          hasChanges
-            ? { label: "Discard", onPress: discardChanges, confirm: DISCARD_CONFIRM }
-            : null
-        }
+        discard={{ label: "Discard", onPress: discardChanges, confirm: DISCARD_CONFIRM }}
       />
     ) : null;
 
   return (
-    <Screen
-      bottomPaddingMode="tabbed"
-      opensOnCard={!embedded}
-      footer={actionsInBar ? null : footer}
+    <SettingsPage
+      art="details"
+      caption="Your organization uses this information to identify and contact you. Keep it accurate and up to date."
+      embedded={embedded}
+      title="Profile details"
+      footer={IS_NATIVE_LIST ? null : footer}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       // A skeleton is a placeholder, not content: it must not scroll, and there
@@ -646,7 +639,6 @@ export default function ProfileWorkScreen({
       // state real space to centre in without leaving scroll mode.
       scrollEnabled={contentState.kind !== "loading"}
     >
-      {embedded ? <PaneTitle title="Profile details" /> : null}
       {barActions}
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
@@ -775,7 +767,7 @@ export default function ProfileWorkScreen({
           visible={showManagementAccess}
         />
       ) : null}
-    </Screen>
+    </SettingsPage>
   );
 }
 

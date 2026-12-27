@@ -9,6 +9,8 @@ const pushToast = vi.fn();
 const openURL = vi.fn();
 const share = vi.fn();
 
+vi.mock("../../../shared/navigation/PageBarTitle", () => ({ PageBarTitle: () => null }));
+vi.mock("../../../shared/layout/useReturnToSplit", () => ({ useReturnToSplit: () => undefined }));
 vi.mock("react-native", async () => {
   const base = createReactNativeModule(await import("react"));
   return {
@@ -78,12 +80,12 @@ function mockMutations() {
 
 async function renderScreen() {
   const api = await import("../../../shared/lib/api");
-  const { CalendarSheet } = await import("./CalendarSheet");
-  render(<CalendarSheet onDismiss={vi.fn()} visible />);
+  const { default: ProfileCalendarScreen } = await import("./ProfileCalendarScreen");
+  render(<ProfileCalendarScreen />);
   return api;
 }
 
-describe("CalendarSheet", () => {
+describe("ProfileCalendarScreen", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     useQuery.mockReset();
@@ -113,7 +115,7 @@ describe("CalendarSheet", () => {
     expect(screen.getByRole("button", { name: "Apple Calendar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Google Calendar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Outlook" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Share link" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Share link/ })).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Turn off calendar sync" }),
     ).not.toBeInTheDocument();
@@ -199,7 +201,7 @@ describe("CalendarSheet", () => {
     mockStatus(false);
     await renderScreen();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Share link" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Share link/ }));
     });
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: FEED_URL }));
     expect(openURL).not.toHaveBeenCalled();

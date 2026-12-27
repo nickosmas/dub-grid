@@ -1,10 +1,19 @@
+import ProfileAppearanceScreen from "../screens/ProfileAppearanceScreen";
+import ProfileCalendarScreen from "../screens/ProfileCalendarScreen";
 import ProfileNotificationsScreen from "../screens/ProfileNotificationsScreen";
 import ProfilePrivacyScreen from "../screens/ProfilePrivacyScreen";
 import ProfileSecurityScreen from "../screens/ProfileSecurityScreen";
 import ProfileWorkScreen from "../screens/ProfileWorkScreen";
 
 /** The Profile settings that open as their own page, by route name. */
-const PROFILE_SPLIT_SECTIONS = ["work", "security", "notifications", "privacy"] as const;
+const PROFILE_SPLIT_SECTIONS = [
+  "work",
+  "security",
+  "notifications",
+  "privacy",
+  "calendar",
+  "appearance",
+] as const;
 
 export type ProfileSplitSection = (typeof PROFILE_SPLIT_SECTIONS)[number];
 
@@ -29,5 +38,9 @@ export function ProfileSplitPane({
       return <ProfileNotificationsScreen embedded />;
     case "privacy":
       return <ProfilePrivacyScreen embedded />;
+    case "calendar":
+      return <ProfileCalendarScreen embedded />;
+    case "appearance":
+      return <ProfileAppearanceScreen embedded />;
   }
 }

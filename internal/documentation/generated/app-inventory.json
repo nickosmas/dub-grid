@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:c3d91c05ad79997f4f4ae56c6917778ebad56dfd17878a882c7e8b0f6a9bb52e",
+  "sourceDigest": "sha256:40f59ef0048ecafffb0b01b18d649c1fc245815e1bbac70697afe45363455ccd",
   "webRoutes": [
     {
       "id": "web:/",
@@ -524,6 +524,28 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/mobile/app/(tabs)/profile/account.tsx"
+      }
+    },
+    {
+      "id": "mobile:screen:/(tabs)/profile/appearance:all",
+      "routerPath": "/(tabs)/profile/appearance",
+      "urlPattern": "/profile/appearance",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/(tabs)/profile/appearance.tsx"
+      }
+    },
+    {
+      "id": "mobile:screen:/(tabs)/profile/calendar:all",
+      "routerPath": "/(tabs)/profile/calendar",
+      "urlPattern": "/profile/calendar",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/(tabs)/profile/calendar.tsx"
       }
     },
     {

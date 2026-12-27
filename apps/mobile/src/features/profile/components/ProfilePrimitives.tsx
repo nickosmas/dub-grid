@@ -194,12 +194,15 @@ export function ProfileHeroMeta({ label, value }: { label: string; value: string
 export function ProfileSection({
   title,
   description,
+  footnote,
   holdsGroups = false,
   children,
   style,
 }: {
   title?: string;
   description?: string;
+  /** A quiet line under the card, for what its rows leave unsaid. */
+  footnote?: string;
   /** Holds several labelled choice groups, each headed and spaced like a section of its own. */
   holdsGroups?: boolean;
   children: ReactNode;
@@ -216,6 +219,7 @@ export function ProfileSection({
       ) : null}
       {description ? <Text style={styles.sectionDescription}>{description}</Text> : null}
       {children}
+      {footnote ? <Text style={styles.sectionFootnote}>{footnote}</Text> : null}
     </View>
   );
 }
@@ -652,6 +656,7 @@ export function ProfileChoiceGroup<TId extends string | number>({
                 onPress={() => onToggle(item.id)}
                 style={[
                   styles.choiceRow,
+                  item.leading && IS_NATIVE_LIST ? styles.rowNative : null,
                   index < items.length - 1 && !IS_NATIVE_LIST && styles.rowDivider,
                 ]}
               >
@@ -690,7 +695,9 @@ export function ProfileChoiceGroup<TId extends string | number>({
                   </View>
                 )}
                 {index < items.length - 1 && IS_NATIVE_LIST ? (
-                  <View style={styles.insetDivider} />
+                  <View
+                    style={[styles.insetDivider, item.leading ? styles.insetDividerIcon : null]}
+                  />
                 ) : null}
               </PressableRow>
             );
@@ -1247,6 +1254,11 @@ const createStyles = (
     // (owner, 2026-10-31).
     sectionTitleIos: mobileTextWeighted("sectionTitle", "semibold"),
     // Material 3: a list subheader in the brand colour.
+    sectionFootnote: {
+      ...mobileText.meta,
+      color: mobileColors.textMuted,
+      paddingHorizontal: mobileSpace.lg,
+    },
     sectionDescription: {
       ...mobileText.body,
       color: mobileColors.textMuted,

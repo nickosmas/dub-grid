@@ -589,15 +589,12 @@ describe("ProfileWorkScreen", () => {
     expect(screen.queryByText("Domain")).not.toBeInTheDocument();
   });
 
-  it("keeps Save disabled (but visible) until a field changes, then saves", async () => {
+  it("offers Save once a field changes, then saves", async () => {
     render(<ProfileWorkScreen />);
 
     expect(screen.getByLabelText("First name")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-    // Save is grayed rather than removed, so the bar doesn't reflow the moment
-    // the first field changes. With nothing typed the back button leads the
-    // bar; Discard takes its place once there is something to throw away.
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Discard" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: "RN" }));
@@ -710,7 +707,7 @@ describe("ProfileWorkScreen", () => {
     // Discard must not navigate.
     expect(routerBack).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Discard" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   });
 
   it("hides an incompatible new role while keeping the selected role removable", () => {

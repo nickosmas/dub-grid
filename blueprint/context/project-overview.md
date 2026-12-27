@@ -986,9 +986,19 @@ one it names.
   (Your privacy, Updated Terms, Two-factor was reset) has no X, a yes or no
   question is the phone's own alert, and a sheet never opens another sheet.
 - Only a row that opens a page has a chevron; one that opens a sheet has none.
-  Password, Two-factor authentication and Calendar subscription are sheets.
   Password asks for the current one first, then the code, then the new one,
   and what is typed can be shown (owner, 2026-12-27).
+- Every row on Profile opens a page, and every one of those pages has one look
+  (owner, 2026-12-27, `SettingsPage`): a flat DubGrid blue drawing, the page's
+  name large and centered under it, one professional sentence on what the page
+  is for, then white cards with no shadow on a soft gray ground (black, with
+  gray cards, in dark). The bar holds only Back until the name has scrolled
+  under it, and Save and Discard join it with an edit. One step deeper,
+  Password, Two-factor authentication, one kind of notification and one device
+  are sheets; Signed-in devices is a page. In a drawing one object is one solid
+  tone, a second object is a lighter blue, and the bell's dot is red. Design:
+  "Settings in sheets" canvas, tab "Settings pages"
+  (https://claude.ai/artifact/WPkKizVYbYp9vtK5nGwAry).
 - Your own Profile shows your face as large as a person's page shows theirs,
   with no Edit button: Profile details is the one way in (owner, 2026-12-27).
 - A small title over a card in the app is gray, the caption gray, on every page

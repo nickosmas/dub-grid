@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import {
   SkeletonCircle,
   SkeletonGroup,
@@ -10,12 +10,12 @@ import {
 } from "../../../shared/components/skeleton";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
-  mobileElevation,
   mobileRadii,
   mobileSpacing,
   type MobileColors,
   mobileSpace,
 } from "../../../shared/theme/tokens";
+import { useCardSurface } from "../../../shared/theme/useCardSurface";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import {
   groupedCardEdge,
@@ -49,7 +49,11 @@ export type ProfileRowVariant =
 function ProfileRow({ variant }: { variant: ProfileRowVariant }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
 
   if (variant === "toggle") {
     return (
@@ -136,7 +140,11 @@ function ProfileHeroSkeleton({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
   const isCentered = align === "center";
 
   return (
@@ -228,7 +236,11 @@ export function ProfileSkeleton({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
   const sectionSpecs: ProfileSectionSkeleton[] =
     typeof sections === "number"
       ? Array.from({ length: sections }, () => ({ rows: rowsPerSection, rowVariant }))
@@ -279,7 +291,7 @@ export function ProfileSkeleton({
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean, cardSurface: ViewStyle) =>
   StyleSheet.create({
     page: {
       gap: mobileSpacing.sectionGap,
@@ -344,8 +356,8 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     list: {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
-      ...mobileElevation("card", isDark),
       ...groupedCardEdge(mobileColors, isDark),
+      ...cardSurface,
     },
     listClip: {
       overflow: "hidden",

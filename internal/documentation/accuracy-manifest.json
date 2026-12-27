@@ -1415,7 +1415,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:85ef0e5e6b2d34ae272e07e5e77d2496432d6cf99d5fb17b8037a95691060d63"
+      "evidenceFingerprint": "sha256:ef06dc1584fd59a72195335bd5e44202d70783fa5ec80ce2a0e495fe360b56b5"
     },
     {
       "id": "alerts",
@@ -1580,7 +1580,9 @@
         "mobile:layout:/(tabs)/profile:all",
         "mobile:screen:/(tabs)/profile:all",
         "mobile:screen:/(tabs)/profile/account:all",
-        "mobile:screen:/(tabs)/profile/work:all"
+        "mobile:screen:/(tabs)/profile/work:all",
+        "mobile:screen:/(tabs)/profile/calendar:all",
+        "mobile:screen:/(tabs)/profile/appearance:all"
       ],
       "sections": [
         {
@@ -1615,7 +1617,7 @@
             "apps/web/src/app/(app)/login/OrgLogin.tsx",
             "apps/mobile/src/features/profile/screens/ProfileScreen.tsx",
             "apps/mobile/src/features/profile/screens/ProfileWorkScreen.tsx",
-            "apps/mobile/src/features/profile/components/CalendarSheet.tsx",
+            "apps/mobile/src/features/profile/screens/ProfileCalendarScreen.tsx",
             "apps/mobile/src/features/profile/screens/ProfileSecurityScreen.tsx"
           ],
           "testFiles": [
@@ -1633,7 +1635,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4ecbde856e415f93b9150e93c99b1fc2cc3006a2cc80efa560f98137dfa836c1"
+      "evidenceFingerprint": "sha256:1b37488d0590a4d51806316e17e9e3fb728e7ca72e0ee014fda3cd15dbf40f06"
     },
     {
       "id": "security-sessions",
@@ -1710,7 +1712,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d6c0e694a26ded6fe24ffe17e2f15c190ab312daa89db4f72f8820d2e9f42d56"
+      "evidenceFingerprint": "sha256:433172c4cb9c8cd14ff4ba4b55b4677b99bc6c7b8b9cc7914d176329497c3ca4"
     },
     {
       "id": "privacy-controls",
@@ -1773,7 +1775,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:d68b81e437d61a42c3ecb54c957add5b70df1e5493c2b3357679c482cb4387a2"
+      "evidenceFingerprint": "sha256:75af69fe4ca76d8f3878c475faa6fd7c47baff1485cd4a785763629390328d55"
     },
     {
       "id": "schedule-rules-display",
@@ -2252,7 +2254,7 @@
             "apps/web/src/features/account/server/calendar-subscription.ts",
             "apps/web/src/features/account/server/calendar-feed.ts",
             "apps/web/src/app/api/calendar/feed/[token]/route.ts",
-            "apps/mobile/src/features/profile/components/CalendarSheet.tsx",
+            "apps/mobile/src/features/profile/screens/ProfileCalendarScreen.tsx",
             "apps/web/src/components/Toolbar.tsx",
             "apps/web/src/components/PrintOptionsModal.tsx",
             "apps/web/src/app/(app)/schedule/SchedulePageClient.tsx",
@@ -2266,7 +2268,7 @@
             "apps/web/src/features/account/server/calendar-feed.test.ts",
             "packages/domain/src/calendar-links.test.ts",
             "apps/web/src/app/api/export/route.test.ts",
-            "apps/mobile/src/features/profile/components/CalendarSheet.test.tsx"
+            "apps/mobile/src/features/profile/screens/ProfileCalendarScreen.test.tsx"
           ],
           "runtimeScenarios": [],
           "exclusions": [
@@ -2274,7 +2276,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:784b15ca7b49d6799668ad8a653d64293f993a1c74dad503bf418f7531cffc66"
+      "evidenceFingerprint": "sha256:7d4facacb13655b8e208b21f6a9a33d52b2c080eaf552174eece4c0eb2126d94"
     }
   ],
   "surfaceExclusions": [

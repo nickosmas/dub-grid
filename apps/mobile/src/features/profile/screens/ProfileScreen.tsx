@@ -82,8 +82,7 @@ import {
   formatProfileValue,
 } from "../components/ProfilePrimitives";
 import { PendingRequestsCard } from "../components/PendingRequestsCard";
-import { AppearanceSheet, getThemePreferenceLabel } from "../components/AppearanceSheet";
-import { CalendarSheet } from "../components/CalendarSheet";
+import { getThemePreferenceLabel } from "../lib/appearance-options";
 import { ProfileSkeleton } from "../components/ProfileSkeleton";
 
 type OrganizationSwitchClient = {
@@ -126,8 +125,6 @@ export default function ProfileScreen() {
   const [isSwitchModalVisible, setIsSwitchModalVisible] = useState(false);
   const [switchingOrg, setSwitchingOrg] = useState<OrganizationMembershipOption | null>(null);
   const [pendingConfirmation, setPendingConfirmation] = useState<SignOutConfirmation | null>(null);
-  const [isCalendarSheetVisible, setIsCalendarSheetVisible] = useState(false);
-  const [isAppearanceSheetVisible, setIsAppearanceSheetVisible] = useState(false);
   const [isCompactTitleVisible, setIsCompactTitleVisible] = useState(false);
   // Open on the iPhone Duo, the settings sit beside the one chosen, Profile
   // details until another is picked. Folding closed with a pick pushes its
@@ -580,24 +577,24 @@ export default function ProfileScreen() {
                 onPress={() => openSection("notifications")}
               />
               <ProfileNavRow
-                iconName="calendar"
-                label="Calendar subscription"
-                opensPage={false}
-                onPress={() => setIsCalendarSheetVisible(true)}
-              />
-              <ProfileNavRow
                 iconName="privacy"
                 label="Privacy & data"
                 selected={sectionRowState("privacy")}
                 onPress={() => openSection("privacy")}
               />
               <ProfileNavRow
+                iconName="calendar"
+                label="Calendar subscription"
+                selected={sectionRowState("calendar")}
+                onPress={() => openSection("calendar")}
+              />
+              <ProfileNavRow
                 iconName="appearance"
                 isLast
                 label="Appearance"
-                opensPage={false}
+                selected={sectionRowState("appearance")}
                 value={getThemePreferenceLabel(preference)}
-                onPress={() => setIsAppearanceSheetVisible(true)}
+                onPress={() => openSection("appearance")}
               />
             </ProfileList>
           </ProfileSection>
@@ -671,14 +668,6 @@ export default function ProfileScreen() {
         onConfirm={confirmSignOut}
         title={confirmationTitle}
         visible={pendingConfirmation != null}
-      />
-      <CalendarSheet
-        onDismiss={() => setIsCalendarSheetVisible(false)}
-        visible={isCalendarSheetVisible}
-      />
-      <AppearanceSheet
-        visible={isAppearanceSheetVisible}
-        onDismiss={() => setIsAppearanceSheetVisible(false)}
       />
     </Screen>
   );

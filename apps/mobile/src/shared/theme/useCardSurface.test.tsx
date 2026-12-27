@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { InsideSheetContext } from "../layout/insideSheet";
+import { SettingsGround } from "../layout/SettingsGround";
 import { mobileColors } from "./tokens";
 import { useCardSurface } from "./useCardSurface";
 
@@ -33,5 +34,23 @@ describe("useCardSurface", () => {
     expect(card.boxShadow).toBeUndefined();
     expect(card.shadowOpacity).toBeUndefined();
     expect(card.elevation).toBeUndefined();
+  });
+
+  it("leaves a settings page's card to its fill, and a sheet over it outlined", () => {
+    const seen: ReturnType<typeof useCardSurface>[] = [];
+    function Probe() {
+      seen.push(useCardSurface());
+      return null;
+    }
+    render(
+      <SettingsGround>
+        <Probe />
+        <InsideSheetContext.Provider value={true}>
+          <Probe />
+        </InsideSheetContext.Provider>
+      </SettingsGround>,
+    );
+    expect(seen[0]).toEqual({ borderWidth: 0 });
+    expect(seen[1]?.borderColor).toBe(mobileColors.border);
   });
 });

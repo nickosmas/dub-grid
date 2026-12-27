@@ -1,12 +1,10 @@
 import { router } from "expo-router";
-import { PaneTitle } from "../../../shared/layout/PaneTitle";
 import { useReturnToSplit } from "../../../shared/layout/useReturnToSplit";
 import { useState } from "react";
 import * as LocalAuthentication from "expo-local-authentication";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
-import { Screen } from "../../../shared/components/Screen";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import {
@@ -34,6 +32,7 @@ import {
   ProfileSection,
   ProfileSwitchRow,
 } from "../components/ProfilePrimitives";
+import { SettingsPage } from "../components/SettingsPage";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { PasswordSheet } from "../components/PasswordSheet";
 import { ProfileSkeleton } from "../components/ProfileSkeleton";
@@ -143,14 +142,15 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
   }
 
   return (
-    <Screen
-      bottomPaddingMode="tabbed"
-      opensOnCard={!embedded}
+    <SettingsPage
+      art="security"
+      caption="Protect your account and your organization's schedule with a strong password and two‑factor authentication."
+      embedded={embedded}
+      title="Security & sessions"
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       scrollEnabled={contentState.kind !== "loading"}
     >
-      {embedded ? <PaneTitle title="Security & sessions" /> : null}
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
           <ProfileSkeleton
@@ -270,6 +270,6 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
         visible={openSheet === "password"}
       />
       <TwoFactorSheet onDismiss={() => setOpenSheet(null)} visible={openSheet === "twoFactor"} />
-    </Screen>
+    </SettingsPage>
   );
 }

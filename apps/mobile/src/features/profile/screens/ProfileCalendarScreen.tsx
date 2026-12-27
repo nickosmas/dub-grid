@@ -6,29 +6,31 @@ import {
   type CalendarSubscribeTarget,
 } from "@dubgrid/domain";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Linking, StyleSheet, View } from "react-native";
-import { AppText } from "../../../shared/components/AppText";
-import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
-import { Button } from "../../../shared/components/Button";
+import { Linking } from "react-native";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
-import { InlineError } from "../../../shared/components/InlineError";
+import { StatusBanner } from "../../../shared/components/StatusBanner";
+import { useMobileContentState } from "../../../shared/hooks/useMobileContentState";
+import { useReturnToSplit } from "../../../shared/layout/useReturnToSplit";
 import {
   createCalendarSubscription,
   getCalendarSubscription,
   revokeCalendarSubscription,
   rotateCalendarSubscription,
 } from "../../../shared/lib/api";
-import {
-  getClientFriendlyErrorMessage,
-  pushClientFriendlyErrorToast,
-} from "../../../shared/lib/errors";
+import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
 import { useToast } from "../../../shared/providers/ToastProvider";
-import { mobileSheetText, mobileSpace } from "../../../shared/theme/tokens";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { CAN_OPEN_APPLE_CALENDAR, shareLink } from "../lib/device-copy";
-import { ProfileList, ProfileNavRow } from "./ProfilePrimitives";
-import type { ProviderLogoName } from "./ProviderLogo";
+import {
+  ProfileList,
+  ProfileListAction,
+  ProfileNavRow,
+  ProfileSection,
+} from "../components/ProfilePrimitives";
+import { ProfileSkeleton } from "../components/ProfileSkeleton";
+import type { ProviderLogoName } from "../components/ProviderLogo";
+import { SettingsPage } from "../components/SettingsPage";
 
 type CalendarAction = CalendarSubscribeTarget | "share";
 
@@ -66,9 +68,10 @@ async function openCalendarAction(action: CalendarAction, feedUrl: string) {
  * is disclosed only when issued. So a tap either creates the first link and
  * opens it, or, when a link already exists (created on web, say), confirms
  * that it replaces the old one before rotating. The issued URL is held while
- * Profile is open so a second row reuses it instead of rotating again.
+ * the page is open so a second row reuses it instead of rotating again.
  */
-export function CalendarSheet({ visible, onDismiss }: { visible: boolean; onDismiss: () => void }) {
+export default function ProfileCalendarScreen({ embedded = false }: { embedded?: boolean } = {}) {
+  useReturnToSplit(!embedded, "calendar");
   const accessToken = useAccessToken();
   const { pushToast } = useToast();
   const [issued, setIssued] = useState<MobileCalendarSubscriptionIssued | null>(null);
@@ -169,71 +172,78 @@ export function CalendarSheet({ visible, onDismiss }: { visible: boolean; onDism
 
   const visibleActions = ACTIONS.filter((entry) => !entry.iosOnly || CAN_OPEN_APPLE_CALENDAR);
 
-  const loadFailed = !statusQuery.data && Boolean(statusQuery.error);
-  let footer = null;
-  if (loadFailed) {
-    footer = (
-      <Button
-        label="Try again"
-        loading={statusQuery.isFetching}
-        onPress={() => statusQuery.refetch()}
-      />
-    );
-  } else if (isActive) {
-    footer = (
-      <Button
-        disabled={isBusy}
-        label="Turn off calendar sync"
-        loading={revokeMutation.isPending}
-        onPress={() => setPendingConfirmation({ kind: "disable" })}
-        tone="danger"
-      />
-    );
-  }
+  const contentState = useMobileContentState({
+    hasData: Boolean(statusQuery.data),
+    isLoading: statusQuery.isLoading,
+    error: statusQuery.error,
+  });
 
   return (
-    <>
-      <BottomSheetModal
-        debugName="Calendar subscription"
-        footer={footer}
-        header={<SheetHeader title="Calendar subscription" />}
-        onDismiss={onDismiss}
-        visible={visible}
-      >
-        <View style={styles.body}>
-          {loadFailed ? (
-            <InlineError
-              message={getClientFriendlyErrorMessage(
-                statusQuery.error,
-                "Couldn't load calendar subscription.",
-              )}
-            />
-          ) : (
-            <>
-              <AppText style={mobileSheetText} tone="secondary" variant="body">
-                Updates automatically. The link is private to you.
-              </AppText>
+    <SettingsPage
+      art="calendar"
+      caption="View your shifts in the calendar you already use. Schedule changes are updated automatically."
+      embedded={embedded}
+      scrollEnabled={contentState.kind !== "loading"}
+      title="Calendar subscription"
+    >
+      {contentState.kind === "loading" ? (
+        contentState.showSkeleton ? (
+          <ProfileSkeleton
+            sections={[{ rows: visibleActions.length, rowVariant: "nav" }]}
+            showHero={false}
+          />
+        ) : null
+      ) : contentState.kind === "error" ? (
+        <StatusBanner
+          actionLabel="Try again"
+          body={contentState.message}
+          cause={contentState.reason}
+          fillScreen
+          title="Couldn't load calendar subscription"
+          variant="centered"
+          onAction={() => {
+            void statusQuery.refetch();
+          }}
+        />
+      ) : (
+        <>
+          <ProfileSection>
+            <ProfileList>
+              {visibleActions.map((entry, index) => (
+                <ProfileNavRow
+                  key={entry.action}
+                  disabled={isBusy}
+                  iconName={entry.iconName}
+                  isLast={index === visibleActions.length - 1}
+                  label={entry.label}
+                  loading={
+                    issueMutation.isPending && issueMutation.variables?.action === entry.action
+                  }
+                  onPress={() => handleAction(entry.action)}
+                  opensPage={false}
+                  value={entry.action === "share" ? "Private to you" : undefined}
+                />
+              ))}
+            </ProfileList>
+          </ProfileSection>
+          {isActive ? (
+            <ProfileSection>
               <ProfileList>
-                {visibleActions.map((entry, index) => (
-                  <ProfileNavRow
-                    key={entry.action}
-                    // A tap before the status is known could replace a link unasked.
-                    disabled={isBusy || !statusQuery.data}
-                    iconName={entry.iconName}
-                    isLast={index === visibleActions.length - 1}
-                    label={entry.label}
-                    loading={
-                      issueMutation.isPending && issueMutation.variables?.action === entry.action
-                    }
-                    onPress={() => handleAction(entry.action)}
-                    opensPage={false}
-                  />
-                ))}
+                <ProfileListAction
+                  align="center"
+                  isLast
+                  label="Turn off calendar sync"
+                  loading={revokeMutation.isPending}
+                  onPress={() => {
+                    if (!isBusy) setPendingConfirmation({ kind: "disable" });
+                  }}
+                  tone="danger"
+                />
               </ProfileList>
-            </>
-          )}
-        </View>
-      </BottomSheetModal>
+            </ProfileSection>
+          ) : null}
+        </>
+      )}
       <ConfirmationModal
         body={
           pendingConfirmation?.kind === "disable"
@@ -253,12 +263,6 @@ export function CalendarSheet({ visible, onDismiss }: { visible: boolean; onDism
         }
         visible={pendingConfirmation != null}
       />
-    </>
+    </SettingsPage>
   );
 }
-
-const styles = StyleSheet.create({
-  body: {
-    gap: mobileSpace.md,
-  },
-});
