@@ -451,7 +451,11 @@ async function authorizeOrganizationView(
     return { response: forbiddenResponse(API_ERRORS.INSUFFICIENT_PERMISSION) };
   }
   return {
-    actor: caller.user,
+    // "Yours" in a view that follows someone is theirs. A view only reads, so
+    // nothing is ever recorded as done by them.
+    actor: view.targetUserId
+      ? { ...caller.user, id: view.targetUserId, email: undefined }
+      : caller.user,
     permissions,
     platformRole: null,
     serviceClient,

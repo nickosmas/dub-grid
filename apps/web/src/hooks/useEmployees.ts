@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   activateEmployee,
@@ -420,7 +421,7 @@ export function useEmployees(
           toast.error(formatClientErrorMessage(err, SELF_ACTION_FORBIDDEN_MESSAGE));
           return false;
         }
-        toast.error("We couldn't offboard them. Try again.");
+        toast.error(changeFailedMessage("We couldn't offboard them. Try again."));
         Sentry.captureException(err);
         return false;
       }
@@ -668,7 +669,7 @@ export function useEmployees(
           toast.error(formatClientErrorMessage(err, SELF_ACTION_FORBIDDEN_MESSAGE));
           return;
         }
-        toast.error("We couldn't change their status. Try again.");
+        toast.error(changeFailedMessage("We couldn't change their status. Try again."));
         Sentry.captureException(err);
       }
     },

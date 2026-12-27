@@ -166,6 +166,7 @@ export async function POST(req: NextRequest) {
       organizationName: organization.name as string,
       role: subject.role,
       personName: subject.personName,
+      personId: input.targetUserId ?? null,
       expiresAt: created.expires_at as string,
     };
     const response = NextResponse.json({ expiresAt: cookie.expiresAt });
