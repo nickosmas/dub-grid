@@ -16,7 +16,6 @@ export const namedItemSchema = z.object({
   name: z.string(),
   abbr: z.string(),
   isScheduleRole: z.boolean().optional(),
-  departmentIds: z.array(z.number().int()).optional(),
   requiredCertificationIds: z.array(z.number().int()).optional(),
   sortOrder: z.number().int(),
   archivedAt: z.string().nullable().optional(),

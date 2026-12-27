@@ -221,7 +221,6 @@ export async function saveCertifications(
     toRow: (item, sortOrder) => ({
       name: item.name,
       abbr: item.abbr,
-      department_ids: item.departmentIds ?? [],
       sort_order: sortOrder,
     }),
   });
@@ -290,7 +289,6 @@ export async function saveOrganizationRoles(
       name: item.name,
       abbr: item.abbr,
       is_schedule_role: item.isScheduleRole ?? true,
-      department_ids: item.departmentIds ?? [],
       required_certification_ids: item.requiredCertificationIds ?? [],
       sort_order: sortOrder,
     }),

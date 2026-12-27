@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useMemo, useCallback, useEffect, useLayoutEffect } from "react";
-import { NamedItem, Department } from "@/types";
+import { NamedItem } from "@/types";
 import { Button } from "@/components/Button";
 import { useMediaQuery, MOBILE } from "@/hooks";
 import CustomSelect from "@/components/CustomSelect";
@@ -41,7 +41,6 @@ export default function StringListSettings({
   addLabel,
   canEdit = true,
   hideAbbr = false,
-  departments,
   initialEditing,
   onEditingChange,
   onCheckDependencies,
@@ -67,7 +66,6 @@ export default function StringListSettings({
   addLabel?: string;
   canEdit?: boolean;
   hideAbbr?: boolean;
-  departments?: Department[];
   /** Start in edit mode immediately (e.g. during onboarding). */
   initialEditing?: boolean;
   onEditingChange?: (isEditing: boolean) => void;
@@ -245,15 +243,13 @@ export default function StringListSettings({
           maxLength: 20,
         }) || getCompactNamedItemLabel(it),
       isScheduleRole: showScheduleRoleToggle ? (it.isScheduleRole ?? true) : it.isScheduleRole,
-      departmentIds: it.departmentIds ?? [],
       requiredCertificationIds: showRequiredCertifications
         ? (it.requiredCertificationIds ?? [])
         : it.requiredCertificationIds,
       sortOrder: i,
     }));
 
-    // A name no longer needs duplicating per department now that one item can
-    // list several, so uniqueness is by name alone (matching the DB index).
+    // Unique by name, matching the DB index.
     const keys = cleaned.map((it) => it.name.toLowerCase());
     const dupes = keys.filter((k, i) => k && keys.indexOf(k) !== i);
     if (dupes.length > 0) {
@@ -344,35 +340,8 @@ export default function StringListSettings({
     }
   };
 
-  const activeDepts = useMemo(
-    () => (departments ?? []).filter((d) => !d.archivedAt && d.type === "scheduled"),
-    [departments],
-  );
-  const deptMap = useMemo(() => new Map(activeDepts.map((d) => [d.id, d])), [activeDepts]);
-  const showDept = activeDepts.length > 0;
-
   const handleItemChange = (i: number, field: "name" | "abbr", value: string) => {
     setLocal((prev) => prev.map((item, idx) => (idx === i ? { ...item, [field]: value } : item)));
-  };
-
-  const handleDeptToggle = (i: number, departmentId: number) => {
-    setLocal((prev) =>
-      prev.map((item, idx) => {
-        if (idx !== i) return item;
-        const current = item.departmentIds ?? [];
-        const next = current.includes(departmentId)
-          ? current.filter((id) => id !== departmentId)
-          : [...current, departmentId];
-        return { ...item, departmentIds: next };
-      }),
-    );
-  };
-
-  /** Clearing every department is what "org-wide" means. */
-  const handleDeptClear = (i: number) => {
-    setLocal((prev) =>
-      prev.map((item, idx) => (idx === i ? { ...item, departmentIds: [] } : item)),
-    );
   };
 
   const activeCerts = useMemo(
@@ -503,14 +472,6 @@ export default function StringListSettings({
         maxWidth: 200,
       });
     }
-    if (showDept) {
-      columns.push({
-        header: "Department",
-        values: activeDepts.map((department) => department.name),
-        minWidth: 150,
-        maxWidth: isEditing ? 300 : 260,
-      });
-    }
     if (showCerts) {
       columns.push({
         header: "Requires",
@@ -521,16 +482,7 @@ export default function StringListSettings({
     }
 
     return columns;
-  }, [
-    activeCerts,
-    activeDepts,
-    displayList,
-    hideAbbrFields,
-    isEditing,
-    showCerts,
-    showDept,
-    showScheduleRoleToggle,
-  ]);
+  }, [activeCerts, displayList, hideAbbrFields, isEditing, showCerts, showScheduleRoleToggle]);
   // Each column at its minimum, with the gaps and row padding: the narrowest
   // the table reads well, which a phone scrolls to rather than squeezes.
   const tableMinWidth =
@@ -668,7 +620,6 @@ export default function StringListSettings({
                       "",
                       "Name",
                       ...(showScheduleRoleToggle ? ["Can limit jobs"] : []),
-                      ...(showDept ? ["Department"] : []),
                       ...(showCerts ? ["Requires"] : []),
                       "",
                     ]
@@ -677,7 +628,6 @@ export default function StringListSettings({
                       "Full name",
                       "Abbreviation",
                       ...(showScheduleRoleToggle ? ["Can limit jobs"] : []),
-                      ...(showDept ? ["Department"] : []),
                       ...(showCerts ? ["Requires"] : []),
                       "",
                     ]
@@ -685,14 +635,12 @@ export default function StringListSettings({
                   ? [
                       "Name",
                       ...(showScheduleRoleToggle ? ["Can limit jobs"] : []),
-                      ...(showDept ? ["Department"] : []),
                       ...(showCerts ? ["Requires"] : []),
                     ]
                   : [
                       "Full name",
                       "Abbreviation",
                       ...(showScheduleRoleToggle ? ["Can limit jobs"] : []),
-                      ...(showDept ? ["Department"] : []),
                       ...(showCerts ? ["Requires"] : []),
                     ]
               ).map((h, i) => (
@@ -944,70 +892,6 @@ export default function StringListSettings({
                         }}
                       >
                         {item.isScheduleRole === false ? "No" : "Yes"}
-                      </div>
-                    ))}
-
-                  {showDept &&
-                    (isEditing ? (
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        onMouseDown={(e) => e.stopPropagation()}
-                        draggable={false}
-                        className="dg-role-department-edit-pills"
-                      >
-                        {/* Multi-select: an item can belong to several departments.
-                          Org-wide is the explicit empty-list state. */}
-                        <SelectableTag
-                          selected={(item.departmentIds ?? []).length === 0}
-                          onClick={() => handleDeptClear(i)}
-                          title="Org-wide"
-                        >
-                          Org-wide
-                        </SelectableTag>
-                        {activeDepts.map((d) => (
-                          <SelectableTag
-                            key={d.id}
-                            selected={(item.departmentIds ?? []).includes(d.id)}
-                            onClick={() => handleDeptToggle(i, d.id)}
-                            title={d.name}
-                          >
-                            {d.name}
-                          </SelectableTag>
-                        ))}
-                      </div>
-                    ) : (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                        {(item.departmentIds ?? []).length > 0 ? (
-                          <span
-                            style={{
-                              fontSize: "var(--dg-fs-label)",
-                              fontWeight: 500,
-                              color: "var(--dg-color-text-secondary)",
-                            }}
-                          >
-                            {(item.departmentIds ?? [])
-                              .map((id) => deptMap.get(id)?.name)
-                              .filter(Boolean)
-                              .join(", ") || "-"}
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              padding: "2px 8px",
-                              borderRadius: 20,
-                              fontSize: "var(--dg-fs-footnote)",
-                              fontWeight: 600,
-                              background: "var(--dg-color-brand-bg)",
-                              border: "1px solid var(--dg-color-brand-border)",
-                              color: "var(--dg-color-link)",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            Org-wide
-                          </span>
-                        )}
                       </div>
                     ))}
 

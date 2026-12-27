@@ -1035,7 +1035,6 @@ button {
 .dg-activity-head-row > th:last-child {
   padding-right: 16px;
 }
-.dg-role-department-edit-pills > button,
 .dg-role-requirement-edit-pills > button {
   min-width: 0;
   max-width: 100%;

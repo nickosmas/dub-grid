@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4eafda36e7dea146ad64e4b38014d0d566c5ad4dae156bc87afe6f32b1768762"
+      "evidenceFingerprint": "sha256:ddf7c8dbc16751de6139b0030a936b2f8bb685ca1b1b039925d04f1be4299353"
     },
     {
       "id": "introduction",
@@ -187,7 +187,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9d8c29c775402c452b851ce9e02fce217aae8fcf716b4692518707ef12c6b6be"
+      "evidenceFingerprint": "sha256:7b5974c8aad6ca3943036a87fbcb49d7c24d847bb23f40f12c21cb7a0664d9c6"
     },
     {
       "id": "quickstart",
@@ -264,7 +264,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:992744a17286362603a972ada9ab9ca2e432ad92ed6e92112e5546e09df59620"
+      "evidenceFingerprint": "sha256:3121d2b3b3cfd1948369e1aaa390cc2875387fd878a642bc17288f17a2e0da92"
     },
     {
       "id": "onboarding",
@@ -1056,7 +1056,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b6ac65edddaf14da85fa149312aea980a7eef808a33c2620d5abb9e767549641"
+      "evidenceFingerprint": "sha256:b4a0c1b35d61dae51ed8dd64c7ca535f191c448dab74bd38ced9b96ddad4febc"
     },
     {
       "id": "coverage",
@@ -1109,7 +1109,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7f84f6d0339df95472e3b059e1e67778615904ffb7bf92de956f108fe37a96af"
+      "evidenceFingerprint": "sha256:0f24ee5f956c54fcc8b693fa7258bd2c22acfa9501df3a1b95ce9bdc44941302"
     },
     {
       "id": "terminology",
@@ -1159,7 +1159,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c120d133633019f8061465afcc192911d55b2905e71fad07dafdd71c7dec0973"
+      "evidenceFingerprint": "sha256:a2994558abfb260679d7f98658bd8525ccf6c44529060ca24f7dc5b1c90329d6"
     },
     {
       "id": "roles",
@@ -1829,7 +1829,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:182309940f9f4be4eacd2cb1e61d3920295e1201cd98bf5bb23296a46c43c849"
+      "evidenceFingerprint": "sha256:625248736d3a636fb80d1433ba9aec0d3e7cd7fe4f1cf53e1ef5335473cff17e"
     },
     {
       "id": "roles-certifications-indicators",
@@ -1874,7 +1874,7 @@
           "testFiles": [
             "apps/web/src/components/settings/__tests__/nav-config.test.tsx",
             "packages/authz/src/index.test.ts",
-            "apps/web/src/components/settings/__tests__/StringListSettingsDepartments.test.tsx"
+            "apps/web/src/components/settings/__tests__/StringListSettings.test.tsx"
           ],
           "runtimeScenarios": [
             "loaded",
@@ -1883,7 +1883,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:410722f7459ae9790397b7862a8d8556a1bd1ab1cf22e2a87c621ce65e7aceaf"
+      "evidenceFingerprint": "sha256:f38151486b3099e56b5d11c9b71207f0fc915ca3a24636f3da889e84d8bfc6a5"
     },
     {
       "id": "organization-activity-controls",
@@ -1949,7 +1949,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:924b58c96f22ffd95e5ed4cfacb917ef8fa88510f1521a03d9cc4bb2bf47bab8"
+      "evidenceFingerprint": "sha256:e31bef101447d506adbdc1eae97b047a0fd7375c3235c51d56a1512f6674f90b"
     },
     {
       "id": "departments-focus-areas",
@@ -1993,7 +1993,7 @@
           "testFiles": [
             "apps/web/src/components/settings/__tests__/nav-config.test.tsx",
             "packages/authz/src/index.test.ts",
-            "apps/web/src/components/settings/__tests__/StringListSettingsDepartments.test.tsx"
+            "apps/web/src/components/settings/__tests__/StringListSettings.test.tsx"
           ],
           "runtimeScenarios": [
             "loaded",
@@ -2002,7 +2002,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:97e4867786c044d0a430e67710b0b8b2d816dc7c42bb6fcb6bd45189003721ae"
+      "evidenceFingerprint": "sha256:070e939f7aad434bf87b54007b8568cc28e3d178a506ec65912545191b351250"
     },
     {
       "id": "shifts-jobs-absences",
@@ -2060,7 +2060,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5eae59b208608e159465bda9e043a8e143c69a48d01f834e6b6eab988c98f3e7"
+      "evidenceFingerprint": "sha256:29f903b04d80a07fba3979a480b98964f4c583fd7b71a1a2763dc1ff5bce87cb"
     },
     {
       "id": "schedule-tools",
