@@ -75,7 +75,10 @@ test.describe("gridmaster portal states", () => {
     await openArea(page, "Team");
     await expect(content.getByRole("button", { name: "Add someone" }).first()).toBeVisible(LOADED);
 
-    await page.getByRole("banner").getByRole("button", { name: "Alerts", exact: true }).click();
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: /^Alerts/ })
+      .click();
     await page.getByRole("button", { name: "View all alerts" }).click();
     await expect(page.getByRole("heading", { name: "Alerts", exact: true })).toBeVisible(LOADED);
 
