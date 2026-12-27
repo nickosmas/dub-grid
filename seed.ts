@@ -3196,22 +3196,11 @@ async function main() {
     console.log(`    ✓ ${user.label}: ${user.email}`);
   }
 
-  // The seeded Gridmasters are Owners. A rehearsal seeds production's schema,
-  // which before migration 190 kept that on profiles.
-  const owners = TEST_USERS.filter((user) => user.platform_role === "gridmaster").map(
-    (user) => user.email,
-  );
-  const { rows: leadsTable } = await db.query(
-    `SELECT to_regclass('public.platform_leads') IS NOT NULL AS present`,
-  );
   await db.query(
-    leadsTable[0].present
-      ? `INSERT INTO public.platform_leads (user_id, role)
-         SELECT id, 'owner' FROM auth.users WHERE email = ANY ($1)
-         ON CONFLICT (user_id) DO UPDATE SET role = 'owner'`
-      : `UPDATE public.profiles SET platform_role = 'gridmaster', is_platform_owner = TRUE
-          WHERE id IN (SELECT id FROM auth.users WHERE email = ANY ($1))`,
-    [owners],
+    `INSERT INTO public.platform_leads (user_id, role)
+     SELECT id, 'owner' FROM auth.users WHERE email = ANY ($1)
+     ON CONFLICT (user_id) DO UPDATE SET role = 'owner'`,
+    [TEST_USERS.filter((user) => user.platform_role === "gridmaster").map((user) => user.email)],
   );
 
   // ── Organization Memberships ─────────────────────────────────────────

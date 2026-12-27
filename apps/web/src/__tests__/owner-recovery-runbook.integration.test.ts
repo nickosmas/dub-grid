@@ -46,7 +46,7 @@ afterAll(async () => {
 describe.runIf(ready)("the Owner recovery runbook", () => {
   beforeEach(async () => {
     await db.query("BEGIN");
-    await applyMissingMigrations(db, "190");
+    await applyMissingMigrations(db, "191");
   });
   afterEach(async () => {
     await db.query("ROLLBACK");
