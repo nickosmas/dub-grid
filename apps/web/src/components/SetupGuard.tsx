@@ -4,7 +4,7 @@ import { useOrganizationData, usePermissions } from "@/hooks";
 import { Button } from "@/components/Button";
 import AuthTransitionScreen from "@/components/AuthTransitionScreen";
 import { useLogout } from "@/hooks";
-import { isTeamAccount } from "@/features/gridmaster/team";
+import { opensPortal } from "@/features/gridmaster/team";
 
 /**
  * Guards protected pages (dashboard, schedule) from being accessed
@@ -33,7 +33,7 @@ export default function SetupGuard({ children }: { children: React.ReactNode }) 
   const hasEmployees = activeEmployeeCount > 0;
   const isComplete = setupStatus.isComplete && hasEmployees;
   const hasCachedOrgData = !!org && !orgLoading;
-  const isTeamBypass = isTeamAccount(perms) && !perms.isImpersonating;
+  const isTeamBypass = opensPortal(perms);
 
   // Team accounts have no org — skip the guard entirely
   if (isTeamBypass) {

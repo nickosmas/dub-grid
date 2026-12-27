@@ -3,6 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify, decodeJwt } from "jose";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { endOrganizationViewOnEscape, verifyOrganizationView } from "@/lib/organization-view";
+import {
+  ORGANIZATION_VIEW_COOKIE_NAME,
+  parseOrganizationView,
+} from "@/lib/organization-view-cookie";
 import { getSandboxFromCookie, SANDBOX_COOKIE_NAME } from "@/lib/sandbox-cookie";
 import { clearEndedSandboxCookies } from "@/lib/sandbox-ended";
 import { endImpersonationOnEscape, verifyImpersonationSession } from "@/lib/impersonation-server";
@@ -180,6 +185,9 @@ interface JWTClaims {
 /** Pages a DubGrid team member can open; everything else is the portal. */
 const TEAM_STAFF_PATHS = [GRIDMASTER_POST_LOGIN_DESTINATION, "/profile", "/accept-terms"];
 
+/** An organization's own pages, empty to the Owner outside a view, a sample or an impersonation. */
+const ORGANIZATION_PATHS = ["/schedule", "/people", "/reports", "/settings"];
+
 function isWithinPath(pathname: string, path: string): boolean {
   return pathname === path || pathname.startsWith(`${path}/`);
 }
@@ -350,6 +358,10 @@ export async function proxy(req: NextRequest) {
     requestHeaders.set("Content-Security-Policy", publicCsp);
     const res = NextResponse.next({ request: { headers: requestHeaders } });
     res.headers.set("Content-Security-Policy", publicCsp);
+    // Whoever signs in next must not be held to a view the last person left open.
+    if (isSignInPage && req.cookies.get(ORGANIZATION_VIEW_COOKIE_NAME)) {
+      res.cookies.set(ORGANIZATION_VIEW_COOKIE_NAME, "", { path: "/", maxAge: 0 });
+    }
     return res;
   }
 
@@ -638,6 +650,51 @@ export async function proxy(req: NextRequest) {
     }
   }
 
+  // ── Viewing an organization ─────────────────────────────────────────────
+  // The Owner or Support, looking at the app without a way to change it. As
+  // with an impersonation, the pages open as the role shown and the portal
+  // ends it; every API call checks the session again for itself.
+  const viewCookie = req.cookies.get(ORGANIZATION_VIEW_COOKIE_NAME)?.value;
+  if ((isGridmaster || isTeamStaff) && !isImpersonating && viewCookie !== undefined) {
+    const viewUrl = getSupabaseUrl();
+    const viewKey = getSupabaseSecretKey();
+    const sessionId = parseOrganizationView(viewCookie)?.sessionId;
+    const client =
+      viewUrl && viewKey
+        ? createClient(viewUrl, viewKey, {
+            auth: { autoRefreshToken: false, persistSession: false },
+          })
+        : null;
+    try {
+      const view =
+        client && sessionId && typeof claims.session_id === "string"
+          ? await timer.time("mw_organization_view", () =>
+              verifyOrganizationView(client, {
+                sessionId,
+                viewerId: session.user.id,
+                authSessionId: claims.session_id as string,
+              }),
+            )
+          : null;
+      if (view && !pathname.startsWith("/gridmaster")) {
+        isImpersonating = true;
+        claims = {
+          ...claims,
+          org_id: view.orgId,
+          org_slug: view.orgSlug,
+          org_role: view.orgRole,
+        };
+        effectiveRole = view.orgRole;
+      } else {
+        res.cookies.set(ORGANIZATION_VIEW_COOKIE_NAME, "", { path: "/", maxAge: 0 });
+        if (view && client) await endOrganizationViewOnEscape(client, view, session.user);
+      }
+    } catch (error) {
+      // The cookie stays: while it can't be checked, every API call refuses it.
+      Sentry.captureException(error, { extra: { context: "middleware-organization-view" } });
+    }
+  }
+
   // The organization the caller's token names, before a sandbox swaps in the
   // copy: RLS answers visibility from the token's claim, never the sandbox.
   const memberOrgId = claims.org_id;
@@ -730,7 +787,23 @@ export async function proxy(req: NextRequest) {
 
   // A team member has the portal and their own account, never an
   // organization's screens.
-  if (isTeamStaff && !TEAM_STAFF_PATHS.some((path) => isWithinPath(pathname, path))) {
+  if (
+    isTeamStaff &&
+    !isImpersonating &&
+    !TEAM_STAFF_PATHS.some((path) => isWithinPath(pathname, path))
+  ) {
+    return redirectWithCookies(new URL(GRIDMASTER_POST_LOGIN_DESTINATION, req.url), res);
+  }
+
+  // An impersonation that can't be checked right now keeps its page: opening the
+  // portal would end it.
+  if (
+    isGridmaster &&
+    !isImpersonating &&
+    subdomain === "gridmaster" &&
+    !req.cookies.get("dubgrid-impersonation") &&
+    ORGANIZATION_PATHS.some((path) => isWithinPath(pathname, path))
+  ) {
     return redirectWithCookies(new URL(GRIDMASTER_POST_LOGIN_DESTINATION, req.url), res);
   }
 

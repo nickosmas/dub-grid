@@ -48,6 +48,7 @@ const BROWSER_MUTATION_ROUTES = [
   "apps/web/src/app/api/gridmaster/audit-log/export/route.ts",
   "apps/web/src/app/api/gridmaster/billing-policy/route.ts",
   "apps/web/src/app/api/gridmaster/impersonation/route.ts",
+  "apps/web/src/app/api/gridmaster/organization-view/route.ts",
   "apps/web/src/app/api/gridmaster/organizations/manage/route.ts",
   "apps/web/src/app/api/gridmaster/password-reset/route.ts",
   "apps/web/src/app/api/gridmaster/platform-flags/route.ts",

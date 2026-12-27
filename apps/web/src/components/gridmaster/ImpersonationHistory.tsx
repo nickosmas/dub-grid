@@ -2,10 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { fetchGridmasterImpersonationHistory } from "@/features/gridmaster/client";
+import {
+  fetchGridmasterImpersonationHistory,
+  fetchOrganizationViewHistory,
+} from "@/features/gridmaster/client";
 import { describeUserAgent } from "@/features/gridmaster/user-agent-label";
 import { Button } from "@/components/Button";
 import { Banner } from "@/components/ui/Banner";
+import { SpanTabs } from "@/components/ui/span-tabs";
 import { Pagination } from "@/components/ui/pagination";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
@@ -22,10 +26,17 @@ import {
 const PAGE_SIZE = 50;
 
 const END_REASONS: Record<string, string> = {
-  manual: "They ended it",
-  expired: "It ran out",
-  navigation: "They left it",
+  manual: "Ended manually",
+  expired: "Expired",
+  navigation: "Ended on leaving",
 };
+
+type HistoryKind = "changes" | "view";
+
+const KINDS: { value: HistoryKind; label: string }[] = [
+  { value: "changes", label: "Impersonation" },
+  { value: "view", label: "View only" },
+];
 
 function useNow(intervalMs = 30_000) {
   const [now, setNow] = useState(() => Date.now());
@@ -94,10 +105,12 @@ function SessionRow({ entry, now }: { entry: ImpersonationHistoryEntry; now: num
 export default function ImpersonationHistory() {
   const now = useNow();
   const [page, setPage] = useState(0);
+  const [kind, setKind] = useState<HistoryKind>("changes");
+  const fetchHistory =
+    kind === "view" ? fetchOrganizationViewHistory : fetchGridmasterImpersonationHistory;
   const historyQuery = useQuery({
-    queryKey: queryKeys.gridmaster.impersonationHistory(page, PAGE_SIZE),
-    queryFn: () =>
-      fetchGridmasterImpersonationHistory({ limit: PAGE_SIZE, offset: page * PAGE_SIZE }),
+    queryKey: [...queryKeys.gridmaster.impersonationHistory(page, PAGE_SIZE), kind],
+    queryFn: () => fetchHistory({ limit: PAGE_SIZE, offset: page * PAGE_SIZE }),
     staleTime: 30_000,
   });
   const entries = historyQuery.data ?? [];
@@ -106,6 +119,16 @@ export default function ImpersonationHistory() {
 
   return (
     <div className="flex flex-col gap-[18px]">
+      <SpanTabs
+        aria-label="Session type"
+        className="self-start"
+        items={KINDS}
+        value={kind}
+        onChange={(next) => {
+          setKind(next);
+          setPage(0);
+        }}
+      />
       {historyQuery.error ? (
         <Banner tone="danger">
           {formatClientErrorMessage(
@@ -115,11 +138,15 @@ export default function ImpersonationHistory() {
         </Banner>
       ) : null}
       {page === 0 ? (
-        <PortalCard title="Now">
+        <PortalCard title="Active sessions">
           {historyQuery.isLoading ? (
             <PortalLoadingRows rows={1} />
           ) : active.length === 0 ? (
-            <PortalEmptyRow>Nobody is impersonating anyone.</PortalEmptyRow>
+            <PortalEmptyRow>
+              {kind === "view"
+                ? "No active view-only sessions."
+                : "No active impersonation sessions."}
+            </PortalEmptyRow>
           ) : (
             active.map((entry) => <SessionRow key={entry.sessionId} entry={entry} now={now} />)
           )}

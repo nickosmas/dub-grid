@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:238ed98d2f4b6eed6497a36e1a8b47271a109956b3cb31b5a5aaf044050db087",
+  "sourceDigest": "sha256:4f6e53ec64aafa1fff3292b94b18e389001e48192714ce13d3961e0be60930eb",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1532,6 +1532,15 @@
       }
     },
     {
+      "id": "http:GET:/api/gridmaster/organization-view",
+      "method": "GET",
+      "path": "/api/gridmaster/organization-view",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/organization-view/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/gridmaster/organizations",
       "method": "GET",
       "path": "/api/gridmaster/organizations",
@@ -2777,6 +2786,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/impersonation/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/organization-view",
+      "method": "POST",
+      "path": "/api/gridmaster/organization-view",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/organization-view/route.ts"
       }
     },
     {
@@ -5998,6 +6016,16 @@
       "source": {
         "path": "supabase/migrations/182_activity_origin.sql"
       }
+    },
+    {
+      "id": "migration:183_organization_view_sessions.sql",
+      "version": "183",
+      "name": "organization_view_sessions",
+      "file": "183_organization_view_sessions.sql",
+      "sha256": "8480f00b360eed6fb9452e2e64c2afc66aa89550046205f7b05c0b04ed01f572",
+      "source": {
+        "path": "supabase/migrations/183_organization_view_sessions.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6299,6 +6327,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.organization_view_sessions",
+      "schema": "public",
+      "table": "organization_view_sessions",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/183_organization_view_sessions.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/183_organization_view_sessions.sql"
       }
     },
     {

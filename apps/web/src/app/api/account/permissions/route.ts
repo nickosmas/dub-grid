@@ -8,6 +8,7 @@ import { buildPerms } from "@/features/permissions/shared";
 import { getImpersonationFromCookie } from "@/lib/impersonation";
 import { verifyImpersonationSession } from "@/lib/impersonation-server";
 import { requireAuthenticatedUserWithClaims } from "@/lib/api-auth";
+import { readOrganizationView } from "@/lib/organization-view-request";
 import { getServiceClient } from "@/lib/supabase-service";
 import { isCallerInactive } from "@/app/api/shared/permissions";
 import logger from "@/lib/logger";
@@ -113,6 +114,15 @@ async function handleGET(req: NextRequest, timer: Timer) {
       }
       // No matching active session — fall through and report the caller's
       // own (real) permissions instead of trusting the stale/forged cookie.
+    }
+
+    const viewing = await readOrganizationView(req, auth.user.id, auth.sessionId);
+    if (viewing) {
+      if ("response" in viewing) return viewing.response;
+      const { view } = viewing;
+      return NextResponse.json({
+        permissions: buildPerms(view.orgRole, view.orgId, false, view.adminPermissions, true),
+      });
     }
 
     // Gridmasters always have full access — they don't have an employees row in

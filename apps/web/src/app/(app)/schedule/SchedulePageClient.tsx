@@ -470,6 +470,7 @@ import { useOrganizationConfigGuard } from "@/hooks/useOrganizationConfigGuard";
 import { useSettledComputation } from "@/hooks/useSettledComputation";
 import { createConcurrencyLimit } from "@/lib/concurrency-limit";
 import { queryKeys } from "@/lib/query-keys";
+import { liveUpdatesOrgId } from "@/lib/organization-view-cookie";
 import {
   draftDatedNeeds,
   publishedDatedNeeds,
@@ -2854,7 +2855,7 @@ function SchedulerContent({
   // billing sync replaces that object, and rejoining would flicker presence
   // and drop `draft_changed` messages sent meanwhile (F-170). Callbacks read
   // from refs so permission, user or callback changes never tear it down.
-  const realtimeOrgId = org?.id ?? null;
+  const realtimeOrgId = liveUpdatesOrgId(org?.id ?? null);
   useEffect(() => {
     if (!realtimeOrgId) return;
 

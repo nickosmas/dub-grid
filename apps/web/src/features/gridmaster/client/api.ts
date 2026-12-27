@@ -28,6 +28,7 @@ import type {
 } from "@/types";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import type { ActivityListItem } from "@/lib/audit/grouping";
+import type { OrganizationViewRole } from "@/lib/organization-view-cookie";
 import type {
   GridmasterPersonNotifications,
   GridmasterPersonRecord,
@@ -883,6 +884,37 @@ export function endGridmasterImpersonation(input: {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "end", ...input }),
+  });
+}
+
+export type OrganizationViewSubject = { role: OrganizationViewRole } | { targetUserId: string };
+
+/** Opens a view-only look at an organization; the answer sets the cookie the app reads. */
+export function startOrganizationView(
+  input: { orgId: string; reason: string } & OrganizationViewSubject,
+  accessToken: string,
+): Promise<{ expiresAt: string }> {
+  return requestGridmasterJson<{ expiresAt: string }>("/api/gridmaster/organization-view", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ action: "start", ...input }),
+  });
+}
+
+export function fetchOrganizationViewHistory(input: {
+  limit: number;
+  offset: number;
+}): Promise<ImpersonationHistoryEntry[]> {
+  return requestGridmasterJson<{ entries: ImpersonationHistoryEntry[] }>(
+    `/api/gridmaster/organization-view?limit=${input.limit}&offset=${input.offset}`,
+  ).then((data) => data.entries);
+}
+
+export function endOrganizationView(): Promise<{ success: true }> {
+  return requestGridmasterJson<{ success: true }>("/api/gridmaster/organization-view", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "end" }),
   });
 }
 

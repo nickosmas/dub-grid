@@ -5,6 +5,7 @@ import { requireOrgPermissions } from "@/app/api/shared/permissions";
 import { loadOrganizationBillingSummary } from "@/features/billing/server";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
+import { platformRoleCan } from "@dubgrid/authz";
 import { API_ERRORS } from "@dubgrid/client-errors";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,13 @@ async function handleGET(req: NextRequest, timer: Timer) {
   );
   if ("response" in auth) {
     return auth.response;
+  }
+  // Billing belongs to its own team role, so a view never opens it to Support.
+  if (auth.viewing && !platformRoleCan(auth.viewing.viewerRole, "billing.read")) {
+    return NextResponse.json(
+      { error: "Billing isn't available in this session." },
+      { status: 403 },
+    );
   }
 
   try {

@@ -1581,7 +1581,7 @@
   - [x] 69c. **The portals** - the Owner's Home, Organizations, People, Billing,
         Security, Features and jobs, and Team; one page for each other role;
         logs that record everything known; alerts by role.
-  - [ ] 69d. **View an organization** - the Owner and Support see the app as an
+  - [x] 69d. **View an organization** - the Owner and Support see the app as an
         organization does, view only, without impersonating anyone.
   - [ ] 69e. **A sample organization** - a made-up one that the Owner, Support,
         Operations and Engineering can open.

@@ -60,7 +60,7 @@ const STANDARD_CLAIMS = new Set([
   "iat",
 ]);
 /** Set by the server on the claims it hands on, never read from a token. */
-const SERVER_DERIVED_CLAIMS = new Set(["in_sandbox"]);
+const SERVER_DERIVED_CLAIMS = new Set(["in_sandbox", "viewing_organization"]);
 
 function claimKeys(file: string, typeName: string): string[] {
   const source = readFileSync(resolve(repoRoot, file), "utf8");

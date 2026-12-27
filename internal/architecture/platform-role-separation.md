@@ -36,6 +36,15 @@ This section replaces the parts of the plan below that it contradicts.
 - **Only the Owner may change a team account.** Support and Security can reset
   passwords, sign-in emails and two-factor for customers, so without this rule
   either could take over the Owner's account.
+- **Looking at an organization is its own thing, not an impersonation.** The
+  Owner and Support open the real app as a role or as one person for 30 minutes,
+  with a reason (`organization_view_sessions`, migration 183). The session is
+  tied to one sign-in. `refuseWhileViewing` in
+  `apps/web/src/lib/organization-view-request.ts` refuses every request that
+  isn't a read on the list in `organization-view-rules.ts`, so an endpoint added
+  later is refused until it is listed. Row-level security refuses the viewer, so
+  a view has no live updates, and the viewer's own shifts, alerts and
+  organizations are empty in it. Billing never shows to Support.
 - Ownership transfer is not built. There is one Owner.
 
 ## 1. Decision

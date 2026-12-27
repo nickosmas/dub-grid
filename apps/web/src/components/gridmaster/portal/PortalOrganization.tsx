@@ -9,6 +9,7 @@ import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
 import AuditLogView from "@/components/gridmaster/AuditLogView";
+import { ViewAppButton } from "@/components/gridmaster/ViewAppButton";
 import ReadOnlyScheduleView from "@/components/gridmaster/ReadOnlyScheduleView";
 import { BillingTab } from "@/components/gridmaster/organization-detail/BillingTab";
 import { ConfigTab } from "@/components/gridmaster/organization-detail/ConfigTab";
@@ -299,6 +300,11 @@ export default function PortalOrganization({
         title={name ?? "Organization"}
         subtitle={state ? ORGANIZATION_STATE_LABELS[state] : undefined}
         onBack={back}
+        actions={
+          can("impersonation.view") && name && state !== "archived" ? (
+            <ViewAppButton orgId={orgId} organizationName={name} primary />
+          ) : null
+        }
       />
       {organization ? <OrganizationNotes organization={organization} /> : null}
       {tabs.length > 1 ? (
@@ -389,9 +395,7 @@ export default function PortalOrganization({
             />
           ) : (
             <PortalCard>
-              <PortalEmptyRow>
-                Impersonate someone in this organization to see its schedule.
-              </PortalEmptyRow>
+              <PortalEmptyRow>Select View app to see the schedule.</PortalEmptyRow>
             </PortalCard>
           )
         ) : null}

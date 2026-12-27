@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { reportRealtimeError } from "@/lib/realtime-error-reporting";
 import { broadcastInvalidation } from "@/lib/cache-broadcast";
+import { liveUpdatesOrgId } from "@/lib/organization-view-cookie";
 import { queryKeys } from "@/lib/query-keys";
 import { orgTopic, subscribeToTableChanges } from "@dubgrid/realtime-core";
 import { getBrowserSupabaseClient } from "@/features/account/client";
@@ -20,7 +21,7 @@ export function useBillingRealtimeInvalidation(orgId: string | null) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!orgId) return;
+    if (!orgId || !liveUpdatesOrgId(orgId)) return;
 
     const invalidateBilling = () => {
       for (const queryKey of getBillingRealtimeInvalidationKeys(orgId)) {

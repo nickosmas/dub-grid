@@ -404,7 +404,7 @@ async function handleGET(req: NextRequest, timer: Timer) {
       includeArchived: true,
     });
     const [billingLocked, sandboxSourceRole] = await Promise.all([
-      orgAuth.permissions.isSuperAdmin
+      orgAuth.permissions.isSuperAdmin && !orgAuth.viewing
         ? evaluateOrganizationAccess(serviceClient, org).then((access) => access.isLocked)
         : null,
       org.workspaceKind === "sandbox" && org.sandboxSourceOrgId
@@ -417,11 +417,14 @@ async function handleGET(req: NextRequest, timer: Timer) {
       isGridmaster: false,
       ...(org.workspaceKind === "sandbox" ? { sandboxSourceRole } : {}),
       entryGate: {
-        onboardingCompleted: Boolean(onboardingResult.data?.onboarding_completed_at),
+        onboardingCompleted:
+          Boolean(orgAuth.viewing) || Boolean(onboardingResult.data?.onboarding_completed_at),
         // A sandbox's only member is its owner, so a regular user's has no
         // Super Admin to wait for: the source organization is already set up.
         adminOnboardingCompleted:
-          org.workspaceKind === "sandbox" || (adminOnboardingResult.count ?? 0) > 0,
+          Boolean(orgAuth.viewing) ||
+          org.workspaceKind === "sandbox" ||
+          (adminOnboardingResult.count ?? 0) > 0,
         billingLocked,
       },
       activeEmployeeCount: employeeCountResult.count ?? 0,
