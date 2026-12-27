@@ -1,5 +1,6 @@
 import type { Audience } from "@dubgrid/domain";
 import { ORG_AUDIENCE_ACTIONS } from "./registry";
+import { isSupportAccess, writtenAuditAction } from "./support-access";
 
 /**
  * The action filter an audit-log query may run for a reader. Platform staff
@@ -14,6 +15,7 @@ export type AuditActionScope =
 export function resolveAuditActionScope(
   audience: Audience,
   requestedPrefixes: string[] | undefined,
+  { searching = false }: { searching?: boolean } = {},
 ): AuditActionScope {
   if (audience === "platform") return { kind: "open", prefixes: requestedPrefixes };
   const actions = requestedPrefixes?.length
@@ -21,5 +23,8 @@ export function resolveAuditActionScope(
         requestedPrefixes.some((prefix) => action.startsWith(prefix)),
       )
     : [...ORG_AUDIENCE_ACTIONS];
-  return { kind: "allowlist", actions };
+  // Search matches a row's stored text, so a visit found by a word of its
+  // private reason would give that reason away.
+  const readable = searching ? actions.filter((action) => !isSupportAccess(action)) : actions;
+  return { kind: "allowlist", actions: readable.map(writtenAuditAction).sort() };
 }

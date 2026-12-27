@@ -1,5 +1,6 @@
 "use client";
 
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import { ChevronDown } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import type {
@@ -719,7 +720,9 @@ function FocusAreaCoverageCard({
       onBatchSaved(items);
       if (failedOptions.length > 0) {
         toast.error(
-          `Couldn't save ${failedOptions.length} of ${dirtyOptions.length} coverage requirements. Try again.`,
+          changeFailedMessage(
+            `Couldn't save ${failedOptions.length} of ${dirtyOptions.length} coverage requirements. Try again.`,
+          ),
         );
         return;
       }
@@ -728,7 +731,7 @@ function FocusAreaCoverageCard({
       );
     } catch (error) {
       Sentry.captureException(error);
-      toast.error("Couldn't save the coverage requirements. Try again.");
+      toast.error(changeFailedMessage("Couldn't save the coverage requirements. Try again."));
     } finally {
       setSaving(false);
     }

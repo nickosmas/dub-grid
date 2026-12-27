@@ -1,5 +1,6 @@
 "use client";
 
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useConfirmLeave } from "@/components/NavigationGuardProvider";
@@ -665,7 +666,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           toast.error(formatClientErrorMessage(err, SELF_ACTION_FORBIDDEN_MESSAGE));
           return;
         }
-        toast.error("Couldn't change their status. Try again.");
+        toast.error(changeFailedMessage("Couldn't change their status. Try again."));
       }
     },
     [employee, orgId, syncEmployeeCaches],
@@ -810,7 +811,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           toast.error(formatClientErrorMessage(err, SELF_ACTION_FORBIDDEN_MESSAGE));
           return false;
         }
-        toast.error("Couldn't offboard them. Try again.");
+        toast.error(changeFailedMessage("Couldn't offboard them. Try again."));
         return false;
       }
     },
@@ -1086,7 +1087,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
         toast.success("Invitation revoked");
         return true;
       } catch {
-        toast.error("Couldn't cancel that invitation. Try again.");
+        toast.error(changeFailedMessage("Couldn't cancel that invitation. Try again."));
         return false;
       }
     },

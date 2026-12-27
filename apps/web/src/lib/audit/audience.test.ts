@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resolveAuditActionScope } from "./audience";
 import { AUDIT_ACTIONS, ORG_AUDIENCE_ACTIONS, isVisibleToAudience } from "./registry";
+import { writtenAuditAction } from "./support-access";
 
 describe("resolveAuditActionScope", () => {
   it("passes a platform reader's prefixes through untouched", () => {
@@ -16,7 +17,10 @@ describe("resolveAuditActionScope", () => {
 
   it("gives an organization reader the full allowlist when nothing was requested", () => {
     const scope = resolveAuditActionScope("org", undefined);
-    expect(scope).toEqual({ kind: "allowlist", actions: [...ORG_AUDIENCE_ACTIONS] });
+    expect(scope).toEqual({
+      kind: "allowlist",
+      actions: ORG_AUDIENCE_ACTIONS.map(writtenAuditAction).sort(),
+    });
     expect(scope.kind === "allowlist" && scope.actions.length).toBeGreaterThan(40);
   });
 
@@ -30,13 +34,30 @@ describe("resolveAuditActionScope", () => {
   });
 
   it("returns an empty allowlist for a platform-only category", () => {
-    expect(resolveAuditActionScope("org", ["impersonation."])).toEqual({
+    for (const prefix of ["impersonation.", "security."]) {
+      expect(resolveAuditActionScope("org", [prefix])).toEqual({ kind: "allowlist", actions: [] });
+    }
+  });
+
+  it("asks for a visit by the name it was written under", () => {
+    expect(resolveAuditActionScope("org", ["support_access."])).toEqual({
+      kind: "allowlist",
+      actions: ["impersonation.started", "impersonation.view_started"],
+    });
+  });
+
+  it("never matches a visit in a search, which reads the private reason", () => {
+    expect(resolveAuditActionScope("org", ["support_access."], { searching: true })).toEqual({
       kind: "allowlist",
       actions: [],
     });
-    expect(resolveAuditActionScope("org", ["security."])).toEqual({
-      kind: "allowlist",
-      actions: [],
+    const everything = resolveAuditActionScope("org", undefined, { searching: true });
+    expect(everything.kind === "allowlist" && everything.actions).not.toContain(
+      "impersonation.view_started",
+    );
+    expect(resolveAuditActionScope("platform", undefined, { searching: true })).toEqual({
+      kind: "open",
+      prefixes: undefined,
     });
   });
 
@@ -56,8 +77,11 @@ describe("resolveAuditActionScope", () => {
     const platformOnly = Object.entries(AUDIT_ACTIONS)
       .filter(([, spec]) => spec.audience === "platform")
       .map(([action]) => action);
-    for (const allowed of ORG_AUDIENCE_ACTIONS) {
-      for (const hidden of platformOnly) {
+    const scope = resolveAuditActionScope("org", undefined);
+    const queried = scope.kind === "allowlist" ? scope.actions : [];
+    const shownAsVisits = new Set(["impersonation.started", "impersonation.view_started"]);
+    for (const allowed of queried) {
+      for (const hidden of platformOnly.filter((action) => !shownAsVisits.has(action))) {
         expect(hidden.startsWith(allowed), `${allowed} prefixes ${hidden}`).toBe(false);
       }
     }

@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { ChevronRight } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { OrganizationViewGate } from "@/components/OrganizationViewGate";
 import { ProtectedRoute } from "@/components/RouteGuards";
 import { Button } from "@/components/Button";
 import { PageContainer } from "@/components/PageContainer";
@@ -61,14 +62,19 @@ function AlertsInboxPage() {
   );
   return (
     <ProtectedRoute>
-      <PageContainer maxWidth={820}>
-        <InboxView
-          openNotificationId={openNotificationId}
-          onOpenHandled={clearOpenParam}
-          navigate={(href) => router.push(href)}
-          prefetch={(href) => router.prefetch(href)}
-        />
-      </PageContainer>
+      <OrganizationViewGate
+        heading="Alerts aren't available in a view-only session"
+        description="Each person's alerts are private to them."
+      >
+        <PageContainer maxWidth={820}>
+          <InboxView
+            openNotificationId={openNotificationId}
+            onOpenHandled={clearOpenParam}
+            navigate={(href) => router.push(href)}
+            prefetch={(href) => router.prefetch(href)}
+          />
+        </PageContainer>
+      </OrganizationViewGate>
     </ProtectedRoute>
   );
 }

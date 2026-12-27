@@ -13,7 +13,7 @@ import { countActors, groupByDay, summarizeCategories } from "@/lib/activity-log
 import { flattenActivityItems, type ActivityListItem } from "@/lib/audit/grouping";
 import { formatActivityPeriodPhrase, shiftActivityPeriod } from "@/lib/activity-period";
 import {
-  AUDIT_CATEGORY_OPTIONS,
+  PLATFORM_ACTIVITY_CATEGORIES,
   AUDIT_RESOURCE_TYPE_OPTIONS,
   getAuditCategoryOptions,
   ORG_ACTIVITY_CATEGORIES,
@@ -75,7 +75,7 @@ export default function AuditLogView({
 
   // Scoped to one organization, platform rows cannot appear at all.
   const categoryOptions = useMemo(
-    () => (orgId ? getAuditCategoryOptions(ORG_ACTIVITY_CATEGORIES) : AUDIT_CATEGORY_OPTIONS),
+    () => getAuditCategoryOptions(orgId ? ORG_ACTIVITY_CATEGORIES : PLATFORM_ACTIVITY_CATEGORIES),
     [orgId],
   );
 

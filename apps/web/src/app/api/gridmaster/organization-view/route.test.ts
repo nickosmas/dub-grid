@@ -99,6 +99,7 @@ describe("POST /api/gridmaster/organization-view", () => {
       organizationName: "Calm Haven",
       role: "admin",
       personName: null,
+      personId: null,
     });
     // It refuses changes, so it must outlast the view on a page left open.
     expect(response.cookies.get("dubgrid-organization-view")!.maxAge).toBeGreaterThan(30 * 60);

@@ -8,7 +8,6 @@
  */
 
 import type { FullAuditLogEntry } from "@/types";
-import { DUBGRID_SUPPORT_ACTOR_LABEL } from "@/lib/client-facing";
 import {
   addDaysToIsoDate,
   formatDate,
@@ -171,10 +170,6 @@ export function getAuditActorLabel(
   entry: ActivityEntryLike,
   viewerId: string | null = null,
 ): string {
-  const initiatedBy = detailsOf(entry).initiated_by;
-  if (initiatedBy === "gridmaster" || initiatedBy === "gridmaster_sync") {
-    return DUBGRID_SUPPORT_ACTOR_LABEL;
-  }
   if (viewerId && entry.actorId === viewerId) return "You";
   return entry.actorName ?? entry.actorEmail ?? "System";
 }
@@ -184,7 +179,7 @@ export function getAuditActorSecondaryLabel(
   viewerId: string | null = null,
 ): string | null {
   const label = getAuditActorLabel(entry, viewerId);
-  if (label === DUBGRID_SUPPORT_ACTOR_LABEL || label === "You") return null;
+  if (label === "You") return null;
   return entry.actorName ? (entry.actorEmail ?? null) : null;
 }
 

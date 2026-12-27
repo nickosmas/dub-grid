@@ -1,5 +1,6 @@
 "use client";
 
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import React, { useState, useRef, useEffect } from "react";
 import { useTheme } from "next-themes";
 import { pluralLabelNoun, singularLabelNoun, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
@@ -369,7 +370,7 @@ function ShiftCategoriesSettings({
       setEditingId(null);
       toast.success(hard ? "Shift deleted" : "Shift archived");
     } catch (err) {
-      toast.error("Couldn't remove that shift. Try again.");
+      toast.error(changeFailedMessage("Couldn't remove that shift. Try again."));
       Sentry.captureException(err);
     } finally {
       setDeleting(null);

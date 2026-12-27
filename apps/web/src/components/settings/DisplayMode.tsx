@@ -1,5 +1,6 @@
 "use client";
 
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import { TruncationHint } from "@/components/ui/truncation-hint";
 import React, { useState, useCallback } from "react";
 import { JobDefinition, Organization, ShiftCategory, ShiftDisplayMode } from "@/types";
@@ -430,7 +431,7 @@ export default function DisplayMode({
       }
     } catch (err) {
       Sentry.captureException(err);
-      toast.error("Couldn't save that display setting. Try again.");
+      toast.error(changeFailedMessage("Couldn't save that display setting. Try again."));
       return false;
     } finally {
       setSaving(false);

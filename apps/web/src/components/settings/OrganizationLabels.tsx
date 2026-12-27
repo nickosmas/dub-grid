@@ -1,5 +1,6 @@
 "use client";
 
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import React, { useState, useCallback, useRef } from "react";
 import { Organization } from "@/types";
 import { saveOrganizationSettingsWithRecovery } from "@/features/organization/client";
@@ -145,7 +146,7 @@ export default function OrganizationLabels({
       return true;
     } catch (err) {
       lastSaveErrorRef.current = err;
-      toast.error("Couldn't save your labels. Try again.");
+      toast.error(changeFailedMessage("Couldn't save your labels. Try again."));
       Sentry.captureException(err);
       return false;
     } finally {

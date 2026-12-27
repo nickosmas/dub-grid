@@ -47,7 +47,19 @@ describe("/api/schedule/changes", () => {
         orgId: SANDBOX_ORG,
         userId: "user-1",
         visibility: { showChangeDetails: true, showPublisher: false },
+        readOnly: false,
       },
+    );
+  });
+
+  it("leaves no trace when a DubGrid view follows the person", async () => {
+    requireOrgPermissions.mockResolvedValue({ ...authorized(), viewing: {} });
+    loadScheduleChanges.mockResolvedValue({ seenAt: "2026-12-04T00:00:00.000Z", entries: [] });
+    const { GET } = await import("./route");
+    await GET(new NextRequest(`http://localhost/api/schedule/changes?orgId=${REQUESTED_ORG}`));
+    expect(loadScheduleChanges).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({ readOnly: true }),
     );
   });
 

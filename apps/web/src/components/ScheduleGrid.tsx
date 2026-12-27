@@ -239,6 +239,7 @@ import {
 
 import type { ShiftDragData } from "./DraggableShift";
 import type { CellDropData } from "./DroppableCell";
+import { selfUserId } from "@/lib/organization-view-cookie";
 import { useAuth } from "@/components/AuthProvider";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { isDeepEqual } from "@/lib/deep-equal";
@@ -2411,7 +2412,7 @@ const SectionBlock = memo(function SectionBlock({
               const isHighlighted = hasHighlightedSearch
                 ? (highlightEmpIds?.has(emp.id) ?? false)
                 : true;
-              const isCurrentUser = !!(emp.userId && currentUser && emp.userId === currentUser.id);
+              const isCurrentUser = !!emp.userId && emp.userId === selfUserId(currentUser?.id);
               const baseRowBg = isCurrentUser
                 ? "var(--dg-color-today-bg)"
                 : "var(--dg-color-surface)";

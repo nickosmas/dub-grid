@@ -6,6 +6,7 @@ import { PageTour } from "@/features/guides/PageTour";
 import { toPublishedShiftMap } from "@/lib/schedule-cells";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { publishedDatedNeeds } from "@/lib/day-staffing-needs";
+import { selfUserId } from "@/lib/organization-view-cookie";
 import { useAuth } from "@/components/AuthProvider";
 import { useShiftRequests, useMediaQuery, MOBILE, TABLET } from "@/hooks";
 
@@ -475,10 +476,10 @@ export default function DashboardView({
     (canReadPublishHistory && publishHistoryQuery.isPending);
 
   // Shift requests
-  const currentEmpId = useMemo(
-    () => (authUser ? (employees.find((e) => e.userId === authUser.id)?.id ?? null) : null),
-    [employees, authUser],
-  );
+  const currentEmpId = useMemo(() => {
+    const selfId = selfUserId(authUser?.id);
+    return selfId ? (employees.find((e) => e.userId === selfId)?.id ?? null) : null;
+  }, [employees, authUser]);
 
   const currentEmployee = useMemo(
     () => (currentEmpId ? employees.find((e) => e.id === currentEmpId) : undefined),

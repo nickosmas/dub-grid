@@ -120,8 +120,13 @@ async function handleGET(req: NextRequest, timer: Timer) {
     if (viewing) {
       if ("response" in viewing) return viewing.response;
       const { view } = viewing;
+      const person = view.targetUserId
+        ? await getSelfEmploymentFlags(serviceClient, view.targetUserId, view.orgId)
+        : NO_SELF_EMPLOYMENT_FLAGS;
       return NextResponse.json({
         permissions: buildPerms(view.orgRole, view.orgId, false, view.adminPermissions, true),
+        isOnSchedule: person.isOnSchedule,
+        isManagementUser: person.isManagementUser,
       });
     }
 

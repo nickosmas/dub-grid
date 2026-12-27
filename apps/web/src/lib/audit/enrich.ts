@@ -290,6 +290,12 @@ function resolveTargetIdentity(input: {
     entity = requester ? input.employeeLabels.get(requester) : undefined;
   } else if (input.resourceType === "user" || input.resourceType === "organization_membership") {
     entity = input.profileLabels.get(input.resourceId);
+  } else if (
+    input.resourceType === "impersonation_session" ||
+    input.resourceType === "organization_view_session"
+  ) {
+    const followed = stringOrNull(input.details.targetUserId);
+    entity = followed ? input.profileLabels.get(followed) : undefined;
   } else if (input.resourceType === "invitation") {
     entity = input.invitationLabels.get(input.resourceId);
   } else if (input.resourceType === "organization") {

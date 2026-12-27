@@ -1,5 +1,6 @@
 "use client";
 
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import React, { useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -427,7 +428,7 @@ export default function SettingsPage({
               onCertificationsChange(saved);
               toast.success("Certifications saved");
             } catch (err) {
-              toast.error("Couldn't save the certifications. Try again.");
+              toast.error(changeFailedMessage("Couldn't save the certifications. Try again."));
               throw err;
             }
           }}
@@ -456,7 +457,7 @@ export default function SettingsPage({
               onOrgRolesChange(saved);
               toast.success("Roles saved");
             } catch (err) {
-              toast.error("Couldn't save the roles. Try again.");
+              toast.error(changeFailedMessage("Couldn't save the roles. Try again."));
               throw err;
             }
           }}

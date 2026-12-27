@@ -1,5 +1,6 @@
 "use client";
 
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import { YouLabel } from "@/components/ui/you-label";
 import type {
   BulkStatusChangeHandler,
@@ -720,7 +721,7 @@ export function MembersSection({
       URL.revokeObjectURL(url);
       toast.success("Staff data exported");
     } catch {
-      toast.error("Couldn't export the staff directory. Try again.");
+      toast.error(changeFailedMessage("Couldn't export the staff directory. Try again."));
     } finally {
       setExporting(false);
     }
@@ -823,7 +824,7 @@ export function MembersSection({
       toast.success("Invitation revoked");
       return true;
     } catch {
-      toast.error("Couldn't cancel that invitation. Try again.");
+      toast.error(changeFailedMessage("Couldn't cancel that invitation. Try again."));
       return false;
     } finally {
       setRevokingId(null);

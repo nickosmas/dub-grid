@@ -1,5 +1,6 @@
 "use client";
 
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import React, { useCallback, useEffect, useState } from "react";
 import { AbsenceType, Organization } from "@/types";
 import { resolveDayOffAbsenceType } from "@dubgrid/schedule-core";
@@ -171,7 +172,7 @@ export default function ScheduleRules({
         toast.success("Schedule rules saved");
       }
     } catch (err) {
-      toast.error("Couldn't save that setting. Try again.");
+      toast.error(changeFailedMessage("Couldn't save that setting. Try again."));
     } finally {
       setSaving(false);
       setConfirmOpen(false);

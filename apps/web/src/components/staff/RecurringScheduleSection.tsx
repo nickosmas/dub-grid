@@ -1,4 +1,5 @@
 "use client";
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import { pluralLabelNoun, DEFAULT_ORGANIZATION_LABELS, shiftDisplayName } from "@dubgrid/domain";
 import { PencilLine, Search } from "lucide-react";
 
@@ -1094,7 +1095,9 @@ export function RecurringScheduleSection({
       }
       toast.success("Recurring schedules saved");
     } catch (err: unknown) {
-      setError(formatClientErrorMessage(err, "Couldn't save recurring schedules."));
+      setError(
+        changeFailedMessage(formatClientErrorMessage(err, "Couldn't save recurring schedules.")),
+      );
     } finally {
       setSaving(false);
     }
