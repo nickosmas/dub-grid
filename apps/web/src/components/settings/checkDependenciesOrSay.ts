@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import * as Sentry from "@/lib/sentry";
 
-const FALLBACK = "We couldn't check what uses this. Try again.";
+const FALLBACK = "Couldn't check what uses this. Try again.";
 
 /**
  * Runs a delete's dependency check and says so when it fails, so Delete

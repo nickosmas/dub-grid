@@ -549,9 +549,9 @@ describe("PeopleScreen", () => {
     fireEvent.click(screen.getByText("Jo Park"));
 
     expect(routerPush).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Resend invite" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Resend invitation" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Edit administrative teams" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Revoke invite" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Revoke invitation" })).toBeInTheDocument();
     // The sheet names the departments too — the row behind it already does, so
     // both are on screen.
     expect(screen.getAllByText("Clinical Leadership").length).toBeGreaterThan(1);

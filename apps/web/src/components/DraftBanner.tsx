@@ -44,7 +44,7 @@ export default function DraftBanner({
   const onlyUnpublished = !!unpublishedNote && (breakdown?.totalChanges ?? 0) === 0;
   const publishHint = !canPublish
     ? "You don't have permission to publish schedules."
-    : (publishBlockedReason ?? "Save all draft changes to the live schedule");
+    : (publishBlockedReason ?? "Let staff see these changes");
 
   return (
     <div className="dg-draft-banner no-print" data-tour="draft-banner">
@@ -70,7 +70,7 @@ export default function DraftBanner({
         />
       )}
       <div className="dg-draft-banner-actions">
-        <Hint content={hint("Delete all unpublished draft changes")} side="bottom">
+        <Hint content={hint("Choose drafts to discard")} side="bottom">
           <Button
             data-tour="draft-banner-discard"
             onClick={onCancel}

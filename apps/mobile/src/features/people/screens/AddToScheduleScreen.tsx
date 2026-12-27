@@ -90,12 +90,7 @@ export default function AddToScheduleScreen() {
     },
     onMutate: () => setError(null),
     onError: (mutationError) => {
-      setError(
-        getClientFriendlyErrorMessage(
-          mutationError,
-          "We couldn't add them to the schedule right now.",
-        ),
-      );
+      setError(getClientFriendlyErrorMessage(mutationError, "Couldn't add them to the schedule."));
     },
     onSuccess: async (result) => {
       updateCachedPerson(result.person);

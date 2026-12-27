@@ -203,11 +203,9 @@ describe("awaiting-recipient requests", () => {
     expect(describeAwaitingRecipient("Jane Morgan")).toBe("Waiting for Jane to respond");
     expect(
       describeCancelAwaitingRecipientCaution({ type: "swap", targetName: "Jane Morgan" }),
-    ).toBe(
-      "Jane hasn't responded to this swap yet. Cancelling withdraws it for both people and the schedule stays as it is.",
-    );
+    ).toBe("Jane hasn't answered this swap yet. The schedule stays as it is.");
     expect(describeCancelAwaitingRecipientCaution({ type: "pickup", targetName: null })).toMatch(
-      /^The other person hasn't responded to this pickup yet/,
+      /^The other person hasn't answered this pickup yet/,
     );
   });
 });
@@ -294,7 +292,7 @@ describe("describeShiftRequestDeclined", () => {
 describe("describeClaimApproval", () => {
   it("promises right away only when the claimer can approve", () => {
     expect(describeClaimApproval({ viewerCanApprove: true, posterApprovalCounts: false })).toBe(
-      "You can approve requests, so it goes on the schedule right away.",
+      "It goes on the schedule right away.",
     );
     expect(describeClaimApproval({ viewerCanApprove: false, posterApprovalCounts: false })).toBe(
       "It's sent for approval.",
@@ -303,7 +301,7 @@ describe("describeClaimApproval", () => {
 
   it("allows for a poster who can approve an ordinary pickup", () => {
     expect(describeClaimApproval({ viewerCanApprove: false, posterApprovalCounts: true })).toBe(
-      "It goes on the schedule once it's approved, right away if whoever posted it can approve requests.",
+      "It goes on the schedule once it's approved.",
     );
   });
 
@@ -365,10 +363,10 @@ describe("where approval isn't required", () => {
 
   it("says claiming and accepting change the schedule right away, and when they don't", () => {
     expect(describeClaimApproval({ ...free, posterApprovalCounts: true })).toBe(
-      "It goes on your schedule right away, unless a manager needs to approve it, such as when someone would pass 40 hours in a week.",
+      "It goes on your schedule right away, unless a manager needs to approve it.",
     );
     expect(describeAcceptApproval(free)).toBe(
-      "It goes on the schedule right away, unless a manager needs to approve it, such as when someone would pass 40 hours in a week.",
+      "It goes on the schedule right away, unless a manager needs to approve it.",
     );
     expect(describeAcceptApproval({ ...free, impersonating: true })).toBe(
       "If approval is needed, a manager decides next.",

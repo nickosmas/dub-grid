@@ -89,8 +89,8 @@ describe("ActivityTab", () => {
   });
 
   it("says when the log fails to load", () => {
-    renderTab({ entries: [], error: "We couldn't load activity right now." });
-    expect(screen.getByRole("alert")).toHaveTextContent("We couldn't load activity right now.");
+    renderTab({ entries: [], error: "Couldn't load activity." });
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load activity.");
   });
 
   it("files an event under the organization's day, not the reader's", () => {

@@ -10,6 +10,7 @@ import {
   type EmployeeActivitySubject,
   type EmployeeInvitationRow,
 } from "@/lib/audit/employee-activity";
+import { readPlatformLead } from "@/lib/platform-team";
 
 /** Rows read per source; a source that returns this many may have more. */
 export const HISTORY_SOURCE_CAP = 500;
@@ -213,17 +214,16 @@ export async function loadPersonHistory(
     // Stored ids are lowercase, and the impersonation filter below compares
     // them as text, so an uppercase id from the URL must not reach it (F-105).
     const accountId = target.userId.toLowerCase();
-    const [profileResult, employeeResult] = await Promise.all([
-      client.from("profiles").select("id, platform_role").eq("id", accountId).maybeSingle(),
+    const [profileResult, employeeResult, lead] = await Promise.all([
+      client.from("profiles").select("id").eq("id", accountId).maybeSingle(),
       client.from("employees").select(EMPLOYEE_SUBJECT_COLUMNS).eq("user_id", accountId),
+      readPlatformLead(client, accountId),
     ]);
     if (profileResult.error) throw profileResult.error;
     employees = realSubjects(rowsOrThrow(employeeResult) as unknown as EmployeeSubjectRow[]);
     if (!profileResult.data && employees.length === 0) return null;
     // A Gridmaster's own account is not a person page target (43b).
-    if ((profileResult.data as { platform_role?: string } | null)?.platform_role === "gridmaster") {
-      return null;
-    }
+    if (lead) return null;
     userId = accountId;
   } else {
     const { data, error } = await client
@@ -235,16 +235,7 @@ export async function loadPersonHistory(
     employees = realSubjects(data ? [data as unknown as EmployeeSubjectRow] : []);
     if (employees.length === 0) return null;
     userId = employees[0].user_id;
-    if (userId) {
-      const { data: profile, error: profileError } = await client
-        .from("profiles")
-        .select("platform_role")
-        .eq("id", userId)
-        .maybeSingle();
-      if (profileError) throw profileError;
-      if ((profile as { platform_role?: string } | null)?.platform_role === "gridmaster")
-        return null;
-    }
+    if (userId && (await readPlatformLead(client, userId))) return null;
   }
 
   const sources = await Promise.all([

@@ -12,12 +12,12 @@ export default function NotFoundScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <RouteErrorScreen
         actionLabel="Go to Home"
-        body="That link doesn't point anywhere in the app. It may have expired or been moved."
+        body="The link may have expired or moved."
         iconName="notFound"
         onAction={() => {
           router.replace("/");
         }}
-        title="We couldn't find that page"
+        title="Couldn't find that page"
       />
     </>
   );

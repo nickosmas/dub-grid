@@ -1287,7 +1287,7 @@ function cellWriteRefusal(error: unknown): {
   if (isOverlapConflictError(error)) {
     return {
       error:
-        "These shift times overlap. Adjust the times, or turn off conflict prevention in Settings under Schedule Rules.",
+        "These shift times overlap. Adjust the times, or turn off Block overlapping shifts in Settings under Schedule Rules.",
       code: "SHIFT_OVERLAP",
       status: 409,
     };
@@ -1350,7 +1350,7 @@ function batchCellFailure(
   const refusal = cellWriteRefusal(error);
   if (refusal) return { status: "error", error: refusal.error, code: refusal.code };
   logger.error({ error, orgId }, "A schedule cell in a batch save failed");
-  return { status: "error", error: "We couldn't save this shift." };
+  return { status: "error", error: "Couldn't save this shift." };
 }
 
 export async function POST(req: NextRequest) {
@@ -3107,6 +3107,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return apiErrorResponse(error, "We couldn't update the schedule. Try again.");
+    return apiErrorResponse(error, "Couldn't update the schedule. Try again.");
   }
 }

@@ -123,10 +123,7 @@ export function useSelfProfileData({ orgId }: UseSelfProfileDataOptions): UseSel
     recurringShifts,
     isLoading: authLoading || (!!user && selfQuery.isLoading),
     error: selfQuery.error
-      ? extractErrorMessage(
-          selfQuery.error,
-          "We couldn't load your profile. Refresh and try again.",
-        )
+      ? extractErrorMessage(selfQuery.error, "Couldn't load your profile. Refresh and try again.")
       : null,
     refetch: selfQuery.refetch,
     setProfile,

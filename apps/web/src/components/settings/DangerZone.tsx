@@ -46,7 +46,7 @@ export default function DangerZone({ organization }: DangerZoneProps) {
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           throw Object.assign(
-            new Error(data?.error || "We couldn't export your organization's data. Try again."),
+            new Error(data?.error || "Couldn't export your organization's data. Try again."),
             { status: res.status, code: data?.code, method: data?.method },
           );
         }
@@ -62,7 +62,7 @@ export default function DangerZone({ organization }: DangerZoneProps) {
       });
     } catch (err) {
       toast.error(
-        formatClientErrorMessage(err, "We couldn't export your organization's data. Try again."),
+        formatClientErrorMessage(err, "Couldn't export your organization's data. Try again."),
       );
     } finally {
       setIsDownloading(false);
@@ -85,7 +85,7 @@ export default function DangerZone({ organization }: DangerZoneProps) {
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           throw Object.assign(
-            new Error(data?.error || "We couldn't delete that organization. Try again."),
+            new Error(data?.error || "Couldn't delete that organization. Try again."),
             { status: res.status, code: data?.code, method: data?.method },
           );
         }
@@ -98,13 +98,11 @@ export default function DangerZone({ organization }: DangerZoneProps) {
         signOut({ scope: "global" });
       } catch (signOutErr) {
         Sentry.captureException(signOutErr);
-        toast.error("We couldn't sign you out. Refresh the page and try again.");
+        toast.error("Couldn't sign you out. Refresh the page and try again.");
         setIsDeleting(false);
       }
     } catch (err) {
-      toast.error(
-        formatClientErrorMessage(err, "We couldn't delete that organization. Try again."),
-      );
+      toast.error(formatClientErrorMessage(err, "Couldn't delete that organization. Try again."));
       setIsDeleting(false);
     } finally {
       // Successful deletion navigates away. Every other outcome must restore
@@ -139,7 +137,6 @@ export default function DangerZone({ organization }: DangerZoneProps) {
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div>
-          <h2 className="dg-card-title">Delete this organization</h2>
           <p className="dg-card-description">
             Everyone loses access and billing stops. We can restore it for 90 days, then it's
             deleted for good.

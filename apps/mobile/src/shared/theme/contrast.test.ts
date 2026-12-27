@@ -16,6 +16,8 @@ import {
   mobileSheetNote,
   raisedDarkMobileColors,
 } from "./tokens";
+import { raisedOf } from "./raised-colors";
+import { darkSettingsColors, settingsColors } from "./settings-colors";
 import { createHeroSurfaceStyles } from "../../features/schedule/screens/scheduleScreenStyles";
 
 /** WCAG 2.1 relative luminance. */
@@ -371,6 +373,8 @@ describe("colors stay visible where they sit", () => {
     ["light", mobileColors, 1.1],
     ["dark", darkMobileColors, 1.2],
     ["dark sheet", raisedDarkMobileColors, 1.2],
+    ["light settings", settingsColors, 1.1],
+    ["dark settings", darkSettingsColors, 1.2],
   ] as const) {
     it.each(FILLS)(`shows ${theme} %s on the card`, (fill) => {
       expect(contrastRatio(colors[fill], colors.surface)).toBeGreaterThanOrEqual(fillFloor);
@@ -384,7 +388,7 @@ describe("colors stay visible where they sit", () => {
     it(`shows ${theme} soft tints and outlines inside a gray panel`, () => {
       for (const fill of ["successSoft", "warningSoft", "dangerSoft", "brandSoft"] as const) {
         expect(contrastRatio(colors[fill], colors.surfaceSecondary), fill).toBeGreaterThanOrEqual(
-          theme === "light" ? 1.0 : 1.1,
+          theme.startsWith("light") ? 1.0 : 1.1,
         );
       }
       expect(contrastRatio(colors.border, colors.surfaceSecondary)).toBeGreaterThanOrEqual(1.2);
@@ -475,6 +479,25 @@ describe("a sheet in the dark theme", () => {
   });
 });
 
+describe("the settings pages' ground", () => {
+  // No card there casts a shadow (owner, 2026-12-27), so the fills part them.
+  it.each([
+    ["light", settingsColors, 1.1],
+    ["dark", darkSettingsColors, 1.2],
+  ] as const)("parts %s cards from the page by fill, and reads on it", (_theme, colors, step) => {
+    expect(contrastRatio(colors.surface, colors.background)).toBeGreaterThanOrEqual(step);
+    for (const text of ["textPrimary", "textSecondary", "textMuted", "textSubtle"] as const) {
+      expect(contrastRatio(colors[text], colors.background), text).toBeGreaterThanOrEqual(AA_TEXT);
+    }
+    expect(contrastRatio(colors.dangerText, colors.surface)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("gives a sheet over them the same colors as any other", () => {
+    expect(raisedOf(settingsColors)).toBe(mobileColors);
+    expect(raisedOf(darkSettingsColors)).toBe(raisedDarkMobileColors);
+  });
+});
+
 describe("a tint's outline", () => {
   const TINTS = ["brand", "success", "warning", "danger"] as const;
 
@@ -492,6 +515,8 @@ describe("a tint's outline", () => {
     ["light", mobileColors],
     ["dark", darkMobileColors],
     ["dark sheet", raisedDarkMobileColors],
+    ["light settings", settingsColors],
+    ["dark settings", darkSettingsColors],
   ] as const) {
     it(`shows on the ${theme} card and reads as a banner's fill`, () => {
       for (const tint of TINTS) {

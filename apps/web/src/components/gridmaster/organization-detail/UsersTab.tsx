@@ -83,7 +83,7 @@ export function UsersTab({
       setShowAddForm(false);
       onUsersChanged();
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "We couldn't add them. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't add them. Try again."));
     } finally {
       setAdding(false);
     }

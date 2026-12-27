@@ -119,7 +119,7 @@ async function resolveMobileRequestAuth(
   if (!(await isFeatureEnabled("mobile_api"))) {
     return {
       response: NextResponse.json(
-        { error: "DubGrid is unavailable right now. Try again in a moment." },
+        { error: "DubGrid is unavailable right now. Try again." },
         { status: 503 },
       ),
     };

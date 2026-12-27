@@ -149,7 +149,7 @@ describe("GET /api/organization/bootstrap", () => {
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({
-      error: "We couldn't load your organization. Refresh and try again.",
+      error: "Couldn't load your organization. Refresh and try again.",
     });
     expect(withTimeoutOrThrow).toHaveBeenCalledWith(
       expect.any(Promise),

@@ -155,7 +155,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "gridmaster users GET failed");
     return NextResponse.json(
-      { error: "We couldn't load the people list. Refresh and try again." },
+      { error: "Couldn't load the people list. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -206,7 +206,7 @@ export async function PATCH(req: NextRequest) {
     const target = await loadPersonTarget(serviceClient, userId, auth);
     if (!target) {
       return NextResponse.json(
-        { error: "We couldn't find that account. Refresh the page and try again." },
+        { error: "Couldn't find that account. Refresh the page and try again." },
         { status: 404 },
       );
     }
@@ -254,7 +254,7 @@ export async function PATCH(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "gridmaster users PATCH failed");
     return NextResponse.json(
-      { error: "We couldn't update their status. Try again." },
+      { error: "Couldn't update their status. Try again." },
       { status: 500 },
     );
   }

@@ -218,7 +218,7 @@ describe("useEmployees — handleSaveEmployeeWithReinvite", () => {
   it("shows a distinct error but keeps the saved employee when the identity save succeeds but sending the new invite fails", async () => {
     // The create call sends the email itself now, so a failed send rejects it.
     mockCreateOrganizationInvitation.mockRejectedValueOnce(
-      new Error("We couldn't send the invitation email, so the invitation wasn't created."),
+      new Error("Couldn't send the invitation email, so the invitation wasn't created."),
     );
     const result = await renderReady();
     const updated = { ...EMPLOYEE, email: "new@example.com" };

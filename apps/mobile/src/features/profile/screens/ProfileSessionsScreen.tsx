@@ -7,7 +7,6 @@ import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { PressableRow } from "../../../shared/components/PressableRow";
-import { Screen } from "../../../shared/components/Screen";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { useModalHandoff } from "../../../shared/hooks/useModalHandoff";
@@ -37,6 +36,7 @@ import {
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { ProfileList, ProfileListAction, ProfileSection } from "../components/ProfilePrimitives";
+import { SettingsPage } from "../components/SettingsPage";
 import { ProfileSkeleton } from "../components/ProfileSkeleton";
 import { SessionDetailSheet } from "../components/SessionDetailSheet";
 import { SignOutScopeSheet, type SignOutScope } from "../components/SignOutScopeSheet";
@@ -46,7 +46,6 @@ import {
   formatSessionClient,
   formatSessionLastActive,
   formatSessionPlatform,
-  formatSessionLocation,
   sessionPlatformIcon,
 } from "../components/session-format";
 import { AppIcon } from "../../../shared/components/AppIcon";
@@ -102,7 +101,7 @@ export default function ProfileSessionsScreen() {
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't sign out that device",
-        fallbackMessage: "Try again in a moment.",
+        fallbackMessage: "Try again.",
       });
     },
   });
@@ -146,7 +145,7 @@ export default function ProfileSessionsScreen() {
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't sign out",
-        fallbackMessage: "We couldn't sign out that device. Try again.",
+        fallbackMessage: "Try again.",
       });
     } finally {
       setSessionScopeLoading(null);
@@ -206,15 +205,17 @@ export default function ProfileSessionsScreen() {
       : "It will lose access right away.";
 
   return (
-    <Screen
-      bottomPaddingMode="tabbed"
+    <SettingsPage
+      art="devices"
+      caption="Review where your account is signed in. If you don't recognize a device, sign it out and change your password."
+      title="Signed-in devices"
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       scrollEnabled={contentState.kind !== "loading"}
     >
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
-          <ProfileSkeleton rowVariant="session" rowsPerSection={3} sections={1} showHero={false} />
+          <ProfileSkeleton sections={[{ rows: 3, rowVariant: "session" }]} showHero={false} />
         ) : null
       ) : contentState.kind === "error" ? (
         <StatusBanner
@@ -230,7 +231,7 @@ export default function ProfileSessionsScreen() {
         />
       ) : (
         <>
-          <ProfileSection title="Signed in">
+          <ProfileSection>
             {active.length === 0 ? (
               <EmptyStateCard compact title="No devices signed in" />
             ) : (
@@ -333,7 +334,7 @@ export default function ProfileSessionsScreen() {
         visible={pendingConfirmation != null}
       />
       {stepUp.sheet}
-    </Screen>
+    </SettingsPage>
   );
 }
 
@@ -382,11 +383,10 @@ function SessionRow({
             </View>
           ) : null}
         </View>
-        <Text style={styles.sessionBody}>{formatSessionClient(session)}</Text>
-        <Text style={styles.sessionBody}>{formatSessionLocation(session)}</Text>
-        <Text style={styles.sessionBody}>{formatSessionLastActive(session.lastActiveAt)}</Text>
+        <Text style={styles.sessionBody}>
+          {formatSessionClient(session)} · {formatSessionLastActive(session.lastActiveAt)}
+        </Text>
       </View>
-      <AppIcon color={mobileColors.textSubtle} name="forward" size={IS_NATIVE_LIST ? 17 : 22} />
       {!isLast && IS_NATIVE_LIST ? <View style={styles.sessionInsetDivider} /> : null}
     </PressableRow>
   );
@@ -398,7 +398,7 @@ const createStyles = (mobileColors: MobileColors) =>
       alignItems: "center",
       flexDirection: "row",
       gap: 12,
-      minHeight: 112,
+      minHeight: 70,
       paddingHorizontal: 16,
       paddingVertical: 12,
     },

@@ -15,17 +15,15 @@ export async function GET(req: NextRequest) {
 
     const service = getServiceClient();
     const userClient = platformRpcClient(req, auth);
-    const [organizationsResult, statsResult, platformUsersResult] = await Promise.all([
+    const [organizationsResult, statsResult, accountsResult, leadsResult] = await Promise.all([
       service
         .from("organizations")
         .select(ORGANIZATION_WITH_BILLING_COLS)
         .eq("workspace_kind", "real")
         .order("name"),
       userClient.rpc("get_tenant_stats"),
-      service
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .neq("platform_role", "gridmaster"),
+      service.from("profiles").select("id", { count: "exact", head: true }),
+      service.from("platform_leads").select("user_id", { count: "exact", head: true }),
     ]);
 
     if (organizationsResult.error) {
@@ -34,15 +32,14 @@ export async function GET(req: NextRequest) {
     if (statsResult.error) {
       throw statsResult.error;
     }
-    if (platformUsersResult.error) {
-      throw platformUsersResult.error;
-    }
+    if (accountsResult.error) throw accountsResult.error;
+    if (leadsResult.error) throw leadsResult.error;
 
     return NextResponse.json({
       organizations: (organizationsResult.data ?? []).map((row) =>
         rowToOrganization(row as DbOrganization),
       ),
-      platformUserCount: platformUsersResult.count ?? 0,
+      platformUserCount: (accountsResult.count ?? 0) - (leadsResult.count ?? 0),
       stats: (statsResult.data ?? []).map(
         (row: { org_id: string; user_count: number; employee_count: number }) => ({
           orgId: row.org_id,
@@ -57,7 +54,7 @@ export async function GET(req: NextRequest) {
       "gridmaster dashboard GET failed",
     );
     return NextResponse.json(
-      { error: "We couldn't load the dashboard. Refresh and try again." },
+      { error: "Couldn't load the dashboard. Refresh and try again." },
       { status: 500 },
     );
   }

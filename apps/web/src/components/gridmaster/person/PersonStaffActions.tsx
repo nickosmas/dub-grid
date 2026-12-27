@@ -107,7 +107,7 @@ export function PersonStaffActions({
       setStatusNote("");
       onChanged();
     } catch (error) {
-      handleFailure(error, "We couldn't update their status. Try again.");
+      handleFailure(error, "Couldn't update their status. Try again.");
     } finally {
       setBusy(false);
     }
@@ -144,7 +144,7 @@ export function PersonStaffActions({
         toast.error(formatClientErrorMessage(error, "Those contact details are already in use."));
         return false;
       }
-      handleFailure(error, "We couldn't save that staff record. Try again.");
+      handleFailure(error, "Couldn't save that staff record. Try again.");
       return false;
     } finally {
       setBusy(false);

@@ -216,7 +216,7 @@ describe("LoginScreen", () => {
 
     expect(await screen.findByText("Check your email")).toBeInTheDocument();
     expect(requestDomainReminder).toHaveBeenCalledWith("nico@example.com");
-    expect(screen.getByText(/has an account, we've sent it/)).toHaveTextContent(
+    expect(screen.getByText(/has an account, we've emailed its domains/)).toHaveTextContent(
       "If nico@example.com has an account",
     );
   });
@@ -411,9 +411,7 @@ describe("LoginScreen", () => {
     expect(await screen.findByPlaceholderText("yourorg")).toHaveValue("dubgrid-health");
     expect(screen.queryByPlaceholderText("Email")).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        "We couldn't connect right now. Check your internet connection and try again.",
-      ),
+      screen.getByText("Couldn't connect. Check your internet connection and try again."),
     ).toBeInTheDocument();
   });
 
@@ -463,9 +461,7 @@ describe("LoginScreen", () => {
     expect(await screen.findByPlaceholderText("yourorg")).toHaveValue("dubgrid-health");
     expect(screen.queryByPlaceholderText("Email")).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        "We couldn't connect right now. Check your internet connection and try again.",
-      ),
+      screen.getByText("Couldn't connect. Check your internet connection and try again."),
     ).toBeInTheDocument();
   });
 
@@ -1383,7 +1379,7 @@ describe("LoginScreen", () => {
 
   it("shows an organization lookup error before the credential form", async () => {
     lookupOrganization.mockRejectedValue(
-      new Error("We couldn't find that organization. Check the domain and try again."),
+      new Error("Couldn't find that organization. Check the domain and try again."),
     );
 
     await renderLogin();
@@ -1394,16 +1390,14 @@ describe("LoginScreen", () => {
     fireEvent.click(screen.getByText("Continue"));
 
     expect(
-      await screen.findByText(
-        "We couldn't find that organization. Check the domain and try again.",
-      ),
+      await screen.findByText("Couldn't find that organization. Check the domain and try again."),
     ).toBeInTheDocument();
     expect(routerReplace).not.toHaveBeenCalled();
   });
 
   it("shows client-friendly inline copy for organization lookup network failures", async () => {
     const backendError =
-      "We couldn't reach the mobile backend at http://192.168.1.181:3000 (Network request failed). Check EXPO_PUBLIC_API_BASE_URL in apps/mobile/.env.local and make sure your phone can reach that host.";
+      "Couldn't reach the mobile backend at http://192.168.1.181:3000 (Network request failed). Check EXPO_PUBLIC_API_BASE_URL in apps/mobile/.env.local and make sure your phone can reach that host.";
     lookupOrganization.mockRejectedValue(new Error(backendError));
 
     await renderLogin();
@@ -1414,9 +1408,7 @@ describe("LoginScreen", () => {
     fireEvent.click(screen.getByText("Continue"));
 
     expect(
-      await screen.findByText(
-        "We couldn't connect right now. Check your internet connection and try again.",
-      ),
+      await screen.findByText("Couldn't connect. Check your internet connection and try again."),
     ).toBeInTheDocument();
     expect(pushToast).not.toHaveBeenCalled();
     expect(routerReplace).not.toHaveBeenCalled();

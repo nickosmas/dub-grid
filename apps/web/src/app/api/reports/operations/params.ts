@@ -75,7 +75,7 @@ export function parseOperationsFilters(
   });
   const shiftCategoryIds = parseCsv(input.shiftCategoryIds).map((value) => {
     if (!/^\d+$/.test(value)) {
-      throw new RangeError("Choose valid shift categories before generating the report.");
+      throw new RangeError("Choose valid shifts before generating the report.");
     }
     return Number(value);
   });

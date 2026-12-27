@@ -141,7 +141,7 @@ function AddMember({ onClose }: { onClose: () => void }) {
               accessToken,
             ),
       "Added to the team",
-      "We couldn't add them. Try again.",
+      "Couldn't add them. Try again.",
     );
     if (added) onClose();
   }
@@ -359,7 +359,7 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
                       accessToken,
                     ),
               "Access changed",
-              "We couldn't change their access. Try again.",
+              "Couldn't change their access. Try again.",
             );
           }}
         />
@@ -375,7 +375,7 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
             confirm(
               (accessToken) => sendGridmasterPasswordReset(member.email ?? "", accessToken),
               "Password reset email sent",
-              "We couldn't send that password reset.",
+              "Couldn't send that password reset.",
             )
           }
         />
@@ -412,7 +412,7 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
               (accessToken) =>
                 resetGridmasterPersonTwoFactor(member.id, reason.trim(), accessToken),
               "Two-factor reset",
-              "We couldn't reset their two-factor. Try again.",
+              "Couldn't reset their two-factor. Try again.",
             );
           }}
         />
@@ -429,7 +429,7 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
             confirm(
               (accessToken) => forceLogoutGridmasterUser(member.id, accessToken),
               "Sessions ended",
-              "We couldn't end their sessions. Try again.",
+              "Couldn't end their sessions. Try again.",
             )
           }
         />
@@ -516,7 +516,7 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
                     )
                   : changePlatformTeam({ action: "remove", userId: member.id }, accessToken),
               "Removed from the team",
-              "We couldn't remove them. Try again.",
+              "Couldn't remove them. Try again.",
             );
             if (removed) back();
           }}
@@ -570,7 +570,7 @@ export default function PortalTeam({ memberId }: { memberId?: string }) {
       />
       {teamQuery.error ? (
         <Banner tone="danger">
-          {formatClientErrorMessage(teamQuery.error, "We couldn't load the team. Try again.")}
+          {formatClientErrorMessage(teamQuery.error, "Couldn't load the team. Try again.")}
         </Banner>
       ) : null}
       <PortalCard>

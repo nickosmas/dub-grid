@@ -22,6 +22,7 @@ import logger from "@/lib/logger";
 import type { DbEmployee } from "@/lib/db/types";
 import type { AdminPermissions, OrganizationRole } from "@/types";
 import { belongsElsewhere } from "@/features/employees/server/shared-membership";
+import { readPlatformLead } from "@/lib/platform-team";
 
 export const profileRequestedChangesSchema = z
   .object({
@@ -622,7 +623,7 @@ async function offboardHereOnly(input: {
     },
   );
   if (result.status >= 400) {
-    throw new Error(String(result.body.error ?? "We couldn't offboard them. Try again."));
+    throw new Error(String(result.body.error ?? "Couldn't offboard them. Try again."));
   }
 }
 
@@ -805,22 +806,15 @@ async function resolveActorPermissions(input: {
   actorId: string;
   orgId: string;
 }): Promise<ReturnType<typeof buildPermissionContext>> {
-  const [{ data: membership }, { data: profile }] = await Promise.all([
+  const [{ data: membership }, lead] = await Promise.all([
     orgDb(input.serviceClient, input.orgId)
       .query("organization_memberships", (rows) => rows.select("org_role, admin_permissions"))
       .eq("user_id", input.actorId)
       .is("archived_at", null)
       .maybeSingle(),
-    input.serviceClient
-      .from("profiles")
-      .select("platform_role")
-      .eq("id", input.actorId)
-      .maybeSingle(),
+    readPlatformLead(input.serviceClient, input.actorId),
   ]);
-  const role =
-    profile?.platform_role === "gridmaster"
-      ? "gridmaster"
-      : ((membership?.org_role as OrganizationRole | null) ?? "user");
+  const role = lead ? "gridmaster" : ((membership?.org_role as OrganizationRole | null) ?? "user");
   return buildPermissionContext(
     role,
     input.orgId,

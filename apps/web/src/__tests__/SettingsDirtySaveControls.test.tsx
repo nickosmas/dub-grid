@@ -417,9 +417,7 @@ describe("settings dirty save controls", () => {
     );
 
     const title = screen.getByText("Block overlapping shifts");
-    const description = screen.getByText(
-      "Two shifts on the same day can't overlap. The shift editor also checks the day before and after.",
-    );
+    const description = screen.getByText("Nobody can work two shifts at once.");
     const rows = container.querySelectorAll("[data-schedule-rule-row]");
 
     expect(title.style).toMatchObject({
@@ -455,7 +453,7 @@ describe("settings dirty save controls", () => {
 
     await user.click(screen.getByRole("button", { name: /^save$/i }));
     const dialog = await screen.findByRole("alertdialog", { name: /turn off approval/i });
-    expect(dialog).toHaveTextContent("Requests already waiting for approval still need an answer.");
+    expect(dialog).toHaveTextContent("Requests already waiting still need an answer.");
     await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
 
     await waitFor(() =>
@@ -495,7 +493,7 @@ describe("settings dirty save controls", () => {
       />,
     );
 
-    expect(screen.getByText(/Picked from its name\./)).toBeInTheDocument();
+    expect(screen.getByText("Auto-build fills empty days with this.")).toBeInTheDocument();
     // Auto-build already uses it, so nothing is unsaved until something is edited.
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: /^discard$/i })).not.toBeInTheDocument();
@@ -522,10 +520,10 @@ describe("settings dirty save controls", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: /biweekly pay period start date/i,
+        name: /pay period start/i,
       }),
     );
-    expect(screen.getByLabelText("Biweekly pay period start date calendar")).toBeInTheDocument();
+    expect(screen.getByLabelText("Pay period start calendar")).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", {
         name: /choose monday, april 20, 2026/i,
@@ -1715,7 +1713,7 @@ describe("settings dirty save controls", () => {
     vi.mocked(saveFocusAreas).mockResolvedValue({
       upserts: [
         { ok: true, item: { ...focusAreas[2], sortOrder: 1 } },
-        { ok: false, error: "We couldn't save that." },
+        { ok: false, error: "Couldn't save that." },
       ],
       deletes: [],
     });

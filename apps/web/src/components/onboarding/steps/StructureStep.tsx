@@ -14,7 +14,7 @@ import {
   saveOrganizationRoles,
 } from "@/features/settings/client";
 import type { NamedItem } from "@/types";
-import { indefiniteArticle, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
+import { indefiniteArticle, pluralLabelNoun, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { useWizardEditorCollector } from "../WizardModeContext";
 import { toast } from "sonner";
 import * as Sentry from "@/lib/sentry";
@@ -79,7 +79,7 @@ export default function StructureStep({ onNext, onBack }: StructureStepProps) {
       onNext();
     } catch (err) {
       Sentry.captureException(err);
-      toast.error("We couldn't save your changes. Try again.");
+      toast.error("Couldn't save your changes. Try again.");
     } finally {
       setSaving(false);
     }
@@ -106,7 +106,7 @@ export default function StructureStep({ onNext, onBack }: StructureStepProps) {
       <Provider>
         <CompositeSection
           title={`${deptLabel} & ${focusLabel}`}
-          description={`${deptLabel} appear on the schedule grid. ${focusLabel} live inside them. Administrative Teams are for people who aren't scheduled, such as HR or Reception.`}
+          description={`${deptLabel} hold your ${pluralLabelNoun(focusLabel)}. Administrative Teams are for people who aren't scheduled.`}
         >
           <DepartmentsSettings
             departments={departments}
@@ -122,7 +122,7 @@ export default function StructureStep({ onNext, onBack }: StructureStepProps) {
 
         <CompositeSection
           title={roleLabel}
-          description={`Decide which roles are schedule-eligible. Schedule-eligible roles can gate jobs; any others stay as visible titles. You control which is which.`}
+          description={`Choose which ${pluralLabelNoun(roleLabel)} a job can require.`}
         >
           <SectionCard noPadding>
             <StringListSettings

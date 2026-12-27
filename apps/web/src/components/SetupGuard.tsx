@@ -98,7 +98,7 @@ export default function SetupGuard({ children }: { children: React.ReactNode }) 
               letterSpacing: "-0.02em",
             }}
           >
-            Setup in Progress
+            Setup in progress
           </h2>
           <p
             style={{
@@ -125,7 +125,7 @@ export default function SetupGuard({ children }: { children: React.ReactNode }) 
               cursor: "pointer",
             }}
           >
-            Sign Out
+            Sign out
           </Button>
           <Button
             onClick={() => window.location.reload()}

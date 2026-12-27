@@ -113,7 +113,7 @@ describe("mobile notification actions", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      error: "We couldn't update that alert. Try again.",
+      error: "Couldn't update that alert. Try again.",
     });
   });
 });

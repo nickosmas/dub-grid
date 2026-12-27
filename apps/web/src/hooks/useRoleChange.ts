@@ -64,7 +64,7 @@ export function useRoleChange() {
 
       if (!response.ok) {
         throw new Error(
-          formatClientErrorMessage(body?.error, "We couldn't change their access role. Try again."),
+          formatClientErrorMessage(body?.error, "Couldn't change their access role. Try again."),
         );
       }
 

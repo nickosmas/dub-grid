@@ -888,7 +888,7 @@ describe("EditEmployeePanel", () => {
       await user.click(
         screen.getByRole("checkbox", { name: "Send a new invitation to this email" }),
       );
-      expect(screen.getByText(/is canceled when you save/)).toBeInTheDocument();
+      expect(screen.getByText(/^Saving cancels their invitation to /)).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Save" }));
 
       expect(onSave).toHaveBeenCalledWith(

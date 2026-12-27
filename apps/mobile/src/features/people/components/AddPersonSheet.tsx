@@ -6,7 +6,6 @@ import {
   normalizeOptionalStaffEmail,
   normalizeStaffName,
 } from "@dubgrid/contracts";
-import { getMobileEditorDismissLabel } from "@dubgrid/design-tokens";
 import {
   FIRST_DAY_FIELD_HINT,
   PLANNED_START_MAX_DAYS,
@@ -263,9 +262,7 @@ export function AddPersonSheet({
         setServerFieldErrors((current) => ({ ...current, ...fieldErrorsFromServer }));
       } else {
         // In the sheet: a toast from here paints behind it.
-        setCreateError(
-          getClientFriendlyErrorMessage(error, "We couldn't add that person right now."),
-        );
+        setCreateError(getClientFriendlyErrorMessage(error, "Couldn't add that person."));
       }
     },
   });
@@ -340,16 +337,7 @@ export function AddPersonSheet({
                   }
                 />
               }
-            >
-              <Button
-                disabled={createMutation.isPending}
-                // Same tri-state the edit surfaces use: Discard empties the form
-                // and stays put, Cancel closes.
-                label={getMobileEditorDismissLabel({ hasUnsavedChanges })}
-                onPress={hasUnsavedChanges ? resetDraft : guard.requestClose}
-                tone="neutral"
-              />
-            </SheetActions>
+            />
           </>
         ) : undefined
       }
@@ -380,7 +368,7 @@ export function AddPersonSheet({
         />
       ) : (
         <>
-          <ProfileSection title="Name">
+          <ProfileSection>
             <ProfilePanel>
               <ProfileTextInput
                 accessibilityLabel="First name"
@@ -415,7 +403,7 @@ export function AddPersonSheet({
             </ProfilePanel>
           </ProfileSection>
 
-          <ProfileSection title="Contact">
+          <ProfileSection>
             <ProfilePanel>
               <ProfileTextInput
                 accessibilityLabel="Email"

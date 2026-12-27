@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,8 +33,8 @@ function table(name: string) {
   });
   chain.maybeSingle = vi.fn(async () => {
     if (name === "employees") return { data: employeeRow, error: null };
-    if (name === "profiles") {
-      return { data: platformRole ? { platform_role: platformRole } : {}, error: null };
+    if (name === "platform_leads") {
+      return { data: leadRow({ platform_role: platformRole }), error: null };
     }
     return { data: null, error: null };
   });

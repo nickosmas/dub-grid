@@ -135,7 +135,7 @@ function IndicatorRow({
       return true;
     } catch (error) {
       Sentry.captureException(error);
-      toast.error(formatClientErrorMessage(error, "We couldn't save that schedule note."));
+      toast.error(formatClientErrorMessage(error, "Couldn't save that schedule note."));
       return false;
     } finally {
       setSaving(false);
@@ -190,8 +190,8 @@ function IndicatorRow({
         Sentry.captureException(error);
         toast.error(
           hard
-            ? "We couldn't delete that schedule note. Try again."
-            : "We couldn't archive that schedule note. Try again.",
+            ? "Couldn't delete that schedule note. Try again."
+            : "Couldn't archive that schedule note. Try again.",
         );
       } finally {
         setDeleting(false);

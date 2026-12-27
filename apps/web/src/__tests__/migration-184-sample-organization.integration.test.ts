@@ -15,6 +15,7 @@ import { Client } from "pg";
 import { DB_URL } from "./helpers/local-supabase-auth";
 import { simulatedTokenClaims } from "./helpers/simulated-jwt";
 import { migrationPath } from "./helpers/sql-inventory";
+import { makePlatformLeads } from "./helpers/platform-leads";
 
 async function connect(): Promise<Client | null> {
   const client = new Client({ connectionString: DB_URL });
@@ -170,9 +171,7 @@ describe.runIf(db)("the sample organization (184, live DB)", () => {
       ids.member,
     ]);
     await db!.query(`SET LOCAL session_replication_role = replica`);
-    await db!.query(`UPDATE public.profiles SET platform_role = 'gridmaster' WHERE id = $1`, [
-      ids.member,
-    ]);
+    await makePlatformLeads(db!, [ids.member], "owner");
     await db!.query(`SET LOCAL session_replication_role = origin`);
     const addStaff = (orgId: string, userId: string | null) =>
       attempt(

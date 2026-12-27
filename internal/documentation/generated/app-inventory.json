@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:39917e6ceeff5bd312bebc83b32fc30dc4538e589ef68651ca1318fe39b80f25",
+  "sourceDigest": "sha256:d501b7d7ef24c5e4fd91423777d49a72b549a552730c719bf653d3870655b949",
   "webRoutes": [
     {
       "id": "web:/",
@@ -527,6 +527,17 @@
       }
     },
     {
+      "id": "mobile:screen:/(tabs)/profile/appearance:all",
+      "routerPath": "/(tabs)/profile/appearance",
+      "urlPattern": "/profile/appearance",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/(tabs)/profile/appearance.tsx"
+      }
+    },
+    {
       "id": "mobile:screen:/(tabs)/profile/calendar:all",
       "routerPath": "/(tabs)/profile/calendar",
       "urlPattern": "/profile/calendar",
@@ -546,17 +557,6 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/mobile/app/(tabs)/profile/notifications.tsx"
-      }
-    },
-    {
-      "id": "mobile:screen:/(tabs)/profile/password:all",
-      "routerPath": "/(tabs)/profile/password",
-      "urlPattern": "/profile/password",
-      "kind": "screen",
-      "platform": "all",
-      "dynamicParameters": [],
-      "source": {
-        "path": "apps/mobile/app/(tabs)/profile/password.tsx"
       }
     },
     {
@@ -590,17 +590,6 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/mobile/app/(tabs)/profile/sessions.tsx"
-      }
-    },
-    {
-      "id": "mobile:screen:/(tabs)/profile/two-factor:all",
-      "routerPath": "/(tabs)/profile/two-factor",
-      "urlPattern": "/profile/two-factor",
-      "kind": "screen",
-      "platform": "all",
-      "dynamicParameters": [],
-      "source": {
-        "path": "apps/mobile/app/(tabs)/profile/two-factor.tsx"
       }
     },
     {
@@ -990,7 +979,7 @@
     {
       "id": "settings:staff-certifications",
       "section": "staff-certifications",
-      "group": "Staff designations",
+      "group": "Staff",
       "defaultLabel": "Certifications",
       "route": "/settings?section=staff-certifications",
       "accessPredicates": [
@@ -1007,7 +996,7 @@
     {
       "id": "settings:staff-departments",
       "section": "staff-departments",
-      "group": "Staff designations",
+      "group": "Staff",
       "defaultLabel": "Departments",
       "route": "/settings?section=staff-departments",
       "accessPredicates": [
@@ -1041,7 +1030,7 @@
     {
       "id": "settings:staff-roles",
       "section": "staff-roles",
-      "group": "Staff designations",
+      "group": "Staff",
       "defaultLabel": "Roles",
       "route": "/settings?section=staff-roles",
       "accessPredicates": [
@@ -6104,6 +6093,16 @@
       "source": {
         "path": "supabase/migrations/189_clear_private_activity_copies.sql"
       }
+    },
+    {
+      "id": "migration:190_platform_leads.sql",
+      "version": "190",
+      "name": "platform_leads",
+      "file": "190_platform_leads.sql",
+      "sha256": "de8cb76ca210dbd2a0768260e696f884976ff8693fdd235a053f96fdb49da019",
+      "source": {
+        "path": "supabase/migrations/190_platform_leads.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6465,6 +6464,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_leads",
+      "schema": "public",
+      "table": "platform_leads",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/190_platform_leads.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/190_platform_leads.sql"
       }
     },
     {

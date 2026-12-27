@@ -158,7 +158,7 @@ export async function POST(req: NextRequest) {
     Sentry.captureException(err, { extra: { context: "request-demo" } });
     logger.error({ err, path: "/api/request-demo" }, "Failed to send demo request email");
     return NextResponse.json(
-      { success: false, error: "We couldn't send that email. Try again." },
+      { success: false, error: "Couldn't send that email. Try again." },
       { status: 500 },
     );
   }

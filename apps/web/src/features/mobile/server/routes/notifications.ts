@@ -42,9 +42,6 @@ export async function GET(req: NextRequest) {
       mobileNotificationsResponseSchema.parse({ ...payload, notifications }),
     );
   } catch {
-    return NextResponse.json(
-      { error: "We couldn't load your alerts. Try again." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Couldn't load your alerts. Try again." }, { status: 500 });
   }
 }

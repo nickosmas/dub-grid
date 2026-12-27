@@ -663,7 +663,7 @@ describe("mobile person invitation route", () => {
 
     expect(response.status).toBe(502);
     expect(payload).toEqual({
-      error: "We couldn't send that invitation email. Try again in a moment.",
+      error: "Couldn't send that invitation email. Try again.",
     });
     expect(revokeMobileEmployeeInvitationRow).toHaveBeenCalledWith(serviceClient, {
       orgId: "44444444-4444-4444-8444-444444444444",

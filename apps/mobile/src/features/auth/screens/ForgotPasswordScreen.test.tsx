@@ -113,7 +113,7 @@ describe("ForgotPasswordScreen", () => {
 
     expect(routerReplace).not.toHaveBeenCalled();
     expect(
-      screen.getByText("We couldn't connect right now. Check your connection and try again."),
+      screen.getByText("Couldn't connect. Check your connection and try again."),
     ).toBeInTheDocument();
   });
 
@@ -125,7 +125,7 @@ describe("ForgotPasswordScreen", () => {
 
     expect(routerReplace).not.toHaveBeenCalled();
     expect(
-      screen.getByText("We couldn't connect right now. Check your connection and try again."),
+      screen.getByText("Couldn't connect. Check your connection and try again."),
     ).toBeInTheDocument();
   });
 

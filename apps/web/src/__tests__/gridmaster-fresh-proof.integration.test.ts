@@ -284,11 +284,7 @@ describe.runIf(reachable)("fresh proof in the database (051, live DB)", () => {
       /permission denied/,
     );
     expect(
-      await asCaller(
-        stale,
-        `INSERT INTO public.profiles (id, platform_role) VALUES (gen_random_uuid(), 'gridmaster')`,
-        [],
-      ),
+      await asCaller(stale, `INSERT INTO public.profiles (id) VALUES (gen_random_uuid())`, []),
     ).toMatch(/permission denied/);
   });
 });

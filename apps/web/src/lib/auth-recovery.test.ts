@@ -11,10 +11,10 @@ describe("getWebAuthRecoveryMessage", () => {
       "That took too long. Check your connection and try again.",
     );
     expect(getWebAuthRecoveryMessage(new TypeError("Failed to fetch"), "fallback")).toBe(
-      "We couldn't reach DubGrid. Check your connection and try again.",
+      "Couldn't reach DubGrid. Check your connection and try again.",
     );
     expect(getWebAuthRecoveryMessage({ status: 503 }, "fallback")).toBe(
-      "We can't reach DubGrid right now. Try again in a moment.",
+      "We can't reach DubGrid right now. Try again.",
     );
   });
 

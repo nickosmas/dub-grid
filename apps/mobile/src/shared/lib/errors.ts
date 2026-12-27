@@ -28,9 +28,9 @@ export {
 };
 
 const GENERIC_INLINE_NETWORK_ERROR_MESSAGE =
-  "We couldn't connect right now. Check your internet connection and try again.";
+  "Couldn't connect. Check your internet connection and try again.";
 const DEV_INLINE_NETWORK_ERROR_MESSAGE =
-  "We couldn't reach the local service from this device. Make sure your phone is on the same Wi-Fi network as the laptop running the dev server, then try again.";
+  "Couldn't reach the local service from this device. Make sure your phone is on the same Wi-Fi network as the laptop running the dev server, then try again.";
 const NETWORK_ERROR_TOAST_KEY = "network-connection-error";
 
 export function buildInlineNetworkErrorMessage(): string {

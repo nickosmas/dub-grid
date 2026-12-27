@@ -549,7 +549,7 @@ describe("mobileApiRequest", () => {
     const { lookupOrganization } = await import("./api");
 
     await expect(lookupOrganization("calmhaven")).rejects.toThrow(
-      "We couldn't connect right now. Check your internet connection and try again.",
+      "Couldn't connect. Check your internet connection and try again.",
     );
   });
 
@@ -576,7 +576,7 @@ describe("mobileApiRequest", () => {
     });
     const assertion = expect(loginPromise).rejects.toMatchObject({
       name: "MobileRequestTimeoutError",
-      message: "This is taking longer than it should. Try again in a moment.",
+      message: "This is taking longer than it should. Try again.",
     });
 
     await vi.advanceTimersByTimeAsync(15_000);
@@ -601,7 +601,7 @@ describe("mobileApiRequest", () => {
     const { lookupOrganization } = await import("./api");
 
     await expect(lookupOrganization("calmhaven")).rejects.toThrow(
-      "Something went wrong on our end. Try again in a moment.",
+      "Something went wrong on our end. Try again.",
     );
   });
 

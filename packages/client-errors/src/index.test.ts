@@ -110,10 +110,10 @@ describe("formatClientErrorMessage", () => {
   it("rewrites invitation email delivery failures into friendly copy", () => {
     expect(
       formatClientErrorMessage(
-        new Error("Invitation email could not be sent. Try again in a moment."),
+        new Error("Invitation email could not be sent. Try again."),
         "fallback",
       ),
-    ).toBe("We couldn't send that invitation email. Try again in a moment.");
+    ).toBe("Couldn't send that invitation email. Try again.");
   });
 
   it("returns the canonical network message for connectivity failures", () => {
@@ -129,9 +129,9 @@ describe("formatClientErrorMessage", () => {
     expect(
       formatClientErrorMessage(
         new Error("PGRST204 schema cache miss on column org_id"),
-        "We couldn't load the schedule.",
+        "Couldn't load the schedule.",
       ),
-    ).toBe("We couldn't load the schedule.");
+    ).toBe("Couldn't load the schedule.");
     expect(
       formatClientErrorMessage(
         new Error("duplicate key value violates unique constraint"),
@@ -158,8 +158,8 @@ describe("formatClientErrorMessage", () => {
         ],
       },
     );
-    expect(formatClientErrorMessage(zodError, "We couldn't load the schedule.")).toBe(
-      "We couldn't load the schedule.",
+    expect(formatClientErrorMessage(zodError, "Couldn't load the schedule.")).toBe(
+      "Couldn't load the schedule.",
     );
   });
 
@@ -186,7 +186,7 @@ describe("isNetworkConnectionError", () => {
   it("detects connectivity failures across web and mobile phrasings", () => {
     expect(
       isNetworkConnectionError(
-        new Error("We couldn't reach the mobile backend at https://dubgrid.com"),
+        new Error("Couldn't reach the mobile backend at https://dubgrid.com"),
       ),
     ).toBe(true);
     expect(isNetworkConnectionError(new Error("Failed to fetch"))).toBe(true);

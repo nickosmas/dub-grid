@@ -49,7 +49,7 @@ export interface BulkStatusDialogState {
 }
 
 const CONFLICT_REASON = changedElsewhereMessage("their status");
-const FAILED_REASON = "We couldn't change their status. Try again.";
+const FAILED_REASON = "Couldn't change their status. Try again.";
 
 /** Who a bulk change didn't reach, and why, from the server's answer per person. */
 export function describeBulkStatusFailures(
@@ -198,7 +198,7 @@ export function BulkStatusDialog({
                 allowClear
               />
               <span className="text-[length:var(--dg-fs-caption)] text-[var(--dg-color-text-muted)]">
-                Everyone is back to Active on this day. Leave it empty to mark them active yourself.
+                Everyone is Active again this day. Or mark them active yourself.
               </span>
             </div>
           ) : null}

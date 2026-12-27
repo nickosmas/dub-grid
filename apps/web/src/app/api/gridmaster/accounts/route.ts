@@ -42,14 +42,16 @@ function getRpcPayload(data: unknown): Record<string, unknown> {
 
 async function loadGridmasterAccounts(): Promise<GridmasterAccount[]> {
   const serviceClient = getServiceClient();
+  const leads = await serviceClient.from("platform_leads").select("user_id");
+  if (leads.error) throw leads.error;
   const { data: profiles, error } = await serviceClient
     .from("profiles")
     .select("id, first_name, last_name, created_at, deactivated_at, deactivated_by")
-    .eq("platform_role", "gridmaster");
-
-  if (error) {
-    throw error;
-  }
+    .in(
+      "id",
+      (leads.data ?? []).map((lead) => lead.user_id),
+    );
+  if (error) throw error;
 
   const accounts = await Promise.all(
     ((profiles ?? []) as Record<string, unknown>[]).map(async (profile) => {
@@ -98,7 +100,7 @@ export async function GET(req: NextRequest) {
       "gridmaster accounts GET failed",
     );
     return NextResponse.json(
-      { error: "We couldn't load the gridmaster accounts. Refresh and try again." },
+      { error: "Couldn't load the gridmaster accounts. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -149,7 +151,7 @@ export async function POST(req: NextRequest) {
         if (stepUp) return stepUp;
         return apiErrorResponse(
           result.error,
-          "We couldn't promote gridmaster account. Try again.",
+          "Couldn't promote gridmaster account. Try again.",
           400,
         );
       }
@@ -178,7 +180,7 @@ export async function POST(req: NextRequest) {
         if (stepUp) return stepUp;
         return apiErrorResponse(
           result.error,
-          "We couldn't demote gridmaster account. Try again.",
+          "Couldn't demote gridmaster account. Try again.",
           400,
         );
       }
@@ -207,11 +209,7 @@ export async function POST(req: NextRequest) {
     if (result.error) {
       const stepUp = await stepUpResponseForRefusal(req, result.error);
       if (stepUp) return stepUp;
-      return apiErrorResponse(
-        result.error,
-        "We couldn't update gridmaster account. Try again.",
-        400,
-      );
+      return apiErrorResponse(result.error, "Couldn't update gridmaster account. Try again.", 400);
     }
     await writeGridmasterAuditLog({
       serviceClient,
@@ -235,7 +233,7 @@ export async function POST(req: NextRequest) {
       "gridmaster accounts POST failed",
     );
     return NextResponse.json(
-      { error: "We couldn't update that gridmaster account. Try again." },
+      { error: "Couldn't update that gridmaster account. Try again." },
       { status: 500 },
     );
   }

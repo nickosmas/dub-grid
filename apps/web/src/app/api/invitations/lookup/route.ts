@@ -99,7 +99,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "invitation lookup GET failed");
     return NextResponse.json(
-      { error: "We couldn't find that invitation. Check the link and try again." },
+      { error: "Couldn't find that invitation. Check the link and try again." },
       { status: 500 },
     );
   }

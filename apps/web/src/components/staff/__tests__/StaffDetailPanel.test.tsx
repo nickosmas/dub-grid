@@ -377,13 +377,13 @@ describe("StaffDetailPanel access controls", () => {
   it("offers a self-descriptive admin-access action for an editable admin", () => {
     renderPanel({ orgRole: "admin", onPermissionsChange: vi.fn() });
 
-    expect(screen.getByRole("button", { name: "Edit admin access" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit permissions" })).toBeInTheDocument();
   });
 
   it("withholds the admin-access action when the role carries no permission set", () => {
     renderPanel({ orgRole: "user", onPermissionsChange: vi.fn() });
 
-    expect(screen.queryByRole("button", { name: "Edit admin access" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit permissions" })).not.toBeInTheDocument();
   });
 });
 

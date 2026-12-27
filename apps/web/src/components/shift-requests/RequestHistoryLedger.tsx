@@ -209,7 +209,7 @@ export function RequestHistoryLedger({
             role="alert"
             style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-primary)" }}
           >
-            We couldn&apos;t load more requests.
+            Couldn&apos;t load more requests.
           </span>
         ) : null}
         {hasMore ? (

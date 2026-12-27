@@ -12,6 +12,7 @@ const stepUpRun = vi.fn();
 const requireMobileCredentialAssurance = vi.fn();
 const signOutMobileSessions = vi.fn();
 
+vi.mock("../../../shared/navigation/PageBarTitle", () => ({ PageBarTitle: () => null }));
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
 vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));
@@ -136,19 +137,18 @@ describe("ProfileSessionsScreen", () => {
     mockSessions({ active: [currentSession, otherSession], stale: [] });
   });
 
-  it("shows device, client, connection, and last-active details in each row", () => {
+  it("names each device, its app and when it was last active, and the rest in its sheet", () => {
     render(<ProfileSessionsScreen />);
 
     expect(screen.getByText("Mina's iPhone")).toBeInTheDocument();
     expect(screen.getByText("This device")).toBeInTheDocument();
-    expect(screen.getByText("Mobile app 1.3.9")).toBeInTheDocument();
-    expect(screen.getByText("198.51.100.4 (Nairobi, Kenya)")).toBeInTheDocument();
+    expect(screen.getByText(/^Mobile app 1\.3\.9 · /)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Revoke" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^Pixel 8/ }));
 
-    expect(screen.getAllByText("198.51.100.4 (Nairobi, Kenya)")).toHaveLength(2);
-    expect(screen.getAllByText("Mobile app 1.3.9")).toHaveLength(2);
+    expect(screen.getAllByText("198.51.100.4 (Nairobi, Kenya)")).toHaveLength(1);
+    expect(screen.getAllByText("Mobile app 1.3.9")).toHaveLength(1);
     expect(screen.getByText("First signed in")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });

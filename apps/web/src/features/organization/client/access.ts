@@ -264,7 +264,7 @@ export async function updateOrganizationSettings(
     const message =
       body && typeof body === "object" && "error" in body && typeof body.error === "string"
         ? body.error
-        : "We couldn't update the organization settings. Try again.";
+        : "Couldn't update the organization settings. Try again.";
     throw new Error(message);
   }
 
@@ -312,7 +312,7 @@ export async function updateOrganizationMembershipGuarded(
   if (!response.ok || !body?.user) {
     // Status, code and method let step-up recognize a request for fresh proof.
     throw Object.assign(
-      new Error(getErrorMessage(body, "We couldn't update organization access. Try again.")),
+      new Error(getErrorMessage(body, "Couldn't update organization access. Try again.")),
       { status: response.status, code: body?.code, method: body?.method },
     );
   }
@@ -346,7 +346,7 @@ export async function removeOrganizationMembershipGuarded(
   if (!response.ok) {
     // Status, code and method let step-up recognize a request for fresh proof.
     throw Object.assign(
-      new Error(getErrorMessage(body, "We couldn't remove organization access. Try again.")),
+      new Error(getErrorMessage(body, "Couldn't remove organization access. Try again.")),
       { status: response.status, code: body?.code, method: body?.method },
     );
   }
@@ -384,7 +384,7 @@ export async function updateOrganizationInvitationGuarded(
 
   if (!response.ok || !body?.invitation) {
     throw Object.assign(
-      new Error(getErrorMessage(body, "We couldn't update that invitation. Try again.")),
+      new Error(getErrorMessage(body, "Couldn't update that invitation. Try again.")),
       { status: response.status, code: body?.code, method: body?.method },
     );
   }
@@ -410,7 +410,7 @@ export async function revokeOrganizationInvitationGuarded(input: {
   }
 
   if (!response.ok || !body?.invitation) {
-    throw new Error(getErrorMessage(body, "We couldn't cancel that invitation. Try again."));
+    throw new Error(getErrorMessage(body, "Couldn't cancel that invitation. Try again."));
   }
 
   return body.invitation;
@@ -434,7 +434,7 @@ export async function resendOrganizationInvitationGuarded(input: {
   }
 
   if (!response.ok || !body?.invitation || !body.expiresAt) {
-    throw new Error(getErrorMessage(body, "We couldn't resend the invitation. Try again."));
+    throw new Error(getErrorMessage(body, "Couldn't resend the invitation. Try again."));
   }
 
   return {
@@ -469,7 +469,7 @@ export async function replaceOrganizationInvitationAccessGuarded(
 
   if (!response.ok || !body?.invitation) {
     throw Object.assign(
-      new Error(getErrorMessage(body, "We couldn't replace that invitation. Try again.")),
+      new Error(getErrorMessage(body, "Couldn't replace that invitation. Try again.")),
       { status: response.status, code: body?.code, method: body?.method },
     );
   }

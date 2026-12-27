@@ -50,7 +50,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     body = await req.json();
   } catch {
     return NextResponse.json(
-      { error: "We couldn't read that status update. Try again." },
+      { error: "Couldn't read that status update. Try again." },
       { status: 400 },
     );
   }
@@ -165,9 +165,6 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       );
     }
 
-    return NextResponse.json(
-      { error: "We couldn't update that person right now." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Couldn't update that person." }, { status: 500 });
   }
 }

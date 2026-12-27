@@ -41,14 +41,14 @@ describe("getMobileRequestActionFeedback", () => {
     ).toBe("It's sent for approval.");
     expect(
       getMobileRequestActionFeedback({ requestId: "r1", body, viewerCanApprove: true }).message,
-    ).toBe("You can approve requests, so it goes on the schedule right away.");
+    ).toBe("It goes on the schedule right away.");
     expect(
       getMobileRequestActionFeedback({
         requestId: "r1",
         body: { action: "volunteer_open_shift" },
         viewerCanApprove: true,
       }).message,
-    ).toBe("You can approve requests, so it goes on the schedule right away.");
+    ).toBe("It goes on the schedule right away.");
   });
 
   it("allows for a poster who can approve an ordinary pickup", () => {
@@ -59,8 +59,7 @@ describe("getMobileRequestActionFeedback", () => {
       targetName: null,
       parentRequestId: null,
     };
-    const expected =
-      "It goes on the schedule once it's approved, right away if whoever posted it can approve requests.";
+    const expected = "It goes on the schedule once it's approved.";
     expect(
       getMobileRequestActionFeedback({
         requestId: "r1",
@@ -95,9 +94,7 @@ describe("getMobileRequestActionFeedback", () => {
       },
     });
 
-    expect(feedback.message).toBe(
-      "The other person hasn't responded to this swap yet. Canceling withdraws it for both people and the schedule stays as it is.",
-    );
+    expect(feedback.message).toBe("They haven't answered yet. The schedule stays as it is.");
   });
 
   it("offers Keep request beside every cancel, never two buttons that say cancel", () => {
@@ -123,11 +120,9 @@ describe("getMobileRequestActionFeedback", () => {
         },
       }).message;
 
-    expect(cancel({})).toBe(
-      "Laura already accepted. Canceling withdraws it for both of you, and the schedule stays as it is.",
-    );
+    expect(cancel({})).toBe("Laura already accepted. Canceling withdraws it for both of you.");
     expect(cancel({ type: "pickup", targetState: null })).toBe(
-      "Laura already claimed it. Canceling withdraws it for both of you, and the schedule stays as it is.",
+      "Laura already claimed it. Canceling withdraws it for both of you.",
     );
     expect(cancel({ type: "calloff", targetEmpId: null, targetName: null })).toBe(
       "Your manager won't see it, and the schedule stays as it is.",

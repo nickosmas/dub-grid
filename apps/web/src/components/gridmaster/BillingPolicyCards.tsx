@@ -53,7 +53,7 @@ function PolicyRows({
 
 function PolicyNotLoaded({ failed }: { failed: boolean }) {
   return failed ? (
-    <PortalEmptyRow>We couldn&apos;t load the billing policy.</PortalEmptyRow>
+    <PortalEmptyRow>Couldn&apos;t load the billing policy.</PortalEmptyRow>
   ) : (
     <PortalLoadingRows />
   );
@@ -74,7 +74,7 @@ function usePolicySave(onSaved: () => void, savedMessage = "Billing policy saved
       toast.success(savedMessage);
       onSaved();
     } catch (error) {
-      toast.error(formatClientErrorMessage(error, "We couldn't save the billing policy."));
+      toast.error(formatClientErrorMessage(error, "Couldn't save the billing policy."));
     } finally {
       setSaving(false);
       // A 409 means someone else changed it; refetch either way. The audit list

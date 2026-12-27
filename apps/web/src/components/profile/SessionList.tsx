@@ -321,7 +321,7 @@ export function SessionList({
 
   useEffect(() => {
     if (sessionsQuery.isError) {
-      toast.error("We couldn't load your devices. Refresh and try again.");
+      toast.error("Couldn't load your devices. Refresh and try again.");
     }
   }, [sessionsQuery.isError]);
 
@@ -348,10 +348,10 @@ export function SessionList({
           prev ? { ...prev, active: prev.active.filter((s) => s.id !== session.id) } : prev,
         );
       }
-      toast.success("Session revoked");
+      toast.success("Device signed out");
     },
     onError: () => {
-      toast.error("We couldn't sign out that device. Try again.");
+      toast.error("Couldn't sign out that device. Try again.");
     },
     onSettled: () => {
       // Password confirmation may replace this session even if the action was cancelled or failed.
@@ -374,7 +374,7 @@ export function SessionList({
       {stepUp.dialog}
       {loading && <SessionListSkeleton />}
       {!loading && active.length === 0 && stale.length === 0 && (
-        <EmptyState size="inline" title="No active sessions" />
+        <EmptyState size="inline" title="No devices signed in" />
       )}
       {!loading && active.length > 0 && (
         <div
@@ -385,7 +385,7 @@ export function SessionList({
             background: "var(--dg-color-surface)",
           }}
         >
-          <SectionHeading count={active.length}>Active sessions</SectionHeading>
+          <SectionHeading count={active.length}>Signed in</SectionHeading>
           {active.map((session, index) => (
             <SessionRow
               key={session.id}
@@ -408,7 +408,7 @@ export function SessionList({
             background: "var(--dg-color-surface)",
           }}
         >
-          <SectionHeading count={stale.length}>Stale sessions</SectionHeading>
+          <SectionHeading count={stale.length}>Earlier sign-ins</SectionHeading>
           {stale.map((session, index) => (
             <SessionRow
               key={session.id}

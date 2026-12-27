@@ -468,7 +468,7 @@ export async function proxy(req: NextRequest) {
   // Fallback path: if custom JWT claims are missing, resolve role/org
   // from the caller's profile so route guards still work.
   // Gridmaster legitimately has no org_id/org_slug — skip fallback for them.
-  let isGridmaster = claims.platform_role === "gridmaster";
+  const isGridmaster = claims.platform_role === "gridmaster";
   // A team member has no organization either. Their data comes only from
   // routes that ask for their exact permission.
   const isTeamStaff = !isGridmaster && platformAccessFromClaims(claims).length > 0;
@@ -495,7 +495,7 @@ export async function proxy(req: NextRequest) {
           cacheThrough(CacheKey.mwProfile(userId), TTL.MIDDLEWARE, async () => {
             const { data } = await supabase
               .from("profiles")
-              .select("platform_role, org_id")
+              .select("org_id")
               .eq("id", userId)
               .maybeSingle();
             return data;
@@ -541,7 +541,7 @@ export async function proxy(req: NextRequest) {
       }
 
       claims = {
-        platform_role: claims.platform_role ?? profile?.platform_role ?? "none",
+        platform_role: claims.platform_role ?? "none",
         org_role: claims.org_role ?? resolvedOrgRole,
         org_id: claims.org_id ?? resolvedOrgId ?? undefined,
         org_slug: claims.org_slug ?? resolvedOrgSlug ?? undefined,
@@ -552,9 +552,6 @@ export async function proxy(req: NextRequest) {
       // RLS enforces real data security; middleware guards are best-effort.
     }
   }
-
-  // The fallback above may have resolved the platform role from the profile.
-  isGridmaster = claims.platform_role === "gridmaster";
 
   // Calculate effective role - Requirement 11.1
   let effectiveRole = calculateEffectiveRole(claims);

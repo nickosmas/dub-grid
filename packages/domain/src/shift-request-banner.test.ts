@@ -54,10 +54,10 @@ describe("describeShiftRequestBanner while a teammate must answer", () => {
       tone: "teammate",
       glyph: "arrows",
       title: "Waiting for your answer",
-      line: "If you accept, a manager decides next. Nothing changes until then.",
+      line: "If you accept, a manager decides next.",
     });
     expect(describeShiftRequestBanner(swap, approver(TIMOTHY)).line).toBe(
-      "Accepting approves it, since you can approve requests. Both shifts change at once.",
+      "Accepting approves it. Both shifts change at once.",
     );
   });
 
@@ -68,7 +68,7 @@ describe("describeShiftRequestBanner while a teammate must answer", () => {
       line: "If Marcus accepts, a manager decides next.",
     });
     expect(describeShiftRequestBanner(cover, approver(BARBARA)).line).toBe(
-      "If Marcus accepts, it's approved at once, since you can approve requests.",
+      "It's approved once Marcus accepts.",
     );
     expect(describeShiftRequestBanner(cover, approver(DANA)).line).toBe(
       "You can decide once Marcus accepts.",
@@ -85,20 +85,20 @@ describe("describeShiftRequestBanner while a teammate must answer", () => {
         canApprove: true,
         impersonating: true,
       }).line,
-    ).toBe("If you accept, a manager decides next. Nothing changes until then.");
+    ).toBe("If you accept, a manager decides next.");
   });
 
   it("says who can claim an offered shift", () => {
     expect(describeShiftRequestBanner(offer, staff(BARBARA))).toMatchObject({
       title: "Waiting for someone to pick it up",
-      line: "Anyone qualified and free that day can claim it. A manager approves the claim.",
+      line: "Anyone qualified and free can claim it. A manager approves the claim.",
     });
     expect(describeShiftRequestBanner(offer, staff(DANA))).toMatchObject({
       title: "Open for pickup",
       line: "Claiming it sends it for approval.",
     });
     expect(describeShiftRequestBanner(offer, approver(DANA)).line).toBe(
-      "Claiming it puts it on your schedule at once, since you can approve requests.",
+      "Claiming it puts it on your schedule right away.",
     );
   });
 });
@@ -313,7 +313,7 @@ describe("describeShiftRequestBanner on an open shift an approved call-off left"
     expect(describeShiftRequestBanner(left, approver(BARBARA))).toMatchObject({
       glyph: "arrow_in",
       title: "Open for pickup",
-      line: "Anyone qualified and free that day can claim it. A manager approves the claim.",
+      line: "Anyone qualified and free can claim it. A manager approves the claim.",
     });
   });
 

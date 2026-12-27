@@ -45,17 +45,6 @@ export default function ScheduleOperationModal({
         >
           <span
             style={{
-              fontSize: "var(--dg-fs-footnote)",
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              color: "var(--dg-color-text-subtle)",
-            }}
-          >
-            In progress
-          </span>
-          <span
-            style={{
               fontSize: "calc(var(--dg-fs-section-title) + 8px)",
               fontWeight: 600,
               lineHeight: 1,

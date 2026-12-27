@@ -362,7 +362,7 @@ describe("EmployeeManagementAccessEditor", () => {
 
     await user.click(screen.getByRole("button", { name: "Leadership" }));
 
-    expect(screen.getByText(/isn't available in Practice Mode/i)).toBeInTheDocument();
+    expect(screen.getByText("Exit Practice Mode to change teams.")).toBeInTheDocument();
     expect(createOrganizationInvitationMock).not.toHaveBeenCalled();
   });
 

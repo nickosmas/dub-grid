@@ -190,7 +190,7 @@ function AbsenceTypeRow({
       return true;
     } catch (error) {
       Sentry.captureException(error);
-      toast.error(formatClientErrorMessage(error, "We couldn't save that absence type."));
+      toast.error(formatClientErrorMessage(error, "Couldn't save that absence type."));
       return false;
     } finally {
       setSaving(false);
@@ -245,8 +245,8 @@ function AbsenceTypeRow({
         Sentry.captureException(error);
         toast.error(
           hard
-            ? "We couldn't delete that absence type. Try again."
-            : "We couldn't archive that absence type. Try again.",
+            ? "Couldn't delete that absence type. Try again."
+            : "Couldn't archive that absence type. Try again.",
         );
       } finally {
         setDeleting(false);
@@ -601,9 +601,6 @@ export default function AbsenceTypesSettings({
           overflow: "hidden",
         }}
       >
-        <div className="dg-card-header-bar" style={{ paddingInline: 16 }}>
-          <div className="dg-card-title">Absence Types</div>
-        </div>
         {local.length > 0 ? (
           <div style={{ padding: "0 16px" }}>
             {local.map((absenceType, absenceIndex) => (

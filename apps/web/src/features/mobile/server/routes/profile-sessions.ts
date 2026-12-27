@@ -77,7 +77,7 @@ export async function DELETE(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "mobile profile session revoke failed");
     return NextResponse.json(
-      { error: "We couldn't sign out that device. Try again." },
+      { error: "Couldn't sign out that device. Try again." },
       { status: 500 },
     );
   }

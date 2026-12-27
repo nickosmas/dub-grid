@@ -66,9 +66,9 @@ describe("StepUpForm", () => {
     fireEvent.change(field, { target: { value: "test-password" } });
     await act(async () => fireEvent.submit(field.closest("form")!));
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "We couldn't confirm your identity. Try again.",
+      "Couldn't confirm your identity. Try again.",
     );
-    expect(field).toHaveAccessibleDescription("We couldn't confirm your identity. Try again.");
+    expect(field).toHaveAccessibleDescription("Couldn't confirm your identity. Try again.");
     expect(field).toHaveValue("");
     expect(screen.queryByText("private details")).not.toBeInTheDocument();
   });

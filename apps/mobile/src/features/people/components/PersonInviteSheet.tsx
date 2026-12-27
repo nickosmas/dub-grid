@@ -85,14 +85,7 @@ export function PersonInviteSheet({
                 onPress={() => onSend(orgRole, setsPermissions ? permissions : null)}
               />
             }
-          >
-            <Button
-              disabled={isPending}
-              label="Cancel"
-              onPress={guard.requestClose}
-              tone="neutral"
-            />
-          </SheetActions>
+          />
         </>
       }
       header={<SheetHeader subtitle={personName} title="Invite to the app" />}

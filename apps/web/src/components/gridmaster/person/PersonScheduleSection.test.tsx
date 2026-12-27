@@ -176,12 +176,12 @@ describe("PersonScheduleSection", () => {
 
   it("shows the error and loads again on retry", async () => {
     vi.mocked(fetchGridmasterStaffActivity)
-      .mockRejectedValueOnce(new Error("We couldn't load this schedule."))
+      .mockRejectedValueOnce(new Error("Couldn't load this schedule."))
       .mockResolvedValueOnce({ schedule: EMPTY });
     renderSection();
     fireEvent.click(screen.getByRole("button", { name: "Show schedule and requests" }));
 
-    expect(await screen.findByText("We couldn't load this schedule.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load this schedule.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText("No shift requests")).toBeInTheDocument();

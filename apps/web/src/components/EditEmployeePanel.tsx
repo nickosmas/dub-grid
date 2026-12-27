@@ -569,7 +569,7 @@ const EditEmployeePanel = forwardRef<EditEmployeePanelHandle, EditEmployeePanelP
                 ? extractErrorMessage(err, "") === EMAIL_UNAVAILABLE_MESSAGE
                   ? "Your other changes were saved, but we can't use that email. Try a different one."
                   : "Your other changes were saved, but we couldn't change your email. Try again."
-                : extractErrorMessage(err, "We couldn't change your email. Try again."),
+                : extractErrorMessage(err, "Couldn't change your email. Try again."),
             );
             return;
           }

@@ -74,7 +74,7 @@ export function useShiftRequestActionFlow({
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't update request",
-        fallbackMessage: "We couldn't update that shift request right now.",
+        fallbackMessage: "Try again.",
       });
     },
     onSuccess: async (data, variables) => {

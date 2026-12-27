@@ -75,8 +75,8 @@ async function seedFixture(): Promise<void> {
     [ORG],
   );
   await db.query(
-    `INSERT INTO profiles (id, org_id, platform_role) VALUES ($1,$2,'none')
-     ON CONFLICT (id) DO UPDATE SET org_id = EXCLUDED.org_id, platform_role = EXCLUDED.platform_role`,
+    `INSERT INTO profiles (id, org_id) VALUES ($1,$2)
+     ON CONFLICT (id) DO UPDATE SET org_id = EXCLUDED.org_id`,
     [SUPER_ADMIN, ORG],
   );
   await db.query(`SELECT set_config('app.allow_role_change','true',true)`);

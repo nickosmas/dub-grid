@@ -8,6 +8,37 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 type AccessReader = Pick<SupabaseClient, "from">;
 
+/** An Owner or an Administrator: who the sign-in token calls a Gridmaster. */
+export type PlatformLead = "owner" | "administrator";
+
+/** Null for everyone else. A failed read throws rather than reading as "no". */
+export async function readPlatformLead(
+  serviceClient: AccessReader,
+  userId: string,
+): Promise<PlatformLead | null> {
+  const { data, error } = await serviceClient
+    .from("platform_leads")
+    .select("role")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data?.role as PlatformLead | undefined) ?? null;
+}
+
+/** Which of these accounts are Owners or Administrators. */
+export async function readPlatformLeadIds(
+  serviceClient: AccessReader,
+  userIds: string[],
+): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const { data, error } = await serviceClient
+    .from("platform_leads")
+    .select("user_id")
+    .in("user_id", userIds);
+  if (error) throw error;
+  return new Set((data ?? []).map((row) => row.user_id as string));
+}
+
 /**
  * What an account holds on the DubGrid team, read live: empty for anyone else.
  * A failed read throws, since "not on the team" would open an account that is.
@@ -16,12 +47,11 @@ async function readAccess(
   serviceClient: AccessReader,
   userId: string,
 ): Promise<{ access: PlatformAccess; usable: boolean }> {
-  const [profile, assignments] = await Promise.all([
+  const [lead, profile, assignments] = await Promise.all([
+    readPlatformLead(serviceClient, userId),
     serviceClient
       .from("profiles")
-      .select(
-        "platform_role, is_platform_owner, deactivated_at, scheduled_deletion_at, terminated_at",
-      )
+      .select("deactivated_at, scheduled_deletion_at, terminated_at")
       .eq("id", userId)
       .maybeSingle(),
     serviceClient
@@ -38,9 +68,7 @@ async function readAccess(
     account.deactivated_at == null &&
     account.scheduled_deletion_at == null &&
     account.terminated_at == null;
-  if (account?.platform_role === "gridmaster") {
-    return { access: [account.is_platform_owner === true ? "owner" : "administrator"], usable };
-  }
+  if (lead) return { access: [lead], usable };
   return {
     access: (assignments.data ?? []).map((row) => row.role).filter(isPlatformStaffRole),
     usable,

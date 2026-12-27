@@ -1,3 +1,4 @@
+import ProfileAppearanceScreen from "../screens/ProfileAppearanceScreen";
 import ProfileCalendarScreen from "../screens/ProfileCalendarScreen";
 import ProfileNotificationsScreen from "../screens/ProfileNotificationsScreen";
 import ProfilePrivacyScreen from "../screens/ProfilePrivacyScreen";
@@ -9,8 +10,9 @@ const PROFILE_SPLIT_SECTIONS = [
   "work",
   "security",
   "notifications",
-  "calendar",
   "privacy",
+  "calendar",
+  "appearance",
 ] as const;
 
 export type ProfileSplitSection = (typeof PROFILE_SPLIT_SECTIONS)[number];
@@ -34,9 +36,11 @@ export function ProfileSplitPane({
       return <ProfileSecurityScreen embedded />;
     case "notifications":
       return <ProfileNotificationsScreen embedded />;
-    case "calendar":
-      return <ProfileCalendarScreen embedded />;
     case "privacy":
       return <ProfilePrivacyScreen embedded />;
+    case "calendar":
+      return <ProfileCalendarScreen embedded />;
+    case "appearance":
+      return <ProfileAppearanceScreen embedded />;
   }
 }

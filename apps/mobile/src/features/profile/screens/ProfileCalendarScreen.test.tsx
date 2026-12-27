@@ -2,9 +2,6 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createScreenModule } from "../../../test/native";
 
-// The page goes back into an open iPhone Duo's split; nothing to fold here.
-vi.mock("../../../shared/layout/useReturnToSplit", () => ({ useReturnToSplit: () => undefined }));
-
 const useQuery = vi.fn();
 const useMutation = vi.fn();
 const useAccessToken = vi.fn();
@@ -12,6 +9,8 @@ const pushToast = vi.fn();
 const openURL = vi.fn();
 const share = vi.fn();
 
+vi.mock("../../../shared/navigation/PageBarTitle", () => ({ PageBarTitle: () => null }));
+vi.mock("../../../shared/layout/useReturnToSplit", () => ({ useReturnToSplit: () => undefined }));
 vi.mock("react-native", async () => {
   const base = createReactNativeModule(await import("react"));
   return {
@@ -81,7 +80,7 @@ function mockMutations() {
 
 async function renderScreen() {
   const api = await import("../../../shared/lib/api");
-  const ProfileCalendarScreen = (await import("./ProfileCalendarScreen")).default;
+  const { default: ProfileCalendarScreen } = await import("./ProfileCalendarScreen");
   render(<ProfileCalendarScreen />);
   return api;
 }
@@ -116,8 +115,10 @@ describe("ProfileCalendarScreen", () => {
     expect(screen.getByRole("button", { name: "Apple Calendar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Google Calendar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Outlook" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Share link" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Disable subscription" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Share link/ })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Turn off calendar sync" }),
+    ).not.toBeInTheDocument();
   });
 
   it("creates and opens the calendar on first tap without a confirmation", async () => {
@@ -200,7 +201,7 @@ describe("ProfileCalendarScreen", () => {
     mockStatus(false);
     await renderScreen();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Share link" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Share link/ }));
     });
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: FEED_URL }));
     expect(openURL).not.toHaveBeenCalled();
@@ -209,9 +210,9 @@ describe("ProfileCalendarScreen", () => {
   it("disables an active subscription after confirming", async () => {
     mockStatus(true);
     const api = await renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Disable subscription" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off calendar sync" }));
     await act(async () => {
-      fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Disable" }));
+      fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Turn off" }));
     });
     expect(api.revokeCalendarSubscription).toHaveBeenCalledWith("token-123");
   });

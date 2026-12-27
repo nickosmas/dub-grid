@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createScreenModule } from "../../../test/native";
 
 // The page goes back into an open iPhone Duo's split; nothing to fold here.
+vi.mock("../../../shared/navigation/PageBarTitle", () => ({ PageBarTitle: () => null }));
 vi.mock("../../../shared/layout/useReturnToSplit", () => ({ useReturnToSplit: () => undefined }));
 
 const useMutation = vi.fn();
@@ -31,6 +32,14 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
     useQuery,
   };
 });
+
+vi.mock("../components/PasswordSheet", () => ({
+  PasswordSheet: ({ visible }: { visible: boolean }) => (visible ? <p>password-sheet</p> : null),
+}));
+
+vi.mock("../components/TwoFactorSheet", () => ({
+  TwoFactorSheet: ({ visible }: { visible: boolean }) => (visible ? <p>two-factor-sheet</p> : null),
+}));
 
 vi.mock("../../auth/hooks/useAccessToken", () => ({
   useAccessToken,
@@ -167,7 +176,7 @@ describe("ProfileSecurityScreen", () => {
     });
   });
 
-  it("routes each security flow to its own screen instead of unfolding it inline", () => {
+  it("opens the password and two-factor in sheets, and devices as a page", () => {
     render(<ProfileSecurityScreen />);
 
     // The editors that used to open in place are gone from this page.
@@ -176,12 +185,13 @@ describe("ProfileSecurityScreen", () => {
     expect(screen.queryByRole("button", { name: "Sign out all devices" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Password" }));
-    expect(routerPush).toHaveBeenCalledWith("/(tabs)/profile/password");
+    expect(screen.getByText("password-sheet")).toBeInTheDocument();
 
     // Regex, not an exact name: these rows carry a trailing value, so their
     // accessible name is the label plus that value.
     fireEvent.click(screen.getByRole("button", { name: /^Two-factor authentication/ }));
-    expect(routerPush).toHaveBeenCalledWith("/(tabs)/profile/two-factor");
+    expect(screen.getByText("two-factor-sheet")).toBeInTheDocument();
+    expect(routerPush).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /^Signed-in devices/ }));
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/profile/sessions");
@@ -190,8 +200,8 @@ describe("ProfileSecurityScreen", () => {
   it("summarises two-factor status and the signed-in device count on the rows", () => {
     render(<ProfileSecurityScreen />);
 
-    expect(screen.getByText("Not enabled")).toBeInTheDocument();
-    expect(screen.getByText("2 devices signed in")).toBeInTheDocument();
+    expect(screen.getByText("Off")).toBeInTheDocument();
+    expect(screen.getByText("2")).toBeInTheDocument();
   });
 
   it("waits for the sessions query before painting, so there is no second loading wave", () => {
@@ -208,36 +218,18 @@ describe("ProfileSecurityScreen", () => {
 
     // The profile query has resolved, but the page must not paint its rows
     // with a device count still missing.
-    expect(screen.queryByText("Not enabled")).not.toBeInTheDocument();
+    expect(screen.queryByText("Off")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Signed-in devices/ })).not.toBeInTheDocument();
   });
 
-  it("names the iPhone's own unlock methods for app lock", () => {
+  it("says what app lock asks for, and when", () => {
     render(<ProfileSecurityScreen />);
 
     expect(
       screen.getByText(
-        "Ask for Face ID, Touch ID, or your passcode whenever you come back to the app.",
+        "Require biometric identification or your passcode each time you open the app.",
       ),
     ).toBeInTheDocument();
-  });
-
-  it("does not mention Face ID on Android", async () => {
-    vi.resetModules();
-    vi.doMock("react-native", async () =>
-      createReactNativeModule(await import("react"), { platformOS: "android" }),
-    );
-    const AndroidScreen = (await import("./ProfileSecurityScreen")).default;
-
-    render(<AndroidScreen />);
-
-    expect(
-      screen.getByText(
-        "Ask for your fingerprint, face, or screen lock whenever you come back to the app.",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Face ID/)).not.toBeInTheDocument();
-    vi.doUnmock("react-native");
   });
 
   it("turns on app lock when the device has biometrics enrolled", async () => {
@@ -270,7 +262,7 @@ describe("ProfileSecurityScreen", () => {
 
     await waitFor(() => {
       expect(pushToast).toHaveBeenCalledWith(
-        expect.objectContaining({ tone: "error", title: "Couldn't enable app lock" }),
+        expect.objectContaining({ tone: "error", title: "Couldn't turn on app lock" }),
       );
       expect(appLockSwitch).not.toBeChecked();
     });

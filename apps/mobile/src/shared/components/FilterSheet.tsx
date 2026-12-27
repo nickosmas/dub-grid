@@ -53,12 +53,9 @@ export function FilterSheet({
   return (
     <BottomSheetModal
       footer={
-        <ActionButtons
-          primaryAction={<Button compact label="Done" tone="primary" onPress={onDone} />}
-        >
+        <ActionButtons primaryAction={<Button label="Done" tone="primary" onPress={onDone} />}>
           {onClearAll ? (
             <Button
-              compact
               disabled={clearDisabled}
               label="Clear all"
               tone="neutral"
@@ -255,7 +252,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean, cardSurface: 
     },
     sectionTitle: {
       ...mobileTextWeighted("sectionTitle", "medium"),
-      color: mobileColors.textSubtle,
+      color: mobileColors.textMuted,
       paddingHorizontal: mobileSpace.lg,
       // Air above a title that follows another section's card; the card's
       // own gap below the title stays at the section's `gap`.

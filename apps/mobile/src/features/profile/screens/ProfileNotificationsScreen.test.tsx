@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createScreenModule } from "../../../test/native";
 
 // The page goes back into an open iPhone Duo's split; nothing to fold here.
+vi.mock("../../../shared/navigation/PageBarTitle", () => ({ PageBarTitle: () => null }));
 vi.mock("../../../shared/layout/useReturnToSplit", () => ({ useReturnToSplit: () => undefined }));
 
 const useMutation = vi.fn();
@@ -229,6 +230,19 @@ describe("ProfileNotificationsScreen", () => {
     await vi.waitFor(() => {
       expect(linkingOpenSettingsMock).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("names the push switch once, with no heading repeating it", () => {
+    useQuery.mockReturnValue({
+      data: { prefs: {} },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    render(<ProfileNotificationsScreen />);
+
+    expect(screen.getAllByText("Push notifications")).toHaveLength(1);
   });
 
   it("lists the categories in the tour's order, under its names", () => {

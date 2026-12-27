@@ -107,13 +107,11 @@ export function comparisonSentence(totals: CoverageMatrixTotals, partial: boolea
     return `This draft matches the published schedule${where}.`;
   }
   if (opened === 0 && closed === 0) {
-    return `Compared with the published schedule, this draft opens and closes no gaps, and changes the count in ${pluralize(changed, "cell")}${where}.`;
+    return `This draft opens and closes no gaps${where}.`;
   }
   const opens = opened === 0 ? "opens no gaps" : `opens ${pluralize(opened, "gap")}`;
   const closes = closed === 0 ? "closes none" : `closes ${formatCoverageNumber(closed)}`;
-  const other =
-    changed === 0 ? "" : `, and changes the count in ${pluralize(changed, "other cell")}`;
-  return `Compared with the published schedule, this draft ${opens} and ${closes}${other}${where}.`;
+  return `This draft ${opens} and ${closes}${where}.`;
 }
 
 export function requirementSummary(cells: ReadonlyArray<CoverageMatrixCell | null>): string {

@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
     });
     logger.error({ error: archiveError, orgId: effectiveOrgId }, "Failed to archive organization");
     return NextResponse.json(
-      { error: "We couldn't delete that organization. Try again." },
+      { error: "Couldn't delete that organization. Try again." },
       { status: 500 },
     );
   }

@@ -118,7 +118,7 @@ async function requestEmployeesJson<T>(input: string, init?: RequestInit): Promi
     );
   }
   if (!response.ok) {
-    throw new Error(formatClientErrorMessage(payload?.error, "We couldn't save that. Try again."));
+    throw new Error(formatClientErrorMessage(payload?.error, "Couldn't save that. Try again."));
   }
 
   return payload as T;
@@ -359,7 +359,7 @@ export async function updateEmployee(
 
   if (!response.ok) {
     throw new Error(
-      formatClientErrorMessage(body?.error, "We couldn't save those changes. Try again."),
+      formatClientErrorMessage(body?.error, "Couldn't save those changes. Try again."),
     );
   }
 
@@ -485,9 +485,7 @@ async function updateEmployeeStatus(
   if (!response.ok || !body?.employee) {
     // Status, code and method let step-up recognize a request for fresh proof.
     throw Object.assign(
-      new Error(
-        formatClientErrorMessage(body?.error, "We couldn't update their status. Try again."),
-      ),
+      new Error(formatClientErrorMessage(body?.error, "Couldn't update their status. Try again.")),
       { status: response.status, code: body?.code, method: body?.method },
     );
   }
@@ -559,9 +557,7 @@ export async function changeEmployeeStatuses(
   if (!response.ok || !body?.results) {
     // Status, code and method let step-up recognize a request for fresh proof.
     throw Object.assign(
-      new Error(
-        formatClientErrorMessage(body?.error, "We couldn't change their status. Try again."),
-      ),
+      new Error(formatClientErrorMessage(body?.error, "Couldn't change their status. Try again.")),
       { status: response.status, code: body?.code, method: body?.method },
     );
   }

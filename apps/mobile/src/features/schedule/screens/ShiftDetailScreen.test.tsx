@@ -1924,7 +1924,7 @@ describe("ShiftDetailScreen", () => {
     expect(screen.getByText("Your shift")).toBeInTheDocument();
     // The list is the instruction: no sentence above it.
     expect(screen.queryByText(/Pick a teammate's shift/)).not.toBeInTheDocument();
-    expect(screen.getByText("Eligible teammates")).toBeInTheDocument();
+    expect(screen.getByText("Who you can swap with")).toBeInTheDocument();
     expect(screen.getByLabelText("Eligible swap dates")).toBeInTheDocument();
     expect(
       screen.getByLabelText("Show eligible teammates for Sunday, April 12, 2026"),
@@ -2309,7 +2309,7 @@ describe("ShiftDetailScreen", () => {
     render(<ShiftDetailScreen />);
 
     expect(screen.queryByRole("button", { name: "Drop shift" })).not.toBeInTheDocument();
-    expect(screen.getByText("We couldn't check your requests for this shift.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't check your requests for this shift.")).toBeInTheDocument();
     expect(pushToast).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetchRequests).toHaveBeenCalledTimes(1);
@@ -2874,12 +2874,11 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByLabelText("Eligible swap dates")).not.toBeInTheDocument();
     expect(screen.queryByText("Back to eligible teammates")).not.toBeInTheDocument();
     // The trade says it all, so the list it came from steps aside.
-    expect(screen.queryByText("Eligible teammates")).not.toBeInTheDocument();
-    expect(screen.getAllByText("Back")).toHaveLength(1);
+    expect(screen.queryByText("Who you can swap with")).not.toBeInTheDocument();
     expect(screen.getByText("Submit")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Back"));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
 
-    expect(screen.getByText("Eligible teammates")).toBeInTheDocument();
+    expect(screen.getByText("Who you can swap with")).toBeInTheDocument();
     expect(screen.getByLabelText("Eligible swap dates")).toBeInTheDocument();
     expect(screen.queryByText("You get")).not.toBeInTheDocument();
     expect(screen.getByText("Chris Hall")).toBeInTheDocument();
@@ -3443,14 +3442,14 @@ describe("ShiftDetailScreen", () => {
     fireEvent.click(screen.getByText("Sick"));
 
     expect(mutate).not.toHaveBeenCalled();
-    expect(screen.queryByText("Submit this call-off?")).not.toBeInTheDocument();
+    expect(screen.queryByText("Call off this shift?")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Submit"));
 
     expect(mutate).not.toHaveBeenCalled();
-    expect(screen.getByText("Submit this call-off?")).toBeInTheDocument();
+    expect(screen.getByText("Call off this shift?")).toBeInTheDocument();
     expect(screen.getByText(/You'll be marked Sick for your/)).toHaveTextContent(
-      /You can approve requests, so it goes on the schedule right away\.$/,
+      /It goes on the schedule right away\.$/,
     );
 
     confirmDialog("Call off");
@@ -3490,9 +3489,7 @@ describe("ShiftDetailScreen", () => {
     fireEvent.click(screen.getByText("Sick"));
     fireEvent.click(screen.getByText("Submit"));
 
-    expect(
-      screen.getByText(/^If it's approved, you'll be marked Sick for your/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^Once approved, you'll be marked Sick for your/)).toBeInTheDocument();
     expect(screen.queryByText(/right away/)).not.toBeInTheDocument();
   });
 
@@ -3557,7 +3554,7 @@ describe("ShiftDetailScreen", () => {
     fireEvent.click(screen.getByText("Paid time off"));
     fireEvent.click(screen.getByText("Submit"));
 
-    expect(screen.getByText("Submit this call-off?")).toBeInTheDocument();
+    expect(screen.getByText("Call off this shift?")).toBeInTheDocument();
     expect(screen.getByText(/You'll be marked Paid time off for your/)).toBeInTheDocument();
   });
 

@@ -109,7 +109,7 @@ describe("mobile own contact-check route", () => {
 
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({
-      error: "We couldn't check whether that's free. Try again.",
+      error: "Couldn't check whether that's free. Try again.",
     });
     expect(loggerError).toHaveBeenCalled();
   });

@@ -40,7 +40,7 @@ describe("rememberInvite", () => {
   });
 
   it("saves nothing for a dead token or no connection", async () => {
-    lookupInvitation.mockRejectedValue(new Error("We couldn't find that invitation."));
+    lookupInvitation.mockRejectedValue(new Error("Couldn't find that invitation."));
     await expect(rememberInvite("dead")).resolves.toBeUndefined();
     expect(saveLastOrg).not.toHaveBeenCalled();
     expect(saveInvitedFirstName).not.toHaveBeenCalled();

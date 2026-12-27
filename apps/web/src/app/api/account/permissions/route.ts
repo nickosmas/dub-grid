@@ -12,6 +12,7 @@ import { readOrganizationView } from "@/lib/organization-view-request";
 import { getServiceClient } from "@/lib/supabase-service";
 import { isCallerInactive } from "@/app/api/shared/permissions";
 import logger from "@/lib/logger";
+import { readPlatformLead } from "@/lib/platform-team";
 
 export const dynamic = "force-dynamic";
 
@@ -179,15 +180,14 @@ async function handleGET(req: NextRequest, timer: Timer) {
       });
     }
 
-    const { data: profile } = await serviceClient
-      .from("profiles")
-      .select("org_id, platform_role")
-      .eq("id", auth.user.id)
-      .single();
+    const [{ data: profile }, lead] = await Promise.all([
+      serviceClient.from("profiles").select("org_id").eq("id", auth.user.id).single(),
+      readPlatformLead(serviceClient, auth.user.id),
+    ]);
 
-    if (profile?.platform_role === "gridmaster") {
+    if (lead) {
       return NextResponse.json({
-        permissions: buildPerms("gridmaster", profile.org_id ?? null, false),
+        permissions: buildPerms("gridmaster", null, false),
       });
     }
 
@@ -225,7 +225,7 @@ async function handleGET(req: NextRequest, timer: Timer) {
     });
   } catch (error) {
     logger.error({ error }, "account permissions GET failed");
-    return jsonError("We couldn't load your permissions. Refresh and try again.");
+    return jsonError("Couldn't load your permissions. Refresh and try again.");
   }
 }
 

@@ -640,12 +640,12 @@ function suspensionPoints(startDate: string | null, until: string | null): strin
   if (!startDate) {
     return [
       "They're signed out on every device and can't sign in.",
-      "Open requests they're part of are closed, and pickups they claimed go back up for others.",
+      "Open requests close, and shifts they claimed reopen.",
     ];
   }
   return [
     `On ${formatReturnDate(startDate)} they're signed out on every device and can't sign in.`,
-    "Open requests they're part of are closed then, and pickups they claimed go back up for others.",
+    "Open requests close then, and shifts they claimed reopen.",
     ...(until ? [`They get access back on ${formatReturnDate(until)}.`] : []),
   ];
 }
@@ -912,7 +912,7 @@ export function describeStatusAction(
         points: [
           ...(account ? ["They can no longer sign in."] : []),
           ...leavingSchedule.slice(0, 2),
-          "Open requests they're part of are closed, and pickups they claimed go back up for others.",
+          "Open requests close, and shifts they claimed reopen.",
           ...cancelsPlan,
         ],
         unchanged: ["Their history stays, and you can restore them later."],
@@ -1214,8 +1214,8 @@ function everyStatusChoice(
               ? "Back on staff. Can sign in and be scheduled."
               : "Back on staff. Can be scheduled.",
             outcome: account
-              ? "They'll be Active again: back on staff, and they can sign in and be scheduled."
-              : "They'll be Active again: back on staff, and they can be scheduled.",
+              ? "They'll be Active again and can sign in and be scheduled."
+              : "They'll be Active again and can be scheduled.",
           },
           !canOffboard
             ? RESTORE_OUT_OF_REACH_MESSAGE

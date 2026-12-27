@@ -13,6 +13,7 @@ import {
   Platform,
   StyleSheet,
   View,
+  type ViewStyle,
   useWindowDimensions,
 } from "react-native";
 import BottomSheet, {
@@ -20,19 +21,19 @@ import BottomSheet, {
   BottomSheetView,
 } from "@expo/ui/community/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useMobileColors, useSheetColors } from "../providers/ThemeModeProvider";
+import { useSheetColors } from "../providers/ThemeModeProvider";
 import { mobileSpace } from "../theme/tokens";
-import { AppText } from "./AppText";
-import { ChromeIconButton } from "./ChromeIconButton";
-import { ICON_CONTROL_SIZE } from "./icon-control-style";
-import { liftSheetActions, type ButtonProps, type LiftedActions } from "./sheet-bar-actions";
+import { ButtonSizeContext } from "./Button";
 import {
   isFoldingPhone,
   isSheetMeasurement,
+  reachesSideColumn,
   sheetOpenSize,
+  WIDE_SHEET_MIN_WIDTH,
   type SheetSizes,
 } from "./sheet-open-size";
-import { BarAction } from "./SheetBarAction";
+import { SheetBar } from "./SheetBar";
+import { SheetCloseContext, useSheetClose, type SheetClose } from "./sheet-close";
 import {
   BottomSheetModal as DrawnBottomSheetModal,
   InsideSheetContext,
@@ -40,8 +41,8 @@ import {
   SheetHeader as DrawnSheetHeader,
   type BottomSheetModalProps,
 } from "./BottomSheetModalDrawn";
-import { AppIcon } from "./AppIcon";
 import { TAP_CLOSES_KEYBOARD } from "./keyboard-dismiss";
+import { DUO_SHEET_INSET, useSideColumnPadding } from "./useSideColumnPadding";
 
 export * from "./BottomSheetModalDrawn";
 
@@ -79,32 +80,19 @@ function useKeyboardHeight() {
 }
 
 const IS_IOS = Platform.OS === "ios";
-/** The narrowest regular-width screen, an iPad mini held tall. */
-const WIDE_SHEET_MIN_WIDTH = 744;
 /** iOS 26 floats a sheet that isn't full height above the screen's foot. */
 const IOS_FLOATING_SHEETS = IS_IOS && Number.parseInt(String(Platform.Version), 10) >= 26;
-/** How far the iPhone Duo's floating sheet stands in from each side (measured on iOS 27). */
-const DUO_SHEET_INSET = 8;
 
-type SheetClose = {
-  onClose: () => void;
-  disabled: boolean;
-  label: string;
-  /** The footer's primary action, drawn in the bar's trailing slot. */
-  primary?: ButtonProps;
-  /** A second action that isn't a cancel, such as Clear all. */
-  secondary?: ButtonProps;
-  /**
-   * Swipe, scrim and back are off for unsaved changes, so Android, whose
-   * sheets otherwise have no close button, needs one to leave by.
-   */
-  needsCloseButton: boolean;
-  /** A gate is answered with its own buttons, so it draws no close button. */
-  gate: boolean;
-};
+/** Set inside a native sheet, so its header draws the shared bar. */
+const NativeSheetContext = createContext(false);
 
-/** Set inside a native sheet, so its header draws the platform's own bar. */
-const SheetCloseContext = createContext<SheetClose | null>(null);
+function InsideNativeSheet({ children }: { children: ReactNode }) {
+  return (
+    <InsideSheetContext.Provider value>
+      <NativeSheetContext.Provider value>{children}</NativeSheetContext.Provider>
+    </InsideSheetContext.Provider>
+  );
+}
 
 /**
  * The platform's own sheet: SwiftUI's sheet on iOS (the grabber, detents,
@@ -133,6 +121,8 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
   const pageWidth = duoFloating ? windowWidth - 2 * DUO_SHEET_INSET : windowWidth;
   const keyboardHeight = useKeyboardHeight();
   const { bottom: bottomInset, top: topInset } = useSafeAreaInsets();
+  const sideColumnPadding = useSideColumnPadding();
+  const [clearsColumn, setClearsColumn] = useState(false);
   const scrollBodyMaxHeight =
     keyboardHeight > 0
       ? Math.max(MIN_SCROLL_BODY, windowHeight - keyboardHeight - SHEET_CHROME_ALLOWANCE)
@@ -147,6 +137,11 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
     const rounded = Math.ceil(size.height);
     setSizes((current) => (current[part] === rounded ? current : { ...current, [part]: rounded }));
   };
+  const [scrollRoom, setScrollRoom] = useState({ content: 0, viewport: 0 });
+  const scrollsUnderFooter =
+    props.scrollable === true &&
+    scrollRoom.viewport > 0 &&
+    scrollRoom.content > scrollRoom.viewport + 1;
   const androidResizableRef = useRef<boolean | null>(null);
   const [measureTimedOut, setMeasureTimedOut] = useState(false);
 
@@ -168,18 +163,18 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
     children,
   } = props;
 
-  const lifted: LiftedActions = gate ? { rest: footer } : liftSheetActions(footer);
-  const barFooter = lifted.primary ? lifted.rest : footer;
-  const { overflows, resizable, snapPoints } = sheetOpenSize({
+  const { naturalHeight, overflows, resizable, snapPoints } = sheetOpenSize({
     isIos: IS_IOS,
     floating: IOS_FLOATING_SHEETS,
     sizes,
-    hasBarFooter: Boolean(barFooter),
+    hasFooter: Boolean(footer),
     bottomInset,
     topInset,
     windowHeight,
     scrollable,
-    expandable,
+    // Fully pulled up it would run under the side column, and it already shows
+    // all it holds.
+    expandable: expandable && !sideColumnPadding,
     grabber: !gate,
     footerBleed: gate ? bottomInset : 0,
     wide,
@@ -191,6 +186,15 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
   // it shows.
   if (!visible) androidResizableRef.current = null;
   else if (androidResizableRef.current === null) androidResizableRef.current = overflows;
+  // Held while the sheet shows, so its content doesn't reflow each time the
+  // keyboard comes and goes.
+  const reaches =
+    visible &&
+    sideColumnPadding !== null &&
+    reachesSideColumn({ sheetHeight: naturalHeight, windowHeight, keyboardHeight });
+  if (reaches && !clearsColumn) setClearsColumn(true);
+  else if (clearsColumn && !(visible && sideColumnPadding)) setClearsColumn(false);
+  const columnPadding = clearsColumn ? sideColumnPadding : null;
   // A detent sheet's content only lays out once it is presented, so its first
   // open guessed a height and corrected it mid-presentation, and iOS restarted
   // the slide: it showed, vanished and showed again. The first open lays out a
@@ -199,31 +203,36 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
   const measuringFirst =
     visible && IS_IOS && resizable && !wide && sizes.content === 0 && !measureTimedOut;
 
-  const closeValue: SheetClose = {
-    onClose: lifted.onCancel ? () => void lifted.onCancel?.(undefined as never) : onDismiss,
-    disabled: dismissDisabled,
-    label: props.accessibilityLabel ?? "Close",
-    primary: lifted.primary,
-    secondary: lifted.secondary,
-    needsCloseButton: hasUnsavedChanges,
-    gate,
-  };
-  const headerContent = header ?? (IS_IOS || lifted.primary ? <SheetHeader title="" /> : null);
+  const closeValue: SheetClose | null = gate
+    ? null
+    : {
+        onClose: onDismiss,
+        disabled: dismissDisabled,
+        label: "Close",
+      };
+  const headerContent = header ?? <SheetHeader title="" />;
   // With nothing below it, the list runs on under the home indicator, as a
   // system sheet's does, rather than stopping on a hard line above the
   // system's bottom inset. The iOS keyboard covers the indicator and the sheet
   // already stops above it, so the list then ends there too.
-  const underIndicator = barFooter || (IS_IOS && keyboardHeight > 0) ? 0 : bottomInset;
+  const underIndicator = footer || (IS_IOS && keyboardHeight > 0) ? 0 : bottomInset;
   const bodyPadding = [
     styles.body,
-    !barFooter && { paddingBottom: underIndicator + mobileSpace.lg },
+    { paddingBottom: footer ? mobileSpace.sm : underIndicator + mobileSpace.lg },
   ];
+  const footerContent = (
+    <ButtonSizeContext.Provider value="lg">{footer}</ButtonSizeContext.Provider>
+  );
 
   return (
     <>
       {measuringFirst ? (
-        <MeasureFirst onTimeout={() => setMeasureTimedOut(true)} width={pageWidth}>
-          <InsideSheetContext.Provider value>
+        <MeasureFirst
+          onTimeout={() => setMeasureTimedOut(true)}
+          style={columnPadding}
+          width={pageWidth}
+        >
+          <InsideNativeSheet>
             <SheetCloseContext.Provider value={closeValue}>
               <View onLayout={(event) => measure("header", event.nativeEvent.layout)}>
                 {headerContent}
@@ -234,16 +243,16 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
               >
                 {children}
               </View>
-              {barFooter ? (
+              {footer ? (
                 <View
                   onLayout={(event) => measure("footer", event.nativeEvent.layout)}
                   style={styles.footer}
                 >
-                  {barFooter}
+                  {footerContent}
                 </View>
               ) : null}
             </SheetCloseContext.Provider>
-          </InsideSheetContext.Provider>
+          </InsideNativeSheet>
         </MeasureFirst>
       ) : null}
       <BottomSheet
@@ -256,7 +265,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
         // The native sheet closes itself on a swipe, scrim tap or Android back and
         // only then reports it, so a guard's Keep editing would leave `visible`
         // true with no sheet on screen. With unsaved changes those exits are off
-        // and the close button and Cancel ask instead, as `FullPageSheet` does.
+        // and the close button asks instead, as `FullPageSheet` does.
         enablePanDownToClose={!dismissDisabled && !hasUnsavedChanges}
         index={visible && !measuringFirst ? 0 : -1}
         onClose={() => {
@@ -264,7 +273,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
         }}
         snapPoints={snapPoints}
       >
-        <InsideSheetContext.Provider value>
+        <InsideNativeSheet>
           <SheetCloseContext.Provider value={closeValue}>
             {/* A sheet sized to its content lays React Native out without a set
             width, so text in a row never wraps. SwiftUI fits a content-sized
@@ -278,6 +287,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
                 gate && { paddingBottom: 0 },
                 (duoFloating || (!wide && !resizable)) && { width: pageWidth },
                 resizable && styles.sheetFill,
+                columnPadding,
               ]}
             >
               <View
@@ -297,12 +307,17 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
                   keyboardShouldPersistTaps="handled"
                   // The sheet's height always counts the indicator's room, so
                   // the keyboard coming and going never resizes it.
-                  onContentSizeChange={(width, height) =>
+                  onContentSizeChange={(width, height) => {
+                    setScrollRoom((current) => ({ ...current, content: height }));
                     measure("content", {
                       width,
-                      height: height + (barFooter ? 0 : bottomInset - underIndicator),
-                    })
-                  }
+                      height: height + (footer ? 0 : bottomInset - underIndicator),
+                    });
+                  }}
+                  onLayout={(event: LayoutChangeEvent) => {
+                    const { height } = event.nativeEvent.layout;
+                    setScrollRoom((current) => ({ ...current, viewport: height }));
+                  }}
                   style={[
                     resizable ? styles.scrollFill : { maxHeight: scrollBodyMaxHeight },
                     { marginBottom: -underIndicator },
@@ -319,26 +334,31 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
                   {children}
                 </View>
               )}
-              {barFooter ? (
+              {footer ? (
                 <View
                   onLayout={(event) => measure("footer", event.nativeEvent.layout)}
                   style={[
                     styles.footer,
                     styles.measured,
-                    { borderTopColor: mobileColors.borderSubtle },
+                    // The line only shows where a list runs on under the buttons.
+                    {
+                      borderTopColor: scrollsUnderFooter
+                        ? mobileColors.borderSubtle
+                        : "transparent",
+                    },
                     // iOS adds the home indicator's inset under a gate's
                     // detent; its footer runs into that inset so the buttons
                     // sit as far from the sheet's foot as from its sides.
                     gate && { paddingBottom: mobileSpace.xl, marginBottom: -bottomInset },
                   ]}
                 >
-                  {barFooter}
+                  {footerContent}
                 </View>
               ) : null}
               {overlay}
             </BottomSheetView>
           </SheetCloseContext.Provider>
-        </InsideSheetContext.Provider>
+        </InsideNativeSheet>
       </BottomSheet>
     </>
   );
@@ -351,10 +371,12 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
  */
 function MeasureFirst({
   width,
+  style,
   onTimeout,
   children,
 }: {
   width: number;
+  style: ViewStyle | null;
   onTimeout: () => void;
   children: ReactNode;
 }) {
@@ -369,7 +391,7 @@ function MeasureFirst({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
-      style={[styles.measureFirst, { width }]}
+      style={[styles.measureFirst, { width }, style]}
     >
       <MeasuringSheetContext.Provider value>{children}</MeasuringSheetContext.Provider>
     </View>
@@ -378,129 +400,13 @@ function MeasureFirst({
 
 type SheetHeaderProps = ComponentProps<typeof DrawnSheetHeader>;
 
-const SUBTITLE_IN_BAR_MAX = 32;
-/**
- * A sheet's title in the platform's own form. iOS puts it in a bar under the
- * grabber: the close button on the leading edge, the title centered with its
- * subtitle under it, and the sheet's action as a tinted glass capsule on the
- * trailing edge (Human Interface Guidelines, Sheets). Material 3 sets the
- * title left-aligned under the drag handle with the action as a text button
- * at the end, and no close button, since a swipe, the scrim and Back close the
- * sheet, except while unsaved changes turn those off. Outside a native sheet
- * (the app lock) it is the drawn header.
- */
+/** A sheet's title bar. Inside a drawn sheet (the app lock) it is the drawn header. */
 export function SheetHeader(props: SheetHeaderProps) {
-  const close = useContext(SheetCloseContext);
-  if (!close) return <DrawnSheetHeader {...props} />;
-  if (IS_IOS) return <IosSheetBar subtitle={props.subtitle} title={props.title} />;
+  const inNativeSheet = useContext(NativeSheetContext);
+  const close = useSheetClose();
+  if (!inNativeSheet) return <DrawnSheetHeader {...props} />;
   return (
-    <View style={styles.materialHeader}>
-      {close.needsCloseButton ? <MaterialCloseButton close={close} /> : null}
-      <View style={styles.materialTitles}>
-        {props.title ? (
-          <AppText allowFontScaling={false} numberOfLines={2} variant="screenTitle">
-            {props.title}
-          </AppText>
-        ) : null}
-        {props.subtitle ? (
-          <AppText tone="secondary" variant="body">
-            {props.subtitle}
-          </AppText>
-        ) : null}
-      </View>
-      {close.secondary ? <BarAction action={close.secondary} kind="secondary" /> : null}
-      {close.primary ? (
-        <BarAction action={close.primary} kind="primary" title={props.title} />
-      ) : null}
-    </View>
-  );
-}
-
-function MaterialCloseButton({ close }: { close: SheetClose }) {
-  const mobileColors = useMobileColors();
-  return (
-    <ChromeIconButton
-      accessibilityLabel={close.label}
-      disabled={close.disabled}
-      onPress={close.onClose}
-    >
-      <AppIcon
-        color={close.disabled ? mobileColors.textSubtle : mobileColors.textPrimary}
-        name="close"
-        size={22}
-      />
-    </ChromeIconButton>
-  );
-}
-
-function IosSheetBar({ title, subtitle }: { title?: string; subtitle?: string }) {
-  const mobileColors = useMobileColors();
-  const close = useContext(SheetCloseContext);
-  // Both sides take the wider one's width, so the title sits on the sheet's
-  // centre line however long the action's label is.
-  const [sideWidths, setSideWidths] = useState({ leading: 0, trailing: 0 });
-  const sideWidth = Math.max(sideWidths.leading, sideWidths.trailing);
-  // A short caption, such as a count, sits under the title in the bar; a
-  // sentence reads at full width under it instead.
-  const subtitleFitsBar = (subtitle?.length ?? 0) <= SUBTITLE_IN_BAR_MAX;
-  const measure = (side: "leading" | "trailing") => (event: LayoutChangeEvent) => {
-    const width = Math.ceil(event.nativeEvent.layout.width);
-    setSideWidths((current) => (current[side] === width ? current : { ...current, [side]: width }));
-  };
-
-  return (
-    <View style={styles.iosHeader}>
-      <View style={styles.iosBar}>
-        <View style={[styles.iosSide, styles.iosLeading, { minWidth: sideWidth }]}>
-          <View onLayout={measure("leading")} style={styles.iosSideContent}>
-            {close?.secondary ? (
-              <BarAction action={close.secondary} kind="secondary" />
-            ) : close && !close.gate ? (
-              <ChromeIconButton
-                accessibilityLabel={close.label}
-                onPress={close.disabled ? () => undefined : close.onClose}
-              >
-                <AppIcon
-                  color={close.disabled ? mobileColors.textSubtle : mobileColors.textPrimary}
-                  name="close"
-                  size={22}
-                />
-              </ChromeIconButton>
-            ) : null}
-          </View>
-        </View>
-        <View style={styles.iosTitles}>
-          {title ? (
-            <AppText
-              accessibilityRole="header"
-              align="center"
-              allowFontScaling={false}
-              numberOfLines={2}
-              variant="cardTitle"
-            >
-              {title}
-            </AppText>
-          ) : null}
-          {subtitle && subtitleFitsBar ? (
-            <AppText align="center" numberOfLines={2} tone="secondary" variant="meta">
-              {subtitle}
-            </AppText>
-          ) : null}
-        </View>
-        <View style={[styles.iosSide, styles.iosTrailing, { minWidth: sideWidth }]}>
-          <View onLayout={measure("trailing")} style={styles.iosSideContent}>
-            {close?.primary ? (
-              <BarAction action={close.primary} kind="primary" title={title} />
-            ) : null}
-          </View>
-        </View>
-      </View>
-      {subtitle && !subtitleFitsBar ? (
-        <AppText align="center" tone="secondary" variant="body">
-          {subtitle}
-        </AppText>
-      ) : null}
-    </View>
+    <SheetBar close={close} subtitle={props.subtitle} title={props.title} onBack={props.onBack} />
   );
 }
 
@@ -533,46 +439,6 @@ const styles = StyleSheet.create({
     left: 0,
     opacity: 0,
   },
-  // Equal leading and trailing columns keep the title on the sheet's centre
-  // line whatever the two sides hold.
-  iosHeader: {
-    gap: mobileSpace.sm,
-    paddingHorizontal: mobileSpace.lg,
-    paddingBottom: mobileSpace.md,
-  },
-  iosBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: mobileSpace.sm,
-    minHeight: ICON_CONTROL_SIZE + mobileSpace.sm,
-  },
-  iosSide: {
-    flexDirection: "row",
-  },
-  iosSideContent: {
-    flexDirection: "row",
-  },
-  iosLeading: {
-    justifyContent: "flex-start",
-  },
-  iosTrailing: {
-    justifyContent: "flex-end",
-  },
-  iosTitles: {
-    flex: 1,
-    alignItems: "center",
-  },
-  materialHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: mobileSpace.sm,
-    paddingHorizontal: mobileSpace.xl,
-    paddingBottom: mobileSpace.md,
-  },
-  materialTitles: {
-    flex: 1,
-    gap: mobileSpace.xs,
-  },
   body: {
     paddingHorizontal: mobileSpace.xl,
     paddingBottom: mobileSpace.lg,
@@ -580,7 +446,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     gap: mobileSpace.md,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: mobileSpace.xl,
     paddingTop: mobileSpace.md,
   },

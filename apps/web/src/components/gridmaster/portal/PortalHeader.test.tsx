@@ -73,9 +73,7 @@ describe("PortalHeader's sample organization", () => {
     openMenu("support");
     fireEvent.click(screen.getByRole("menuitem", { name: "Sample organization" }));
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith(
-        "We couldn't open your sample organization. Try again.",
-      ),
+      expect(toastError).toHaveBeenCalledWith("Couldn't open your sample organization. Try again."),
     );
     expect(assign).not.toHaveBeenCalled();
   });

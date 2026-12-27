@@ -80,7 +80,7 @@ export function MoveEmailDialog({
         onClose();
       });
     } catch (err) {
-      toast.error(formatClientErrorMessage(err, "We couldn't move them to that email. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't move them to that email. Try again."));
     } finally {
       setSaving(false);
     }

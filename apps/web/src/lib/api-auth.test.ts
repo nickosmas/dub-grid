@@ -4,6 +4,7 @@
 // `payload instanceof Uint8Array`, and under jsdom the encoder returns a
 // Uint8Array from a different realm, so every sign call fails the check.
 // Nothing here touches the DOM.
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignJWT, generateKeyPair } from "jose";
@@ -206,6 +207,16 @@ describe("api auth helpers", () => {
       error: null,
     });
     authMocks.serviceFrom.mockImplementation((table: string) => {
+      if (table === "platform_leads") {
+        return {
+          select: () => ({
+            eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }),
+          }),
+        };
+      }
+      if (table === "platform_role_assignments") {
+        return { select: () => ({ eq: () => ({ is: async () => ({ data: [], error: null }) }) }) };
+      }
       if (table !== "profiles" && table !== "organizations") {
         throw new Error(`Unexpected table: ${table}`);
       }
@@ -419,7 +430,7 @@ describe("api auth helpers", () => {
       expect("response" in result && result.response.status).toBe(503);
       if ("response" in result) {
         await expect(result.response.json()).resolves.toEqual({
-          error: "We couldn't verify your Practice Mode session. Try again.",
+          error: "Couldn't verify your Practice Mode session. Try again.",
         });
       }
     });
@@ -474,7 +485,7 @@ describe("api auth helpers", () => {
       expect(authMocks.serviceFrom).not.toHaveBeenCalled();
     });
 
-    it("rejects a stale gridmaster claim when the live profile no longer has that role", async () => {
+    it("rejects a stale gridmaster claim once the account no longer has that role", async () => {
       const token = await signToken({ claims: { platform_role: "gridmaster" } });
       const result = await requirePlatformPermission(bearerRequest(token), "team.manage");
 
@@ -498,7 +509,8 @@ describe("api auth helpers", () => {
 
     function mockTeam(profile: object | null, assignment: object | null) {
       authMocks.serviceFrom.mockImplementation((table: string) => {
-        const data = table === "profiles" ? profile : null;
+        const data =
+          table === "profiles" ? profile : table === "platform_leads" ? leadRow(profile) : null;
         const chain = {
           select: () => chain,
           eq: () => chain,

@@ -64,7 +64,7 @@ function verificationErrorMessage(err: unknown, enrollment = true): string {
 
   if (code === "mfa_verification_failed") {
     if (!enrollment) return "That code didn't match. Enter a new code from your authenticator app.";
-    return "That code didn't match. If you have scanned this before, delete the older DubGrid entry in your authenticator app and scan again, then enter the new code. If it still fails, check that your phone's clock is set automatically.";
+    return "That code didn't match. Delete any older DubGrid entry in your authenticator app and scan again. If it still fails, set your phone's clock to automatic.";
   }
   if (code === "mfa_factor_not_found") {
     if (!enrollment) return "Refresh two-factor status before trying again.";
@@ -148,7 +148,7 @@ export function MFASetup({ mfaEnabled, onStatusChange }: MFASetupProps) {
       setStep("verifying");
     } catch (err: unknown) {
       setVerifyError(
-        extractErrorMessage(err, "We couldn't set up two-factor authentication. Try again."),
+        extractErrorMessage(err, "Couldn't set up two-factor authentication. Try again."),
       );
     } finally {
       setLoading(false);
@@ -212,8 +212,7 @@ export function MFASetup({ mfaEnabled, onStatusChange }: MFASetupProps) {
         code,
       });
       if (challengeError) throw challengeError;
-      if (!verifiedSession?.access_token)
-        throw new Error("We couldn't confirm it's you. Try again.");
+      if (!verifiedSession?.access_token) throw new Error("Couldn't confirm it's you. Try again.");
       syncTokenRef.current = verifiedSession.access_token;
       setNeedsReconciliation(true);
       // Once a mutation starts, retries reconcile first rather than replaying it.
@@ -238,7 +237,7 @@ export function MFASetup({ mfaEnabled, onStatusChange }: MFASetupProps) {
     syncTokenRef.current = accessToken ?? syncTokenRef.current;
     const { profile } = await updateMfaStatus(syncTokenRef.current);
     if (typeof profile?.mfa_enabled !== "boolean")
-      throw new Error("We couldn't check your two-factor settings. Try again.");
+      throw new Error("Couldn't check your two-factor settings. Try again.");
     onStatusChange(profile.mfa_enabled);
     setNeedsReconciliation(false);
     resetState();
@@ -252,7 +251,7 @@ export function MFASetup({ mfaEnabled, onStatusChange }: MFASetupProps) {
       await reconcileStatus(session?.access_token);
     } catch (err) {
       setVerifyError(
-        extractErrorMessage(err, "We couldn't check your two-factor settings. Try again."),
+        extractErrorMessage(err, "Couldn't check your two-factor settings. Try again."),
       );
     } finally {
       setLoading(false);
@@ -278,7 +277,7 @@ export function MFASetup({ mfaEnabled, onStatusChange }: MFASetupProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("We couldn't copy that. Copy it manually instead.");
+      toast.error("Couldn't copy that. Copy it manually instead.");
     }
   }
 
@@ -311,9 +310,7 @@ export function MFASetup({ mfaEnabled, onStatusChange }: MFASetupProps) {
             margin: 0,
           }}
         >
-          {mfaEnabled
-            ? "Signing in asks for a code from your authenticator app."
-            : "Two-factor adds a code from an authenticator app when you sign in."}
+          A sign-in code protects your account if your password is stolen.
         </p>
         <div className="dg-footer-bar dg-footer-bar--bleed flex justify-end">
           {mfaEnabled ? (
@@ -525,7 +522,7 @@ export function MFASetup({ mfaEnabled, onStatusChange }: MFASetupProps) {
               if (pendingFactorId) await cleanupBrowserMfaFactor(pendingFactorId);
               resetState();
             } catch {
-              setVerifyError("We couldn't cancel two-factor setup. Refresh, then try again.");
+              setVerifyError("Couldn't cancel two-factor setup. Refresh, then try again.");
               setStep("syncing");
             } finally {
               setLoading(false);
@@ -546,7 +543,7 @@ export function MFASetup({ mfaEnabled, onStatusChange }: MFASetupProps) {
             spinnerColor="var(--dg-color-text-inverse)"
             spinnerSize={14}
           >
-            Verify &amp; Enable
+            Turn on two-factor
           </ButtonLoading>
         </Button>
       </div>

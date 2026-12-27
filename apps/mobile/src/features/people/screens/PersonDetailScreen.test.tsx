@@ -441,7 +441,7 @@ describe("PersonDetailScreen", () => {
     // from regular users. A held certification is a scheduling fact and stays.
     expect(screen.queryByText("Employment")).not.toBeInTheDocument();
     expect(screen.queryByText("Certification")).not.toBeInTheDocument();
-    expect(screen.getByText("Assignments")).toBeInTheDocument();
+    expect(screen.getByText("Focus Areas")).toBeInTheDocument();
   });
 
   // The API redacts a colleague's userId, invitation and contact details for a
@@ -492,12 +492,12 @@ describe("PersonDetailScreen", () => {
     expect(screen.queryByTestId("status-line-invitation")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Call" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Email" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Contact")).not.toBeInTheDocument();
+    expect(screen.queryByText("Phone")).not.toBeInTheDocument();
     expect(screen.queryByText("No email on file")).not.toBeInTheDocument();
     // A plain "User" tier says nothing about a colleague; only an Admin or
     // Super admin insignia would.
     expect(screen.queryByText("User")).not.toBeInTheDocument();
-    expect(screen.getByText("Assignments")).toBeInTheDocument();
+    expect(screen.getByText("Focus Areas")).toBeInTheDocument();
   });
 
   it("keeps an Admin insignia visible to a regular user", () => {
@@ -950,7 +950,7 @@ describe("PersonDetailScreen", () => {
 
       expect(mutate.mock.calls[0]?.[0]).toMatchObject({ action: "resend" });
       // Revoke stays at the foot, in red.
-      expect(screen.getByRole("button", { name: "Revoke invite" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Revoke invitation" })).toBeInTheDocument();
     });
 
     it("leaves the actions to managers", () => {
@@ -1016,11 +1016,11 @@ describe("PersonDetailScreen", () => {
 
     fireEvent.click(screen.getByText("Edit"));
 
-    expect(screen.getByText("Name")).toBeInTheDocument();
+    expect(screen.getByLabelText("First name")).toBeInTheDocument();
     // One title per group: Employment, not Staffing over Employment.
     expect(screen.getByText("Employment")).toBeInTheDocument();
     expect(screen.queryByText("Staffing")).not.toBeInTheDocument();
-    expect(screen.getByText("Notes")).toBeInTheDocument();
+    expect(screen.getByText("Internal notes")).toBeInTheDocument();
     // Two icon buttons, and the X carries web's tri-state: nothing typed yet,
     // so it is Cancel. It becomes Discard once there is something to throw
     // away, which the dedicated test below covers.
@@ -1047,7 +1047,7 @@ describe("PersonDetailScreen", () => {
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Add phone"));
 
-    expect(screen.getByText("Name")).toBeInTheDocument();
+    expect(screen.getByLabelText("First name")).toBeInTheDocument();
     expect(screen.getByLabelText("Phone")).toHaveFocus();
   });
 
@@ -1076,7 +1076,7 @@ describe("PersonDetailScreen", () => {
     // open, and the X has gone back to Cancel. Leaving is the back gesture's
     // job, which is guarded separately.
     expect(screen.getByDisplayValue("Mina")).toBeInTheDocument();
-    expect(screen.getByText("Name")).toBeInTheDocument();
+    expect(screen.getByLabelText("First name")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     expect(screen.queryByRole("menu", { name: "Discard" })).not.toBeInTheDocument();
   });
@@ -1559,7 +1559,7 @@ describe("PersonDetailScreen", () => {
 
       expect(screen.getByText("Suspend Mina Diaz?")).toBeInTheDocument();
       expect(screen.getByLabelText("Changes")).toHaveTextContent(
-        "Open requests they're part of are closed, and pickups they claimed go back up for others.",
+        "Open requests close, and shifts they claimed reopen.",
       );
       expect(screen.getByLabelText("Stays the same")).toHaveTextContent(
         "Their shifts stay, and you can keep scheduling them.",
@@ -1698,7 +1698,7 @@ describe("PersonDetailScreen", () => {
       openStatus();
       pick(/^Active/);
       expect(screen.getByText("Reinstate Mina Diaz?")).toBeInTheDocument();
-      fireEvent.click(screen.getAllByRole("button", { name: "Cancel" }).at(-1)!);
+      fireEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1)!);
       expect(screen.queryByText("Discard unsaved changes?")).not.toBeInTheDocument();
       expect(screen.queryByText("Reinstate Mina Diaz?")).not.toBeInTheDocument();
       cleanup();
@@ -1709,7 +1709,7 @@ describe("PersonDetailScreen", () => {
         plannedUntil: day(9),
       });
       fireEvent.click(screen.getByRole("button", { name: "Edit plan" }));
-      fireEvent.click(screen.getAllByRole("button", { name: "Cancel" }).at(-1)!);
+      fireEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1)!);
       expect(screen.queryByText("Discard unsaved changes?")).not.toBeInTheDocument();
     });
 
@@ -2282,9 +2282,9 @@ describe("PersonDetailScreen", () => {
       const names = screen
         .getAllByRole("button")
         .map((button) => button.getAttribute("aria-label") ?? button.textContent);
-      const footStart = names.indexOf("Revoke invite");
+      const footStart = names.indexOf("Revoke invitation");
       expect(names.slice(footStart)).toEqual([
-        "Revoke invite",
+        "Revoke invitation",
         "Add to schedule",
         "Add to an administrative team",
       ]);
@@ -2294,11 +2294,12 @@ describe("PersonDetailScreen", () => {
       expect(row).toBeGreaterThan(names.indexOf("Email"));
       expect(names.indexOf("Resend")).toBeGreaterThan(row);
       expect(names.indexOf("Resend")).toBeLessThan(footStart);
-      // The foot follows every section: Assignments is the last titled one.
-      const assignments = screen.getByText("Assignments");
+      // The foot follows every section: where they are placed is the last one.
+      const assignments = screen.getByText("Focus Areas");
       expect(
-        assignments.compareDocumentPosition(screen.getByRole("button", { name: "Revoke invite" })) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
+        assignments.compareDocumentPosition(
+          screen.getByRole("button", { name: "Revoke invitation" }),
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       // The pair sits above the sections.
       expect(
@@ -2557,9 +2558,9 @@ describe("PersonDetailScreen", () => {
       });
 
       expect(accessRow()).toHaveTextContent("User");
-      const headings = ["Access", "Contact"].map((title) => screen.getByText(title));
       expect(
-        headings[0]!.compareDocumentPosition(headings[1]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+        accessRow().compareDocumentPosition(screen.getByText("Phone")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
 
       fireEvent.click(accessRow());
@@ -2774,10 +2775,10 @@ describe("PersonDetailScreen", () => {
       renderForSchedule({ userId: "user-2", orgRole: "user", email: "old@dubgrid.test" });
 
       fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-      expect(screen.queryByText("Only users can change their own email")).not.toBeInTheDocument();
+      expect(screen.queryByText("People change their own email")).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", lockedEmail));
 
-      expect(screen.getByText("Only users can change their own email")).toBeInTheDocument();
+      expect(screen.getByText("People change their own email")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Move to a new email" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Move and invite" })).not.toBeInTheDocument();
     });

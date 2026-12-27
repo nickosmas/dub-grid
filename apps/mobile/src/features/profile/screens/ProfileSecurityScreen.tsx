@@ -1,12 +1,10 @@
 import { router } from "expo-router";
-import { PaneTitle } from "../../../shared/layout/PaneTitle";
 import { useReturnToSplit } from "../../../shared/layout/useReturnToSplit";
 import { useState } from "react";
 import * as LocalAuthentication from "expo-local-authentication";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
-import { Screen } from "../../../shared/components/Screen";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import {
@@ -34,27 +32,28 @@ import {
   ProfileSection,
   ProfileSwitchRow,
 } from "../components/ProfilePrimitives";
+import { SettingsPage } from "../components/SettingsPage";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
+import { PasswordSheet } from "../components/PasswordSheet";
 import { ProfileSkeleton } from "../components/ProfileSkeleton";
-import { formatSessionCount } from "../components/session-format";
+import { TwoFactorSheet } from "../components/TwoFactorSheet";
 import { APP_LOCK_DESCRIPTION } from "../lib/device-copy";
 
-const PENDING_ACCOUNT_DELETION_MESSAGE =
-  "An account deletion request is pending Super Admin review.";
+const PENDING_ACCOUNT_DELETION_MESSAGE = "Waiting for a Super Admin to review it.";
 
 /**
  * The security hub: a list of places, not a page of editors.
  *
  * This screen used to hold the password form, the 2FA enrollment flow, the app
- * lock, account deletion and the full session list on one scroll, with three of
- * those unfolding in place and all five confirmations sharing a single state
- * machine. The three flows now live on their own pushed screens, and only the
- * app-lock toggle (one switch, nothing to unfold) stays inline.
+ * lock, account deletion and the full session list on one scroll. The session
+ * list is a page of its own, and the password and two-factor, each a short task,
+ * open in a sheet (owner, 2026-12-26). Only the app-lock switch stays inline.
  */
 export default function ProfileSecurityScreen({ embedded = false }: { embedded?: boolean } = {}) {
   useReturnToSplit(!embedded, "security");
   const accessToken = useAccessToken();
   const { pushToast } = useToast();
+  const [openSheet, setOpenSheet] = useState<"password" | "twoFactor" | null>(null);
   const [isConfirmingDeletion, setIsConfirmingDeletion] = useState(false);
   const [appLockToggling, setAppLockToggling] = useState(false);
   // Read through the same external store the lock itself runs on, rather than
@@ -95,7 +94,7 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't request deletion",
-        fallbackMessage: "We couldn't send that request right now.",
+        fallbackMessage: "Try again.",
       });
     },
   });
@@ -124,7 +123,7 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
         if (!hasHardware || !isEnrolled) {
           pushToast({
             tone: "error",
-            title: "Couldn't enable app lock",
+            title: "Couldn't turn on app lock",
             message: "Set up a passcode or biometrics in your device settings first.",
           });
           return;
@@ -143,19 +142,20 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
   }
 
   return (
-    <Screen
-      bottomPaddingMode="tabbed"
+    <SettingsPage
+      art="security"
+      caption="Protect your account and your organization's schedule with a strong password and two‑factor authentication."
+      embedded={embedded}
+      title="Security & sessions"
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       scrollEnabled={contentState.kind !== "loading"}
     >
-      {embedded ? <PaneTitle title="Security & sessions" /> : null}
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
           <ProfileSkeleton
             sections={[
-              { rows: 2, rowVariant: "nav" },
-              { rows: 1, rowVariant: "nav" },
+              { rows: 3, rowVariant: "nav" },
               ...(appLockUnsupported ? [] : [{ rows: 1, rowVariant: "toggle" as const }]),
             ]}
             showHero={false}
@@ -177,47 +177,47 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
       ) : profileQuery.data ? (
         <>
           {profileQuery.data.pendingAccountDeletionRequest ? (
-            <StatusBanner body={PENDING_ACCOUNT_DELETION_MESSAGE} title="Request pending" />
+            <StatusBanner
+              body={PENDING_ACCOUNT_DELETION_MESSAGE}
+              title="Account deletion requested"
+            />
           ) : null}
 
-          <ProfileSection title="Sign-in">
+          <ProfileSection>
             <ProfileList>
               <ProfileNavRow
                 iconName="key"
                 label="Password"
-                onPress={() => router.push("/(tabs)/profile/password")}
+                opensPage={false}
+                onPress={() => setOpenSheet("password")}
               />
               <ProfileNavRow
                 iconName="permissions"
-                isLast
                 label="Two-factor authentication"
-                value={profileQuery.data.user.mfaEnabled ? "Enabled" : "Not enabled"}
-                onPress={() => router.push("/(tabs)/profile/two-factor")}
+                opensPage={false}
+                value={profileQuery.data.user.mfaEnabled ? "On" : "Off"}
+                onPress={() => setOpenSheet("twoFactor")}
               />
-            </ProfileList>
-          </ProfileSection>
 
-          <ProfileSection title="Devices">
-            <ProfileList>
               <ProfileNavRow
                 iconName="phone"
                 isLast
                 label="Signed-in devices"
-                value={formatSessionCount(activeSessionCount)}
+                value={String(activeSessionCount)}
                 onPress={() => router.push("/(tabs)/profile/sessions")}
               />
             </ProfileList>
           </ProfileSection>
 
           {!appLockUnsupported ? (
-            <ProfileSection title="App lock">
+            <ProfileSection>
               <ProfileList>
                 <ProfileSwitchRow
                   accessibilityLabel="App lock"
                   detail={APP_LOCK_DESCRIPTION}
                   disabled={appLockToggling}
                   isLast
-                  label="Require unlock on this device"
+                  label="App lock"
                   value={appLockEnabled}
                   onValueChange={(next) => void toggleAppLock(next)}
                 />
@@ -225,13 +225,12 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
             </ProfileSection>
           ) : null}
 
-          {canRequestDeletion ? (
+          {canRequestDeletion && !profileQuery.data.pendingAccountDeletionRequest ? (
             <ProfileSection>
               {IS_NATIVE_LIST ? (
                 <ProfileList>
                   <ProfileListAction
                     align="center"
-                    disabled={Boolean(profileQuery.data.pendingAccountDeletionRequest)}
                     isLast
                     label="Request account deletion"
                     loading={deletionRequestMutation.isPending}
@@ -241,10 +240,7 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
                 </ProfileList>
               ) : (
                 <Button
-                  disabled={
-                    deletionRequestMutation.isPending ||
-                    Boolean(profileQuery.data.pendingAccountDeletionRequest)
-                  }
+                  disabled={deletionRequestMutation.isPending}
                   label="Request account deletion"
                   loading={deletionRequestMutation.isPending}
                   onPress={() => setIsConfirmingDeletion(true)}
@@ -268,6 +264,12 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
         title="Request account deletion?"
         visible={isConfirmingDeletion}
       />
-    </Screen>
+      <PasswordSheet
+        mfaEnabled={Boolean(profileQuery.data?.user.mfaEnabled)}
+        onDismiss={() => setOpenSheet(null)}
+        visible={openSheet === "password"}
+      />
+      <TwoFactorSheet onDismiss={() => setOpenSheet(null)} visible={openSheet === "twoFactor"} />
+    </SettingsPage>
   );
 }

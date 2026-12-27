@@ -13,8 +13,6 @@ import {
   mobileSpace,
 } from "../../../shared/theme/tokens";
 import { ProfileIcon } from "../../profile/components/ProfilePrimitives";
-import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
-import { AppIcon } from "../../../shared/components/AppIcon";
 import type { AppIconName } from "../../../shared/components/app-icons";
 
 export type AddPersonKind = "scheduled" | "management";
@@ -84,7 +82,6 @@ function KindOption({
         <Text style={styles.optionLabel}>{label}</Text>
         <Text style={styles.optionDescription}>{description}</Text>
       </View>
-      <AppIcon color={mobileColors.textSubtle} name="forward" size={22} />
     </PressableRow>
   );
 }

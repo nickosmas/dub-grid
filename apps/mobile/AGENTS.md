@@ -428,11 +428,24 @@ Choose the surface by the user's task:
 - **Confirmation behavior:** backdrop and Android back mean Cancel while idle.
   Pending work blocks every dismissal path. Keep request failures in the
   active surface via `error`, rather than a toast or an obscured parent.
-- **A sheet's close button stays mounted while the sheet is busy.** A
-  `dismissDisabled` task sheet shows it disabled at reduced opacity rather than
-  unmounting it; only a `presentationKind="gate"` sheet has no close button.
-  It renders as a sibling of the pan `GestureDetector`, never inside it, so a
-  slidy thumb tap cannot be swallowed as the start of a drag.
+- **Every sheet has one layout** (owner, 2026-12-26), drawn by `SheetBar`: the
+  title in the center, the X at the right, and Back at the left on a later step
+  (`<SheetHeader onBack>`). The main action is a full-width button at the foot
+  with its whole label, just above the keyboard, never in the bar and never a
+  checkmark; a long list scrolls behind it. The X replaces Cancel, so no footer
+  has a Cancel, Not now or Done beside its action. Two real answers sit side by
+  side (Decline and Approve, Clear all and Done), and a sheet that only offers
+  choices has no button. Explaining text is left-aligned with the text inside a
+  field (`mobileSheetText`).
+- **The X stays mounted while the sheet is busy**, dimmed, rather than
+  unmounting. Only a `presentationKind="gate"` sheet, which must be answered,
+  has none.
+- **A yes or no is the phone's own alert, never a sheet**
+  (`ConfirmationModal.native.tsx`), and it takes no controls of its own.
+- **Only a row that opens a page has a chevron** (owner, 2026-12-26). One that
+  opens a sheet, an app or the share sheet passes `opensPage={false}` to
+  `ProfileNavRow`. The password, two-factor and the calendar subscription are
+  sheets; what holds a list or several settings stays a page.
 - **Dirty means anything changed and not yet saved** (owner, 2026-11-10), a
   single radio choice included, compared against the values the surface opened
   on: id lists as sets (`sameIds`), text trimmed on both sides, and a baseline
@@ -441,9 +454,7 @@ Choose the surface by the user's task:
   `onDiscard` (reset selections) from `onClose` (drop the mode) for the
   sequencing reason `useModalHandoff` documents.
   Use specific sentence-case action labels and an action-specific `iconName`
-  when helpful; danger does not imply a trash icon. Horizontal actions put
-  Cancel left and Confirm right, always side by side. Long labels wrap inside
-  their equal-width buttons. Motion is restrained.
+  when helpful; danger does not imply a trash icon. Motion is restrained.
 
 Sheets have a grabber, 40pt top corners, and extend to the bottom edge.
 
@@ -558,7 +569,7 @@ this — never hand-roll the `hasUnsavedChanges` + `showDiscardConfirmation` +
 shared.
 
 - **`useUnsavedChangesGuard()`** owns the decision. Point the sheet's
-  `onDismiss` _and_ its Cancel button at `guard.requestClose`, and render
+  `onDismiss`, which the X calls too, at `guard.requestClose`, and render
   `<ConfirmationModal {...guard.confirmationProps} />` as a sibling. Its
   `onDiscard` runs on **every** exit through the guard, clean or dirty, except
   after a Save: it is the reset, not a side effect of confirming.
@@ -573,8 +584,7 @@ shared.
 - **Pass `hasUnsavedChanges={guard.isDirty}` to a guarded `BottomSheetModal`**
   (and `dismissDisabled` while it saves). The native sheet closes itself on a
   swipe, scrim tap or Android back before `onDismiss` can refuse, so while it
-  is dirty those are off, Android gains a close button, and the close button
-  and Cancel ask instead.
+  is dirty those are off and the X asks instead.
 - **`useNavigationDiscardGuard(guard)`** adds back navigation to that same
   guard, for a screen with an inline editor. One guard, one confirmation, three
   triggers — a second guard would mean two modals racing. It covers stack

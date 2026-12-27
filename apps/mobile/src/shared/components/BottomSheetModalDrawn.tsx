@@ -20,6 +20,7 @@ import {
 } from "../theme/tokens";
 import { InsideSheetContext } from "../layout/insideSheet";
 import { AppText } from "./AppText";
+import { ButtonSizeContext } from "./Button";
 import { SHEET_OVERDRAG_LIMIT, useSheetDragToDismiss } from "../hooks/useSheetDragToDismiss";
 import { useIsDarkMode, useMobileColors, useSheetColors } from "../providers/ThemeModeProvider";
 import { KEYBOARD_DISMISS_MODE } from "./keyboard-dismiss";
@@ -105,7 +106,7 @@ export type BottomSheetModalProps = {
    * The sheet holds unsaved input behind an unsaved-changes guard. The native
    * sheet closes itself on a drag, scrim tap or Android back before
    * `onDismiss` can refuse, so while this is true it takes none of them and
-   * the close button and Cancel ask instead. The drawn sheet already defers
+   * the close button asks instead. The drawn sheet already defers
    * every exit to `onDismiss`, so it needs nothing here.
    */
   hasUnsavedChanges?: boolean;
@@ -329,7 +330,11 @@ export function BottomSheetModal({
                       {children}
                     </View>
                   )}
-                  {footer ? <View style={styles.footer}>{footer}</View> : null}
+                  {footer ? (
+                    <View style={styles.footer}>
+                      <ButtonSizeContext.Provider value="lg">{footer}</ButtonSizeContext.Provider>
+                    </View>
+                  ) : null}
                 </View>
               </GestureDetector>
               {/* The one *visible* way out. The drag, the outside tap and the
@@ -444,7 +449,9 @@ const createStyles = (
     // from under it: "Deactivate Margaret Sullivan?" ran straight through the
     // X. Reserve the button's column plus a gap, so a long title wraps or
     // truncates before it gets there.
+    // Both sides alike, so the title stays on the sheet's center line.
     headerWithClose: {
+      paddingLeft: mobileSpace.xl + CLOSE_BUTTON_SIZE + mobileSpace.md,
       paddingRight: mobileSpace.xl + CLOSE_BUTTON_SIZE + mobileSpace.md,
     },
     root: {
@@ -531,21 +538,36 @@ export function SheetHeader({
   title,
   subtitle,
   icon,
+  onBack,
 }: {
   title: string;
   subtitle?: string;
+  /** Returns to the step before, from the left; the X still closes the sheet. */
+  onBack?: () => void;
   icon?: AppIconName;
 }) {
   const mobileColors = useMobileColors();
 
   return (
     <View style={sheetHeaderStyles.root}>
+      {onBack ? (
+        <Pressable
+          accessibilityLabel="Back"
+          accessibilityRole="button"
+          hitSlop={10}
+          style={sheetHeaderStyles.back}
+          onPress={onBack}
+        >
+          <AppIcon color={mobileColors.textPrimary} name="back" size={20} />
+        </Pressable>
+      ) : null}
       {icon ? <AppIcon color={mobileColors.brand} name={icon} size={28} /> : null}
       {/* Chrome-sized (no OS text scaling), like `fit="fixed"`, but allowed a
           second line: a title that names a person ("Deactivate Margaret
           Sullivan?") must not lose the name to an ellipsis for the sake of one
           line, and the close button stays pinned to the first line either way. */}
       <AppText
+        align="center"
         allowFontScaling={false}
         ellipsizeMode="tail"
         numberOfLines={2}
@@ -565,6 +587,15 @@ export function SheetHeader({
 const sheetHeaderStyles = StyleSheet.create({
   root: {
     gap: mobileSpace.xs,
+  },
+  back: {
+    position: "absolute",
+    left: -(CLOSE_BUTTON_SIZE + mobileSpace.md),
+    top: (SHEET_TITLE_LINE_HEIGHT - CLOSE_BUTTON_SIZE) / 2,
+    width: CLOSE_BUTTON_SIZE,
+    height: CLOSE_BUTTON_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
 
@@ -621,8 +652,10 @@ export function SheetActions({
 
 const createCopyStyles = (_mobileColors: MobileColors) =>
   StyleSheet.create({
+    // In line with the text inside a field.
     copy: {
       gap: mobileSpace.sm,
+      paddingHorizontal: mobileSpace.md,
     },
     link: {
       marginTop: mobileSpace.xs,

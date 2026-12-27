@@ -1,5 +1,5 @@
+import type { AppIconName } from "../../../shared/components/app-icons";
 import { useEffect, useRef, useState } from "react";
-import { PaneTitle } from "../../../shared/layout/PaneTitle";
 import { useReturnToSplit } from "../../../shared/layout/useReturnToSplit";
 import { mobileSpace } from "../../../shared/theme/tokens";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -27,7 +27,6 @@ import { Button } from "../../../shared/components/Button";
 import { InlineError } from "../../../shared/components/InlineError";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
-import { Screen } from "../../../shared/components/Screen";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { DISCARD_CONFIRM, EditBarActions } from "../../../shared/navigation/EditBarActions";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
@@ -71,6 +70,7 @@ import {
   ProfileSection,
   ProfileTextInput,
 } from "../components/ProfilePrimitives";
+import { SettingsPage } from "../components/SettingsPage";
 import { isRoleCertificationBlocked } from "../lib/role-certification";
 import {
   makeProfileDraft as makeDraft,
@@ -93,7 +93,7 @@ import {
 import { getMobileStepUpMethod } from "../lib/step-up";
 import { ADMINISTRATIVE_TEAM_LABELS, describeEmploymentStatus } from "@dubgrid/domain";
 
-const PENDING_PROFILE_CHANGE_MESSAGE = "A profile change request is pending admin review.";
+const PENDING_PROFILE_CHANGE_MESSAGE = "Waiting for an Admin to review it.";
 
 type SaveConfirmation =
   | { kind: "email"; email: string; isNameRequest: boolean; hasOtherChanges: boolean }
@@ -372,7 +372,7 @@ export default function ProfileWorkScreen({
               : EMAIL_UNAVAILABLE_MESSAGE
             : savedOthers
               ? "Your other changes were saved, but we couldn't change your email. Try again."
-              : "We couldn't change your email. Try again.";
+              : "Couldn't change your email. Try again.";
         }
       }
 
@@ -389,9 +389,7 @@ export default function ProfileWorkScreen({
       if (getMobileStepUpMethod(error)) return;
       // Closing the question about your shifts keeps the form open, unsaved.
       if (error instanceof FocusAreaShiftsCancelledError) return;
-      setSaveError(
-        getClientFriendlyErrorMessage(error, "We couldn't save your profile right now."),
-      );
+      setSaveError(getClientFriendlyErrorMessage(error, "Couldn't save your profile."));
     },
     onSuccess: async (result) => {
       setSaveConfirmation(null);
@@ -456,6 +454,39 @@ export default function ProfileWorkScreen({
         ]
       : [];
   const pushSettled = usePushSettled();
+
+  // Shown to everyone, someone with no staff record included.
+  const workRows: WorkRow[] = [];
+  if (profile && linkedEmployee) {
+    workRows.push({
+      iconName: "staffStatus",
+      label: "Status",
+      value: describeEmploymentStatus(linkedEmployee.status, linkedEmployee.awayUntil),
+    });
+    if (linkedEmployee.employeeNumber != null) {
+      workRows.push({
+        iconName: "idCard",
+        label: "Employee ID",
+        value: `#${linkedEmployee.employeeNumber}`,
+      });
+    }
+    workRows.push({
+      iconName: "organization",
+      label: profile.currentOrg.labels.department,
+      value: departmentNames.length > 0 ? departmentNames.join(", ") : "Not set",
+    });
+  }
+  // A super admin edits their own teams from the sheet a manager gets on a
+  // teammate, as on web.
+  const canEditTeams = canManageManagementAccess && managementSubject !== null;
+  if (canEditTeams || !linkedEmployee || managementDepartmentNames.length > 0) {
+    workRows.push({
+      iconName: "job",
+      label: ADMINISTRATIVE_TEAM_LABELS.plural,
+      value: managementDepartmentNames.length > 0 ? managementDepartmentNames.join(", ") : "None",
+      ...(canEditTeams ? { onPress: () => setShowManagementAccess(true) } : {}),
+    });
+  }
 
   const editFieldErrors =
     draft && profile
@@ -572,12 +603,9 @@ export default function ProfileWorkScreen({
   // and the tests keep them along the bottom. They join the bar once the push
   // has finished: during it, iOS morphed Profile's Edit into a long pill on
   // the way to this checkmark.
-  // Embedded beside Profile on an open iPhone Duo, the bar is the list's: the
-  // actions join it once there is an edit, in place of its pen, so editing
-  // reads the same as on the phone.
-  const actionsInBar = IS_NATIVE_LIST && (!embedded || hasChanges);
+  // They appear with an edit, so a page only being read has Back alone.
   const barActions =
-    actionsInBar && pushSettled ? (
+    IS_NATIVE_LIST && hasChanges && pushSettled ? (
       <EditBarActions
         save={{
           label: isNameRequest ? "Send" : "Save",
@@ -586,25 +614,23 @@ export default function ProfileWorkScreen({
             !draft ||
             !profile ||
             saveMutation.isPending ||
-            !hasChanges ||
             hasValidationErrors ||
             contactCheck.checking ||
             !permissionsKnown,
           loading: saveMutation.isPending,
           onPress: handleSave,
         }}
-        discard={
-          hasChanges
-            ? { label: "Discard", onPress: discardChanges, confirm: DISCARD_CONFIRM }
-            : null
-        }
+        discard={{ label: "Discard", onPress: discardChanges, confirm: DISCARD_CONFIRM }}
       />
     ) : null;
 
   return (
-    <Screen
-      bottomPaddingMode="tabbed"
-      footer={actionsInBar ? null : footer}
+    <SettingsPage
+      art="details"
+      caption="Your organization uses this information to identify and contact you. Keep it accurate and up to date."
+      embedded={embedded}
+      title="Profile details"
+      footer={IS_NATIVE_LIST ? null : footer}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       // A skeleton is a placeholder, not content: it must not scroll, and there
@@ -613,16 +639,12 @@ export default function ProfileWorkScreen({
       // state real space to centre in without leaving scroll mode.
       scrollEnabled={contentState.kind !== "loading"}
     >
-      {embedded ? <PaneTitle title="Profile details" /> : null}
       {barActions}
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
           <ProfileSkeleton
-            // The staff record (status, department, focus area) only for a
-            // member the organization schedules; the account fields for all.
-            sections={
-              bootstrapQuery.data?.linkedEmployee ? [{ rows: 3 }, { rows: 4 }] : [{ rows: 4 }]
-            }
+            // Personal details, then work.
+            sections={[{ rows: 4, rowVariant: "field" }, { rows: 3 }]}
             showHero={false}
           />
         ) : null
@@ -652,7 +674,7 @@ export default function ProfileWorkScreen({
       ) : (
         <>
           {profile.pendingProfileChangeRequest ? (
-            <StatusBanner body={PENDING_PROFILE_CHANGE_MESSAGE} title="Request pending" />
+            <StatusBanner body={PENDING_PROFILE_CHANGE_MESSAGE} title="Name change requested" />
           ) : null}
 
           {/* No organization block here. This page is the account and staff
@@ -663,57 +685,6 @@ export default function ProfileWorkScreen({
           {saveError && !showSaveConfirmation ? <InlineError message={saveError} /> : null}
           {draft ? (
             <>
-              {linkedEmployee ? (
-                <ProfileSection title="Staff profile">
-                  <ProfileList>
-                    <ProfileInfoRow
-                      iconName="staffStatus"
-                      label="Status"
-                      value={describeEmploymentStatus(
-                        linkedEmployee.status,
-                        linkedEmployee.awayUntil,
-                      )}
-                    />
-                    {linkedEmployee.employeeNumber != null ? (
-                      <ProfileInfoRow
-                        iconName="idCard"
-                        label="Employee ID"
-                        value={`#${linkedEmployee.employeeNumber}`}
-                      />
-                    ) : null}
-                    <ProfileInfoRow
-                      iconName="organization"
-                      isLast={!canManageManagementAccess && managementDepartmentNames.length === 0}
-                      label={profile.currentOrg.labels.department}
-                      value={departmentNames.length > 0 ? departmentNames.join(", ") : "Not set"}
-                    />
-                    {/* Your own management departments, editable where web
-                        lets a super admin edit them, from the same sheet a
-                        manager gets on a teammate. Clearing every department
-                        there is how management access is given up. */}
-                    {canManageManagementAccess && managementSubject ? (
-                      <ProfileNavRow
-                        iconName="job"
-                        isLast
-                        label={ADMINISTRATIVE_TEAM_LABELS.plural}
-                        value={
-                          managementDepartmentNames.length > 0
-                            ? managementDepartmentNames.join(", ")
-                            : "Not on an administrative team"
-                        }
-                        onPress={() => setShowManagementAccess(true)}
-                      />
-                    ) : managementDepartmentNames.length > 0 ? (
-                      <ProfileInfoRow
-                        iconName="job"
-                        isLast
-                        label={ADMINISTRATIVE_TEAM_LABELS.plural}
-                        value={managementDepartmentNames.join(", ")}
-                      />
-                    ) : null}
-                  </ProfileList>
-                </ProfileSection>
-              ) : null}
               <EditPanel
                 canEditProfileDirectly={canEditProfileDirectly}
                 certificationLabel={profile.currentOrg.labels.certification}
@@ -733,6 +704,7 @@ export default function ProfileWorkScreen({
                 roleLabel={profile.currentOrg.labels.role}
                 roles={roles}
                 useCompactRoleCertificationLabels={useCompactRoleCertificationLabels}
+                workRows={workRows}
                 saving={saveMutation.isPending}
               />
             </>
@@ -744,8 +716,8 @@ export default function ProfileWorkScreen({
           saveConfirmation?.kind === "email"
             ? undefined
             : saveConfirmation?.hasOtherChanges
-              ? "An admin will review your new name. Your other edits will be saved."
-              : "An admin will review your new name."
+              ? "An Admin will review your new name. Your other edits will be saved."
+              : "An Admin will review your new name."
         }
         summary={saveConfirmationPoints.length > 0 ? { points: saveConfirmationPoints } : undefined}
         error={saveError}
@@ -772,9 +744,7 @@ export default function ProfileWorkScreen({
               !getMobileStepUpMethod(error) &&
               !(error instanceof FocusAreaShiftsCancelledError)
             ) {
-              setSaveError(
-                getClientFriendlyErrorMessage(error, "We couldn't save your profile right now."),
-              );
+              setSaveError(getClientFriendlyErrorMessage(error, "Couldn't save your profile."));
             }
           }
         }}
@@ -797,9 +767,17 @@ export default function ProfileWorkScreen({
           visible={showManagementAccess}
         />
       ) : null}
-    </Screen>
+    </SettingsPage>
   );
 }
+
+type WorkRow = {
+  iconName: AppIconName;
+  label: string;
+  value: string;
+  /** Opens the sheet that edits it. */
+  onPress?: () => void;
+};
 
 /** Names in the order Settings lists them, the way a teammate's page reads them. */
 function namesInOrgOrder(
@@ -829,6 +807,7 @@ function EditPanel({
   roleLabel,
   roles,
   useCompactRoleCertificationLabels,
+  workRows,
   saving,
 }: {
   canEditProfileDirectly: boolean;
@@ -846,6 +825,7 @@ function EditPanel({
   roleLabel: string;
   roles: MobileBootstrapRole[];
   useCompactRoleCertificationLabels: boolean;
+  workRows: WorkRow[];
   saving: boolean;
 }) {
   const [focusedField, setFocusedField] = useState<
@@ -868,7 +848,39 @@ function EditPanel({
       ? ["Saving now removes you from the schedule. You'll stay on your administrative teams."]
       : [];
 
-  const isOnSchedule = draft.focusAreaIds.length > 0;
+  // What an editor changes below is only read by everyone else.
+  const allWorkRows = [...workRows];
+  if (hasLinkedEmployee && !canEditProfileDirectly) {
+    allWorkRows.push({
+      iconName: "job",
+      label: "Employment",
+      value: draft.employmentType === "part_time" ? "Part-time" : "Full-time",
+    });
+    // As on web, someone who only manages has no schedule fields.
+    if (draft.focusAreaIds.length > 0) {
+      allWorkRows.push(
+        {
+          iconName: "certification",
+          label: certificationLabel,
+          value: namesInOrgOrder(
+            draft.certificationId == null ? [] : [draft.certificationId],
+            certifications,
+            useCompactRoleCertificationLabels,
+          ),
+        },
+        {
+          iconName: "focusAreas",
+          label: focusAreaLabel,
+          value: namesInOrgOrder(draft.focusAreaIds, focusAreas, false),
+        },
+        {
+          iconName: "role",
+          label: roleLabel,
+          value: namesInOrgOrder(draft.roleIds, roles, useCompactRoleCertificationLabels),
+        },
+      );
+    }
+  }
 
   const setField = <K extends keyof ProfileDraft>(key: K, value: ProfileDraft[K]) => {
     onChange({ ...draft, [key]: value });
@@ -885,12 +897,11 @@ function EditPanel({
     <>
       {!canEditProfileDirectly ? (
         <StatusBanner
-          body="An Admin reviews name changes. A new phone number saves right away, and a new email needs confirming from both your current and new inboxes."
-          title="Editing your profile"
+          title="An Admin reviews name changes. Confirm a new email from both inboxes."
           tone="info"
         />
       ) : null}
-      <ProfileSection title="Personal details">
+      <ProfileSection>
         <ProfilePanel>
           <ProfileTextInput
             accessibilityLabel="First name"
@@ -953,6 +964,33 @@ function EditPanel({
         </ProfilePanel>
       </ProfileSection>
 
+      {allWorkRows.length > 0 ? (
+        <ProfileSection>
+          <ProfileList>
+            {allWorkRows.map((row, index) => {
+              const { onPress, ...shown } = row;
+              const isLast = index === allWorkRows.length - 1;
+              return onPress ? (
+                <ProfileNavRow
+                  key={row.label}
+                  {...shown}
+                  isLast={isLast}
+                  onPress={onPress}
+                  opensPage={false}
+                />
+              ) : (
+                <ProfileInfoRow
+                  key={row.label}
+                  {...shown}
+                  emphasis={allWorkRows.some((other) => other.onPress) ? "label" : "value"}
+                  isLast={isLast}
+                />
+              );
+            })}
+          </ProfileList>
+        </ProfileSection>
+      ) : null}
+
       {hasLinkedEmployee && canEditProfileDirectly ? (
         <>
           <ProfileSection holdsGroups>
@@ -1014,7 +1052,7 @@ function EditPanel({
             />
           </ProfileSection>
 
-          <ProfileSection title="Notes">
+          <ProfileSection title="Internal notes">
             <ProfilePanel>
               <ProfileTextInput
                 accessibilityLabel="Internal notes"
@@ -1034,44 +1072,6 @@ function EditPanel({
         </>
       ) : null}
 
-      {hasLinkedEmployee && !canEditProfileDirectly ? (
-        <ProfileSection title="Work">
-          <ProfileList>
-            <ProfileInfoRow
-              iconName="job"
-              isLast={!isOnSchedule}
-              label="Employment"
-              value={draft.employmentType === "part_time" ? "Part-time" : "Full-time"}
-            />
-            {/* As on web, someone who only manages has no schedule fields. */}
-            {isOnSchedule ? (
-              <>
-                <ProfileInfoRow
-                  iconName="certification"
-                  label={certificationLabel}
-                  value={namesInOrgOrder(
-                    draft.certificationId == null ? [] : [draft.certificationId],
-                    certifications,
-                    useCompactRoleCertificationLabels,
-                  )}
-                />
-                <ProfileInfoRow
-                  iconName="focusAreas"
-                  label={focusAreaLabel}
-                  value={namesInOrgOrder(draft.focusAreaIds, focusAreas, false)}
-                />
-                <ProfileInfoRow
-                  iconName="role"
-                  isLast
-                  label={roleLabel}
-                  value={namesInOrgOrder(draft.roleIds, roles, useCompactRoleCertificationLabels)}
-                />
-              </>
-            ) : null}
-          </ProfileList>
-        </ProfileSection>
-      ) : null}
-
       {isNameRequest ? (
         <ProfileSection title="Name change request">
           <ProfilePanel>
@@ -1082,7 +1082,7 @@ function EditPanel({
               focused={focusedField === "requestNote"}
               label="Note for admins (optional)"
               multiline
-              placeholder="Add context for your admin"
+              placeholder="Add context for your Admin"
               value={draft.requestNote}
               onBlur={() => setFocusedField(null)}
               onChangeText={(value) => setField("requestNote", value)}

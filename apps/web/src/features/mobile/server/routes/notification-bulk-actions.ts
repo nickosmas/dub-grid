@@ -29,6 +29,6 @@ export async function POST(req: NextRequest) {
     const payload = await bulkMutateMobileNotifications(auth, parsed.data);
     return NextResponse.json(mobileNotificationBulkResponseSchema.parse(payload));
   } catch {
-    return NextResponse.json({ error: "We couldn't update those notifications." }, { status: 400 });
+    return NextResponse.json({ error: "Couldn't update those notifications." }, { status: 400 });
   }
 }

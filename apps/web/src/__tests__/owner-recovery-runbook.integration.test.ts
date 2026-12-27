@@ -11,6 +11,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "pg";
 import { applyMissingMigrations } from "./helpers/missing-migrations";
+import { makePlatformLeads } from "./helpers/platform-leads";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -31,7 +32,7 @@ const [restoreOwner, makeOwner] = [
 const profile = async (email: string) =>
   (
     await db.query(
-      `SELECT p.id, p.is_platform_owner AS owner, p.deactivated_at,
+      `SELECT p.id, (SELECT l.role = 'owner' FROM public.platform_leads l WHERE l.user_id = p.id) AS owner, p.deactivated_at,
               (SELECT count(*)::int FROM auth.mfa_factors f WHERE f.user_id = p.id) AS factors
          FROM public.profiles p JOIN auth.users u ON u.id = p.id WHERE u.email = $1`,
       [email],
@@ -45,7 +46,7 @@ afterAll(async () => {
 describe.runIf(ready)("the Owner recovery runbook", () => {
   beforeEach(async () => {
     await db.query("BEGIN");
-    await applyMissingMigrations(db, "185");
+    await applyMissingMigrations(db, "190");
   });
   afterEach(async () => {
     await db.query("ROLLBACK");
@@ -80,10 +81,7 @@ describe.runIf(ready)("the Owner recovery runbook", () => {
       `UPDATE public.organization_memberships SET archived_at = now() WHERE user_id = $1`,
       [id],
     );
-    await db.query(
-      `UPDATE public.profiles SET platform_role = 'gridmaster', org_id = NULL WHERE id = $1`,
-      [id],
-    );
+    await makePlatformLeads(db, [id]);
     await db.query(sql);
     expect(await profile(ADMINISTRATOR)).toMatchObject({ owner: true });
   });

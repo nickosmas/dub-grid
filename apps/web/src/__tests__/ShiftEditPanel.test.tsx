@@ -1753,7 +1753,7 @@ describe("ShiftEditPanel", () => {
       expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: "Make Repeating" }));
+      await user.click(screen.getByRole("button", { name: "Make repeating" }));
 
       const createRepeatingShiftButton = screen.getByRole("button", {
         name: "Create repeating shift",
@@ -1773,7 +1773,7 @@ describe("ShiftEditPanel", () => {
 
       expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Make Repeating" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Make repeating" })).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "Create repeating shift" }),
       ).not.toBeInTheDocument();
@@ -1783,7 +1783,7 @@ describe("ShiftEditPanel", () => {
       const user = userEvent.setup();
       const { container } = render(<RepeatFlowPanel />);
 
-      await user.click(screen.getByRole("button", { name: "Make Repeating" }));
+      await user.click(screen.getByRole("button", { name: "Make repeating" }));
 
       expect(container.querySelector('input[type="date"]')).toBeNull();
       expect(screen.getByText("January 2024")).toBeInTheDocument();
@@ -1801,7 +1801,7 @@ describe("ShiftEditPanel", () => {
 
       render(<RepeatFlowPanel />);
 
-      await user.click(screen.getByRole("button", { name: "Make Repeating" }));
+      await user.click(screen.getByRole("button", { name: "Make repeating" }));
       await user.click(screen.getByLabelText("On date"));
       await user.click(screen.getByRole("button", { name: "Create repeating shift" }));
 
@@ -1813,10 +1813,10 @@ describe("ShiftEditPanel", () => {
 
       render(<RepeatAbsenceFlowPanel />);
 
-      await user.click(screen.getByRole("button", { name: "Make Repeating" }));
+      await user.click(screen.getByRole("button", { name: "Make repeating" }));
 
-      expect(screen.getByText("Repeating Absence")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Create Repeating Absence" })).toBeInTheDocument();
+      expect(screen.getByText("Repeating absence")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Create repeating absence" })).toBeInTheDocument();
     });
 
     it("renders the repeat preview badge with split grid labels in name mode", async () => {
@@ -1824,7 +1824,7 @@ describe("ShiftEditPanel", () => {
 
       render(<RepeatNameFlowPanel />);
 
-      await user.click(screen.getByRole("button", { name: "Make Repeating" }));
+      await user.click(screen.getByRole("button", { name: "Make repeating" }));
 
       const preview = document.querySelector(
         '[data-repeat-shift-preview="true"]',
@@ -1860,7 +1860,7 @@ describe("ShiftEditPanel", () => {
         />,
       );
 
-      const makeRepeating = screen.getByRole("button", { name: "Make Repeating" });
+      const makeRepeating = screen.getByRole("button", { name: "Make repeating" });
       expect(makeRepeating).toBeEnabled();
       await user.click(makeRepeating);
 
@@ -1878,7 +1878,7 @@ describe("ShiftEditPanel", () => {
     async function submitRepeat(onRepeatConfirm: MockFn) {
       const user = userEvent.setup();
       render(<RepeatFlowPanel onRepeatConfirm={onRepeatConfirm} />);
-      await user.click(screen.getByRole("button", { name: "Make Repeating" }));
+      await user.click(screen.getByRole("button", { name: "Make repeating" }));
       await user.click(screen.getByRole("button", { name: "Create repeating shift" }));
       return user;
     }
@@ -1902,7 +1902,7 @@ describe("ShiftEditPanel", () => {
 
       const dialog = await screen.findByRole("alertdialog", { name: "Replace existing shifts?" });
       expect(dialog).toHaveTextContent(
-        "2 of these days already have a shift or absence. Replace puts the repeating shift in their place. Keep existing leaves them as they are and skips those days.",
+        "2 of these days already have a shift or absence. Keep existing skips those days.",
       );
       expect(onRepeatConfirm).not.toHaveBeenCalled();
 
@@ -2370,7 +2370,7 @@ describe("ShiftEditPanel", () => {
       body: "Laura would work Carol's Evening Shift. Carol would work Laura's Day Shift · Supervisor.",
       asked: "Asked Nov 14, 2026, 8:02 AM PST.",
       awaitingApproval: true,
-      notePlaceholder: "Note to Laura Marshall and Carol Henderson? (Optional)",
+      notePlaceholder: "Note to Laura Marshall and Carol Henderson (optional)",
       kind: "Swap",
       affectedSegmentIndexes: [0],
     };
@@ -3183,7 +3183,7 @@ describe("ShiftEditPanel", () => {
     it("makes Repeat unavailable on a shift with an absence, and says why", () => {
       renderDay({ currentRestOfDayAbsenceTypeId: 8, onRepeatConfirm: vi.fn() });
 
-      expect(screen.getByRole("button", { name: "Make Repeating" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Make repeating" })).toBeDisabled();
       expect(
         screen.getByText(/A shift with an absence beside it can.t repeat/),
       ).toBeInTheDocument();
@@ -3605,9 +3605,9 @@ describe("ShiftEditPanel", () => {
 
       expect(onCallOff).not.toHaveBeenCalled();
       const dialog = screen.getByRole("alertdialog", {
-        name: /^Submit a call off for your /,
+        name: /^Call off your /,
       });
-      await user.click(within(dialog).getByRole("button", { name: "Submit call off" }));
+      await user.click(within(dialog).getByRole("button", { name: "Request call-off" }));
 
       expect(onCallOff).toHaveBeenCalledWith(absenceTypes[0]);
     });

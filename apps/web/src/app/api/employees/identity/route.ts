@@ -234,7 +234,7 @@ export async function PATCH(req: NextRequest) {
     Sentry.captureException(error, { extra: { context: "employees/identity", employeeId, orgId } });
     logger.error({ error, employeeId, orgId }, "Employee identity update failed");
     return NextResponse.json(
-      { error: "We couldn't update their contact details. Try again." },
+      { error: "Couldn't update their contact details. Try again." },
       { status: 500 },
     );
   }

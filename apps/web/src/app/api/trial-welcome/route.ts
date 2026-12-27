@@ -243,7 +243,7 @@ export async function POST(req: NextRequest) {
   if (error) {
     Sentry.captureException(error, { extra: { context: "trial-welcome-dismiss" } });
     return NextResponse.json(
-      { success: false, error: "We couldn't save that change. Try again." },
+      { success: false, error: "Couldn't save that change. Try again." },
       { status: 500 },
     );
   }

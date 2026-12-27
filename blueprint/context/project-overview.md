@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40, which is
-in progress.
+Items appear in build-plan order. Every item has shipped except 40 and 70,
+which are in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -102,6 +102,7 @@ in progress.
 - **67** - The landing page opens on a facility's spreadsheet wiped away to the same two weeks in DubGrid; every screen on it is the app's own.
 - **68** - Tours of the real schedule and hands-on lessons in Practice Mode, for everyone, regular users included.
 - **69** - Gridmaster roles: the Owner runs everything, an Administrator everything customers need, and Support, Security, Operations, Billing and Engineering each get one portal page for their job.
+- **70** (in progress) - What only the DubGrid team may know has tables of its own that only the server reads: the private half of the activity log, and who the Owners and Administrators are.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -977,6 +978,35 @@ one it names.
   buttons with plain symbols, each named under its circle, Liquid Glass on
   iOS 26; Message opens the phone's own texting app (owner, 2026-12-22, option
   G). Design: "Person page: Call, Message, Email buttons" canvas.
+- Every sheet has one layout (owner, 2026-12-27): the title centered, a round X
+  at the right, Back at the left only past a sheet's first step, and the main
+  action a full-width button at the foot, just above the keyboard, with its
+  whole label. Two actions stand side by side there. No action is ever in the
+  top bar, no sheet has a Cancel button, and explanations start where a field's
+  text does. A long list scrolls behind the foot. A sheet that must be answered
+  (Your privacy, Updated Terms, Two-factor was reset) has no X, a yes or no
+  question is the phone's own alert, and a sheet never opens another sheet.
+- Only a row that opens a page has a chevron; one that opens a sheet has none.
+  Password asks for the current one first, then the code, then the new one,
+  and what is typed can be shown (owner, 2026-12-27).
+- Every row on Profile opens a page, and every one of those pages has one look
+  (owner, 2026-12-27, `SettingsPage`): a flat DubGrid blue drawing, the page's
+  name large and centered under it, one professional sentence on what the page
+  is for, then white cards with no shadow on a soft gray ground (black, with
+  gray cards, in dark). The bar holds only Back until the name has scrolled
+  under it, and Save and Discard join it with an edit. One step deeper,
+  Password, Two-factor authentication, one kind of notification and one device
+  are sheets; Signed-in devices is a page. In a drawing one object is one solid
+  tone, a second object is a lighter blue, and the bell's dot is red. Design:
+  "Settings in sheets" canvas, tab "Settings pages"
+  (https://claude.ai/artifact/WPkKizVYbYp9vtK5nGwAry).
+- Your own Profile shows your face as large as a person's page shows theirs,
+  with no Edit button: Profile details is the one way in (owner, 2026-12-27).
+- A small title over a card in the app is gray, the caption gray, on every page
+  and form (owner, 2026-12-27), and there is none where the page's title or the
+  rows already say it. A title that is itself what the reader came for, such as
+  a shift's name on Schedule, stays dark, and one on Home's colors keeps the ink
+  that reads there.
 - Where the app steps weeks or months, Today sits to the left of both arrows,
   which never move as it comes and goes (owner, 2026-12-26). The iPhone Duo's
   side column keeps Today under them.
@@ -1021,8 +1051,8 @@ one it names.
   and the button straight on the page on the right half, clear of the
   keyboard. Every word reads to AA on the pool and where the form stands,
   every day, both themes (`day-page.test.ts`). In every pose fields carry a faint hairline in the
-  day's color, the main button keeps the day's color before it can be pressed
-  (never gray), and nothing falls behind the page dots (owner, 2026-12-26). Opened out, each slide's
+  day's color, the main button is a faded version of the day's color before it can be
+  pressed (never gray), and nothing falls behind the page dots (owner, 2026-12-26). Opened out, each slide's
   preview is an iPhone Duo held wide showing the app's own split for it, and
   so is the lock screen; the words on the left follow the slide. Every
   mock-up matches the real app in that pose, from its layout and side column to
@@ -1127,8 +1157,8 @@ one it names.
 
 - Each Gridmaster role sees only what its job needs; the Owner sees everything,
   with who has each piece of work (owner, 2026-12-26). Only Owners and
-  Administrators keep the platform role in the database, and
-  `profiles.is_platform_owner` tells them apart. Everyone else on the team is
+  Administrators keep the platform role in the database, in
+  `platform_leads`, which only the server reads (item 70). Everyone else on the team is
   refused unless `platform-permissions.ts` allows it, checked by the endpoint,
   never by the token. A team account belongs to no organization.
 - You can manage anyone below you on the team, never yourself, your equals or
@@ -1187,10 +1217,14 @@ one it names.
 ### Profile
 
 - `id` (UUID) - Supabase Auth user identifier
-- `platform_role` - platform-level role, including Gridmaster
 - has memberships in one or more organizations
 - has sessions and account-level security, notification, privacy, and calendar
   preferences
+
+### Platform lead
+
+- one row per DubGrid Owner or Administrator (migration 190), read by the
+  server alone; the working roles are in `platform_role_assignments`
 
 ### Organization membership
 
@@ -1361,7 +1395,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `187`.
+  checksum-locked through `190`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

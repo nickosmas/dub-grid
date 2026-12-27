@@ -64,7 +64,7 @@ export function ViewAppButton({
       queryClient.clear();
       window.location.replace("/schedule");
     } catch (error) {
-      toast.error(formatClientErrorMessage(error, "We couldn't start the session. Try again."));
+      toast.error(formatClientErrorMessage(error, "Couldn't start the session. Try again."));
       setBusy(false);
     }
   }

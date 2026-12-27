@@ -487,7 +487,7 @@ describe("StaffView", () => {
       expect(screen.queryByRole("button", { name: /Add/ })).not.toBeInTheDocument();
       // The administrative teams are anyone's to see, read-only.
       expect(screen.getByRole("button", { name: /On Schedule/i })).toBeInTheDocument();
-      expect(screen.queryByText("Recurring Shifts")).not.toBeInTheDocument();
+      expect(screen.queryByText("Recurring schedules")).not.toBeInTheDocument();
       expect(screen.queryByRole("gridcell")).not.toBeInTheDocument();
       expect(vi.mocked(fetchOrganizationInvitations)).not.toHaveBeenCalled();
     });
@@ -509,7 +509,7 @@ describe("StaffView", () => {
       // canViewRecurringShifts is exactly what api/schedule/recurring requires,
       // so pairing it with staff-management rights here left the granted
       // permission unreachable for anyone who held only it.
-      expect(await screen.findByText("Recurring Shifts")).toBeInTheDocument();
+      expect(await screen.findByText("Recurring schedules")).toBeInTheDocument();
     });
 
     it("still loads invitation state for People administrators", async () => {
@@ -817,7 +817,7 @@ describe("StaffView", () => {
         <StaffView {...defaultProps} orgId="org-1" canViewRecurringShifts={false} />,
       );
       expect(await screen.findByText("Alice Smith")).toBeInTheDocument();
-      expect(screen.queryByText("Recurring Shifts")).not.toBeInTheDocument();
+      expect(screen.queryByText("Recurring schedules")).not.toBeInTheDocument();
     });
 
     it("renders the recurring section read-only when recurring manage permission is absent", async () => {
@@ -831,7 +831,7 @@ describe("StaffView", () => {
         />,
       );
 
-      expect(await screen.findByText("Recurring Shifts")).toBeInTheDocument();
+      expect(await screen.findByText("Recurring schedules")).toBeInTheDocument();
       expect((await screen.findAllByRole("gridcell"))[0]).toHaveAttribute("tabindex", "-1");
       expect(screen.queryByRole("button", { name: "Save Draft" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
@@ -871,7 +871,7 @@ describe("StaffView", () => {
         />,
       );
 
-      expect(await screen.findByText("Recurring Shifts")).toBeInTheDocument();
+      expect(await screen.findByText("Recurring schedules")).toBeInTheDocument();
 
       await user.click((await screen.findAllByRole("gridcell"))[0]);
       await user.click(screen.getByRole("button", { name: "pick-D" }));
@@ -941,7 +941,7 @@ describe("StaffView", () => {
         />,
       );
 
-      expect(await screen.findByText("Recurring Shifts")).toBeInTheDocument();
+      expect(await screen.findByText("Recurring schedules")).toBeInTheDocument();
       await user.click((await screen.findAllByRole("gridcell"))[0]);
 
       expect(mockShiftPickerRender).toHaveBeenCalled();
@@ -988,7 +988,7 @@ describe("StaffView", () => {
         />,
       );
 
-      expect(await screen.findByText("Recurring Shifts")).toBeInTheDocument();
+      expect(await screen.findByText("Recurring schedules")).toBeInTheDocument();
 
       await user.click((await screen.findAllByRole("gridcell"))[0]);
       expect(screen.getByRole("button", { name: "pick-D" })).toBeInTheDocument();

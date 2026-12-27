@@ -1,9 +1,7 @@
 import { useMemo, useRef, useState } from "react";
-import { PaneTitle } from "../../../shared/layout/PaneTitle";
 import { useReturnToSplit } from "../../../shared/layout/useReturnToSplit";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Linking, StyleSheet, View } from "react-native";
-import { Screen } from "../../../shared/components/Screen";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import {
@@ -29,6 +27,7 @@ import {
   ProfileSwitchRow,
   ProfileSection,
 } from "../components/ProfilePrimitives";
+import { SettingsPage } from "../components/SettingsPage";
 import { ProfileSkeleton } from "../components/ProfileSkeleton";
 import {
   NotificationCategorySheet,
@@ -135,7 +134,7 @@ export default function ProfileNotificationsScreen({
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't save preferences",
-        fallbackMessage: "We couldn't save your notification preferences.",
+        fallbackMessage: "Try again.",
       });
       // A later save still sends this toggle; after the last, show the server's.
       if (finishSave()) void prefsQuery.refetch();
@@ -170,7 +169,7 @@ export default function ProfileNotificationsScreen({
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't update push notifications",
-        fallbackMessage: "We couldn't update your push notification setting.",
+        fallbackMessage: "Try again.",
       });
     }
   };
@@ -187,18 +186,20 @@ export default function ProfileNotificationsScreen({
   );
 
   return (
-    <Screen
-      bottomPaddingMode="tabbed"
+    <SettingsPage
+      art="notifications"
+      caption="Receive timely updates about your schedule, shift requests and account."
+      embedded={embedded}
+      title="Notifications"
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       scrollEnabled={contentState.kind !== "loading"}
     >
-      {embedded ? <PaneTitle title="Notifications" /> : null}
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
           <ProfileSkeleton
             sections={[
-              { rows: 1, rowVariant: "switch" },
+              { rows: 1, rowVariant: "toggle" },
               { rows: CATEGORIES.length, rowVariant: "nav" },
             ]}
             showHero={false}
@@ -218,7 +219,7 @@ export default function ProfileNotificationsScreen({
         />
       ) : (
         <View style={styles.body}>
-          <ProfileSection title="Push notifications">
+          <ProfileSection>
             <ProfileList>
               <ProfileSwitchRow
                 accessibilityLabel="Push notifications"
@@ -226,12 +227,12 @@ export default function ProfileNotificationsScreen({
                   push.isSupported
                     ? push.permissionState === "denied"
                       ? "Notifications are off for DubGrid in your device settings."
-                      : undefined
+                      : "On this phone, even when the app is closed."
                     : "Push notifications are not supported on this device."
                 }
                 disabled={!pushSwitchEnabled || push.permissionState === "denied"}
                 isLast={!(push.isSupported && push.permissionState === "denied")}
-                label="Push to this device"
+                label="Push notifications"
                 value={push.isEnabled}
                 onValueChange={() => {
                   void togglePush();
@@ -251,7 +252,7 @@ export default function ProfileNotificationsScreen({
             </ProfileList>
           </ProfileSection>
 
-          <ProfileSection title="Categories">
+          <ProfileSection>
             <ProfileList>
               {CATEGORIES.map((cat, index) => (
                 <ProfileNavRow
@@ -259,6 +260,7 @@ export default function ProfileNotificationsScreen({
                   iconName={cat.icon}
                   isLast={index === CATEGORIES.length - 1}
                   label={cat.title}
+                  opensPage={false}
                   value={formatChannelSummary(localPrefs[cat.key])}
                   onPress={() => setOpenCategoryKey(cat.key)}
                 />
@@ -281,7 +283,7 @@ export default function ProfileNotificationsScreen({
         onDismiss={() => setOpenCategoryKey(null)}
         onToggle={(categoryKey, channel) => togglePref(categoryKey as CategoryKey, channel)}
       />
-    </Screen>
+    </SettingsPage>
   );
 }
 

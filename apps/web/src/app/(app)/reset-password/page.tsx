@@ -53,7 +53,7 @@ const OUTCOME_MESSAGES: Record<RecoveryOutcome, { heading: string; message: stri
   unconfirmed: {
     heading: "Check your new password",
     message:
-      "We couldn't confirm your new password. Try signing in with it. If it doesn't work, request a new reset link.",
+      "Couldn't confirm your new password. Try signing in with it. If it doesn't work, request a new reset link.",
   },
 };
 
@@ -261,9 +261,9 @@ function ResetPasswordContent() {
     } else if (msg.includes("weak") || msg.includes("short")) {
       setFormError("That password is too weak. Choose a stronger one.");
     } else if (isRetryableAuthRecoveryError(err)) {
-      toast.error(getWebAuthRecoveryMessage(err, "We couldn't update your password. Try again."));
+      toast.error(getWebAuthRecoveryMessage(err, "Couldn't update your password. Try again."));
     } else {
-      toast.error("We couldn't update your password. Try again.");
+      toast.error("Couldn't update your password. Try again.");
     }
   }
 
@@ -302,7 +302,7 @@ function ResetPasswordContent() {
         ) : state === "recovery" ? (
           <AuthStateCard
             heading="Check your connection"
-            message="We couldn't verify this reset link. Check your connection and try again."
+            message="Couldn't verify this reset link. Check your connection and try again."
             primaryCta={{ label: "Try again", onClick: () => void checkRecoverySession(true) }}
             secondaryCta={{ label: "Request new link", href: "/forgot-password" }}
           />
@@ -395,7 +395,7 @@ function ResetPasswordContent() {
                   spinnerColor="var(--dg-color-text-inverse)"
                   spinnerSize={20}
                 >
-                  Reset Password
+                  Reset password
                 </ButtonLoading>
               </button>
             </Form>

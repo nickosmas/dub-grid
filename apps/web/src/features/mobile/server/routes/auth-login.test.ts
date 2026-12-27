@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const checkRateLimit = vi.fn();
@@ -159,7 +160,7 @@ function createServiceClientMock(input?: {
                   error: null,
                 }
               : {
-                  data: input?.profile ?? { platform_role: "none" },
+                  data: table === "platform_leads" ? leadRow(input?.profile) : null,
                   error: null,
                 },
           ),
@@ -866,7 +867,7 @@ describe("mobile auth login route", () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({
-      error: "We couldn't find that organization. Check the domain and try again.",
+      error: "Couldn't find that organization. Check the domain and try again.",
     });
   });
 

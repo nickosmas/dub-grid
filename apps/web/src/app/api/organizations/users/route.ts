@@ -6,9 +6,10 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { membershipRowToOrganizationUser } from "@/lib/db/mappers";
 import { mapInBatches } from "@/lib/async-batch";
 import type { DbOrganizationMembership } from "@/lib/db/types";
-import type { OrganizationUser, PlatformRole } from "@/types";
+import type { OrganizationUser } from "@/types";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import logger from "@/lib/logger";
+import { readPlatformLeadIds } from "@/lib/platform-team";
 
 const searchSchema = z.object({
   orgId: z.guid(),
@@ -34,13 +35,15 @@ async function fetchOrganizationUserRows(
   const membershipRows = (memberships ?? []) as DbOrganizationMembership[];
   const userIds = membershipRows.map((membership) => membership.user_id);
 
-  const profilesResult =
+  const [profilesResult, leadIds] = await Promise.all([
     userIds.length > 0
-      ? await serviceClient
+      ? serviceClient
           .from("profiles")
-          .select("id, first_name, last_name, platform_role, created_at")
+          .select("id, first_name, last_name, created_at")
           .in("id", userIds)
-      : { data: [], error: null };
+      : { data: [], error: null },
+    readPlatformLeadIds(serviceClient, userIds),
+  ]);
 
   if (profilesResult.error) throw profilesResult.error;
 
@@ -50,16 +53,13 @@ async function fetchOrganizationUserRows(
       {
         firstName: (profile.first_name as string | null) ?? null,
         lastName: (profile.last_name as string | null) ?? null,
-        platformRole: (profile.platform_role as PlatformRole | null) ?? "none",
         createdAt: (profile.created_at as string | null) ?? null,
       },
     ]),
   );
   const hidden = new Set(hiddenUserIds);
   const visibleMemberships = membershipRows.filter(
-    (membership) =>
-      (profiles.get(membership.user_id)?.platformRole ?? "none") !== "gridmaster" &&
-      !hidden.has(membership.user_id),
+    (membership) => !leadIds.has(membership.user_id) && !hidden.has(membership.user_id),
   );
 
   // Only visible memberships reach the response, so gridmaster rows filtered out
@@ -86,7 +86,7 @@ async function fetchOrganizationUserRows(
       email: authUsers.get(membership.user_id)?.email ?? null,
       firstName: profiles.get(membership.user_id)?.firstName ?? null,
       lastName: profiles.get(membership.user_id)?.lastName ?? null,
-      platformRole: profiles.get(membership.user_id)?.platformRole ?? "none",
+      platformRole: "none",
       createdAt: profiles.get(membership.user_id)?.createdAt ?? null,
       lastSignInAt: authUsers.get(membership.user_id)?.lastSignInAt ?? null,
     }),
@@ -120,7 +120,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "organization users GET failed");
     return NextResponse.json(
-      { error: "We couldn't load the people in that organization. Refresh and try again." },
+      { error: "Couldn't load the people in that organization. Refresh and try again." },
       { status: 500 },
     );
   }

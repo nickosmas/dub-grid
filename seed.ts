@@ -3187,11 +3187,10 @@ async function main() {
           WHERE id = uid;
         END IF;
 
-        INSERT INTO public.profiles (id, org_id, platform_role, first_name, last_name, is_internal)
-        VALUES (uid, ${orgIdSql}, '${user.platform_role}', '${user.first_name}', '${user.last_name}', ${user.internal})
+        INSERT INTO public.profiles (id, org_id, first_name, last_name, is_internal)
+        VALUES (uid, ${orgIdSql}, '${user.first_name}', '${user.last_name}', ${user.internal})
         ON CONFLICT (id) DO UPDATE
           SET org_id        = EXCLUDED.org_id,
-              platform_role = EXCLUDED.platform_role,
               first_name    = EXCLUDED.first_name,
               last_name     = EXCLUDED.last_name,
               is_internal   = EXCLUDED.is_internal,
@@ -3202,17 +3201,23 @@ async function main() {
     console.log(`    ✓ ${user.label}: ${user.email}`);
   }
 
-  // The seeded Gridmasters are Owners, as migration 185 made those before it. A
-  // rehearsal can seed an older schema, which has no such column.
-  const { rows: ownerColumn } = await db.query(
-    `SELECT 1 FROM information_schema.columns
-      WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name = 'is_platform_owner'`,
+  // The seeded Gridmasters are Owners. A rehearsal seeds production's schema,
+  // which before migration 190 kept that on profiles.
+  const owners = TEST_USERS.filter((user) => user.platform_role === "gridmaster").map(
+    (user) => user.email,
   );
-  if (ownerColumn.length > 0) {
-    await db.query(
-      `UPDATE public.profiles SET is_platform_owner = TRUE WHERE platform_role = 'gridmaster'`,
-    );
-  }
+  const { rows: leadsTable } = await db.query(
+    `SELECT to_regclass('public.platform_leads') IS NOT NULL AS present`,
+  );
+  await db.query(
+    leadsTable[0].present
+      ? `INSERT INTO public.platform_leads (user_id, role)
+         SELECT id, 'owner' FROM auth.users WHERE email = ANY ($1)
+         ON CONFLICT (user_id) DO UPDATE SET role = 'owner'`
+      : `UPDATE public.profiles SET platform_role = 'gridmaster', is_platform_owner = TRUE
+          WHERE id IN (SELECT id FROM auth.users WHERE email = ANY ($1))`,
+    [owners],
+  );
 
   // ── Organization Memberships ─────────────────────────────────────────
   // Create memberships for each non-gridmaster user across all seeded organizations.

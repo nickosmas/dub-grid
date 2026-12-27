@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { isPlatformTeamAccount, platformActorCan } from "./platform-team";
@@ -6,12 +7,15 @@ type Result = { data: unknown; error: unknown };
 
 function client(profile: Result, assignment: Result): SupabaseClient {
   return {
-    from: () => {
+    from: (table: string) => {
       const chain = {
         select: () => chain,
         eq: () => chain,
         is: async () => assignment,
-        maybeSingle: async () => profile,
+        maybeSingle: async () =>
+          table === "platform_leads"
+            ? { ...profile, data: leadRow(profile.data as object) }
+            : profile,
       };
       return chain;
     },

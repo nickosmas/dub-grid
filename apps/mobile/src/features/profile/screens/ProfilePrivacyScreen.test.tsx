@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createScreenModule } from "../../../test/native";
 
+vi.mock("../../../shared/navigation/PageBarTitle", () => ({ PageBarTitle: () => null }));
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
 vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));

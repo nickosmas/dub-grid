@@ -120,7 +120,7 @@ function PeopleContent() {
       });
       return completed && updated;
     } catch (err) {
-      toast.error(formatClientErrorMessage(err, "We couldn't update their status. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't update their status. Try again."));
       return false;
     }
   };
@@ -134,7 +134,7 @@ function PeopleContent() {
       });
       return completed ? outcomes : null;
     } catch (err) {
-      toast.error(formatClientErrorMessage(err, "We couldn't change their status. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't change their status. Try again."));
       return null;
     }
   };

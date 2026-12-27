@@ -51,7 +51,7 @@ async function as(person: Person, sql: string, params: unknown[] = [], ageSecond
   await db.query("SAVEPOINT attempt");
   try {
     const { rows: profile } = await db.query<{ platform_role: string }>(
-      `SELECT platform_role::text FROM public.profiles WHERE id = $1`,
+      `SELECT CASE WHEN public.is_platform_lead($1) THEN 'gridmaster' ELSE 'none' END AS platform_role`,
       [ids[person]],
     );
     await db.query(`SELECT set_config('request.jwt.claims', $1::text, true)`, [
@@ -160,7 +160,9 @@ describe.runIf(reachable)("Administrators (185, live DB)", () => {
     const promote = `SELECT public.promote_gridmaster_by_email($1)`;
     expect((await as("admin", promote, [EMAILS.admin])).error).toBe("Unauthorized");
     await expect(
-      as("admin", `UPDATE public.profiles SET is_platform_owner = TRUE WHERE id = $1`, [ids.admin]),
+      as("admin", `UPDATE public.platform_leads SET role = 'owner' WHERE user_id = $1`, [
+        ids.admin,
+      ]),
     ).resolves.toMatchObject({ error: expect.stringContaining("permission denied") });
   });
 
@@ -178,7 +180,8 @@ describe.runIf(reachable)("Administrators (185, live DB)", () => {
     // The seed may hold other Owners; only these two matter here.
     await db.query(
       `UPDATE public.profiles SET deactivated_at = now()
-        WHERE is_platform_owner AND NOT id = ANY ($1)`,
+        WHERE NOT id = ANY ($1)
+          AND id IN (SELECT user_id FROM public.platform_leads WHERE role = 'owner')`,
       [[ids.owner, ids.other]],
     );
     expect(await setActive("other", "owner", false)).toBeNull();

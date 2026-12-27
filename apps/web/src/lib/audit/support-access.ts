@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { DUBGRID_BILLING_ACTOR_LABEL } from "@/lib/client-facing";
 import type { EnrichedAuditEntry } from "./enrich";
 import { getAuditCategory } from "./registry";
+import { readPlatformLeadIds } from "@/lib/platform-team";
 
 /**
  * A visit by the DubGrid team as the organization reads it, keyed by the row
@@ -62,16 +63,12 @@ async function fetchTeamAccountIds(
   actorIds: string[],
 ): Promise<Set<string>> {
   if (actorIds.length === 0) return new Set();
-  const [owners, members] = await Promise.all([
-    serviceClient.from("profiles").select("id, platform_role").in("id", actorIds),
+  const [leads, members] = await Promise.all([
+    readPlatformLeadIds(serviceClient, actorIds),
     serviceClient.from("platform_role_assignments").select("user_id").in("user_id", actorIds),
   ]);
-  if (owners.error) throw owners.error;
   if (members.error) throw members.error;
-  const team = new Set([
-    ...owners.data.filter((row) => row.platform_role === "gridmaster").map((row) => row.id),
-    ...members.data.map((row) => row.user_id),
-  ] as string[]);
+  const team = new Set([...leads, ...members.data.map((row) => row.user_id)] as string[]);
 
   // An Owner or Administrator who left holds no role any more, but every
   // account they worked in still names them.

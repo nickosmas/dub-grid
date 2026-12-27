@@ -310,7 +310,7 @@ function Section({
 }) {
   return (
     <View style={styles.section}>
-      <AppText accessibilityRole="header" variant="sectionTitle">
+      <AppText accessibilityRole="header" tone="muted" variant="sectionTitle">
         {title}
       </AppText>
       <View style={styles.card}>{children}</View>

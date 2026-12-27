@@ -37,6 +37,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ staff: await searchUnlinkedStaff(getServiceClient(), terms) });
   } catch (error) {
     logger.error({ error }, "gridmaster staff search failed");
-    return NextResponse.json({ error: "We couldn't search staff. Try again." }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't search staff. Try again." }, { status: 500 });
   }
 }

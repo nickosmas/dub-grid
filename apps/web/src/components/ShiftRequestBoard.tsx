@@ -810,7 +810,7 @@ export default function ShiftRequestBoard({
   // One optional note per decision, sent with whichever of approve, reject or
   // a manager's cancel is confirmed; it reaches both people on the request.
   function renderNoteField(req: ShiftRequest) {
-    const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(req)}? (Optional)`;
+    const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(req)} (optional)`;
     return (
       <textarea
         key="resolve-note"
@@ -1368,8 +1368,7 @@ export default function ShiftRequestBoard({
             </Button>
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="dg-overlay-title">Shift Requests</div>
-            <div className="dg-overlay-subtitle">Pickups, swaps, and approvals</div>
+            <div className="dg-overlay-title">Shift requests</div>
           </div>
           {!isMobile && <CloseButton size="lg" onClick={close} aria-label="Close panel" />}
         </div>
@@ -1521,7 +1520,7 @@ export default function ShiftRequestBoard({
                       { value: "all", label: "All types" },
                       { value: "swap", label: "Swaps" },
                       { value: "pickup", label: "Pickups" },
-                      { value: "calloff", label: "Call-off" },
+                      { value: "calloff", label: "Call-offs" },
                     ]}
                     value={historyType}
                   />
@@ -1607,7 +1606,7 @@ export default function ShiftRequestBoard({
                     }
                   />
                 ) : historyRequestId ? (
-                  <EmptyState size="compact" title="We couldn't find this request" />
+                  <EmptyState size="compact" title="Couldn't find this request" />
                 ) : isHistoryNarrowed ? (
                   <EmptyState
                     size="compact"

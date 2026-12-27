@@ -147,7 +147,7 @@ export default function OrganizationGeneral({
       toast.success("Settings saved");
     } catch (err) {
       lastSaveErrorRef.current = err;
-      toast.error(changeFailedMessage("We couldn't save those settings. Try again."));
+      toast.error(changeFailedMessage("Couldn't save those settings. Try again."));
       Sentry.captureException(err);
     } finally {
       setSaving(false);

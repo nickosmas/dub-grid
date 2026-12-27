@@ -254,7 +254,7 @@ export default function StaffView({
         ? [
             {
               id: "recurring-schedule" as StaffSection,
-              label: "Recurring Shifts",
+              label: "Recurring schedules",
               icon: CALENDAR_ICON,
             },
           ]

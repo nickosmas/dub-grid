@@ -604,7 +604,7 @@ export default function RequestsScreen({
     }),
     errorToast: {
       title: "Couldn't update request",
-      fallbackMessage: "We couldn't update that shift request.",
+      fallbackMessage: "Try again.",
     },
     announceOnSuccess: (data, variables) =>
       getMobileRequestActionSuccessToast(
@@ -1555,13 +1555,7 @@ export default function RequestsScreen({
                 }
               />
             }
-          >
-            <Button
-              label={shownConfirmation?.feedback.dismissLabel ?? "Cancel"}
-              onPress={decisionNoteGuard.requestClose}
-              tone="neutral"
-            />
-          </SheetActions>
+          />
         }
         header={
           <SheetHeader
@@ -1582,11 +1576,11 @@ export default function RequestsScreen({
           the placeholder says who reads the note and that it's optional, in
           the web's own words. */}
         <ProfileTextInput
-          label={`Note to ${resolveNoteRecipients}? (Optional)`}
+          label={`Note to ${resolveNoteRecipients} (optional)`}
           maxLength={500}
           multiline
           onChangeText={setResolveNote}
-          placeholder={`Note to ${resolveNoteRecipients}? (Optional)`}
+          placeholder={`Note to ${resolveNoteRecipients} (optional)`}
           value={resolveNote}
         />
       </BottomSheetModal>
@@ -1611,7 +1605,7 @@ export default function RequestsScreen({
       />
     ) : (
       <EmptyStateCard
-        body="It may have been removed, or you can't see it anymore."
+        body="It may have been removed."
         fillScreen
         scene="requests-none"
         title="This request isn't here"
@@ -1651,7 +1645,7 @@ export default function RequestsScreen({
         <CardRowListSkeleton rows={2} />
       ) : pageIsOpenShift ? (
         <EmptyStateCard
-          body="Someone may have taken it. Anything you asked for is on the Requests page."
+          body="Someone may have taken it."
           fillScreen
           scene="requests-none"
           title="This shift isn't open anymore"

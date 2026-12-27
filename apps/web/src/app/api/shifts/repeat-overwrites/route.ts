@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "repeat overwrites POST failed");
     return NextResponse.json(
-      { error: "We couldn't check which shifts this would replace. Try again." },
+      { error: "Couldn't check which shifts this would replace. Try again." },
       { status: 500 },
     );
   }

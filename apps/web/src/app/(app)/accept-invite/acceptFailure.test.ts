@@ -46,8 +46,7 @@ describe("describeAcceptFailure", () => {
 
 describe("describeDeadInvitation", () => {
   it("points to the newest email, since a reissue replaces the link", () => {
-    expect(DEAD_INVITATION_MESSAGE).toMatch(/replaces any earlier one/);
-    expect(DEAD_INVITATION_MESSAGE).toMatch(/more recent invitation email, use its link/);
+    expect(DEAD_INVITATION_MESSAGE).toMatch(/link in your newest invitation email/);
     expect(DEAD_INVITATION_MESSAGE).toMatch(/already accepted, sign in/);
   });
 
@@ -59,7 +58,7 @@ describe("describeDeadInvitation", () => {
   });
 
   it("only claims an account was created when this attempt created one", () => {
-    expect(describeDeadInvitation(true)).toMatch(/^Your DubGrid account was created/);
+    expect(describeDeadInvitation(true)).toMatch(/^Your account was created/);
     expect(describeDeadInvitation(false)).toBe(DEAD_INVITATION_MESSAGE);
   });
 });

@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { PaneTitle } from "../../../shared/layout/PaneTitle";
-import { useReturnToSplit } from "../../../shared/layout/useReturnToSplit";
 import type { MobileCalendarSubscriptionIssued } from "@dubgrid/contracts";
 import {
   CALENDAR_SUBSCRIBE_LABELS,
@@ -10,11 +8,9 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Linking } from "react-native";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
-import { Screen } from "../../../shared/components/Screen";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
-import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { useMobileContentState } from "../../../shared/hooks/useMobileContentState";
-import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
+import { useReturnToSplit } from "../../../shared/layout/useReturnToSplit";
 import {
   createCalendarSubscription,
   getCalendarSubscription,
@@ -22,8 +18,10 @@ import {
   rotateCalendarSubscription,
 } from "../../../shared/lib/api";
 import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
+import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
+import { CAN_OPEN_APPLE_CALENDAR, shareLink } from "../lib/device-copy";
 import {
   ProfileList,
   ProfileListAction,
@@ -32,7 +30,7 @@ import {
 } from "../components/ProfilePrimitives";
 import { ProfileSkeleton } from "../components/ProfileSkeleton";
 import type { ProviderLogoName } from "../components/ProviderLogo";
-import { CAN_OPEN_APPLE_CALENDAR, shareLink } from "../lib/device-copy";
+import { SettingsPage } from "../components/SettingsPage";
 
 type CalendarAction = CalendarSubscribeTarget | "share";
 
@@ -69,8 +67,8 @@ async function openCalendarAction(action: CalendarAction, feedUrl: string) {
  * The schema holds one token per person and organization, and its raw URL
  * is disclosed only when issued. So a tap either creates the first link and
  * opens it, or, when a link already exists (created on web, say), confirms
- * that it replaces the old one before rotating. The issued URL is held for
- * the rest of this visit so a second row reuses it instead of rotating again.
+ * that it replaces the old one before rotating. The issued URL is held while
+ * the page is open so a second row reuses it instead of rotating again.
  */
 export default function ProfileCalendarScreen({ embedded = false }: { embedded?: boolean } = {}) {
   useReturnToSplit(!embedded, "calendar");
@@ -102,7 +100,7 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't add calendar",
-        fallbackMessage: "We couldn't create your calendar link right now.",
+        fallbackMessage: "Try again.",
       });
     },
   });
@@ -114,15 +112,15 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
       await statusQuery.refetch();
       pushToast({
         tone: "success",
-        title: "Subscription disabled",
+        title: "Calendar sync is off",
         message: "Calendar apps stop receiving updates.",
       });
     },
     onError: (error) => {
       pushClientFriendlyErrorToast(pushToast, {
         error,
-        title: "Couldn't disable subscription",
-        fallbackMessage: "We couldn't disable your calendar link right now.",
+        title: "Couldn't turn off calendar sync",
+        fallbackMessage: "Try again.",
       });
     },
   });
@@ -144,13 +142,6 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
       );
     }
   }
-
-  const manualRefresh = useManualRefresh(() => statusQuery.refetch());
-  const contentState = useMobileContentState({
-    hasData: Boolean(statusQuery.data),
-    isLoading: statusQuery.isLoading,
-    error: statusQuery.error,
-  });
 
   const isActive = statusQuery.data?.active ?? false;
   const isBusy = issueMutation.isPending || revokeMutation.isPending;
@@ -181,20 +172,24 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
 
   const visibleActions = ACTIONS.filter((entry) => !entry.iosOnly || CAN_OPEN_APPLE_CALENDAR);
 
+  const contentState = useMobileContentState({
+    hasData: Boolean(statusQuery.data),
+    isLoading: statusQuery.isLoading,
+    error: statusQuery.error,
+  });
+
   return (
-    <Screen
-      bottomPaddingMode="tabbed"
-      refreshing={manualRefresh.isRefreshing}
-      onRefresh={manualRefresh.refresh}
+    <SettingsPage
+      art="calendar"
+      caption="View your shifts in the calendar you already use. Schedule changes are updated automatically."
+      embedded={embedded}
       scrollEnabled={contentState.kind !== "loading"}
+      title="Calendar subscription"
     >
-      {embedded ? <PaneTitle title="Calendar subscription" /> : null}
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
           <ProfileSkeleton
-            sections={[
-              { rows: visibleActions.length, rowVariant: "nav", title: true, description: true },
-            ]}
+            sections={[{ rows: visibleActions.length, rowVariant: "nav" }]}
             showHero={false}
           />
         ) : null
@@ -212,10 +207,7 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
         />
       ) : (
         <>
-          <ProfileSection
-            title="Add to calendar"
-            description="Updates automatically. The link is private to you."
-          >
+          <ProfileSection>
             <ProfileList>
               {visibleActions.map((entry, index) => (
                 <ProfileNavRow
@@ -228,28 +220,30 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
                     issueMutation.isPending && issueMutation.variables?.action === entry.action
                   }
                   onPress={() => handleAction(entry.action)}
+                  opensPage={false}
+                  value={entry.action === "share" ? "Private to you" : undefined}
                 />
               ))}
             </ProfileList>
           </ProfileSection>
-
           {isActive ? (
             <ProfileSection>
               <ProfileList>
                 <ProfileListAction
-                  disabled={isBusy}
+                  align="center"
                   isLast
-                  label="Disable subscription"
+                  label="Turn off calendar sync"
                   loading={revokeMutation.isPending}
+                  onPress={() => {
+                    if (!isBusy) setPendingConfirmation({ kind: "disable" });
+                  }}
                   tone="danger"
-                  onPress={() => setPendingConfirmation({ kind: "disable" })}
                 />
               </ProfileList>
             </ProfileSection>
           ) : null}
         </>
       )}
-
       <ConfirmationModal
         body={
           pendingConfirmation?.kind === "disable"
@@ -257,18 +251,18 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
             : "Any calendar already using the old link stops updating."
         }
         iconName={pendingConfirmation?.kind === "disable" ? "turnOff" : "reset"}
-        confirmLabel={pendingConfirmation?.kind === "disable" ? "Disable" : "Replace"}
+        confirmLabel={pendingConfirmation?.kind === "disable" ? "Turn off" : "Replace"}
         confirmTone={pendingConfirmation?.kind === "disable" ? "danger" : "primary"}
         loading={isBusy}
         onCancel={() => setPendingConfirmation(null)}
         onConfirm={confirmPendingAction}
         title={
           pendingConfirmation?.kind === "disable"
-            ? "Disable calendar subscription?"
+            ? "Turn off calendar sync?"
             : "Replace the existing link?"
         }
         visible={pendingConfirmation != null}
       />
-    </Screen>
+    </SettingsPage>
   );
 }

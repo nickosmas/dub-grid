@@ -577,7 +577,7 @@ export default function PersonDetailScreen({
         return;
       }
       setConfirmationError(
-        getClientFriendlyErrorMessage(error, "We couldn't save those staff details right now."),
+        getClientFriendlyErrorMessage(error, "Couldn't save those staff details."),
       );
     },
     onSuccess: async (result) => {
@@ -620,9 +620,7 @@ export default function PersonDetailScreen({
       }),
     onMutate: () => setConfirmationError(null),
     onError: (error) => {
-      setConfirmationError(
-        getClientFriendlyErrorMessage(error, "We couldn't update that teammate right now."),
-      );
+      setConfirmationError(getClientFriendlyErrorMessage(error, "Couldn't update that teammate."));
     },
     onSuccess: async (result, variables) => {
       updateCachedPerson(result.person);
@@ -687,9 +685,7 @@ export default function PersonDetailScreen({
         handoffInvitation(() => setAccountLinkChallenge(challenge));
         return;
       }
-      setInvitationError(
-        getClientFriendlyErrorMessage(error, "We couldn't update that invitation right now."),
-      );
+      setInvitationError(getClientFriendlyErrorMessage(error, "Couldn't update that invitation."));
       // A failed send restores the previous link, which changes the row's
       // version, so refetch before the next attempt checks it.
       void personQuery.refetch();
@@ -821,7 +817,7 @@ export default function PersonDetailScreen({
       setMoveEmailError(
         parseMobileContactConflict(error)?.message ??
           parseMobileStaffFieldErrors(error)?.email ??
-          getClientFriendlyErrorMessage(error, "We couldn't move them to that email. Try again."),
+          getClientFriendlyErrorMessage(error, "Couldn't move them to that email. Try again."),
       );
       void personQuery.refetch();
     }
@@ -1039,10 +1035,7 @@ export default function PersonDetailScreen({
                   // Contact, Staffing, Assignments at their usual row counts.
                   [
                     ...(canManageEmployees
-                      ? [
-                          { rows: 1, title: false },
-                          { rows: 2, rowVariant: "nav" as const },
-                        ]
+                      ? [{ rows: 1 }, { rows: 2, rowVariant: "nav" as const }]
                       : []),
                     { rows: 2 },
                     { rows: 3 },
@@ -1670,7 +1663,7 @@ export default function PersonDetailScreen({
     invitationConfirmAction === "create"
       ? undefined
       : invitationConfirmAction === "resend"
-        ? "A new invitation link is sent, and the current one stops working."
+        ? "They get a new link, and the old one stops working."
         : "The invite link stops working.";
   const invitationConfirmationLabel =
     invitationConfirmAction === "create"
@@ -1933,7 +1926,7 @@ export default function PersonDetailScreen({
               its own through the sheet's confirmation, since changing it may
               revoke and resend an invite. */}
           {inviteRow || hasAccessRecord || managesDepartments ? (
-            <ProfileSection title="Access">
+            <ProfileSection>
               <ProfileList>
                 {inviteRow ? (
                   <ProfileInfoRow
@@ -1962,6 +1955,7 @@ export default function PersonDetailScreen({
                       iconName="key"
                       isLast={!adminPermissionCount && !managesDepartments}
                       label="Access role"
+                      opensPage={false}
                       value={ORG_ROLE_LABELS[orgRole]}
                       onPress={() => {
                         setOrgRoleError(null);
@@ -1984,6 +1978,7 @@ export default function PersonDetailScreen({
                       iconName="permissions"
                       isLast={!managesDepartments}
                       label="Permissions"
+                      opensPage={false}
                       value={adminPermissionCount}
                       onPress={() => {
                         setPermissionsError(null);
@@ -2006,6 +2001,7 @@ export default function PersonDetailScreen({
                       iconName="job"
                       isLast
                       label={ADMINISTRATIVE_TEAM_LABELS.plural}
+                      opensPage={false}
                       value={managementDepartmentNames}
                       onPress={() => setShowManagementAccess(true)}
                     />
@@ -2028,7 +2024,7 @@ export default function PersonDetailScreen({
               fact. Managers still see the placeholder for a genuinely empty
               field. */}
           {canViewEmployeeDetails ? (
-            <ProfileSection title="Contact">
+            <ProfileSection>
               <ProfileList>
                 {/* The page only shows what's on file; everything changes in
                     Edit. An empty field is a row that opens Edit with the
@@ -2073,7 +2069,7 @@ export default function PersonDetailScreen({
               Assignments. The name row is gone with it, since the native header
               already carries it. */}
           {showStaffingSection ? (
-            <ProfileSection title="Staffing">
+            <ProfileSection>
               <ProfileList>
                 {/* Web prints this beside the name in its staff header, and it is
                   how people are identified in payroll conversations. Regular
@@ -2126,7 +2122,7 @@ export default function PersonDetailScreen({
             </ProfileSection>
           ) : null}
 
-          <ProfileSection title="Assignments">
+          <ProfileSection>
             <ProfileList>
               {/* The two kinds of department are different facts about a
                   person — where they are scheduled, and what they manage — so
@@ -2152,7 +2148,7 @@ export default function PersonDetailScreen({
           </ProfileSection>
 
           {canManageEmployees && person.contactNotes ? (
-            <ProfileSection title="Notes">
+            <ProfileSection title="Internal notes">
               <ProfilePanel>
                 <Text style={styles.noteText}>{person.contactNotes}</Text>
               </ProfilePanel>
@@ -2177,7 +2173,7 @@ export default function PersonDetailScreen({
                       {
                         key: "revoke",
                         disabled: invitationMutation.isPending,
-                        label: "Revoke invite",
+                        label: "Revoke invitation",
                         onPress: () => setInvitationConfirmAction("revoke"),
                         tone: "danger" as const,
                       },
@@ -2315,14 +2311,7 @@ export default function PersonDetailScreen({
                   }
                 />
               }
-            >
-              <Button
-                label="Cancel"
-                disabled={statusMutation.isPending}
-                onPress={statusGuard.requestClose}
-                tone="plain"
-              />
-            </SheetActions>
+            />
           </>
         }
       >
@@ -2591,7 +2580,7 @@ export default function PersonDetailScreen({
             // Here rather than in the mutation's onError, which also sees the
             // identity check a grant asks for first (F-249).
             setPermissionsError(
-              getClientFriendlyErrorMessage(error, "We couldn't save those permissions right now."),
+              getClientFriendlyErrorMessage(error, "Couldn't save those permissions."),
             );
             void personQuery.refetch();
             return false;
@@ -2615,9 +2604,7 @@ export default function PersonDetailScreen({
               orgRoleMutation.mutateAsync({ orgRole, accessToken: actionAccessToken }),
             );
           } catch (error) {
-            setOrgRoleError(
-              getClientFriendlyErrorMessage(error, "We couldn't change that role right now."),
-            );
+            setOrgRoleError(getClientFriendlyErrorMessage(error, "Couldn't change that role."));
           }
         }}
         subject={getPersonOrgRoleSubject(person)}
@@ -2744,9 +2731,7 @@ function AccountLinkChallengeModal({
                 onPress={onConfirm}
               />
             }
-          >
-            <Button disabled={isPending} label="Cancel" onPress={onCancel} tone="neutral" />
-          </SheetActions>
+          />
         </>
       }
       header={<SheetHeader title={title} />}
@@ -2864,7 +2849,7 @@ function EditPanel({
 
   return (
     <>
-      <ProfileSection title="Name">
+      <ProfileSection>
         <ProfilePanel>
           <ProfileTextInput
             accessibilityLabel="First name"
@@ -2895,7 +2880,7 @@ function EditPanel({
         </ProfilePanel>
       </ProfileSection>
 
-      <ProfileSection title="Contact">
+      <ProfileSection>
         <ProfilePanel>
           <ProfileTextInput
             accessibilityLabel="Phone"
@@ -3004,7 +2989,7 @@ function EditPanel({
         />
       </ProfileSection>
 
-      <ProfileSection title="Notes">
+      <ProfileSection title="Internal notes">
         <ProfilePanel>
           <ProfileTextInput
             accessibilityLabel="Internal notes"
@@ -3013,7 +2998,7 @@ function EditPanel({
             focused={focusedField === "contactNotes"}
             label="Internal notes"
             multiline
-            placeholder="Internal notes"
+            placeholder="Add notes"
             value={draft.contactNotes}
             onBlur={() => setFocusedField(null)}
             onChangeText={(value) => setField("contactNotes", value)}

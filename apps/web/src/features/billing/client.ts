@@ -12,7 +12,7 @@ async function requestBillingJson<T>(input: string, init?: RequestInit): Promise
 
   if (!response.ok) {
     throw new Error(
-      formatClientErrorMessage(body?.error, "We couldn't update your billing. Try again."),
+      formatClientErrorMessage(body?.error, "Couldn't update your billing. Try again."),
     );
   }
 

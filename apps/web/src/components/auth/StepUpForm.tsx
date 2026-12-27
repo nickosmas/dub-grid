@@ -54,7 +54,7 @@ export function StepUpForm({
     try {
       await onConfirm(value);
     } catch {
-      setSubmitError("We couldn't confirm your identity. Try again.");
+      setSubmitError("Couldn't confirm your identity. Try again.");
     } finally {
       inFlight.current = false;
       onBusyChange?.(false);

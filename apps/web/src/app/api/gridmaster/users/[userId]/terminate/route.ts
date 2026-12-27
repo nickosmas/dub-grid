@@ -42,7 +42,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
     const parsedParams = paramsSchema.safeParse(await context.params);
     if (!parsedParams.success) {
       return NextResponse.json(
-        { error: "We couldn't find that account. Refresh the page and try again." },
+        { error: "Couldn't find that account. Refresh the page and try again." },
         { status: 400 },
       );
     }
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
       p_reason: parsedBody.data.reason,
     });
     if (result.error) {
-      return apiErrorResponse(result.error, "We couldn't terminate that account. Try again.", 400);
+      return apiErrorResponse(result.error, "Couldn't terminate that account. Try again.", 400);
     }
 
     // The account is terminated from here on and a retry is refused, so a
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
   } catch (error) {
     logger.error({ error }, "gridmaster terminate POST failed");
     return NextResponse.json(
-      { error: "We couldn't terminate that account. Try again." },
+      { error: "Couldn't terminate that account. Try again." },
       { status: 500 },
     );
   }

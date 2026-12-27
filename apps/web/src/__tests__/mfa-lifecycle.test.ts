@@ -277,9 +277,24 @@ describe.each([
     );
 
     expect(response.status).toBe(403);
-    expect(await response.text()).not.toMatch(/invalid code detail/);
+    const body = await response.text();
+    expect(body).not.toMatch(/invalid code detail/);
+    expect(JSON.parse(body)).toMatchObject({ code: "WRONG_CODE" });
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("says it was the password that was wrong", async () => {
+    mocks.signIn.mockResolvedValue({
+      data: { user: null, session: null },
+      error: Object.assign(new Error("Invalid login credentials"), {
+        status: 400,
+        code: "invalid_credentials",
+      }),
+    });
+    const response = await post(request({ action: "reauthenticate", password: "test-password" }));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "WRONG_PASSWORD" });
   });
 
   it("does not downgrade a TOTP account to password", async () => {

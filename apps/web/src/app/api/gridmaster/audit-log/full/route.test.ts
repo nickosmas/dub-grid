@@ -92,7 +92,11 @@ function makeAuditClientFrom() {
         },
       ]);
     }
-    if (table === "platform_role_assignments" || table === "impersonation_sessions") {
+    if (
+      table === "platform_leads" ||
+      table === "platform_role_assignments" ||
+      table === "impersonation_sessions"
+    ) {
       return makeInQuery([]);
     }
     if (table === "employees") {

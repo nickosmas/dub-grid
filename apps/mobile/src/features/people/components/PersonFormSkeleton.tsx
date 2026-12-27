@@ -49,7 +49,6 @@ export function PersonFormSkeleton({
     <SkeletonGroup style={styles.page}>
       {sections.map((fieldCount, sectionIndex) => (
         <View key={`form-section-${sectionIndex}`} style={styles.section}>
-          <SkeletonLine style={styles.sectionTitle} variant="sectionTitle" width="30%" />
           <View style={styles.panel}>
             {skeletonRows(fieldCount, (fieldIndex) => (
               <View key={`form-field-${sectionIndex}-${fieldIndex}`} style={styles.field}>

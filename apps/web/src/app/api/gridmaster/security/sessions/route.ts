@@ -174,7 +174,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "gridmaster security sessions GET failed");
     return NextResponse.json(
-      { error: "We couldn't load your devices. Refresh and try again." },
+      { error: "Couldn't load your devices. Refresh and try again." },
       { status: 500 },
     );
   }

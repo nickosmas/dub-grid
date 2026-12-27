@@ -13,6 +13,8 @@ import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-
 import { useSheetColors } from "../providers/ThemeModeProvider";
 import { mobileSpace } from "../theme/tokens";
 import { InsideSheetContext } from "./BottomSheetModal";
+import { ButtonSizeContext } from "./Button";
+import { SheetCloseContext } from "./sheet-close";
 import {
   RevealProgressContext,
   revealProgress,
@@ -124,7 +126,7 @@ export function RevealSheet({
       style={[styles.footer, { borderTopColor: mobileColors.borderSubtle }]}
       onLayout={(event) => measure("footer", event.nativeEvent.layout.height)}
     >
-      {footer}
+      <ButtonSizeContext.Provider value="lg">{footer}</ButtonSizeContext.Provider>
     </View>
   ) : (
     <View style={styles.footerSpace} />
@@ -133,80 +135,82 @@ export function RevealSheet({
   return (
     <RevealProgressContext.Provider value={progress}>
       <InsideSheetContext.Provider value>
-        {visible && !measured ? (
-          <View
-            accessibilityElementsHidden
-            pointerEvents="none"
-            style={[styles.measureFirst, { width }]}
-          >
-            {headerPart}
-            {footerPart}
-          </View>
-        ) : null}
-        <Host pointerEvents="none" style={[styles.host, { width }]}>
-          <BottomSheet
-            isPresented={presented}
-            onDismiss={() => {
-              if (visibleRef.current) onDismiss();
-            }}
-            onIsPresentedChange={setPresented}
-          >
-            <Group
-              modifiers={[
-                presentationDetents(detents, {
-                  selection,
-                  onSelectionChange: (detent) =>
-                    onOpenChange(detents.length > 1 && sameDetent(detent, detents[1])),
-                }),
-                presentationDragIndicator("visible"),
-                presentationBackground(mobileColors.background),
-              ]}
+        <SheetCloseContext.Provider value={{ onClose: onDismiss, disabled: false, label: "Close" }}>
+          {visible && !measured ? (
+            <View
+              accessibilityElementsHidden
+              pointerEvents="none"
+              style={[styles.measureFirst, { width }]}
             >
-              <VStack spacing={0}>
-                <RNHostView>
-                  <View
-                    style={styles.sheet}
-                    onLayout={(event) => {
-                      const { width: layoutWidth, height } = event.nativeEvent.layout;
-                      if (layoutWidth > 0) setSheetWidth(layoutWidth);
-                      followSheet(height);
-                    }}
-                  >
-                    {restsAtFull ? (
-                      // Too tall to rest lower, at large text on a small phone,
-                      // so all of it scrolls.
-                      <ScrollView style={styles.fill}>
-                        {headerPart}
-                        {body}
-                      </ScrollView>
-                    ) : (
-                      <>
-                        {headerPart}
-                        {body ? (
-                          <ScrollView
-                            accessibilityElementsHidden={!open}
-                            style={[styles.body, { height: bodyHeight }]}
-                            onContentSizeChange={(_width, height) => measure("body", height)}
-                          >
-                            {body}
-                          </ScrollView>
-                        ) : null}
-                      </>
-                    )}
-                  </View>
-                </RNHostView>
-                {/* The fill runs on to the sheet's edge, so the body never shows
-                    under the home indicator. */}
-                <Group modifiers={[background(mobileColors.background)]}>
-                  <RNHostView matchContents={{ vertical: true }}>
-                    {/* Without a width from the first layout, its buttons size to their labels. */}
-                    <View style={{ width: sheetWidth }}>{footerPart}</View>
+              {headerPart}
+              {footerPart}
+            </View>
+          ) : null}
+          <Host pointerEvents="none" style={[styles.host, { width }]}>
+            <BottomSheet
+              isPresented={presented}
+              onDismiss={() => {
+                if (visibleRef.current) onDismiss();
+              }}
+              onIsPresentedChange={setPresented}
+            >
+              <Group
+                modifiers={[
+                  presentationDetents(detents, {
+                    selection,
+                    onSelectionChange: (detent) =>
+                      onOpenChange(detents.length > 1 && sameDetent(detent, detents[1])),
+                  }),
+                  presentationDragIndicator("visible"),
+                  presentationBackground(mobileColors.background),
+                ]}
+              >
+                <VStack spacing={0}>
+                  <RNHostView>
+                    <View
+                      style={styles.sheet}
+                      onLayout={(event) => {
+                        const { width: layoutWidth, height } = event.nativeEvent.layout;
+                        if (layoutWidth > 0) setSheetWidth(layoutWidth);
+                        followSheet(height);
+                      }}
+                    >
+                      {restsAtFull ? (
+                        // Too tall to rest lower, at large text on a small phone,
+                        // so all of it scrolls.
+                        <ScrollView style={styles.fill}>
+                          {headerPart}
+                          {body}
+                        </ScrollView>
+                      ) : (
+                        <>
+                          {headerPart}
+                          {body ? (
+                            <ScrollView
+                              accessibilityElementsHidden={!open}
+                              style={[styles.body, { height: bodyHeight }]}
+                              onContentSizeChange={(_width, height) => measure("body", height)}
+                            >
+                              {body}
+                            </ScrollView>
+                          ) : null}
+                        </>
+                      )}
+                    </View>
                   </RNHostView>
-                </Group>
-              </VStack>
-            </Group>
-          </BottomSheet>
-        </Host>
+                  {/* The fill runs on to the sheet's edge, so the body never shows
+                    under the home indicator. */}
+                  <Group modifiers={[background(mobileColors.background)]}>
+                    <RNHostView matchContents={{ vertical: true }}>
+                      {/* Without a width from the first layout, its buttons size to their labels. */}
+                      <View style={{ width: sheetWidth }}>{footerPart}</View>
+                    </RNHostView>
+                  </Group>
+                </VStack>
+              </Group>
+            </BottomSheet>
+          </Host>
+        </SheetCloseContext.Provider>
       </InsideSheetContext.Provider>
     </RevealProgressContext.Provider>
   );

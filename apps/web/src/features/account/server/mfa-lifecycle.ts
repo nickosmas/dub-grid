@@ -69,7 +69,7 @@ export function createMfaLifecycleHandler(options: {
       }
       const hasTotp = resolveVerifiedTotpFactorPresence(auth.user.factors);
       if (hasTotp === null)
-        return reply({ error: "We couldn't check your two-factor settings. Try again." }, 503);
+        return reply({ error: "Couldn't check your two-factor settings. Try again." }, 503);
       const rate = await checkRateLimit(
         input.action === "reauthenticate" ? loginLimiter : apiLimiter,
         `mfa:${input.action}:${auth.user.id}`,
@@ -91,7 +91,10 @@ export function createMfaLifecycleHandler(options: {
             password: input.password,
           });
           if (error || !data.session || data.user?.id !== auth.user.id) {
-            return reply({ error: "We couldn't confirm your password. Try again." }, 403);
+            return reply(
+              { error: "Couldn't confirm your password. Try again.", code: "WRONG_PASSWORD" },
+              403,
+            );
           }
           let session = data.session;
           const verifiedTotp = (data.user.factors ?? []).find(
@@ -105,7 +108,10 @@ export function createMfaLifecycleHandler(options: {
             });
             if (answered.error || !answered.data?.access_token) {
               return reply(
-                { error: "We couldn't confirm that code. Enter a new code and try again." },
+                {
+                  error: "Couldn't confirm that code. Enter a new code and try again.",
+                  code: "WRONG_CODE",
+                },
                 403,
               );
             }
@@ -125,14 +131,14 @@ export function createMfaLifecycleHandler(options: {
             });
             if (switchError)
               return reply(
-                { error: "We couldn't keep you in this organization. Sign in again." },
+                { error: "Couldn't keep you in this organization. Sign in again." },
                 403,
               );
             const refreshed = await client.auth.refreshSession({
               refresh_token: session.refresh_token,
             });
             if (refreshed.error || !refreshed.data.session) {
-              return reply({ error: "We couldn't keep you signed in. Try again." }, 503);
+              return reply({ error: "Couldn't keep you signed in. Try again." }, 503);
             }
             session = refreshed.data.session;
           }
@@ -142,7 +148,7 @@ export function createMfaLifecycleHandler(options: {
             verified.userId !== auth.user.id ||
             (verified.claims.org_id ?? null) !== (auth.claims.org_id ?? null)
           ) {
-            return reply({ error: "We couldn't keep you signed in. Try again." }, 503);
+            return reply({ error: "Couldn't keep you signed in. Try again." }, 503);
           }
           delivered = true;
           await writeSecurityAuditEvent({
@@ -183,7 +189,7 @@ export function createMfaLifecycleHandler(options: {
           ...(options.surface === "web" ? { issuer: "DubGrid" } : {}),
         });
         if (result.error || !result.data)
-          return reply({ error: "We couldn't set up two-factor authentication. Try again." }, 502);
+          return reply({ error: "Couldn't set up two-factor authentication. Try again." }, 502);
         after(() =>
           writeSecurityAuditEvent({
             event: "security.auth.mfa",
@@ -210,7 +216,7 @@ export function createMfaLifecycleHandler(options: {
         return reply(
           {
             error:
-              "We couldn't remove your authenticator app. Refresh to see if it's still on, then try again.",
+              "Couldn't remove your authenticator app. Refresh to see if it's still on, then try again.",
           },
           502,
         );
@@ -238,7 +244,7 @@ export function createMfaLifecycleHandler(options: {
     } catch {
       // Do not log provider errors: enrollment replies and credentials are sensitive.
       return reply(
-        { error: "We couldn't change your two-factor settings. Refresh to check, then try again." },
+        { error: "Couldn't change your two-factor settings. Refresh to check, then try again." },
         503,
       );
     }

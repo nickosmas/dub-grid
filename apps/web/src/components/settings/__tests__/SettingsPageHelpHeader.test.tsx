@@ -200,9 +200,7 @@ describe("SettingsPage title help", () => {
   it("renders the shared heading label as visible copy instead of a help button", () => {
     renderSettings(baseProps);
 
-    expect(
-      screen.getByText("Sick, vacation, and the other reasons someone isn't working a shift."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Reasons someone is off, like sick or vacation.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Help" })).not.toBeInTheDocument();
   });
 
@@ -212,7 +210,7 @@ describe("SettingsPage title help", () => {
     renderSettings(baseProps);
 
     expect(
-      screen.queryByText("Sick, vacation, and the other reasons someone isn't working a shift."),
+      screen.queryByText("Reasons someone is off, like sick or vacation."),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Help" })).not.toBeInTheDocument();
   });

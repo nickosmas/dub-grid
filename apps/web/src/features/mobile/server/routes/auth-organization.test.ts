@@ -110,7 +110,7 @@ describe("mobile auth organization route", () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({
-      error: "We couldn't find that organization. Check the domain and try again.",
+      error: "Couldn't find that organization. Check the domain and try again.",
     });
   });
 });

@@ -124,7 +124,7 @@ export async function GET(req: NextRequest) {
       "gridmaster impersonation GET failed",
     );
     return NextResponse.json(
-      { error: "We couldn't load the viewing history. Refresh and try again." },
+      { error: "Couldn't load the viewing history. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -283,7 +283,7 @@ export async function POST(req: NextRequest) {
       "gridmaster impersonation POST failed",
     );
     return NextResponse.json(
-      { error: "We couldn't update that viewing session. Try again." },
+      { error: "Couldn't update that viewing session. Try again." },
       { status: 500 },
     );
   }

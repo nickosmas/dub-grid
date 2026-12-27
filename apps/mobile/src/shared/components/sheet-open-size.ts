@@ -23,6 +23,9 @@ export function isSheetMeasurement(input: {
   return !input.wide || input.width < input.windowWidth;
 }
 
+/** The narrowest regular-width screen, an iPad mini held tall. */
+export const WIDE_SHEET_MIN_WIDTH = 744;
+
 /** An iPhone Duo's screens are both squarer than 1.6 to 1; every other iPhone's is taller. */
 const FOLDING_MAX_RATIO = 1.6;
 
@@ -41,12 +44,28 @@ export function isFoldingPhone(input: {
   return input.isIos && !input.isPad && ratio < FOLDING_MAX_RATIO;
 }
 
+/** How far down the iPhone Duo's camera, clock and battery run in the side column. */
+const SIDE_COLUMN_FOOT = 160;
+
+/**
+ * Whether a sheet stands tall enough to run under the iPhone Duo's side
+ * column, whose camera would cover the X in the sheet's corner.
+ */
+export function reachesSideColumn(input: {
+  sheetHeight: number;
+  windowHeight: number;
+  keyboardHeight: number;
+}): boolean {
+  if (input.sheetHeight === 0) return false;
+  return input.windowHeight - input.keyboardHeight - input.sheetHeight < SIDE_COLUMN_FOOT;
+}
+
 export type SheetOpenSizeInput = {
   isIos: boolean;
   /** iOS 26 floats a sheet that isn't full height above the screen's foot. */
   floating: boolean;
   sizes: SheetSizes;
-  hasBarFooter: boolean;
+  hasFooter: boolean;
   bottomInset: number;
   topInset: number;
   windowHeight: number;
@@ -59,7 +78,7 @@ export type SheetOpenSizeInput = {
    */
   grabber?: boolean;
   /**
-   * How far the bar footer runs into the inset iOS adds under the sheet. The
+   * How far the footer runs into the inset iOS adds under the sheet. The
    * footer pads its own foot, so the sheet adds no gap under it.
    */
   footerBleed?: number;
@@ -96,12 +115,12 @@ export type SheetOpenSize = {
  * 2026-11-02).
  */
 export function sheetOpenSize(input: SheetOpenSizeInput): SheetOpenSize {
-  const { isIos, floating, sizes, hasBarFooter, bottomInset, topInset, windowHeight } = input;
+  const { isIos, floating, sizes, hasFooter, bottomInset, topInset, windowHeight } = input;
   // A list with nothing under it pads for the home indicator and runs one
   // inset past the sheet's foot. Before iOS 26 a detent stops at the home
   // indicator and the system adds the inset below it; iOS 26's floating sheet
   // adds nothing, so its detent holds the whole sheet.
-  const footerHeight = hasBarFooter
+  const footerHeight = hasFooter
     ? sizes.footer - (input.footerBleed ?? 0)
     : -(floating ? 1 : 2) * bottomInset;
   const naturalHeight =

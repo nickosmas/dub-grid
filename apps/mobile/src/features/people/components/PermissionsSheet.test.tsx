@@ -53,7 +53,7 @@ describe("PermissionsSheet", () => {
   it("closes untouched without asking", () => {
     const { onDismiss } = renderSheet(() => true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     expect(screen.queryByText("Save your changes?")).not.toBeInTheDocument();
     expect(onDismiss).toHaveBeenCalledTimes(1);
@@ -63,7 +63,7 @@ describe("PermissionsSheet", () => {
     const { onDismiss, save } = renderSheet(async () => true);
     toggleFirstSwitch();
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByText("Save your changes?")).toBeInTheDocument();
     expect(onDismiss).not.toHaveBeenCalled();
 
@@ -82,7 +82,7 @@ describe("PermissionsSheet", () => {
     const { onDismiss } = renderSheet(async () => false);
     toggleFirstSwitch();
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await act(async () => {
       fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Save" }));
     });

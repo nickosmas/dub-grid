@@ -62,7 +62,7 @@ export function InvitationActions({
         onChanged();
         return;
       }
-      toast.error(formatClientErrorMessage(error, "We couldn't update that invitation."));
+      toast.error(formatClientErrorMessage(error, "Couldn't update that invitation."));
     } finally {
       setBusy(false);
     }

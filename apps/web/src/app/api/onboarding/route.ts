@@ -46,7 +46,7 @@ async function handleGET(req: NextRequest, timer: Timer) {
     });
   } catch (error) {
     logger.error({ error }, "onboarding GET failed");
-    return NextResponse.json({ error: "We couldn't load your setup. Try again." }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't load your setup. Try again." }, { status: 500 });
   }
 }
 
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, completedAt });
   } catch (error) {
     logger.error({ error }, "onboarding POST failed");
-    return NextResponse.json({ error: "We couldn't finish setup. Try again." }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't finish setup. Try again." }, { status: 500 });
   }
 }
 

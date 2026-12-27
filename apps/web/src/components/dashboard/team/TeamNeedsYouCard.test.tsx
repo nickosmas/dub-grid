@@ -41,7 +41,7 @@ describe("TeamNeedsYouCard", () => {
     const onResolve = vi.fn(async () => true);
     renderCard(onResolve);
     fireEvent.click(screen.getByRole("button", { name: /^Decline / }));
-    const note = await screen.findByLabelText("Note to Jennifer and Martha? (Optional)");
+    const note = await screen.findByLabelText("Note to Jennifer and Martha (optional)");
     fireEvent.change(note, { target: { value: "  We're short that day  " } });
     fireEvent.click(screen.getByRole("button", { name: "Decline" }));
     await waitFor(() =>
@@ -53,7 +53,7 @@ describe("TeamNeedsYouCard", () => {
     const onResolve = vi.fn(async () => true);
     renderCard(onResolve);
     fireEvent.click(screen.getByRole("button", { name: /^Approve / }));
-    await screen.findByLabelText("Note to Jennifer and Martha? (Optional)");
+    await screen.findByLabelText("Note to Jennifer and Martha (optional)");
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(onResolve).toHaveBeenCalledWith("req-1", true, undefined));
   });

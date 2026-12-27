@@ -127,8 +127,7 @@ function isAbortError(error: unknown): boolean {
 // A request past its deadline is a slow server far more often than a lost
 // connection (2026-11-13: production queued requests for 15s and more while
 // the phone was online), so it doesn't blame the connection.
-export const MOBILE_REQUEST_TIMEOUT_MESSAGE =
-  "This is taking longer than it should. Try again in a moment.";
+export const MOBILE_REQUEST_TIMEOUT_MESSAGE = "This is taking longer than it should. Try again.";
 
 /** The app gave up waiting on the server. Not retried: it would only add to the queue. */
 export class MobileRequestTimeoutError extends Error {
@@ -144,14 +143,14 @@ function createMobileTransportErrorMessage(baseUrl: string, error: unknown): str
     return MOBILE_REQUEST_TIMEOUT_MESSAGE;
   }
 
-  return "We couldn't connect right now. Check your internet connection and try again.";
+  return "Couldn't connect. Check your internet connection and try again.";
 }
 
 function createNonJsonApiErrorMessage(baseUrl: string, path: string, response: Response): string {
   void baseUrl;
   void path;
   void response;
-  return "Something went wrong on our end. Try again in a moment.";
+  return "Something went wrong on our end. Try again.";
 }
 
 const TOKEN_EXPIRY_MARGIN_SECONDS = 30;
@@ -801,7 +800,7 @@ export function requestPasswordRecovery(email: string): Promise<{ success: true 
         value === null ||
         (value as { success?: unknown }).success !== true
       ) {
-        throw new Error("We couldn't complete that. Try again.");
+        throw new Error("Couldn't complete that. Try again.");
       }
       return { success: true as const };
     },
@@ -819,7 +818,7 @@ export function requestDomainReminder(email: string): Promise<{ success: true }>
         value === null ||
         (value as { success?: unknown }).success !== true
       ) {
-        throw new Error("We couldn't send that email. Try again.");
+        throw new Error("Couldn't send that email. Try again.");
       }
       return { success: true as const };
     },
@@ -849,7 +848,7 @@ export async function verifyMobileTotpFactor(input: {
   const userId = getUserIdFromAccessToken(input.session.accessToken);
   const expiresAt = getAccessTokenExpiry(input.session.accessToken);
   if (!userId || expiresAt === null) {
-    throw new Error("We couldn't confirm it's you. Try again.");
+    throw new Error("Couldn't confirm it's you. Try again.");
   }
   // Challenge and verify are the only round trips. The verified token already
   // carries the access hook's claims at aal2, so it isn't refreshed after.
@@ -908,7 +907,7 @@ export function parseSessionPresenceResponse(value: unknown): {
     return { success: true, deviceId: typeof deviceId === "string" ? deviceId : null };
   }
 
-  throw new Error("We couldn't keep you signed in. Try again.");
+  throw new Error("Couldn't keep you signed in. Try again.");
 }
 
 export async function registerMobileSessionPresence(

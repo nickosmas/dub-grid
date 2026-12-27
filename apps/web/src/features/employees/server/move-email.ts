@@ -29,6 +29,7 @@ import {
 } from "@/features/mobile/server/invitation-email";
 import { dispatchNotificationEvent } from "@/features/notifications/server";
 import { sendPendingInvitationEmail } from "@/features/organization/server/invitation-delivery";
+import { readPlatformLead } from "@/lib/platform-team";
 
 type ServiceClient = ReturnType<typeof getServiceClient>;
 
@@ -98,7 +99,7 @@ export async function moveStaffRecordToNewEmail(
       .is("archived_at", null)
       .maybeSingle();
     if (rowError) throw rowError;
-    if (!row) return refuse("We couldn't find that person.", 404);
+    if (!row) return refuse("Couldn't find that person.", 404);
     const employee = rowToEmployee(row as Parameters<typeof rowToEmployee>[0]);
     const previousUserId = employee.userId ?? null;
 
@@ -123,24 +124,18 @@ export async function moveStaffRecordToNewEmail(
       };
     }
 
-    const [{ data: membership, error: membershipError }, { data: profile, error: profileError }] =
-      await Promise.all([
-        orgDb(serviceClient, orgId)
-          .query("organization_memberships", (rows) =>
-            rows.select("org_role, admin_permissions, department_ids, dept_admin_ids"),
-          )
-          .eq("user_id", previousUserId)
-          .is("archived_at", null)
-          .maybeSingle(),
-        serviceClient
-          .from("profiles")
-          .select("platform_role")
-          .eq("id", previousUserId)
-          .maybeSingle(),
-      ]);
+    const [{ data: membership, error: membershipError }, lead] = await Promise.all([
+      orgDb(serviceClient, orgId)
+        .query("organization_memberships", (rows) =>
+          rows.select("org_role, admin_permissions, department_ids, dept_admin_ids"),
+        )
+        .eq("user_id", previousUserId)
+        .is("archived_at", null)
+        .maybeSingle(),
+      readPlatformLead(serviceClient, previousUserId),
+    ]);
     if (membershipError) throw membershipError;
-    if (profileError) throw profileError;
-    if (profile?.platform_role === "gridmaster") return refuse(API_ERRORS.FORBIDDEN, 403);
+    if (lead) return refuse(API_ERRORS.FORBIDDEN, 403);
 
     // The invite hands the record's access to whoever opens the new mailbox, so
     // only someone who could grant that access may send it. An Admin moving an
@@ -276,7 +271,7 @@ export async function moveStaffRecordToNewEmail(
       return { response: NextResponse.json(contactConflict, { status: 409 }) };
     }
     logger.error({ error, empId }, "moving a staff record to a new email failed");
-    return refuse("We couldn't move them to that email. Try again.", 500);
+    return refuse("Couldn't move them to that email. Try again.", 500);
   }
 }
 

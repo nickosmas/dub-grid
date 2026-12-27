@@ -64,10 +64,10 @@ export function RequestSearchStart({
   return (
     <View style={styles.start}>
       {when.length > 0 ? group("When", chips(when)) : null}
-      {kinds.length > 0 ? group("Kind", chips(kinds)) : null}
+      {kinds.length > 0 ? group("Type", chips(kinds)) : null}
       {people.length > 0
         ? group(
-            "People",
+            "Staff",
             <View>
               {people.map(({ employeeId, name, count }) => {
                 return (

@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
       status: 201,
     });
   } catch (error) {
-    const message = formatClientErrorMessage(error, "We couldn't send that request right now.");
+    const message = formatClientErrorMessage(error, "Couldn't send that request.");
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }
@@ -163,7 +163,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     }
 
     const rawMessage = error instanceof Error ? error.message : "";
-    const message = formatClientErrorMessage(error, "We couldn't update that request right now.");
+    const message = formatClientErrorMessage(error, "Couldn't update that request.");
     const status = rawMessage.includes("Unauthorized") ? 403 : 400;
     return NextResponse.json({ error: message }, { status });
   }

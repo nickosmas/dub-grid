@@ -3,11 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { MobileDepartment, MobileManagementUser } from "@dubgrid/contracts";
 import { AppText } from "../../../shared/components/AppText";
-import {
-  BottomSheetModal,
-  SheetActions,
-  SheetHeader,
-} from "../../../shared/components/BottomSheetModal";
+import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { PersonAvatar } from "../../../shared/components/PersonAvatar";
@@ -143,10 +139,7 @@ export function ManagementUserActionsSheet({
       // A role change asks who they are first (F-249); that isn't a failure.
       if (isStepUpRequired(mutationError)) return;
       setError(
-        getClientFriendlyErrorMessage(
-          mutationError,
-          "We couldn't update their administrative teams right now.",
-        ),
+        getClientFriendlyErrorMessage(mutationError, "Couldn't update their administrative teams."),
       );
     },
     onMutate: () => setError(null),
@@ -180,12 +173,7 @@ export function ManagementUserActionsSheet({
       });
     },
     onError: (mutationError) => {
-      setError(
-        getClientFriendlyErrorMessage(
-          mutationError,
-          "We couldn't update that invitation right now.",
-        ),
-      );
+      setError(getClientFriendlyErrorMessage(mutationError, "Couldn't update that invitation."));
       // A failed send restores the previous link and changes the row's
       // version, so refresh before the next attempt checks it.
       void invalidateRoster();
@@ -219,7 +207,7 @@ export function ManagementUserActionsSheet({
     <>
       <ConfirmationModal
         presentation="inline"
-        confirmLabel="Remove access"
+        confirmLabel="Remove"
         error={error}
         confirmTone="danger"
         loading={accessMutation.isPending}
@@ -232,7 +220,7 @@ export function ManagementUserActionsSheet({
             accessMutation.mutate({ remove: true }, { onSettled: () => resolve() });
           })
         }
-        title={`Remove ${fullName} from management?`}
+        title={`Remove ${fullName} from administrative teams?`}
         visible={showRemoveConfirmation}
       />
 
@@ -240,7 +228,7 @@ export function ManagementUserActionsSheet({
         presentation="inline"
         body={
           invitationConfirmAction === "resend"
-            ? "A new invitation link is sent, and the current one stops working."
+            ? "They get a new link, and the old one stops working."
             : "The invite link stops working."
         }
         confirmLabel={invitationConfirmAction === "resend" ? "Resend" : "Revoke"}
@@ -272,11 +260,11 @@ export function ManagementUserActionsSheet({
         footer={
           <>
             {error && !showAccessSheet && !showRoleSheet ? <InlineError message={error} /> : null}
-            <SheetActions>
+            <View style={styles.actions}>
               {isPendingInvite ? (
                 <Button
                   disabled={isPending}
-                  label="Resend invite"
+                  label="Resend invitation"
                   loading={invitationMutation.isPending}
                   onPress={() => setInvitationConfirmAction("resend")}
                   tone="secondary"
@@ -305,7 +293,7 @@ export function ManagementUserActionsSheet({
               />
               <Button
                 disabled={isPending}
-                label={isPendingInvite ? "Revoke invite" : "Remove from administrative teams"}
+                label={isPendingInvite ? "Revoke invitation" : "Remove from administrative teams"}
                 onPress={() =>
                   isPendingInvite
                     ? setInvitationConfirmAction("revoke")
@@ -313,7 +301,7 @@ export function ManagementUserActionsSheet({
                 }
                 tone="danger"
               />
-            </SheetActions>
+            </View>
           </>
         }
         header={
@@ -412,6 +400,9 @@ export function ManagementUserActionsSheet({
 }
 
 const styles = StyleSheet.create({
+  actions: {
+    gap: mobileSpace.sm,
+  },
   identity: {
     flexDirection: "row",
     alignItems: "center",

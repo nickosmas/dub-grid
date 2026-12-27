@@ -94,10 +94,7 @@ export default function BulkDeleteReviewContent({
         gap: 12,
       }}
     >
-      <p style={{ margin: 0 }}>
-        Entries already on the published schedule are removed from the live schedule when you
-        publish.
-      </p>
+      <p style={{ margin: 0 }}>Staff still see published shifts until you publish.</p>
       <div
         style={{
           display: "flex",
