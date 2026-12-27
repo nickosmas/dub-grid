@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { Linking } from "react-native";
 import {
   BottomSheetModal,
   SheetCopy,
@@ -10,7 +10,6 @@ import { useLastValue } from "../../../shared/hooks/useLastValue";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import { loadNotificationsAsk, saveNotificationsAsk } from "../../../shared/lib/session";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
-import { mobileSpace } from "../../../shared/theme/tokens";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { useTurnOnNotifications } from "../hooks/useTurnOnNotifications";
 import { shouldReaskForNotifications } from "../lib/notifications-ask";
@@ -111,19 +110,10 @@ function ReaskActions({
   };
 
   return (
-    <View style={styles.actions}>
-      <Button
-        label={canPrompt ? "Turn on notifications" : "Open Settings"}
-        loading={busy}
-        onPress={() => handlePrimary()}
-      />
-      <Button disabled={busy} label="Not now" onPress={onDone} tone="link" />
-    </View>
+    <Button
+      label={canPrompt ? "Turn on notifications" : "Open Settings"}
+      loading={busy}
+      onPress={() => handlePrimary()}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  actions: {
-    gap: mobileSpace.xs,
-  },
-});

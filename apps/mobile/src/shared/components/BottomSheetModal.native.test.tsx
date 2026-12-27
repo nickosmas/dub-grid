@@ -105,9 +105,7 @@ describe("BottomSheetModal (native) with unsaved changes", () => {
     expect(nativeSheet.props?.enablePanDownToClose).toBe(false);
   });
 
-  it("gives Android a close button only while the gestures are off", async () => {
-    // Material sheets have no close button: the swipe, the scrim and Back
-    // close them. With those off, the sheet still needs a way out that asks.
+  it("gives Android a close button too, the one way out while the gestures are off", async () => {
     const { BottomSheetModal, SheetHeader } = await loadSheet("android");
     const onDismiss = vi.fn();
     const sheet = (dirty: boolean) => (
@@ -121,7 +119,7 @@ describe("BottomSheetModal (native) with unsaved changes", () => {
       </BottomSheetModal>
     );
     const view = render(sheet(false));
-    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
 
     view.rerender(sheet(true));
     expect(nativeSheet.props?.enablePanDownToClose).toBe(false);

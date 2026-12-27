@@ -6,8 +6,6 @@ vi.mock("react-native", async () => createReactNativeModule(await import("react"
 const useBootstrap = vi.fn();
 const handleExpiredMobileSession = vi.fn();
 const invalidateQueries = vi.fn();
-const push = vi.fn();
-let pathname = "/";
 
 vi.mock("../../../shared/providers/AuthSessionProvider", () => ({
   useSessionState: () => ({ accessToken: "token-123", isLoading: false }),
@@ -24,9 +22,9 @@ vi.mock("../hooks/useBootstrap", () => ({
 vi.mock("../../../shared/lib/auth-reset", () => ({
   handleExpiredMobileSession: (...args: unknown[]) => handleExpiredMobileSession(...args),
 }));
-vi.mock("expo-router", () => ({
-  router: { push: (...args: unknown[]) => push(...args) },
-  usePathname: () => pathname,
+vi.mock("../../profile/components/TwoFactorSheet", () => ({
+  TwoFactorSheet: ({ visible, onDismiss }: { visible: boolean; onDismiss: () => void }) =>
+    visible ? <button onClick={onDismiss}>close-setup</button> : null,
 }));
 
 import { TwoFactorReenrollGate } from "./TwoFactorReenrollGate";
@@ -44,32 +42,34 @@ function renderGate() {
 describe("TwoFactorReenrollGate", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    pathname = "/";
     invalidateQueries.mockResolvedValue(undefined);
   });
 
-  it("holds the app after a reset and sends them to the two-factor screen", () => {
+  it("holds the app after a reset, and stands aside for the setup sheet", async () => {
     useBootstrap.mockReturnValue({ data: { mfaReenrollRequired: true } });
     renderGate();
 
     expect(screen.getByText(TITLE)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Set up two-factor"));
-    expect(push).toHaveBeenCalledWith("/(tabs)/profile/two-factor");
+    // One sheet leaves before the other comes.
+    expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+    expect(screen.queryByText("close-setup")).not.toBeInTheDocument();
+    expect(await screen.findByText("close-setup")).toBeInTheDocument();
   });
 
-  it("stands aside on the two-factor screen, and asks bootstrap again on leaving it", () => {
+  it("asks bootstrap again when setup closes, and stays down meanwhile", async () => {
+    let settle: () => void = () => {};
+    invalidateQueries.mockReturnValue(new Promise<void>((resolve) => (settle = resolve)));
     useBootstrap.mockReturnValue({ data: { mfaReenrollRequired: true } });
-    pathname = "/profile/two-factor";
-    const { rerender } = renderGate();
-    expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+    renderGate();
+    fireEvent.click(screen.getByText("Set up two-factor"));
+    fireEvent.click(await screen.findByText("close-setup"));
 
-    pathname = "/profile/security";
-    rerender(
-      <TwoFactorReenrollGate>
-        <div>app-content</div>
-      </TwoFactorReenrollGate>,
-    );
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["mobile", "bootstrap"] });
+    expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+    settle();
+    // Still required: closed without finishing.
+    expect(await screen.findByText(TITLE)).toBeInTheDocument();
   });
 
   it("lets them sign out instead", () => {
@@ -95,22 +95,5 @@ describe("TwoFactorReenrollGate", () => {
     });
     renderGate();
     expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
-  });
-
-  it("stays down while bootstrap re-checks after enrollment", () => {
-    let settle: () => void = () => {};
-    invalidateQueries.mockReturnValue(new Promise<void>((resolve) => (settle = resolve)));
-    useBootstrap.mockReturnValue({ data: { mfaReenrollRequired: true } });
-    pathname = "/profile/two-factor";
-    const { rerender } = renderGate();
-
-    pathname = "/profile/security";
-    rerender(
-      <TwoFactorReenrollGate>
-        <div>app-content</div>
-      </TwoFactorReenrollGate>,
-    );
-    expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
-    settle();
   });
 });

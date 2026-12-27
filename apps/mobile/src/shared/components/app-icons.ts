@@ -218,6 +218,13 @@ export const APP_ICONS = {
     android: "front_hand",
     codepoint: 0xe769,
   },
+  copy: {
+    ios: "doc.on.doc",
+    iosFilled: "doc.on.doc.fill",
+    extent: 1.23,
+    android: "content_copy",
+    codepoint: 0xe14d,
+  },
   document: {
     ios: "doc.text",
     iosFilled: "doc.text.fill",

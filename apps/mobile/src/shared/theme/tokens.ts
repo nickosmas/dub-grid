@@ -473,10 +473,7 @@ export const raisedDarkMobileColors = {
   inputBackgroundError: "#743030",
   dangerText: "#FF9A9A",
 } as const;
-export type MobileColors = Record<keyof typeof mobileColors, string> & {
-  /** Where a gray button would look out of place, the main button keeps its fill while it can't be pressed, under this label. */
-  buttonIdleFg?: string;
-};
+export type MobileColors = Record<keyof typeof mobileColors, string>;
 /**
  * The week's cards over a deep calm sky (owner, 2026-12-16, option E of the
  * "Calm week cards over the night sky" canvas): smoky glass, navy at 30% with
@@ -612,6 +609,9 @@ export function mobileElevation(
   // so the card's lighter fill parts it from the page.
   return getMobileElevation(level === "card" && isDark ? "flat" : level, isDark);
 }
+
+/** A sentence straight on a sheet, left-aligned in line with the text inside a field. */
+export const mobileSheetText = { paddingHorizontal: mobileSpace.lg } as const;
 
 /**
  * A card in a sheet that is chosen from, edited or holds rows: a gray outline

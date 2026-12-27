@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { PaneTitle } from "../../../shared/layout/PaneTitle";
 import { useReturnToSplit } from "../../../shared/layout/useReturnToSplit";
-import { Screen } from "../../../shared/components/Screen";
 import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
 import { openInAppBrowser } from "../../../shared/lib/inAppBrowser";
 import { useToast } from "../../../shared/providers/ToastProvider";
@@ -13,6 +11,7 @@ import {
   ProfileSection,
   ProfileSwitchRow,
 } from "../components/ProfilePrimitives";
+import { SettingsPage } from "../components/SettingsPage";
 
 export default function ProfilePrivacyScreen({ embedded = false }: { embedded?: boolean } = {}) {
   useReturnToSplit(!embedded, "privacy");
@@ -54,13 +53,17 @@ export default function ProfilePrivacyScreen({ embedded = false }: { embedded?: 
   }
 
   return (
-    <Screen bottomPaddingMode="tabbed">
-      {embedded ? <PaneTitle title="Privacy & data" /> : null}
+    <SettingsPage
+      art="privacy"
+      caption="Review how your information is handled and control whether you share usage data."
+      embedded={embedded}
+      title="Privacy & data"
+    >
       {/* "Analytics", not "Cookies & analytics": that title came over from the
           web consent banner, and a native app sets no cookies. `analytics` is
           the only user-controlled flag here (see consent.ts). The cookie policy
-          still has a home below, under Policies, because it documents the site. */}
-      <ProfileSection description="Essential data, including error monitoring, keeps the app working and can't be turned off.">
+          still has a home below, because it documents the site. */}
+      <ProfileSection footnote="Essential data, including error monitoring, keeps the app working and can't be turned off.">
         <ProfileList>
           <ProfileSwitchRow
             accessibilityLabel="Analytics consent"
@@ -74,10 +77,10 @@ export default function ProfilePrivacyScreen({ embedded = false }: { embedded?: 
         </ProfileList>
       </ProfileSection>
 
-      <ProfileSection title="Policies">
+      <ProfileSection>
         <ProfileList>
           <ProfileNavRow
-            iconName="lock"
+            iconName="document"
             label="Privacy policy"
             onPress={() => openInAppBrowser(getLegalUrls().privacy, mobileColors)}
           />
@@ -87,13 +90,13 @@ export default function ProfilePrivacyScreen({ embedded = false }: { embedded?: 
             onPress={() => openInAppBrowser(getLegalUrls().terms, mobileColors)}
           />
           <ProfileNavRow
-            iconName="info"
+            iconName="document"
             isLast
             label="Cookie policy"
             onPress={() => openInAppBrowser(getLegalUrls().cookies, mobileColors)}
           />
         </ProfileList>
       </ProfileSection>
-    </Screen>
+    </SettingsPage>
   );
 }

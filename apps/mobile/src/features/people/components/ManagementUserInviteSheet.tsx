@@ -9,7 +9,6 @@ import {
   type MobileManagementUserInviteBody,
 } from "@dubgrid/contracts";
 import type { PermissionEditorLabels } from "@dubgrid/authz";
-import { getMobileEditorDismissLabel } from "@dubgrid/design-tokens";
 import { AppText } from "../../../shared/components/AppText";
 import {
   BottomSheetModal,
@@ -25,7 +24,7 @@ import {
   ProfileTextInput,
 } from "../../profile/components/ProfilePrimitives";
 import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesGuard";
-import { mobileSpace } from "../../../shared/theme/tokens";
+import { mobileSheetText, mobileSpace } from "../../../shared/theme/tokens";
 import {
   EMPTY_MANAGEMENT_USER_INVITE as EMPTY_DRAFT,
   managementUserInviteHasChanges,
@@ -146,18 +145,7 @@ export function ManagementUserInviteSheet({
                 tone="primary"
               />
             }
-          >
-            <Button
-              disabled={isPending}
-              // Same tri-state the edit surfaces use. Discard clears the
-              // draft directly rather than through the guard, whose
-              // `onDiscard` would also run on the way out and reintroduce the
-              // fields emptying as the sheet slides away.
-              label={getMobileEditorDismissLabel({ hasUnsavedChanges })}
-              onPress={hasUnsavedChanges ? () => setDraft(EMPTY_DRAFT) : guard.requestClose}
-              tone="neutral"
-            />
-          </SheetActions>
+          />
         </>
       }
       header={
@@ -168,7 +156,7 @@ export function ManagementUserInviteSheet({
       onDismiss={guard.requestClose}
     >
       {managementDepartments.length === 0 ? (
-        <AppText tone="secondary" variant="body">
+        <AppText style={mobileSheetText} tone="secondary" variant="body">
           {`No ${ADMINISTRATIVE_TEAM_LABELS.pluralLower} yet. Add one in Settings on the web.`}
         </AppText>
       ) : (

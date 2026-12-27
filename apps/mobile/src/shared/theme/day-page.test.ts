@@ -17,6 +17,7 @@ import {
   dayPageWash,
   drawnIn,
 } from "./day-page";
+import { fadedFill } from "./faded-fill";
 import { HOLIDAY_WASH, type HomeWash } from "./home-wash";
 import { toLab } from "./oklab";
 import { fastestPace } from "./steady-wash";
@@ -252,10 +253,15 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     }
   });
 
-  it("reads the main button's label before it can be pressed", () => {
-    const { buttonPrimaryBg, buttonIdleFg } = dayPageFormColors(look, isDark);
-    const fill = parse(buttonPrimaryBg).rgb;
-    expect(ratio(over(buttonIdleFg!, fill), fill)).toBeGreaterThanOrEqual(4.5);
+  it("reads the main button's label before it can be pressed, on a fill plainly fainter", () => {
+    const { buttonPrimaryBg, textInverse } = dayPageFormColors(look, isDark);
+    const wash = dayPageWash(look, isDark, 296 / 874, DAY_PAGE_BELOW_FORM);
+    // From under a form's first field, the highest a button stands.
+    for (const at of [0.42, 0.5, 0.7, 0.9, 1]) {
+      const faded = over(fadedFill(buttonPrimaryBg), groundAt(wash, at));
+      expect(ratio(over(textInverse, faded), faded)).toBeGreaterThanOrEqual(3);
+      expect(ratio(faded, parse(buttonPrimaryBg).rgb)).toBeGreaterThanOrEqual(1.2);
+    }
   });
 
   it("shows every page dot under a preview", () => {

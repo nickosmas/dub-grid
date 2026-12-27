@@ -97,7 +97,9 @@
 - Nothing inside a sheet on mobile casts a shadow (owner, 2026-12-23). A card
   there that is chosen from, edited or holds rows is drawn by a gray outline,
   `mobileSheetCard`; a block that is only read (an example, a summary, a note)
-  is a flat gray fill, `mobileSheetNote`. On a page cards keep their shadow.
+  is a flat gray fill, `mobileSheetNote`. On a page cards keep their shadow,
+  except on Profile and its pages, whose gray ground (`SettingsGround`) shows
+  a white card without one (owner, 2026-12-27).
 - In the dark theme a sheet is a step lighter than the page, and what is in it
   a step lighter again (owner, 2026-12-24): a shadow can't show on black.
   `useMobileColors` gives the raised colors beneath a sheet by itself; a
@@ -127,7 +129,10 @@
   hierarchy. A bold heading stays white until the color is truly light, since
   near-black on a strong color passes the formula yet reads poorly (owner,
   2026-12-26) (`WashInk.test.ts`, `home-wash.test.ts`, `day-page.test.ts`). A
-  disabled filled button turns gray with a label that still reads.
+  filled button that can't be pressed yet is a faded version of its own color,
+  never gray, on every page, sign-in and onboarding included (owner,
+  2026-12-27): only its fill fades, so its label still reads
+  (`faded-fill.test.ts`).
 - Neutral grays use one consistent family: light mode is hue-neutral and dark
   mode uses zinc. Brand and status colors retain their semantic hue. New
   interface grays must use the existing semantic tokens instead of introducing

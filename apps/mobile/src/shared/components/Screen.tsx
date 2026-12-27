@@ -161,6 +161,7 @@ export function Screen<T = never>({
   scrollEventThrottle,
   adjustsForKeyboard = true,
   bottomPaddingMode = DEFAULT_SCREEN_BOTTOM_PADDING_MODE,
+  opensOnCard = false,
   scrollEnabled = true,
   list,
 }: PropsWithChildren<{
@@ -208,6 +209,8 @@ export function Screen<T = never>({
    * see the note on the scroll view's `enabled` below.
    */
   adjustsForKeyboard?: boolean;
+  /** The page opens on a card, which stands a clear step under the page's title. */
+  opensOnCard?: boolean;
   bottomPaddingMode?: ScreenBottomPaddingMode;
   /**
    * Set false for a **skeleton**, and essentially nothing else.
@@ -430,7 +433,11 @@ export function Screen<T = never>({
   ) : undefined;
   const contentStyle = [
     styles.content,
-    stickyHeader ? styles.contentWithStickyHeader : styles.contentDefault,
+    stickyHeader
+      ? styles.contentWithStickyHeader
+      : opensOnCard
+        ? styles.contentOpensOnCard
+        : styles.contentDefault,
   ];
   // Where the page stops being visible: the scroll view's foot, less what
   // covers it. On iOS the safe area already takes in the tab bar, so the
@@ -777,6 +784,9 @@ const createStyles = (
     },
     contentDefault: {
       paddingTop: 0,
+    },
+    contentOpensOnCard: {
+      paddingTop: mobileSpace.sm,
     },
     contentWithStickyHeader: {
       paddingTop: mobileSpacing.sectionGap,

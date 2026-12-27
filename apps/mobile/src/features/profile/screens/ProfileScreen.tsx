@@ -13,7 +13,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type { MobileProfileChangeRequest } from "@dubgrid/contracts";
-import { getOrgRoleLabel, ADMINISTRATIVE_TEAM_LABELS } from "@dubgrid/domain";
+import { getOrgRoleLabel } from "@dubgrid/domain";
 import {
   Alert,
   StyleSheet,
@@ -36,7 +36,6 @@ import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { useModalHandoff } from "../../../shared/hooks/useModalHandoff";
-import { HeaderTextBarAction } from "../../../shared/navigation/HeaderTextAction";
 import {
   getProfile,
   getProfileChangeRequests,
@@ -72,7 +71,6 @@ import { clearQueryCache } from "../../../shared/lib/query-persistence";
 import { createBootstrapQueryOptions, useBootstrap } from "../../auth/hooks/useBootstrap";
 import { prefetchHomeQueries } from "../../auth/lib/prefetch-home";
 import { getAvatarTone } from "../../../shared/lib/avatar-tone";
-import { getDepartmentNames, getScheduledDepartmentNames } from "../../../shared/lib/departments";
 import {
   getProfileInitials,
   ProfileHero,
@@ -84,7 +82,7 @@ import {
   formatProfileValue,
 } from "../components/ProfilePrimitives";
 import { PendingRequestsCard } from "../components/PendingRequestsCard";
-import { AppearanceSheet, getThemePreferenceLabel } from "../components/AppearanceSheet";
+import { getThemePreferenceLabel } from "../lib/appearance-options";
 import { ProfileSkeleton } from "../components/ProfileSkeleton";
 
 type OrganizationSwitchClient = {
@@ -127,7 +125,6 @@ export default function ProfileScreen() {
   const [isSwitchModalVisible, setIsSwitchModalVisible] = useState(false);
   const [switchingOrg, setSwitchingOrg] = useState<OrganizationMembershipOption | null>(null);
   const [pendingConfirmation, setPendingConfirmation] = useState<SignOutConfirmation | null>(null);
-  const [isAppearanceSheetVisible, setIsAppearanceSheetVisible] = useState(false);
   const [isCompactTitleVisible, setIsCompactTitleVisible] = useState(false);
   // Open on the iPhone Duo, the settings sit beside the one chosen, Profile
   // details until another is picked. Folding closed with a pick pushes its
@@ -161,12 +158,8 @@ export default function ProfileScreen() {
   // Swapping the setting beside the list isn't navigation, so the editor's
   // own discard guard can't catch it: ask here before dropping its edits.
   const detailUnsavedRef = useRef(false);
-  // While it has edits, the editor beside the list puts its own save and
-  // discard in the bar, so the pen steps aside for them.
-  const [detailEditing, setDetailEditing] = useState(false);
   const handleDetailUnsavedChange = useCallback((unsaved: boolean) => {
     detailUnsavedRef.current = unsaved;
-    setDetailEditing(unsaved);
   }, []);
   const openSection = (section: ProfileSplitSection) => {
     if (split) {
@@ -181,7 +174,6 @@ export default function ProfileScreen() {
           style: "destructive",
           onPress: () => {
             detailUnsavedRef.current = false;
-            setDetailEditing(false);
             setPickedSection(section);
           },
         },
@@ -232,11 +224,9 @@ export default function ProfileScreen() {
   });
   const profile = profileQuery.data ?? null;
   const contentState = useMobileContentState({
-    // Bootstrap sits in all three halves now that the management section reads
-    // department names from it. Gating on the profile alone would paint that
-    // section with its departments still unresolved, and leaving bootstrap out
-    // of `hasData` while naming it in `isLoading` would land the screen on the
-    // "Profile unavailable" card the moment bootstrap outlives the profile.
+    // Bootstrap sits in all three halves: it says whether there is another
+    // organization to switch to. Naming it only in `isLoading` would land the
+    // page on "Couldn't load your profile" when it outlives the profile.
     hasData: Boolean(profile) && bootstrapQuery.data !== undefined,
     isLoading: profileQuery.isLoading || bootstrapQuery.isLoading,
     error: profileQuery.error ?? bootstrapQuery.error,
@@ -253,18 +243,6 @@ export default function ProfileScreen() {
   const avatarTone = avatarSeed
     ? getAvatarTone(avatarSeed, resolvedTheme === "dark", profile?.linkedEmployee?.avatarColor)
     : null;
-  const departmentLabel = profile?.currentOrg.labels.department ?? "Departments";
-  // A management user is someone whose membership carries departments — an org
-  // role doesn't make one, and plenty of admins manage nothing.
-  const managementDepartmentNames = getDepartmentNames(
-    profile?.managementDepartmentIds ?? [],
-    bootstrapQuery.data?.departments,
-  );
-  const scheduledDepartmentNames = getScheduledDepartmentNames(
-    profile?.linkedEmployee?.focusAreaIds ?? [],
-    bootstrapQuery.data?.focusAreas ?? profile?.focusAreas,
-    bootstrapQuery.data?.departments,
-  );
 
   async function handleLogout() {
     setIsSigningOut(true);
@@ -464,10 +442,9 @@ export default function ProfileScreen() {
             heroAlign="center"
             heroSubtitle
             metaItems={0}
-            // Organization (name, subdomain), Departments, then the Settings
-            // list of navigation rows; the buttons at the foot have no frame
-            // to draw.
-            sections={[{ rows: 2 }, { rows: 1 }, { rows: 5, rowVariant: "nav" }]}
+            // Organization, then Settings; the buttons at the foot have no
+            // frame to draw.
+            sections={[{ rows: 3 }, { rows: 6, rowVariant: "nav" }]}
           />
         ) : null
       ) : contentState.kind === "error" ? (
@@ -526,20 +503,6 @@ export default function ProfileScreen() {
               },
             }}
           />
-          {/* The same bar action the person page has. It opens "Profile
-              details", which is this profile's editor; the Settings row of
-              that name below stays as the list's way in. */}
-          {split && detailEditing ? null : (
-            <HeaderTextBarAction
-              action={{
-                label: "Edit",
-                symbol: "edit",
-                accessibilityHint: "Opens your profile details",
-                // Split, Profile details shows beside the list instead.
-                onPress: () => openSection("work"),
-              }}
-            />
-          )}
           {/* Centered, the same way both person pages are: this page's subject is
               a person, and a left-aligned 64pt avatar reads as a settings row
               rather than as the heading it is. */}
@@ -551,18 +514,7 @@ export default function ProfileScreen() {
             title={displayName}
             subtitle={profile.user.email || "No email on file"}
             style={{ paddingBottom: 16 }}
-          >
-            {/* One quiet line, where a three-cell grid used to sit. The
-                organization moved down to the section named after it and the
-                phone number lives on "Profile details", so the grid was mostly
-                restating things the page says better further down — and a
-                stat strip is the wrong weight for a heading anyway. */}
-            {profile.joinedAt ? (
-              <AppText align="center" tone="subtle" variant="meta">
-                {`Joined ${formatDate(profile.joinedAt)}`}
-              </AppText>
-            ) : null}
-          </ProfileHero>
+          />
 
           <PendingRequestsCard
             requests={pendingChangeRequests}
@@ -578,65 +530,36 @@ export default function ProfileScreen() {
             }
           />
 
-          {/* Where you are, and nothing more: the staff status and focus areas
-              that used to sit here are the "Profile details" page's own "Staff
-              profile" section. The hub says where you are; the detail pages
-              hold the detail. The name is a row again now that the hero's meta
-              grid is gone — "Switch organization" below carries it too, but
-              only for the people who have somewhere to switch to. */}
-          <ProfileSection title="Organization">
+          {/* Where you are, and nothing more: what the organization holds about
+              you is on Profile details. */}
+          <ProfileSection>
             <ProfileList>
               <ProfileInfoRow
                 iconName="organization"
-                label="Name"
+                label="Organization"
                 value={profile.currentOrg.name}
               />
               <ProfileInfoRow
                 iconName="domain"
-                isLast
+                isLast={!profile.joinedAt}
                 label="Domain"
                 value={formatProfileValue(profile.currentOrg.slug)}
               />
+              {profile.joinedAt ? (
+                <ProfileInfoRow
+                  iconName="calendar"
+                  isLast
+                  label="Joined"
+                  value={formatDate(profile.joinedAt)}
+                />
+              ) : null}
             </ProfileList>
           </ProfileSection>
 
-          {/* Where you sit in the org, which is the hub's own subject — the
-              staff detail it used to be tangled with stays on "Profile
-              details". Both kinds get a row: where you are scheduled and what
-              you manage are different facts, and plenty of people have one
-              without the other. Split, "Profile details" beside it shows
-              them already. */}
-          {!split &&
-          (scheduledDepartmentNames.length > 0 || managementDepartmentNames.length > 0) ? (
-            <ProfileSection title="Assignments">
-              <ProfileList>
-                {scheduledDepartmentNames.length > 0 ? (
-                  <ProfileInfoRow
-                    iconName="organization"
-                    isLast={managementDepartmentNames.length === 0}
-                    label={departmentLabel}
-                    value={scheduledDepartmentNames.join(", ")}
-                  />
-                ) : null}
-                {managementDepartmentNames.length > 0 ? (
-                  <ProfileInfoRow
-                    iconName="job"
-                    isLast
-                    label={ADMINISTRATIVE_TEAM_LABELS.plural}
-                    value={managementDepartmentNames.join(", ")}
-                  />
-                ) : null}
-              </ProfileList>
-            </ProfileSection>
-          ) : null}
-
-          {/* "Settings", not "Details": the first row in this list is itself
-              called "Profile details", so that heading read as a section about
-              one of its own rows. */}
-          <ProfileSection title="Settings">
+          <ProfileSection>
             <ProfileList>
               <ProfileNavRow
-                iconName="idCard"
+                iconName="person"
                 label="Profile details"
                 selected={sectionRowState("work")}
                 onPress={() => openSection("work")}
@@ -654,23 +577,24 @@ export default function ProfileScreen() {
                 onPress={() => openSection("notifications")}
               />
               <ProfileNavRow
-                iconName="calendar"
-                label="Calendar subscription"
-                selected={sectionRowState("calendar")}
-                onPress={() => openSection("calendar")}
-              />
-              <ProfileNavRow
                 iconName="privacy"
                 label="Privacy & data"
                 selected={sectionRowState("privacy")}
                 onPress={() => openSection("privacy")}
               />
               <ProfileNavRow
+                iconName="calendar"
+                label="Calendar subscription"
+                selected={sectionRowState("calendar")}
+                onPress={() => openSection("calendar")}
+              />
+              <ProfileNavRow
                 iconName="appearance"
                 isLast
                 label="Appearance"
+                selected={sectionRowState("appearance")}
                 value={getThemePreferenceLabel(preference)}
-                onPress={() => setIsAppearanceSheetVisible(true)}
+                onPress={() => openSection("appearance")}
               />
             </ProfileList>
           </ProfileSection>
@@ -744,10 +668,6 @@ export default function ProfileScreen() {
         onConfirm={confirmSignOut}
         title={confirmationTitle}
         visible={pendingConfirmation != null}
-      />
-      <AppearanceSheet
-        visible={isAppearanceSheetVisible}
-        onDismiss={() => setIsAppearanceSheetVisible(false)}
       />
     </Screen>
   );

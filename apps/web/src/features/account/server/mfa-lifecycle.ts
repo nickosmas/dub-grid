@@ -91,7 +91,10 @@ export function createMfaLifecycleHandler(options: {
             password: input.password,
           });
           if (error || !data.session || data.user?.id !== auth.user.id) {
-            return reply({ error: "Couldn't confirm your password. Try again." }, 403);
+            return reply(
+              { error: "Couldn't confirm your password. Try again.", code: "WRONG_PASSWORD" },
+              403,
+            );
           }
           let session = data.session;
           const verifiedTotp = (data.user.factors ?? []).find(
@@ -105,7 +108,10 @@ export function createMfaLifecycleHandler(options: {
             });
             if (answered.error || !answered.data?.access_token) {
               return reply(
-                { error: "Couldn't confirm that code. Enter a new code and try again." },
+                {
+                  error: "Couldn't confirm that code. Enter a new code and try again.",
+                  code: "WRONG_CODE",
+                },
                 403,
               );
             }

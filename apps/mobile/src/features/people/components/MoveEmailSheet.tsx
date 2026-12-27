@@ -18,7 +18,7 @@ import { ConfirmationModal } from "../../../shared/components/ConfirmationModal"
 import { InlineError } from "../../../shared/components/InlineError";
 import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesGuard";
 import { useSheetColors } from "../../../shared/providers/ThemeModeProvider";
-import { mobileSpace, type MobileColors } from "../../../shared/theme/tokens";
+import { mobileSheetText, mobileSpace, type MobileColors } from "../../../shared/theme/tokens";
 import {
   PROFILE_ROW_LABEL_WIDTH,
   ProfilePanel,
@@ -85,17 +85,34 @@ export function MoveEmailSheet({
       dismissDisabled={isPending}
       hasUnsavedChanges={guard.isDirty}
       overlay={<ConfirmationModal presentation="inline" {...guard.confirmationProps} />}
+      footer={
+        !canMove ? undefined : expanded ? (
+          <>
+            {error ? <InlineError message={error} /> : null}
+            <SheetActions
+              primaryAction={
+                <Button
+                  disabled={isPending || !email.trim() || Boolean(emailError)}
+                  label="Move and invite"
+                  loading={isPending}
+                  onPress={() => onMove(email)}
+                  tone="warning"
+                />
+              }
+            />
+          </>
+        ) : (
+          <Button label="Move to a new email" onPress={() => setExpanded(true)} />
+        )
+      }
       header={<SheetHeader title={LOCKED_EMAIL_TITLE} />}
       scrollable
       visible={visible && !hidden}
       onDismiss={guard.requestClose}
     >
-      <AppText tone="secondary" variant="body">
+      <AppText style={mobileSheetText} tone="secondary" variant="body">
         {describeLockedEmail(firstName, canMove)}
       </AppText>
-      {canMove && !expanded ? (
-        <Button label="Move to a new email" onPress={() => setExpanded(true)} tone="neutral" />
-      ) : null}
       {expanded ? (
         <>
           <ProfilePanel>
@@ -124,7 +141,7 @@ export function MoveEmailSheet({
               onFocus={() => setFocused(true)}
             />
           </ProfilePanel>
-          <AppText accessibilityRole="header" variant="bodyStrong">
+          <AppText accessibilityRole="header" style={mobileSheetText} variant="bodyStrong">
             {MOVE_EMAIL_STEPS_TITLE}
           </AppText>
           <View style={styles.steps}>
@@ -144,27 +161,6 @@ export function MoveEmailSheet({
               </View>
             ))}
           </View>
-          {error ? <InlineError message={error} /> : null}
-          {/* In the page rather than the sheet's footer, whose action iOS lifts
-              into the bar: the steps are read first, then answered. */}
-          <SheetActions
-            primaryAction={
-              <Button
-                disabled={isPending || !email.trim() || Boolean(emailError)}
-                label="Move and invite"
-                loading={isPending}
-                onPress={() => onMove(email)}
-                tone="warning"
-              />
-            }
-          >
-            <Button
-              disabled={isPending}
-              label="Cancel"
-              onPress={guard.requestClose}
-              tone="neutral"
-            />
-          </SheetActions>
         </>
       ) : null}
     </BottomSheetModal>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:c085a4d92560b75031d56a3ccdfb53541194159c5d473e148e980630a75cacbe",
+  "sourceDigest": "sha256:d501b7d7ef24c5e4fd91423777d49a72b549a552730c719bf653d3870655b949",
   "webRoutes": [
     {
       "id": "web:/",
@@ -527,6 +527,17 @@
       }
     },
     {
+      "id": "mobile:screen:/(tabs)/profile/appearance:all",
+      "routerPath": "/(tabs)/profile/appearance",
+      "urlPattern": "/profile/appearance",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/(tabs)/profile/appearance.tsx"
+      }
+    },
+    {
       "id": "mobile:screen:/(tabs)/profile/calendar:all",
       "routerPath": "/(tabs)/profile/calendar",
       "urlPattern": "/profile/calendar",
@@ -546,17 +557,6 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/mobile/app/(tabs)/profile/notifications.tsx"
-      }
-    },
-    {
-      "id": "mobile:screen:/(tabs)/profile/password:all",
-      "routerPath": "/(tabs)/profile/password",
-      "urlPattern": "/profile/password",
-      "kind": "screen",
-      "platform": "all",
-      "dynamicParameters": [],
-      "source": {
-        "path": "apps/mobile/app/(tabs)/profile/password.tsx"
       }
     },
     {
@@ -590,17 +590,6 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/mobile/app/(tabs)/profile/sessions.tsx"
-      }
-    },
-    {
-      "id": "mobile:screen:/(tabs)/profile/two-factor:all",
-      "routerPath": "/(tabs)/profile/two-factor",
-      "urlPattern": "/profile/two-factor",
-      "kind": "screen",
-      "platform": "all",
-      "dynamicParameters": [],
-      "source": {
-        "path": "apps/mobile/app/(tabs)/profile/two-factor.tsx"
       }
     },
     {

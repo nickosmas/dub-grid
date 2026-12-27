@@ -1,5 +1,5 @@
 import type { PropsWithChildren, ReactNode } from "react";
-import { useCallback, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -24,6 +24,7 @@ import {
   mobileText,
   type MobileColors,
 } from "../theme/tokens";
+import { fadedFill } from "../theme/faded-fill";
 import { AppIcon } from "./AppIcon";
 import type { AppIconName } from "./app-icons";
 
@@ -44,6 +45,9 @@ export type ButtonTone =
   | "link";
 
 export type ButtonSize = "sm" | "md" | "lg";
+
+/** The size buttons take where a surface sets one, as a sheet's foot does. */
+export const ButtonSizeContext = createContext<ButtonSize>("md");
 
 /** `"pill"` is the default, matching every other rounded control in the app
  * (chips, the segmented control, the tab strip). `"squircle"` is reserved for
@@ -173,7 +177,8 @@ export function Button({
   const action = useAsyncAction(onPress);
   const isBusy = Boolean(loading) || action.isRunning;
 
-  const resolvedSize: ButtonSize = size ?? (compact ? "sm" : "md");
+  const surroundingSize = useContext(ButtonSizeContext);
+  const resolvedSize: ButtonSize = size ?? (compact ? "sm" : surroundingSize);
   const metrics = SIZE[resolvedSize];
   // A link is text, not a filled control. Given a filled button's padding it
   // starved its own label in a tight slot (onboarding's 64pt "Skip" box left
@@ -185,14 +190,12 @@ export function Button({
   const isDisabled = disabled || isBusy;
   const stretches = fullWidth ?? !iconOnly;
 
-  // Unavailable, a filled button turns gray with a label that still reads
-  // (owner, 2026-12-26); at work it keeps its colors beside the spinner. On the
-  // day's colors the main button keeps its fill under a quieter label.
+  // Unavailable, a filled button is a faded version of its own color, never
+  // gray (owner, 2026-12-27); at work it keeps its colors beside the spinner.
+  // Only the fill fades, so the label still reads.
   const isUnavailable = disabled && !isBusy;
-  const idleLabel = isUnavailable && tone === "primary" ? mobileColors.buttonIdleFg : undefined;
-  const turnsGray = isUnavailable && !idleLabel && FILLED_TONES.has(tone);
-  const labelColor =
-    idleLabel ?? (turnsGray ? mobileColors.textMuted : resolveLabelColor(tone, mobileColors));
+  const fillToken = FILL_TOKEN[tone];
+  const labelColor = resolveLabelColor(tone, mobileColors);
   const rippleColor = resolveRippleColor(tone, mobileColors);
   const isBorderlessRipple = tone === "ghost" || tone === "link" || iconOnly;
 
@@ -249,7 +252,10 @@ export function Button({
         shape === "pill" && styles.buttonPill,
         stretches ? styles.buttonFullWidth : styles.buttonHugging,
         styles[TONE_STYLE[tone]],
-        turnsGray ? styles.toneNeutral : isUnavailable && !idleLabel && styles.buttonDisabled,
+        isUnavailable &&
+          (fillToken
+            ? { backgroundColor: fadedFill(mobileColors[fillToken]) }
+            : styles.buttonDisabled),
         animatedStyle,
       ]}
     >
@@ -307,13 +313,12 @@ export function Button({
   );
 }
 
-const FILLED_TONES: ReadonlySet<ButtonTone> = new Set([
-  "primary",
-  "secondary",
-  "danger",
-  "success",
-  "warning",
-]);
+const FILL_TOKEN: Partial<Record<ButtonTone, keyof MobileColors>> = {
+  primary: "buttonPrimaryBg",
+  danger: "buttonDangerBg",
+  success: "buttonSuccessBg",
+  warning: "buttonWarningBg",
+};
 
 const TONE_STYLE = {
   primary: "tonePrimary",

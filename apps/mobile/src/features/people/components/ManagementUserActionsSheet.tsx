@@ -3,11 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { MobileDepartment, MobileManagementUser } from "@dubgrid/contracts";
 import { AppText } from "../../../shared/components/AppText";
-import {
-  BottomSheetModal,
-  SheetActions,
-  SheetHeader,
-} from "../../../shared/components/BottomSheetModal";
+import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { PersonAvatar } from "../../../shared/components/PersonAvatar";
@@ -264,7 +260,7 @@ export function ManagementUserActionsSheet({
         footer={
           <>
             {error && !showAccessSheet && !showRoleSheet ? <InlineError message={error} /> : null}
-            <SheetActions>
+            <View style={styles.actions}>
               {isPendingInvite ? (
                 <Button
                   disabled={isPending}
@@ -305,7 +301,7 @@ export function ManagementUserActionsSheet({
                 }
                 tone="danger"
               />
-            </SheetActions>
+            </View>
           </>
         }
         header={
@@ -404,6 +400,9 @@ export function ManagementUserActionsSheet({
 }
 
 const styles = StyleSheet.create({
+  actions: {
+    gap: mobileSpace.sm,
+  },
   identity: {
     flexDirection: "row",
     alignItems: "center",

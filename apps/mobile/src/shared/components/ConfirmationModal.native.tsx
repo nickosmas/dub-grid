@@ -1,29 +1,17 @@
 import { useEffect, useRef } from "react";
-import { Alert, StyleSheet, View, type AlertButton } from "react-native";
+import { Alert, type AlertButton } from "react-native";
 import { hapticImpact } from "../lib/haptics";
-import { useAsyncAction } from "../hooks/useAsyncAction";
-import { mobileSpace } from "../theme/tokens";
-import { AppText } from "./AppText";
-import { BottomSheetModal, SheetActions, SheetHeader } from "./BottomSheetModal";
-import { Button } from "./Button";
-import { ConfirmSummaryBox } from "./ConfirmSummaryBox";
 import { confirmationAlertSpec } from "./confirmation-alert";
-import { InlineError } from "./InlineError";
 import type { ConfirmationModalProps } from "./ConfirmationModal";
 
 export type { ConfirmationModalProps } from "./ConfirmationModal";
 
 /**
- * A confirmation in each platform's own element: the system alert (UIKit's
- * alert on iOS, Material's AlertDialog on Android) when it is only words, and
- * a native sheet when it carries controls of its own, such as a choice to make
- * before confirming. The web keeps the drawn card in `ConfirmationModal.tsx`.
+ * A confirmation is always the phone's own alert, never a sheet (owner,
+ * 2026-12-26): UIKit's on iOS, Material's AlertDialog on Android. The web
+ * build and the tests keep the drawn card in `ConfirmationModal.tsx`.
  */
 export function ConfirmationModal(props: ConfirmationModalProps) {
-  return props.children ? <ConfirmationSheet {...props} /> : <ConfirmationAlert {...props} />;
-}
-
-function ConfirmationAlert(props: ConfirmationModalProps) {
   const { visible, error } = props;
   // Read at press time: the alert's buttons outlive the render that made them.
   const latest = useRef(props);
@@ -76,75 +64,3 @@ function ConfirmationAlert(props: ConfirmationModalProps) {
 
   return null;
 }
-
-function ConfirmationSheet({
-  visible,
-  title,
-  body,
-  children,
-  summary,
-  confirmLabel,
-  cancelLabel = "Cancel",
-  confirmTone = "primary",
-  error,
-  loading,
-  onCancel,
-  onConfirm,
-  secondaryAction,
-}: ConfirmationModalProps) {
-  const confirm = useAsyncAction(() => {
-    if (confirmTone === "danger") hapticImpact("medium");
-    return onConfirm();
-  });
-  const isBusy = Boolean(loading || confirm.isRunning);
-
-  return (
-    <BottomSheetModal
-      dismissDisabled={isBusy}
-      footer={
-        <SheetActions
-          primaryAction={
-            <Button
-              label={confirmLabel}
-              loading={isBusy}
-              onPress={confirm.run}
-              tone={confirmTone}
-            />
-          }
-        >
-          {!secondaryAction || secondaryAction.keepsCancel ? (
-            <Button disabled={isBusy} label={cancelLabel} onPress={onCancel} tone="plain" />
-          ) : null}
-          {secondaryAction ? (
-            <Button
-              disabled={isBusy}
-              label={secondaryAction.label}
-              onPress={secondaryAction.onPress}
-              tone="neutral"
-            />
-          ) : null}
-        </SheetActions>
-      }
-      header={<SheetHeader title={title} />}
-      visible={visible}
-      onDismiss={onCancel}
-    >
-      <View style={styles.body}>
-        {body ? (
-          <AppText tone="secondary" variant="body">
-            {body}
-          </AppText>
-        ) : null}
-        {children}
-        {summary ? <ConfirmSummaryBox summary={summary} /> : null}
-        {error ? <InlineError message={error} /> : null}
-      </View>
-    </BottomSheetModal>
-  );
-}
-
-const styles = StyleSheet.create({
-  body: {
-    gap: mobileSpace.md,
-  },
-});
