@@ -17,6 +17,7 @@ import {
 } from "./day-page";
 import { HOLIDAY_WASH, type HomeWash } from "./home-wash";
 import { toLab } from "./oklab";
+import { fastestPace } from "./steady-wash";
 
 type Rgb = readonly number[];
 const LOOKS = [null, ...(Object.keys(HOLIDAY_WASH) as HolidayLook[])];
@@ -90,6 +91,13 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
       expect(locations).toHaveLength(colors.length);
       expect([...locations].sort((a, b) => a - b)).toEqual(locations);
       expect([locations[0], locations.at(-1)]).toEqual([0, 1]);
+    }
+  });
+
+  it.skipIf(isDark)("changes at one pace down a phone, with no fast stretch", () => {
+    for (const { formTop, height } of PAGES.slice(0, 3)) {
+      const pace = fastestPace(dayPageWash(look, false, formTop, height));
+      expect(pace, `${formTop}/${height}`).toBeLessThan(2.1);
     }
   });
 
@@ -193,7 +201,7 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     expect(Math.max(...paces) / average).toBeLessThan(isDark ? 2.4 : 1.8);
     // No card (owner, 2026-12-22): fields, words, links and the button stand
     // on the pool itself.
-    const form = dayPageFormColors(look, isDark, true);
+    const form = dayPageFormColors(look, isDark);
     const button = parse(form.buttonPrimaryBg).rgb;
     expect(ratio(over(form.textInverse, button), button)).toBeGreaterThanOrEqual(4.5);
     for (const x of steps(fold + DAY_PAGE_FORM_GUTTER, width)) {

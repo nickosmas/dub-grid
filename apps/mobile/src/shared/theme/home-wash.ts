@@ -1,5 +1,5 @@
-import { smoothGradient } from "@dubgrid/design-tokens";
 import type { HolidayLook } from "@dubgrid/domain";
+import { colorPath, firstAsLight, steadyWash, type Wash } from "./steady-wash";
 import { mobileHomeGlass } from "./tokens";
 
 /**
@@ -62,22 +62,41 @@ export const HOLIDAY_WASH: Record<HolidayLook, { light: string[]; dark: string[]
   },
 };
 
-const HOLIDAY_LIGHT_LOCATIONS = [0, 0.32, 0.55, 0.76, 1];
+export type HomeWash = Wash;
 
-export type HomeWash = { colors: readonly string[]; locations: readonly number[] };
+/** Where the caption under the week's hours ends, and the lightest color it reads on. */
+const CAPTION = 0.35;
+const UNDER_CAPTION = { blue: 0.24, holiday: 0.23 } as const;
 
-/** The colors behind Home's top, the blue or a holiday's look, as one smooth curve. */
+const washes = new Map<string, HomeWash>();
+
+/** The colors behind Home's top, the blue or a holiday's look, at one steady pace down to the page. */
 export function homeWash(look: HolidayLook | null | undefined, isDark: boolean): HomeWash {
-  const { colors, locations } = homeWashKeys(look, isDark);
-  return smoothGradient(colors, locations);
+  const key = `${look ?? ""}-${isDark}`;
+  const known = washes.get(key);
+  if (known) return known;
+  const colorAt = colorPath(homeWashKeys(look, isDark).colors);
+  const caption = Math.min(
+    CAPTION,
+    firstAsLight(colorAt, UNDER_CAPTION[look ? "holiday" : "blue"]),
+  );
+  const wash = steadyWash(colorAt, [
+    [0, 0],
+    [CAPTION, caption],
+    [1, 1],
+  ]);
+  washes.set(key, wash);
+  return wash;
 }
 
-/** The five colors `homeWash` runs through, and where each sits. */
-export function homeWashKeys(look: HolidayLook | null | undefined, isDark: boolean): HomeWash {
-  const base = mobileHomeGlass[isDark ? "dark" : "light"];
+/** The five colors `homeWash` runs through. */
+export function homeWashKeys(
+  look: HolidayLook | null | undefined,
+  isDark: boolean,
+): { colors: readonly string[] } {
   const holiday = look ? HOLIDAY_WASH[look] : null;
-  if (!holiday) return { colors: base.gradient, locations: base.gradientLocations };
-  return isDark
-    ? { colors: [...holiday.dark, "#08090D", "#000000"], locations: base.gradientLocations }
-    : { colors: [...holiday.light, "#FFFFFF"], locations: HOLIDAY_LIGHT_LOCATIONS };
+  if (!holiday) return { colors: mobileHomeGlass[isDark ? "dark" : "light"].gradient };
+  return {
+    colors: isDark ? [...holiday.dark, "#08090D", "#000000"] : [...holiday.light, "#FFFFFF"],
+  };
 }

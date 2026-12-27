@@ -118,6 +118,9 @@
   2026-12-26). Straight runs between three or more colors show a line at each
   one, so a gradient through several colors, or a fade over plain ground, goes
   through `smoothGradient` in `@dubgrid/design-tokens`; CSS holds its output.
+  A wash behind a page also changes at one steady pace from end to end, never
+  in one fast stretch (owner, 2026-12-26): `steadyWash` in the mobile theme,
+  and it may stay tinted rather than reach white.
 - Neutral grays use one consistent family: light mode is hue-neutral and dark
   mode uses zinc. Brand and status colors retain their semantic hue. New
   interface grays must use the existing semantic tokens instead of introducing

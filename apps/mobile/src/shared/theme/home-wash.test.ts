@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HOLIDAY_WASH, homeWash, type HomeWash } from "./home-wash";
+import { fastestPace } from "./steady-wash";
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const luminance = (c: number[]) => {
@@ -55,6 +56,12 @@ describe("homeWash", () => {
         expect(ratio([1, 1, 1], at(wash, 0.1)), look).toBeGreaterThanOrEqual(4.5);
         expect(eyebrow(wash, 0.08), look).toBeGreaterThanOrEqual(3);
       }
+    }
+  });
+
+  it("changes at one pace all the way down, with no fast stretch", () => {
+    for (const look of [null, ...looks]) {
+      expect(fastestPace(homeWash(look, false)), `${look}`).toBeLessThan(1.85);
     }
   });
 });
