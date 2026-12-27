@@ -6,6 +6,7 @@ import { resolveAuditActionScope } from "@/lib/audit/audience";
 import { authorizeAuditLogRead } from "@/lib/audit/authorize";
 import { fetchFilteredAuditRows } from "@/lib/audit/server-query";
 import { enrichAuditRows } from "@/lib/audit/enrich";
+import { forOrganizationReader } from "@/lib/audit/support-access";
 import { withShiftChanges } from "@/lib/audit/shift-changes";
 import { fetchNoteTypeNames } from "@/lib/audit/note-names";
 import { withPublishDays } from "@/lib/audit/publish-days";
@@ -79,7 +80,9 @@ export async function GET(req: NextRequest) {
 
     // An organization's own admins read through an allowlist of action names;
     // the RPC applies each as a prefix, so full names work without a migration.
-    const scope = resolveAuditActionScope(reader.audience, parsed.data.actionPrefixes);
+    const scope = resolveAuditActionScope(reader.audience, parsed.data.actionPrefixes, {
+      searching: Boolean(parsed.data.target),
+    });
     if (scope.kind === "allowlist" && scope.actions.length === 0) {
       return NextResponse.json({ entries: [] });
     }
@@ -98,7 +101,7 @@ export async function GET(req: NextRequest) {
         )
       : { rows: await fetchFilteredAuditRows(reader.serviceClient, filters), nextOffset: null };
     const loadResolvers = (orgId: string) => fetchShiftChangeResolvers(reader.serviceClient, orgId);
-    const entries = await withPublishDays(
+    const named = await withPublishDays(
       reader.serviceClient,
       await withShiftChanges(
         await enrichAuditRows(reader.serviceClient, page.rows, {
@@ -109,6 +112,7 @@ export async function GET(req: NextRequest) {
       ),
       loadResolvers,
     );
+    const entries = reader.audience === "platform" ? named : named.map(forOrganizationReader);
 
     if (group) {
       return NextResponse.json({

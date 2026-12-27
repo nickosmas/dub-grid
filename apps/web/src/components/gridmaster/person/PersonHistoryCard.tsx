@@ -17,11 +17,15 @@ import {
   type GridmasterPersonTarget,
 } from "@/features/gridmaster/client";
 import type { GridmasterPersonRecord } from "@/features/gridmaster/person-record";
-import { AUDIT_CATEGORY_LABELS, type AuditCategory } from "@/lib/audit/registry";
+import {
+  AUDIT_CATEGORY_LABELS,
+  PLATFORM_ACTIVITY_CATEGORIES,
+  type AuditCategory,
+} from "@/lib/audit/registry";
 import { queryKeys } from "@/lib/query-keys";
 import { PersonSection } from "./PersonField";
 
-const ALL_CATEGORIES = Object.keys(AUDIT_CATEGORY_LABELS) as AuditCategory[];
+const ALL_CATEGORIES = PLATFORM_ACTIVITY_CATEGORIES;
 
 /**
  * Everything done by or to the person, across organizations and the platform,

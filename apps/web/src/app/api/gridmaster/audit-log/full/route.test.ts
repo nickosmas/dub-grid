@@ -34,7 +34,7 @@ vi.mock("@/lib/audit/server-query", () => ({
 }));
 
 import { GET } from "./route";
-import { ORG_AUDIENCE_ACTIONS } from "@/lib/audit/registry";
+import { resolveAuditActionScope } from "@/lib/audit/audience";
 
 const ORG_ID = "11111111-1111-4111-8111-111111111111";
 const ACTOR_ID = "22222222-2222-4222-8222-222222222222";
@@ -222,7 +222,12 @@ describe("GET /api/gridmaster/audit-log/full", () => {
         orgId: ORG_ID,
         actionPrefix: "employee.",
         // An organization's own admin reads through the org allowlist.
-        actionPrefixes: [...ORG_AUDIENCE_ACTIONS],
+        actionPrefixes: (
+          resolveAuditActionScope("org", undefined) as Extract<
+            ReturnType<typeof resolveAuditActionScope>,
+            { kind: "allowlist" }
+          >
+        ).actions,
       }),
     );
   });
@@ -246,6 +251,30 @@ describe("GET /api/gridmaster/audit-log/full", () => {
       userAgent: "Safari",
       impersonation: null,
     });
+  });
+
+  it("shows an organization DubGrid's visit without who made it or why", async () => {
+    const visit = makeAuditRow({
+      actor_email: "support.person@example.com",
+      action: "impersonation.view_started",
+      resource_type: "organization_view_session",
+      resource_id: "session-1",
+      details: { initiated_by: "gridmaster", role: "admin", reason: "Private support reason" },
+      ip_address: "203.0.113.7",
+    });
+    fetchFilteredAuditRows.mockResolvedValue([visit]);
+    const url = `http://localhost/api/gridmaster/audit-log/full?orgId=${ORG_ID}`;
+
+    for (const request of [url, `${url}&group=true`]) {
+      const body = await (await GET(makeRequest(request))).text();
+      expect(body).toContain("support_access.viewed");
+      expect(body).not.toMatch(
+        new RegExp(`Private support reason|support\\.person|Jordan|session-1|203|${ACTOR_ID}`),
+      );
+    }
+
+    const platform = await GET(makeRequest("http://localhost/api/gridmaster/audit-log/full"));
+    expect(await platform.text()).toContain("Private support reason");
   });
 
   it("narrows an org admin's category filter to org-visible actions", async () => {

@@ -510,6 +510,10 @@ one it names.
   and the viewer is "you". The icon carries the category; no label repeats
   it. Columns are Time, Activity and By (Gridmaster adds Organization and a
   High risk tag); under 720px the time and By fold under the headline.
+- An organization's log lists every visit by the DubGrid team, view only or in
+  a member's account, as DubGrid access. It never shows who visited, their
+  address or their reason, in the log, a search, an alert or the data API
+  (owner, 2026-12-27, migration 185).
 - A schedule change is a day: a run's rows for one cell merge into the
   earliest Before and latest After, Added, Changed or Removed comes from
   those sides, and a day that nets back to where it started drops out. A
@@ -1340,7 +1344,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `182`.
+  checksum-locked through `185`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

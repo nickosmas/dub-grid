@@ -713,7 +713,9 @@ describe("scoped category filters", () => {
     expect(values).not.toContain("platform");
     expect(values).toContain("impersonation");
     expect(values).toContain("billing");
-    expect(values).toHaveLength(Object.keys(AUDIT_CATEGORY_LABELS).length);
+    expect(values).not.toContain("dubgrid_access");
+    // "All activity", and every category but the two left out above.
+    expect(values).toHaveLength(Object.keys(AUDIT_CATEGORY_LABELS).length - 1);
   });
 
   it("never offers a category with no prefix to filter on", () => {
