@@ -452,7 +452,13 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
       );
       const [cell] = cells;
       expect(cell!.published).toBe(cell!.cells);
-      expect(cell!.days).toBe(14);
+      // On a Sunday it holds last week too, so there is a past day to correct.
+      const { rows: today } = await client.query<{ sunday: boolean }>(
+        `SELECT extract(dow FROM public.org_today($1)) = 0 AS sunday`,
+        [id],
+      );
+      const days = today[0]!.sunday ? 21 : 14;
+      expect(cell!.days).toBe(days);
       expect(cell!.own).toBeGreaterThan(0);
 
       const { rows: absences } = await client.query<{ days: number }>(
@@ -471,7 +477,7 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
            FROM public.publish_history h WHERE h.org_id = $1`,
         [id],
       );
-      expect(history).toEqual([{ change_count: changes, days: 14, added: changes }]);
+      expect(history).toEqual([{ change_count: changes, days, added: changes }]);
 
       const { rows: requests } = await client.query(
         `SELECT r.type, r.status, r.requester_shift_key = g.shift_key AS keyed,
