@@ -168,7 +168,7 @@ export async function loadGridmasterSecurity(
 ): Promise<GridmasterSecuritySummary> {
   const [facts, owners, staff] = await Promise.all([
     loadOversightFacts(serviceClient),
-    serviceClient.from("profiles").select("id").eq("platform_role", "gridmaster").then(toRows),
+    serviceClient.from("platform_leads").select("user_id").then(toRows),
     serviceClient
       .from("platform_role_assignments")
       .select("user_id")
@@ -177,7 +177,7 @@ export async function loadGridmasterSecurity(
   ]);
   // The team's own sign-ins aren't an organization's, and only the Owner sees them.
   const team = new Set([
-    ...owners.map((row: Row) => row.id),
+    ...owners.map((row: Row) => row.user_id),
     ...staff.map((row: Row) => row.user_id),
   ]);
   return buildSecuritySummary({

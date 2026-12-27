@@ -13,6 +13,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "pg";
 import { simulatedTokenClaims } from "./helpers/simulated-jwt";
+import { makePlatformLeads } from "./helpers/platform-leads";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -90,9 +91,7 @@ describe.runIf(reachable)("cookie consent records are add-only (097, live DB)", 
   beforeEach(async () => {
     await db.query("BEGIN");
     for (const id of [gridmaster, person, otherPerson]) await createUser(id);
-    await db.query(`UPDATE public.profiles SET platform_role = 'gridmaster' WHERE id = $1`, [
-      gridmaster,
-    ]);
+    await makePlatformLeads(db, [gridmaster]);
     await db.query(INSERT_ROW, [person]);
     await db.query(INSERT_ROW, [otherPerson]);
   });

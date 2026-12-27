@@ -161,7 +161,8 @@ The Next.js request proxy (`apps/web/src/proxy.ts`) reads these via `jwtVerify`
 
 ## Key Tables
 
-- `profiles` - `id`, `org_id`, `platform_role`, `version`, `role_locked`, `mfa_enabled`, `last_sign_in_at`
+- `platform_leads` - DubGrid's Owners and Administrators, server only; `is_platform_lead(id)`
+- `profiles` - `id`, `org_id`, `version`, `role_locked`, `mfa_enabled`, `last_sign_in_at`
 - `organizations` - org data, `suspended_at`, `archived_at`, `workspace_kind`, `feature_overrides` (JSONB), Stripe fields, trial fields
 - `organization_memberships` - per-org role + `admin_permissions` (JSONB, 26 permissions) + `department_ids[]` + `dept_admin_ids[]` + `onboarding_completed_at` + `archived_at`
 - `departments` - `type` (`scheduled|management`), `permissions` (JSONB, vestigial), `abbr`

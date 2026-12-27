@@ -13,6 +13,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "pg";
 import { simulatedTokenClaims } from "./helpers/simulated-jwt";
+import { makePlatformLeads } from "./helpers/platform-leads";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -192,10 +193,7 @@ describe.runIf(reachable)("platform team roles (180, live DB)", () => {
   it("ends a team role when its holder becomes the Owner", async () => {
     await leaveOrganizations(staff);
     await assign(owner, "support");
-    await db.query(
-      `UPDATE public.profiles SET platform_role = 'gridmaster', org_id = NULL WHERE id = $1`,
-      [staff],
-    );
+    await makePlatformLeads(db, [staff], "owner");
     const { rows } = await db.query(
       `SELECT 1 FROM public.platform_role_assignments WHERE user_id = $1 AND revoked_at IS NULL`,
       [staff],

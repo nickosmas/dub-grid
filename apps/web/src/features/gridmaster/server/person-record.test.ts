@@ -130,7 +130,6 @@ function fixtures(): Record<string, Row[]> {
     profiles: [
       {
         id: USER,
-        platform_role: "none",
         first_name: "Ada",
         last_name: "Lovelace",
         mfa_enabled: true,
@@ -147,8 +146,9 @@ function fixtures(): Record<string, Row[]> {
         created_at: "2026-01-01T00:00:00.000Z",
         updated_at: "2026-01-03T00:00:00.000Z",
       },
-      { id: GRIDMASTER, platform_role: "gridmaster" },
+      { id: GRIDMASTER },
     ],
+    platform_leads: [{ user_id: GRIDMASTER, role: "owner" }],
     terms_acceptances: [
       {
         user_id: USER,

@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -80,6 +81,18 @@ vi.mock("@/lib/supabase-service", () => ({
         };
       }
 
+      if (table === "platform_leads") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: leadRow((await profileMaybeSingle()).data),
+                error: null,
+              }),
+            }),
+          }),
+        };
+      }
       if (table === "profiles") {
         return {
           select: vi.fn(() => ({

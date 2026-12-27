@@ -181,7 +181,6 @@ describe("POST /api/employees/status/bulk", () => {
     vi.clearAllMocks();
     failUpdateFor = null;
     for (const key of Object.keys(tables)) delete tables[key];
-    tables.profiles = [{ id: ME, platform_role: "none" }];
     tables.organization_memberships = [
       { user_id: ME, org_id: ORG, org_role: "super_admin", archived_at: null },
     ];
@@ -219,7 +218,7 @@ describe("POST /api/employees/status/bulk", () => {
   });
 
   it("asks a Gridmaster for fresh proof once, before changing anyone", async () => {
-    tables.profiles = [{ id: ME, platform_role: "gridmaster" }];
+    tables.platform_leads = [{ user_id: ME, role: "administrator" }];
     tables.organization_memberships = [];
     tables.employees = [employee(1), employee(2)];
     requireSensitiveActionAuth.mockResolvedValueOnce({
@@ -452,7 +451,7 @@ describe("POST /api/employees/status/bulk", () => {
 
   it("never suspends every Super Admin, even one after another", async () => {
     // A Gridmaster, so the tier allows it and the last-Super-Admin rule is what answers.
-    tables.profiles = [{ id: ME, platform_role: "gridmaster" }];
+    tables.platform_leads = [{ user_id: ME, role: "administrator" }];
     tables.organization_memberships = [
       { user_id: user(1), org_id: ORG, org_role: "super_admin", archived_at: null },
       { user_id: user(2), org_id: ORG, org_role: "super_admin", archived_at: null },

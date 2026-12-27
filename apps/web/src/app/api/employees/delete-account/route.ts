@@ -20,6 +20,7 @@ import { canManageEmployees, isOrgSuperAdminOrGridmaster } from "@/app/api/emplo
 import { deleteUserAccountWithCleanup } from "@/features/account/server/account-deletion";
 import { getRequestIp } from "@/features/mobile/server/management-roster";
 import { belongsElsewhere } from "@/features/employees/server/shared-membership";
+import { readPlatformLead } from "@/lib/platform-team";
 
 export const dynamic = "force-dynamic";
 
@@ -152,13 +153,7 @@ export async function POST(req: NextRequest) {
       return refuse("Offboard them before deleting their account.", 409);
     }
 
-    const { data: profile, error: profileError } = await serviceClient
-      .from("profiles")
-      .select("platform_role")
-      .eq("id", userId)
-      .maybeSingle();
-    if (profileError) throw profileError;
-    if (profile?.platform_role === "gridmaster") return refuse(API_ERRORS.FORBIDDEN, 403);
+    if (await readPlatformLead(serviceClient, userId)) return refuse(API_ERRORS.FORBIDDEN, 403);
 
     if (await belongsElsewhere(serviceClient, userId, orgId)) {
       return refuse(USED_ELSEWHERE_MESSAGE, 409);

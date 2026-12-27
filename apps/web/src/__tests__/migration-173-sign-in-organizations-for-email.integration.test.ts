@@ -80,8 +80,8 @@ describe.runIf(reachable)("migration 173: organizations an address can sign in t
     );
     userId = rows[0]!.id;
     await db.query(
-      `INSERT INTO public.profiles (id, org_id, platform_role, first_name, last_name)
-       VALUES ($1, $2, 'none', 'Dana', 'Domain')
+      `INSERT INTO public.profiles (id, org_id, first_name, last_name)
+       VALUES ($1, $2, 'Dana', 'Domain')
        ON CONFLICT (id) DO UPDATE SET org_id = EXCLUDED.org_id`,
       [userId, orgIds["mountain-view"]],
     );

@@ -21,7 +21,7 @@ import { refuseActionBurst } from "@/lib/platform-impact";
 import { endUserSessions } from "@/lib/auth/revocation";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import logger from "@/lib/logger";
-import { readTeamAccess } from "@/lib/platform-team";
+import { PlatformLead, readTeamAccess } from "@/lib/platform-team";
 import { findAuthUserByEmail } from "@/lib/supabase-admin-users";
 import { getServiceClient } from "@/lib/supabase-service";
 
@@ -73,19 +73,19 @@ async function refusalResponse(req: NextRequest, error: RpcError): Promise<NextR
 }
 
 async function loadTeam(client: SupabaseClient): Promise<PlatformTeamMember[]> {
-  const [gridmasters, assignments] = await Promise.all([
-    client.from("profiles").select("id, is_platform_owner").eq("platform_role", "gridmaster"),
+  const [leads, assignments] = await Promise.all([
+    client.from("platform_leads").select("user_id, role"),
     client.from("platform_role_assignments").select("user_id, role").is("revoked_at", null),
   ]);
-  if (gridmasters.error) throw gridmasters.error;
+  if (leads.error) throw leads.error;
   if (assignments.error) throw assignments.error;
 
   const held = new Map<string, PlatformAccess>();
   for (const { user_id, role } of assignments.data ?? []) {
     if (isPlatformStaffRole(role)) held.set(user_id, [...(held.get(user_id) ?? []), role]);
   }
-  for (const row of gridmasters.data ?? []) {
-    held.set(row.id, [row.is_platform_owner === true ? "owner" : "administrator"]);
+  for (const row of leads.data ?? []) {
+    held.set(row.user_id, [row.role as PlatformLead]);
   }
   const ids = [...held.keys()];
   if (ids.length === 0) return [];

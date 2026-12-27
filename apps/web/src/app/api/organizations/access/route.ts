@@ -32,6 +32,7 @@ import {
 } from "@dubgrid/domain";
 import { grantsAdminPermission, READ_ONLY_PERMS } from "@dubgrid/authz";
 import { API_ERRORS } from "@dubgrid/client-errors";
+import { readPlatformLead } from "@/lib/platform-team";
 
 export const dynamic = "force-dynamic";
 
@@ -138,24 +139,23 @@ async function fetchOrganizationUser(
   if (error) throw error;
   if (!membership) return null;
 
-  const [{ data: profile }, authResult] = await Promise.all([
+  const [{ data: profile }, authResult, lead] = await Promise.all([
     serviceClient
       .from("profiles")
-      .select("first_name, last_name, platform_role, created_at")
+      .select("first_name, last_name, created_at")
       .eq("id", userId)
       .maybeSingle(),
     serviceClient.auth.admin.getUserById(userId),
+    readPlatformLead(serviceClient, userId),
   ]);
 
-  if (profile?.platform_role === "gridmaster") {
-    return null;
-  }
+  if (lead) return null;
 
   return membershipRowToOrganizationUser(membership as DbOrganizationMembership, {
     email: authResult.data.user?.email ?? null,
     firstName: (profile?.first_name as string | null) ?? null,
     lastName: (profile?.last_name as string | null) ?? null,
-    platformRole: (profile?.platform_role as PlatformRole | null) ?? "none",
+    platformRole: "none",
     createdAt: (profile?.created_at as string | null) ?? null,
     lastSignInAt: authResult.data.user?.last_sign_in_at ?? null,
   });

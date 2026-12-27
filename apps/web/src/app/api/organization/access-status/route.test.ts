@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -108,7 +109,9 @@ describe("GET /api/organization/access-status", () => {
                 ? currentMembership
                 : table === "profiles"
                   ? currentProfile
-                  : currentOrgRow,
+                  : table === "platform_leads"
+                    ? leadRow(currentProfile)
+                    : currentOrgRow,
             error: table === "organizations" ? currentOrgError : null,
           }),
         ),

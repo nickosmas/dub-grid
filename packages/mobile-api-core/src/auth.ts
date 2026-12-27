@@ -234,17 +234,17 @@ async function assertMobileProfileSupported(
   serviceClient: SupabaseClient,
   userId: string,
 ): Promise<void> {
-  const { data: profile, error: profileError } = await serviceClient
-    .from("profiles")
-    .select("platform_role")
-    .eq("id", userId)
+  const { data: lead, error: leadError } = await serviceClient
+    .from("platform_leads")
+    .select("role")
+    .eq("user_id", userId)
     .maybeSingle();
 
-  if (profileError) {
+  if (leadError) {
     throw new MobileApiRequestError(503, "We couldn't sign you in. Try again in a moment.");
   }
 
-  if ((profile?.platform_role as string | null) === "gridmaster") {
+  if (lead) {
     throw new MobileApiRequestError(
       403,
       "Gridmaster accounts are not supported in the mobile app.",

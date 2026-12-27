@@ -4,6 +4,7 @@
 // `payload instanceof Uint8Array`, and under jsdom the encoder returns a
 // Uint8Array from a different realm, so every sign call fails the check.
 // Nothing here touches the DOM.
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { NextRequest, NextResponse } from "next/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignJWT, generateKeyPair } from "jose";
@@ -498,7 +499,8 @@ describe("api auth helpers", () => {
 
     function mockTeam(profile: object | null, assignment: object | null) {
       authMocks.serviceFrom.mockImplementation((table: string) => {
-        const data = table === "profiles" ? profile : null;
+        const data =
+          table === "profiles" ? profile : table === "platform_leads" ? leadRow(profile) : null;
         const chain = {
           select: () => chain,
           eq: () => chain,

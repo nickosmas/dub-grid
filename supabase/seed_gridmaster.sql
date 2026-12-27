@@ -46,14 +46,16 @@ BEGIN
   END IF;
 
   -- Assign as gridmaster — no organization affiliation, no org_role (dropped in migration 088)
-  INSERT INTO public.profiles (id, org_id, platform_role, first_name, last_name)
-  VALUES (gm_user_id, NULL, 'gridmaster', 'Nicodamus', 'Kosmas')
+  INSERT INTO public.profiles (id, org_id, first_name, last_name)
+  VALUES (gm_user_id, NULL, 'Nicodamus', 'Kosmas')
   ON CONFLICT (id) DO UPDATE
-    SET platform_role = 'gridmaster',
-        org_id       = NULL,
+    SET org_id       = NULL,
         first_name   = 'Nicodamus',
         last_name    = 'Kosmas',
         updated_at   = NOW();
+  INSERT INTO public.platform_leads (user_id, role)
+  VALUES (gm_user_id, 'owner')
+  ON CONFLICT (user_id) DO UPDATE SET role = 'owner';
 
   RAISE NOTICE 'Successfully added nicokosmas.dev@gmail.com as gridmaster.';
 END $$;

@@ -14,6 +14,7 @@ import { createSampleOrganization } from "@/features/test-sandbox/sample-organiz
 import { deleteSandboxForUser } from "@/features/test-sandbox/server";
 import { findUsableSandbox } from "@/lib/sandbox-access";
 import { DB_URL, SUPABASE_URL, probeLocalSupabase } from "./helpers/local-supabase-auth";
+import { makePlatformLeads } from "./helpers/platform-leads";
 
 const LOCAL_DEMO_SERVICE_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU";
@@ -49,15 +50,13 @@ describe.runIf(await probeLocalSupabase()).each(["engineering", "owner"])(
         [memberId, `sample-${memberId.slice(0, 8)}@dubgrid.test`],
       );
       await db.query(
-        `INSERT INTO public.profiles (id, platform_role, first_name, last_name)
-       VALUES ($1, 'none', 'Terry', 'Team')
+        `INSERT INTO public.profiles (id, first_name, last_name)
+       VALUES ($1, 'Terry', 'Team')
        ON CONFLICT (id) DO UPDATE SET org_id = NULL, first_name = 'Terry', last_name = 'Team'`,
         [memberId],
       );
       if (role === "owner") {
-        await db.query(`UPDATE public.profiles SET platform_role = 'gridmaster' WHERE id = $1`, [
-          memberId,
-        ]);
+        await makePlatformLeads(db, [memberId], "owner");
       } else {
         await db.query(
           `INSERT INTO public.platform_role_assignments (user_id, role) VALUES ($1, $2)`,
@@ -111,7 +110,7 @@ describe.runIf(await probeLocalSupabase()).each(["engineering", "owner"])(
       ).resolves.toBeNull();
       await db.query(
         role === "owner"
-          ? `UPDATE public.profiles SET platform_role = 'none' WHERE id = $1`
+          ? `DELETE FROM public.platform_leads WHERE user_id = $1`
           : `UPDATE public.platform_role_assignments SET role = 'billing' WHERE user_id = $1`,
         [memberId],
       );

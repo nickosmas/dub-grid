@@ -11,6 +11,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "pg";
 import { applyMissingMigrations } from "./helpers/missing-migrations";
+import { makePlatformLeads } from "./helpers/platform-leads";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -96,16 +97,13 @@ afterAll(async () => {
 describe.runIf(reachable)("the successor (186, live DB)", () => {
   beforeEach(async () => {
     await db.query("BEGIN");
-    await applyMissingMigrations(db, "186");
+    await applyMissingMigrations(db, "190");
     await db.query(`DELETE FROM public.platform_succession`);
     await db.query(
       `UPDATE public.organization_memberships SET archived_at = now() WHERE user_id = ANY ($1)`,
       [[ids.admin, ids.other, ids.staff]],
     );
-    await db.query(
-      `UPDATE public.profiles SET platform_role = 'gridmaster', org_id = NULL WHERE id = ANY ($1)`,
-      [[ids.admin, ids.other]],
-    );
+    await makePlatformLeads(db, [ids.admin, ids.other]);
   });
   afterEach(async () => {
     await db.query("ROLLBACK");
@@ -132,8 +130,8 @@ describe.runIf(reachable)("the successor (186, live DB)", () => {
     await letDaysPass(1);
     expect(await step("admin", "complete")).toBeNull();
     const { rows } = await db.query(
-      `SELECT count(*)::int AS owners FROM public.profiles
-        WHERE is_platform_owner AND id = ANY ($1)`,
+      `SELECT count(*)::int AS owners FROM public.platform_leads
+        WHERE role = 'owner' AND user_id = ANY ($1)`,
       [[ids.owner, ids.admin]],
     );
     expect(rows[0]).toEqual({ owners: 2 });
@@ -164,16 +162,14 @@ describe.runIf(reachable)("the successor (186, live DB)", () => {
   });
 
   it.each([
-    ["deactivated", `SET deactivated_at = now()`],
-    ["no longer an Administrator", `SET platform_role = 'none'`],
+    ["deactivated", `UPDATE public.profiles SET deactivated_at = now() WHERE id = $1`],
+    ["no longer an Administrator", `DELETE FROM public.platform_leads WHERE user_id = $1`],
   ])("ends when they are %s, even if that is undone", async (_case, change) => {
     await name("owner", "admin");
     await step("admin", "request");
-    await db.query(`UPDATE public.profiles ${change} WHERE id = $1`, [ids.admin]);
-    await db.query(
-      `UPDATE public.profiles SET platform_role = 'gridmaster', deactivated_at = NULL WHERE id = $1`,
-      [ids.admin],
-    );
+    await db.query(change, [ids.admin]);
+    await makePlatformLeads(db, [ids.admin]);
+    await db.query(`UPDATE public.profiles SET deactivated_at = NULL WHERE id = $1`, [ids.admin]);
     await letDaysPass(8);
     expect(await step("admin", "complete")).toBe("SUCCESSION_NOT_SUCCESSOR");
   });

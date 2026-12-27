@@ -5,7 +5,7 @@ const requirePlatformPermission = vi.fn();
 const requestRpc = vi.fn();
 const serviceFrom = vi.fn();
 const serviceRpc = vi.fn();
-let profilesCountQuery: ReturnType<typeof makeProfilesCountQuery>;
+let profilesCountQuery: ReturnType<typeof makeCountQuery>;
 
 vi.mock("@/lib/api-auth", () => ({
   createRequestSupabaseClient: () => ({
@@ -61,18 +61,9 @@ function makeOrganizationsQuery(rows: Record<string, unknown>[]) {
   return query;
 }
 
-function makeProfilesCountQuery(count: number) {
-  const query = {
-    select: vi.fn(() => query),
-    neq: vi.fn(() =>
-      Promise.resolve({
-        count,
-        error: null,
-      }),
-    ),
-  };
-  return query;
-}
+const makeCountQuery = (count: number) => ({
+  select: vi.fn(async () => ({ count, error: null })),
+});
 
 describe("GET /api/gridmaster/dashboard", () => {
   beforeEach(() => {
@@ -82,7 +73,7 @@ describe("GET /api/gridmaster/dashboard", () => {
       session: { access_token: "token" },
       user: { id: "gridmaster-user", email: "gm@example.com" },
     });
-    profilesCountQuery = makeProfilesCountQuery(2);
+    profilesCountQuery = makeCountQuery(5);
     serviceFrom.mockImplementation((table: string) => {
       if (table === "organizations") {
         return makeOrganizationsQuery([
@@ -93,9 +84,8 @@ describe("GET /api/gridmaster/dashboard", () => {
           },
         ]);
       }
-      if (table === "profiles") {
-        return profilesCountQuery;
-      }
+      if (table === "profiles") return profilesCountQuery;
+      if (table === "platform_leads") return makeCountQuery(3);
       throw new Error(`Unexpected table: ${table}`);
     });
     requestRpc.mockResolvedValue({
@@ -133,6 +123,7 @@ describe("GET /api/gridmaster/dashboard", () => {
     serviceFrom.mockImplementation((table: string) => {
       if (table === "organizations") return organizationsQuery;
       if (table === "profiles") return profilesCountQuery;
+      if (table === "platform_leads") return makeCountQuery(3);
       throw new Error(`Unexpected table: ${table}`);
     });
 
@@ -165,7 +156,6 @@ describe("GET /api/gridmaster/dashboard", () => {
       count: "exact",
       head: true,
     });
-    expect(profilesCountQuery.neq).toHaveBeenCalledWith("platform_role", "gridmaster");
     expect(serviceRpc).not.toHaveBeenCalled();
   });
 });

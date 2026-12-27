@@ -63,6 +63,7 @@ import {
   type BulkStatusAction,
 } from "@dubgrid/domain";
 import { fetchOrgToday } from "@/features/employees/server/org-today";
+import { readPlatformLead } from "@/lib/platform-team";
 
 export const STATUS_CHANGE_ACTIONS = [
   "deactivate",
@@ -134,16 +135,16 @@ export async function loadStatusTier(
   userId: string,
   orgId: string,
 ): Promise<{ isGridmaster: boolean; isSuperAdmin: boolean }> {
-  const [{ data: membership }, { data: profile }] = await Promise.all([
+  const [{ data: membership }, lead] = await Promise.all([
     orgDb(serviceClient, orgId)
       .query("organization_memberships", (rows) => rows.select("org_role, admin_permissions"))
       .eq("user_id", userId)
       .is("archived_at", null)
       .maybeSingle(),
-    serviceClient.from("profiles").select("platform_role").eq("id", userId).single(),
+    readPlatformLead(serviceClient, userId),
   ]);
   return {
-    isGridmaster: profile?.platform_role === "gridmaster",
+    isGridmaster: lead !== null,
     isSuperAdmin: membership?.org_role === "super_admin",
   };
 }

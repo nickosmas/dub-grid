@@ -156,7 +156,7 @@ describe.skipIf(!reachable)("callers act in their session's organization", () =>
          JOIN public.employees b ON b.user_id = a.user_id AND b.org_id <> a.org_id
          JOIN public.organizations oa ON oa.id = a.org_id AND oa.workspace_kind = 'real'
          JOIN public.organizations ob ON ob.id = b.org_id AND ob.workspace_kind = 'real'
-         JOIN public.profiles p ON p.id = a.user_id AND p.platform_role <> 'gridmaster'
+         JOIN public.profiles p ON p.id = a.user_id AND NOT public.is_platform_lead(p.id)
          JOIN public.organization_memberships ma
            ON ma.org_id = a.org_id AND ma.user_id = a.user_id
           AND ma.org_role = 'super_admin' AND ma.archived_at IS NULL

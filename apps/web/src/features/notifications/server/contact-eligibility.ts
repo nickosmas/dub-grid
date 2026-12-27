@@ -1,6 +1,7 @@
 import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import logger from "@/lib/logger";
+import { readPlatformLeadIds } from "@/lib/platform-team";
 
 /** What decides whether a person can still sign in, read as the JWT hook reads it. */
 export interface ContactFacts {
@@ -51,12 +52,8 @@ export async function loadContactFacts(
   userId: string,
   orgId: string | null,
 ): Promise<ContactFacts | null> {
-  const [profile, membership, employee, organization] = await Promise.all([
-    db
-      .from("profiles")
-      .select("platform_role, deactivated_at, terminated_at")
-      .eq("id", userId)
-      .maybeSingle(),
+  const [profile, membership, employee, organization, lead] = await Promise.all([
+    db.from("profiles").select("deactivated_at, terminated_at").eq("id", userId).maybeSingle(),
     orgId
       ? orgDb(db, orgId)
           .query("organization_memberships", (rows) => rows.select("user_id"))
@@ -71,16 +68,17 @@ export async function loadContactFacts(
           .maybeSingle()
       : null,
     orgId ? db.from("organizations").select("workspace_kind").eq("id", orgId).maybeSingle() : null,
+    db.from("platform_leads").select("role").eq("user_id", userId).maybeSingle(),
   ]);
 
-  const error = profile.error ?? membership?.error ?? employee?.error ?? organization?.error;
+  const error =
+    profile.error ?? membership?.error ?? employee?.error ?? organization?.error ?? lead.error;
   if (error) {
     logger.error({ error, userId, orgId }, "Couldn't read whether an alert's reader can sign in");
     return null;
   }
 
   const profileRow = profile.data as {
-    platform_role: string | null;
     deactivated_at: string | null;
     terminated_at: string | null;
   } | null;
@@ -91,7 +89,7 @@ export async function loadContactFacts(
   return {
     account: profileRow
       ? {
-          platformRole: profileRow.platform_role,
+          platformRole: lead.data ? "gridmaster" : "none",
           disabled: profileRow.deactivated_at != null || profileRow.terminated_at != null,
         }
       : null,
@@ -132,11 +130,8 @@ export async function loadContactFactsForUsers(
     const sandbox = organization?.workspace_kind === "sandbox";
     const pages = await Promise.all(
       chunkIds(userIds).map(async (ids) => {
-        const [profiles, memberships, employees] = await Promise.all([
-          db
-            .from("profiles")
-            .select("id, platform_role, deactivated_at, terminated_at")
-            .in("id", ids),
+        const [profiles, memberships, employees, leads] = await Promise.all([
+          db.from("profiles").select("id, deactivated_at, terminated_at").in("id", ids),
           orgDb(db, orgId)
             .query("organization_memberships", (rows) => rows.select("user_id"))
             .in("user_id", ids)
@@ -144,13 +139,14 @@ export async function loadContactFactsForUsers(
           orgDb(db, orgId)
             .query("employees", (rows) => rows.select("user_id, status, suspended_at"))
             .in("user_id", ids),
+          readPlatformLeadIds(db, ids),
         ]);
         const error = profiles.error ?? memberships.error ?? employees.error;
         if (error) throw error;
         return {
+          leads,
           profiles: (profiles.data ?? []) as {
             id: string;
-            platform_role: string | null;
             deactivated_at: string | null;
             terminated_at: string | null;
           }[],
@@ -170,7 +166,7 @@ export async function loadContactFactsForUsers(
     for (const page of pages) {
       for (const row of page.profiles) {
         facts.get(row.id)!.account = {
-          platformRole: row.platform_role,
+          platformRole: page.leads.has(row.id) ? "gridmaster" : "none",
           disabled: row.deactivated_at != null || row.terminated_at != null,
         };
       }

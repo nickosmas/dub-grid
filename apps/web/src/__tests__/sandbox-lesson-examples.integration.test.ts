@@ -52,8 +52,8 @@ async function createSource(role: "user" | "super_admin"): Promise<Source> {
     [`examples-${tag}@dubgrid.test`],
   );
   await db.query(
-    `INSERT INTO public.profiles (id, org_id, platform_role, first_name, last_name)
-     VALUES ($1, $2, 'none', 'Olive', 'Owner')
+    `INSERT INTO public.profiles (id, org_id, first_name, last_name)
+     VALUES ($1, $2, 'Olive', 'Owner')
      ON CONFLICT (id) DO UPDATE SET org_id = EXCLUDED.org_id`,
     [userId, orgId],
   );

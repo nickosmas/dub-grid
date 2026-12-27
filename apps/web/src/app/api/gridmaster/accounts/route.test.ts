@@ -8,7 +8,7 @@ const requestRpc = vi.fn();
 const serviceFrom = vi.fn();
 const serviceAuthGetUserById = vi.fn();
 const profilesSelect = vi.fn();
-const profilesEq = vi.fn();
+const profilesIn = vi.fn();
 const auditInsert = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
@@ -76,8 +76,8 @@ describe("GET /api/gridmaster/accounts", () => {
       user: { id: "gridmaster-user", email: "gm@example.com" },
       session: { access_token: "token" },
     });
-    profilesSelect.mockReturnValue({ eq: profilesEq });
-    profilesEq.mockResolvedValue({
+    profilesSelect.mockReturnValue({ in: profilesIn });
+    profilesIn.mockResolvedValue({
       data: [
         {
           id: USER_ID,
@@ -102,6 +102,9 @@ describe("GET /api/gridmaster/accounts", () => {
       error: null,
     });
     serviceFrom.mockImplementation((table: string) => {
+      if (table === "platform_leads") {
+        return { select: async () => ({ data: [{ user_id: USER_ID }], error: null }) };
+      }
       if (table === "profiles") {
         return { select: profilesSelect };
       }
@@ -140,7 +143,7 @@ describe("GET /api/gridmaster/accounts", () => {
       ],
     });
     expect(serviceFrom).toHaveBeenCalledWith("profiles");
-    expect(profilesEq).toHaveBeenCalledWith("platform_role", "gridmaster");
+    expect(profilesIn).toHaveBeenCalledWith("id", [USER_ID]);
     expect(serviceAuthGetUserById).toHaveBeenCalledWith(USER_ID);
     expect(requestRpc).not.toHaveBeenCalled();
     // Reading the list changes nothing, so it needs no fresh assurance.

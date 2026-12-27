@@ -1,3 +1,4 @@
+import { leadRow } from "@/__tests__/helpers/platform-lead-row";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/audit/enrich", () => ({
@@ -50,7 +51,9 @@ function makeClient(tables: Tables) {
             data:
               table === "profiles"
                 ? (tables.profiles ?? null)
-                : ((tables.employees ?? [])[0] ?? null),
+                : table === "platform_leads"
+                  ? leadRow(tables.profiles as object | null)
+                  : ((tables.employees ?? [])[0] ?? null),
             error: null,
           });
         chain.then = (resolve: (value: unknown) => unknown) =>
