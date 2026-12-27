@@ -2875,9 +2875,8 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Back to eligible teammates")).not.toBeInTheDocument();
     // The trade says it all, so the list it came from steps aside.
     expect(screen.queryByText("Who you can swap with")).not.toBeInTheDocument();
-    expect(screen.getAllByText("Back")).toHaveLength(1);
     expect(screen.getByText("Submit")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Back"));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
 
     expect(screen.getByText("Who you can swap with")).toBeInTheDocument();
     expect(screen.getByLabelText("Eligible swap dates")).toBeInTheDocument();

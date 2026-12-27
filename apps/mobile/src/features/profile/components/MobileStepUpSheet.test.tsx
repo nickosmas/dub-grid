@@ -5,35 +5,25 @@ import { MobileStepUpSheet } from "./MobileStepUpSheet";
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 vi.mock("../../../shared/components/BottomSheetModal", async () => {
-  const React = await import("react");
   return {
     useIsInsideSheet: () => true,
     useIsMeasuringSheet: () => false,
     BottomSheetModal: ({
       children,
       footer,
+      onDismiss,
     }: {
       children: React.ReactNode;
       footer: React.ReactNode;
+      onDismiss: () => void;
     }) => (
       <div role="alert">
+        <button onClick={onDismiss}>Close</button>
         {children}
         {footer}
       </div>
     ),
     SheetHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
-    SheetActions: ({
-      children,
-      primaryAction,
-    }: {
-      children: React.ReactNode;
-      primaryAction: React.ReactNode;
-    }) => (
-      <div>
-        {children}
-        {primaryAction}
-      </div>
-    ),
   };
 });
 vi.mock("../../../shared/components/Button", () => ({
@@ -91,7 +81,7 @@ describe("MobileStepUpSheet", () => {
     fireEvent.change(input, { target: { value: "12a34567" } });
     expect(input).toHaveValue("123456");
     expect(screen.getByRole("button", { name: "Continue" })).not.toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();

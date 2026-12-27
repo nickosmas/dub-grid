@@ -11,7 +11,6 @@ import {
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { SectionNotice } from "./SectionNotice";
-import { getMobileEditorDismissLabel } from "@dubgrid/design-tokens";
 import { InlineError } from "../../../shared/components/InlineError";
 import { useUnsavedChangesGuard } from "../../../shared/hooks/useUnsavedChangesGuard";
 import {
@@ -20,7 +19,7 @@ import {
 } from "../../../shared/lib/api";
 import { getClientFriendlyErrorMessage } from "../../../shared/lib/errors";
 import { useToast } from "../../../shared/providers/ToastProvider";
-import { mobileSpace } from "../../../shared/theme/tokens";
+import { mobileSheetText, mobileSpace } from "../../../shared/theme/tokens";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { ProfileChoiceGroup } from "../../profile/components/ProfilePrimitives";
@@ -262,20 +261,7 @@ export function ManagementAccessSheet({
                 tone={isRemoval ? "danger" : "primary"}
               />
             }
-          >
-            {/* One label for both branches, as on web. "Send invitation" would
-                  also collide with the staff-invitation action on the page behind
-                  this sheet, which does something else entirely. */}
-            <Button
-              disabled={mutation.isPending}
-              // Same tri-state web uses. Discard resets the draft and leaves
-              // the sheet open; dismissing with edits in hand is the drag or
-              // the backdrop, which this guard already confirms.
-              label={getMobileEditorDismissLabel({ hasUnsavedChanges })}
-              onPress={hasUnsavedChanges ? guard.discard : guard.requestClose}
-              tone="neutral"
-            />
-          </SheetActions>
+          />
         </>
       }
       header={
@@ -289,7 +275,7 @@ export function ManagementAccessSheet({
       onDismiss={guard.requestClose}
     >
       {managementDepartments.length === 0 ? (
-        <AppText tone="secondary" variant="body">
+        <AppText style={mobileSheetText} tone="secondary" variant="body">
           {`No ${ADMINISTRATIVE_TEAM_LABELS.pluralLower} yet. Add one in Settings on the web.`}
         </AppText>
       ) : (

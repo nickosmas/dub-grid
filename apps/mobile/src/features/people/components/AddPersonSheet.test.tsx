@@ -351,33 +351,13 @@ describe("AddPersonSheet", () => {
   it("closes an untouched form without asking", () => {
     renderWithMutation();
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
-  });
-
-  it("swaps Cancel for Discard once filled in, and Discard empties the form without closing", () => {
-    renderWithMutation();
-
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Nia" } });
-
-    expect(screen.getByRole("button", { name: "Discard" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-
-    // Emptied in place; Discard must not close the sheet.
-    expect(screen.getByLabelText("First name")).toHaveValue("");
-    expect(onDismiss).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
   });
 
   it("asks before a dismiss throws away a part-filled form, and keeps it when called off", () => {
     renderWithMutation();
 
-    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Nia" } });
-    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Nia" } });
 
     // The sheet's own dismissal (drag, backdrop) goes through the guard too.

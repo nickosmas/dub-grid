@@ -26,6 +26,7 @@ import { Chip } from "../../../shared/components/Chip";
 import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
+import { SheetCloseButton } from "../../../shared/components/SheetBar";
 import { RevealSheet } from "../../../shared/components/RevealSheet";
 import { useRevealProgress } from "../../../shared/components/reveal-sheet";
 import { formatStaffNeeded } from "../../../shared/lib/staff-needed";
@@ -365,6 +366,7 @@ function RequestSummary({
           </Text>
           <Text style={styles.sentence}>{lowerFirst(copy.subtitle)}</Text>
         </View>
+        <SheetCloseButton />
       </View>
       {/* With an answer at the foot, the buttons already say who it waits on.
         Cancel request alone doesn't. */}
@@ -469,6 +471,7 @@ export function PastRequestReceipt({
           {`${copy.title} ${lowerFirst(copy.subtitle)}`}
         </Text>
         <Chip label={outcome.label} tone={outcome.tone === "success" ? "success" : "neutral"} />
+        <SheetCloseButton />
       </View>
       <ShiftLines lines={requestShiftLines(request, copy, absenceName, day)} />
       <View style={styles.steps}>
@@ -510,11 +513,14 @@ function OpenShiftSummary({
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   return (
     <>
-      <View style={styles.whoText}>
-        <Text accessibilityRole="header" style={styles.name}>
-          Open shift
-        </Text>
-        <Text style={styles.sentence}>{formatStaffNeeded(openShift.needed)}</Text>
+      <View style={styles.who}>
+        <View style={styles.whoText}>
+          <Text accessibilityRole="header" style={styles.name}>
+            Open shift
+          </Text>
+          <Text style={styles.sentence}>{formatStaffNeeded(openShift.needed)}</Text>
+        </View>
+        <SheetCloseButton />
       </View>
       <ShiftLines
         lines={shiftLines({
@@ -774,7 +780,7 @@ const createStyles = (mobileColors: MobileColors) =>
       gap: mobileSpace.md,
     },
     whoText: {
-      flexShrink: 1,
+      flex: 1,
       minWidth: 0,
     },
     name: {

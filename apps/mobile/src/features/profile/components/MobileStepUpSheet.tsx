@@ -1,9 +1,5 @@
 import { useRef, useState } from "react";
-import {
-  BottomSheetModal,
-  SheetActions,
-  SheetHeader,
-} from "../../../shared/components/BottomSheetModal";
+import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
 import { PasswordVisibilityButton } from "../../../shared/components/PasswordVisibilityButton";
 import type { MobileStepUpMethod } from "../lib/step-up";
@@ -47,20 +43,7 @@ export function MobileStepUpSheet({
       accessibilityRole="alert"
       debugName="Mobile identity confirmation"
       dismissDisabled={isBusy}
-      footer={
-        <SheetActions
-          primaryAction={<Button disabled={!canSubmit} label="Continue" onPress={submit} />}
-        >
-          <Button
-            disabled={isBusy}
-            label="Cancel"
-            tone="neutral"
-            onPress={() => {
-              if (!inFlight.current) onCancel();
-            }}
-          />
-        </SheetActions>
-      }
+      footer={<Button disabled={!canSubmit} label="Continue" onPress={submit} />}
       header={<SheetHeader title="Confirm your identity" />}
       visible
       onDismiss={() => {
@@ -71,6 +54,7 @@ export function MobileStepUpSheet({
         autoCapitalize="none"
         autoComplete={isPassword ? "current-password" : "one-time-code"}
         autoCorrect={false}
+        autoFocus
         error={error}
         keyboardType={isPassword ? "default" : "number-pad"}
         label={isPassword ? "Password" : "Authenticator code"}

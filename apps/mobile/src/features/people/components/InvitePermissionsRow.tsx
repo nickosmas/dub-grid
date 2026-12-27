@@ -39,6 +39,7 @@ export function InvitePermissionsRow({
             iconName="permissions"
             isLast
             label="Permissions"
+            opensPage={false}
             value={`${count.enabled} of ${count.total}`}
             onPress={() => setOpen(true)}
           />

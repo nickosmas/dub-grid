@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isFoldingPhone,
   isSheetMeasurement,
+  reachesSideColumn,
   sheetOpenSize,
   type SheetOpenSizeInput,
 } from "./sheet-open-size";
@@ -10,7 +11,7 @@ const base: SheetOpenSizeInput = {
   isIos: true,
   floating: true,
   sizes: { header: 60, content: 300, footer: 0 },
-  hasBarFooter: false,
+  hasFooter: false,
   bottomInset: 34,
   topInset: 60,
   windowHeight: 900,
@@ -37,7 +38,7 @@ describe("sheetOpenSize", () => {
   it("counts a bar footer's height instead of the inset", () => {
     const size = sheetOpenSize({
       ...base,
-      hasBarFooter: true,
+      hasFooter: true,
       sizes: { ...base.sizes, footer: 80 },
     });
     expect(size.naturalHeight).toBe(464);
@@ -94,7 +95,7 @@ describe("sheetOpenSize", () => {
       scrollable: false,
       wide: true,
       grabber: false,
-      hasBarFooter: true,
+      hasFooter: true,
       sizes: { header: 60, content: 300, footer: 80 },
     };
     // header 60 + content 300 + footer 80 + gap 8
@@ -108,7 +109,7 @@ describe("sheetOpenSize", () => {
       wide: true,
       grabber: false,
       footerBleed: 34,
-      hasBarFooter: true,
+      hasFooter: true,
       sizes: { header: 60, content: 300, footer: 80 },
     };
     // header 60 + content 300 + footer 80, less the 34 it runs into the inset
@@ -179,5 +180,25 @@ describe("isSheetMeasurement", () => {
 
   it("takes a phone's, whose sheet is as wide as the window", () => {
     expect(isSheetMeasurement({ wide: false, windowWidth: 402, width: 402 })).toBe(true);
+  });
+});
+
+describe("reachesSideColumn", () => {
+  const closedDuo = { windowHeight: 678, keyboardHeight: 0 };
+
+  it("holds a tall sheet clear of the camera", () => {
+    expect(reachesSideColumn({ ...closedDuo, sheetHeight: 660 })).toBe(true);
+  });
+
+  it("leaves a short sheet its full width", () => {
+    expect(reachesSideColumn({ ...closedDuo, sheetHeight: 320 })).toBe(false);
+  });
+
+  it("counts the keyboard that lifts a short sheet into the column", () => {
+    expect(reachesSideColumn({ ...closedDuo, sheetHeight: 320, keyboardHeight: 300 })).toBe(true);
+  });
+
+  it("waits for the sheet to be measured", () => {
+    expect(reachesSideColumn({ ...closedDuo, sheetHeight: 0 })).toBe(false);
   });
 });

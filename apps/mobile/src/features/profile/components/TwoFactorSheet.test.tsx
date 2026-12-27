@@ -20,6 +20,10 @@ vi.mock("../../../shared/lib/mfa-lifecycle", () => ({
   removeMobileMfa: (...args: unknown[]) => removeMobileMfa(...args),
 }));
 
+vi.mock("expo-clipboard", () => ({
+  setStringAsync: (...args: unknown[]) => setStringAsync(...args),
+}));
+
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
 vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));
@@ -65,7 +69,9 @@ vi.mock("../hooks/useMobileStepUpAction", () => ({
   useMobileStepUpAction: () => ({ run: stepUpRun, active: false, sheet: null }),
 }));
 
-let ProfileTwoFactorScreen: (typeof import("./ProfileTwoFactorScreen"))["default"];
+let TwoFactorSheet: (typeof import("./TwoFactorSheet"))["TwoFactorSheet"];
+const onDismiss = vi.fn();
+const setStringAsync = vi.fn();
 
 function mockProfile(mfaEnabled: boolean) {
   useQuery.mockReturnValue({
@@ -80,10 +86,10 @@ function mockProfile(mfaEnabled: boolean) {
 }
 
 beforeAll(async () => {
-  ProfileTwoFactorScreen = (await import("./ProfileTwoFactorScreen")).default;
+  ({ TwoFactorSheet } = await import("./TwoFactorSheet"));
 });
 
-describe("ProfileTwoFactorScreen", () => {
+describe("TwoFactorSheet", () => {
   beforeEach(() => {
     useQuery.mockReset();
     useAccessToken.mockReset();
@@ -101,6 +107,8 @@ describe("ProfileTwoFactorScreen", () => {
       return true;
     });
     setQueryData.mockReset();
+    onDismiss.mockReset();
+    setStringAsync.mockReset().mockResolvedValue(true);
 
     useAccessToken.mockReturnValue("token-123");
     mockProfile(false);
@@ -123,7 +131,7 @@ describe("ProfileTwoFactorScreen", () => {
       auth: { mfa: { listFactors, enroll, challengeAndVerify, unenroll: vi.fn() } },
     } as never);
 
-    render(<ProfileTwoFactorScreen />);
+    render(<TwoFactorSheet onDismiss={onDismiss} visible />);
 
     // The button says whether it is on, so no status repeats it.
     expect(screen.queryByText("Status")).not.toBeInTheDocument();
@@ -136,7 +144,9 @@ describe("ProfileTwoFactorScreen", () => {
       expect(enrollMobileMfa).toHaveBeenCalledWith("fresh-token");
     });
 
-    expect(await screen.findByText("SECRET123")).toBeInTheDocument();
+    expect(await screen.findByText("SECR ET12 3")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Copy key" }));
+    await waitFor(() => expect(setStringAsync).toHaveBeenCalledWith("SECRET123"));
 
     fireEvent.change(screen.getByLabelText("6-digit verification code"), {
       target: { value: "123456" },
@@ -146,10 +156,33 @@ describe("ProfileTwoFactorScreen", () => {
     await waitFor(() => {
       expect(challengeAndVerify).toHaveBeenCalledWith({ factorId: "factor-1", code: "123456" });
       expect(updateProfileMfaStatus).toHaveBeenCalledWith("aal2-token");
+      expect(onDismiss).toHaveBeenCalled();
     });
+    // Only a lost answer says this, never a change that worked.
+    expect(screen.queryByText("Your last change may not have saved.")).not.toBeInTheDocument();
   });
 
-  it("unenrolls the half-finished factor when the screen is left mid-enrollment", async () => {
+  it("asks before the X throws away a setup, then removes its factor", async () => {
+    getSupabaseClient.mockReturnValue({
+      auth: {
+        mfa: {
+          listFactors: vi.fn().mockResolvedValue({ data: { all: [], totp: [] }, error: null }),
+        },
+      },
+    } as never);
+    render(<TwoFactorSheet onDismiss={onDismiss} visible />);
+    fireEvent.click(screen.getByRole("button", { name: "Set up two-factor" }));
+    await screen.findByLabelText("6-digit verification code");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel setup" }));
+
+    await waitFor(() => expect(onDismiss).toHaveBeenCalled());
+    expect(removeMobileMfa).toHaveBeenCalledWith("fresh-token", "factor-1", true);
+  });
+
+  it("unenrolls the half-finished factor when the page under the sheet goes", async () => {
     const unenroll = vi.fn().mockResolvedValue({ error: null });
     getSupabaseClient.mockReturnValue({
       auth: {
@@ -164,13 +197,13 @@ describe("ProfileTwoFactorScreen", () => {
       },
     } as never);
 
-    const { unmount } = render(<ProfileTwoFactorScreen />);
+    const { unmount } = render(<TwoFactorSheet onDismiss={onDismiss} visible />);
 
     fireEvent.click(screen.getByRole("button", { name: "Set up two-factor" }));
     expect(await screen.findByLabelText("6-digit verification code")).toBeInTheDocument();
 
-    // Back is the way out of a pushed screen, so the cleanup — not a Cancel
-    // button — is what has to stop an unverified factor being left behind.
+    // The page under the sheet can go too, and an unverified factor must not
+    // be left behind.
     await act(async () => {
       unmount();
     });
@@ -198,7 +231,7 @@ describe("ProfileTwoFactorScreen", () => {
       },
     } as never);
 
-    const { unmount } = render(<ProfileTwoFactorScreen />);
+    const { unmount } = render(<TwoFactorSheet onDismiss={onDismiss} visible />);
     fireEvent.click(screen.getByRole("button", { name: "Set up two-factor" }));
     await screen.findByLabelText("6-digit verification code");
     fireEvent.change(screen.getByLabelText("6-digit verification code"), {
@@ -240,7 +273,7 @@ describe("ProfileTwoFactorScreen", () => {
     } as never);
     mockProfile(true);
 
-    render(<ProfileTwoFactorScreen />);
+    render(<TwoFactorSheet onDismiss={onDismiss} visible />);
 
     expect(screen.queryByText("Status")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Turn off two-factor" }));
@@ -268,7 +301,7 @@ describe("ProfileTwoFactorScreen", () => {
       },
     });
     stepUpRun.mockResolvedValue(false);
-    render(<ProfileTwoFactorScreen />);
+    render(<TwoFactorSheet onDismiss={onDismiss} visible />);
     fireEvent.click(screen.getByRole("button", { name: "Set up two-factor" }));
     await waitFor(() => expect(stepUpRun).toHaveBeenCalledTimes(1));
     expect(requireMobileCredentialAssurance).not.toHaveBeenCalled();
@@ -291,7 +324,7 @@ describe("ProfileTwoFactorScreen", () => {
       },
     });
     updateProfileMfaStatus.mockRejectedValueOnce(new Error("Status unavailable"));
-    render(<ProfileTwoFactorScreen />);
+    render(<TwoFactorSheet onDismiss={onDismiss} visible />);
     fireEvent.click(screen.getByRole("button", { name: "Set up two-factor" }));
     fireEvent.change(await screen.findByLabelText("6-digit verification code"), {
       target: { value: "123456" },

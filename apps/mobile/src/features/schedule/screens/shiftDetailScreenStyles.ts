@@ -436,8 +436,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     swapSummaryCard: {
       ...mobileSheetCard(mobileColors),
       borderRadius: mobileRadii.card,
-      paddingHorizontal: mobileSpace.md,
-      paddingVertical: 12,
+      padding: mobileSpace.lg,
       gap: mobileSpace.sm,
     },
     swapSummaryLabel: {

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import {
   SkeletonCircle,
   SkeletonGroup,
@@ -10,12 +10,12 @@ import {
 } from "../../../shared/components/skeleton";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
-  mobileElevation,
   mobileRadii,
   mobileSpacing,
   type MobileColors,
   mobileSpace,
 } from "../../../shared/theme/tokens";
+import { useCardSurface } from "../../../shared/theme/useCardSurface";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import {
   groupedCardEdge,
@@ -41,7 +41,7 @@ export type ProfileRowVariant =
   | "toggle"
   /** A toggle with no caption. */
   | "switch"
-  /** A signed-in device: round platform badge, a title over three lines, a chevron. */
+  /** A signed-in device: round platform badge, a title over three lines. */
   | "session"
   /** A form field row: its label at the row's height, the entry beside it. */
   | "field";
@@ -49,7 +49,11 @@ export type ProfileRowVariant =
 function ProfileRow({ variant }: { variant: ProfileRowVariant }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
 
   if (variant === "toggle") {
     return (
@@ -85,7 +89,6 @@ function ProfileRow({ variant }: { variant: ProfileRowVariant }) {
           <SkeletonLine variant="caption" width="34%" />
           <SkeletonLine variant="caption" width="44%" />
         </View>
-        <SkeletonLine variant="body" width={12} />
       </View>
     );
   }
@@ -137,7 +140,11 @@ function ProfileHeroSkeleton({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
   const isCentered = align === "center";
 
   return (
@@ -183,10 +190,8 @@ function ProfileHeroSkeleton({
 export type ProfileSectionSkeleton = {
   rows: number;
   rowVariant?: ProfileRowVariant;
-  /** A section with a description over its card, in place of a title unless `title` is set. */
+  /** A section with a description over its card. */
   description?: boolean;
-  /** Whether a title heads the card; by default one does unless a description takes its place. */
-  title?: boolean;
 };
 
 /**
@@ -231,7 +236,11 @@ export function ProfileSkeleton({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const cardSurface = useCardSurface();
+  const styles = useMemo(
+    () => createStyles(mobileColors, isDark, cardSurface),
+    [cardSurface, isDark, mobileColors],
+  );
   const sectionSpecs: ProfileSectionSkeleton[] =
     typeof sections === "number"
       ? Array.from({ length: sections }, () => ({ rows: rowsPerSection, rowVariant }))
@@ -255,9 +264,6 @@ export function ProfileSkeleton({
       ) : null}
       {sectionSpecs.map((section, sectionIndex) => (
         <View key={`profile-section-${sectionIndex}`} style={styles.section}>
-          {(section.title ?? !section.description) ? (
-            <SkeletonLine style={styles.sectionTitle} variant="sectionTitle" width="30%" />
-          ) : null}
           {section.description ? (
             <View style={styles.sectionDescription}>
               <SkeletonLine variant="body" width="92%" />
@@ -285,7 +291,7 @@ export function ProfileSkeleton({
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean, cardSurface: ViewStyle) =>
   StyleSheet.create({
     page: {
       gap: mobileSpacing.sectionGap,
@@ -339,14 +345,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     section: {
       gap: mobileSpace.md,
     },
-    // Mirrors `ProfileSection`'s title: 16pt medium, inset from the card and
-    // with room above it. A margin, not padding: `SkeletonLine` fixes its
-    // height to the line, so padding would push the bar out of the box.
-    sectionTitle: {
-      paddingHorizontal: mobileSpace.lg,
-      marginTop: mobileSpace.sm,
-    },
-    // ProfileSection's description: body text inset like the title.
+    // ProfileSection's description: body text inset from the card.
     sectionDescription: {
       gap: mobileSpace.xs,
       paddingHorizontal: mobileSpace.lg,
@@ -357,8 +356,8 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     list: {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
-      ...mobileElevation("card", isDark),
       ...groupedCardEdge(mobileColors, isDark),
+      ...cardSurface,
     },
     listClip: {
       overflow: "hidden",

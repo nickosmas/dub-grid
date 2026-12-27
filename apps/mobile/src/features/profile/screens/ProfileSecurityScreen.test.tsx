@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createScreenModule } from "../../../test/native";
 
 // The page goes back into an open iPhone Duo's split; nothing to fold here.
+vi.mock("../../../shared/navigation/PageBarTitle", () => ({ PageBarTitle: () => null }));
 vi.mock("../../../shared/layout/useReturnToSplit", () => ({ useReturnToSplit: () => undefined }));
 
 const useMutation = vi.fn();
@@ -31,6 +32,14 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
     useQuery,
   };
 });
+
+vi.mock("../components/PasswordSheet", () => ({
+  PasswordSheet: ({ visible }: { visible: boolean }) => (visible ? <p>password-sheet</p> : null),
+}));
+
+vi.mock("../components/TwoFactorSheet", () => ({
+  TwoFactorSheet: ({ visible }: { visible: boolean }) => (visible ? <p>two-factor-sheet</p> : null),
+}));
 
 vi.mock("../../auth/hooks/useAccessToken", () => ({
   useAccessToken,
@@ -167,7 +176,7 @@ describe("ProfileSecurityScreen", () => {
     });
   });
 
-  it("routes each security flow to its own screen instead of unfolding it inline", () => {
+  it("opens the password and two-factor in sheets, and devices as a page", () => {
     render(<ProfileSecurityScreen />);
 
     // The editors that used to open in place are gone from this page.
@@ -176,12 +185,13 @@ describe("ProfileSecurityScreen", () => {
     expect(screen.queryByRole("button", { name: "Sign out all devices" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Password" }));
-    expect(routerPush).toHaveBeenCalledWith("/(tabs)/profile/password");
+    expect(screen.getByText("password-sheet")).toBeInTheDocument();
 
     // Regex, not an exact name: these rows carry a trailing value, so their
     // accessible name is the label plus that value.
     fireEvent.click(screen.getByRole("button", { name: /^Two-factor authentication/ }));
-    expect(routerPush).toHaveBeenCalledWith("/(tabs)/profile/two-factor");
+    expect(screen.getByText("two-factor-sheet")).toBeInTheDocument();
+    expect(routerPush).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /^Signed-in devices/ }));
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/profile/sessions");
@@ -212,13 +222,14 @@ describe("ProfileSecurityScreen", () => {
     expect(screen.queryByRole("button", { name: /^Signed-in devices/ })).not.toBeInTheDocument();
   });
 
-  it("says what app lock protects against, without naming an unlock method", () => {
+  it("says what app lock asks for, and when", () => {
     render(<ProfileSecurityScreen />);
 
     expect(
-      screen.getByText("Keeps others out of the app when your phone is unlocked."),
+      screen.getByText(
+        "Require biometric identification or your passcode each time you open the app.",
+      ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Face ID/)).not.toBeInTheDocument();
   });
 
   it("turns on app lock when the device has biometrics enrolled", async () => {

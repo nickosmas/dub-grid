@@ -474,7 +474,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5402ac7dc59463d5dd581b42c33d88298575884342d3899a8831e1bbc8299945"
+      "evidenceFingerprint": "sha256:1368142323220ddd4e221dada50b74c66b0190d4b1acc34e4d1f2d3468e8bf64"
     },
     {
       "id": "draft-publish",
@@ -710,7 +710,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:56b952cdf424726187f8fc13c90f7635c2321793c626c6b759f9fbf9e6d01df0"
+      "evidenceFingerprint": "sha256:3397104b6da27f3168cbb5481aad3c5559e232ed0a817ac5f76b8d4051f0ee7e"
     },
     {
       "id": "dashboard",
@@ -937,7 +937,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a5429610a15bb5f866206f71d43d4556e06c19edf1c60eb1341def0ed597fad2"
+      "evidenceFingerprint": "sha256:1b68862c3980cf7cfc9030ab1faf64c6747c51596f5b5bda0615e92fd3515aa3"
     },
     {
       "id": "invitations",
@@ -1415,7 +1415,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2af2b1fc0b79d92b8aba09fe4028280790ee319448a61c8d33e1df04c086a600"
+      "evidenceFingerprint": "sha256:ef06dc1584fd59a72195335bd5e44202d70783fa5ec80ce2a0e495fe360b56b5"
     },
     {
       "id": "alerts",
@@ -1580,7 +1580,9 @@
         "mobile:layout:/(tabs)/profile:all",
         "mobile:screen:/(tabs)/profile:all",
         "mobile:screen:/(tabs)/profile/account:all",
-        "mobile:screen:/(tabs)/profile/work:all"
+        "mobile:screen:/(tabs)/profile/work:all",
+        "mobile:screen:/(tabs)/profile/calendar:all",
+        "mobile:screen:/(tabs)/profile/appearance:all"
       ],
       "sections": [
         {
@@ -1633,7 +1635,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:dea2e0283d142b123bffdc8a870a283b130126a8c780173c13b6a20d41ab72b6"
+      "evidenceFingerprint": "sha256:1b37488d0590a4d51806316e17e9e3fb728e7ca72e0ee014fda3cd15dbf40f06"
     },
     {
       "id": "security-sessions",
@@ -1656,10 +1658,8 @@
         "web:/reset-password",
         "mobile:screen:/(auth)/forgot-password:all",
         "mobile:screen:/(auth)/reset-password:all",
-        "mobile:screen:/(tabs)/profile/password:all",
         "mobile:screen:/(tabs)/profile/security:all",
-        "mobile:screen:/(tabs)/profile/sessions:all",
-        "mobile:screen:/(tabs)/profile/two-factor:all"
+        "mobile:screen:/(tabs)/profile/sessions:all"
       ],
       "sections": [
         {
@@ -1690,8 +1690,8 @@
             "apps/web/src/emails/LoginEmailChangedEmail.tsx",
             "apps/mobile/src/features/profile/screens/ProfileSecurityScreen.tsx",
             "apps/mobile/src/features/profile/screens/ProfileSessionsScreen.tsx",
-            "apps/mobile/src/features/profile/screens/ProfileTwoFactorScreen.tsx",
-            "apps/mobile/src/features/profile/screens/ProfilePasswordScreen.tsx",
+            "apps/mobile/src/features/profile/components/TwoFactorSheet.tsx",
+            "apps/mobile/src/features/profile/components/PasswordSheet.tsx",
             "apps/mobile/src/features/auth/screens/ForgotPasswordScreen.tsx",
             "apps/mobile/src/features/auth/screens/ResetPasswordScreen.tsx",
             "apps/mobile/src/shared/providers/AppLockProvider.tsx"
@@ -1701,7 +1701,7 @@
             "apps/web/src/components/profile/SessionList.test.tsx",
             "packages/domain/src/password.test.ts",
             "apps/web/src/features/account/server/known-devices.test.ts",
-            "apps/mobile/src/features/profile/screens/ProfileTwoFactorScreen.test.tsx",
+            "apps/mobile/src/features/profile/components/TwoFactorSheet.test.tsx",
             "apps/mobile/src/features/auth/screens/ResetPasswordScreen.test.tsx"
           ],
           "runtimeScenarios": [
@@ -1712,7 +1712,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:868fe791152b306e832b7b6f91c7fe3eeed97aa999b1de64e0c60ac8dab1a36f"
+      "evidenceFingerprint": "sha256:433172c4cb9c8cd14ff4ba4b55b4677b99bc6c7b8b9cc7914d176329497c3ca4"
     },
     {
       "id": "privacy-controls",
@@ -1775,7 +1775,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:69f9b5fc172c6361b08ea1d253e9d5b9fb591db9ef45e50ca2c5d6888d25db76"
+      "evidenceFingerprint": "sha256:75af69fe4ca76d8f3878c475faa6fd7c47baff1485cd4a785763629390328d55"
     },
     {
       "id": "schedule-rules-display",
@@ -2218,7 +2218,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:0c102c5e3a3b20afdf9ab66409f201f1d949e11c6e57d96fa26bb11ad10f7d85"
+      "evidenceFingerprint": "sha256:a98c9474c833a1259539324d14cf0ea32a9e877d73ea084c5f9d764eac2c1012"
     },
     {
       "id": "integrations-exports",
@@ -2236,7 +2236,7 @@
         "android": "required"
       },
       "surfaceIds": [
-        "mobile:screen:/(tabs)/profile/calendar:all"
+        "mobile:screen:/(tabs)/profile:all"
       ],
       "sections": [
         {
@@ -2276,7 +2276,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:f72b353fadc5c88b123a95a33d34b0da101a0b8e23e45573f2dd362b9e9dc63a"
+      "evidenceFingerprint": "sha256:7d4facacb13655b8e208b21f6a9a33d52b2c080eaf552174eece4c0eb2126d94"
     }
   ],
   "surfaceExclusions": [
