@@ -2,7 +2,8 @@
 
 /**
  * Migration 182: a completed sign-in keeps its address and browser in the
- * row's own columns, and erasing a person clears both from what they did.
+ * row's own columns, erasing a person clears both from what they did, and an
+ * organization's alerts reach the team role whose work they are.
  *
  * Runs the migration inside BEGIN/ROLLBACK. Skipped when the local Postgres is
  * unreachable (CI without Supabase).
@@ -77,5 +78,36 @@ describe.runIf(db)("where an action came from (182, live DB)", () => {
   it("clears the origin when the person's data is erased", async () => {
     await db!.query(`SELECT public.gdpr_erase_user_data($1)`, [actor]);
     expect(await rows()).toMatchObject([{ ip: null, user_agent: null }]);
+  });
+
+  it("sends an organization's alerts to the team role whose work they are", async () => {
+    const people = { operations: randomUUID(), billing: randomUUID(), left: randomUUID() };
+    for (const id of Object.values(people)) {
+      await db!.query(
+        `INSERT INTO auth.users (id, email) VALUES ($1::uuid, $1::text || '@example.test')`,
+        [id],
+      );
+      await db!.query(`INSERT INTO public.profiles (id) VALUES ($1) ON CONFLICT DO NOTHING`, [id]);
+    }
+    await db!.query(
+      `INSERT INTO public.platform_role_assignments (user_id, role, revoked_at)
+       VALUES ($1, 'operations', NULL), ($2, 'billing', NULL), ($3, 'billing', now())`,
+      [people.operations, people.billing, people.left],
+    );
+    const { rows: orgs } = await db!.query(
+      `INSERT INTO public.organizations (name, slug) VALUES ('Alert Test', 'alert-test-182') RETURNING id`,
+    );
+    await db!.query(`UPDATE public.organizations SET trial_started_at = now() WHERE id = $1`, [
+      orgs[0].id,
+    ]);
+
+    const { rows: alerts } = await db!.query(
+      `SELECT user_id, type FROM public.notifications WHERE user_id = ANY($1) ORDER BY type`,
+      [Object.values(people)],
+    );
+    expect(alerts).toEqual([
+      { user_id: people.operations, type: "org_created" },
+      { user_id: people.billing, type: "org_trial_started" },
+    ]);
   });
 });

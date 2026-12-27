@@ -171,6 +171,12 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /\brequirePlatformPermission\s*\([\s\S]*?if \(\s*action === "expire_trial" \|\|\s*action === "cancel" \|\|\s*action === "override_status" \|\|\s*action === "pause_billing" \|\|\s*action === "extend_grace"\s*\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\bcancelSubscription\(/,
     ],
   },
+  "apps/web/src/app/api/gridmaster/team/route.ts": {
+    policy: "sensitive",
+    assertions: [
+      /export async function POST[\s\S]*?\brequirePlatformPermission\(req, "team\.manage"\)[\s\S]*?\brequireSensitiveActionAuth\s*\([\s\S]*?\baddMember\s*\([\s\S]*?\.rpc\("assign_platform_role"[\s\S]*?\.rpc\("revoke_platform_role"/,
+    ],
+  },
   "apps/web/src/app/api/gridmaster/password-reset/route.ts": {
     policy: "sensitive",
     assertions: [

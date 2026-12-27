@@ -18,7 +18,7 @@ import {
   unsuspendGridmasterOrganization,
 } from "@/features/gridmaster/client";
 import { saveOrganizationSettingsWithRecovery } from "@/features/organization/client";
-import { useEmployeeCount } from "@/hooks";
+import { usePortalOrganizationHealth } from "@/components/gridmaster/portal/usePortalData";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import {
   getOrganizationAddressFields,
@@ -53,7 +53,7 @@ export function OverviewTab({
   children?: ReactNode;
 }) {
   const { can } = usePortal();
-  const { employeeCount, loading: employeeCountLoading } = useEmployeeCount(organization.id);
+  const health = usePortalOrganizationHealth(organization.id);
   const initialAddress = getOrganizationAddressFields(organization);
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(organization.name);
@@ -331,8 +331,8 @@ export function OverviewTab({
                   if (patch.addressCountry !== undefined)
                     setEditAddressCountry(patch.addressCountry);
                 }}
-                employeeCount={employeeCount}
-                employeeCountLoading={employeeCountLoading}
+                employeeCount={health.data?.supportSnapshot.employeeCount ?? null}
+                employeeCountLoading={!health.data}
                 gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))"
               />
               <div

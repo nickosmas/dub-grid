@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  fetchGridmasterOrgHealth,
   fetchPlatformOrganization,
   fetchPlatformOrganizations,
   type TenantStats,
@@ -43,4 +44,14 @@ export function useOwnerDashboard() {
     (query.data?.stats ?? []).map((stat) => [stat.orgId, stat]),
   );
   return { query, stats };
+}
+
+/** One organization's counts, setup and risks, as the team's own tools read them. */
+export function usePortalOrganizationHealth(orgId: string) {
+  return useQuery({
+    queryKey: queryKeys.gridmaster.orgHealth(orgId),
+    queryFn: () =>
+      fetchGridmasterOrgHealth({ orgId }).then((result) => result.organizations[0] ?? null),
+    staleTime: 30_000,
+  });
 }
