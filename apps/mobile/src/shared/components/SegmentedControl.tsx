@@ -198,9 +198,7 @@ function GlassSegmentedControl<Value extends string>({
         ]}
       />
       <NativeSwitch
-        chosenColor={
-          track === "tint" ? mobileHomeGlass[theme].thumbLabel : mobileColors.textPrimary
-        }
+        chosenColor={track === "tint" ? mobileColors.switchLabel : mobileColors.textPrimary}
         colorScheme={onBlue ? "dark" : track === "pale" ? "light" : theme}
         fontFamily={fontFamily}
         fontSize={fontSize}
@@ -461,7 +459,7 @@ function DrawnSegmentedControl<Value extends string>({
   const idleColor = onBlue ? mobileHomeGlass.text : mobileColors.textSecondary;
   const selectedColor =
     track === "tint"
-      ? mobileHomeGlass[isDark ? "dark" : "light"].thumbLabel
+      ? mobileColors.switchLabel
       : track === "plain" || track === "pale"
         ? mobileColors.textPrimary
         : mobileColors.onBrandText;

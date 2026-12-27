@@ -1,5 +1,6 @@
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { GlassSkyProvider, calmGlassTint } from "../../../shared/layout/GlassSky";
 import {
   useEffect,
   useRef,
@@ -408,87 +409,89 @@ function CalmHeader<Value extends string>({
   };
   useEffect(report);
   return (
-    <ChromeButtonGroundProvider value={CALM_BUTTON[sky.ink.isLight ? "onDeep" : "onPale"]}>
-      <View>
-        {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
-        <View style={styles.greetingRow}>
-          <View
-            style={styles.greetingCopy}
-            onLayout={
-              onSlack ? (event) => report({ copy: event.nativeEvent.layout.height }) : undefined
-            }
-          >
-            {onSlack ? (
-              <TallestCopy
-                date={formatHomeDateLine(todayDate)}
-                onHeight={(height) => report({ tallestCopy: height })}
-              />
-            ) : null}
-            <CalmSentence calm={calm} firstName={firstName} sky={sky} todayDate={todayDate} />
-          </View>
-          <View style={styles.bell}>
-            <ChromeIconButton
-              accessibilityLabel="Open alerts"
-              badge={
-                <NumericBadge
-                  count={unreadCount}
-                  label={`${unreadCount} new alerts`}
-                  max={9}
-                  size="sm"
-                  style={styles.badge}
-                  tone="danger"
-                />
+    <GlassSkyProvider value={calmGlassTint(sky)}>
+      <ChromeButtonGroundProvider value={CALM_BUTTON[sky.ink.isLight ? "onDeep" : "onPale"]}>
+        <View>
+          {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
+          <View style={styles.greetingRow}>
+            <View
+              style={styles.greetingCopy}
+              onLayout={
+                onSlack ? (event) => report({ copy: event.nativeEvent.layout.height }) : undefined
               }
-              onPress={() => router.push("/alerts")}
-              onTint={sky.ink.isLight}
             >
-              <AppIcon color={sky.ink.primary} name="alerts" size={19} />
-            </ChromeIconButton>
-            {onFold ? (
+              {onSlack ? (
+                <TallestCopy
+                  date={formatHomeDateLine(todayDate)}
+                  onHeight={(height) => report({ tallestCopy: height })}
+                />
+              ) : null}
+              <CalmSentence calm={calm} firstName={firstName} sky={sky} todayDate={todayDate} />
+            </View>
+            <View style={styles.bell}>
               <ChromeIconButton
-                accessibilityLabel="Hide your week"
-                onPress={onFold}
+                accessibilityLabel="Open alerts"
+                badge={
+                  <NumericBadge
+                    count={unreadCount}
+                    label={`${unreadCount} new alerts`}
+                    max={9}
+                    size="sm"
+                    style={styles.badge}
+                    tone="danger"
+                  />
+                }
+                onPress={() => router.push("/alerts")}
                 onTint={sky.ink.isLight}
               >
-                <AppIcon color={sky.ink.primary} name="down" size={19} />
+                <AppIcon color={sky.ink.primary} name="alerts" size={19} />
               </ChromeIconButton>
-            ) : null}
+              {onFold ? (
+                <ChromeIconButton
+                  accessibilityLabel="Hide your week"
+                  onPress={onFold}
+                  onTint={sky.ink.isLight}
+                >
+                  <AppIcon color={sky.ink.primary} name="down" size={19} />
+                </ChromeIconButton>
+              ) : null}
+            </View>
           </View>
-        </View>
-        <View style={styles.week}>
-          <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
-            {onFold ? (
-              // Open, the week tells its hours, or Team's coverage, as on every scheduled week.
-              <HomeGlassWeek {...week} />
-            ) : (
-              // Team keeps its coverage figure; My schedule has none to show.
-              <HomeGlassWeek {...week} hours={0} shiftCount={0} />
-            )}
-          </WashInkFixed>
-        </View>
-        {viewSwitch && showsSwitch ? (
-          <View
-            style={styles.viewSwitch}
-            onLayout={(event) => {
-              const { height } = event.nativeEvent.layout;
-              switchSlot.current = height + mobileSpace.xl;
-            }}
-          >
-            <SegmentedControl
-              accessibilityLabel="Home view"
-              fixedLabels
-              veiled
-              options={viewSwitch.options}
-              sky={sky.switchGround}
-              stretch
-              track={sky.ink.isLight ? "tint" : "pale"}
-              value={viewSwitch.value}
-              onChange={viewSwitch.onChange}
-            />
+          <View style={styles.week}>
+            <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
+              {onFold ? (
+                // Open, the week tells its hours, or Team's coverage, as on every scheduled week.
+                <HomeGlassWeek {...week} />
+              ) : (
+                // Team keeps its coverage figure; My schedule has none to show.
+                <HomeGlassWeek {...week} hours={0} shiftCount={0} />
+              )}
+            </WashInkFixed>
           </View>
-        ) : null}
-      </View>
-    </ChromeButtonGroundProvider>
+          {viewSwitch && showsSwitch ? (
+            <View
+              style={styles.viewSwitch}
+              onLayout={(event) => {
+                const { height } = event.nativeEvent.layout;
+                switchSlot.current = height + mobileSpace.xl;
+              }}
+            >
+              <SegmentedControl
+                accessibilityLabel="Home view"
+                fixedLabels
+                veiled
+                options={viewSwitch.options}
+                sky={sky.switchGround}
+                stretch
+                track={sky.ink.isLight ? "tint" : "pale"}
+                value={viewSwitch.value}
+                onChange={viewSwitch.onChange}
+              />
+            </View>
+          ) : null}
+        </View>
+      </ChromeButtonGroundProvider>
+    </GlassSkyProvider>
   );
 }
 
