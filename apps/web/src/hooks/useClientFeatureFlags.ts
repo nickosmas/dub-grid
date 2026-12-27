@@ -9,6 +9,7 @@ export type { ClientFeatureFlags };
 
 const DEFAULT_FLAGS: ClientFeatureFlags = {
   stripe: true,
+  email: true,
   csvImport: true,
   csvExport: true,
   reports: true,

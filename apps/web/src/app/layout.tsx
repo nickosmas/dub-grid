@@ -26,6 +26,7 @@ import ConsentGatedAnalytics from "@/components/ConsentGatedAnalytics";
 import CookieConsent from "@/components/CookieConsent";
 
 import AppToaster from "@/components/AppToaster";
+import ErrorReportingState from "@/components/ErrorReportingState";
 import WebVitals from "@/components/WebVitals";
 import TopProgressBar from "@/components/TopProgressBar";
 import ThemeProvider from "@/components/ThemeProvider";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning className="font-sans">
       <head>
+        <ErrorReportingState />
         {/* The Latin DM Sans (the wordmark) and Inter files every page shows.
             DM Mono only sets a few schedule figures, so it loads on demand
             with the other subsets through fonts.css (F-140). */}

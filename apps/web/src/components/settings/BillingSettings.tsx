@@ -19,11 +19,13 @@ import { useClientFeatureFlags, useIsInSandbox, useLogout, useSandboxSourceOrgId
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import { ButtonLoading } from "@/components/ButtonSpinner";
+import { Banner } from "@/components/ui/Banner";
 import { BillingBanner, FooterActions } from "./billing/billing-ui";
 import { BillingHistoryCard } from "./billing/BillingHistoryCard";
 import { BillingOverviewCard } from "./billing/BillingOverviewCard";
 import { BillingSeatsCard } from "./billing/BillingSeatsCard";
 import { SeatHistoryChart } from "./billing/SeatHistoryChart";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
 
 function LoadingCards() {
   return (
@@ -172,11 +174,17 @@ export default function BillingSettings({ organization }: { organization: { id: 
   const actionBlocked = isInSandbox
     ? "Billing actions are disabled in Practice Mode."
     : !featureFlags.stripe
-      ? "Billing is unavailable right now. Try again."
+      ? billing?.billingAccess.isLocked
+        ? OUTAGE_REASONS.billingLocked
+        : OUTAGE_REASONS.billing
       : null;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, width: "100%" }}>
+      {/* A locked organization has no header, so no app-wide banner to say it. */}
+      {!featureFlags.stripe && billing?.billingAccess.isLocked && (
+        <Banner tone="warning">{OUTAGE_REASONS.billingLocked}</Banner>
+      )}
       {billingQuery.error instanceof Error && (
         <BillingBanner tone="danger" icon="info">
           {formatClientErrorMessage(

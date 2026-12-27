@@ -77,7 +77,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ person
     );
   }
 
-  const emailConfig = getInvitationEmailConfig();
+  const emailConfig = await getInvitationEmailConfig();
   if (!emailConfig) {
     return createInvitationEmailUnavailableResponse();
   }

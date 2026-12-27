@@ -11,6 +11,7 @@ import { getSupabaseSecretKey, getSupabaseUrl } from "@/lib/supabase-keys";
 import { serverEnv } from "@/lib/env.server";
 import { cacheDel, CacheKey } from "@/lib/cache";
 import { recordSeatChange, type SeatHistorySource } from "@/lib/billing-history";
+import { outageMessage } from "@/lib/feature-outage";
 
 let _stripe: Stripe | null | undefined;
 
@@ -20,10 +21,7 @@ let _stripe: Stripe | null | undefined;
  */
 export async function requireStripeEnabled(): Promise<NextResponse | null> {
   if (await isFeatureEnabled("stripe")) return null;
-  return NextResponse.json(
-    { error: "Billing is unavailable right now. Try again." },
-    { status: 503 },
-  );
+  return NextResponse.json({ error: outageMessage("stripe") }, { status: 503 });
 }
 
 type BillingSyncClient = Pick<SupabaseClient, "from">;

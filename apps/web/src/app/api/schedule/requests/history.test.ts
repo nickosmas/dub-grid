@@ -10,11 +10,10 @@ import {
 const ID = "00000000-0000-4000-8000-000000000007";
 
 describe("historyCursorClause", () => {
-  it("continues after a dated row: older decisions, then same-instant rows by id, then undated", () => {
+  it("continues after a dated row: older decisions, then same-instant rows by id", () => {
     expect(historyCursorClause({ resolvedAt: "2026-12-06T21:54:00.123456+00:00", id: ID })).toBe(
       `resolved_at.lt."2026-12-06T21:54:00.123456+00:00",` +
-        `and(resolved_at.eq."2026-12-06T21:54:00.123456+00:00",id.lt.${ID}),` +
-        `resolved_at.is.null`,
+        `and(resolved_at.eq."2026-12-06T21:54:00.123456+00:00",id.lt.${ID})`,
     );
   });
 
@@ -24,9 +23,9 @@ describe("historyCursorClause", () => {
     );
   });
 
-  it("continues among undated rows by id alone", () => {
+  it("continues after an undated row: the rest of them, then every dated row", () => {
     expect(historyCursorClause({ resolvedAt: null, id: ID })).toBe(
-      `and(resolved_at.is.null,id.lt.${ID})`,
+      `resolved_at.not.is.null,and(resolved_at.is.null,id.lt.${ID})`,
     );
   });
 

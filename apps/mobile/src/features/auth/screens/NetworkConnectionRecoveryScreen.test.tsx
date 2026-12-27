@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { ApiResponseError } from "@dubgrid/api-client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createSafeAreaContextModule } from "../../../test/native";
 
@@ -27,6 +28,18 @@ describe("NetworkConnectionRecoveryScreen", () => {
 
     expect(onRetry).toHaveBeenCalledOnce();
     expect(screen.queryByText("Sign out")).not.toBeInTheDocument();
+  });
+
+  it("doesn't blame the connection when our server answered and failed", () => {
+    render(
+      <NetworkConnectionRecoveryScreen
+        error={new ApiResponseError("Couldn't load that.", 500, null)}
+        onRetry={onRetry}
+      />,
+    );
+
+    expect(screen.getByText("Something went wrong on our end")).toBeInTheDocument();
+    expect(screen.queryByText("Network connection issue")).not.toBeInTheDocument();
   });
 
   it("offers a way to sign in again when retrying cannot help", () => {

@@ -54,6 +54,7 @@ import {
   type OperationsReportPreviewTable,
   type OperationsReportSort,
 } from "@/features/reports/shared/table";
+import { OUTAGE_REASONS, REPORTS_OUTAGE } from "@/lib/feature-outage";
 
 const REPORT_PERIODS = ["current-week", "pay-period", "custom"] as const;
 type QuickRange = (typeof REPORT_PERIODS)[number];
@@ -272,9 +273,12 @@ function TargetDropdown({
 function ExportMenu({
   disabled,
   disabledReason,
+  csvDisabledReason,
   exportingFormat,
   onExport,
 }: {
+  /** Why CSV alone is off, while PDF still works. */
+  csvDisabledReason: string | null;
   disabled: boolean;
   /** Why Export is off, shown on hover; null while an export runs. */
   disabledReason: string | null;
@@ -333,16 +337,18 @@ function ExportMenu({
           >
             Export PDF
           </Button>
-          <Button
-            className="dg-menu-item"
-            disabled={exportingFormat != null}
-            loading={exportingFormat === "csv"}
-            onClick={() => selectFormat("csv")}
-            role="menuitem"
-            type="button"
-          >
-            Export CSV
-          </Button>
+          <MaybeHint content={csvDisabledReason} side="left">
+            <Button
+              className="dg-menu-item"
+              disabled={exportingFormat != null || csvDisabledReason != null}
+              loading={exportingFormat === "csv"}
+              onClick={() => selectFormat("csv")}
+              role="menuitem"
+              type="button"
+            >
+              Export CSV
+            </Button>
+          </MaybeHint>
         </PopoverContent>
       </Popover>
     </>
@@ -442,11 +448,8 @@ function ReportsContent() {
     if (!hasReportsPermission) {
       toast.info("Reports aren't included in your permissions.");
       router.replace("/dashboard");
-    } else if (!featureFlags.reports) {
-      toast.info("Reports are unavailable right now. Try again.");
-      router.replace("/dashboard");
     }
-  }, [hasReportsPermission, featureFlags.reports, permissions.isLoading, router]);
+  }, [hasReportsPermission, permissions.isLoading, router]);
 
   const resetAppliedReport = () => {
     setAppliedRequest(null);
@@ -605,6 +608,20 @@ function ReportsContent() {
       ? "All schedule notes"
       : `${selectedIndicatorTypeIds.length} selected`;
 
+  if (hasReportsPermission && !permissions.isLoading && !featureFlags.reports) {
+    return (
+      <main
+        style={{
+          minHeight: "calc(100dvh - var(--dg-app-shell-header-height))",
+          background: "var(--dg-color-bg)",
+          padding: "clamp(16px, 3vw, 32px) var(--dg-page-gutter)",
+        }}
+      >
+        <EmptyState heading={REPORTS_OUTAGE.title} description={REPORTS_OUTAGE.body} />
+      </main>
+    );
+  }
+
   if (permissions.isLoading || !canAccessReports) {
     return <ProgressBar loading />;
   }
@@ -736,6 +753,7 @@ function ReportsContent() {
               </Button>
             </div>
             <ExportMenu
+              csvDisabledReason={featureFlags.csvExport ? null : OUTAGE_REASONS.export}
               disabled={
                 !appliedRequest ||
                 !reportsQuery.data ||

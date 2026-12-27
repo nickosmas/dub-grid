@@ -38,6 +38,11 @@ export interface BillingAccessInput {
   paymentGraceStartedAt?: string | null;
   /** Set while billing is off for the whole platform; see `billing_off`. */
   billingOffSince?: string | null;
+  /**
+   * Set while nobody can pay because DubGrid has payments switched off. A
+   * deadline that passes meanwhile locks nobody; one that had passed stands.
+   */
+  paymentsOffSince?: string | null;
   now?: Date;
   trialGraceDays?: number;
   paymentGraceDays?: number;
@@ -91,6 +96,15 @@ function addDays(date: Date, days: number): Date {
 
 function daysUntil(from: Date, to: Date): number {
   return Math.ceil((to.getTime() - from.getTime()) / 86_400_000);
+}
+
+/** Whether a deadline can't lock anyone, since paying by it was impossible. */
+export function deadlineHeldByPaymentsOff(
+  deadline: Date,
+  paymentsOffSince: string | null | undefined,
+): boolean {
+  const offSince = parseDate(paymentsOffSince);
+  return offSince !== null && deadline.getTime() > offSince.getTime();
 }
 
 export function evaluateOrganizationBillingAccess(input: BillingAccessInput): BillingAccessResult {
@@ -180,7 +194,11 @@ export function evaluateOrganizationBillingAccess(input: BillingAccessInput): Bi
     const paymentGraceEndsAt = graceStartedAt
       ? addDays(graceStartedAt, input.paymentGraceDays ?? PAYMENT_GRACE_DAYS)
       : null;
-    const overdue = paymentGraceEndsAt !== null && now.getTime() >= paymentGraceEndsAt.getTime();
+    const held =
+      paymentGraceEndsAt !== null &&
+      deadlineHeldByPaymentsOff(paymentGraceEndsAt, input.paymentsOffSince);
+    const overdue =
+      !held && paymentGraceEndsAt !== null && now.getTime() >= paymentGraceEndsAt.getTime();
     return {
       state: overdue ? "locked" : "payment_attention_required",
       reason: overdue ? "payment_grace_expired" : "payment_status",
@@ -188,7 +206,7 @@ export function evaluateOrganizationBillingAccess(input: BillingAccessInput): Bi
       shouldNotifyAdmins: true,
       daysUntilTrialEnd: trialEndsAt ? daysUntil(now, trialEndsAt) : null,
       trialGraceEndsAt: trialEndsAt ? addDays(trialEndsAt, graceDays).toISOString() : null,
-      paymentGraceEndsAt: paymentGraceEndsAt?.toISOString() ?? null,
+      paymentGraceEndsAt: held ? null : (paymentGraceEndsAt?.toISOString() ?? null),
     };
   }
 
@@ -221,14 +239,16 @@ export function evaluateOrganizationBillingAccess(input: BillingAccessInput): Bi
     }
 
     const graceEndsAt = addDays(trialEndsAt, graceDays);
-    if (now.getTime() < graceEndsAt.getTime()) {
+    const held = deadlineHeldByPaymentsOff(graceEndsAt, input.paymentsOffSince);
+    if (held || now.getTime() < graceEndsAt.getTime()) {
       return {
         state: "trial_grace",
         reason: "trial_grace",
         isLocked: false,
         shouldNotifyAdmins: true,
         daysUntilTrialEnd: trialDaysRemaining,
-        trialGraceEndsAt: graceEndsAt.toISOString(),
+        // Held open, it has no day it locks on.
+        trialGraceEndsAt: held ? null : graceEndsAt.toISOString(),
       };
     }
 

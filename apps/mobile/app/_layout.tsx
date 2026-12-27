@@ -28,6 +28,7 @@ import { ConfigurationScreen } from "../src/shared/components/ConfigurationScree
 import { RouteErrorScreen } from "../src/shared/components/RouteErrorScreen";
 import { StartupSplashGate } from "../src/shared/components/StartupSplashGate";
 import { APP_ICON_FONTS } from "../src/shared/components/app-icon-fonts";
+import { AppOutageGate } from "../src/shared/components/AppOutageGate";
 import { AppUpdateGate } from "../src/shared/components/AppUpdateGate";
 import { validateMobileEnv } from "../src/shared/lib/env";
 import { queryClient } from "../src/shared/lib/query-client";
@@ -117,95 +118,97 @@ function RootLayoutContent({
                   <AppLockProvider>
                     <MobileRealtimeProvider>
                       <AppUpdateGate>
-                        <ConsentGate>
-                          <TermsGate>
-                            <TwoFactorReenrollGate>
-                              <StartupSplashGate>
-                                <Stack screenOptions={createCommonStackOptions(mobileColors)}>
-                                  <Stack.Screen name="index" options={{ headerShown: false }} />
-                                  <Stack.Screen
-                                    name="(auth)/login"
-                                    options={AUTH_BOUNDARY_STACK_OPTIONS}
-                                  />
-                                  <Stack.Screen
-                                    name="(auth)/forgot-password"
-                                    options={{ headerShown: false }}
-                                  />
-                                  <Stack.Screen
-                                    name="(auth)/reset-password"
-                                    options={{ headerShown: false }}
-                                  />
-                                  <Stack.Screen
-                                    name="invite"
-                                    options={{ headerShown: false, animation: "fade" }}
-                                  />
-                                  <Stack.Screen
-                                    name="(auth)/onboarding"
-                                    options={{ headerShown: false, animation: "fade" }}
-                                  />
-                                  <Stack.Screen
-                                    name="(tabs)"
-                                    options={AUTH_BOUNDARY_STACK_OPTIONS}
-                                  />
-                                  {/* Registered here rather than behind a nested
+                        <AppOutageGate>
+                          <ConsentGate>
+                            <TermsGate>
+                              <TwoFactorReenrollGate>
+                                <StartupSplashGate>
+                                  <Stack screenOptions={createCommonStackOptions(mobileColors)}>
+                                    <Stack.Screen name="index" options={{ headerShown: false }} />
+                                    <Stack.Screen
+                                      name="(auth)/login"
+                                      options={AUTH_BOUNDARY_STACK_OPTIONS}
+                                    />
+                                    <Stack.Screen
+                                      name="(auth)/forgot-password"
+                                      options={{ headerShown: false }}
+                                    />
+                                    <Stack.Screen
+                                      name="(auth)/reset-password"
+                                      options={{ headerShown: false }}
+                                    />
+                                    <Stack.Screen
+                                      name="invite"
+                                      options={{ headerShown: false, animation: "fade" }}
+                                    />
+                                    <Stack.Screen
+                                      name="(auth)/onboarding"
+                                      options={{ headerShown: false, animation: "fade" }}
+                                    />
+                                    <Stack.Screen
+                                      name="(tabs)"
+                                      options={AUTH_BOUNDARY_STACK_OPTIONS}
+                                    />
+                                    {/* Registered here rather than behind a nested
                                   stack of their own: as the root of that stack
                                   the list drew no back control, so leaving it
                                   relied on the edge swipe. In this stack it
                                   gets the same native back as every drill-in. */}
-                                  <Stack.Screen
-                                    name="alerts/index"
-                                    options={createDetailStackOptions(mobileColors, "Alerts", {
-                                      largeTitle: true,
-                                    })}
-                                  />
-                                  <Stack.Screen
-                                    name="alerts/[id]"
-                                    options={createDetailStackOptions(mobileColors, "Alert")}
-                                  />
-                                  <Stack.Screen
-                                    name="shift/[employeeId]/[date]"
-                                    options={createDetailStackOptions(mobileColors, "Shift")}
-                                  />
-                                  <Stack.Screen
-                                    name="person/[id]/index"
-                                    options={{
-                                      ...createDetailStackOptions(mobileColors, "Staff profile", {
-                                        scrollEdge: true,
-                                      }),
-                                      // PersonDetailScreen replaces this placeholder with
-                                      // the person's name once they scroll, the same way
-                                      // ProfileScreen does for the signed-in user's own name.
-                                      headerTitleStyle: {
-                                        color: "transparent",
-                                        fontFamily: mobileTypography.fontFamily.bold,
-                                      },
-                                    }}
-                                  />
-                                  {/* Add to schedule is a pushed screen rather than a
+                                    <Stack.Screen
+                                      name="alerts/index"
+                                      options={createDetailStackOptions(mobileColors, "Alerts", {
+                                        largeTitle: true,
+                                      })}
+                                    />
+                                    <Stack.Screen
+                                      name="alerts/[id]"
+                                      options={createDetailStackOptions(mobileColors, "Alert")}
+                                    />
+                                    <Stack.Screen
+                                      name="shift/[employeeId]/[date]"
+                                      options={createDetailStackOptions(mobileColors, "Shift")}
+                                    />
+                                    <Stack.Screen
+                                      name="person/[id]/index"
+                                      options={{
+                                        ...createDetailStackOptions(mobileColors, "Staff profile", {
+                                          scrollEdge: true,
+                                        }),
+                                        // PersonDetailScreen replaces this placeholder with
+                                        // the person's name once they scroll, the same way
+                                        // ProfileScreen does for the signed-in user's own name.
+                                        headerTitleStyle: {
+                                          color: "transparent",
+                                          fontFamily: mobileTypography.fontFamily.bold,
+                                        },
+                                      }}
+                                    />
+                                    {/* Add to schedule is a pushed screen rather than a
                                   sheet: it is a three-picker form, and stacking
                                   it over the person page put a third modal on a
                                   stack iOS is unreliable about tearing down.
                                   Management access stays a sheet, which is where
                                   management settings always open. */}
-                                  <Stack.Screen
-                                    name="person/[id]/schedule"
-                                    options={createDetailStackOptions(
-                                      mobileColors,
-                                      "Add to schedule",
-                                      {
-                                        largeTitle: true,
-                                      },
-                                    )}
-                                  />
-                                </Stack>
-                                {/* Here rather than in the tabs: a request is
+                                    <Stack.Screen
+                                      name="person/[id]/schedule"
+                                      options={createDetailStackOptions(
+                                        mobileColors,
+                                        "Add to schedule",
+                                        {
+                                          largeTitle: true,
+                                        },
+                                      )}
+                                    />
+                                  </Stack>
+                                  {/* Here rather than in the tabs: a request is
                                 often sent from Shift detail, pushed above them,
                                 and a sheet hosted under it stays hidden. */}
-                                <NotificationsReaskSheet />
-                              </StartupSplashGate>
-                            </TwoFactorReenrollGate>
-                          </TermsGate>
-                        </ConsentGate>
+                                  <NotificationsReaskSheet />
+                                </StartupSplashGate>
+                              </TwoFactorReenrollGate>
+                            </TermsGate>
+                          </ConsentGate>
+                        </AppOutageGate>
                       </AppUpdateGate>
                     </MobileRealtimeProvider>
                   </AppLockProvider>

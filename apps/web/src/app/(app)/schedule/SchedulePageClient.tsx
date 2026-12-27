@@ -10848,7 +10848,9 @@ function SchedulerContent({
                   spanWeeks !== "month" && !dayViewActive ? handleImportPreviousPreview : undefined
                 }
                 isImportingPrevious={isImportingPrevious}
-                onPrintOpen={featureFlags.printing ? () => setShowPrintOptions(true) : undefined}
+                onPrintOpen={() => setShowPrintOptions(true)}
+                printingOff={!featureFlags.printing}
+                csvExportOff={!featureFlags.csvExport}
                 onExportCSV={
                   // /api/export already requires canEditShifts for a schedule
                   // export; this client-side one was handing the same roster to

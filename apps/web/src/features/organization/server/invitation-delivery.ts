@@ -18,7 +18,7 @@ export async function sendPendingInvitationEmail(input: {
   expiresAt: string;
   kind: InvitationEmailKind;
 }) {
-  const config = getInvitationEmailConfig();
+  const config = await getInvitationEmailConfig();
   if (!config) {
     throw new Error(EMAIL_NOT_CONFIGURED);
   }

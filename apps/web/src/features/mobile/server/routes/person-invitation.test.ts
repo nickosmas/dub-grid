@@ -38,6 +38,7 @@ vi.mock("@/lib/resend", () => ({
   sendResendEmail,
 }));
 
+vi.mock("@/lib/feature-flags", () => ({ isFeatureEnabled: async () => true }));
 vi.mock("@/lib/logger", () => ({
   default: { warn: loggerWarn, error: loggerError },
 }));
@@ -630,7 +631,9 @@ describe("mobile person invitation route", () => {
     const payload = await response.json();
 
     expect(response.status).toBe(503);
-    expect(payload).toEqual({ error: "Email service not configured" });
+    expect(payload).toEqual({
+      error: "We can't send invitations right now, and we're working to fix it. Try again later.",
+    });
     expect(createMobileEmployeeInvitationRow).not.toHaveBeenCalled();
     expect(sendResendEmail).not.toHaveBeenCalled();
   });

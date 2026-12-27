@@ -210,7 +210,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     );
   }
 
-  const emailConfig = getInvitationEmailConfig();
+  const emailConfig = await getInvitationEmailConfig();
   if (!emailConfig) {
     return createInvitationEmailUnavailableResponse();
   }

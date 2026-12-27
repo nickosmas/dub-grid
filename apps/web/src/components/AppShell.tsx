@@ -11,6 +11,7 @@ import OrganizationViewBanner from "@/components/OrganizationViewBanner";
 import UserViewBanner from "@/components/UserViewBanner";
 import InactiveAccountBanner from "@/components/InactiveAccountBanner";
 import SandboxBanner from "@/components/test-sandbox/SandboxBanner";
+import OutageBanner from "@/components/OutageBanner";
 import InactivityGuard from "@/components/InactivityGuard";
 import { organizationBillingQueryOptions } from "@/features/billing/queries";
 import {
@@ -47,17 +48,10 @@ function isAppRoute(pathname: string): boolean {
   return APP_ROUTES.some((r) => pathname === r || pathname.startsWith(r + "/"));
 }
 
-function AppHeader() {
+/** Whether the header shows, is on its way, or is held back by setup or billing. */
+function useHeaderState(): { state: "shown" | "loading" | "locked"; orgName: string | undefined } {
   const perms = usePermissions();
   const onTeam = isTeamAccount(perms);
-  // Draft cells, snapshots and notes arrive on their own topic, which only
-  // someone who edits the schedule may join (migration 140).
-  useOrgRealtimeInvalidation({
-    orgId: perms.orgId,
-    queryClient: useQueryClient(),
-    includeDrafts:
-      perms.isSuperAdmin || perms.isGridmaster || perms.canEditShifts || perms.canEditNotes,
-  });
   // A sandbox's permissions name the sandbox copy, which /api/billing refuses:
   // billing is the source organization's, as Billing settings already shows.
   // Asking for the copy's id held the header (and everything in it) behind a
@@ -110,16 +104,72 @@ function AppHeader() {
     // Still loading: hold the header's height so the page does not jump down
     // when it arrives. A lock that keeps it hidden leaves no space.
     const locked = (hideForSetupLock && !setupLoading) || (hideForBillingLock && !billingLoading);
-    return locked ? null : (
+    return { state: locked ? "locked" : "loading", orgName: org?.name };
+  }
+  return { state: "shown", orgName: org?.name };
+}
+
+function AppHeader() {
+  const perms = usePermissions();
+  // Draft cells, snapshots and notes arrive on their own topic, which only
+  // someone who edits the schedule may join (migration 140).
+  useOrgRealtimeInvalidation({
+    orgId: perms.orgId,
+    queryClient: useQueryClient(),
+    includeDrafts:
+      perms.isSuperAdmin || perms.isGridmaster || perms.canEditShifts || perms.canEditNotes,
+  });
+  const { state, orgName } = useHeaderState();
+
+  if (state === "locked") return null;
+  if (state === "loading") {
+    return (
       <div className="dg-app-shell-header-surface dg-app-shell-header-placeholder" aria-hidden />
     );
   }
-
   return (
     <div className="dg-app-shell-header-surface">
-      <Header orgName={org?.name} />
+      <Header orgName={orgName} />
     </div>
   );
+}
+
+/** Only under a header that shows: a locked or unfinished organization explains itself. */
+function HeaderOutageBanner() {
+  const shown = useHeaderState().state === "shown";
+  const ref = useRef<HTMLDivElement>(null);
+
+  // It scrolls away with the page, while sidebars and full-height pages hold
+  // still beneath the header: tell them how much of it is left in view.
+  useLayoutEffect(() => {
+    const strip = ref.current;
+    const shell = strip?.parentElement;
+    const header = strip?.previousElementSibling;
+    if (!strip || !shell || !header) return;
+    let last = 0;
+    const publish = () => {
+      const left = strip.getBoundingClientRect().bottom - header.getBoundingClientRect().bottom;
+      const height = strip.offsetHeight === 0 ? 0 : Math.max(0, Math.min(left, strip.offsetHeight));
+      if (height === last) return;
+      last = height;
+      shell.style.setProperty("--dg-app-shell-notice-height", `${height}px`);
+    };
+    publish();
+    window.addEventListener("scroll", publish, { passive: true });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish);
+    observer?.observe(strip);
+    return () => {
+      window.removeEventListener("scroll", publish);
+      observer?.disconnect();
+      shell.style.removeProperty("--dg-app-shell-notice-height");
+    };
+  }, [shown]);
+
+  return shown ? (
+    <div ref={ref}>
+      <OutageBanner />
+    </div>
+  ) : null;
 }
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -211,6 +261,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         )}
         {showHeader && <AppHeader />}
       </div>
+      {showHeader && <HeaderOutageBanner />}
       <div
         key={effectiveOrgKey}
         className="contents dg-page-stage"

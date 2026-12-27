@@ -329,7 +329,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
     );
   }
 
-  const emailConfig = getInvitationEmailConfig();
+  const emailConfig = await getInvitationEmailConfig();
   if (!emailConfig) {
     return createInvitationEmailUnavailableResponse();
   }
@@ -415,7 +415,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     );
   }
 
-  const emailConfig = getInvitationEmailConfig();
+  const emailConfig = await getInvitationEmailConfig();
   if (!emailConfig) {
     return createInvitationEmailUnavailableResponse();
   }

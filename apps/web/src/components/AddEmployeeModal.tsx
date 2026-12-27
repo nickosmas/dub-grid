@@ -23,7 +23,9 @@ import { FirstDayField } from "@/components/staff/FirstDayField";
 import { EDITOR_ACTION_LABELS } from "@/components/ui/editor-action-labels";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import { MOBILE, useMediaQuery } from "@/hooks";
+import { useClientFeatureFlags } from "@/hooks/useClientFeatureFlags";
 import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
 
 type RowEntry = {
   _id: string;
@@ -96,6 +98,7 @@ export default function AddEmployeeModal({
 }: AddEmployeeModalProps) {
   const roleOptions = inviteRoleOptions(canGrantElevatedRoles);
   const isMobile = useMediaQuery(MOBILE);
+  const { email: canSendEmail } = useClientFeatureFlags();
   const defaultCertId: number | null = null;
   const defaultFocusAreaIds = useMemo(
     () => (focusAreas.length > 0 ? [focusAreas[0].id] : []),
@@ -181,9 +184,11 @@ export default function AddEmployeeModal({
 
   const canInviteRow = (row: RowEntry, index: number) =>
     row.email.trim().length > 0 && !rowErrors[index]?.email;
-  const invitableRows = rows.filter(canInviteRow);
+  const invitableRows = canSendEmail ? rows.filter(canInviteRow) : [];
   const inviteAll = invitableRows.length > 0 && invitableRows.every((row) => row.invite);
-  const invitedRows = validRows.filter((row) => row.invite && row.email.trim().length > 0);
+  const invitedRows = validRows.filter(
+    (row) => canSendEmail && row.invite && row.email.trim().length > 0,
+  );
   const invitingRows = invitableRows.filter((row) => row.invite);
   const showInviteAll = invitableRows.length > 1;
   const showBulkRole = roleOptions.length > 1 && invitingRows.length > 1;
@@ -676,8 +681,10 @@ export default function AddEmployeeModal({
                     {canInviteRow(row, idx) ? (
                       <InviteOptionBox
                         label="Invite to the app"
-                        checked={row.invite}
+                        checked={canSendEmail && row.invite}
                         onCheckedChange={(invite) => updateRow(row._id, { invite })}
+                        disabled={!canSendEmail}
+                        note={canSendEmail ? null : OUTAGE_REASONS.invite}
                         role={{
                           value: row.role,
                           options: roleOptions,

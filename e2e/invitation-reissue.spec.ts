@@ -235,6 +235,9 @@ function rowFor(page: Page, name: string): Locator {
   return page.getByRole("row").filter({ hasText: name });
 }
 
+// The provider refused the email, or no email can go out here at all.
+const SEND_FAILED = /Couldn't send that invitation email|We can't send invitations right now/;
+
 test.describe("invitation reissue and revoke", () => {
   // Several surfaces and a full page load each; the dev server compiles on
   // first visit, so the default thirty seconds is not a real budget here.
@@ -508,7 +511,7 @@ test.describe("invitation reissue and revoke", () => {
         await expect(confirm).toBeHidden();
       } else {
         // The dialog stays open on a failed send so the change can be retried.
-        await expect(page.getByText("Couldn't send that invitation email.")).toBeVisible();
+        await expect(page.getByText(SEND_FAILED)).toBeVisible();
       }
       await evidence(page, testInfo, "access-change-result");
       if (!delivered) await confirm.getByRole("button", { name: "Cancel" }).click();
@@ -571,7 +574,7 @@ test.describe("invitation reissue and revoke", () => {
         expect(await linkIsLive(page, rows[0]!.token)).toBe(true);
       } else {
         expect(rows).toHaveLength(0);
-        await expect(invite.getByText(/couldn't send|not configured/i)).toBeVisible();
+        await expect(invite.getByText(SEND_FAILED)).toBeVisible();
       }
     } finally {
       await removeFixtures([email]);

@@ -10,9 +10,12 @@ vi.mock("@/lib/resend", () => ({
 vi.mock("@/lib/supabase-admin-users", () => ({
   findAuthUserByEmail: (...args: unknown[]) => findAuthUserByEmail(...args),
 }));
-vi.mock("@/lib/env.server", () => ({ serverEnv: {} }));
+const serverEnv = vi.hoisted(() => ({}) as Record<string, string>);
+vi.mock("@/lib/env.server", () => ({ serverEnv }));
+const isFeatureEnabled = vi.hoisted(() => vi.fn(async (_key: string) => true));
+vi.mock("@/lib/feature-flags", () => ({ isFeatureEnabled }));
 
-const { sendInvitationEmail } = await import("./invitation-email");
+const { getInvitationEmailConfig, sendInvitationEmail } = await import("./invitation-email");
 
 const input = {
   config: { apiKey: "key", from: "DubGrid <invites@dubgrid.test>" },
@@ -26,6 +29,17 @@ const input = {
 function sent() {
   return sendResendEmail.mock.calls[0]?.[0] as { subject: string; html: string };
 }
+
+describe("getInvitationEmailConfig", () => {
+  it("is null without a key, or while outbound email is switched off", async () => {
+    expect(await getInvitationEmailConfig()).toBeNull();
+    serverEnv.RESEND_API_KEY = "key";
+    expect(await getInvitationEmailConfig()).toMatchObject({ apiKey: "key" });
+    isFeatureEnabled.mockResolvedValueOnce(false);
+    expect(await getInvitationEmailConfig()).toBeNull();
+    expect(isFeatureEnabled).toHaveBeenLastCalledWith("resend_email");
+  });
+});
 
 describe("sendInvitationEmail", () => {
   beforeEach(() => {

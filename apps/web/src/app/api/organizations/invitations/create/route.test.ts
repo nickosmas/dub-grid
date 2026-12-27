@@ -46,12 +46,20 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => ({
 vi.mock("@/features/mobile/server/invitation-email", () => ({
   getInvitationEmailConfig: () => getInvitationEmailConfig(),
   createInvitationEmailUnavailableResponse: () =>
-    NextResponse.json({ error: "Email service not configured" }, { status: 503 }),
+    NextResponse.json(
+      {
+        error: "We can't send invitations right now, and we're working to fix it. Try again later.",
+      },
+      { status: 503 },
+    ),
 }));
 vi.mock("@/features/organization/server/invitation-delivery", () => ({
   sendPendingInvitationEmail: (...args: unknown[]) => sendPendingInvitationEmail(...args),
   isEmailNotConfigured: (error: unknown) =>
-    error instanceof Error && error.message.startsWith("Email service not configured"),
+    error instanceof Error &&
+    error.message.startsWith(
+      "We can't send invitations right now, and we're working to fix it. Try again later.",
+    ),
 }));
 vi.mock("@/features/notifications/server/events", () => ({
   dispatchNotificationEvent: (...args: unknown[]) => dispatchNotificationEvent(...args),

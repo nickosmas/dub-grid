@@ -182,7 +182,7 @@ The Next.js request proxy (`apps/web/src/proxy.ts`) reads these via `jwtVerify`
 - `schedule_editor_session_terminations` - owner-only tombstones for explicitly ended editor sessions (migration 013)
 - `publish_history`, `schedule_publish_changes` - schedule publish audit trail with per-cell diffs
 - `calendar_feed_tokens` - private `.ics` subscription tokens (migration 011)
-- `platform_feature_flags` - gridmaster kill switches seeded in `001`; a new switch is one more INSERT in a forward migration plus a call site
+- `platform_feature_flags` - gridmaster kill switches seeded in `001`; a new switch is an entry in `apps/web/src/features/gridmaster/platform-switches.ts` plus a call site; a missing row reads as on
 - `audit_log`, `terms_acceptances`, `cookie_consents`, `stripe_processed_events`, `subscriptions`, `profile_change_requests`, `mobile_device_tokens`
 
 42 tables in total, every one with RLS enabled.

@@ -61,14 +61,39 @@ function policyFromRow(row: Record<string, unknown> | null): BillingPolicy {
   };
 }
 
-async function readPlatformPolicy(client: QueryClient): Promise<BillingPolicy> {
+async function readPlatformRow(client: QueryClient): Promise<Record<string, unknown> | null> {
   const { data, error } = await client
     .from("platform_billing_settings")
     .select(PLATFORM_SELECT)
     .eq("id", true)
     .maybeSingle();
   if (error) throw error;
-  return policyFromRow(data as Record<string, unknown> | null);
+  return data as Record<string, unknown> | null;
+}
+
+/**
+ * When payments were switched off, which the flag's own row dates. A failed
+ * read keeps the last answer, so a blip never locks an organization.
+ */
+async function readPaymentsOffSince(client: QueryClient): Promise<string | null> {
+  const { data, error } = await client
+    .from("platform_feature_flags")
+    .select("enabled, updated_at")
+    .eq("key", "stripe")
+    .maybeSingle();
+  if (error) {
+    Sentry.captureException(error, { extra: { context: "payments-switch-read" } });
+    return lastRead?.paymentsOffSince ?? null;
+  }
+  return data?.enabled === false && typeof data.updated_at === "string" ? data.updated_at : null;
+}
+
+async function readPlatformPolicy(client: QueryClient): Promise<BillingPolicy> {
+  const [row, paymentsOffSince] = await Promise.all([
+    readPlatformRow(client),
+    readPaymentsOffSince(client),
+  ]);
+  return { ...policyFromRow(row), paymentsOffSince };
 }
 
 /**
@@ -167,7 +192,7 @@ export async function evaluateOrganizationAccess(
   );
 }
 
-/** Call after a Gridmaster changes the platform defaults. */
+/** Call after a Gridmaster changes the platform defaults or switches payments. */
 export async function invalidatePlatformBillingPolicyCache(): Promise<void> {
   memo = null;
 }

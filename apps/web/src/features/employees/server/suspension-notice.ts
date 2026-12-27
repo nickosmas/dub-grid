@@ -20,7 +20,7 @@ export interface SuspensionNoticeInput {
 }
 
 async function emailSuspendedPerson(orgId: string, empId: string): Promise<void> {
-  const config = getInvitationEmailConfig();
+  const config = await getInvitationEmailConfig();
   if (!config) return;
   const db = getServiceClient();
   const [{ data: employee }, { data: org }] = await Promise.all([

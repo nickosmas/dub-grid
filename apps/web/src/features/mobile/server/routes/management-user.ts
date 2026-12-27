@@ -115,7 +115,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ personI
     if (!updated) return managementConflictResponse();
   } else if (managementUser.invitationId) {
     if (managementUser.orgRole !== parsed.data.orgRole) {
-      const emailConfig = getInvitationEmailConfig();
+      const emailConfig = await getInvitationEmailConfig();
       if (!emailConfig) return createInvitationEmailUnavailableResponse();
 
       const replacement = await replaceMobilePendingInvitationAccessRow(auth.serviceClient, {

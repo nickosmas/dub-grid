@@ -47,6 +47,7 @@ import {
 } from "@/features/organization/server/invitation-delivery";
 import { invitationAdminPermissions } from "@/features/organization/server/invitation-permissions";
 import { escapeLikePattern } from "@/features/employees/server/contact-conflicts";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
 
 const postSchema = z.object({
   email: z.string().trim().email(),
@@ -76,7 +77,7 @@ type RefreshedInvitation = {
 function deliveryFailedResponse(error: unknown, existing: boolean) {
   logger.error({ error }, "invitation email could not be sent");
   if (isEmailNotConfigured(error)) {
-    return NextResponse.json({ error: "Email service not configured" }, { status: 503 });
+    return NextResponse.json({ error: OUTAGE_REASONS.sendInvitation }, { status: 503 });
   }
   return NextResponse.json(
     {
@@ -309,7 +310,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Nothing is created unless its email can go out.
-    if (!getInvitationEmailConfig()) {
+    if (!(await getInvitationEmailConfig())) {
       return createInvitationEmailUnavailableResponse();
     }
     // The limits the separate email route used to apply: per sender, and per

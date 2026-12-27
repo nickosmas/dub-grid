@@ -87,6 +87,7 @@ export async function isFeatureEnabled(key: string): Promise<boolean> {
  */
 export interface ClientFeatureFlags {
   stripe: boolean;
+  email: boolean;
   csvImport: boolean;
   csvExport: boolean;
   reports: boolean;
@@ -94,14 +95,15 @@ export interface ClientFeatureFlags {
 }
 
 export async function getClientFeatureFlags(): Promise<ClientFeatureFlags> {
-  const [stripe, csvImport, csvExport, reports, printing] = await Promise.all([
+  const [stripe, email, csvImport, csvExport, reports, printing] = await Promise.all([
     isFeatureEnabled("stripe"),
+    isFeatureEnabled("resend_email"),
     isFeatureEnabled("csv_import"),
     isFeatureEnabled("csv_export"),
     isFeatureEnabled("reports"),
     isFeatureEnabled("printing"),
   ]);
-  return { stripe, csvImport, csvExport, reports, printing };
+  return { stripe, email, csvImport, csvExport, reports, printing };
 }
 
 /**

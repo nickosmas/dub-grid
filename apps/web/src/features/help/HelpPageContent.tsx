@@ -502,7 +502,7 @@ function HelpContent() {
   }
 
   return (
-    <div className="relative flex h-[calc(100dvh-var(--dg-app-shell-header-height))] min-w-0 flex-1 overflow-hidden">
+    <div className="relative flex h-[calc(100dvh-var(--dg-app-shell-header-height)-var(--dg-app-shell-notice-height))] min-w-0 flex-1 overflow-hidden">
       {!isMobile && (
         <aside className="flex w-64 flex-none flex-col border-r border-[var(--dg-color-border)] bg-[var(--dg-color-surface)]">
           {page && (

@@ -20,16 +20,37 @@ export type HistorySort = (typeof HISTORY_SORTS)[number];
 
 /**
  * The rows after `cursor` in decision-time order, newest first unless
- * `sort` is "oldest". A decided row with no `resolved_at` sorts last either
- * way, so every page from a dated cursor still reaches them.
+ * `sort` is "oldest". A row with no `resolved_at` has only just run out, so it
+ * is the newest: first in one order, last in the other.
  */
 export function historyCursorClause(cursor: HistoryCursor, sort: HistorySort = "newest"): string {
   assertSafeFilterValue(cursor.id, "cursor.id");
   const past = sort === "oldest" ? "gt" : "lt";
-  if (cursor.resolvedAt === null) return `and(resolved_at.is.null,id.${past}.${cursor.id})`;
+  const undated = `and(resolved_at.is.null,id.${past}.${cursor.id})`;
+  if (cursor.resolvedAt === null) {
+    return sort === "oldest" ? undated : `resolved_at.not.is.null,${undated}`;
+  }
   if (!TIMESTAMP.test(cursor.resolvedAt)) throw new Error("Unsafe history cursor");
   const at = `"${cursor.resolvedAt}"`;
-  return `resolved_at.${past}.${at},and(resolved_at.eq.${at},id.${past}.${cursor.id}),resolved_at.is.null`;
+  const dated = `resolved_at.${past}.${at},and(resolved_at.eq.${at},id.${past}.${cursor.id})`;
+  return sort === "oldest" ? `${dated},resolved_at.is.null` : dated;
+}
+
+/**
+ * Rows with this outcome. A request still waiting past its expiry is over
+ * (the database refuses any answer), so it counts as expired before the hourly
+ * job marks it so.
+ */
+export function outcomeClause(outcome: DecidedStatus | undefined, now: string): string {
+  const decided = outcome ? `status.eq.${outcome}` : `status.in.(${DECIDED_STATUSES.join(",")})`;
+  return outcome && outcome !== "expired"
+    ? decided
+    : `${decided},and(status.in.(open,pending_approval),expires_at.lte.${now})`;
+}
+
+/** Rows that were over between two instants, dated as they are shown. */
+export function resolvedWithinClause(start: string, end: string): string {
+  return `and(resolved_at.gte.${start},resolved_at.lt.${end}),and(status.in.(open,pending_approval),resolved_at.is.null,expires_at.gte.${start},expires_at.lt.${end})`;
 }
 
 /** The `in` list for leaving out hidden staff, or null when there are none. */
