@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formKeyboardLift,
   liftEasing,
+  risingOpacity,
   topEdgeOpacity,
   type FormKeyboardLiftInput,
 } from "./form-keyboard-lift";
@@ -52,6 +53,21 @@ describe("topEdgeOpacity", () => {
     expect(topEdgeOpacity(8, 0)).toBe(1);
     expect(topEdgeOpacity(8, 4)).toBe(0.5);
     expect(topEdgeOpacity(8, 8)).toBe(0);
+  });
+});
+
+describe("risingOpacity", () => {
+  it("fades what must leave, gone by the time its room is used up", () => {
+    expect(risingOpacity(30, 0, 1)).toBe(1);
+    expect(risingOpacity(30, 15, 1)).toBe(0.5);
+    expect(risingOpacity(30, 30, 1)).toBe(0);
+    expect(risingOpacity(30, 55, 1)).toBe(0);
+    expect(risingOpacity(0, 5, 1)).toBe(0);
+  });
+
+  it("keeps what still fits whole all the way up", () => {
+    expect(risingOpacity(60, 30, 0)).toBe(1);
+    expect(risingOpacity(60, 55, 0)).toBe(1);
   });
 });
 

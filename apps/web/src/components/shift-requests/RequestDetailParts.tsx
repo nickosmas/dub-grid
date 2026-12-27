@@ -118,6 +118,33 @@ export function SwapMark() {
   );
 }
 
+/** The arrows glyph between the two names on a swap's row, sized to their text. */
+export function InlineSwapMark() {
+  return (
+    <svg
+      role="img"
+      aria-label="swaps with"
+      viewBox="6 5.5 12 13"
+      style={{
+        display: "inline-block",
+        width: "1.02em",
+        height: "1.1em",
+        verticalAlign: "-0.19em",
+      }}
+    >
+      <g
+        fill="none"
+        stroke="var(--dg-color-text-muted)"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <GlyphPaths glyph="arrows" />
+      </g>
+    </svg>
+  );
+}
+
 export interface RequestShiftBlockProps {
   /** Whose shift it is: "Your shift", "Laura's shift", "Open shift". */
   label: string;

@@ -681,6 +681,9 @@ one it names.
   pickup", "Sick call-off", "Swap with Owen Lee"; `describeOwnShiftRequest`).
   "You" stays in a list that mixes people, such as Past requests, where it
   tells rows apart. Rows under Open shifts don't say they are open.
+- Between a swap's two names stands the app's own swap symbol, two arrows, in the
+  gray of the row's second line, never a typed "↔"; a pickup offered to one
+  person keeps "→", since the shift goes one way (owner, 2026-12-26).
 - An alert about a request opens that request, waiting or past, on the web and
   the phone (2026-12-24). A request that was turned down reads Declined
   everywhere, never Rejected, and the button reads Decline (2026-12-24).
@@ -954,7 +957,9 @@ one it names.
   which never move as it comes and goes (owner, 2026-12-26). The iPhone Duo's
   side column keeps Today under them.
 - Sign-in pages rise and settle with the keyboard in one movement, never frame
-  by frame, and the logo fades rather than being cut off (owner, 2026-12-26).
+  by frame. The logo never moves: it is gone before the title is halfway to
+  it, never over it, and what stays above the keyboard stays whole, never half
+  faded (owner, 2026-12-26).
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 
