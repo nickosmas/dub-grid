@@ -6,17 +6,20 @@ import {
   DAY_PAGE_FALL,
   DAY_PAGE_FOLD_GUTTER,
   DAY_PAGE_FORM_GUTTER,
+  DAY_PAGE_IDLE_DOT,
   dayPageColorAt,
   dayPageFormColors,
-  dayPageGround,
   dayPageHeadColors,
   dayPageMark,
   dayPagePool,
   dayPagePoolAt,
+  dayPageSheetColors,
   dayPageWash,
   drawnIn,
 } from "./day-page";
 import { HOLIDAY_WASH, type HomeWash } from "./home-wash";
+import { toLab } from "./oklab";
+import { fastestPace } from "./steady-wash";
 
 type Rgb = readonly number[];
 const LOOKS = [null, ...(Object.keys(HOLIDAY_WASH) as HolidayLook[])];
@@ -93,6 +96,13 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     }
   });
 
+  it.skipIf(isDark)("changes at one pace down a phone, with no fast stretch", () => {
+    for (const { formTop, height } of PAGES.slice(0, 3)) {
+      const pace = fastestPace(dayPageWash(look, false, formTop, height));
+      expect(pace, `${formTop}/${height}`).toBeLessThan(2.1);
+    }
+  });
+
   it("reads the logo, the title and the line under it", () => {
     const head = dayPageHeadColors(isDark);
     const mark = dayPageMark(look);
@@ -112,8 +122,25 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     }
   });
 
+  it("reads on a sheet opened over the page, whose button is the page's own", () => {
+    const sheet = dayPageSheetColors(look, isDark);
+    const form = dayPageFormColors(look, isDark);
+    expect(sheet.buttonPrimaryBg).toBe(form.buttonPrimaryBg);
+    const button = parse(sheet.buttonPrimaryBg).rgb;
+    expect(ratio(over(sheet.textInverse, button), button)).toBeGreaterThanOrEqual(4.5);
+    for (const ground of [sheet.background, sheet.surface]) {
+      const under = parse(ground).rgb;
+      expect(ratio(button, under)).toBeGreaterThanOrEqual(1.3);
+      expect(ratio(over(sheet.brandText, under), under)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("shows every field, its words and its messages", () => {
     const form = dayPageFormColors(look, isDark);
+    if (!isDark) {
+      const white = parse(form.inputBackgroundOnHalo).rgb;
+      expect(ratio(over(form.inputEdgeOnHalo, white), white)).toBeGreaterThanOrEqual(1.4);
+    }
     for (const { ground, where } of grounds(
       (top) => top,
       (top) => top + 240,
@@ -158,7 +185,7 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     }
   });
 
-  it("reads its words on an iPhone Duo's pool and its form straight on the page beside it", () => {
+  it("reads its words on an iPhone Duo's pool and its form straight on the page beside it, with no edge between", () => {
     const [fold, width, height] = [475.5, 951, 669];
     const pool = dayPagePool(look, isDark, fold, width, height);
     expect([...pool.locations].sort((a, b) => a - b)).toEqual(pool.locations);
@@ -182,9 +209,28 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
     // dark on the light page's far side.
     expect(ratio([1, 1, 1], at(24, 40))).toBeGreaterThanOrEqual(4.5);
     expect(ratio(isDark ? [1, 1, 1] : [0, 0, 0], at(width - 24, 40))).toBeGreaterThanOrEqual(4.5);
+    // Gradual from one edge to the other (owner, 2026-12-26): nowhere does the
+    // color change at twice its average pace.
+    const color = (x: number) => toLab(dayPagePoolAt(pool, x, pool.cy));
+    const paces = steps(0, width - 24).map((x) => {
+      const [from, to] = [color(x), color(x + 24)];
+      return Math.hypot(...to.map((v, i) => v - from[i]!));
+    });
+    const average = paces.reduce((sum, pace) => sum + pace, 0) / paces.length;
+    expect(Math.max(...paces) / average).toBeLessThan(isDark ? 2.4 : 1.95);
+    // As pale as a phone's page by the far edge (owner, 2026-12-26).
+    if (!isDark) expect(ratio([1, 1, 1], at(width, pool.cy))).toBeLessThan(1.2);
+    // The dots stand in the middle of that half, each clear against it.
+    const pane = width - fold;
+    for (const x of steps(fold + pane * 0.3, fold + pane * 0.6)) {
+      const ground = at(x, height * 0.8);
+      const ink = dayPageFormColors(look, isDark).textPrimary;
+      const idle = over(ink, ground, DAY_PAGE_IDLE_DOT);
+      expect(ratio(idle, ground), `dot ${x}`).toBeGreaterThanOrEqual(3);
+      expect(ratio(over(ink, ground), idle), `dot ${x}`).toBeGreaterThanOrEqual(1.5);
+    }
     // No card (owner, 2026-12-22): fields, words, links and the button stand
-    // on the pool itself, which melts out to the page's ground toward the far
-    // corner.
+    // on the pool itself, the light page's well past the minimum (owner, 2026-12-26).
     const form = dayPageFormColors(look, isDark);
     const button = parse(form.buttonPrimaryBg).rgb;
     expect(ratio(over(form.textInverse, button), button)).toBeGreaterThanOrEqual(4.5);
@@ -192,18 +238,33 @@ describe.each(CASES)("a page in $look's colors (dark: $isDark)", ({ look, isDark
       for (const y of steps(0, height)) {
         const ground = at(x, y);
         const where = `${x},${y}`;
-        if (x >= (fold + width) / 2) {
-          expect(ratio(ground, parse(dayPageGround(look, isDark)).rgb), where).toBeLessThan(1.05);
-        }
         expect(
           ratio(over(form.inputBackgroundOnHalo, ground), ground),
           where,
         ).toBeGreaterThanOrEqual(isDark ? 1.2 : 1.1);
         expect(ratio(button, ground), where).toBeGreaterThanOrEqual(1.3);
         for (const ink of [form.textPrimary, form.textSecondary, form.textMuted, form.brand]) {
-          expect(ratio(over(ink, ground), ground), `${ink} ${where}`).toBeGreaterThanOrEqual(4.5);
+          expect(ratio(over(ink, ground), ground), `${ink} ${where}`).toBeGreaterThanOrEqual(
+            isDark ? 4.5 : 6,
+          );
         }
       }
+    }
+  });
+
+  it("reads the main button's label before it can be pressed", () => {
+    const { buttonPrimaryBg, buttonIdleFg } = dayPageFormColors(look, isDark);
+    const fill = parse(buttonPrimaryBg).rgb;
+    expect(ratio(over(buttonIdleFg!, fill), fill)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("shows every page dot under a preview", () => {
+    const ink = dayPageFormColors(look, isDark).textPrimary;
+    for (const { ground, where } of grounds(
+      (top) => top + 280,
+      () => Infinity,
+    )) {
+      expect(ratio(over(ink, ground, DAY_PAGE_IDLE_DOT), ground), where).toBeGreaterThanOrEqual(3);
     }
   });
 

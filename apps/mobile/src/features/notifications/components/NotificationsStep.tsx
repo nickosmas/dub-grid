@@ -19,7 +19,7 @@ import { loadNotificationsAsk, saveNotificationsAsk } from "../../../shared/lib/
 import { fadeIn, fadeOut } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileHomeGlass,
   mobileMotion,
@@ -27,8 +27,17 @@ import {
   mobileText,
   type MobileColors,
 } from "../../../shared/theme/tokens";
-import { DAY_PAGE_FORM_GUTTER } from "../../../shared/theme/day-page";
+import {
+  DAY_PAGE_FORM_GUTTER,
+  dayPageColorAt,
+  dayPageHeight,
+  dayPageWash,
+} from "../../../shared/theme/day-page";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
+import {
+  PreviewGroundContext,
+  type PreviewGround,
+} from "../../onboarding/components/previews/preview-ground";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { getIsoDateInTimeZone } from "../../schedule/lib/schedule";
 import { useTurnOnNotifications } from "../hooks/useTurnOnNotifications";
@@ -115,10 +124,18 @@ function NotificationsStepScreen({
   const words = useMemo<AmbientRect[]>(
     () => [
       { x: 0, y: insets.top, width, height: copyBottom },
-      ...(footerTop === null ? [] : [{ x: 0, y: insets.top + footerTop, width, height }]),
+      ...(footerTop === null ? [] : [{ x: 0, y: footerTop, width, height }]),
     ],
     [copyBottom, footerTop, height, insets.top, width],
   );
+  const isDark = useIsDarkMode();
+  // The phone's foot fades into the page's own colors, where it stands.
+  const ground = useMemo<PreviewGround | null>(() => {
+    if (isSplit || slotHeight === null) return null;
+    const page = dayPageHeight(previewTop, height);
+    const wash = dayPageWash(day.look, isDark, previewTop, page);
+    return (above) => dayPageColorAt(wash, Math.min(1, (previewTop + slotHeight - above) / page));
+  }, [day.look, height, isDark, isSplit, previewTop, slotHeight]);
   const turnOn = useTurnOnNotifications(orgId);
   const [busy, setBusy] = useState(false);
   const today = useMemo(
@@ -170,11 +187,13 @@ function NotificationsStepScreen({
           onLayout={({ nativeEvent: { layout } }) => setSlotHeight(layout.height)}
         >
           <AppColors>
-            <NotificationsLockScreen
-              approvesRequests={approvesRequests}
-              heldWide={isSplit}
-              today={today}
-            />
+            <PreviewGroundContext.Provider value={ground}>
+              <NotificationsLockScreen
+                approvesRequests={approvesRequests}
+                heldWide={isSplit}
+                today={today}
+              />
+            </PreviewGroundContext.Provider>
           </AppColors>
         </View>
       </View>

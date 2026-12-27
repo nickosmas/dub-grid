@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isSheetMeasurement, sheetOpenSize, type SheetOpenSizeInput } from "./sheet-open-size";
+import {
+  isFoldingPhone,
+  isSheetMeasurement,
+  sheetOpenSize,
+  type SheetOpenSizeInput,
+} from "./sheet-open-size";
 
 const base: SheetOpenSizeInput = {
   isIos: true,
@@ -70,6 +75,17 @@ describe("sheetOpenSize", () => {
     });
   });
 
+  // Sized to its content closed and by a detent open, the sheet stopped taking
+  // touches when the phone opened with it showing.
+  it("sizes a folding phone's sheet the same way closed as open", () => {
+    for (const wide of [false, true]) {
+      expect(sheetOpenSize({ ...base, scrollable: false, folding: true, wide })).toMatchObject({
+        resizable: true,
+        snapPoints: [350],
+      });
+    }
+  });
+
   // A gate (the privacy choice) hides its grabber, and with it the space
   // `@expo/ui` puts above the content.
   it("counts no grabber space for a gate's detent", () => {
@@ -126,6 +142,28 @@ describe("sheetOpenSize", () => {
         sizes: { ...base.sizes, content: 2000 },
       }),
     ).toMatchObject({ resizable: false });
+  });
+});
+
+describe("isFoldingPhone", () => {
+  const phone = { isIos: true, isPad: false };
+
+  it("knows the iPhone Duo closed, open and held tall", () => {
+    for (const [windowWidth, windowHeight] of [
+      [466, 678],
+      [951, 669],
+      [669, 951],
+    ]) {
+      expect(isFoldingPhone({ ...phone, windowWidth, windowHeight })).toBe(true);
+    }
+  });
+
+  it("leaves every other phone, iPad and Android alone", () => {
+    expect(isFoldingPhone({ ...phone, windowWidth: 402, windowHeight: 874 })).toBe(false);
+    expect(isFoldingPhone({ ...phone, windowWidth: 375, windowHeight: 667 })).toBe(false);
+    const square = { windowWidth: 744, windowHeight: 1133 };
+    expect(isFoldingPhone({ isIos: true, isPad: true, ...square })).toBe(false);
+    expect(isFoldingPhone({ isIos: false, isPad: false, ...square })).toBe(false);
   });
 });
 
