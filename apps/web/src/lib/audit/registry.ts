@@ -41,6 +41,7 @@ export const AUDIT_CATEGORY_LABELS = {
   recurring: "Recurring shifts",
   organization: "Organization",
   impersonation: "Impersonation",
+  dubgrid_access: "DubGrid access",
   billing: "Billing",
   data: "Data & privacy",
   security: "Security",
@@ -159,6 +160,13 @@ function whose(d: AuditDetails, ctx: AuditContext, fallback: string, pageForm = 
   if (ctx.subject === "page") return pageForm;
   if (ctx.subject === "viewer") return "your ";
   return `${who(d, ctx, fallback)}'s `;
+}
+
+/** The person a view followed, or the access role it was shown as. */
+function visitedAs(d: AuditDetails, ctx: AuditContext): string {
+  if (d.has("targetUserId")) return who(d, ctx, "a member");
+  const role = d.label("role") ?? "User";
+  return `${role === "Admin" ? "an" : "a"} ${role}`;
 }
 
 /** " for Dec 15", or " for Dec 15 and Dec 17" for a swap's two days. */
@@ -1996,7 +2004,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     severity: "warning",
     headline: (d, ctx) => {
       const place = ctx.orgName ?? "an organization";
-      return d.text("targetUserId")
+      return d.has("targetUserId")
         ? `Started a view-only session in ${place} as ${who(d, ctx, "a team member", "this person")}`
         : `Started a view-only session in ${place} as ${d.label("role") ?? "User"}`;
     },
@@ -2008,6 +2016,21 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     severity: "update",
     headline: (_d, ctx) => `Ended the view-only session in ${ctx.orgName ?? "an organization"}`,
     details: () => [],
+  },
+
+  // What an organization reads for the two rows above (support-access.ts):
+  // never written to the log, and never holding who looked or why.
+  "support_access.viewed": {
+    category: "dubgrid_access",
+    severity: "update",
+    headline: (d, ctx) => `Viewed your organization as ${visitedAs(d, ctx)}`,
+    details: () => factRows([["Access", "View only"]]),
+  },
+  "support_access.account_used": {
+    category: "dubgrid_access",
+    severity: "warning",
+    headline: (d, ctx) => `Used ${whose(d, ctx, "a member")}account`,
+    details: () => factRows([["Access", "Can make changes"]]),
   },
 
   // ── Billing ────────────────────────────────────────────────────────────────
@@ -2610,7 +2633,12 @@ export const PERSON_ACTIVITY_CATEGORIES: readonly AuditCategory[] = [
  */
 export const ORG_ACTIVITY_CATEGORIES: readonly AuditCategory[] = (
   Object.keys(AUDIT_CATEGORY_LABELS) as AuditCategory[]
-).filter((category) => category !== "platform");
+).filter((category) => category !== "platform" && category !== "dubgrid_access");
+
+/** Every category the Gridmaster logs can hold; DubGrid access is the organization's own wording. */
+export const PLATFORM_ACTIVITY_CATEGORIES: readonly AuditCategory[] = (
+  Object.keys(AUDIT_CATEGORY_LABELS) as AuditCategory[]
+).filter((category) => category !== "dubgrid_access");
 
 /**
  * Whether a row may be shown to an audience. An unregistered action has no
@@ -2656,6 +2684,7 @@ const RESOURCE_TYPE_LABELS: Record<string, string> = {
   employee: "Team member",
   focus_area: "Schedule area",
   impersonation_session: "Viewing session",
+  support_access: "DubGrid access",
   indicator_type: "Schedule note",
   invitation: "Invitation",
   job: "Job",

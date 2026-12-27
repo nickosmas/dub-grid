@@ -54,15 +54,15 @@ describe("activity log display formatting", () => {
     );
   });
 
-  it("labels gridmaster-initiated activity without showing the gridmaster email", () => {
+  it("names the team member to Gridmaster, the only log sent who they are", () => {
     const entry = makeEntry({
       actorEmail: "gridmaster@example.com",
       actorName: "Nico Gridmaster",
       details: { initiated_by: "gridmaster" },
     });
 
-    expect(getAuditActorLabel(entry)).toBe("DubGrid");
-    expect(getAuditActorSecondaryLabel(entry)).toBeNull();
+    expect(getAuditActorLabel(entry)).toBe("Nico Gridmaster");
+    expect(getAuditActorSecondaryLabel(entry)).toBe("gridmaster@example.com");
   });
 
   it("calls the viewer's own activity You, with no email under it", () => {

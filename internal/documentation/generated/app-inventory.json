@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:db30284c9b3fe61ae718e4159988e59de430d52a668455d301e330c3fe4e2ac0",
+  "sourceDigest": "sha256:d6087b694058c374a94a114cac90699cdbdcd18040761ae1ffd5214b1c0455b4",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6073,6 +6073,16 @@
       "sha256": "a5539fcc6b1c2a843cbc3022db913760fd38570238fc0bf0faf52c0787b0d385",
       "source": {
         "path": "supabase/migrations/186_platform_succession.sql"
+      }
+    },
+    {
+      "id": "migration:187_support_visit_privacy.sql",
+      "version": "187",
+      "name": "support_visit_privacy",
+      "file": "187_support_visit_privacy.sql",
+      "sha256": "c52c12a7251c2f24ed4e1c144017a809bcb0325bacb0f38f8ed66e5421a7198f",
+      "source": {
+        "path": "supabase/migrations/187_support_visit_privacy.sql"
       }
     }
   ],

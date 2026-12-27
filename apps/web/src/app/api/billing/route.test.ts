@@ -275,7 +275,7 @@ describe("GET /api/billing", () => {
           id: "43",
           action: "billing.trial_extended",
           label: "Trial extended",
-          actorLabel: "DubGrid",
+          actorLabel: "DubGrid Billing",
           resourceType: "billing",
           resourceId: null,
           details: { days: 14 },

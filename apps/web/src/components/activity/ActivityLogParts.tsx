@@ -71,6 +71,7 @@ const CATEGORY_ICONS: Record<AuditCategory, LucideIcon> = {
   recurring: Repeat,
   organization: Building2,
   impersonation: Eye,
+  dubgrid_access: Eye,
   billing: CreditCard,
   data: Database,
   security: ShieldCheck,

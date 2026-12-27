@@ -8,7 +8,7 @@ import {
   getOrgBillingPolicy,
 } from "@/lib/billing-policy";
 import type { BillingOperationSummary, OrganizationBillingSummary, SeatBreakdown } from "@/types";
-import { DUBGRID_SUPPORT_ACTOR_LABEL } from "@/lib/client-facing";
+import { DUBGRID_BILLING_ACTOR_LABEL } from "@/lib/client-facing";
 import { clientEnv } from "@/lib/env";
 import { serverEnv } from "@/lib/env.server";
 import { breakdownBillableSeats, type SeatEmployee, type SeatMembership } from "./seats";
@@ -207,7 +207,7 @@ function describeBillingOperation(action: string): string {
 function actorLabelForBillingOperation(row: BillingAuditRow, actor: BillingActorContext): string {
   const initiatedBy = row.details?.initiated_by;
   if (initiatedBy === "gridmaster" || initiatedBy === "gridmaster_sync") {
-    return DUBGRID_SUPPORT_ACTOR_LABEL;
+    return DUBGRID_BILLING_ACTOR_LABEL;
   }
   if (actor?.id && row.actor_id === actor.id) {
     return "You";

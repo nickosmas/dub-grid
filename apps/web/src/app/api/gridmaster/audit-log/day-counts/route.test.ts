@@ -108,7 +108,8 @@ describe("GET /api/gridmaster/audit-log/day-counts", () => {
 
     expect(query.in).toHaveBeenCalledWith("action", expect.arrayContaining(["shift.created"]));
     const [, actions] = query.in.mock.calls[0] as unknown as [string, string[]];
-    expect(actions).not.toContain("impersonation.started");
+    expect(actions).toContain("impersonation.started");
+    expect(actions).not.toContain("impersonation.ended");
     expect(actions).not.toContain("security.auth.login");
     expect(query.or).not.toHaveBeenCalled();
   });
