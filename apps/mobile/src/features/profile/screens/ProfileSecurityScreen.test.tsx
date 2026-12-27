@@ -222,13 +222,12 @@ describe("ProfileSecurityScreen", () => {
     expect(screen.queryByRole("button", { name: /^Signed-in devices/ })).not.toBeInTheDocument();
   });
 
-  it("says what app lock protects against, without naming an unlock method", () => {
+  it("says what app lock asks for, and when", () => {
     render(<ProfileSecurityScreen />);
 
     expect(
-      screen.getByText("Keeps others out of the app when your phone is unlocked."),
+      screen.getByText("Require Face ID, Touch ID or your passcode each time you open the app."),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Face ID/)).not.toBeInTheDocument();
   });
 
   it("turns on app lock when the device has biometrics enrolled", async () => {
