@@ -1,5 +1,6 @@
 "use client";
 
+import { changeFailedMessage } from "@/lib/organization-view-cookie";
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Organization } from "@/types";
 import { saveOrganizationSettingsWithRecovery } from "@/features/organization/client";
@@ -146,7 +147,7 @@ export default function OrganizationGeneral({
       toast.success("Settings saved");
     } catch (err) {
       lastSaveErrorRef.current = err;
-      toast.error("We couldn't save those settings. Try again.");
+      toast.error(changeFailedMessage("We couldn't save those settings. Try again."));
       Sentry.captureException(err);
     } finally {
       setSaving(false);

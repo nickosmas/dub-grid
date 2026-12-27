@@ -337,6 +337,16 @@ describe("requireOrgPermissions", () => {
       expect(read).toMatchObject({ orgId: ORG, platformAccess: [], viewing: view });
     });
 
+    it("reads as the person it follows, and as nobody else otherwise", async () => {
+      const PERSON = "5b2f3f0e-7c1d-4a55-9d0e-2f6a1c3b4d5e";
+      expect(await look(() => true)).toMatchObject({ actor: { id: VIEWER } });
+
+      readOrganizationView.mockResolvedValue({ view: { ...view, targetUserId: PERSON } });
+      const followed = await look(() => true, { actor: { id: VIEWER, email: "team@example.com" } });
+      expect(followed).toMatchObject({ actor: { id: PERSON, email: undefined } });
+      expect(readOrganizationView).toHaveBeenLastCalledWith(expect.anything(), VIEWER, "session-1");
+    });
+
     it("opens no organization but the one being viewed", async () => {
       const other = await look(() => true, {}, "22222222-2222-4222-8222-222222222222");
       expect("response" in other && other.response.status).toBe(403);
