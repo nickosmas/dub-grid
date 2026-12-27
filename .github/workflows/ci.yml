@@ -113,6 +113,17 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx turbo run type-check --filter=@dubgrid/mobile
       - run: npx turbo run test --filter=@dubgrid/mobile --filter=@dubgrid/schedule-core --filter=@dubgrid/contracts
+      # The first run's slides are arranged by hand, so a screen that changes
+      # must take its slide with it. Chrome comes with the runner image.
+      - run: npm run build:packages
+      - name: Compare the first run's slides with the app
+        run: npm run onboarding:pictures -- "$RUNNER_TEMP/first-run"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: first-run-slides
+          path: ${{ runner.temp }}/first-run/slides
+          if-no-files-found: ignore
 
   integration-test:
     name: Integration Tests (live DB)

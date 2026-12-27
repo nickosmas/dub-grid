@@ -3,11 +3,12 @@ import { StyleSheet, View } from "react-native";
 import type { MobileShiftRequest } from "@dubgrid/contracts";
 import { REQUEST_SECTION_TITLES, soonestShiftDate } from "@dubgrid/domain";
 import { AppText } from "../../../../shared/components/AppText";
-import { getScreenGutter } from "../../../../shared/components/screen-layout";
+import { getFootPillInset, getScreenGutter } from "../../../../shared/components/screen-layout";
 import { PaneSearch } from "../../../../shared/layout/PaneSearch";
 import { useSplitLayout } from "../../../../shared/layout/SplitView";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
 import { mobileSpace } from "../../../../shared/theme/tokens";
+import { CALM_PILL_HEIGHT } from "../../../calm-home/components/CalmPill";
 import { RequestCardActions } from "../../../shift-requests/components/RequestCardActions";
 import { RequestPaneView } from "../../../shift-requests/components/RequestSheet";
 import {
@@ -22,7 +23,7 @@ import { REQUEST_SEARCH_PLACEHOLDER } from "../../../shift-requests/lib/request-
 import { formatRequestRowWhen } from "../../../shift-requests/lib/request-shift-label";
 import { buildRequestActions } from "../../../shift-requests/screens/RequestsScreen";
 import { createStyles as createRequestsStyles } from "../../../shift-requests/screens/requestsScreenStyles";
-import { OpenDuoFrame, PhoneFrame } from "./PreviewFrames";
+import { DUO_OPEN, OpenDuoFrame, PhoneFrame } from "./PreviewFrames";
 import {
   PREVIEW_REQUEST_EMPLOYEE_ID,
   buildPreviewNeedsYou,
@@ -34,6 +35,8 @@ const noop = () => undefined;
 // What else a staff member's tab holds beside what waits on them.
 const OPEN_SHIFTS = 2;
 const YOUR_REQUESTS = 1;
+// The open Duo's safe area at its foot, where only the home indicator stands.
+const DUO_HOME_INDICATOR = 34;
 // Where iOS starts a large title in the list half, under the navigation bar.
 const LARGE_TITLE_TOP = 84;
 
@@ -51,10 +54,13 @@ export function CoverShiftsPreview() {
     () => createRequestsStyles(mobileColors, isDark),
     [mobileColors, isDark],
   );
+  const onDuo = split !== null;
   const { today, needsYou } = useMemo(() => {
     const day = getPreviewToday();
-    return { today: day, needsYou: buildPreviewNeedsYou(day) };
-  }, []);
+    const waiting = buildPreviewNeedsYou(day);
+    // Past requests floats over a second row in the Duo's shorter list.
+    return { today: day, needsYou: onDuo ? waiting.slice(0, 1) : waiting };
+  }, [onDuo]);
   const swap = needsYou[0]!;
 
   const page = (
@@ -122,8 +128,9 @@ export function CoverShiftsPreview() {
             <PaneSearch placeholder={REQUEST_SEARCH_PLACEHOLDER} onChange={noop} />
           </View>
           {page}
-          <View style={styles.spacer} />
-          <PastRequestsButton onPress={noop} />
+          <View style={styles.pastRequests}>
+            <PastRequestsButton onPress={noop} />
+          </View>
         </View>
       }
       tab="requests"
@@ -188,14 +195,20 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingTop: LARGE_TITLE_TOP,
     paddingHorizontal: getScreenGutter(),
-    paddingBottom: mobileSpace.xl,
+  },
+  // Floats at the page's foot, as `PastRequestsPill` does.
+  pastRequests: {
+    position: "absolute",
+    top: DUO_OPEN.height - DUO_HOME_INDICATOR - mobileSpace.md - CALM_PILL_HEIGHT,
+    left: getScreenGutter() + getFootPillInset(),
+    right: getScreenGutter() + getFootPillInset(),
   },
   title: {
     marginLeft: -mobileSpace.xs,
     marginBottom: mobileSpace.sm,
   },
   search: {
-    marginBottom: mobileSpace["3xl"],
+    marginBottom: mobileSpace.md + mobileSpace["2xl"],
   },
   // Scrolls under the answers in the app, so here it ends where they start.
   detail: {
@@ -208,10 +221,7 @@ const styles = StyleSheet.create({
   answers: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: mobileSpace.md,
-    paddingBottom: mobileSpace["3xl"],
+    paddingBottom: DUO_HOME_INDICATOR,
     paddingHorizontal: getScreenGutter(),
-  },
-  spacer: {
-    flex: 1,
   },
 });

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:687228e10d38904261977d0340d36ed19e8136795eebe4cb9856fbb47f9df5cc",
+  "sourceDigest": "sha256:4f6e53ec64aafa1fff3292b94b18e389001e48192714ce13d3961e0be60930eb",
   "webRoutes": [
     {
       "id": "web:/",
@@ -9771,11 +9771,21 @@
       }
     },
     {
+      "id": "script:root:onboarding:pictures",
+      "package": "root",
+      "workspacePath": ".",
+      "name": "onboarding:pictures",
+      "command": "node scripts/landing-pictures/phones/compare-slides.mjs",
+      "source": {
+        "path": "package.json"
+      }
+    },
+    {
       "id": "script:root:pictures",
       "package": "root",
       "workspacePath": ".",
       "name": "pictures",
-      "command": "npm run landing:pictures && npm run guides:pictures && npm run help:pictures",
+      "command": "npm run landing:pictures && npm run guides:pictures && npm run help:pictures && npm run onboarding:pictures",
       "source": {
         "path": "package.json"
       }
@@ -10264,6 +10274,13 @@
       "invocation": "npm run measure:auth:web",
       "audience": "developer",
       "status": "internal"
+    },
+    {
+      "id": "command:root:onboarding:pictures",
+      "scriptId": "script:root:onboarding:pictures",
+      "invocation": "npm run onboarding:pictures",
+      "audience": "developer",
+      "status": "supported"
     },
     {
       "id": "command:root:pictures",

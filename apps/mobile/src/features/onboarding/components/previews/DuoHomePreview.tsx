@@ -9,6 +9,7 @@ import {
   HomeGlassHeader,
 } from "../../../dashboard/components/HomeGlassHeader";
 import { HomeGlassWash } from "../../../dashboard/components/HomeGlassWash";
+import { WashInkFixed } from "../../../../shared/layout/WashInk";
 import { MeHeroCard, UpcomingShiftsSection } from "../../../schedule/components/MyScheduleSections";
 import { WorkingWithYou } from "../../../schedule/components/WorkingWithYou";
 import { PreviewFade } from "./PreviewFade";
@@ -72,7 +73,9 @@ export function DuoHomeHeader() {
         />
       </View>
       <View style={duo.switches}>
-        <HomeSpanMenu onTint span={WEEK} />
+        <View>
+          <HomeSpanMenu onTint span={WEEK} />
+        </View>
       </View>
     </View>
   );
@@ -105,11 +108,14 @@ export function DuoHomeList() {
 
 /** Today as Home's right half draws it: the shift, then who works it with you. */
 function OpenDay() {
+  const isDark = useIsDarkMode();
   const { sample } = usePreviewHome();
+  const people = <WorkingWithYou people={sample.shiftmates} />;
   return (
     <View style={duo.day}>
       <HeroCard oneShift />
-      <WorkingWithYou people={sample.shiftmates} />
+      {/* Past where the wash turns light, which only the full-size screen can measure. */}
+      {isDark ? people : <WashInkFixed tone="light">{people}</WashInkFixed>}
     </View>
   );
 }

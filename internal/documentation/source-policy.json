@@ -43,6 +43,7 @@
     "script:root:guides:jar": { "audience": "developer", "status": "supported" },
     "script:root:guides:pictures": { "audience": "developer", "status": "supported" },
     "script:root:help:pictures": { "audience": "developer", "status": "supported" },
+    "script:root:onboarding:pictures": { "audience": "developer", "status": "supported" },
     "script:root:landing:pictures": { "audience": "developer", "status": "supported" },
     "script:root:pictures": { "audience": "developer", "status": "supported" },
     "script:root:lint": { "audience": "ci", "status": "supported" },
