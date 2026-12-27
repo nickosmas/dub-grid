@@ -344,6 +344,8 @@ export const mobileHomeGlass = {
     frost: "rgba(255, 255, 255, 0.2)",
     frostEdge: "rgba(255, 255, 255, 0.38)",
     trackRim: HOME_TRACK_RIM,
+    /** Under a switch on the wash, so its white labels read where the blue thins. */
+    veil: "rgba(0, 0, 0, 0.28)",
     thumb: "#FFFFFF",
     thumbLabel: "#1E3A8A",
   },
@@ -397,10 +399,16 @@ export const mobileHomeGlass = {
     /** The time on the notifications step's lock screen. */
     clock: { fontFamily: "Inter_300Light", fontSize: 80, lineHeight: 88, letterSpacing: -4.4 },
   },
-  /** The light text on the blue: headline, labels a step quieter, the faint decimal. */
+  /**
+   * The light text on the blue: headline, labels, the faint "h" beside the
+   * hours. The labels are told apart by size, since a dimmer white falls under
+   * AA there (owner, 2026-12-26: all text perfectly visible).
+   */
   text: "#FFFFFF",
-  textSecondary: "rgba(255, 255, 255, 0.8)",
-  textFaint: "rgba(255, 255, 255, 0.5)",
+  textSecondary: "rgba(255, 255, 255, 0.98)",
+  textFaint: "rgba(255, 255, 255, 0.76)",
+  /** Every word on the wash past the blue: the theme's grays fade into its tints. */
+  inkOnPale: "#05060A",
 } as const;
 
 export const mobileOnAccent = {

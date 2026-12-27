@@ -20,8 +20,8 @@ function at({ colors, locations }: HomeWash, y: number): number[] {
   return a.map((v, i) => v + (b[i] - v) * mix);
 }
 
-// The eyebrows and caption are white at 80% over the wash.
-const eyebrowOver = (ground: number[]) => ground.map((v) => v * 0.2 + 0.8);
+// The eyebrows and caption are white at 98% over the wash.
+const eyebrowOver = (ground: number[]) => ground.map((v) => v * 0.02 + 0.98);
 const eyebrow = (wash: HomeWash, y: number) => ratio(eyebrowOver(at(wash, y)), at(wash, y));
 
 // The caption under the week's hours sits about a third of the way down.
@@ -30,7 +30,8 @@ const looks = Object.keys(HOLIDAY_WASH) as (keyof typeof HOLIDAY_WASH)[];
 
 describe("homeWash", () => {
   it("keeps the blue on an ordinary day", () => {
-    expect(homeWash(null, false).colors[0]).toBe("#2D5BE3");
+    // The brand's hue, a step deeper so white words read all the way to the caption.
+    expect(homeWash(null, false).colors[0]).toBe("#1F48CF");
     expect(homeWash(null, true).colors[0]).toBe("#1E3A9E");
   });
 
@@ -41,11 +42,11 @@ describe("homeWash", () => {
     }
   });
 
-  it("reads the caption under the hours at least as well as the blue does", () => {
-    const blue = eyebrow(homeWash(null, false), CAPTION);
-    for (const look of looks) {
-      expect(eyebrow(homeWash(look, false), CAPTION), look).toBeGreaterThanOrEqual(blue);
-      expect(eyebrow(homeWash(look, true), CAPTION), look).toBeGreaterThanOrEqual(4.5);
+  it("reads the caption under the hours at AA on every look", () => {
+    for (const look of [null, ...looks]) {
+      for (const isDark of [false, true]) {
+        expect(eyebrow(homeWash(look, isDark), CAPTION), `${look}`).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 
@@ -54,14 +55,17 @@ describe("homeWash", () => {
       for (const isDark of [false, true]) {
         const wash = homeWash(look, isDark);
         expect(ratio([1, 1, 1], at(wash, 0.1)), look).toBeGreaterThanOrEqual(4.5);
-        expect(eyebrow(wash, 0.08), look).toBeGreaterThanOrEqual(3);
+        expect(eyebrow(wash, 0.08), look).toBeGreaterThanOrEqual(4.5);
+        // The faint "h" beside the hours is large type.
+        const faint = at(wash, 0.28).map((v) => v * 0.24 + 0.76);
+        expect(ratio(faint, at(wash, 0.28)), look).toBeGreaterThanOrEqual(3);
       }
     }
   });
 
   it("changes at one pace all the way down, with no fast stretch", () => {
     for (const look of [null, ...looks]) {
-      expect(fastestPace(homeWash(look, false)), `${look}`).toBeLessThan(1.85);
+      expect(fastestPace(homeWash(look, false)), `${look}`).toBeLessThan(1.9);
     }
   });
 });

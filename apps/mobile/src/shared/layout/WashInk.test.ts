@@ -1,7 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { mobileHomeGlass } from "../theme/tokens";
 import { HOLIDAY_WASH, homeWash } from "../theme/home-wash";
-import { MESSAGE_INK_MAX_LUMINANCE, washTurn } from "./WashInk";
+import { dayPageColorAt } from "../theme/day-page";
+import { mobileHomeGlass } from "../theme/tokens";
+import { TURN_LUMINANCE, washTurn } from "./WashInk";
+
+const looks = [null, ...(Object.keys(HOLIDAY_WASH) as (keyof typeof HOLIDAY_WASH)[])];
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const luminance = (hex: string) => {
+  const [r, g, b] = rgb(hex).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+const ratio = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+};
+const over = (ink: string, alpha: number, ground: string) =>
+  `#${rgb(ink)
+    .map((v, i) => Math.round((v * alpha + rgb(ground)[i]! * (1 - alpha)) * 255))
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")}`;
 
 describe("washTurn", () => {
   it("never turns on a gradient that stays dark", () => {
@@ -12,21 +29,26 @@ describe("washTurn", () => {
     expect(washTurn(["#FFFFFF", "#000000"], [0, 1])).toBe(0);
   });
 
-  it("turns on Home's light wash only once it is pale", () => {
-    const locations = mobileHomeGlass.light.gradientLocations;
-    const turn = washTurn(mobileHomeGlass.light.gradient, locations);
-    // Past the light blue stop and before the near-white one.
-    expect(turn).toBeGreaterThan(locations[2]);
-    expect(turn).toBeLessThan(locations[3]);
+  it("reads every word at AA wherever it stands, on every look", () => {
+    for (const look of looks) {
+      const wash = homeWash(look, false);
+      const turn = washTurn(wash.colors, wash.locations);
+      // White at 98%, the faintest a word on the blue gets.
+      expect(turn, `${look}`).toBeGreaterThan(0.35);
+      for (let at = 0; at <= 1; at += 0.01) {
+        const ground = dayPageColorAt(wash, at);
+        const ink = at > turn ? mobileHomeGlass.inkOnPale : over("#FFFFFF", 0.98, ground);
+        expect(ratio(ink, ground), `${look} at ${at.toFixed(2)}`).toBeGreaterThanOrEqual(4.4);
+      }
+    }
   });
 
-  it("turns an empty state's words dark while white still reads at 3:1, on every look", () => {
-    expect(1.05 / (MESSAGE_INK_MAX_LUMINANCE + 0.05)).toBeGreaterThanOrEqual(3);
-    for (const look of [null, ...(Object.keys(HOLIDAY_WASH) as (keyof typeof HOLIDAY_WASH)[])]) {
-      const { colors, locations } = homeWash(look, false);
-      expect(washTurn(colors, locations, MESSAGE_INK_MAX_LUMINANCE)).toBeLessThan(
-        washTurn(colors, locations),
-      );
+  it("reads a switch's white labels at AA on its own track until it turns", () => {
+    for (const look of looks) {
+      const wash = homeWash(look, false);
+      const turn = washTurn(wash.colors, wash.locations, TURN_LUMINANCE.control);
+      const ground = over("#000000", 0.28, dayPageColorAt(wash, turn));
+      expect(ratio("#FFFFFF", ground), `${look}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

@@ -1,6 +1,5 @@
-import { useContext, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { AppIcon } from "../../../../shared/components/AppIcon";
 import { Text } from "../../../../shared/components/Text";
 import type { AppIconName } from "../../../../shared/components/app-icons";
@@ -13,8 +12,7 @@ import {
 } from "../../../../shared/theme/tokens";
 import { HomeGlassWash } from "../../../dashboard/components/HomeGlassWash";
 import { getPreviewDevice } from "../../lib/preview-device";
-import { PreviewGroundContext } from "./preview-ground";
-import { fadeInto } from "./preview-home";
+import { PreviewFade } from "./PreviewFade";
 import { PreviewStatusIcons, StatusInkContext } from "./PreviewStatusIcons";
 
 /** The frame's share of the slot's width, as the board draws it (316 of 420). */
@@ -32,7 +30,7 @@ export function previewBezel(isDark: boolean): string {
   return isDark ? BEZEL_COLOR_DARK : BEZEL_COLOR;
 }
 /** The share of the frame the fade covers at its foot. */
-const FADE_SHARE = 0.24;
+const FADE_SHARE = 0.2;
 const device = getPreviewDevice();
 // Each tab's meaning in the app's icon map, as the tab bar draws it.
 const TAB_ICONS: Record<AppTab["name"], AppIconName> = {
@@ -81,7 +79,6 @@ export function PhoneFrame({
   const [frameHeight, setFrameHeight] = useState(0);
   const frameWidth = Math.round(screenWidth * FRAME_WIDTH_RATIO);
   const scale = (frameWidth - BEZEL * 2) / screenWidth;
-  const ground = useContext(PreviewGroundContext) ?? mobileColors.background;
   const android = device.kind === "android";
   const ink = wash || backdrop ? "#FFFFFF" : mobileColors.textPrimary;
 
@@ -142,14 +139,7 @@ export function PhoneFrame({
           <View style={{ paddingTop: device.homeTop - device.statusBarHeight }}>{children}</View>
         </View>
       </View>
-      {frameHeight > 0 ? (
-        <LinearGradient
-          {...fadeInto(ground)}
-          end={{ x: 0.5, y: 1 }}
-          start={{ x: 0.5, y: 0 }}
-          style={[styles.fade, { height: frameHeight * FADE_SHARE }]}
-        />
-      ) : null}
+      {frameHeight > 0 ? <PreviewFade bezel={BEZEL} height={frameHeight * FADE_SHARE} /> : null}
     </View>
   );
 }
@@ -354,12 +344,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       height: 18,
       borderRadius: 9,
       backgroundColor: "#000000",
-    },
-    fade: {
-      position: "absolute",
-      left: -BEZEL,
-      right: -BEZEL,
-      bottom: 0,
     },
     pane: {
       position: "absolute",

@@ -28,15 +28,20 @@ import { getSideColumnTopOffset } from "../../../shared/components/screen-layout
 import { hapticSelection } from "../../../shared/lib/haptics";
 import { markHasSeenOnboarding } from "../../auth/hooks/useHasSeenOnboarding";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { dayPageColorAt, dayPageMark, dayPageWash } from "../../../shared/theme/day-page";
+import {
+  dayPageColorAt,
+  dayPageHeight,
+  dayPageMark,
+  dayPageWash,
+} from "../../../shared/theme/day-page";
 import { mobileHomeGlass, mobileText, type MobileColors } from "../../../shared/theme/tokens";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
-import { OnboardingCard } from "../components/OnboardingCard";
+import { OnboardingCard, PREVIEW_FOOT_GAP } from "../components/OnboardingCard";
 import { OnboardingPagination } from "../components/OnboardingPagination";
 import { CoverShiftsPreview } from "../components/previews/CoverShiftsPreview";
 import { HomePhonePreview } from "../components/previews/HomePhonePreview";
 import { TeamPreview } from "../components/previews/TeamPreview";
-import { PreviewGroundContext } from "../components/previews/preview-ground";
+import { PreviewGroundContext, type PreviewGround } from "../components/previews/preview-ground";
 
 const LOCKUP_SIZE = 30;
 // Until they are measured: the logo's row, and a slide's title and two lines.
@@ -80,7 +85,7 @@ export default function OnboardingScreen() {
   const day = usePhoneDay();
   // Where the slides start and their copy ends: the previews sit under it, as
   // the light colors turn pale.
-  const [slidesTop, setSlidesTop] = useState(HEADER_ROW_HEIGHT);
+  const [slidesTop, setSlidesTop] = useState<number | null>(null);
   const [copyBottom, setCopyBottom] = useState(COPY_BOTTOM);
   const [footerTop, setFooterTop] = useState<number | null>(null);
   // Opened out on an iPhone Duo, the page splits as sign-in does (owner,
@@ -158,18 +163,28 @@ export default function OnboardingScreen() {
   const lastIndex = SLIDES.length - 1;
   const isLast = activeIndex >= lastIndex;
 
-  const previewsTop = insets.top + slidesTop + copyBottom + PREVIEW_GAP;
-  // The phone on the first slide stops at the dots, fading into the page there.
+  // Both are measured from the top of the screen: a SafeAreaView pads itself.
+  const slidesStart = slidesTop ?? insets.top + HEADER_ROW_HEIGHT;
+  const previewsTop = slidesStart + copyBottom + PREVIEW_GAP;
+  // A phone stops above the dots, fading into the page there.
   const isDark = useIsDarkMode();
   const { width, height } = useWindowDimensions();
-  const down = (insets.top + (footerTop ?? height)) / height;
+  const foot = (footerTop ?? height) - PREVIEW_FOOT_GAP;
   // Opened out, the Duo has no fade to match.
-  const ground = isOpen
-    ? null
-    : dayPageColorAt(dayPageWash(day.look, isDark, previewsTop, height), down);
+  const ground = useMemo<PreviewGround | null>(() => {
+    if (isOpen) return null;
+    const page = dayPageHeight(previewsTop, height);
+    const wash = dayPageWash(day.look, isDark, previewsTop, page);
+    return (above) => dayPageColorAt(wash, Math.min(1, (foot - above) / page));
+  }, [day.look, foot, height, isDark, isOpen, previewsTop]);
   const words = useMemo<AmbientRect[]>(
     () => [
-      { x: sidePadding, y: insets.top, width: pageWidth, height: slidesTop + copyBottom },
+      {
+        x: sidePadding,
+        y: insets.top,
+        width: pageWidth,
+        height: slidesStart + copyBottom - insets.top,
+      },
       ...(footerTop === null
         ? []
         : [
@@ -178,17 +193,17 @@ export default function OnboardingScreen() {
               x: sidePadding + PREVIEW_INSET,
               y: previewsTop,
               width: pageWidth - PREVIEW_INSET * 2,
-              height: insets.top + footerTop - previewsTop,
+              height: footerTop - previewsTop,
             },
             {
               x: sidePadding,
-              y: insets.top + footerTop,
+              y: footerTop,
               width: pageWidth,
               height: FOOTER_REACH,
             },
           ]),
     ],
-    [copyBottom, footerTop, insets.top, pageWidth, previewsTop, sidePadding, slidesTop],
+    [copyBottom, footerTop, insets.top, pageWidth, previewsTop, sidePadding, slidesStart],
   );
 
   const brandTop = getSideColumnTopOffset(insets, brandCentre ?? undefined);

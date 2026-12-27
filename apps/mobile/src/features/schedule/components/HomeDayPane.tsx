@@ -177,7 +177,11 @@ function PeopleList({
         {(tone) => (
           <Text
             accessibilityRole="header"
-            style={[styles.sectionTitle, tone === "blue" && styles.sectionTitleOnBlue]}
+            style={[
+              styles.sectionTitle,
+              tone === "blue" && styles.sectionTitleOnBlue,
+              tone === "light" && styles.sectionTitleOnPale,
+            ]}
           >
             {title}
           </Text>
@@ -272,6 +276,9 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     sectionTitleOnBlue: {
       color: mobileHomeGlass.text,
+    },
+    sectionTitleOnPale: {
+      color: mobileHomeGlass.inkOnPale,
     },
     peopleCard: {
       backgroundColor: mobileColors.surface,

@@ -185,7 +185,11 @@ export function Button({
   const isDisabled = disabled || isBusy;
   const stretches = fullWidth ?? !iconOnly;
 
-  const labelColor = resolveLabelColor(tone, mobileColors);
+  // Unavailable, a filled button turns gray with a label that still reads
+  // (owner, 2026-12-26); at work it keeps its colors beside the spinner.
+  const isUnavailable = disabled && !isBusy;
+  const turnsGray = isUnavailable && FILLED_TONES.has(tone);
+  const labelColor = turnsGray ? mobileColors.textMuted : resolveLabelColor(tone, mobileColors);
   const rippleColor = resolveRippleColor(tone, mobileColors);
   const isBorderlessRipple = tone === "ghost" || tone === "link" || iconOnly;
 
@@ -242,7 +246,7 @@ export function Button({
         shape === "pill" && styles.buttonPill,
         stretches ? styles.buttonFullWidth : styles.buttonHugging,
         styles[TONE_STYLE[tone]],
-        isDisabled && styles.buttonDisabled,
+        turnsGray ? styles.toneNeutral : isUnavailable && styles.buttonDisabled,
         animatedStyle,
       ]}
     >
@@ -299,6 +303,14 @@ export function Button({
     </AnimatedPressable>
   );
 }
+
+const FILLED_TONES: ReadonlySet<ButtonTone> = new Set([
+  "primary",
+  "secondary",
+  "danger",
+  "success",
+  "warning",
+]);
 
 const TONE_STYLE = {
   primary: "tonePrimary",
@@ -379,9 +391,7 @@ const createStyles = (mobileColors: MobileColors) =>
       alignSelf: "flex-start",
     },
     buttonDisabled: {
-      // Deeper than the old 0.5: solid fills stay legible when dimmed, so they
-      // need to fade further before they read as unavailable.
-      opacity: 0.4,
+      opacity: 0.62,
     },
     tonePrimary: {
       backgroundColor: mobileColors.buttonPrimaryBg,

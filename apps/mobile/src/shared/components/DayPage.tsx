@@ -14,12 +14,12 @@ import { homeHolidayArt } from "../../features/dashboard/art/holiday-art";
 import { useSplitLayout } from "../layout/SplitView";
 import { ThemeScope, useIsDarkMode } from "../providers/ThemeModeProvider";
 import {
-  DAY_PAGE_BELOW_FORM,
   DAY_PAGE_FALL,
   DAY_PAGE_FOLD_GUTTER,
   DAY_PAGE_FORM_GUTTER,
   dayPageFormColors,
   dayPageHeadColors,
+  dayPageHeight,
   dayPagePool,
   dayPageWash,
   drawnIn,
@@ -127,8 +127,7 @@ export function DayPageBackdrop({
   const isDark = useIsDarkMode();
   const { width, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const height =
-    fold === null ? Math.max(windowHeight, formTop + DAY_PAGE_BELOW_FORM) : windowHeight;
+  const height = fold === null ? dayPageHeight(formTop, windowHeight) : windowHeight;
   const { look, art, night } = day;
   const wash = fold === null ? dayPageWash(look, isDark, formTop, height) : null;
   const pool = useMemo(

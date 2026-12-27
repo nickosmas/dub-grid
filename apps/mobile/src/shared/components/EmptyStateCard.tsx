@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { Text } from "./Text";
 import { Button } from "./Button";
@@ -15,8 +15,8 @@ import type { EmptySceneDay } from "./empty-scene/day-scene";
 import type { EmptySceneWeek } from "./empty-scene/week-scene";
 import { fillScreenAnchorStyles } from "./fill-screen-anchor";
 import { useSplitLayout } from "../layout/SplitView";
-import { WashInk, WashInkOff } from "../layout/WashInk";
-import { useMobileColors } from "../providers/ThemeModeProvider";
+import { WashInk, WashInkOff, type WashTone } from "../layout/WashInk";
+import { ThemeScope, useMobileColors, useThemeMode } from "../providers/ThemeModeProvider";
 import {
   MAX_FONT_SCALE,
   mobileHomeGlass,
@@ -123,7 +123,7 @@ export function EmptyStateCard({
       ) : null}
       <View onLayout={onContentLayout} ref={contentRef} style={variant.content}>
         {scene && !compact && fit > 0 ? (
-          <WashInk initial="light">
+          <WashInk initial="light" piece="drawing">
             {(tone) => (
               <EmptyScene
                 day={sceneDay}
@@ -140,22 +140,22 @@ export function EmptyStateCard({
         {/* On Home's blue wash the drawing, title and body each turn white
             over the blue, by where each one sits. */}
         <View style={variant.copy}>
-          <WashInk initial="light" message>
+          <WashInk initial="light">
             {(tone) => (
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[variant.title, tone === "blue" && washInkStyles.primary]}
+                style={[variant.title, tone && washInkStyles[tone]]}
               >
                 {title}
               </Text>
             )}
           </WashInk>
           {body ? (
-            <WashInk initial="light" message>
+            <WashInk initial="light">
               {(tone) => (
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
-                  style={[variant.body, tone === "blue" && washInkStyles.secondary]}
+                  style={[variant.body, tone && washInkStyles[tone]]}
                 >
                   {body}
                 </Text>
@@ -166,14 +166,20 @@ export function EmptyStateCard({
         {actionLabel && onAction ? (
           <View style={variant.actionRow}>
             {actionVariant === "link" ? (
-              <Button
-                compact
-                icon="arrow"
-                iconPosition="trailing"
-                label={actionLabel}
-                onPress={onAction}
-                tone="link"
-              />
+              <WashInk initial="light">
+                {(tone) => (
+                  <WashLinkColors tone={tone}>
+                    <Button
+                      compact
+                      icon="arrow"
+                      iconPosition="trailing"
+                      label={actionLabel}
+                      onPress={onAction}
+                      tone="link"
+                    />
+                  </WashLinkColors>
+                )}
+              </WashInk>
             ) : (
               <Button compact label={actionLabel} onPress={onAction} tone="secondary" />
             )}
@@ -192,9 +198,24 @@ export function EmptyStateCard({
   return compact ? <WashInkOff>{state}</WashInkOff> : state;
 }
 
+/** A link in the ink of the words around it: brand blue is lost on the wash. */
+function WashLinkColors({ tone, children }: { tone: WashTone | null; children: ReactNode }) {
+  const colors = useMobileColors();
+  const { resolvedTheme } = useThemeMode();
+  const onWash = useMemo(
+    () => (tone ? { ...colors, brand: washInkStyles[tone].color } : colors),
+    [colors, tone],
+  );
+  return (
+    <ThemeScope colors={onWash} theme={resolvedTheme}>
+      {children}
+    </ThemeScope>
+  );
+}
+
 const washInkStyles = StyleSheet.create({
-  primary: { color: mobileHomeGlass.text },
-  secondary: { color: mobileHomeGlass.textSecondary },
+  blue: { color: mobileHomeGlass.text },
+  light: { color: mobileHomeGlass.inkOnPale },
 });
 
 /** The gap between the drawing, the copy and the action, on a page and in a card. */

@@ -1,6 +1,5 @@
-import { useContext, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "../../../../shared/components/Text";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
 import {
@@ -11,8 +10,8 @@ import {
 import { DuoHomeWeek, HomeGlassGreeting } from "../../../dashboard/components/HomeGlassHeader";
 import { HomeGlassWash } from "../../../dashboard/components/HomeGlassWash";
 import { MeHeroCard, UpcomingShiftsSection } from "../../../schedule/components/MyScheduleSections";
-import { PreviewGroundContext } from "./preview-ground";
-import { fadeInto, usePreviewHome } from "./preview-home";
+import { PreviewFade } from "./PreviewFade";
+import { usePreviewHome } from "./preview-home";
 import { PREVIEW_TIME } from "./sample-data";
 import { AppIcon } from "../../../../shared/components/AppIcon";
 import { OpenDuoFrame, previewBezel } from "./PreviewFrames";
@@ -26,7 +25,7 @@ const BEZEL = 6;
 // The closed frame's share of the slot's width, as the phone's is.
 const CLOSED_WIDTH_RATIO = 0.75;
 const MAX_CLOSED_WIDTH = 330;
-const FADE_SHARE = 0.24;
+const FADE_SHARE = 0.2;
 const TABS = ["home", "calendar", "swap", "people", "account"] as const;
 const noop = () => undefined;
 
@@ -116,7 +115,6 @@ function ClosedDuo() {
   const { sample, greeting } = usePreviewHome();
   const [slotWidth, setSlotWidth] = useState(0);
   const [frameHeight, setFrameHeight] = useState(0);
-  const ground = useContext(PreviewGroundContext) ?? mobileColors.background;
   const width = Math.min(MAX_CLOSED_WIDTH, Math.round(slotWidth * CLOSED_WIDTH_RATIO));
   const scale = Math.max(0, (width - BEZEL * 2) / CLOSED.width);
   return (
@@ -177,14 +175,7 @@ function ClosedDuo() {
               <SideColumn camera height={CLOSED.height} styles={styles} />
             </View>
           </View>
-          {frameHeight > 0 ? (
-            <LinearGradient
-              {...fadeInto(ground)}
-              end={{ x: 0.5, y: 1 }}
-              start={{ x: 0.5, y: 0 }}
-              style={[styles.fade, { height: frameHeight * FADE_SHARE }]}
-            />
-          ) : null}
+          {frameHeight > 0 ? <PreviewFade bezel={BEZEL} height={frameHeight * FADE_SHARE} /> : null}
         </View>
       ) : null}
     </View>
@@ -333,11 +324,5 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     tabsDark: {
       backgroundColor: "rgba(44, 44, 48, 0.9)",
-    },
-    fade: {
-      position: "absolute",
-      left: -BEZEL,
-      right: -BEZEL,
-      bottom: 0,
     },
   });

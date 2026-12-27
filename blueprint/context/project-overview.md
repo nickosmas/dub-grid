@@ -367,7 +367,10 @@ one it names.
   (Home, a staff member's Requests, the shift page) in a phone or iPhone Duo
   standing on the page, never in a card, and Turn on notifications shows its
   lock screen the same way ("mockups should not be in white cards like login
-  page forms, notification mockups", owner, 2026-12-22). Light: solid white fields, a button and links in the
+  page forms, notification mockups", owner, 2026-12-22).
+  A phone's foot melts into the page's own colors where it stands, a step above
+  the dots, never into one flat color, and no half-faded words show under it
+  (owner, 2026-12-26). Light: solid white fields, a button and links in the
   day's color. Dark: see-through fields, a white button and white links.
   What drifts on a holiday goes all the way down, barely there behind the
   form and in the day's deeper colors where the light page is pale. The

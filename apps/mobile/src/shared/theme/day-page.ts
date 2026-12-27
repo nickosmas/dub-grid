@@ -15,6 +15,11 @@ const SUMMER_TOP = ["#A4440B", "#BF6119"] as const;
 /** The room the light colors need under the start of the form to turn pale. */
 export const DAY_PAGE_BELOW_FORM = 300;
 
+/** How tall the page is drawn, for a form or preview that starts at `formTop`. */
+export function dayPageHeight(formTop: number, windowHeight: number): number {
+  return Math.max(windowHeight, formTop + DAY_PAGE_BELOW_FORM);
+}
+
 /** The lightest color white words read on, and the darkest the form's own words do. */
 const UNDER_WORDS = 0.155;
 const UNDER_FORM = 0.23;

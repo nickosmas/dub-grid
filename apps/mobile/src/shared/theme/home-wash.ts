@@ -1,4 +1,5 @@
 import type { HolidayLook } from "@dubgrid/domain";
+import { toHex, toLab } from "./oklab";
 import { colorPath, firstAsLight, steadyWash, type Wash } from "./steady-wash";
 import { mobileHomeGlass } from "./tokens";
 
@@ -64,9 +65,11 @@ export const HOLIDAY_WASH: Record<HolidayLook, { light: string[]; dark: string[]
 
 export type HomeWash = Wash;
 
-/** Where the caption under the week's hours ends, and the lightest color it reads on. */
+/** Where the caption under the week's hours ends, and the lightest color white words read on. */
 const CAPTION = 0.35;
-const UNDER_CAPTION = { blue: 0.24, holiday: 0.23 } as const;
+export const UNDER_WHITE_WORDS = 0.17;
+/** A light top that starts lighter than this starts deeper, for room to change above the caption. */
+const DEEPEST = 0.47;
 
 const washes = new Map<string, HomeWash>();
 
@@ -75,11 +78,11 @@ export function homeWash(look: HolidayLook | null | undefined, isDark: boolean):
   const key = `${look ?? ""}-${isDark}`;
   const known = washes.get(key);
   if (known) return known;
-  const colorAt = colorPath(homeWashKeys(look, isDark).colors);
-  const caption = Math.min(
-    CAPTION,
-    firstAsLight(colorAt, UNDER_CAPTION[look ? "holiday" : "blue"]),
-  );
+  const [top, ...rest] = homeWashKeys(look, isDark).colors;
+  const [light, ...hue] = toLab(top!);
+  const start = isDark || light <= DEEPEST ? top! : toHex([DEEPEST, ...hue]);
+  const colorAt = colorPath([start, ...rest]);
+  const caption = Math.min(CAPTION, firstAsLight(colorAt, UNDER_WHITE_WORDS));
   const wash = steadyWash(colorAt, [
     [0, 0],
     [CAPTION, caption],
