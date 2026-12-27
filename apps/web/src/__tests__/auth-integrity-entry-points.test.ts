@@ -56,6 +56,7 @@ const BROWSER_MUTATION_ROUTES = [
   "apps/web/src/app/api/gridmaster/staff/route.ts",
   "apps/web/src/app/api/gridmaster/stripe-sync/route.ts",
   "apps/web/src/app/api/gridmaster/subscription/route.ts",
+  "apps/web/src/app/api/gridmaster/succession/route.ts",
   "apps/web/src/app/api/gridmaster/team/route.ts",
   "apps/web/src/app/api/gridmaster/users/[userId]/force-logout/route.ts",
   "apps/web/src/app/api/gridmaster/users/[userId]/history/export/route.ts",

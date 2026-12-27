@@ -9,7 +9,7 @@ import { DubGridLogo } from "@/components/Logo";
 import NotificationBell from "@/components/NotificationBell";
 import ThemeToggleButton from "@/components/ThemeToggleButton";
 import { fetchAccountIdentity } from "@/features/account/client";
-import { TEAM_ROLE_LABELS } from "@/features/gridmaster/team";
+import { teamAccessLabel } from "@/features/gridmaster/team";
 import { useAvatarTone } from "@/hooks/useAvatarTone";
 import { getAvatarInitials } from "@/lib/utils";
 import { OpenSampleOrganization } from "./OpenSampleOrganization";
@@ -55,7 +55,7 @@ export function PortalHeader({
   search?: ReactNode;
   onSignOut: () => void;
 }) {
-  const { role, currentUserId, go } = usePortal();
+  const { access, currentUserId, go } = usePortal();
   const name = useAccountName();
   const tone = useAvatarTone(currentUserId ?? "");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -122,7 +122,7 @@ export function PortalHeader({
                 {name ?? "Gridmaster"}
               </span>
               <span className="block text-[12px] leading-tight text-[var(--dg-color-text-muted)]">
-                {TEAM_ROLE_LABELS[role]}
+                {teamAccessLabel(access)}
               </span>
             </span>
           </Button>
@@ -137,7 +137,7 @@ export function PortalHeader({
               >
                 Profile
               </Button>
-              {platformRoleCan(role, "sample.use") ? (
+              {platformRoleCan(access, "sample.use") ? (
                 <Button
                   className="dg-menu-item"
                   role="menuitem"

@@ -1,7 +1,24 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { PlatformTeamRole } from "@dubgrid/authz";
-import { isPlatformTeamAccount } from "@/lib/platform-team";
+import { canManageTeamMember, type PlatformAccess } from "@dubgrid/authz";
+import { readTeamAccess } from "@/lib/platform-team";
 import { throwUnlessNotFound } from "./person-record";
+
+export interface PlatformCaller {
+  user: { id: string };
+  access: PlatformAccess;
+}
+
+/** False for an account on the team that the caller may not change. */
+export async function mayChangeAccount(
+  client: SupabaseClient,
+  userId: string,
+  caller: PlatformCaller,
+): Promise<boolean> {
+  const access = await readTeamAccess(client, userId);
+  if (access.length === 0) return true;
+  if (userId.toLowerCase() === caller.user.id.toLowerCase()) return false;
+  return canManageTeamMember(caller.access, access);
+}
 
 export interface PersonTarget {
   userId: string;
@@ -11,28 +28,24 @@ export interface PersonTarget {
 }
 
 /**
- * The account to change, or null for none, for a Gridmaster's own kind, and for
- * anyone on the DubGrid team unless the Owner is asking: Support and Security
- * could otherwise take over each other's accounts.
+ * The account to change, or null for none and for someone on the DubGrid team
+ * the caller may not manage: themselves, an equal or anyone above them. Support
+ * and Security could otherwise take over each other's accounts.
  */
 export async function loadPersonTarget(
   client: SupabaseClient,
   userId: string,
-  callerRole: PlatformTeamRole,
+  caller: PlatformCaller,
 ): Promise<PersonTarget | null> {
   const [{ data: profile, error }, { data: authData, error: authError }] = await Promise.all([
-    client
-      .from("profiles")
-      .select("platform_role, first_name, last_name")
-      .eq("id", userId)
-      .maybeSingle(),
+    client.from("profiles").select("first_name, last_name").eq("id", userId).maybeSingle(),
     client.auth.admin.getUserById(userId),
   ]);
   if (error) throw error;
   throwUnlessNotFound(authError);
   const authUser = authData?.user;
-  if (!profile || !authUser || profile.platform_role === "gridmaster") return null;
-  if (callerRole !== "owner" && (await isPlatformTeamAccount(client, userId))) return null;
+  if (!profile || !authUser) return null;
+  if (!(await mayChangeAccount(client, userId, caller))) return null;
   return {
     userId,
     email: authUser.email ?? "",

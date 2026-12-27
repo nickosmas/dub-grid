@@ -6,26 +6,26 @@ type Result = { data: unknown; error: unknown };
 
 function client(profile: Result, assignment: Result): SupabaseClient {
   return {
-    from: (table: string) => {
+    from: () => {
       const chain = {
         select: () => chain,
         eq: () => chain,
-        is: () => chain,
-        maybeSingle: async () => (table === "profiles" ? profile : assignment),
+        is: async () => assignment,
+        maybeSingle: async () => profile,
       };
       return chain;
     },
   } as unknown as SupabaseClient;
 }
 
-const none: Result = { data: null, error: null };
+const none: Result = { data: [], error: null };
 const member: Result = { data: { platform_role: "none" }, error: null };
 
 describe("isPlatformTeamAccount", () => {
-  it("recognizes the Owner and anyone with an active role", async () => {
+  it("recognizes a Gridmaster and anyone with an active role", async () => {
     const owner = { data: { platform_role: "gridmaster" }, error: null };
     expect(await isPlatformTeamAccount(client(owner, none), "u")).toBe(true);
-    const active = { data: { id: "a" }, error: null };
+    const active = { data: [{ role: "billing" }], error: null };
     expect(await isPlatformTeamAccount(client(member, active), "u")).toBe(true);
     expect(await isPlatformTeamAccount(client(member, none), "u")).toBe(false);
   });
@@ -39,14 +39,15 @@ describe("isPlatformTeamAccount", () => {
 
 describe("platformActorCan", () => {
   const active = { platform_role: "none", deactivated_at: null };
-  const holds = (role: string): Result => ({ data: { role }, error: null });
+  const holds = (role: string): Result => ({ data: [{ role }], error: null });
 
   it("answers from the live role", async () => {
     const support = client({ data: active, error: null }, holds("support"));
     expect(await platformActorCan(support, "u", "people.record.manage")).toBe(true);
     expect(await platformActorCan(support, "u", "people.access.manage")).toBe(false);
-    const owner = client({ data: { ...active, platform_role: "gridmaster" }, error: null }, none);
-    expect(await platformActorCan(owner, "u", "team.manage")).toBe(true);
+    const admin = client({ data: { ...active, platform_role: "gridmaster" }, error: null }, none);
+    expect(await platformActorCan(admin, "u", "team.manage")).toBe(true);
+    expect(await platformActorCan(admin, "u", "team.administrators")).toBe(false);
   });
 
   it("refuses someone with no role, and a deactivated team member", async () => {

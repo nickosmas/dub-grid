@@ -139,6 +139,8 @@ export const queryKeys = {
     allUsers: () => ["gm", "users"] as const,
     accounts: () => ["gm", "accounts"] as const,
     team: () => ["gm", "team"] as const,
+    // Under the team, so a change to the team refreshes it too.
+    succession: () => ["gm", "team", "succession"] as const,
     platformHealth: () => ["gm", "platform-health"] as const,
     security: () => ["gm", "security"] as const,
     sessions: (page: number, limit: number, filters = "") =>

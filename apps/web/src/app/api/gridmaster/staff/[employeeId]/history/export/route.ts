@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePlatformPermission, requireSensitiveActionAuth } from "@/lib/api-auth";
+import { refuseActionBurst } from "@/lib/platform-impact";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
@@ -22,6 +23,8 @@ export async function POST(req: NextRequest, context: { params: Promise<{ employ
     // the same fresh proof as the platform audit export (F-17).
     const assurance = await requireSensitiveActionAuth(req);
     if ("response" in assurance) return assurance.response;
+    const burst = await refuseActionBurst(req, auth.user);
+    if (burst) return burst;
 
     const parsed = paramsSchema.safeParse(await context.params);
     if (!parsed.success) return NextResponse.json({ error: NOT_FOUND }, { status: 400 });

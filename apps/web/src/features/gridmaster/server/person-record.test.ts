@@ -371,7 +371,7 @@ describe("buildPersonRecordForUser", () => {
   });
 
   it("gathers the account, profile, consent and every organization", async () => {
-    const person = await buildPersonRecordForUser(fakeClient(), USER, "owner");
+    const person = await buildPersonRecordForUser(fakeClient(), USER, ["owner"]);
 
     expect(person?.account).toEqual({
       userId: USER,
@@ -400,7 +400,7 @@ describe("buildPersonRecordForUser", () => {
   });
 
   it("keeps archived memberships and every invitation state", async () => {
-    const person = await buildPersonRecordForUser(fakeClient(), USER, "owner");
+    const person = await buildPersonRecordForUser(fakeClient(), USER, ["owner"]);
     const birch = person?.organizations.find((organization) => organization.org.id === ORG_B);
     const calm = person?.organizations.find((organization) => organization.org.id === ORG_A);
 
@@ -421,7 +421,7 @@ describe("buildPersonRecordForUser", () => {
   });
 
   it("carries each organization's own labels and names", async () => {
-    const person = await buildPersonRecordForUser(fakeClient(), USER, "owner");
+    const person = await buildPersonRecordForUser(fakeClient(), USER, ["owner"]);
     const calm = person?.organizations.find((organization) => organization.org.id === ORG_A);
     const birch = person?.organizations.find((organization) => organization.org.id === ORG_B);
 
@@ -444,7 +444,7 @@ describe("buildPersonRecordForUser", () => {
 
   it("resolves actors to emails in one call (F-92)", async () => {
     const client = fakeClient();
-    const person = await buildPersonRecordForUser(client, USER, "owner");
+    const person = await buildPersonRecordForUser(client, USER, ["owner"]);
     expect(person?.actors).toEqual({
       [ADMIN]: "admin@example.com",
       [GRIDMASTER]: "gm@dubgrid.com",
@@ -460,14 +460,14 @@ describe("buildPersonRecordForUser", () => {
     const person = await buildPersonRecordForUser(
       fakeClient(fixtures(), null, { message: "function does not exist" }),
       USER,
-      "owner",
+      ["owner"],
     );
     expect(person?.actors).toEqual({});
     expect(person?.account?.email).toBe("ada@example.com");
   });
 
   it("gathers two-factor, known devices, sessions, push devices and calendar feeds", async () => {
-    const person = await buildPersonRecordForUser(fakeClient(), USER, "owner");
+    const person = await buildPersonRecordForUser(fakeClient(), USER, ["owner"]);
 
     expect(person?.security).toEqual({
       twoFactor: {
@@ -524,7 +524,9 @@ describe("buildPersonRecordForUser", () => {
   });
 
   it("never carries a token, an IP address or an IP hash", async () => {
-    const serialized = JSON.stringify(await buildPersonRecordForUser(fakeClient(), USER, "owner"));
+    const serialized = JSON.stringify(
+      await buildPersonRecordForUser(fakeClient(), USER, ["owner"]),
+    );
     for (const secret of [
       "secret-device-hash",
       "192.0.2.77",
@@ -542,33 +544,33 @@ describe("buildPersonRecordForUser", () => {
   });
 
   it("refuses a Gridmaster and an unknown account", async () => {
-    expect(await buildPersonRecordForUser(fakeClient(), GRIDMASTER, "owner")).toBeNull();
+    expect(await buildPersonRecordForUser(fakeClient(), GRIDMASTER, ["owner"])).toBeNull();
     expect(
-      await buildPersonRecordForUser(fakeClient(), "99999999-9999-4999-8999-999999999999", "owner"),
+      await buildPersonRecordForUser(fakeClient(), "99999999-9999-4999-8999-999999999999", [
+        "owner",
+      ]),
     ).toBeNull();
   });
 
   it("fails rather than reading an Auth outage as no account", async () => {
     await expect(
-      buildPersonRecordForUser(
-        fakeClient(fixtures(), { message: "timeout", status: 504 }),
-        USER,
+      buildPersonRecordForUser(fakeClient(fixtures(), { message: "timeout", status: 504 }), USER, [
         "owner",
-      ),
+      ]),
     ).rejects.toMatchObject({ status: 504 });
   });
 
   it("omits an ended impersonation", async () => {
     const tables = fixtures();
     tables.impersonation_sessions[0].ended_at = "2026-09-26T10:05:00.000Z";
-    const person = await buildPersonRecordForUser(fakeClient(tables), USER, "owner");
+    const person = await buildPersonRecordForUser(fakeClient(tables), USER, ["owner"]);
     expect(person?.liveImpersonation).toBeNull();
   });
 });
 
 describe("buildPersonRecordForStaff", () => {
   it("returns an unlinked record with its invitations and no account", async () => {
-    const person = await buildPersonRecordForStaff(fakeClient(), UNLINKED, "owner");
+    const person = await buildPersonRecordForStaff(fakeClient(), UNLINKED, ["owner"]);
 
     expect(person?.account).toBeNull();
     expect(person?.profile).toBeNull();
@@ -584,28 +586,26 @@ describe("buildPersonRecordForStaff", () => {
   it("leaves out the person's own Test Sandbox", async () => {
     const tables = fixtures();
     tables.organizations[1].workspace_kind = "sandbox";
-    const person = await buildPersonRecordForUser(fakeClient(tables), USER, "owner");
+    const person = await buildPersonRecordForUser(fakeClient(tables), USER, ["owner"]);
     expect(person?.organizations.map((organization) => organization.org.id)).toEqual([ORG_A]);
   });
 
   it("resolves a linked record to its account", async () => {
-    const person = await buildPersonRecordForStaff(fakeClient(), STAFF_A, "owner");
+    const person = await buildPersonRecordForStaff(fakeClient(), STAFF_A, ["owner"]);
     expect(person?.account?.userId).toBe(USER);
   });
 
   it("returns null for a Test Sandbox clone", async () => {
     const tables = fixtures();
     tables.employees[1].organizations = { workspace_kind: "sandbox" };
-    expect(await buildPersonRecordForStaff(fakeClient(tables), UNLINKED, "owner")).toBeNull();
+    expect(await buildPersonRecordForStaff(fakeClient(tables), UNLINKED, ["owner"])).toBeNull();
   });
 
   it("returns null for an unknown record", async () => {
     expect(
-      await buildPersonRecordForStaff(
-        fakeClient(),
-        "99999999-9999-4999-8999-999999999999",
+      await buildPersonRecordForStaff(fakeClient(), "99999999-9999-4999-8999-999999999999", [
         "owner",
-      ),
+      ]),
     ).toBeNull();
   });
 });

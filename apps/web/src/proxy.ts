@@ -20,7 +20,7 @@ import {
   hostedSupabaseConnectSources,
   localSupabaseConnectSources,
 } from "@/lib/local-supabase-csp";
-import { evaluateMfaClaimState, platformRoleFromClaims } from "@dubgrid/authz";
+import { evaluateMfaClaimState, platformAccessFromClaims } from "@dubgrid/authz";
 import { buildSubdomainHost, parseHost } from "@/lib/subdomain";
 import { THEME_COOKIE_NAME, withThemeParam } from "@/lib/theme-preference";
 import { cacheThrough, CacheKey, TTL } from "@/lib/cache";
@@ -175,6 +175,8 @@ interface JWTClaims {
   platform_role?: string;
   /** A DubGrid team member's role; the Owner has platform_role instead. */
   platform_staff_role?: string;
+  platform_staff_roles?: string[];
+  platform_owner?: boolean;
   org_role?: string;
   org_id?: string;
   org_slug?: string;
@@ -432,7 +434,7 @@ export async function proxy(req: NextRequest) {
       // Don't trust gridmaster from unverified tokens — a forged JWT could
       // claim platform-level access. Org-level roles (super_admin/admin) are
       // safe to pass through because RLS enforces all data access anyway.
-      if (platformRoleFromClaims(claims)) {
+      if (platformAccessFromClaims(claims).length > 0) {
         const loginUrl = new URL("/login", req.url);
         loginUrl.searchParams.set("error", "session_invalid");
         return NextResponse.redirect(loginUrl);
@@ -443,7 +445,7 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  if (platformRoleFromClaims(claims) && !claimsVerified) {
+  if (platformAccessFromClaims(claims).length > 0 && !claimsVerified) {
     const loginUrl = new URL("/login", req.url);
     loginUrl.searchParams.set("error", "session_invalid");
     return NextResponse.redirect(loginUrl);
@@ -469,7 +471,7 @@ export async function proxy(req: NextRequest) {
   let isGridmaster = claims.platform_role === "gridmaster";
   // A team member has no organization either. Their data comes only from
   // routes that ask for their exact permission.
-  const isTeamStaff = !isGridmaster && platformRoleFromClaims(claims) !== null;
+  const isTeamStaff = !isGridmaster && platformAccessFromClaims(claims).length > 0;
   const subdomainMismatch =
     !isGridmaster && subdomain && subdomain !== "gridmaster" && claims.org_slug !== subdomain;
 

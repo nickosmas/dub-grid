@@ -13,9 +13,8 @@ const mocks = vi.hoisted(() => ({
   resetPassword: vi.fn(),
   endSessions: vi.fn(),
   audit: vi.fn(),
-  update: vi.fn(),
   lockDelete: vi.fn(),
-  assignment: vi.fn(),
+  readAccess: vi.fn(),
 }));
 
 vi.mock("@/lib/api-auth", () => ({
@@ -28,6 +27,7 @@ vi.mock("@/lib/api-auth", () => ({
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: () => null }));
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
 vi.mock("@/lib/auth/revocation", () => ({ endUserSessions: mocks.endSessions }));
+vi.mock("@/lib/platform-team", () => ({ readTeamAccess: mocks.readAccess }));
 vi.mock("@/lib/supabase-admin-users", () => ({ findAuthUserByEmail: mocks.findByEmail }));
 vi.mock("@/app/api/gridmaster/_lib/audit", () => ({ writeGridmasterAuditLog: mocks.audit }));
 vi.mock("@/lib/supabase-service", () => ({
@@ -40,13 +40,8 @@ vi.mock("@/lib/supabase-service", () => ({
       },
     },
     from: (table: string) => {
-      if (table === "platform_role_assignments") {
-        return {
-          select: () => ({ eq: () => ({ is: () => ({ maybeSingle: mocks.assignment }) }) }),
-        };
-      }
       if (table === "jwt_refresh_locks") return { delete: () => ({ eq: mocks.lockDelete }) };
-      return { update: (values: unknown) => ({ eq: () => mocks.update(values) }) };
+      throw new Error(`Unexpected table ${table}`);
     },
   }),
 }));
@@ -60,7 +55,7 @@ const add = {
   email: "Jordan@Example.com",
   firstName: "Jordan",
   lastName: "Pike",
-  role: "support",
+  access: ["support"],
 };
 
 const post = (body: unknown) =>
@@ -73,7 +68,7 @@ const post = (body: unknown) =>
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.permission.mockResolvedValue({ user: { id: OWNER }, role: "owner" });
+  mocks.permission.mockResolvedValue({ user: { id: OWNER }, access: ["owner"] });
   mocks.assurance.mockResolvedValue({ user: { id: OWNER } });
   mocks.rpc.mockResolvedValue({ data: { user_id: MEMBER }, error: null });
   mocks.createUser.mockResolvedValue({ data: { user: { id: MEMBER } }, error: null });
@@ -81,10 +76,9 @@ beforeEach(() => {
     data: { user: { email: "jordan@example.com" } },
     error: null,
   });
-  mocks.assignment.mockResolvedValue({ data: { role: "support" }, error: null });
+  mocks.readAccess.mockResolvedValue(["support"]);
   mocks.resetPassword.mockResolvedValue({ error: null });
   mocks.lockDelete.mockResolvedValue({ error: null });
-  mocks.update.mockResolvedValue({ error: null });
 });
 
 describe("the Gridmaster team", () => {
@@ -133,17 +127,32 @@ describe("the Gridmaster team", () => {
     expect(mocks.endSessions).not.toHaveBeenCalled();
   });
 
-  it("never hands out the Owner's role", async () => {
-    expect((await post({ ...add, role: "owner" })).status).toBe(400);
+  it.each([[["owner"]], [["administrator", "support"]], [["support", "support"]], [[]]])(
+    "refuses %j as someone's access",
+    async (access) => {
+      expect((await post({ ...add, access })).status).toBe(400);
+      expect(mocks.rpc).not.toHaveBeenCalled();
+    },
+  );
+
+  it("never changes an Owner here", async () => {
+    mocks.readAccess.mockResolvedValue(["owner"]);
+    expect((await post({ action: "remove", userId: MEMBER })).status).toBe(404);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
   it("ends every session when a role changes or goes", async () => {
-    await post({ action: "changeRole", userId: MEMBER, role: "billing" });
-    expect(mocks.rpc).toHaveBeenCalledWith("assign_platform_role", {
+    const access = ["billing", "engineering"];
+    await post({ action: "changeAccess", userId: MEMBER, access });
+    expect(mocks.rpc).toHaveBeenCalledWith("set_platform_team_access", {
       p_email: "jordan@example.com",
-      p_role: "billing",
+      p_access: access,
     });
+    expect(mocks.audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        details: expect.objectContaining({ fromRole: "support", toRole: "billing, engineering" }),
+      }),
+    );
     await post({ action: "remove", userId: MEMBER });
     expect(mocks.rpc).toHaveBeenCalledWith("revoke_platform_role", { p_user_id: MEMBER });
     expect(mocks.endSessions).toHaveBeenCalledTimes(2);
@@ -151,15 +160,25 @@ describe("the Gridmaster team", () => {
 
   it("deactivates only someone who holds a role, and signs them out", async () => {
     expect((await post({ action: "setActive", userId: MEMBER, active: false })).status).toBe(200);
-    expect(mocks.update).toHaveBeenCalledWith(
-      expect.objectContaining({ deactivated_at: expect.any(String), deactivated_by: OWNER }),
-    );
+    expect(mocks.rpc).toHaveBeenCalledWith("set_gridmaster_account_deactivated", {
+      p_target_user_id: MEMBER,
+      p_deactivate: true,
+    });
     expect(mocks.endSessions).toHaveBeenCalledWith(MEMBER);
 
-    mocks.assignment.mockResolvedValue({ data: null, error: null });
-    mocks.update.mockClear();
+    mocks.readAccess.mockResolvedValue([]);
+    mocks.rpc.mockClear();
     expect((await post({ action: "setActive", userId: MEMBER, active: false })).status).toBe(404);
-    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("says when a change takes an Owner", async () => {
+    mocks.readAccess.mockResolvedValue(["administrator"]);
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "TEAM_ACCOUNT_ABOVE_YOU" } });
+    const response = await post({ action: "setActive", userId: MEMBER, active: true });
+    expect(response.status).toBe(403);
+    expect((await response.json()).error).toBe("Only an Owner can make this change.");
+    expect(mocks.audit).not.toHaveBeenCalled();
   });
 
   it("refuses a change to your own access", async () => {

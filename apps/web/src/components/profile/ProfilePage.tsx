@@ -13,7 +13,7 @@ import ProgressBar from "@/components/ProgressBar";
 import { PersonPageSkeleton } from "@/components/LoadingSkeletons";
 import { Button } from "@/components/Button";
 import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
-import { isTeamAccount, TEAM_ROLE_LABELS } from "@/features/gridmaster/team";
+import { isTeamAccount, teamAccessLabel } from "@/features/gridmaster/team";
 import { usePermissions, useOrganizationData } from "@/hooks";
 import { useSelfProfileData } from "@/hooks/useSelfProfileData";
 import { useSkeletonGate } from "@/hooks/useSkeletonGate";
@@ -87,11 +87,11 @@ export function ProfilePage() {
     canManageEmployees,
     isSuperAdmin,
     isGridmaster: isOwner,
-    teamRole,
+    teamAccess,
     isLoading: permsLoading,
   } = usePermissions();
   // A team account has no organization, so its profile is only the account.
-  const isGridmaster = isTeamAccount({ isGridmaster: isOwner, teamRole });
+  const isGridmaster = isTeamAccount({ isGridmaster: isOwner, teamAccess });
   const {
     org,
     focusAreas,
@@ -223,7 +223,7 @@ export function ProfilePage() {
         }
       : null;
   const subtitle = isGridmaster
-    ? TEAM_ROLE_LABELS[teamRole ?? "owner"]
+    ? teamAccessLabel(teamAccess?.length ? teamAccess : ["owner"])
     : namesOf(managementDepartmentIds, departments ?? []).join(", ");
 
   return (

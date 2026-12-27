@@ -1,34 +1,78 @@
 import {
   isPlatformStaffRole,
   platformRoleCan,
+  type PlatformAccess,
   type PlatformPermission,
-  type PlatformTeamRole,
 } from "@dubgrid/authz";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+type AccessReader = Pick<SupabaseClient, "from">;
+
 /**
- * Whether this account is the Owner's or a DubGrid team member's. Read live,
- * for decisions about an account rather than about the caller: such an account
- * signs in at the portal only, can't delete itself, and only the Owner may
- * change it. A failed read throws, since "not on the team" would open those.
+ * What an account holds on the DubGrid team, read live: empty for anyone else.
+ * A failed read throws, since "not on the team" would open an account that is.
+ */
+async function readAccess(
+  serviceClient: AccessReader,
+  userId: string,
+): Promise<{ access: PlatformAccess; usable: boolean }> {
+  const [profile, assignments] = await Promise.all([
+    serviceClient
+      .from("profiles")
+      .select(
+        "platform_role, is_platform_owner, deactivated_at, scheduled_deletion_at, terminated_at",
+      )
+      .eq("id", userId)
+      .maybeSingle(),
+    serviceClient
+      .from("platform_role_assignments")
+      .select("role")
+      .eq("user_id", userId)
+      .is("revoked_at", null),
+  ]);
+  if (profile.error) throw profile.error;
+  if (assignments.error) throw assignments.error;
+  const account = profile.data;
+  const usable =
+    account != null &&
+    account.deactivated_at == null &&
+    account.scheduled_deletion_at == null &&
+    account.terminated_at == null;
+  if (account?.platform_role === "gridmaster") {
+    return { access: [account.is_platform_owner === true ? "owner" : "administrator"], usable };
+  }
+  return {
+    access: (assignments.data ?? []).map((row) => row.role).filter(isPlatformStaffRole),
+    usable,
+  };
+}
+
+/** What an account holds whether or not it can sign in, for decisions about the account. */
+export async function readTeamAccess(
+  serviceClient: AccessReader,
+  userId: string,
+): Promise<PlatformAccess> {
+  return (await readAccess(serviceClient, userId)).access;
+}
+
+/** What the caller holds now, empty once their account can't be used. */
+export async function readLivePlatformAccess(
+  serviceClient: AccessReader,
+  userId: string,
+): Promise<PlatformAccess> {
+  const { access, usable } = await readAccess(serviceClient, userId);
+  return usable ? access : [];
+}
+
+/**
+ * Whether this account is on the DubGrid team. Such an account signs in at the
+ * portal only, can't delete itself, and only someone above it may change it.
  */
 export async function isPlatformTeamAccount(
   serviceClient: SupabaseClient,
   userId: string,
 ): Promise<boolean> {
-  const [profile, assignment] = await Promise.all([
-    serviceClient.from("profiles").select("platform_role").eq("id", userId).maybeSingle(),
-    serviceClient
-      .from("platform_role_assignments")
-      .select("id")
-      .eq("user_id", userId)
-      .is("revoked_at", null)
-      .maybeSingle(),
-  ]);
-  if (profile.error) throw profile.error;
-  if (profile.data?.platform_role === "gridmaster") return true;
-  if (assignment.error) throw assignment.error;
-  return Boolean(assignment.data);
+  return (await readTeamAccess(serviceClient, userId)).length > 0;
 }
 
 /**
@@ -41,39 +85,5 @@ export async function platformActorCan(
   actorId: string,
   permission: PlatformPermission,
 ): Promise<boolean> {
-  const role = await readLivePlatformRole(serviceClient, actorId);
-  return platformRoleCan(role, permission);
-}
-
-async function readLivePlatformRole(
-  serviceClient: SupabaseClient,
-  actorId: string,
-): Promise<PlatformTeamRole | null> {
-  const [profile, assignment] = await Promise.all([
-    serviceClient
-      .from("profiles")
-      .select("platform_role, deactivated_at, scheduled_deletion_at, terminated_at")
-      .eq("id", actorId)
-      .maybeSingle(),
-    serviceClient
-      .from("platform_role_assignments")
-      .select("role")
-      .eq("user_id", actorId)
-      .is("revoked_at", null)
-      .maybeSingle(),
-  ]);
-  if (profile.error) throw profile.error;
-  if (assignment.error) throw assignment.error;
-  const account = profile.data;
-  if (
-    !account ||
-    account.deactivated_at != null ||
-    account.scheduled_deletion_at != null ||
-    account.terminated_at != null
-  ) {
-    return null;
-  }
-  if (account.platform_role === "gridmaster") return "owner";
-  const role = assignment.data?.role;
-  return isPlatformStaffRole(role) ? role : null;
+  return platformRoleCan(await readLivePlatformAccess(serviceClient, actorId), permission);
 }

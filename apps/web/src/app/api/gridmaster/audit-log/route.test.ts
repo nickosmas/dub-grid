@@ -12,7 +12,7 @@ vi.mock("@/lib/api-auth", () => ({
     rpc: requestRpc,
   }),
   requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
-    role: "owner",
+    access: ["owner"],
     ...(await requirePlatformPermission(req, permission)),
   }),
   refusePlatformAction: () => null,

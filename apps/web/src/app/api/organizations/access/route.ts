@@ -2,6 +2,7 @@ import { orgDb } from "@/lib/db/org-db";
 import { auditOrigin } from "@/lib/audit/origin";
 import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
+import { isGridmasterAccess } from "@dubgrid/authz";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
 import { validateCsrfOrigin } from "@/lib/csrf";
@@ -105,10 +106,12 @@ async function requirePrivilegedActor(
   return {
     ok: true,
     orgId: auth.orgId,
-    // The database knows only the Owner as a Gridmaster, so a team role's change
+    // The database doesn't know a working role as a Gridmaster, so its change
     // runs through the server, which names the actor for it to check.
     userClient:
-      auth.platformRole && auth.platformRole !== "owner" ? auth.serviceClient : auth.userClient,
+      auth.platformAccess.length > 0 && !isGridmasterAccess(auth.platformAccess)
+        ? auth.serviceClient
+        : auth.userClient,
     isGridmaster: auth.permissions.isGridmaster,
   };
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { requirePlatformPermission, requireSensitiveActionAuth } from "@/lib/api-auth";
+import { refuseActionBurst } from "@/lib/platform-impact";
 import { getServiceClient } from "@/lib/supabase-service";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
@@ -39,6 +40,8 @@ export async function POST(req: NextRequest) {
     if ("response" in assurance) {
       return assurance.response;
     }
+    const burst = await refuseActionBurst(req, auth.user);
+    if (burst) return burst;
 
     let body: unknown;
     try {

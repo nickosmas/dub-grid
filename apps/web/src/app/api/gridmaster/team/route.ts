@@ -2,7 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
-import { PLATFORM_STAFF_ROLES, type PlatformStaffRole } from "@dubgrid/authz";
+import {
+  isPlatformStaffRole,
+  PLATFORM_STAFF_ROLES,
+  platformRank,
+  type PlatformAccess,
+} from "@dubgrid/authz";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
 import type { PlatformTeamAction, PlatformTeamMember } from "@/features/gridmaster/team";
 import {
@@ -12,13 +17,23 @@ import {
   requireSensitiveActionAuth,
   stepUpResponseForRefusal,
 } from "@/lib/api-auth";
+import { refuseActionBurst } from "@/lib/platform-impact";
 import { endUserSessions } from "@/lib/auth/revocation";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import logger from "@/lib/logger";
+import { readTeamAccess } from "@/lib/platform-team";
 import { findAuthUserByEmail } from "@/lib/supabase-admin-users";
 import { getServiceClient } from "@/lib/supabase-service";
 
-const role = z.enum(PLATFORM_STAFF_ROLES);
+/** Administrator alone, or one or more working roles. */
+const access = z.union([
+  z.tuple([z.literal("administrator")]),
+  z
+    .array(z.enum(PLATFORM_STAFF_ROLES))
+    .min(1)
+    .max(PLATFORM_STAFF_ROLES.length)
+    .refine((roles) => new Set(roles).size === roles.length),
+]);
 const name = z.string().trim().min(1).max(100);
 
 const teamActionSchema = z.discriminatedUnion("action", [
@@ -27,9 +42,9 @@ const teamActionSchema = z.discriminatedUnion("action", [
     email: z.email().trim().toLowerCase(),
     firstName: name,
     lastName: name,
-    role,
+    access,
   }),
-  z.object({ action: z.literal("changeRole"), userId: z.guid(), role }),
+  z.object({ action: z.literal("changeAccess"), userId: z.guid(), access }),
   z.object({ action: z.literal("setActive"), userId: z.guid(), active: z.boolean() }),
   z.object({ action: z.literal("remove"), userId: z.guid() }),
 ]) satisfies z.ZodType<PlatformTeamAction>;
@@ -40,6 +55,8 @@ const REFUSALS: Record<string, { error: string; status: number }> = {
     status: 404,
   },
   TEAM_ACCOUNT_IS_OWNER: { error: "That account is an Owner already.", status: 409 },
+  TEAM_ACCOUNT_IS_YOURS: { error: "You can't change your own team access.", status: 400 },
+  TEAM_ACCOUNT_ABOVE_YOU: { error: "Only an Owner can make this change.", status: 403 },
   TEAM_ACCOUNT_IN_ORGANIZATION: {
     error: "That account belongs to an organization. Use a different email.",
     status: 409,
@@ -56,17 +73,21 @@ async function refusalResponse(req: NextRequest, error: RpcError): Promise<NextR
 }
 
 async function loadTeam(client: SupabaseClient): Promise<PlatformTeamMember[]> {
-  const [owners, assignments] = await Promise.all([
-    client.from("profiles").select("id").eq("platform_role", "gridmaster"),
+  const [gridmasters, assignments] = await Promise.all([
+    client.from("profiles").select("id, is_platform_owner").eq("platform_role", "gridmaster"),
     client.from("platform_role_assignments").select("user_id, role").is("revoked_at", null),
   ]);
-  if (owners.error) throw owners.error;
+  if (gridmasters.error) throw gridmasters.error;
   if (assignments.error) throw assignments.error;
 
-  const roles = new Map<string, PlatformTeamMember["role"]>();
-  for (const row of assignments.data ?? []) roles.set(row.user_id, row.role as PlatformStaffRole);
-  for (const row of owners.data ?? []) roles.set(row.id, "owner");
-  const ids = [...roles.keys()];
+  const held = new Map<string, PlatformAccess>();
+  for (const { user_id, role } of assignments.data ?? []) {
+    if (isPlatformStaffRole(role)) held.set(user_id, [...(held.get(user_id) ?? []), role]);
+  }
+  for (const row of gridmasters.data ?? []) {
+    held.set(row.id, [row.is_platform_owner === true ? "owner" : "administrator"]);
+  }
+  const ids = [...held.keys()];
   if (ids.length === 0) return [];
 
   const profiles = await client
@@ -84,34 +105,32 @@ async function loadTeam(client: SupabaseClient): Promise<PlatformTeamMember[]> {
         email: data.user?.email ?? null,
         firstName: profile.first_name ?? null,
         lastName: profile.last_name ?? null,
-        role: roles.get(profile.id)!,
+        access: inRoleOrder(held.get(profile.id)!),
         createdAt: data.user?.created_at ?? null,
         lastSignInAt: data.user?.last_sign_in_at ?? null,
         deactivatedAt: profile.deactivated_at ?? null,
       };
     }),
   );
-  const order: PlatformTeamMember["role"][] = ["owner", ...PLATFORM_STAFF_ROLES];
   return members.sort(
     (left, right) =>
-      order.indexOf(left.role) - order.indexOf(right.role) ||
+      platformRank(right.access) - platformRank(left.access) ||
       (left.email ?? "").localeCompare(right.email ?? ""),
   );
 }
 
-/** Someone holding one of the five roles now; an Owner is changed through the accounts route. */
-async function findStaffMember(client: SupabaseClient, userId: string) {
-  const { data, error } = await client
-    .from("platform_role_assignments")
-    .select("role")
-    .eq("user_id", userId)
-    .is("revoked_at", null)
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) return null;
+function inRoleOrder(roles: PlatformAccess): PlatformAccess {
+  const order: PlatformAccess = PLATFORM_STAFF_ROLES;
+  return [...roles].sort((left, right) => order.indexOf(left) - order.indexOf(right));
+}
+
+/** Someone on the team below an Owner; an Owner is changed through the accounts route. */
+async function findTeamMember(client: SupabaseClient, userId: string) {
+  const access = inRoleOrder(await readTeamAccess(client, userId));
+  if (access.length === 0 || access.includes("owner")) return null;
   const account = await client.auth.admin.getUserById(userId);
   if (account.error) throw account.error;
-  return { role: data.role as PlatformStaffRole, email: account.data.user?.email ?? null };
+  return { access, email: account.data.user?.email ?? null };
 }
 
 export async function GET(req: NextRequest) {
@@ -137,6 +156,8 @@ export async function POST(req: NextRequest) {
     if ("response" in auth) return auth.response;
     const assurance = await requireSensitiveActionAuth(req);
     if ("response" in assurance) return assurance.response;
+    const burst = await refuseActionBurst(req, auth.user);
+    if (burst) return burst;
 
     let body: unknown;
     try {
@@ -167,7 +188,7 @@ export async function POST(req: NextRequest) {
       if ("response" in added) return added.response;
       await audit("gridmaster_team.added", added.userId, {
         targetEmail: input.email,
-        toRole: input.role,
+        toRole: input.access.join(", "),
       });
       return NextResponse.json({
         success: true,
@@ -183,36 +204,37 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
-    const member = await findStaffMember(client, input.userId);
+    const member = await findTeamMember(client, input.userId);
     if (!member?.email) {
       const { error, status } = REFUSALS.TEAM_ACCOUNT_NOT_FOUND;
       return NextResponse.json({ error }, { status });
     }
 
+    const requestClient = createRequestSupabaseClient(req);
     if (input.action === "setActive") {
-      const { error } = await client
-        .from("profiles")
-        .update({
-          deactivated_at: input.active ? null : new Date().toISOString(),
-          deactivated_by: input.active ? null : auth.user.id,
-        })
-        .eq("id", input.userId);
-      if (error) throw error;
+      const { error } = await requestClient.rpc("set_gridmaster_account_deactivated", {
+        p_target_user_id: input.userId,
+        p_deactivate: !input.active,
+      });
+      if (error) {
+        const refusal = await refusalResponse(req, error);
+        if (refusal) return refusal;
+        throw error;
+      }
       if (!input.active) await endUserSessions(input.userId);
       await audit(
         input.active ? "gridmaster_team.reactivated" : "gridmaster_team.deactivated",
         input.userId,
-        { targetEmail: member.email },
+        { targetEmail: member.email, role: member.access.join(", ") },
       );
       return NextResponse.json({ success: true });
     }
 
-    const requestClient = createRequestSupabaseClient(req);
     const { error } =
-      input.action === "changeRole"
-        ? await requestClient.rpc("assign_platform_role", {
+      input.action === "changeAccess"
+        ? await requestClient.rpc("set_platform_team_access", {
             p_email: member.email,
-            p_role: input.role,
+            p_access: input.access,
           })
         : await requestClient.rpc("revoke_platform_role", { p_user_id: input.userId });
     if (error) {
@@ -223,12 +245,12 @@ export async function POST(req: NextRequest) {
     // The database blocks refresh for five minutes; this ends the sign-ins themselves.
     await endUserSessions(input.userId);
     await audit(
-      input.action === "changeRole" ? "gridmaster_team.role_changed" : "gridmaster_team.removed",
+      input.action === "changeAccess" ? "gridmaster_team.role_changed" : "gridmaster_team.removed",
       input.userId,
       {
         targetEmail: member.email,
-        fromRole: member.role,
-        ...(input.action === "changeRole" ? { toRole: input.role } : {}),
+        fromRole: member.access.join(", "),
+        ...(input.action === "changeAccess" ? { toRole: input.access.join(", ") } : {}),
       },
     );
     return NextResponse.json({ success: true });
@@ -239,7 +261,7 @@ export async function POST(req: NextRequest) {
 }
 
 /**
- * Gives an email a role, creating its account when there is none: DubGrid
+ * Gives an email its team access, creating its account when there is none: DubGrid
  * accounts otherwise start from an organization's invitation, and a team
  * account belongs to no organization. A new account sets its password from the
  * emailed link.
@@ -263,9 +285,9 @@ async function addMember(
     createdId = created.data.user?.id ?? null;
   }
 
-  const { data, error } = await createRequestSupabaseClient(req).rpc("assign_platform_role", {
+  const { data, error } = await createRequestSupabaseClient(req).rpc("set_platform_team_access", {
     p_email: input.email,
-    p_role: input.role,
+    p_access: input.access,
   });
   if (error) {
     if (createdId) await client.auth.admin.deleteUser(createdId);

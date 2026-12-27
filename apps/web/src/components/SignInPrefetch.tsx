@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { decodeJwt } from "jose";
-import { extractJwtClaims, platformRoleFromClaims } from "@dubgrid/authz";
+import { extractJwtClaims, platformAccessFromClaims, platformRoleCan } from "@dubgrid/authz";
 import { useAuth } from "@/components/AuthProvider";
 import { isSignInRoute } from "@/components/onboarding/public-routes";
 import { primeDashboardQueries } from "@/components/dashboard/dashboardQueries";
@@ -42,11 +42,11 @@ function bootstrapQueryOptions() {
   return { queryKey: queryKeys.org.bootstrap(), ...getOrganizationBootstrapQueryPolicy() };
 }
 
-function teamRoleFromToken(accessToken: string) {
+function teamAccessFromToken(accessToken: string) {
   try {
-    return platformRoleFromClaims(decodeJwt(accessToken));
+    return platformAccessFromClaims(decodeJwt(accessToken));
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -69,9 +69,9 @@ export function primeSignInQueries(
   // the dashboard's data would only be thrown away.
   { dashboard = true }: { dashboard?: boolean } = {},
 ): void {
-  const teamRole = teamRoleFromToken(accessToken);
-  if (teamRole) {
-    primeGridmasterPortal(queryClient, teamRole === "owner");
+  const teamAccess = teamAccessFromToken(accessToken);
+  if (teamAccess.length > 0) {
+    primeGridmasterPortal(queryClient, platformRoleCan(teamAccess, "numbers.read"));
     return;
   }
   const target = signInTarget(accessToken);

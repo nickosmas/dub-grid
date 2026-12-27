@@ -19,9 +19,10 @@ const MFASetup = dynamic(
 );
 
 /**
- * After DubGrid support resets someone's two-factor, holds every app route on
- * enrollment until they set up an authenticator again. A recovery step, not an
- * access boundary: their password already admitted them.
+ * Holds every app route on enrollment for anyone on the DubGrid team without
+ * two-factor, and for anyone whose two-factor support has reset. For a reset it
+ * is a recovery step, not an access boundary: their password already admitted
+ * them. For the team, the server refuses the portal's requests as well.
  */
 export function TwoFactorReenrollGate({ children }: { children: ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -33,7 +34,6 @@ export function TwoFactorReenrollGate({ children }: { children: ReactNode }) {
     Boolean(user) &&
     !isLoading &&
     !perms.isLoading &&
-    !perms.isGridmaster &&
     !perms.isImpersonating &&
     !isPublicRoute(pathname);
   const key = queryKeys.account.mfaReenroll(user?.id ?? "anon");
@@ -50,9 +50,13 @@ export function TwoFactorReenrollGate({ children }: { children: ReactNode }) {
     <main className="flex min-h-dvh items-start justify-center bg-[var(--dg-color-bg)] px-4 py-16">
       <div className="flex w-full max-w-[520px] flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <h1 className="dg-type-page-title">Set up two-factor again</h1>
+          <h1 className="dg-type-page-title">
+            {status.data.forTeam ? "Set up two-factor authentication" : "Set up two-factor again"}
+          </h1>
           <p className="text-[14px] leading-relaxed text-[var(--dg-color-text-secondary)]">
-            We reset two-factor sign-in on your account. Set up an authenticator app to continue.
+            {status.data.forTeam
+              ? "Everyone on the Gridmaster team signs in with two-factor authentication. Set up an authenticator app to continue."
+              : "We reset two-factor sign-in on your account. Set up an authenticator app to continue."}
           </p>
         </div>
         <div className="dg-card">

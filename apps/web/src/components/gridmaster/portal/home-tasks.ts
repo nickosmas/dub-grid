@@ -76,7 +76,7 @@ export function homeTasks({
   return tasks.sort((left, right) => Number(right.urgent) - Number(left.urgent));
 }
 
-/** The people who can take a task: active members whose one role is the task's. */
+/** The people who can take a task: active members who hold the task's role. */
 export function holdersOf(role: PlatformStaffRole, team: PlatformTeamMember[]) {
-  return team.filter((member) => member.role === role && !member.deactivatedAt);
+  return team.filter((member) => member.access.includes(role) && !member.deactivatedAt);
 }

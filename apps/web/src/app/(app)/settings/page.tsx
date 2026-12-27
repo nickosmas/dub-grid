@@ -68,10 +68,10 @@ function SettingsPageContent() {
     canManageCoverageRequirements,
     canViewCoverageRequirements,
     isImpersonating,
-    teamRole,
+    viewerAccess,
     inSample,
   } = usePermissions();
-  const billingHidden = inSample || hidesBilling({ isImpersonating, teamRole });
+  const billingHidden = inSample || hidesBilling({ isImpersonating, viewerAccess });
   const canViewSettingsPage =
     isGridmaster || isSuperAdmin || (role === "admin" && canAccessSettings);
   const isBillingRecoverySection = searchParams.get("section") === "org-billing";
