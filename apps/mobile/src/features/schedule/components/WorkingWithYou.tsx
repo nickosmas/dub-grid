@@ -13,16 +13,15 @@ import {
   mobileHomeGlass,
   mobileRadii,
   mobileSpace,
-  mobileText,
   mobileTextWeighted,
   type MobileColors,
 } from "../../../shared/theme/tokens";
-import { getScheduleItemShiftName, getScheduleItemTypeChip } from "../lib/scheduleScreenChips";
+import { getScheduleItemTypeChip } from "../lib/scheduleScreenChips";
 import { JobPill, getInitials } from "./MyScheduleSections";
 
 const AVATAR_SIZE = 40;
 
-/** Who works beside the viewer, each with their job, under a heading. */
+/** Who works the viewer's shift with them, under a heading: a job where they have one. */
 export function WorkingWithYou({ people }: { people: MobileScheduleEntry[] }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -47,8 +46,7 @@ export function WorkingWithYou({ people }: { people: MobileScheduleEntry[] }) {
       <View style={styles.peopleCard}>
         {people.map((entry, index) => {
           const tone = getAvatarTone(entry.employeeId, isDark, entry.employeeAvatarColor);
-          const item = firstItemOf(entry);
-          const chip = getScheduleItemTypeChip(mobileColors, isDark, item);
+          const chip = getScheduleItemTypeChip(mobileColors, isDark, firstItemOf(entry));
           return (
             <View
               key={entry.employeeId}
@@ -64,14 +62,12 @@ export function WorkingWithYou({ people }: { people: MobileScheduleEntry[] }) {
                   job never cuts the name short. */}
               <View style={styles.personCopy}>
                 <Text style={styles.personName}>{entry.employeeName}</Text>
-                <View style={styles.personJob}>
-                  {/* A General shift has no pill: its own name says what they work. */}
-                  {chip ? (
+                {/* Never their shift's name: it is the viewer's own shift (owner, 2026-12-27). */}
+                {chip ? (
+                  <View style={styles.personJob}>
                     <JobPill chip={chip} compact />
-                  ) : item ? (
-                    <Text style={styles.personShift}>{getScheduleItemShiftName(item)}</Text>
-                  ) : null}
-                </View>
+                  </View>
+                ) : null}
               </View>
             </View>
           );
@@ -153,9 +149,5 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       justifyContent: "center",
       flexShrink: 0,
       maxWidth: "100%",
-    },
-    personShift: {
-      ...mobileText.body,
-      color: mobileColors.textSecondary,
     },
   });
