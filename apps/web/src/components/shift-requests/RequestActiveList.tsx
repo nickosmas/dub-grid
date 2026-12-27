@@ -12,6 +12,7 @@ import {
   showsRequesterFaces,
   type RequesterOf,
 } from "./RequesterFace";
+import { InlineSwapMark } from "./RequestDetailParts";
 import { RequestPeriodBand } from "./RequestPeriodBand";
 import type { ShiftRequest } from "@/types";
 
@@ -33,6 +34,8 @@ export interface ActiveRequestRow {
   weekday: string;
   date: string;
   who: string;
+  /** The other person on a swap, named after the swap symbol. */
+  swapsWith?: string | null;
   summary: string;
   waiting: string | null;
   timeLeft: string | null;
@@ -53,6 +56,9 @@ interface RequestActiveListProps {
   renderDetails: (request: ShiftRequest) => ReactNode;
   compact: boolean;
 }
+
+const spokenWho = (row: ActiveRequestRow) =>
+  row.swapsWith ? `${row.who} swaps with ${row.swapsWith}` : row.who;
 
 const countLabel = (count: number) => count.toLocaleString("en-US");
 
@@ -237,6 +243,12 @@ export function RequestActiveList({
                             }}
                           >
                             {row.who}
+                            {row.swapsWith ? (
+                              <>
+                                {"\u00a0"}
+                                <InlineSwapMark /> {row.swapsWith}
+                              </>
+                            ) : null}
                           </span>
                           <span
                             className="dg-tabular-nums"
@@ -290,7 +302,7 @@ export function RequestActiveList({
                       <Hint content={hint(isOpen ? "Hide details" : "Show details")}>
                         <Button
                           type="button"
-                          aria-label={`${isOpen ? "Hide details" : "Show details"}: ${row.who}, ${row.summary}`}
+                          aria-label={`${isOpen ? "Hide details" : "Show details"}: ${spokenWho(row)}, ${row.summary}`}
                           aria-expanded={isOpen}
                           aria-controls={detailsId}
                           onClick={() => onToggle(request.id)}
