@@ -426,11 +426,14 @@ export const mobileColors = {
   ...colorTokens,
   /** Brand blue as words, which need a lighter blue than a fill does in the dark theme. */
   brandText: colorTokens.brand,
+  /** The chosen side's name on Home's My schedule | Team. */
+  switchLabel: mobileHomeGlass.light.thumbLabel,
   ...MOBILE_LIGHT,
 } as const;
 export const darkMobileColors = {
   ...darkColorTokens,
   brandText: "#4A8FFF",
+  switchLabel: mobileHomeGlass.dark.thumbLabel,
   ...MOBILE_DARK,
 } as const;
 /**

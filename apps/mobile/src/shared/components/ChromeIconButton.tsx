@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileHomeGlass, mobileRadii } from "../theme/tokens";
+import { useGlassTint } from "../layout/GlassSky";
 import { ICON_CONTROL_SIZE } from "./icon-control-style";
 import { Pressable } from "./Pressable";
 
@@ -51,6 +52,8 @@ export function ChromeIconButton({
   const isDark = useIsDarkMode();
   const glass = mobileHomeGlass[isDark ? "dark" : "light"];
   const ground = useContext(ChromeButtonGroundContext);
+  const skyTint = useGlassTint();
+  const glassTint = onTint ? (skyTint ?? undefined) : undefined;
   const grounded = ground
     ? [
         styles.circle,
@@ -92,11 +95,12 @@ export function ChromeIconButton({
             // On the blue, the light glass washes out under a white glyph;
             // the dark glass keeps it legible, as the Week | Month menu does.
             // A new scheme is a new glass: the view doesn't redraw for a changed one.
-            key={onTint ? "dark" : "auto"}
+            key={`${onTint ? "dark" : "auto"} ${glassTint ?? ""}`}
             colorScheme={onTint ? "dark" : "auto"}
             glassEffectStyle="regular"
             isInteractive
             style={styles.circle}
+            tintColor={glassTint}
           >
             {children}
           </GlassView>
