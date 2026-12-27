@@ -138,7 +138,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const seesSessions = platformRoleCan(auth.role, "sessions.read");
+    const seesSessions = platformRoleCan(auth.access, "sessions.read");
     return NextResponse.json({
       users: users.map((user: PlatformUser) => ({
         ...user,
@@ -203,7 +203,7 @@ export async function PATCH(req: NextRequest) {
 
     const { userId, deactivate } = parsed.data;
     const serviceClient = getServiceClient();
-    const target = await loadPersonTarget(serviceClient, userId, auth.role);
+    const target = await loadPersonTarget(serviceClient, userId, auth);
     if (!target) {
       return NextResponse.json(
         { error: "We couldn't find that account. Refresh the page and try again." },

@@ -65,6 +65,8 @@ const FIXED_DESTINATIONS: Record<string, AlertDestination> = {
   security_mfa_changed: SECURITY,
   security_new_device: SECURITY,
   security_session_revoked: SECURITY,
+  security_team_changed: SECURITY,
+  platform_weekly_summary: SECURITY,
   impersonation_start: SECURITY,
   impersonation_end: SECURITY,
 };

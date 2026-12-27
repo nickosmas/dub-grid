@@ -52,7 +52,31 @@ This section replaces the parts of the plan below that it contradicts.
   real organization. It is the only organization a team account may be in, it
   ends with the sign-in or the role, and like every sandbox it sends no push or
   email. Inside it the token's team role counts for nothing.
-- Ownership transfer is not built. There is one Owner.
+
+### Administrators and succession (69f and 69g, migrations 185 and 186)
+
+These replace the points above that they contradict.
+
+- **An Administrator is a `gridmaster` without `profiles.is_platform_owner`.**
+  Impersonation, policies and `is_gridmaster()` work for them unchanged; what
+  stays with an Owner asks `is_platform_owner()` or an Owner-only permission.
+- **`platform_rank` decides who may change whom**: 3 Owner, 2 Administrator,
+  1 working role. The database functions and `canManageTeamMember` agree.
+- **A person can hold several working roles**, one row each. `auth.access` lists
+  what they hold, and `platform_staff_roles` carries it in the token.
+- **Two-factor is required on every deployed version**
+  (`lib/platform-two-factor.ts`): the server refuses the portal's requests and
+  the page holds them on setup. Local and test servers don't ask.
+- **`audit_log` and `role_change_log` are append-only for every API role.** The
+  erasure and deletion functions run as the database owner and still work.
+- **`refuseActionBurst` limits high-impact changes** to 20 an hour per person.
+- **Alerts to Owners come from the audit writer**, so a recorded team change
+  can't skip them. A team account has no phone app, so they are email and the
+  bell.
+- **Succession functions run for the server only.** A direct database call by a
+  signed-in person would skip telling the Owners.
+- **The Owners' daily reminder and Monday summary** ride on
+  `/api/cron/prune-notifications`, before its switch.
 
 ## 1. Decision
 

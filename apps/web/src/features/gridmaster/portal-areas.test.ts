@@ -13,8 +13,9 @@ const values = (tabs: { value: string }[]) => tabs.map((tab) => tab.value);
 const person = { hasAccount: true, hasStaffRecord: true };
 
 describe("what each role's portal holds", () => {
-  it("gives only the Owner a menu", () => {
-    expect(values(portalAreas("owner"))).toEqual([
+  it("gives a menu to Gridmasters, and none to someone with one job", () => {
+    expect(portalAreas(["administrator"])).toEqual(portalAreas(["owner"]));
+    expect(values(portalAreas(["owner"]))).toEqual([
       "home",
       "organizations",
       "people",
@@ -23,53 +24,68 @@ describe("what each role's portal holds", () => {
       "platform",
       "team",
     ]);
-    for (const role of PLATFORM_STAFF_ROLES) expect(portalAreas(role)).toEqual([]);
+    for (const role of PLATFORM_STAFF_ROLES) expect(portalAreas([role])).toEqual([]);
   });
 
   it("opens each role on the page for its job", () => {
-    expect(startArea("support")).toBe("home");
-    expect(startArea("security")).toBe("security");
-    expect(startArea("operations")).toBe("organizations");
-    expect(startArea("billing")).toBe("billing");
-    expect(startArea("engineering")).toBe("platform");
+    expect(startArea(["support"])).toBe("home");
+    expect(startArea(["security"])).toBe("security");
+    expect(startArea(["operations"])).toBe("organizations");
+    expect(startArea(["billing"])).toBe("billing");
+    expect(startArea(["engineering"])).toBe("platform");
+  });
+
+  it("puts each of someone's jobs in their menu, and their tabs together", () => {
+    expect(values(portalAreas(["engineering", "support", "billing"]))).toEqual([
+      "home",
+      "billing",
+      "platform",
+    ]);
+    expect(startArea(["engineering", "billing"])).toBe("billing");
+    expect(values(organizationTabs(["operations", "billing"]))).toEqual([
+      "overview",
+      "invitations",
+      "billing",
+      "configuration",
+    ]);
   });
 
   it("shows an organization by role", () => {
-    expect(values(organizationTabs("support"))).toEqual([
+    expect(values(organizationTabs(["support"]))).toEqual([
       "overview",
       "staff",
       "accounts",
       "invitations",
       "schedule",
     ]);
-    expect(values(organizationTabs("operations"))).toEqual([
+    expect(values(organizationTabs(["operations"]))).toEqual([
       "overview",
       "invitations",
       "configuration",
     ]);
-    expect(values(organizationTabs("billing"))).toEqual(["billing"]);
-    expect(organizationTabs("owner")).toHaveLength(8);
+    expect(values(organizationTabs(["billing"]))).toEqual(["billing"]);
+    expect(organizationTabs(["owner"])).toHaveLength(8);
   });
 
   it("shows a person by role", () => {
-    expect(values(personTabs("support", person))).toEqual([
+    expect(values(personTabs(["support"], person))).toEqual([
       "overview",
       "staff",
       "schedule",
       "notifications",
     ]);
-    expect(values(personTabs("security", person))).toEqual(["overview", "devices", "history"]);
-    expect(personTabs("owner", person)).toHaveLength(6);
+    expect(values(personTabs(["security"], person))).toEqual(["overview", "devices", "history"]);
+    expect(personTabs(["owner"], person)).toHaveLength(6);
   });
 
   it("leaves out tabs the person has nothing for", () => {
-    expect(values(personTabs("owner", { hasAccount: false, hasStaffRecord: true }))).toEqual([
+    expect(values(personTabs(["owner"], { hasAccount: false, hasStaffRecord: true }))).toEqual([
       "overview",
       "staff",
       "schedule",
       "history",
     ]);
-    expect(values(personTabs("owner", { hasAccount: true, hasStaffRecord: false }))).toEqual([
+    expect(values(personTabs(["owner"], { hasAccount: true, hasStaffRecord: false }))).toEqual([
       "overview",
       "notifications",
       "devices",
@@ -77,10 +93,11 @@ describe("what each role's portal holds", () => {
     ]);
   });
 
-  it("keeps the billing defaults and people's place in the menu to the Owner", () => {
-    expect(values(billingTabs("billing"))).toEqual(["accounts", "history"]);
-    expect(values(billingTabs("owner"))).toContain("defaults");
-    expect(values(securityTabs("security"))[0]).toBe("people");
-    expect(values(securityTabs("owner"))).not.toContain("people");
+  it("keeps the billing defaults to an Owner", () => {
+    expect(values(billingTabs(["administrator"]))).toEqual(["accounts", "history"]);
+    expect(values(billingTabs(["billing"]))).toEqual(["accounts", "history"]);
+    expect(values(billingTabs(["owner"]))).toContain("defaults");
+    expect(values(securityTabs(["security"]))[0]).toBe("people");
+    expect(values(securityTabs(["owner"]))).not.toContain("people");
   });
 });

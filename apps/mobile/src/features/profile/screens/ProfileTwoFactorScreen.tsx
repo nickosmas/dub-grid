@@ -37,7 +37,6 @@ import {
 import { mobileMonospaceFamily } from "../../../shared/theme/monospace";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import {
-  ProfileInfoRow,
   ProfileList,
   ProfileListAction,
   ProfilePanel,
@@ -455,14 +454,6 @@ export default function ProfileTwoFactorScreen() {
         </ProfileSection>
       ) : (
         <ProfileSection description="An authenticator app generates a short code that the app asks for alongside your password, so a stolen password isn't enough to sign in.">
-          <ProfileList>
-            <ProfileInfoRow
-              iconName="permissions"
-              isLast
-              label="Status"
-              value={needsReconciliation ? "Needs refresh" : mfaEnabled ? "Enabled" : "Not enabled"}
-            />
-          </ProfileList>
           {IS_NATIVE_LIST ? (
             <ProfileList>
               {needsReconciliation ? (

@@ -68,10 +68,22 @@ async function fetchTeamAccountIds(
   ]);
   if (owners.error) throw owners.error;
   if (members.error) throw members.error;
-  return new Set([
+  const team = new Set([
     ...owners.data.filter((row) => row.platform_role === "gridmaster").map((row) => row.id),
     ...members.data.map((row) => row.user_id),
   ] as string[]);
+
+  // An Owner or Administrator who left holds no role any more, but every
+  // account they worked in still names them.
+  const others = actorIds.filter((id) => !team.has(id));
+  if (others.length === 0) return team;
+  const sessions = await serviceClient
+    .from("impersonation_sessions")
+    .select("gridmaster_id")
+    .in("gridmaster_id", others);
+  if (sessions.error) throw sessions.error;
+  for (const row of sessions.data) team.add(row.gridmaster_id as string);
+  return team;
 }
 
 /**

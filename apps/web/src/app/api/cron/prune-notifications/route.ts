@@ -6,6 +6,7 @@ import * as Sentry from "@/lib/sentry";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { serverEnv } from "@/lib/env.server";
 import { bearerMatchesSecret } from "@/lib/cron-auth";
+import { runOwnerDigest } from "@/features/gridmaster/server/owner-digest";
 import { REPEAT_GUARD_NOTIFICATION_TYPES } from "@/features/notifications/server/events";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +58,7 @@ async function prune(db: Db, kind: Kind, now: number): Promise<number> {
  * Runs daily via the vercel.json crons block (F-143). Read and archived
  * alerts go after 180 days and email records after 90; unread alerts and the
  * alerts that stop a repeat are kept. The activity log is the lasting record.
+ * It also sends the Owners' reminders and weekly summary, on the same schedule.
  */
 export async function GET(req: NextRequest) {
   const secret = serverEnv?.CRON_SECRET;
@@ -67,11 +69,19 @@ export async function GET(req: NextRequest) {
   if (!bearerMatchesSecret(req.headers.get("authorization"), secret)) {
     return NextResponse.json({ error: API_ERRORS.UNAUTHORIZED }, { status: 401 });
   }
+  const db = getServiceClient();
+  // Before the switch below, which people under an Owner can turn off.
+  try {
+    await runOwnerDigest(db, new Date());
+  } catch (error) {
+    Sentry.captureException(error, { extra: { context: "owner-digest" } });
+    logger.error({ error }, "prune-notifications: Owner digest failed");
+  }
+
   if (!(await isFeatureEnabled("cron_prune_notifications"))) {
     return NextResponse.json({ ok: true, skipped: true, reason: "disabled" });
   }
 
-  const db = getServiceClient();
   const now = Date.now();
   try {
     const alerts = await prune(db, "alerts", now);

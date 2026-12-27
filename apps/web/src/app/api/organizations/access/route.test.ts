@@ -178,6 +178,7 @@ describe("DELETE /api/organizations/access", () => {
       orgId: SANDBOX_ORG_ID,
       userClient,
       permissions: { isGridmaster: false },
+      platformAccess: [],
     });
 
     const membershipRow = {
@@ -231,6 +232,7 @@ describe("DELETE /api/organizations/access", () => {
       orgId: REQUESTED_ORG_ID,
       userClient,
       permissions: { isGridmaster: true },
+      platformAccess: ["owner"],
     });
     requireSensitiveActionAuth.mockResolvedValueOnce({ user: { id: ACTOR_ID } });
     membershipSelectEq2.mockResolvedValue({
@@ -258,6 +260,7 @@ describe("DELETE /api/organizations/access", () => {
       orgId: REQUESTED_ORG_ID,
       userClient,
       permissions: { isGridmaster: true },
+      platformAccess: ["owner"],
     });
     requireSensitiveActionAuth.mockResolvedValueOnce({
       response: new Response(JSON.stringify({ code: "STEP_UP_REQUIRED", method: "totp" }), {
@@ -299,6 +302,7 @@ describe("PATCH /api/organizations/access notifications", () => {
       orgId: REQUESTED_ORG_ID,
       userClient,
       permissions: { isGridmaster: false },
+      platformAccess: [],
     });
     profileMaybeSingle.mockResolvedValue({
       data: { first_name: "Target", last_name: "User", platform_role: "none", created_at: null },
@@ -347,6 +351,7 @@ describe("PATCH /api/organizations/access notifications", () => {
       orgId: REQUESTED_ORG_ID,
       userClient,
       permissions: { isGridmaster: true },
+      platformAccess: ["owner"],
     });
     requireSensitiveActionAuth.mockResolvedValueOnce({
       response: new Response(JSON.stringify({ code: "STEP_UP_REQUIRED", method: "totp" }), {
@@ -376,6 +381,7 @@ describe("PATCH /api/organizations/access notifications", () => {
       orgId: REQUESTED_ORG_ID,
       userClient,
       permissions: { isGridmaster: true },
+      platformAccess: ["owner"],
     });
     requireSensitiveActionAuth.mockResolvedValueOnce({
       response: new Response(JSON.stringify({ code: "STEP_UP_REQUIRED", method: "totp" }), {

@@ -10,7 +10,7 @@ import { useNavigationGuard } from "@/components/NavigationGuardProvider";
 import { toast } from "sonner";
 import { extractErrorMessage } from "@/lib/error-handling";
 import { isRequestTimeout } from "@/lib/fetch-with-timeout";
-import { ShieldCheck, ShieldOff, Copy, Check } from "lucide-react";
+import { Copy, Check } from "lucide-react";
 import { MaybeHint } from "@/components/ui/hint";
 import {
   BROWSER_TOTP_FRIENDLY_NAME,
@@ -287,7 +287,7 @@ export function MFASetup({ mfaEnabled, onStatusChange }: MFASetupProps) {
   // their `copied` timers.
   const copy = useAsyncAction(copySecret);
 
-  // ── Idle state: show status and enable/disable button ──
+  // ── Idle state: say what two-factor does and turn it on or off ──
   if (step === "idle") {
     if (needsReconciliation) {
       return (
@@ -303,34 +303,17 @@ export function MFASetup({ mfaEnabled, onStatusChange }: MFASetupProps) {
     }
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {mfaEnabled ? (
-            <ShieldCheck size={18} style={{ color: "var(--dg-color-success-text)" }} />
-          ) : (
-            <ShieldOff size={18} style={{ color: "var(--dg-color-text-muted)" }} />
-          )}
-          <span
-            style={{
-              fontSize: "var(--dg-fs-body-sm)",
-              color: "var(--dg-color-text-primary)",
-              fontWeight: 500,
-            }}
-          >
-            {mfaEnabled
-              ? "Two-factor authentication is enabled."
-              : "Two-factor authentication is not enabled."}
-          </span>
-        </div>
         <p
           style={{
-            fontSize: "var(--dg-fs-body-sm)",
+            fontSize: "var(--dg-fs-label)",
+            lineHeight: 1.45,
             color: "var(--dg-color-text-muted)",
             margin: 0,
           }}
         >
           {mfaEnabled
             ? "Signing in asks for a code from your authenticator app."
-            : "Signing in will ask for a code from an authenticator app."}
+            : "Two-factor adds a code from an authenticator app when you sign in."}
         </p>
         <div className="dg-footer-bar dg-footer-bar--bleed flex justify-end">
           {mfaEnabled ? (

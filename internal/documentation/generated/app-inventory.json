@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:8cde9024836ca304219bd5c6474c98bc2ca7313b2f243f451d99a7eb16b3394e",
+  "sourceDigest": "sha256:d6087b694058c374a94a114cac90699cdbdcd18040761ae1ffd5214b1c0455b4",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1631,6 +1631,15 @@
       }
     },
     {
+      "id": "http:GET:/api/gridmaster/succession",
+      "method": "GET",
+      "path": "/api/gridmaster/succession",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/succession/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/gridmaster/team",
       "method": "GET",
       "path": "/api/gridmaster/team",
@@ -2858,6 +2867,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/subscription/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/gridmaster/succession",
+      "method": "POST",
+      "path": "/api/gridmaster/succession",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/succession/route.ts"
       }
     },
     {
@@ -6038,13 +6056,33 @@
       }
     },
     {
-      "id": "migration:185_support_visit_privacy.sql",
+      "id": "migration:185_platform_administrators.sql",
       "version": "185",
-      "name": "support_visit_privacy",
-      "file": "185_support_visit_privacy.sql",
-      "sha256": "4d843d41c9b14306792db67dddf0370a03a8e74e8b89d55d09ff769e0f2790be",
+      "name": "platform_administrators",
+      "file": "185_platform_administrators.sql",
+      "sha256": "1b8efae4ed5dde8ee1f26bba678cd7e8ab34311145bf8fb303d2050d5bb33270",
       "source": {
-        "path": "supabase/migrations/185_support_visit_privacy.sql"
+        "path": "supabase/migrations/185_platform_administrators.sql"
+      }
+    },
+    {
+      "id": "migration:186_platform_succession.sql",
+      "version": "186",
+      "name": "platform_succession",
+      "file": "186_platform_succession.sql",
+      "sha256": "a5539fcc6b1c2a843cbc3022db913760fd38570238fc0bf0faf52c0787b0d385",
+      "source": {
+        "path": "supabase/migrations/186_platform_succession.sql"
+      }
+    },
+    {
+      "id": "migration:187_support_visit_privacy.sql",
+      "version": "187",
+      "name": "support_visit_privacy",
+      "file": "187_support_visit_privacy.sql",
+      "sha256": "c52c12a7251c2f24ed4e1c144017a809bcb0325bacb0f38f8ed66e5421a7198f",
+      "source": {
+        "path": "supabase/migrations/187_support_visit_privacy.sql"
       }
     }
   ],
@@ -6407,6 +6445,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/180_platform_team_roles.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_succession",
+      "schema": "public",
+      "table": "platform_succession",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/186_platform_succession.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/186_platform_succession.sql"
       }
     },
     {

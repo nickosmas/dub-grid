@@ -50,7 +50,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
     }
 
     const serviceClient = getServiceClient();
-    const target = await loadPersonTarget(serviceClient, params.data.userId, auth.role);
+    const target = await loadPersonTarget(serviceClient, params.data.userId, auth);
     if (!target) return NextResponse.json({ error: NOT_FOUND }, { status: 404 });
 
     const { error } = await serviceClient

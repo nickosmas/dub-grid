@@ -4,7 +4,7 @@ import {
   buildPermissionContext,
   scheduleViewerVisibility,
   type PlatformPermission,
-  type PlatformTeamRole,
+  type PlatformAccess,
   type ScheduleVisibility,
 } from "@dubgrid/authz";
 import { fetchHiddenEmployeeIds, fetchHiddenInternalUserIds } from "@dubgrid/data-access";
@@ -119,7 +119,8 @@ export interface AuthorizedOrgRequest {
   actor: User;
   permissions: PermissionContext;
   /** The caller's DubGrid team role, when that is what admitted them. */
-  platformRole: PlatformTeamRole | null;
+  /** What the caller holds on the DubGrid team, when that is what let them in. */
+  platformAccess: PlatformAccess;
   serviceClient: ReturnType<typeof getServiceClient>;
   userClient: ReturnType<typeof createRequestSupabaseClient>;
   /**
@@ -457,7 +458,7 @@ async function authorizeOrganizationView(
       ? { ...caller.user, id: view.targetUserId, email: undefined }
       : caller.user,
     permissions,
-    platformRole: null,
+    platformAccess: [],
     serviceClient,
     userClient: createRequestSupabaseClient(req),
     orgId,
@@ -584,7 +585,7 @@ export async function requireOrgPermissions(
       .maybeSingle(),
     serviceClient
       .from("profiles")
-      .select("platform_role, deactivated_at, terminated_at")
+      .select("platform_role, is_platform_owner, deactivated_at, terminated_at")
       .eq("id", auth.user.id)
       .maybeSingle(),
     serviceClient
@@ -626,15 +627,17 @@ export async function requireOrgPermissions(
     };
   }
 
-  let platformRole: PlatformTeamRole | null =
-    profile?.platform_role === "gridmaster" && !inSample ? "owner" : null;
-  if (!platformRole && !membership && !inSample && options?.platformPermission) {
+  let platformAccess: PlatformAccess =
+    profile?.platform_role === "gridmaster" && !inSample
+      ? [profile.is_platform_owner === true ? "owner" : "administrator"]
+      : [];
+  if (platformAccess.length === 0 && !membership && !inSample && options?.platformPermission) {
     const platform = await requirePlatformPermission(req, options.platformPermission);
     if (!("response" in platform) && platform.user.id === auth.user.id) {
-      platformRole = platform.role;
+      platformAccess = platform.access;
     }
   }
-  const isGridmaster = platformRole != null;
+  const isGridmaster = platformAccess.length > 0;
   if (!isGridmaster && !membership) {
     return { response: forbiddenResponse(API_ERRORS.NOT_ORG_MEMBER) };
   }
@@ -728,7 +731,7 @@ export async function requireOrgPermissions(
   return {
     actor: auth.user,
     permissions,
-    platformRole,
+    platformAccess,
     serviceClient,
     userClient,
     orgId,

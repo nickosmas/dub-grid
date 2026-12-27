@@ -21,7 +21,7 @@ function builder(key: string) {
 let invoiceCalls = 0;
 vi.mock("@/lib/api-auth", () => ({
   requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
-    role: "owner",
+    access: ["owner"],
     ...(await requirePlatformPermission(req, permission)),
   }),
   refusePlatformAction: () => null,

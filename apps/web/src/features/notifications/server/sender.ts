@@ -67,6 +67,8 @@ export const NOTIFICATION_CATEGORIES: Record<string, string> = {
   security_mfa_changed: "security",
   security_new_device: "security",
   security_session_revoked: "security",
+  security_team_changed: "security",
+  platform_weekly_summary: "security",
   // system
   impersonation_start: "system",
   impersonation_end: "system",

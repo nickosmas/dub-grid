@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  canManageTeamMember,
   PLATFORM_PERMISSIONS,
   PLATFORM_STAFF_ROLES,
+  platformAccessFromClaims,
   platformRoleCan,
-  platformRoleFromClaims,
   type PlatformPermission,
   type PlatformStaffRole,
 } from "./platform-permissions";
@@ -56,17 +57,57 @@ describe("platform permissions", () => {
     }
   });
 
-  it("reads the role from claims, the Owner first", () => {
-    expect(platformRoleFromClaims({ platform_role: "gridmaster" })).toBe("owner");
-    expect(
-      platformRoleFromClaims({ platform_role: "gridmaster", platform_staff_role: "support" }),
-    ).toBe("owner");
-    expect(platformRoleFromClaims({ platform_role: "none", platform_staff_role: "billing" })).toBe(
-      "billing",
+  it("keeps from an Administrator only what could harm every customer or change who is in charge", () => {
+    const reserved = PLATFORM_PERMISSIONS.filter(
+      (permission) => !platformRoleCan("administrator", permission),
+    );
+    expect(reserved.sort()).toEqual([
+      "billing.defaults",
+      "billing.switch",
+      "team.administrators",
+      "team.owners",
+    ]);
+  });
+
+  it("gives someone with several roles what any of them allows", () => {
+    const held = PLATFORM_PERMISSIONS.filter((permission) =>
+      platformRoleCan(["billing", "engineering"], permission),
+    );
+    expect(held.sort()).toEqual([...APPROVED.billing, ...APPROVED.engineering].sort());
+    expect(platformRoleCan([], "billing.read")).toBe(false);
+  });
+
+  it("lets people manage only those below them, and Owners each other", () => {
+    expect(canManageTeamMember(["owner"], ["owner"])).toBe(true);
+    expect(canManageTeamMember(["owner"], ["administrator"])).toBe(true);
+    expect(canManageTeamMember(["administrator"], ["support", "billing"])).toBe(true);
+    expect(canManageTeamMember(["administrator"], ["administrator"])).toBe(false);
+    expect(canManageTeamMember(["administrator"], ["owner"])).toBe(false);
+    expect(canManageTeamMember(["security"], ["support"])).toBe(false);
+    expect(canManageTeamMember(["security"], [])).toBe(false);
+  });
+
+  it("reads what someone holds from claims, Gridmasters first", () => {
+    expect(platformAccessFromClaims({ platform_role: "gridmaster", platform_owner: true })).toEqual(
+      ["owner"],
     );
     expect(
-      platformRoleFromClaims({ platform_role: "none", platform_staff_role: "owner" }),
-    ).toBeNull();
-    expect(platformRoleFromClaims({ platform_role: "none" })).toBeNull();
+      platformAccessFromClaims({ platform_role: "gridmaster", platform_owner: false }),
+    ).toEqual(["administrator"]);
+    expect(
+      platformAccessFromClaims({
+        platform_role: "none",
+        platform_staff_roles: ["billing", "owner"],
+      }),
+    ).toEqual(["billing"]);
+    expect(platformAccessFromClaims({ platform_role: "none", platform_owner: true })).toEqual([]);
+    expect(platformAccessFromClaims({ platform_role: "none" })).toEqual([]);
+  });
+
+  it("still reads a token from before migration 185", () => {
+    expect(platformAccessFromClaims({ platform_role: "gridmaster" })).toEqual(["owner"]);
+    expect(
+      platformAccessFromClaims({ platform_role: "none", platform_staff_role: "billing" }),
+    ).toEqual(["billing"]);
   });
 });

@@ -120,13 +120,14 @@ describe.runIf(reachable)("Gridmaster direct writes (054, live DB)", () => {
 
   const renameDepartments = `UPDATE public.departments SET name = name WHERE org_id = $1`;
   const deleteDepartments = `DELETE FROM public.departments WHERE org_id = $1`;
-  const insertFlag = `INSERT INTO public.platform_feature_flags (key, enabled) VALUES ('f74_probe', false)`;
+  const insertDepartment = `INSERT INTO public.departments (org_id, name, abbr, type)
+    VALUES ($1, 'F74 probe', 'F74', 'scheduled')`;
 
   it("lets a stale Gridmaster token change nothing", async () => {
     const stale = { sub: gridmaster, ...password(3600) };
     expect(await asCaller(stale, renameDepartments, [calmHaven])).toEqual({ rows: 0 });
     expect(await asCaller(stale, deleteDepartments, [calmHaven])).toEqual({ rows: 0 });
-    expect(await asCaller(stale, insertFlag, [])).toEqual({
+    expect(await asCaller(stale, insertDepartment, [calmHaven])).toEqual({
       error: expect.stringMatching(/row-level security/),
     });
   });
@@ -136,7 +137,20 @@ describe.runIf(reachable)("Gridmaster direct writes (054, live DB)", () => {
     const renamed = await asCaller(fresh, renameDepartments, [calmHaven]);
     expect(renamed).toEqual({ rows: expect.any(Number) });
     expect((renamed as { rows: number }).rows).toBeGreaterThan(0);
-    expect(await asCaller(fresh, insertFlag, [])).toEqual({ rows: 1 });
+    expect(await asCaller(fresh, insertDepartment, [calmHaven])).toEqual({ rows: 1 });
+  });
+
+  it("changes a feature flag through the server only, whoever asks (185)", async () => {
+    const fresh = { sub: gridmaster, ...password(10) };
+    for (const sql of [
+      `INSERT INTO public.platform_feature_flags (key, enabled) VALUES ('f74_probe', false)`,
+      `UPDATE public.platform_feature_flags SET enabled = enabled`,
+      `DELETE FROM public.platform_feature_flags`,
+    ]) {
+      expect(await asCaller(fresh, sql, [])).toEqual({
+        error: expect.stringMatching(/permission denied/),
+      });
+    }
   });
 
   it("judges an ordinary member's own writes exactly as before", async () => {

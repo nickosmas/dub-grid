@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
-import { requirePlatformPermission } from "@/lib/api-auth";
+import { refusePlatformAction, requirePlatformPermission } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -28,6 +28,8 @@ async function dropFlagCaches(): Promise<void> {
   // Server Actions.)
   revalidateTag(PLATFORM_FLAGS_TAG, { expire: 0 });
 }
+
+const BILLING_FLAG = "stripe";
 
 const updateSchema = z.object({
   key: z.string().min(1),
@@ -116,6 +118,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
   }
   const { key, enabled, expectedUpdatedAt } = parsed.data;
+  // Turning this one off stops billing for every organization.
+  if (key === BILLING_FLAG && !enabled) {
+    const refusal = refusePlatformAction(auth, "billing.switch");
+    if (refusal) return refusal;
+  }
 
   try {
     const serviceClient = getServiceClient();

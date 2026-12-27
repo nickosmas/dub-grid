@@ -13,7 +13,7 @@ vi.mock("@/lib/api-auth", () => ({
     rpc: requestRpc,
   }),
   requirePlatformPermission: async (req: NextRequest, permission: unknown) => ({
-    role: "owner",
+    access: ["owner"],
     ...(await requirePlatformPermission(req, permission)),
   }),
   refusePlatformAction: () => null,
@@ -282,7 +282,31 @@ describe("GET /api/gridmaster/security/sessions", () => {
     });
   });
 
-  it("shows a team member's session to the Owner only, apart from the users", async () => {
+  it("keeps an Owner's session from an Administrator", async () => {
+    requirePlatformPermission.mockResolvedValue({
+      user: { id: "admin" },
+      access: ["administrator"],
+    });
+    const base = serviceFrom.getMockImplementation()!;
+    serviceFrom.mockImplementation((table: string) =>
+      table === "user_sessions"
+        ? makeServiceBuilder(table, [
+            {
+              id: "66666666-6666-4666-8666-666666666666",
+              user_id: "99999999-9999-4999-8999-999999999999",
+              org_id: null,
+              last_active_at: new Date().toISOString(),
+            },
+          ])
+        : base(table),
+    );
+    const response = await GET(
+      new NextRequest("http://localhost/api/gridmaster/security/sessions"),
+    );
+    expect(await response.json()).toMatchObject({ sessions: [], gridmasterSessions: [] });
+  });
+
+  it("shows a team member's session only to someone above them, apart from the users", async () => {
     const base = serviceFrom.getMockImplementation()!;
     serviceFrom.mockImplementation((table: string) =>
       table === "user_sessions"
@@ -305,7 +329,13 @@ describe("GET /api/gridmaster/security/sessions", () => {
       expect.objectContaining({ userId: STAFF_ID, userEmail: "support@example.com" }),
     ]);
 
-    requirePlatformPermission.mockResolvedValue({ user: { id: "security" }, role: "security" });
+    requirePlatformPermission.mockResolvedValue({
+      user: { id: "admin" },
+      access: ["administrator"],
+    });
+    expect((await read()).gridmasterSessions).toHaveLength(1);
+
+    requirePlatformPermission.mockResolvedValue({ user: { id: "security" }, access: ["security"] });
     const security = await read();
     expect(security.sessions).toEqual([]);
     expect(security.gridmasterSessions).toEqual([]);

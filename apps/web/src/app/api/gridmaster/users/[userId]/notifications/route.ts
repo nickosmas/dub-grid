@@ -23,7 +23,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ userId:
 
     const serviceClient = getServiceClient();
     // Another Gridmaster's account is not a person page target (43b).
-    const target = await loadPersonTarget(serviceClient, parsed.data.userId, auth.role);
+    const target = await loadPersonTarget(serviceClient, parsed.data.userId, auth);
     if (!target) {
       return NextResponse.json(
         { error: "We couldn't find that account. Refresh the page and try again." },

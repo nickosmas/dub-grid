@@ -452,13 +452,14 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
         [id, userId],
       );
       const [cell] = cells;
-      const { rows: clock } = await client.query<{ today: string }>(
-        `SELECT public.org_today($1)::text AS today`,
+      expect(cell!.published).toBe(cell!.cells);
+      // Two weeks, or three on a Sunday, when yesterday falls in the week before.
+      const { rows: today } = await client.query<{ key: string }>(
+        `SELECT public.org_today($1)::text AS key`,
         [id],
       );
-      const sampleDays = samplePeriod(clock[0]!.today).dates.length;
-      expect(cell!.published).toBe(cell!.cells);
-      expect(cell!.days).toBe(sampleDays);
+      const days = samplePeriod(today[0]!.key).dates.length;
+      expect(cell!.days).toBe(days);
       expect(cell!.own).toBeGreaterThan(0);
 
       const { rows: absences } = await client.query<{ days: number }>(
@@ -477,7 +478,7 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
            FROM public.publish_history h WHERE h.org_id = $1`,
         [id],
       );
-      expect(history).toEqual([{ change_count: changes, days: sampleDays, added: changes }]);
+      expect(history).toEqual([{ change_count: changes, days, added: changes }]);
 
       const { rows: requests } = await client.query(
         `SELECT r.type, r.status, r.requester_shift_key = g.shift_key AS keyed,

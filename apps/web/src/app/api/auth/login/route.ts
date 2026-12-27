@@ -1,7 +1,7 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { decodeJwt } from "jose";
 import { z } from "zod";
-import { platformRoleFromClaims } from "@dubgrid/authz";
+import { platformAccessFromClaims } from "@dubgrid/authz";
 import {
   ACCOUNT_DISABLED_CODE,
   ACCOUNT_DISABLED_MESSAGE,
@@ -101,7 +101,7 @@ async function isGridmasterAccount(
   userId: string,
   claims: ReturnType<typeof decodeJwt>,
 ): Promise<boolean> {
-  if (platformRoleFromClaims(claims)) return true;
+  if (platformAccessFromClaims(claims).length > 0) return true;
   // A present non-gridmaster claim came from the same access-token hook and is
   // already authoritative for this session. Avoid an extra profile lookup on
   // the normal organization-login path.
@@ -353,7 +353,7 @@ async function orchestratePostSignIn(
     // The token predates the access-token hook (isGridmasterAccount fell back
     // to the profile): refresh once so the hook stamps platform_role before we
     // navigate. A token that already carries it needs no second mint.
-    if (!platformRoleFromClaims(claims)) {
+    if (platformAccessFromClaims(claims).length === 0) {
       const refreshed = await refreshGridmasterSession(session);
       if (!refreshed.ok) return refreshed;
       session = refreshed.session;

@@ -147,7 +147,7 @@ function DashboardContent() {
 }
 
 export default function DashboardPageContent() {
-  const { isGridmaster, teamRole, isImpersonating, isLoading } = usePermissions();
+  const { isGridmaster, teamAccess, isImpersonating, isLoading } = usePermissions();
 
   if (isLoading) {
     return <ProgressBar loading />;
@@ -155,7 +155,7 @@ export default function DashboardPageContent() {
 
   // The team also sees its portal from the default post-login route, unless it
   // has an organization open.
-  if (opensPortal({ isGridmaster, isImpersonating, teamRole })) {
+  if (opensPortal({ isGridmaster, isImpersonating, teamAccess })) {
     return <GridmasterPortal />;
   }
 

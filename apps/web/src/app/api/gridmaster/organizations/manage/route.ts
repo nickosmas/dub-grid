@@ -11,6 +11,7 @@ import {
   requireSensitiveActionAuth,
   stepUpResponseForRefusal,
 } from "@/lib/api-auth";
+import { refuseActionBurst } from "@/lib/platform-impact";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { composeOrganizationAddress } from "@/lib/organization-profile";
 import { rowToOrganization } from "@/lib/db/mappers";
@@ -110,6 +111,13 @@ const ACTION_PERMISSIONS = {
   createOrganizationSetup: "organizations.manage",
 } as const satisfies Record<z.infer<typeof requestSchema>["action"], PlatformPermission>;
 
+/** Counted against the hourly limit: each can shut an organization out or hand it over. */
+const HIGH_IMPACT_ACTIONS: ReadonlySet<string> = new Set([
+  "archiveOrganization",
+  "suspendOrganization",
+  "assignOrgRoleByEmail",
+]);
+
 // The organization cache and the login page's slug lookup (including its
 // suspended/archived state, kept for up to a day) would otherwise let members
 // keep passing the gate after a suspension and the sign-in page keep treating
@@ -194,6 +202,11 @@ export async function POST(req: NextRequest) {
     if ("response" in assurance) {
       return assurance.response;
     }
+  }
+
+  if (HIGH_IMPACT_ACTIONS.has(parsed.data.action)) {
+    const burst = await refuseActionBurst(req, auth.user);
+    if (burst) return burst;
   }
 
   const rpcClient = platformRpcClient(req, auth);
