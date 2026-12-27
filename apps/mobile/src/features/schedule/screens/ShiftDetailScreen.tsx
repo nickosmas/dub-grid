@@ -1154,6 +1154,23 @@ export default function ShiftDetailScreen({
   );
   const requestSheetOverlay = requestConfirmations("inline");
 
+  // A step past the first goes back from the sheet's left; the X still closes it all.
+  const stepBack =
+    createRequestMutation.isPending || !shiftEntry
+      ? undefined
+      : requestMode === "swap" && selectedTargetEntry
+        ? () => {
+            setSelectedSwapDate(selectedTargetEntry.date);
+            setSelectedTargetShift(null);
+          }
+        : requestMode === "coverage" && coverageRequestType
+          ? () => {
+              setCoverageRequestType(null);
+              setSelectedTargetedPickupEmployeeId(null);
+              setSelectedCalloffAbsenceTypeId(null);
+            }
+          : undefined;
+
   const requestSheetFooter = hasRequestSheetFooter ? (
     <>
       {createRequestError ? <InlineError message={createRequestError} /> : null}
@@ -1167,17 +1184,7 @@ export default function ShiftDetailScreen({
               onPress={handleSubmitRequest}
             />
           }
-        >
-          <Button
-            disabled={createRequestMutation.isPending}
-            label="Back"
-            onPress={() => {
-              setSelectedSwapDate(selectedTargetEntry.date);
-              setSelectedTargetShift(null);
-            }}
-            tone="neutral"
-          />
-        </SheetActions>
+        />
       ) : null}
 
       {requestMode === "coverage" && coverageRequestType && shiftEntry ? (
@@ -1190,18 +1197,7 @@ export default function ShiftDetailScreen({
               onPress={handleSubmitCoverageRequest}
             />
           }
-        >
-          <Button
-            disabled={createRequestMutation.isPending}
-            label="Back"
-            onPress={() => {
-              setCoverageRequestType(null);
-              setSelectedTargetedPickupEmployeeId(null);
-              setSelectedCalloffAbsenceTypeId(null);
-            }}
-            tone="neutral"
-          />
-        </SheetActions>
+        />
       ) : null}
     </>
   ) : undefined;
@@ -1814,6 +1810,7 @@ export default function ShiftDetailScreen({
         hasUnsavedChanges={requestGuard.isDirty}
         title={getRequestModeTitle("swap")}
         visible={requestMode === "swap"}
+        onBack={stepBack}
         onDismiss={requestGuard.requestClose}
         overlay={requestSheetOverlay}
       >
@@ -1825,7 +1822,7 @@ export default function ShiftDetailScreen({
         dismissDisabled={createRequestMutation.isPending}
         footer={requestSheetFooter}
         hasUnsavedChanges={requestGuard.isDirty}
-        header={<SheetHeader title={getRequestModeTitle(requestMode)} />}
+        header={<SheetHeader title={getRequestModeTitle(requestMode)} onBack={stepBack} />}
         overlay={requestSheetOverlay}
         scrollable
         visible={requestMode === "coverage"}

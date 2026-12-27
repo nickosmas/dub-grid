@@ -95,7 +95,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     sectionTitle: {
       ...mobileTextWeighted("sectionTitle", "semibold"),
       paddingHorizontal: mobileSpace.sm,
-      color: mobileColors.textPrimary,
+      color: mobileColors.textMuted,
     },
     sectionTitleOnBlue: {
       color: mobileHomeGlass.text,

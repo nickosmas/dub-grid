@@ -29,11 +29,7 @@ export function ShiftChangeAlertSheet({
     <BottomSheetModal
       accessibilityLabel="Dismiss what changed"
       debugName="Alert: what changed"
-      footer={
-        <SheetActions primaryAction={<Button label="Done" onPress={onDismiss} tone="primary" />}>
-          <Button label="Open day" onPress={onOpenSchedule} tone="secondary" />
-        </SheetActions>
-      }
+      footer={<SheetActions primaryAction={<Button label="Open day" onPress={onOpenSchedule} />} />}
       header={<SheetHeader title="What changed" />}
       scrollable
       visible={days !== null}

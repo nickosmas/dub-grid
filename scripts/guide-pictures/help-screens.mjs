@@ -104,7 +104,7 @@ export const HELP_SCREENS = {
       await page.goto(`${origin}/people/${PERSON.id}`, { waitUntil: "domcontentloaded" });
       await page.getByRole("button", { name: "Change access" }).click();
       await takeWindow(page, take, "access");
-      await page.getByRole("button", { name: "Edit admin access" }).click();
+      await page.getByRole("button", { name: "Edit permissions" }).click();
       await takeWindow(page, take, "permissions", 520);
       await asRegularUser(page);
       await page.goto(`${origin}/people`, { waitUntil: "domcontentloaded" });

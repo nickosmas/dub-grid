@@ -41,7 +41,7 @@ describe("PersonInviteSheet", () => {
   it("closes without asking while it still holds the default role", () => {
     const { onDismiss } = renderSheet();
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
@@ -50,7 +50,7 @@ describe("PersonInviteSheet", () => {
     const { onDismiss } = renderSheet();
 
     fireEvent.click(screen.getByText(ORG_ROLE_LABELS.admin));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     expect(screen.getByText("Discard your changes?")).toBeInTheDocument();
     const alert = within(screen.getByRole("alert"));

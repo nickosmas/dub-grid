@@ -1555,13 +1555,7 @@ export default function RequestsScreen({
                 }
               />
             }
-          >
-            <Button
-              label={shownConfirmation?.feedback.dismissLabel ?? "Cancel"}
-              onPress={decisionNoteGuard.requestClose}
-              tone="neutral"
-            />
-          </SheetActions>
+          />
         }
         header={
           <SheetHeader

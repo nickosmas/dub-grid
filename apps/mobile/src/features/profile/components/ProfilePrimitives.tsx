@@ -194,12 +194,15 @@ export function ProfileHeroMeta({ label, value }: { label: string; value: string
 export function ProfileSection({
   title,
   description,
+  footnote,
   holdsGroups = false,
   children,
   style,
 }: {
   title?: string;
   description?: string;
+  /** A quiet line under the card, for what its rows leave unsaid. */
+  footnote?: string;
   /** Holds several labelled choice groups, each headed and spaced like a section of its own. */
   holdsGroups?: boolean;
   children: ReactNode;
@@ -216,6 +219,7 @@ export function ProfileSection({
       ) : null}
       {description ? <Text style={styles.sectionDescription}>{description}</Text> : null}
       {children}
+      {footnote ? <Text style={styles.sectionFootnote}>{footnote}</Text> : null}
     </View>
   );
 }
@@ -359,6 +363,7 @@ export function ProfileNavRow({
   value,
   isLast = false,
   selected,
+  opensPage = true,
   disabled = false,
   loading = false,
   onPress,
@@ -375,6 +380,8 @@ export function ProfileNavRow({
    * split row picks rather than opens, so it has no chevron.
    */
   selected?: boolean;
+  /** Only a row that opens a page has a chevron; one that opens a sheet or an app has none. */
+  opensPage?: boolean;
   onPress: () => void;
 }) {
   const mobileColors = useMobileColors();
@@ -405,7 +412,7 @@ export function ProfileNavRow({
       </View>
       {loading ? (
         <ActivityIndicator color={mobileColors.textSecondary} size="small" />
-      ) : selected === undefined ? (
+      ) : opensPage && selected === undefined ? (
         <AppIcon color={mobileColors.textSubtle} name="forward" size={22} />
       ) : null}
       {!isLast && IS_NATIVE_LIST && !selected ? (
@@ -470,7 +477,7 @@ export function ProfileTextInput({
     );
     return (
       <View style={containerStyle}>
-        <View style={inFormRow ? null : styles.fieldSurface}>
+        <View style={inFormRow ? null : [styles.fieldSurface, error && styles.fieldSurfaceError]}>
           {multiline ? (
             input
           ) : (
@@ -649,6 +656,7 @@ export function ProfileChoiceGroup<TId extends string | number>({
                 onPress={() => onToggle(item.id)}
                 style={[
                   styles.choiceRow,
+                  item.leading && IS_NATIVE_LIST ? styles.rowNative : null,
                   index < items.length - 1 && !IS_NATIVE_LIST && styles.rowDivider,
                 ]}
               >
@@ -687,7 +695,9 @@ export function ProfileChoiceGroup<TId extends string | number>({
                   </View>
                 )}
                 {index < items.length - 1 && IS_NATIVE_LIST ? (
-                  <View style={styles.insetDivider} />
+                  <View
+                    style={[styles.insetDivider, item.leading ? styles.insetDividerIcon : null]}
+                  />
                 ) : null}
               </PressableRow>
             );
@@ -1233,20 +1243,22 @@ const createStyles = (
     // sits over the rows' content rather than flush with the card corner.
     sectionTitle: {
       ...mobileTextWeighted("sectionTitle", "medium"),
-      color: mobileColors.textSubtle,
+      color: mobileColors.textMuted,
       paddingHorizontal: mobileSpace.lg,
       // Air above a title that follows another section's card; the card's
       // own gap below the title stays at the section's `gap`.
       paddingTop: mobileSpace.sm,
     },
-    // iOS: a grouped list's header at the system's increased prominence,
-    // the title of the group in the text colour rather than a small gray
-    // caption (owner, 2026-10-31: no text too small to read comfortably).
-    sectionTitleIos: {
-      ...mobileTextWeighted("sectionTitle", "semibold"),
-      color: mobileColors.textPrimary,
-    },
+    // iOS: a grouped list's header, gray so it never competes with the rows
+    // under it (owner, 2026-12-27), and never smaller than reads comfortably
+    // (owner, 2026-10-31).
+    sectionTitleIos: mobileTextWeighted("sectionTitle", "semibold"),
     // Material 3: a list subheader in the brand colour.
+    sectionFootnote: {
+      ...mobileText.meta,
+      color: mobileColors.textMuted,
+      paddingHorizontal: mobileSpace.lg,
+    },
     sectionDescription: {
       ...mobileText.body,
       color: mobileColors.textMuted,
@@ -1275,6 +1287,11 @@ const createStyles = (
     fieldSurface: {
       backgroundColor: mobileColors.inputBackground,
       borderRadius: mobileRadii.card,
+    },
+    // An outline, not a border, so the text inside doesn't move as it comes.
+    fieldSurfaceError: {
+      outlineColor: mobileColors.dangerText,
+      outlineWidth: 1,
     },
     listClip: {
       overflow: "hidden",

@@ -254,12 +254,12 @@ describe("TabsLayout", () => {
     render(<ProfileLayout />);
 
     // Requests contributes six: its root, each section's page and Past requests.
-    // Profile contributes ten: index, account, work, security, and the three
-    // security flows split out of it (password, two-factor, sessions), plus
-    // calendar subscription, notifications and privacy. People contributes
+    // Profile contributes nine: its root and a page for each setting, the
+    // devices and the old account address included. The password and two-factor
+    // open in sheets over them. People contributes
     // only its tab root: adding a person is a sheet over it, and Staff
     // Profile deliberately lives above the tabs in the root stack.
-    expect(stackScreenMock).toHaveBeenCalledTimes(17);
+    expect(stackScreenMock).toHaveBeenCalledTimes(16);
     const requestsOptions = stackScreenMock.mock.calls[0]?.[0].options;
     const peopleOptions = stackScreenMock.mock.calls[6]?.[0].options;
     const profileOptions = stackScreenMock.mock.calls[7]?.[0].options;
@@ -317,15 +317,19 @@ describe("TabsLayout", () => {
       "account",
       "work",
       "security",
-      // The three flows lifted out of the security page, registered next to it
-      // so the section reads in the order it is navigated.
-      "password",
-      "two-factor",
       "sessions",
-      "calendar",
       "notifications",
       "privacy",
+      "calendar",
+      "appearance",
     ]);
+    // Each draws its own name, so its bar opens on Back alone.
+    for (const [page] of stackScreenMock.mock.calls.slice(8)) {
+      expect(page?.options).toMatchObject({
+        headerLargeTitle: false,
+        headerTitleStyle: expect.objectContaining({ color: "transparent" }),
+      });
+    }
   });
 
   it("shows the Schedule tab for regular users with schedule view access", () => {

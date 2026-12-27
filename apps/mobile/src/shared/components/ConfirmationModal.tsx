@@ -95,7 +95,6 @@ export type ConfirmationModalProps = {
   title: string;
   /** A short lead. Consequences go in `summary`. */
   body?: string;
-  children?: ReactNode;
   /** What the confirm does, as points in a box above the actions. */
   summary?: ConfirmSummary;
   confirmLabel: string;
@@ -144,7 +143,6 @@ export function ConfirmationModal({
   visible,
   title,
   body,
-  children,
   summary,
   confirmLabel,
   cancelLabel = "Cancel",
@@ -281,7 +279,6 @@ export function ConfirmationModal({
                   {body}
                 </AppText>
               ) : null}
-              {children}
               {summary ? <ConfirmSummaryBox summary={summary} /> : null}
               {error ? <InlineError message={error} /> : null}
             </ScrollView>
