@@ -226,7 +226,9 @@ describe("ProfileSecurityScreen", () => {
     render(<ProfileSecurityScreen />);
 
     expect(
-      screen.getByText("Require Face ID, Touch ID or your passcode each time you open the app."),
+      screen.getByText(
+        "Require biometric identification or your passcode each time you open the app.",
+      ),
     ).toBeInTheDocument();
   });
 

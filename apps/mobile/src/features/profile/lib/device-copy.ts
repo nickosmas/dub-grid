@@ -1,9 +1,7 @@
 import { Platform, Share } from "react-native";
 
 export const APP_LOCK_DESCRIPTION =
-  Platform.OS === "android"
-    ? "Require your fingerprint, face or screen lock each time you open the app."
-    : "Require Face ID, Touch ID or your passcode each time you open the app.";
+  "Require biometric identification or your passcode each time you open the app.";
 
 /** Apple Calendar's subscribe link opens only on iOS. */
 export const CAN_OPEN_APPLE_CALENDAR = Platform.OS === "ios";
