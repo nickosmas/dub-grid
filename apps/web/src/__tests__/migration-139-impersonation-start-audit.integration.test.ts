@@ -103,7 +103,7 @@ describe.runIf(reachable)("the audit row of an impersonation start (139, live DB
       user_agent: string | null;
     }>(
       `SELECT actor_id, org_id, details, host(ip_address) AS ip_address, user_agent
-         FROM public.audit_log
+         FROM public.audit_log_full
         WHERE action = 'impersonation.started' AND resource_id = $1`,
       [sessionId],
     );
