@@ -207,6 +207,16 @@ describe("api auth helpers", () => {
       error: null,
     });
     authMocks.serviceFrom.mockImplementation((table: string) => {
+      if (table === "platform_leads") {
+        return {
+          select: () => ({
+            eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }),
+          }),
+        };
+      }
+      if (table === "platform_role_assignments") {
+        return { select: () => ({ eq: () => ({ is: async () => ({ data: [], error: null }) }) }) };
+      }
       if (table !== "profiles" && table !== "organizations") {
         throw new Error(`Unexpected table: ${table}`);
       }
@@ -475,7 +485,7 @@ describe("api auth helpers", () => {
       expect(authMocks.serviceFrom).not.toHaveBeenCalled();
     });
 
-    it("rejects a stale gridmaster claim when the live profile no longer has that role", async () => {
+    it("rejects a stale gridmaster claim once the account no longer has that role", async () => {
       const token = await signToken({ claims: { platform_role: "gridmaster" } });
       const result = await requirePlatformPermission(bearerRequest(token), "team.manage");
 
