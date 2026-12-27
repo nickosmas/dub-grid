@@ -143,6 +143,8 @@ describe("TeamPreview", () => {
     expect(screen.getByText("Chloe Park")).toBeInTheDocument();
     expect(screen.getByText("CP")).toBeInTheDocument();
     expect(screen.getByText("Supervisor")).toBeInTheDocument();
+    // The page is named Shift, its date in the card's corner.
+    expect(screen.getByText("Shift")).toBeInTheDocument();
     // Everyone shares your shift and area, so only the card above names them.
     expect(screen.getAllByText("Day Shift")).toHaveLength(1);
     expect(screen.getAllByText("Sheltered Care")).toHaveLength(1);
@@ -150,33 +152,44 @@ describe("TeamPreview", () => {
 });
 
 describe("CoverShiftsPreview", () => {
-  it("shows the Requests page a manager has, in a phone: two tiles over the swap's row", () => {
+  it("shows the Requests page a staff member has, in a phone: tiles over what needs them", () => {
     render(<CoverShiftsPreview />);
 
     expect(screen.getByTestId("preview-requests-phone")).toBeInTheDocument();
     expect(screen.getByText("Requests")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Needs you, 1", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Needs you, 2", hidden: true })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Open shifts, 1", hidden: true }),
+      screen.getByRole("button", { name: "Open shifts, 2", hidden: true }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Your requests, 1", hidden: true }),
     ).toBeInTheDocument();
     expect(
       screen.getAllByText("Needs you").find((node) => node.getAttribute("role") === "header"),
     ).toBeInTheDocument();
+    // Asked of you, a row names only who asked.
     expect(
-      screen.getByRole("button", { name: /^Chloe Park swaps with Sam Ortiz\./, hidden: true }),
+      screen.getByRole("button", { name: /^Chloe Park swaps with You\./, hidden: true }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Ethan Hall \u2192 You\./, hidden: true }),
     ).toBeInTheDocument();
     // A row only reads: its answers wait in the sheet it opens.
-    expect(screen.queryByRole("button", { name: "Approve", hidden: true })).toBeNull();
     expect(screen.queryByRole("button", { name: "Accept", hidden: true })).toBeNull();
   });
 
-  it("opens the swap beside the list on the open iPhone Duo, for the manager to approve", () => {
+  it("opens the swap beside the list on the open iPhone Duo, for you to answer", () => {
     device.split = { tall: false };
     render(<CoverShiftsPreview />);
 
-    expect(screen.getByRole("button", { name: "Needs you, 1", hidden: true })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Approve", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Needs you, 2", hidden: true })).toBeInTheDocument();
+    // The phone's card, with who else works the two shifts always open under it.
+    expect(screen.getByText("Chloe Park")).toBeInTheDocument();
+    expect(screen.getByText("asked you to swap shifts")).toBeInTheDocument();
+    expect(screen.getByText(/others? on these shifts$/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Accept", hidden: true })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Decline", hidden: true })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Accept", hidden: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve", hidden: true })).not.toBeInTheDocument();
+    expect(screen.getByText("Past requests")).toBeInTheDocument();
   });
 });

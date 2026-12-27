@@ -59,7 +59,7 @@ const SLIDES: Array<{ visual: ReactNode; title: string; body: string }> = [
   {
     visual: <CoverShiftsPreview />,
     title: "Cover shifts on the go",
-    body: "Pick up open shifts, swap with teammates, or call off, with your manager's approval.",
+    body: "Pick up open shifts, swap with teammates or call off, right from your phone.",
   },
   {
     visual: <TeamPreview />,
