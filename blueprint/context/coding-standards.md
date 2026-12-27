@@ -124,7 +124,9 @@
 - Words on a color or a wash are always fully readable (owner, 2026-12-26):
   small text clears 4.5:1 and large text 3:1 at every point it can stand, white
   over the deep part and near-black past it, never a dimmer white or gray for
-  hierarchy (`WashInk.test.ts`, `home-wash.test.ts`, `day-page.test.ts`). A
+  hierarchy. A bold heading stays white until the color is truly light, since
+  near-black on a strong color passes the formula yet reads poorly (owner,
+  2026-12-26) (`WashInk.test.ts`, `home-wash.test.ts`, `day-page.test.ts`). A
   disabled filled button turns gray with a label that still reads.
 - Neutral grays use one consistent family: light mode is hue-neutral and dark
   mode uses zinc. Brand and status colors retain their semantic hue. New
