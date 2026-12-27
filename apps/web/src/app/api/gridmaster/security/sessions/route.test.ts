@@ -38,11 +38,10 @@ function makeSessionsBuilder(rows: Record<string, unknown>[]) {
     then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
       Promise.resolve({ data: filtered, error: null }).then(resolve, reject),
   };
-  builder.not = vi.fn((column: string, operator: string, value: unknown) => {
-    if (operator === "in") {
-      const left = String(value).slice(1, -1).split(",");
-      filtered = filtered.filter((row) => !left.includes(String(row[column])));
-    }
+  builder.not = vi.fn(() => builder);
+  builder.filter = vi.fn((column: string, _operator: "not.in", value: string) => {
+    const left = value.slice(1, -1).split(",");
+    filtered = filtered.filter((row) => !left.includes(String(row[column])));
     return builder;
   });
   builder.order = vi.fn(() => builder);
@@ -70,7 +69,7 @@ function makeServiceBuilder(table: string, rows: Record<string, unknown>[]) {
   if (table === "user_sessions") {
     return makeSessionsBuilder(rows);
   }
-  if (table === "organization_memberships") {
+  if (table === "organization_memberships" || table === "platform_role_assignments") {
     return {
       select: vi.fn(() => ({
         is: vi.fn().mockResolvedValue({ data: rows, error: null }),

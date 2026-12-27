@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
     // Team accounts have platform_role 'none', so only this table tells them apart.
     const [gridmasterAccountsResult, assignmentsResult] = await Promise.all([
       requestClient.rpc("get_gridmaster_accounts"),
-      serviceClient.from("platform_role_assignments").select("user_id"),
+      serviceClient.from("platform_role_assignments").select("user_id").is("revoked_at", null),
     ]);
     if (gridmasterAccountsResult.error) throw gridmasterAccountsResult.error;
     if (assignmentsResult.error) throw assignmentsResult.error;
@@ -90,7 +90,7 @@ export async function GET(req: NextRequest) {
       .range(offset, offset + limit - 1);
 
     if (teamUserIds.length > 0) {
-      sessionsQuery = sessionsQuery.not("user_id", "in", `(${teamUserIds.join(",")})`);
+      sessionsQuery = sessionsQuery.filter("user_id", "not.in", `(${teamUserIds.join(",")})`);
     }
     if (parsed.data.orgId) {
       sessionsQuery = sessionsQuery.eq("org_id", parsed.data.orgId);

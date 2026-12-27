@@ -1,32 +1,16 @@
 import {
   createContext,
-  useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
-  type RefObject,
 } from "react";
-import {
-  Keyboard,
-  StyleSheet,
-  TextInput,
-  View,
-  findNodeHandle,
-  useWindowDimensions,
-} from "react-native";
-import {
-  KeyboardAwareScrollView,
-  useReanimatedFocusedInput,
-  type KeyboardAwareScrollViewRef,
-} from "react-native-keyboard-controller";
-import {
-  runOnJS,
-  useAnimatedReaction,
+import { StyleSheet, View, useWindowDimensions, type ViewProps } from "react-native";
+import Animated, {
   useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
@@ -61,9 +45,9 @@ import {
   mobileSpace,
   mobileText,
 } from "../../../shared/theme/tokens";
-import { KEYBOARD_DISMISS_MODE } from "../../../shared/components/keyboard-dismiss";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
-import { formKeyboardScroll } from "../lib/form-keyboard-scroll";
+import { useFormKeyboardLift } from "../hooks/useFormKeyboardLift";
+import { topEdgeOpacity } from "../lib/form-keyboard-lift";
 
 const LOCKUP_SIZE = 30;
 // The logo's room at that size, which what falls turns faint behind.
@@ -89,15 +73,12 @@ const COLUMN_TOP = 56;
  */
 const MAX_COLUMN_WIDTH = 380;
 
-/**
- * Breathing room left between the focused field and the top of the keyboard, so
- * a field that has just been scrolled into view isn't flush against it.
- */
-const KEYBOARD_BOTTOM_OFFSET = mobileSpace["2xl"];
 /** The least room a focused field risen to the top keeps above it. */
 const KEYBOARD_TOP_MARGIN = mobileSpace.lg;
 /** Room kept between the form's end and the keyboard. */
-const FORM_KEYBOARD_MARGIN = mobileSpace["2xl"];
+const FORM_KEYBOARD_MARGIN = mobileSpace.md;
+/** Room the logo keeps from the title rising under it. */
+const LOGO_CLEARANCE = mobileSpace.xs;
 
 /**
  * The frame every public auth screen sits in: Home's own colors down the whole
@@ -135,17 +116,38 @@ export function AuthShell({
   const [column, setColumn] = useState({ top: COLUMN_TOP, height: 0 });
   const [headerHeight, setHeaderHeight] = useState<number>(minHeader);
   const scrollY = useSharedValue(0);
-  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
-  const formRef = useRef<View>(null);
-  useKeepFormAboveKeyboard({
-    scrollRef,
-    formRef,
-    scrollY,
-    visibleTop: insets.top + KEYBOARD_TOP_MARGIN,
-  });
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
   });
+
+  // The scroll view starts under the status bar; opened out, at the top.
+  const pageTop = isSplit ? 0 : insets.top;
+  const footPadding = getScreenBottomPadding("stack", insets.bottom);
+  const formBottom = pageTop + column.top + column.height;
+  const { lift, footRoom } = useFormKeyboardLift({
+    formBottom,
+    pageBottom: formBottom + footPadding,
+    viewportBottom: isSplit ? height : height - insets.bottom,
+    visibleTop: insets.top + KEYBOARD_TOP_MARGIN,
+    margin: FORM_KEYBOARD_MARGIN,
+    scrollY,
+  });
+  const risen = useDerivedValue(() => scrollY.value + lift.value);
+  const liftStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.value }] }));
+  const footStyle = useAnimatedStyle(() => ({ height: footRoom.value }));
+  const [brandBox, setBrandBox] = useState({ top: 0, bottom: 0 });
+  const [titleTop, setTitleTop] = useState(0);
+  // The logo stays put while the form rises beneath it, and gives way only
+  // when the title needs its place.
+  const brandStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(
+      topEdgeOpacity(brandBox.top, scrollY.value),
+      titleTop > 0
+        ? topEdgeOpacity(column.top + titleTop - brandBox.bottom - LOGO_CLEARANCE, lift.value)
+        : 1,
+    ),
+    transform: [{ translateY: lift.value }],
+  }));
 
   const headerTop = insets.top + column.top;
   const formTop = headerTop + headerHeight + STAGE_GAP;
@@ -178,25 +180,32 @@ export function AuthShell({
       drawing,
       minHeader,
       onHeaderLayout: (next: number) => setHeaderHeight(Math.max(next, minHeader)),
+      onTitleLayout: setTitleTop,
+      columnTop: column.top,
+      risen,
       setHeader: isSplit ? setHeader : null,
     }),
-    [drawing, isSplit, minHeader],
+    [column.top, drawing, isSplit, minHeader, risen],
   );
   const brandTop = getSideColumnTopOffset(insets, brandCentre ?? undefined);
   // Constrained to the same column as the fields below, so the logo's left
   // edge lines up with the copy on wide screens.
   const brand = (
-    <View style={[styles.brandRow, isSplit ? null : { marginTop: brandTop }]}>
+    <Animated.View
+      style={[styles.brandRow, isSplit ? null : [{ marginTop: brandTop }, brandStyle]]}
+    >
       <Pressable
-        onLayout={({ nativeEvent: { layout } }) =>
-          setBrandCentre(getLockupOpticalCenter(layout.y + layout.height / 2, LOCKUP_SIZE))
-        }
+        onLayout={({ nativeEvent: { layout } }) => {
+          setBrandCentre(getLockupOpticalCenter(layout.y + layout.height / 2, LOCKUP_SIZE));
+          const top = brandTop + layout.y;
+          setBrandBox({ top, bottom: top + layout.height });
+        }}
         style={styles.brandHeader}
         onLongPress={onBrandLongPress}
       >
         <DubGridLockup color="#FFFFFF" fontSize={LOCKUP_SIZE} tones={dayPageMark(day.look)} />
       </Pressable>
-    </View>
+    </Animated.View>
   );
 
   return (
@@ -210,7 +219,7 @@ export function AuthShell({
         fold={fold}
         formFoot={headerTop + column.height}
         formTop={formTop}
-        scrollY={isSplit ? undefined : scrollY}
+        scrollY={isSplit ? undefined : risen}
         text={isSplit ? side.text : words}
       />
       {/* Opened out, each half keeps its own insets. */}
@@ -227,36 +236,27 @@ export function AuthShell({
             {header ? <HeaderWords {...header} /> : null}
           </DayPageSide>
         ) : null}
-        {/* One scroll view that knows about the keyboard, in place of a
-            `KeyboardAvoidingView` wrapping a plain one. The old pairing stacked
-            three bottom insets on iOS — the safe area, the full keyboard height
-            the KAV measures from the screen bottom, and the padding below —
-            and did nothing at all on Android, where `behavior` was undefined.
-            Keyboard geometry now comes from the app-wide `<KeyboardProvider>`. */}
-        <KeyboardAwareScrollView
-          bottomOffset={KEYBOARD_BOTTOM_OFFSET}
-          // The page's foot pads for the home indicator, which the keyboard
-          // already covers: counted twice, the form stopped well short of the
-          // keyboard and pressed against the top of the screen.
-          extraKeyboardSpace={-insets.bottom}
+        {/* A plain scroll view: `useFormKeyboardLift` moves what is in it with the
+            keyboard, and is the only thing that does. A drag closes the keyboard as
+            it starts: following the finger, iOS can lock up laying out its Done bar. */}
+        <Animated.ScrollView
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: getScreenBottomPadding("stack", insets.bottom) },
+            { paddingBottom: footPadding },
             // Level with the title beside it.
             isSplit && [{ paddingTop: side.copyTop }, dayPagePanePadding(insets)],
           ]}
-          keyboardDismissMode={KEYBOARD_DISMISS_MODE}
+          keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           style={[styles.keyboardArea, isSplit && { marginLeft: fold }]}
-          ref={scrollRef}
+          scrollEventThrottle={16}
           onScroll={onScroll}
         >
           {/* It scrolls with the fields, staying on the color its white is read against. */}
           {isSplit ? null : brand}
-          <View
-            ref={formRef}
-            style={styles.column}
+          <Animated.View
+            style={[styles.column, liftStyle]}
             onLayout={({ nativeEvent: { layout } }) =>
               setColumn((current) =>
                 current.top === layout.y && current.height === layout.height
@@ -270,72 +270,12 @@ export function AuthShell({
                   2026-12-22): the color has turned to the ground by the fold. */}
               <DayPageForm look={day.look}>{children}</DayPageForm>
             </AuthPageContext.Provider>
-          </View>
-        </KeyboardAwareScrollView>
+          </Animated.View>
+          <Animated.View style={footStyle} />
+        </Animated.ScrollView>
         {footer}
       </SafeAreaView>
     </View>
-  );
-}
-
-/**
- * The keyboard covers the foot of the page, and on an open iPhone Duo the lower
- * part of the form: the scroll view only lifts the focused field clear of it.
- * Once the keyboard is up, and on each change of field while it stays up, the
- * whole form below the field comes up too (`formKeyboardScroll`). Measured from
- * the form's own column and the focused field, so it holds whatever the form
- * sits on.
- */
-function useKeepFormAboveKeyboard({
-  scrollRef,
-  formRef,
-  scrollY,
-  visibleTop,
-}: {
-  scrollRef: RefObject<KeyboardAwareScrollViewRef | null>;
-  formRef: RefObject<View | null>;
-  scrollY: SharedValue<number>;
-  visibleTop: number;
-}) {
-  const { input } = useReanimatedFocusedInput();
-  const keepFormInView = useCallback(() => {
-    const keyboard = Keyboard.metrics();
-    const field = TextInput.State.currentlyFocusedInput();
-    const scroll = scrollRef.current;
-    const form = formRef.current;
-    if (!keyboard || !field || !scroll || !form) return;
-    // A screen left under this one in the stack keeps its form mounted: only
-    // the one holding the focused field moves.
-    if (input.value?.parentScrollViewTarget !== findNodeHandle(scroll)) return;
-    field.measureInWindow((_fieldX, fieldTop) => {
-      form.measureInWindow((_formX, formTop, _formWidth, formHeight) => {
-        const delta = formKeyboardScroll({
-          fieldTop,
-          formBottom: formTop + formHeight,
-          keyboardTop: keyboard.screenY,
-          visibleTop,
-          margin: FORM_KEYBOARD_MARGIN,
-        });
-        if (delta !== 0) {
-          scroll.scrollTo({ y: Math.max(0, scrollY.value + delta), animated: true });
-        }
-      });
-    });
-  }, [formRef, input, scrollRef, scrollY, visibleTop]);
-
-  useEffect(() => {
-    const shown = Keyboard.addListener("keyboardDidShow", keepFormInView);
-    return () => shown.remove();
-  }, [keepFormInView]);
-
-  useAnimatedReaction(
-    () => input.value?.target ?? null,
-    (target, previous) => {
-      if (target !== null && previous !== null && target !== previous) {
-        runOnJS(keepFormInView)();
-      }
-    },
-    [keepFormInView],
   );
 }
 
@@ -348,9 +288,22 @@ const AuthPageContext = createContext<{
   drawing: string | null;
   minHeader: number;
   onHeaderLayout: (height: number) => void;
+  /** Where the title starts, from the top of the header. */
+  onTitleLayout: (top: number) => void;
+  columnTop: number;
+  /** How far the page has moved up, scrolled or lifted by the keyboard. */
+  risen: SharedValue<number> | null;
   /** Opened out, the shell draws the words on its own half. */
   setHeader: ((copy: HeaderCopy) => void) | null;
-}>({ drawing: null, minHeader: HEADER_HEIGHT, onHeaderLayout: () => {}, setHeader: null });
+}>({
+  drawing: null,
+  minHeader: HEADER_HEIGHT,
+  onHeaderLayout: () => {},
+  onTitleLayout: () => {},
+  columnTop: 0,
+  risen: null,
+  setHeader: null,
+});
 
 /**
  * Title and supporting line above a stage's fields, white on the day's color,
@@ -360,7 +313,10 @@ const AuthPageContext = createContext<{
  * beside the form.
  */
 export function AuthHeader({ title, subtitle }: HeaderCopy) {
-  const { drawing, minHeader, onHeaderLayout, setHeader } = useContext(AuthPageContext);
+  const { drawing, minHeader, onHeaderLayout, onTitleLayout, columnTop, risen, setHeader } =
+    useContext(AuthPageContext);
+  const [copyTop, setCopyTop] = useState(0);
+  const [drawingTop, setDrawingTop] = useState(0);
   const { fontScale } = useWindowDimensions();
   useLayoutEffect(() => {
     setHeader?.({ title, subtitle });
@@ -373,27 +329,55 @@ export function AuthHeader({ title, subtitle }: HeaderCopy) {
         style={[styles.header, { minHeight: minHeader }]}
         onLayout={({ nativeEvent: { layout } }) => onHeaderLayout(layout.height)}
       >
-        <View style={styles.headerCopy}>
-          <HeaderWords subtitle={subtitle} title={title} />
+        <View
+          style={styles.headerCopy}
+          onLayout={({ nativeEvent: { layout } }) => {
+            setCopyTop(layout.y);
+            onTitleLayout(layout.y);
+          }}
+        >
+          <HeaderWords risen={risen} subtitle={subtitle} title={title} top={columnTop + copyTop} />
         </View>
         {drawn ? (
-          <View
+          <TopFade
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             pointerEvents="none"
+            risen={risen}
             style={styles.drawing}
+            top={columnTop + drawingTop}
+            onLayout={({ nativeEvent: { layout } }) => setDrawingTop(layout.y)}
           >
             <SvgXml height="100%" width="100%" xml={drawing} />
-          </View>
+          </TopFade>
         ) : null}
       </View>
     </DayPageHead>
   );
 }
 
-function HeaderWords({ title, subtitle }: HeaderCopy) {
+/** Fades what is in it as it nears the status bar, so nothing is cut in half there. */
+function TopFade({
+  top,
+  risen,
+  style,
+  ...view
+}: ViewProps & { top: number; risen: SharedValue<number> | null }) {
+  const fade = useAnimatedStyle(() => ({
+    opacity: risen ? topEdgeOpacity(top, risen.value) : 1,
+  }));
+  return <Animated.View {...view} style={[style, fade]} />;
+}
+
+function HeaderWords({
+  title,
+  subtitle,
+  top = 0,
+  risen = null,
+}: HeaderCopy & { top?: number; risen?: SharedValue<number> | null }) {
   return (
-    <>
+    // One fade for both, so the subtitle is never left behind on its own.
+    <TopFade risen={risen} style={styles.headerWords} top={top}>
       {/* Two lines at most: a long organization name shrinks to fit. */}
       {title ? (
         <FitLines
@@ -409,7 +393,7 @@ function HeaderWords({ title, subtitle }: HeaderCopy) {
       <AppText accessibilityLiveRegion="polite" style={styles.subtitle} tone="muted">
         {subtitle}
       </AppText>
-    </>
+    </TopFade>
   );
 }
 
@@ -533,6 +517,8 @@ const styles = StyleSheet.create({
   },
   headerCopy: {
     flex: 1,
+  },
+  headerWords: {
     gap: mobileSpace.sm,
   },
   title: {

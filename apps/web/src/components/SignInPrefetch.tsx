@@ -42,6 +42,14 @@ function bootstrapQueryOptions() {
   return { queryKey: queryKeys.org.bootstrap(), ...getOrganizationBootstrapQueryPolicy() };
 }
 
+function teamRoleFromToken(accessToken: string) {
+  try {
+    return platformRoleFromClaims(decodeJwt(accessToken));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Starts what the first app screen reads the moment a sign-in's session
  * exists, under the same keys its components use. Without it each piece waited
@@ -61,7 +69,7 @@ export function primeSignInQueries(
   // the dashboard's data would only be thrown away.
   { dashboard = true }: { dashboard?: boolean } = {},
 ): void {
-  const teamRole = platformRoleFromClaims(decodeJwt(accessToken));
+  const teamRole = teamRoleFromToken(accessToken);
   if (teamRole) {
     primeGridmasterPortal(queryClient, teamRole === "owner");
     return;

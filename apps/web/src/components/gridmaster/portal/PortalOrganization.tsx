@@ -51,7 +51,11 @@ import {
 } from "./PortalCard";
 import { useBillingSummary } from "./PortalBilling";
 import { useRemember } from "./recent";
-import { usePortalOrganization, usePortalOrganizations } from "./usePortalData";
+import {
+  usePortalOrganization,
+  usePortalOrganizationHealth,
+  usePortalOrganizations,
+} from "./usePortalData";
 
 const ACCESS: Record<PlatformOrganizationSummary["state"], string> = {
   active: "Open. Not locked.",
@@ -110,12 +114,7 @@ async function fetchOrganizationConfiguration(orgId: string) {
 }
 
 function Snapshot({ orgId }: { orgId: string }) {
-  const health = useQuery({
-    queryKey: queryKeys.gridmaster.orgHealth(orgId),
-    queryFn: () =>
-      fetchGridmasterOrgHealth({ orgId }).then((result) => result.organizations[0] ?? null),
-    staleTime: 30_000,
-  });
+  const health = usePortalOrganizationHealth(orgId);
   if (health.isLoading) {
     return (
       <PortalCard title="How it is doing">
