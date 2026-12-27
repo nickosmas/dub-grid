@@ -2358,6 +2358,48 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     headline: (d, ctx) => `Reactivated ${whose(d, ctx, "a teammate", "the ")}gridmaster account`,
     details: () => [],
   },
+  "gridmaster_team.added": {
+    audience: "platform",
+    category: "platform",
+    severity: "warning",
+    headline: (d, ctx) => {
+      const role = d.text("toRole");
+      return `Added ${who(d, ctx, "an account")} to the team${role ? ` as ${titleCase(role)}` : ""}`;
+    },
+    details: () => [],
+  },
+  "gridmaster_team.role_changed": {
+    audience: "platform",
+    category: "platform",
+    severity: "warning",
+    headline: (d, ctx) => `Changed ${whose(d, ctx, "a teammate", "the ")}team role`,
+    details: (d) => {
+      const before = d.text("fromRole");
+      const after = d.text("toRole");
+      return before && after ? fieldChange("Role", titleCase(before), titleCase(after)) : [];
+    },
+  },
+  "gridmaster_team.deactivated": {
+    audience: "platform",
+    category: "platform",
+    severity: "delete",
+    headline: (d, ctx) => `Deactivated ${whose(d, ctx, "a teammate", "the ")}team account`,
+    details: () => [],
+  },
+  "gridmaster_team.reactivated": {
+    audience: "platform",
+    category: "platform",
+    severity: "create",
+    headline: (d, ctx) => `Reactivated ${whose(d, ctx, "a teammate", "the ")}team account`,
+    details: () => [],
+  },
+  "gridmaster_team.removed": {
+    audience: "platform",
+    category: "platform",
+    severity: "delete",
+    headline: (d, ctx) => `Removed ${who(d, ctx, "an account", "this account")} from the team`,
+    details: () => [],
+  },
   "platform_feature_flags.created": {
     audience: "platform",
     category: "platform",

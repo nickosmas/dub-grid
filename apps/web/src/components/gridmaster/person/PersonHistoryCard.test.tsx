@@ -95,16 +95,12 @@ describe("PersonHistoryCard", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("fetches nothing until opened, then lists the history by day", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it("lists the history by day", async () => {
     vi.mocked(fetchGridmasterPersonHistory).mockResolvedValue({
       entries: [ROLE_CHANGE, IMPERSONATION, RESET],
       truncated: false,
     });
     renderCard();
-
-    expect(fetchGridmasterPersonHistory).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Show history" }));
 
     expect(fetchGridmasterPersonHistory).toHaveBeenCalledWith({ kind: "user", userId: "user-1" });
     expect(
@@ -120,7 +116,6 @@ describe("PersonHistoryCard", () => {
       truncated: false,
     });
     renderCard();
-    await user.click(screen.getByRole("button", { name: "Show history" }));
     await screen.findByText(/Viewed the app as/);
 
     await user.click(screen.getByRole("button", { name: "Filter by activity type" }));
@@ -144,13 +139,11 @@ describe("PersonHistoryCard", () => {
   });
 
   it("warns when the history is partial", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     vi.mocked(fetchGridmasterPersonHistory).mockResolvedValue({
       entries: [ROLE_CHANGE],
       truncated: true,
     });
     renderCard();
-    await user.click(screen.getByRole("button", { name: "Show history" }));
 
     expect(await screen.findByText(/This history is partial/)).toBeInTheDocument();
   });
@@ -161,7 +154,6 @@ describe("PersonHistoryCard", () => {
       .mockRejectedValueOnce(new Error("We couldn't load this history."))
       .mockResolvedValueOnce({ entries: [], truncated: false });
     renderCard();
-    await user.click(screen.getByRole("button", { name: "Show history" }));
 
     expect(await screen.findByText("We couldn't load this history.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try again" }));
@@ -192,7 +184,6 @@ describe("PersonHistoryCard", () => {
     async function openAndConfirm() {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       renderCard();
-      await user.click(screen.getByRole("button", { name: "Show history" }));
       await user.click(await screen.findByRole("button", { name: "Export history" }));
       await user.click(screen.getByRole("button", { name: "Export" }));
     }

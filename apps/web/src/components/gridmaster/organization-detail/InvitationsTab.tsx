@@ -1,211 +1,65 @@
-import ConfirmDialog from "@/components/ConfirmDialog";
-import {
-  InvitationAccessConflictError,
-  revokeOrganizationInvitationGuarded,
-} from "@/features/organization/client";
-import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
-import { Button } from "@/components/Button";
-import { EmptyState } from "@/components/EmptyState";
-import { sectionStyle } from "@/lib/styles";
-import { useState } from "react";
-import { toast } from "sonner";
-import { ButtonLoading } from "@/components/ButtonSpinner";
-import {
-  gmHeaderStyle,
-  gmTableStyle,
-  gmTdStyle,
-  gmThStyle,
-} from "@/components/gridmaster/table-styles";
-import { changedElsewhereMessage } from "@dubgrid/domain";
+import { InvitationActions } from "@/components/gridmaster/person/PersonInvitationActions";
+import type { GridmasterInvitationRecord } from "@/features/gridmaster/client";
+import { formatOrganizationRoleLabel } from "@/lib/client-facing";
+import { formatDay } from "../person/person-format";
+import { PortalCard, PortalEmptyRow, PortalRow } from "../portal/PortalCard";
 
-// Invitations tab for the gridmaster OrganizationDetail view.
-
-export interface InvitationRow {
-  id: string;
-  org_id: string;
-  email: string;
-  role_to_assign: string;
-  invited_by?: string | null;
-  created_at: string;
-  expires_at: string;
-  accepted_at: string | null;
-  revoked_at: string | null;
-  updated_at: string | null;
-  employee_id?: string | null;
+function isOpen(invitation: GridmasterInvitationRecord): boolean {
+  return !invitation.accepted_at && !invitation.revoked_at;
 }
 
+function describe(invitation: GridmasterInvitationRecord): string {
+  if (invitation.accepted_at) return `Accepted ${formatDay(invitation.accepted_at)}`;
+  if (invitation.revoked_at) return `Revoked ${formatDay(invitation.revoked_at)}`;
+  const sent = `Sent ${formatDay(invitation.created_at)}`;
+  return Date.parse(invitation.expires_at) <= Date.now()
+    ? `${sent}, expired ${formatDay(invitation.expires_at)}`
+    : `${sent}, expires ${formatDay(invitation.expires_at)}`;
+}
+
+/** Invitations still waiting, which can be sent again or revoked, then the answered ones. */
 export function InvitationsTab({
   invitations,
   orgId,
   onRefresh,
 }: {
-  invitations: InvitationRow[];
+  invitations: GridmasterInvitationRecord[];
   orgId: string;
   onRefresh: () => void;
 }) {
-  const [revoking, setRevoking] = useState<string | null>(null);
-  const [revokeConfirm, setRevokeConfirm] = useState<InvitationRow | null>(null);
-
-  function getStatus(inv: InvitationRow): { label: string; color: string; bg: string } {
-    if (inv.accepted_at)
-      return {
-        label: "Accepted",
-        color: "var(--dg-color-success-text)",
-        bg: "var(--dg-color-success-bg)",
-      };
-    if (inv.revoked_at)
-      return {
-        label: "Revoked",
-        color: "var(--dg-color-danger-text)",
-        bg: "var(--dg-color-danger-bg)",
-      };
-    if (new Date(inv.expires_at) < new Date())
-      return {
-        label: "Expired",
-        color: "var(--dg-color-warning-text)",
-        bg: "var(--dg-color-warning-bg)",
-      };
-    return {
-      label: "Pending",
-      color: "var(--dg-color-today-text)",
-      bg: "var(--dg-color-today-bg)",
-    };
-  }
-
-  async function handleRevoke(inv: InvitationRow) {
-    if (!inv.updated_at) {
-      toast.error(changedElsewhereMessage("this invitation"));
-      return;
-    }
-    setRevoking(inv.id);
-    try {
-      await revokeOrganizationInvitationGuarded({
-        orgId,
-        invitationId: inv.id,
-        expectedUpdatedAt: inv.updated_at,
-      });
-      toast.success("Invitation revoked");
-      onRefresh();
-    } catch (err: unknown) {
-      if (err instanceof InvitationAccessConflictError) {
-        toast.error(changedElsewhereMessage("this invitation"));
-        onRefresh();
-      } else {
-        toast.error(
-          formatClientErrorMessage(err, "We couldn't cancel that invitation. Try again."),
-        );
+  const waiting = invitations.filter(isOpen);
+  const answered = invitations.filter((invitation) => !isOpen(invitation));
+  const row = (invitation: GridmasterInvitationRecord) => (
+    <PortalRow
+      key={invitation.id}
+      title={invitation.email}
+      subtitle={`${formatOrganizationRoleLabel(invitation.role_to_assign)}. ${describe(invitation)}`}
+      actions={
+        isOpen(invitation) ? (
+          <InvitationActions
+            invitation={{
+              id: invitation.id,
+              orgId,
+              email: invitation.email,
+              version: invitation.updated_at ?? invitation.created_at,
+            }}
+            onChanged={onRefresh}
+          />
+        ) : undefined
       }
-    } finally {
-      setRevoking(null);
-      setRevokeConfirm(null);
-    }
-  }
+    />
+  );
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <span style={{ fontSize: "var(--dg-fs-caption)", color: "var(--dg-color-text-muted)" }}>
-          {invitations.length} invitation{invitations.length !== 1 ? "s" : ""}
-        </span>
-      </div>
-
-      <div style={sectionStyle}>
-        <div style={{ overflowX: "auto" }}>
-          <table style={gmTableStyle}>
-            <thead>
-              <tr>
-                <th style={gmHeaderStyle("Email")}>Email</th>
-                <th style={gmHeaderStyle("Role")}>Role</th>
-                <th style={gmHeaderStyle("Status")}>Status</th>
-                <th style={gmHeaderStyle("Sent")}>Sent</th>
-                <th style={gmHeaderStyle("Expires")}>Expires</th>
-                <th style={gmHeaderStyle("Actions")}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invitations.length === 0 ? (
-                <tr>
-                  <td colSpan={6} style={{ ...gmTdStyle, padding: 16 }}>
-                    <EmptyState size="compact" title="No invitations found" />
-                  </td>
-                </tr>
-              ) : (
-                invitations.map((inv) => {
-                  const status = getStatus(inv);
-                  const isPending = status.label === "Pending";
-                  return (
-                    <tr key={inv.id}>
-                      <td style={{ ...gmTdStyle, fontWeight: 600 }}>{inv.email}</td>
-                      <td style={gmTdStyle}>{formatOrganizationRoleLabel(inv.role_to_assign)}</td>
-                      <td style={gmTdStyle}>
-                        <span
-                          style={{
-                            display: "inline-block",
-                            padding: "2px 8px",
-                            borderRadius: "var(--dg-radius-xs)",
-                            fontSize: "var(--dg-fs-footnote)",
-                            fontWeight: 600,
-                            color: status.color,
-                            background: status.bg,
-                          }}
-                        >
-                          {status.label}
-                        </span>
-                      </td>
-                      <td
-                        style={{
-                          ...gmTdStyle,
-                          fontSize: "var(--dg-fs-caption)",
-                          color: "var(--dg-color-text-muted)",
-                        }}
-                      >
-                        {new Date(inv.created_at).toLocaleDateString()}
-                      </td>
-                      <td
-                        style={{
-                          ...gmTdStyle,
-                          fontSize: "var(--dg-fs-caption)",
-                          color: "var(--dg-color-text-muted)",
-                        }}
-                      >
-                        {new Date(inv.expires_at).toLocaleDateString()}
-                      </td>
-                      <td style={gmTdStyle}>
-                        {isPending && (
-                          <Button
-                            className="dg-btn dg-btn-ghost"
-                            style={{
-                              fontSize: "var(--dg-fs-footnote)",
-                              padding: "3px 6px",
-                              color: "var(--dg-color-danger-text)",
-                            }}
-                            onClick={() => setRevokeConfirm(inv)}
-                            disabled={revoking === inv.id}
-                          >
-                            <ButtonLoading loading={revoking === inv.id}>Revoke</ButtonLoading>
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {revokeConfirm && (
-        <ConfirmDialog
-          title={`Revoke the invitation for ${revokeConfirm.email}?`}
-          message="They can't use the current invite link after this."
-          confirmLabel="Revoke"
-          variant="danger"
-          isLoading={revoking === revokeConfirm.id}
-          onConfirm={() => handleRevoke(revokeConfirm)}
-          onCancel={() => setRevokeConfirm(null)}
-        />
-      )}
+    <div className="flex flex-col gap-[18px]">
+      <PortalCard title="Waiting">
+        {waiting.length === 0 ? (
+          <PortalEmptyRow>No invitations are waiting.</PortalEmptyRow>
+        ) : (
+          waiting.map(row)
+        )}
+      </PortalCard>
+      {answered.length > 0 ? <PortalCard title="Answered">{answered.map(row)}</PortalCard> : null}
     </div>
   );
 }

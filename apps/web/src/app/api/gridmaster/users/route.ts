@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
       mobileTokensResult,
       membershipsResult,
       forceLogoutResult,
-      terminationsResult,
+      profilesResult,
     ] =
       userIds.length > 0
         ? await Promise.all([
@@ -85,9 +85,8 @@ export async function GET(req: NextRequest) {
               .order("created_at", { ascending: false }),
             serviceClient
               .from("profiles")
-              .select("id, terminated_at, terminated_reason")
-              .in("id", userIds)
-              .not("terminated_at", "is", null),
+              .select("id, first_name, last_name, terminated_at, terminated_reason")
+              .in("id", userIds),
           ])
         : [
             { data: [], error: null },
@@ -101,7 +100,7 @@ export async function GET(req: NextRequest) {
       mobileTokensResult,
       membershipsResult,
       forceLogoutResult,
-      terminationsResult,
+      profilesResult,
     ]) {
       if (extraResult.error) throw extraResult.error;
     }
@@ -124,15 +123,13 @@ export async function GET(req: NextRequest) {
       ) as Record<string, unknown>[],
       "user_id",
     );
-    const terminationByUser = new Map<string, { at: string; reason: string | null }>();
-    for (const row of (terminationsResult.data ?? []) as Record<string, unknown>[]) {
-      if (typeof row.id === "string" && typeof row.terminated_at === "string") {
-        terminationByUser.set(row.id, {
-          at: row.terminated_at,
-          reason: typeof row.terminated_reason === "string" ? row.terminated_reason : null,
-        });
-      }
-    }
+    const profileByUser = new Map(
+      ((profilesResult.data ?? []) as Record<string, unknown>[]).map((row) => [row.id, row]),
+    );
+    const profileText = (userId: string, column: string) => {
+      const value = profileByUser.get(userId)?.[column];
+      return typeof value === "string" && value.trim() ? value : null;
+    };
     const lastForceLogoutByUser = new Map<string, string>();
     for (const row of (forceLogoutResult.data ?? []) as Record<string, unknown>[]) {
       const userId = typeof row.resource_id === "string" ? row.resource_id : null;
@@ -145,12 +142,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       users: users.map((user: PlatformUser) => ({
         ...user,
+        firstName: profileText(user.id, "first_name"),
+        lastName: profileText(user.id, "last_name"),
         membershipCount: membershipsByUser.get(user.id) ?? 0,
         activeSessionCount: seesSessions ? (activeSessionsByUser.get(user.id) ?? 0) : 0,
         mobileDeviceCount: seesSessions ? (mobileDevicesByUser.get(user.id) ?? 0) : 0,
         lastForceLogoutAt: seesSessions ? (lastForceLogoutByUser.get(user.id) ?? null) : null,
-        terminatedAt: terminationByUser.get(user.id)?.at ?? null,
-        terminatedReason: terminationByUser.get(user.id)?.reason ?? null,
+        terminatedAt: profileText(user.id, "terminated_at"),
+        terminatedReason: profileText(user.id, "terminated_reason"),
       })),
     });
   } catch (error) {

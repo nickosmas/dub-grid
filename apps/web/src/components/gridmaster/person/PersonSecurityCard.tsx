@@ -29,7 +29,7 @@ export function PersonSecurityCard({
   const { twoFactor, knownDevices } = security;
 
   return (
-    <PersonSection title="Security" description="Two-factor, known devices and sign-in lock.">
+    <PersonSection title="Security">
       <PersonSubheading>Two-factor</PersonSubheading>
       <PersonFieldGrid>
         <PersonField label="Two-factor" value={twoFactor.enabled ? "On" : "Off"} />

@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import { auditOrigin } from "@/lib/audit/origin";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { isLiveSubscriptionStatus, needsPaymentAttention } from "@dubgrid/domain";
@@ -200,6 +201,7 @@ export async function writeBillingPortalOpenedAuditLog(
 ): Promise<void> {
   try {
     const { error } = await serviceClient.from("audit_log").insert({
+      ...(await auditOrigin()),
       org_id: input.orgId,
       actor_id: input.actor.id,
       actor_email: input.actor.email ?? null,
@@ -706,6 +708,8 @@ async function writeStripeSubscriptionAuditLog(
 
   try {
     const { error } = await serviceClient.from("audit_log").insert({
+      // Stripe's own servers are not where a person acted from.
+      ...(input.actor ? await auditOrigin() : {}),
       org_id: input.orgId,
       actor_id: input.actor?.id ?? null,
       actor_email: input.actor?.email ?? (input.source === "stripe_webhook" ? "Stripe" : null),

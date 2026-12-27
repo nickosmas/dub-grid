@@ -1,4 +1,5 @@
 import { redirectBodyOrgIds } from "@/app/api/shared/redirect-org-ids";
+import { auditOrigin } from "@/lib/audit/origin";
 import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse, after } from "next/server";
 import {
@@ -671,6 +672,7 @@ export async function POST(req: NextRequest) {
         );
 
         const { error: createAuditError } = await auth.serviceClient.from("audit_log").insert({
+          ...(await auditOrigin()),
           org_id: data.orgId,
           actor_id: auth.actor.id,
           actor_email: auth.actor.email ?? null,
@@ -977,6 +979,7 @@ export async function POST(req: NextRequest) {
             }
 
             const { error: updateAuditError } = await auth.serviceClient.from("audit_log").insert({
+              ...(await auditOrigin()),
               org_id: data.orgId,
               actor_id: auth.actor.id,
               actor_email: auth.actor.email ?? null,
@@ -1047,8 +1050,10 @@ export async function POST(req: NextRequest) {
         // One row per person, as a single save writes; the activity log
         // shows the run as one entry. A seniority change sends no alert: it
         // is the order managers keep, not something about the person.
+        const origin = await auditOrigin();
         const { error: reorderAuditError } = await auth.serviceClient.from("audit_log").insert(
           result.changed.map(({ before, after }) => ({
+            ...origin,
             org_id: data.orgId,
             actor_id: auth.actor.id,
             actor_email: auth.actor.email ?? null,

@@ -93,7 +93,7 @@ describe("loadPersonHistory", () => {
     expect(history?.truncated).toBe(false);
   });
 
-  it("drops IP addresses and user agents from every row", async () => {
+  it("says where each action came from", async () => {
     const { client } = makeClient({
       profiles: { id: USER },
       employees: [employee],
@@ -110,8 +110,11 @@ describe("loadPersonHistory", () => {
 
     const history = await loadPersonHistory(client as never, { kind: "user", userId: USER });
 
-    expect(history?.entries[0]).not.toHaveProperty("ip_address");
-    expect(history?.entries[0]).not.toHaveProperty("user_agent");
+    // `enrichAuditRows` turns these into the entry's origin.
+    expect(history?.entries[0]).toMatchObject({
+      ip_address: "203.0.113.9",
+      user_agent: "Safari",
+    });
   });
 
   it("drops the hashed IP, email and session from sign-in rows (F-85)", async () => {
@@ -139,7 +142,7 @@ describe("loadPersonHistory", () => {
     expect(history?.entries[0].details).toEqual({ outcome: "succeeded", surface: "mobile" });
   });
 
-  it("drops hash, IP and user-agent keys at any depth, whatever they are called (F-105)", async () => {
+  it("drops hashes at any depth and keeps everything else (F-105)", async () => {
     const { client } = makeClient({
       profiles: { id: USER },
       employees: [employee],
@@ -165,8 +168,10 @@ describe("loadPersonHistory", () => {
 
     expect(history?.entries[0].details).toEqual({
       outcome: "succeeded",
+      ip_address: "203.0.113.9",
+      userAgent: "Safari",
       targetUserId: USER,
-      request: { note: "kept" },
+      request: { ip: "203.0.113.9", "user-agent": "Safari", note: "kept" },
       devices: [{ label: "kept" }],
     });
   });

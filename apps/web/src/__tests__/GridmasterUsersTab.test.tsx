@@ -1,14 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
+import { TestPortal } from "@/components/gridmaster/portal/portal-test-utils";
 import { UsersTab } from "@/components/gridmaster/organization-detail/UsersTab";
 
 const stepUpRun = vi.fn();
 const requireCredentialAssurance = vi.fn();
 const assignGridmasterOrgRoleByEmail = vi.fn();
 const createOrganizationInvitation = vi.fn();
-const updateOrganizationMembershipGuarded = vi.fn();
-const removeOrganizationMembershipGuarded = vi.fn();
 
 let stepUpDialog: React.ReactNode = null;
 
@@ -23,26 +22,28 @@ vi.mock("@/features/gridmaster/client", () => ({
 }));
 vi.mock("@/features/organization/client", () => ({
   createOrganizationInvitation: (...args: unknown[]) => createOrganizationInvitation(...args),
-  OrganizationAccessConflictError: class extends Error {},
-  removeOrganizationMembershipGuarded: (...args: unknown[]) =>
-    removeOrganizationMembershipGuarded(...args),
-  updateOrganizationMembershipGuarded: (...args: unknown[]) =>
-    updateOrganizationMembershipGuarded(...args),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const ORG_ID = "22222222-2222-4222-8222-222222222222";
 
 async function addAsSuperAdmin(email: string) {
-  render(<UsersTab users={[]} orgId={ORG_ID} onUsersChanged={vi.fn()} />);
-  fireEvent.click(screen.getByRole("button", { name: /Add/ }));
-  fireEvent.change(screen.getByPlaceholderText("user@example.com"), {
+  renderUsers([]);
+  fireEvent.click(screen.getByRole("button", { name: "Add someone" }));
+  fireEvent.change(screen.getByLabelText("Email"), {
     target: { value: email },
   });
-  fireEvent.click(screen.getByRole("button", { name: "User" }));
+  fireEvent.click(screen.getByRole("button", { name: "Access role" }));
   fireEvent.click(await screen.findByRole("option", { name: "Super Admin" }));
-  fireEvent.submit(screen.getByPlaceholderText("user@example.com").closest("form")!);
   fireEvent.click(await screen.findByRole("button", { name: "Add" }));
+}
+
+function renderUsers(users: React.ComponentProps<typeof UsersTab>["users"]) {
+  render(
+    <TestPortal start={{ page: "organization", orgId: ORG_ID }}>
+      {() => <UsersTab users={users} orgId={ORG_ID} onUsersChanged={vi.fn()} />}
+    </TestPortal>,
+  );
 }
 
 describe("Gridmaster Users tab: adding a person (41d4)", () => {
@@ -70,7 +71,7 @@ describe("Gridmaster Users tab: adding a person (41d4)", () => {
     );
     expect(requireCredentialAssurance).toHaveBeenCalledWith("fresh-token");
     expect(createOrganizationInvitation).not.toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalledWith("User added as Super Admin");
+    expect(toast.success).toHaveBeenCalledWith("Added as Super Admin");
   });
 
   it("invites an address with no account, still inside the step-up", async () => {
@@ -163,7 +164,7 @@ describe("Gridmaster Users tab: adding a person after a step-up retry (F-69)", (
 
     await addAsSuperAdmin("owner@example.com");
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("User added as Super Admin"));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Added as Super Admin"));
     expect(assignGridmasterOrgRoleByEmail).toHaveBeenLastCalledWith(
       ORG_ID,
       "owner@example.com",
@@ -175,185 +176,25 @@ describe("Gridmaster Users tab: adding a person after a step-up retry (F-69)", (
   });
 });
 
-describe("Gridmaster Users tab: permissions (41d4, F-61)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    stepUpRun.mockImplementation(async (action: (token: string) => Promise<unknown>) => {
-      await action("fresh-token");
-      return true;
-    });
-    requireCredentialAssurance.mockResolvedValue({ success: true });
-    updateOrganizationMembershipGuarded.mockResolvedValue({});
-  });
-
-  const admin = {
+describe("Gridmaster Users tab: who can do what", () => {
+  const person = {
     id: "user-1",
-    email: "admin@example.com",
+    email: "ada@example.com",
     firstName: "Ada",
     lastName: "Admin",
     orgRole: "admin",
     adminPermissions: null,
-    updatedAt: "2026-09-26T00:00:00.000Z",
   } as unknown as React.ComponentProps<typeof UsersTab>["users"][number];
 
-  async function saveAPermission() {
-    render(<UsersTab users={[admin]} orgId={ORG_ID} onUsersChanged={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Configure" }));
-    fireEvent.click(await screen.findByRole("switch", { name: "Coverage view" }));
-    fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
-    const confirm = screen.queryByRole("button", { name: /^save$/i });
-    if (confirm) fireEvent.click(confirm);
-  }
-
-  it("saves a permission change with the assured token", async () => {
-    await saveAPermission();
-
-    await waitFor(() =>
-      expect(updateOrganizationMembershipGuarded).toHaveBeenCalledWith(
-        expect.objectContaining({ orgId: ORG_ID, userId: "user-1" }),
-        "fresh-token",
-      ),
+  it("opens someone on their own page", () => {
+    const go = vi.fn();
+    render(
+      <TestPortal role="support" start={{ page: "organization", orgId: ORG_ID }} go={go}>
+        {() => <UsersTab users={[person]} orgId={ORG_ID} onUsersChanged={vi.fn()} />}
+      </TestPortal>,
     );
-    expect(requireCredentialAssurance).toHaveBeenCalledWith("fresh-token");
-    expect(toast.success).toHaveBeenCalledWith("Permissions updated");
-  });
-
-  it("saves nothing when step-up is cancelled", async () => {
-    stepUpRun.mockResolvedValue(false);
-
-    await saveAPermission();
-
-    await waitFor(() => expect(stepUpRun).toHaveBeenCalled());
-    expect(updateOrganizationMembershipGuarded).not.toHaveBeenCalled();
-    expect(toast.success).not.toHaveBeenCalled();
-  });
-});
-
-describe("Gridmaster Users tab: role change (41d3, F-16)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    stepUpDialog = null;
-    stepUpRun.mockImplementation(async (action: (token: string) => Promise<unknown>) => {
-      await action("fresh-token");
-      return true;
-    });
-    requireCredentialAssurance.mockResolvedValue({ success: true });
-    updateOrganizationMembershipGuarded.mockResolvedValue({});
-  });
-
-  const member = {
-    id: "user-2",
-    email: "member@example.com",
-    firstName: "Mo",
-    lastName: "Member",
-    orgRole: "user",
-    adminPermissions: null,
-    updatedAt: "2026-09-26T00:00:00.000Z",
-  } as unknown as React.ComponentProps<typeof UsersTab>["users"][number];
-
-  async function chooseAdminForMember() {
-    render(<UsersTab users={[member]} orgId={ORG_ID} onUsersChanged={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "User" }));
-    fireEvent.click(await screen.findByRole("option", { name: "Admin" }));
-  }
-
-  it("changes the role with the assured token", async () => {
-    await chooseAdminForMember();
-    fireEvent.click(await screen.findByRole("button", { name: "Change access role" }));
-
-    await waitFor(() =>
-      expect(updateOrganizationMembershipGuarded).toHaveBeenCalledWith(
-        {
-          orgId: ORG_ID,
-          userId: "user-2",
-          expectedUpdatedAt: "2026-09-26T00:00:00.000Z",
-          orgRole: "admin",
-          adminPermissions: null,
-        },
-        "fresh-token",
-      ),
-    );
-    expect(requireCredentialAssurance).toHaveBeenCalledWith("fresh-token");
-    expect(requireCredentialAssurance.mock.invocationCallOrder[0]).toBeLessThan(
-      updateOrganizationMembershipGuarded.mock.invocationCallOrder[0],
-    );
-    expect(toast.success).toHaveBeenCalledWith("Access role updated");
-  });
-
-  it("changes nothing when step-up is cancelled, and clears the loading state", async () => {
-    stepUpRun.mockResolvedValue(false);
-
-    await chooseAdminForMember();
-    fireEvent.click(await screen.findByRole("button", { name: "Change access role" }));
-
-    await waitFor(() => expect(stepUpRun).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Change access role" })).toBeEnabled(),
-    );
-    expect(updateOrganizationMembershipGuarded).not.toHaveBeenCalled();
-    expect(toast.success).not.toHaveBeenCalled();
-  });
-
-  it("hides the role confirmation while the step-up dialog shows", async () => {
-    stepUpDialog = <div role="dialog" aria-label="Confirm it's you" />;
-
-    await chooseAdminForMember();
-
-    expect(screen.getByRole("button", { name: "User" })).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByRole("dialog", { name: "Confirm it's you" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Change access role" })).not.toBeInTheDocument();
-  });
-});
-
-describe("Gridmaster Users tab: removal (F-96)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    stepUpDialog = null;
-    stepUpRun.mockImplementation(async (action: (token: string) => Promise<unknown>) => {
-      await action("fresh-token");
-      return true;
-    });
-    requireCredentialAssurance.mockResolvedValue({ success: true });
-    removeOrganizationMembershipGuarded.mockResolvedValue(undefined);
-  });
-
-  const member = {
-    id: "user-3",
-    email: "leaver@example.com",
-    firstName: "Lee",
-    lastName: "Leaver",
-    orgRole: "user",
-    adminPermissions: null,
-    updatedAt: "2026-09-27T00:00:00.000Z",
-  } as unknown as React.ComponentProps<typeof UsersTab>["users"][number];
-
-  async function openRemoveConfirm() {
-    render(<UsersTab users={[member]} orgId={ORG_ID} onUsersChanged={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /^More actions for/ }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
-  }
-
-  it("removes with the assured token after the credential check", async () => {
-    await openRemoveConfirm();
-    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
-
-    await waitFor(() =>
-      expect(removeOrganizationMembershipGuarded).toHaveBeenCalledWith(
-        { orgId: ORG_ID, userId: "user-3", expectedUpdatedAt: "2026-09-27T00:00:00.000Z" },
-        "fresh-token",
-      ),
-    );
-    expect(requireCredentialAssurance).toHaveBeenCalledWith("fresh-token");
-    expect(toast.success).toHaveBeenCalledWith("User removed from organization");
-  });
-
-  it("removes nothing when step-up is cancelled", async () => {
-    stepUpRun.mockResolvedValue(false);
-    await openRemoveConfirm();
-    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
-
-    await waitFor(() => expect(stepUpRun).toHaveBeenCalled());
-    expect(removeOrganizationMembershipGuarded).not.toHaveBeenCalled();
-    expect(toast.success).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Ada Admin/ }));
+    expect(go).toHaveBeenCalledWith({ page: "person", target: { kind: "user", userId: "user-1" } });
+    expect(screen.queryByRole("button", { name: "Add someone" })).not.toBeInTheDocument();
   });
 });

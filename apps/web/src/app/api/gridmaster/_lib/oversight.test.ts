@@ -6,6 +6,7 @@ import {
   loadGridmasterCompliance,
   loadGridmasterOrgHealth,
   loadGridmasterOverview,
+  loadGridmasterSecurity,
   resetOversightFactsMemoForTests,
 } from "./oversight";
 
@@ -96,6 +97,10 @@ class MockQuery {
   is(column: string, value: null) {
     filteredBy.push(`${column} is ${value}`);
     return new MockQuery(this.rows.filter((row) => (row[column] ?? null) === value));
+  }
+
+  not(column: string, _operator: string, value: null) {
+    return new MockQuery(this.rows.filter((row) => (row[column] ?? null) !== value));
   }
 
   order(column?: string) {
@@ -233,6 +238,7 @@ describe("gridmaster organization health facts", () => {
         user_sessions: [
           {
             user_id: activeUserId,
+            refresh_token_hash: "hash",
             platform: "web",
             app_version: null,
             device_label: null,
@@ -241,6 +247,7 @@ describe("gridmaster organization health facts", () => {
           },
           {
             user_id: archivedUserId,
+            refresh_token_hash: "hash",
             platform: "web",
             app_version: null,
             device_label: null,
@@ -446,6 +453,36 @@ describe("gridmaster organization health facts", () => {
     await loadGridmasterOrgHealth(client);
 
     expect(client.reads.length).toBe(readsAfterFirst);
+  });
+});
+
+describe("loadGridmasterSecurity", () => {
+  it("counts what the sessions list shows: registered, and not the current team's", async () => {
+    const usedAt = new Date().toISOString();
+    const session = (user_id: string, refresh_token_hash: string | null = "hash") => ({
+      user_id,
+      refresh_token_hash,
+      platform: "web",
+      last_active_at: usedAt,
+    });
+
+    const security = await loadGridmasterSecurity(
+      mockServiceClient({
+        profiles: [{ id: "owner" }],
+        platform_role_assignments: [
+          { user_id: "support", revoked_at: null },
+          { user_id: "left", revoked_at: usedAt },
+        ],
+        user_sessions: [
+          session("owner"),
+          session("support"),
+          session("left"),
+          session("someone", null),
+        ],
+      }),
+    );
+
+    expect(security.sessionSummary).toMatchObject({ active24h: 1, web: 1 });
   });
 });
 

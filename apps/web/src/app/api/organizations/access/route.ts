@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import { auditOrigin } from "@/lib/audit/origin";
 import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
@@ -179,6 +180,7 @@ async function writeAuditEntry(input: {
 }) {
   const serviceClient = getServiceClient();
   const { error } = await serviceClient.from("audit_log").insert({
+    ...(await auditOrigin()),
     org_id: input.orgId,
     actor_id: input.actorId,
     actor_email: input.actorEmail,

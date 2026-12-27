@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import { auditOrigin } from "@/lib/audit/origin";
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DbEmployee } from "@dubgrid/db-types";
@@ -112,8 +113,10 @@ export async function insertEmployees(args: {
     );
   }
   if (added.length > 0) {
+    const origin = await auditOrigin();
     const { error: auditError } = await serviceClient.from("audit_log").insert(
       added.map(({ index, employee }) => ({
+        ...origin,
         org_id: orgId,
         actor_id: actor.id,
         actor_email: actor.email ?? null,

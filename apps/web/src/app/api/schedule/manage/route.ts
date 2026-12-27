@@ -1,4 +1,5 @@
 import { redirectBodyOrgIds } from "@/app/api/shared/redirect-org-ids";
+import { auditOrigin } from "@/lib/audit/origin";
 import { orgDb } from "@/lib/db/org-db";
 import { dayStaffingNeedFromRow, type DbDayStaffingNeed } from "@/lib/day-staffing-needs";
 import { maskCellRowAbsences, resolveAbsenceNameMask } from "@/lib/server/absence-visibility";
@@ -111,6 +112,7 @@ function logScheduleAudit(
   after(async () => {
     try {
       const { error } = await serviceClient.from("audit_log").insert({
+        ...(await auditOrigin()),
         org_id: entry.orgId,
         actor_id: entry.actorId,
         actor_email: entry.actorEmail,

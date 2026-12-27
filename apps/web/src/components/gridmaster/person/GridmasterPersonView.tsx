@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
-import { BackButton } from "@/components/gridmaster/BackButton";
 import { Button } from "@/components/Button";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
@@ -25,20 +24,41 @@ import {
 } from "@/features/gridmaster/client";
 import { requireCredentialAssurance } from "@/features/account/client";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
-import { formatClientErrorMessage } from "@/lib/client-facing";
+import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
+import { personTabs, type PersonTab } from "@/features/gridmaster/portal-areas";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
 import { queryKeys } from "@/lib/query-keys";
-import { PersonAccountCard } from "./PersonAccountCard";
-import { PersonHeader } from "./PersonHeader";
 import { PersonInvitationActions } from "./PersonInvitationActions";
-import { PersonMembershipActions } from "./PersonMembershipActions";
-import { PersonOrganizationCard } from "./PersonOrganizationCard";
 import { PersonSecurityCard } from "./PersonSecurityCard";
 import { PersonHistoryCard } from "./PersonHistoryCard";
 import { PersonNotificationsCard } from "./PersonNotificationsCard";
 import { PersonSessionsCard } from "./PersonSessionsCard";
 import { usePersonSecurityActions } from "./usePersonSecurityActions";
 import { PersonStaffActions } from "./PersonStaffActions";
-import { getPersonName, getPrimaryOrgId } from "./person-format";
+import { PersonConsentCard } from "./PersonConsentCard";
+import { PersonSection } from "./PersonField";
+import { InvitationHistory, StaffFacts } from "./PersonOrganizationFacts";
+import { PersonOrganizations } from "./PersonOrganizations";
+import { PersonScheduleSection } from "./PersonScheduleSection";
+import { PersonStates } from "./PersonStates";
+import {
+  formatActor,
+  formatDay,
+  formatMoment,
+  getPersonName,
+  getPrimaryOrgId,
+} from "./person-format";
+import { usePortal } from "../portal/navigation";
+import { useRemember } from "../portal/recent";
+import {
+  FactRow,
+  PortalCard,
+  PortalEmptyRow,
+  PortalFoot,
+  PortalHeading,
+  PortalLoadingRows,
+} from "../portal/PortalCard";
 
 type AccountDialog =
   | "deactivate"
@@ -58,18 +78,15 @@ function personKey(target: GridmasterPersonTarget) {
     : queryKeys.gridmaster.person("staff", target.employeeId);
 }
 
-/** One person, everything about them, and every action support needs. */
+/** One person, in the sections and with the actions the viewer's role works with. */
 export default function GridmasterPersonView({
   target,
-  onBack,
-  onImpersonate,
-  onOpenOrganization,
+  tab,
 }: {
   target: GridmasterPersonTarget;
-  onBack: () => void;
-  onImpersonate: (userId: string, orgId?: string) => void;
-  onOpenOrganization: (orgId: string) => void;
+  tab?: PersonTab;
 }) {
+  const { role, can, back, go, switchTo, currentUserId } = usePortal();
   const queryClient = useQueryClient();
   const stepUp = useStepUpAction();
   const [dialog, setDialog] = useState<AccountDialog>(null);
@@ -96,14 +113,25 @@ export default function GridmasterPersonView({
     void queryClient.invalidateQueries({ queryKey: queryKeys.gridmaster.allUsers() });
   }
 
-  const back = <BackButton onClick={onBack}>All users</BackButton>;
+  useRemember(
+    currentUserId,
+    personQuery.data
+      ? {
+          key: target.kind === "user" ? target.userId : target.employeeId,
+          title: getPersonName(personQuery.data),
+          subtitle: personQuery.data.organizations[0]?.org.name ?? "Person",
+          place: { page: "person", target },
+        }
+      : null,
+  );
 
   if (personQuery.isLoading) {
     return (
-      <div className="flex flex-col gap-4" aria-busy="true">
-        {back}
-        <div className="dg-skeleton dg-skeleton--heading" />
-        <div className="dg-skeleton h-40" />
+      <div className="flex flex-col gap-[18px]">
+        <PortalHeading title="Person" onBack={back} />
+        <PortalCard>
+          <PortalLoadingRows />
+        </PortalCard>
       </div>
     );
   }
@@ -111,8 +139,8 @@ export default function GridmasterPersonView({
   const record = personQuery.data;
   if (!record) {
     return (
-      <div className="flex flex-col gap-4">
-        {back}
+      <div className="flex flex-col gap-[18px]">
+        <PortalHeading title="Person" onBack={back} />
         <SectionNotice
           tone="danger"
           messages={[formatClientErrorMessage(personQuery.error, "We couldn't load this person.")]}
@@ -168,8 +196,8 @@ export default function GridmasterPersonView({
     return runAssured(
       (userId, accessToken) =>
         updateGridmasterUserActivation({ userId, orgId, deactivate: !deactivated }, accessToken),
-      deactivated ? "User reactivated" : "User deactivated",
-      "That didn't work. Try again.",
+      deactivated ? "Account reactivated" : "Account deactivated",
+      "The action could not be completed. Try again.",
     );
   }
 
@@ -189,112 +217,12 @@ export default function GridmasterPersonView({
         if (sessionsEnded) toast.success("Account terminated");
         else
           toast.warning(
-            "Account terminated, but some devices may still be signed in. Use Force logout to finish.",
+            "Account terminated, but some devices may still be signed in. Use End all sessions to finish.",
           );
       },
       "We couldn't terminate that account. Try again.",
     );
   }
-
-  const quickActions = account ? (
-    <>
-      {!terminated ? (
-        <Button
-          className="dg-btn dg-btn-secondary"
-          onClick={() => onImpersonate(account.userId, primaryOrgId ?? undefined)}
-        >
-          Impersonate
-        </Button>
-      ) : null}
-      <Button
-        className="dg-btn dg-btn-secondary"
-        onClick={() => setDialog("forceLogout")}
-        disabled={busy}
-      >
-        Force logout
-      </Button>
-      {!terminated ? (
-        <Button
-          className="dg-btn dg-btn-secondary"
-          onClick={() => setDialog("reset")}
-          disabled={busy}
-        >
-          Send password reset
-        </Button>
-      ) : null}
-    </>
-  ) : null;
-
-  const accountActions = account ? (
-    <>
-      <Button
-        className="dg-btn dg-btn-secondary"
-        onClick={() => {
-          setNameDraft({
-            firstName: profile?.firstName ?? "",
-            lastName: profile?.lastName ?? "",
-          });
-          setDialog("editName");
-        }}
-        disabled={busy}
-      >
-        Edit name
-      </Button>
-      {!terminated ? (
-        <Button
-          className="dg-btn dg-btn-secondary"
-          onClick={() => {
-            setEmailDraft(account.email);
-            setDialog("changeEmail");
-          }}
-          disabled={busy}
-        >
-          Change sign-in email
-        </Button>
-      ) : null}
-      <Hint
-        content={hint(
-          profile?.isInternal
-            ? "Their organizations see their record again, and they count as a billed seat"
-            : "Hides their record from their organizations and stops billing them as a seat",
-        )}
-      >
-        <Button
-          className="dg-btn dg-btn-secondary"
-          onClick={() => setDialog("internal")}
-          disabled={busy}
-        >
-          {profile?.isInternal ? "Show to clients" : "Hide from clients"}
-        </Button>
-      </Hint>
-      {primaryOrgId && !terminated ? (
-        <Button
-          className="dg-btn dg-btn-secondary"
-          onClick={() => setDialog("deactivate")}
-          disabled={busy}
-        >
-          {deactivated ? "Reactivate" : "Deactivate"}
-        </Button>
-      ) : null}
-      {terminated ? (
-        <Button
-          className="dg-btn dg-btn-secondary"
-          onClick={() => setDialog("reinstate")}
-          disabled={busy}
-        >
-          Reinstate
-        </Button>
-      ) : (
-        <Button
-          className="dg-btn dg-btn-danger ml-auto"
-          onClick={() => setDialog("terminate")}
-          disabled={busy}
-        >
-          Terminate account
-        </Button>
-      )}
-    </>
-  ) : null;
 
   const deactivateConfirm = dialog === "deactivate";
   const terminateConfirm = dialog === "terminate";
@@ -314,68 +242,339 @@ export default function GridmasterPersonView({
     setInternalReason("");
   };
 
-  return (
-    <div className="flex flex-col gap-4">
-      {back}
-      <PersonHeader record={record} actions={quickActions} />
-      <PersonAccountCard record={record} actions={accountActions} />
-      <PersonSecurityCard
+  const small = "dg-btn dg-btn-secondary dg-btn-sm";
+  const mayRecover = can("people.recover") && !terminated;
+  const mayManageAccess = can("people.access.manage");
+  const staff = record.organizations.flatMap((organization) =>
+    organization.employees.map((employee) => ({ employee, organization })),
+  );
+  const invited = record.organizations.filter(
+    (organization) => organization.invitations.length > 0,
+  );
+  const tabs = personTabs(role, { hasAccount: Boolean(account), hasStaffRecord: staff.length > 0 });
+  const current = tabs.find((item) => item.value === tab)?.value ?? "overview";
+  const mainOrganization =
+    record.organizations.find((organization) => organization.org.id === primaryOrgId) ??
+    record.organizations[0];
+  const subtitle = mainOrganization?.membership
+    ? `${formatOrganizationRoleLabel(mainOrganization.membership.orgRole)} at ${mainOrganization.org.name}`
+    : mainOrganization
+      ? `On staff at ${mainOrganization.org.name}`
+      : "In no organization";
+  const twoFactor = record.security?.twoFactor;
+
+  const overview = (
+    <>
+      <PortalCard title="Account">
+        {account ? (
+          <>
+            <FactRow
+              label="Name"
+              actions={
+                can("people.record.manage") ? (
+                  <Button
+                    className={small}
+                    disabled={busy}
+                    onClick={() => {
+                      setNameDraft({
+                        firstName: profile?.firstName ?? "",
+                        lastName: profile?.lastName ?? "",
+                      });
+                      setDialog("editName");
+                    }}
+                  >
+                    Edit name
+                  </Button>
+                ) : null
+              }
+            >
+              {[profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || "Not set"}
+            </FactRow>
+            <FactRow
+              label="Email"
+              actions={
+                mayManageAccess && !terminated ? (
+                  <Button
+                    className={small}
+                    disabled={busy}
+                    onClick={() => {
+                      setEmailDraft(account.email);
+                      setDialog("changeEmail");
+                    }}
+                  >
+                    Change email
+                  </Button>
+                ) : null
+              }
+            >
+              {account.email}
+              <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
+                {account.emailConfirmedAt
+                  ? `Confirmed ${formatDay(account.emailConfirmedAt)}`
+                  : "Not confirmed"}
+              </span>
+            </FactRow>
+            <FactRow
+              label="Password"
+              actions={
+                mayRecover ? (
+                  <Button className={small} disabled={busy} onClick={() => setDialog("reset")}>
+                    Send password reset
+                  </Button>
+                ) : null
+              }
+            >
+              They set it themselves
+            </FactRow>
+            {twoFactor ? (
+              <FactRow
+                label="Two-factor"
+                actions={
+                  mayManageAccess ? (
+                    <Button className={small} disabled={busy} onClick={() => setDialog("mfaReset")}>
+                      Reset two-factor
+                    </Button>
+                  ) : null
+                }
+              >
+                {twoFactor.enabled
+                  ? "On"
+                  : twoFactor.reenrollRequiredAt
+                    ? "Reset. They set it up at their next sign-in."
+                    : "Off"}
+              </FactRow>
+            ) : null}
+            <FactRow
+              label="Sign-in lock"
+              tone={record.loginLock?.locked ? "warning" : "neutral"}
+              actions={
+                record.loginLock?.locked && mayRecover ? securityActions.loginLockActions : null
+              }
+            >
+              {record.loginLock === null
+                ? "Only tracked in production"
+                : record.loginLock.locked
+                  ? "Locked after too many attempts"
+                  : "Not locked"}
+            </FactRow>
+            <FactRow label="Last signed in">
+              {account.lastSignInAt ? formatMoment(account.lastSignInAt) : "Never"}
+            </FactRow>
+            <FactRow label="Account created">{formatDay(account.createdAt)}</FactRow>
+            {profile?.deactivatedAt ? (
+              <FactRow label="Deactivated" tone="warning">
+                {formatDay(profile.deactivatedAt)} by{" "}
+                {formatActor(record, profile.deactivatedBy) ?? "someone not recorded"}
+              </FactRow>
+            ) : null}
+            {profile?.deactivationWarnedAt ? (
+              <FactRow label="Inactivity warning">
+                Sent {formatDay(profile.deactivationWarnedAt)}
+              </FactRow>
+            ) : null}
+            {profile?.scheduledDeletionAt ? (
+              <FactRow label="Deletion" tone="warning">
+                Set for {formatDay(profile.scheduledDeletionAt)}
+              </FactRow>
+            ) : null}
+            {profile?.terminatedAt ? (
+              <FactRow label="Terminated" tone="danger">
+                {formatDay(profile.terminatedAt)} by{" "}
+                {formatActor(record, profile.terminatedBy) ?? "someone not recorded"}
+                {profile.terminatedReason ? (
+                  <span className="block text-[13px] text-[var(--dg-color-text-muted)]">
+                    {profile.terminatedReason}
+                  </span>
+                ) : null}
+              </FactRow>
+            ) : null}
+          </>
+        ) : (
+          <FactRow label="Account">
+            None. They have a staff record but never got an account.
+          </FactRow>
+        )}
+      </PortalCard>
+
+      <PersonOrganizations
         record={record}
-        twoFactorActions={
-          account ? (
+        userId={account?.userId ?? null}
+        email={account && !terminated ? account.email : null}
+        name={name}
+        onChanged={refresh}
+      />
+
+      {invited.map((organization) => (
+        <PersonSection
+          key={organization.org.id}
+          title={`Invitations from ${organization.org.name}`}
+        >
+          <InvitationHistory
+            invitations={organization.invitations}
+            record={record}
+            renderActions={(invitation) => (
+              <PersonInvitationActions invitation={invitation} onChanged={refresh} />
+            )}
+          />
+        </PersonSection>
+      ))}
+
+      {account && can("compliance.read") ? <PersonConsentCard record={record} /> : null}
+
+      {account && (can("people.hide") || mayManageAccess || can("people.terminate")) ? (
+        <PortalFoot>
+          {can("people.hide") ? (
+            <Hint
+              content={hint(
+                profile?.isInternal
+                  ? "Their organizations see their record again, and they count as a billed seat"
+                  : "Hides their record from their organizations and stops billing them as a seat",
+              )}
+            >
+              <Button
+                className="dg-btn dg-btn-secondary"
+                onClick={() => setDialog("internal")}
+                disabled={busy}
+              >
+                {profile?.isInternal ? "Show to clients" : "Hide from clients"}
+              </Button>
+            </Hint>
+          ) : null}
+          {mayManageAccess && primaryOrgId && !terminated ? (
             <Button
-              className="dg-btn dg-btn-secondary"
-              onClick={() => setDialog("mfaReset")}
+              className={`dg-btn ${deactivated || can("people.terminate") ? "dg-btn-secondary" : "dg-btn-danger"}`}
+              onClick={() => setDialog("deactivate")}
               disabled={busy}
             >
-              Reset two-factor
+              {deactivated ? "Reactivate" : "Deactivate"}
             </Button>
-          ) : undefined
+          ) : null}
+          {can("people.terminate") ? (
+            terminated ? (
+              <Button
+                className="dg-btn dg-btn-secondary"
+                onClick={() => setDialog("reinstate")}
+                disabled={busy}
+              >
+                Reinstate
+              </Button>
+            ) : (
+              <Button
+                className="dg-btn dg-btn-danger"
+                onClick={() => setDialog("terminate")}
+                disabled={busy}
+              >
+                Terminate
+              </Button>
+            )
+          ) : null}
+        </PortalFoot>
+      ) : null}
+    </>
+  );
+
+  return (
+    <div className="flex flex-col gap-[18px]">
+      <PortalHeading
+        onBack={back}
+        avatar={
+          <PersonAvatar
+            person={{
+              id: account?.userId ?? staff[0]?.employee.id ?? name,
+              userId: account?.userId,
+              avatarColor: staff[0]?.employee.avatarColor,
+            }}
+            name={name}
+            size={52}
+          />
         }
-        renderDeviceActions={securityActions.renderDeviceActions}
-        loginLockActions={securityActions.loginLockActions}
+        title={name}
+        subtitle={subtitle}
+        actions={
+          account && !terminated && can("impersonation.change") ? (
+            <Button
+              className="dg-btn dg-btn-primary"
+              onClick={() =>
+                go({
+                  page: "impersonate",
+                  userId: account.userId,
+                  orgIds: record.organizations
+                    .filter(({ membership }) => membership && !membership.archivedAt)
+                    .map(({ org }) => org.id),
+                })
+              }
+            >
+              Impersonate
+            </Button>
+          ) : null
+        }
       />
-      <PersonSessionsCard
-        record={record}
-        renderSessionActions={securityActions.renderSessionActions}
-        renderPushActions={securityActions.renderPushActions}
-        renderFeedActions={securityActions.renderFeedActions}
-      />
-      <PersonNotificationsCard record={record} />
-      {securityActions.dialog}
-      {record.organizations.map((organization) => (
-        <PersonOrganizationCard
-          key={organization.org.id}
-          organization={organization}
-          record={record}
-          onOpenOrganization={onOpenOrganization}
-          membershipActions={
-            account ? (
-              <PersonMembershipActions
-                organization={organization}
-                userId={account.userId}
-                name={name}
-                onChanged={refresh}
-              />
-            ) : undefined
-          }
-          renderStaffActions={(employee) => (
-            <PersonStaffActions employee={employee} onChanged={refresh} />
-          )}
-          renderInvitationActions={(invitation) => (
-            <PersonInvitationActions invitation={invitation} onChanged={refresh} />
-          )}
-        />
-      ))}
-      <PersonHistoryCard target={target} record={record} />
-      {terminated ? (
-        <SectionNotice
-          tone="warning"
-          messages={[
-            "Organization admins cannot invite, reactivate, or re-add a terminated account.",
-          ]}
+      <PersonStates record={record} />
+      {tabs.length > 1 ? (
+        <UnderlineTabs<PersonTab>
+          aria-label="Person sections"
+          idPrefix="portal-person"
+          items={tabs}
+          value={current}
+          onChange={(next) => switchTo({ page: "person", target, tab: next })}
         />
       ) : null}
+      <div
+        {...(tabs.length > 1 ? underlineTabPanelProps("portal-person", current) : {})}
+        className="flex flex-col gap-[18px]"
+      >
+        {current === "overview" ? overview : null}
+        {current === "staff"
+          ? staff.map(({ employee, organization }) => (
+              <PersonSection
+                key={employee.id}
+                title={organization.org.name}
+                actions={
+                  can("people.record.manage") ? (
+                    <PersonStaffActions employee={employee} onChanged={refresh} />
+                  ) : null
+                }
+              >
+                <StaffFacts employee={employee} organization={organization} record={record} />
+              </PersonSection>
+            ))
+          : null}
+        {current === "schedule" ? (
+          can("impersonation.change") ? (
+            staff.map(({ employee, organization }) => (
+              <PersonSection key={employee.id} title={organization.org.name}>
+                <PersonScheduleSection employeeId={employee.id} />
+              </PersonSection>
+            ))
+          ) : (
+            <PortalCard>
+              <PortalEmptyRow>Impersonate {name} to see this.</PortalEmptyRow>
+            </PortalCard>
+          )
+        ) : null}
+        {current === "notifications" ? <PersonNotificationsCard record={record} /> : null}
+        {current === "devices" ? (
+          <>
+            <PersonSessionsCard
+              record={record}
+              actions={
+                <Button className={small} disabled={busy} onClick={() => setDialog("forceLogout")}>
+                  End all sessions
+                </Button>
+              }
+              renderSessionActions={securityActions.renderSessionActions}
+              renderPushActions={securityActions.renderPushActions}
+              renderFeedActions={securityActions.renderFeedActions}
+            />
+            <PersonSecurityCard
+              record={record}
+              renderDeviceActions={securityActions.renderDeviceActions}
+            />
+          </>
+        ) : null}
+        {current === "history" ? <PersonHistoryCard target={target} record={record} /> : null}
+      </div>
+      {securityActions.dialog}
 
       {deactivateConfirm && !stepUp.dialog && (
         <ConfirmDialog
@@ -436,7 +635,7 @@ export default function GridmasterPersonView({
           onConfirm={() =>
             runAssured(
               (userId, accessToken) => reinstateGridmasterUser(userId, accessToken),
-              "Account reinstated. Grant organization access again to let them back in.",
+              "Account reinstated. Grant organization access again to restore their access.",
               "We couldn't reinstate that account. Try again.",
             )
           }
@@ -449,14 +648,14 @@ export default function GridmasterPersonView({
           icon={LogOut}
           title="End every session for this person?"
           message="They need to sign in again."
-          confirmLabel="Force logout"
+          confirmLabel="End all sessions"
           variant="danger"
           isLoading={busy}
           onConfirm={() =>
             runAssured(
               (userId, accessToken) => forceLogoutGridmasterUser(userId, accessToken),
-              "User sessions terminated",
-              "We couldn't force logout. Try again.",
+              "Sessions ended",
+              "We couldn't end their sessions. Try again.",
             )
           }
           onCancel={closeDialog}

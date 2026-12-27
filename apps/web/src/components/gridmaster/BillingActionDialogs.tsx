@@ -62,7 +62,7 @@ function getConfirmDialogCopy(action: Exclude<BillingConfirmAction, { kind: "ove
     case "cancel":
       return {
         title: `Cancel ${orgName}'s billing?`,
-        message: "The Stripe subscription is canceled now, and the organization locks right away.",
+        message: "The Stripe subscription is canceled now, and the organization locks immediately.",
         confirmLabel: "Cancel Billing",
         variant: "danger" as const,
       };

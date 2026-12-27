@@ -14,9 +14,6 @@ export const OVERSIGHT_RISK_PENALTIES: Record<RiskFlag, number> = {
   pending_invites: 10,
 };
 
-/** The score shows red below this, amber from it up. */
-export const OVERSIGHT_SCORE_RED_BELOW = 60;
-
 /** A session used within this many hours reads Active (the server's USER_SESSION_ACTIVE_WINDOW_MS). */
 export const ACTIVE_SESSION_WINDOW_HOURS = 8;
 
@@ -47,28 +44,6 @@ export function oversightScoreHint(flags: readonly RiskFlag[]): string[] {
     ...flags.map((flag) => `${formatClientLabel(flag)}: -${OVERSIGHT_RISK_PENALTIES[flag]}`),
   ];
 }
-
-export function staffCountHint(count: number): string {
-  return `${count} ${count === 1 ? "staff member" : "staff members"}, not counting archived`;
-}
-
-/** Why a billing row is drawn red, or null when it isn't. */
-export function billingRowRiskHint(
-  statusLabel: string,
-  billingRisk: boolean,
-  seatDelta: number | null,
-): string[] | null {
-  const reasons: string[] = [];
-  if (billingRisk) reasons.push(`At risk: billing status is ${statusLabel}`);
-  if (seatDelta != null && seatDelta < 0) {
-    const short = -seatDelta;
-    reasons.push(`At risk: ${short} more app ${short === 1 ? "user" : "users"} than billed seats`);
-  }
-  return reasons.length ? reasons : null;
-}
-
-export const SEAT_DELTA_HINT =
-  "Billed seats minus app users. Below 0, more people use the app than pay";
 
 export const RETENTION_RISK_HINT = `At risk: keeps data longer than ${RETENTION_RISK_DAYS} days`;
 

@@ -47,8 +47,8 @@ async function exportHighRisk() {
       <GridmasterComplianceView onSelectOrg={vi.fn()} />
     </QueryClientProvider>,
   );
-  await screen.findByText("Terms Acceptances");
-  fireEvent.click(screen.getByRole("button", { name: "Export High-Risk Audit" }));
+  await screen.findByText("Accepted 0 times");
+  fireEvent.click(screen.getByRole("button", { name: "Export high-risk activity" }));
   fireEvent.click(await screen.findByRole("button", { name: "Export" }));
 }
 
@@ -109,7 +109,7 @@ describe("Gridmaster compliance: high-risk audit export (41d3, F-17)", () => {
     expect(createObjectURL).not.toHaveBeenCalled();
     expect(anchorClick).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Export High-Risk Audit" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Export high-risk activity" })).toBeEnabled();
   });
 
   it("downloads nothing when the credential check fails", async () => {

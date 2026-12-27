@@ -1,6 +1,11 @@
 "use client";
 
 import type { BillingPolicy, BillingPolicyOverrides } from "@dubgrid/domain";
+import type { PlatformTeamAction, PlatformTeamMember } from "@/features/gridmaster/team";
+import type {
+  PlatformOrganizationDetail,
+  PlatformOrganizationSummary,
+} from "@/features/gridmaster/organization-summary";
 import type { BillingHistoryReport } from "@/features/gridmaster/billing-history";
 import type {
   AuditLogEntry,
@@ -10,7 +15,6 @@ import type {
   AssignableOrganizationRole,
   DraftKind,
   EmployeeActivityEntry,
-  GridmasterAccount,
   GridmasterAuditExportResult,
   GridmasterBillingOrgSummary,
   GridmasterBillingSummary,
@@ -164,8 +168,33 @@ export function fetchGridmasterUsers(): Promise<{ users: PlatformUser[] }> {
   return requestGridmasterJson("/api/gridmaster/users");
 }
 
-export function fetchGridmasterAccounts(): Promise<{ accounts: GridmasterAccount[] }> {
-  return requestGridmasterJson("/api/gridmaster/accounts");
+export function fetchPlatformTeam(): Promise<{ members: PlatformTeamMember[] }> {
+  return requestGridmasterJson("/api/gridmaster/team");
+}
+
+export function changePlatformTeam(
+  input: PlatformTeamAction,
+  accessToken?: string,
+): Promise<{ success: true; userId?: string; accountCreated?: boolean; emailSent?: boolean }> {
+  return requestGridmasterJson("/api/gridmaster/team", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: JSON.stringify(input),
+  });
+}
+
+/** Organizations by name and whether each is open, for the roles that don't get the dashboard. */
+export function fetchPlatformOrganizations(): Promise<{
+  organizations: PlatformOrganizationSummary[];
+}> {
+  return requestGridmasterJson("/api/gridmaster/organizations");
+}
+
+export function fetchPlatformOrganization(orgId: string): Promise<PlatformOrganizationDetail> {
+  return requestGridmasterJson(`/api/gridmaster/organizations?orgId=${encodeURIComponent(orgId)}`);
 }
 
 export function promoteGridmasterAccount(
