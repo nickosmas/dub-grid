@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "pg";
 import { migrationPath } from "./helpers/sql-inventory";
+import { restoreProfilePlatformColumns } from "./helpers/profile-platform-columns";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -72,6 +73,7 @@ afterAll(async () => {
 describe.runIf(reachable)("migration 173: organizations an address can sign in to", () => {
   beforeEach(async () => {
     await db.query("BEGIN");
+    await restoreProfilePlatformColumns(db);
     await db.query(MIGRATION);
     const { rows } = await db.query<{ id: string }>(
       `INSERT INTO auth.users (id, email, aud, role)

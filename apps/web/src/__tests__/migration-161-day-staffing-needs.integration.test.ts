@@ -16,6 +16,7 @@ import { Client } from "pg";
 import { beginWithLocks } from "./helpers/migration-locks";
 import { simulatedTokenClaims } from "./helpers/simulated-jwt";
 import { migrationPath } from "./helpers/sql-inventory";
+import { restoreProfilePlatformColumns } from "./helpers/profile-platform-columns";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -216,6 +217,7 @@ describe.skipIf(!reachable)("161 added open shifts", () => {
 
   beforeEach(async () => {
     await beginWithLocks(db, LOCKED_TABLES);
+    await restoreProfilePlatformColumns(db);
     await db.query(REWIND);
     await db.query(MIGRATION);
     // Far enough ahead that no seeded or other suite's draft shares the period.

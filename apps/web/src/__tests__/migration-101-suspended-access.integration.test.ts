@@ -14,6 +14,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { Client } from "pg";
 import { ACCOUNT_SUSPENDED_MESSAGE } from "@dubgrid/domain";
 import { migrationPath } from "./helpers/sql-inventory";
+import { restoreProfilePlatformColumns } from "./helpers/profile-platform-columns";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -99,6 +100,7 @@ describe.skipIf(!reachable)("101 a suspended employee can't sign in to their org
 
   beforeEach(async () => {
     await db.query("BEGIN");
+    await restoreProfilePlatformColumns(db);
     await db.query(MIGRATION);
     // Lock out any refresh lock left by another suite for this user.
     await db.query(`DELETE FROM public.jwt_refresh_locks WHERE user_id = $1`, [fx.userId]);
