@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:d501b7d7ef24c5e4fd91423777d49a72b549a552730c719bf653d3870655b949",
+  "sourceDigest": "sha256:abd7a5ce663c6867401f5444c3d2ef483e6089ae071057dc9ee86c6ce236d1e4",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6102,6 +6102,16 @@
       "sha256": "de8cb76ca210dbd2a0768260e696f884976ff8693fdd235a053f96fdb49da019",
       "source": {
         "path": "supabase/migrations/190_platform_leads.sql"
+      }
+    },
+    {
+      "id": "migration:191_drop_profile_platform_columns.sql",
+      "version": "191",
+      "name": "drop_profile_platform_columns",
+      "file": "191_drop_profile_platform_columns.sql",
+      "sha256": "399d617bb14549360ed76d00a74fc469090348dd32e38ae186c97606273518b9",
+      "source": {
+        "path": "supabase/migrations/191_drop_profile_platform_columns.sql"
       }
     }
   ],

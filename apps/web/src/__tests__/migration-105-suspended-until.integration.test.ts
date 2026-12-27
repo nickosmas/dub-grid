@@ -18,6 +18,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { Client } from "pg";
 import { ACCOUNT_SUSPENDED_MESSAGE, suspendedUntilFromMessage } from "@dubgrid/domain";
 import { migrationPath } from "./helpers/sql-inventory";
+import { restoreProfilePlatformColumns } from "./helpers/profile-platform-columns";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -223,6 +224,7 @@ describe.skipIf(!reachable)("105 suspended until", () => {
 
   beforeEach(async () => {
     await db.query("BEGIN");
+    await restoreProfilePlatformColumns(db);
     for (const migration of MIGRATIONS) await db.query(migration);
     await db.query(`DELETE FROM public.jwt_refresh_locks WHERE user_id = $1`, [fx.userId]);
     empId = await createPerson();

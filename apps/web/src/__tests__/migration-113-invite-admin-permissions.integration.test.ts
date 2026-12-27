@@ -15,6 +15,7 @@ import { Client } from "pg";
 import { buildPermissionContext } from "@dubgrid/authz";
 import type { AdminPermissions } from "@dubgrid/domain";
 import { migrationPath } from "./helpers/sql-inventory";
+import { restoreProfilePlatformColumns } from "./helpers/profile-platform-columns";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -132,6 +133,7 @@ describe.skipIf(!reachable)("113 invite admin permissions (live DB)", () => {
 
   beforeEach(async () => {
     await db.query("BEGIN");
+    await restoreProfilePlatformColumns(db);
     await db.query(MIGRATION);
     await seedFixture();
   });

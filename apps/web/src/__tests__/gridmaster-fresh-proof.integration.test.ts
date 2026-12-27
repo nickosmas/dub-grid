@@ -15,6 +15,7 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, afterEach, describe, expect, it } from "vitest";
 import { Client } from "pg";
 import { simulatedTokenClaims } from "./helpers/simulated-jwt";
+import { restoreProfilePlatformColumns } from "./helpers/profile-platform-columns";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -117,6 +118,7 @@ afterAll(async () => {
 describe.runIf(reachable)("fresh proof in the database (051, live DB)", () => {
   beforeEach(async () => {
     await db.query("BEGIN");
+    await restoreProfilePlatformColumns(db);
     const { rows } = await db.query<{ at: string }>(
       `SELECT floor(extract(epoch FROM now()))::bigint AS at`,
     );

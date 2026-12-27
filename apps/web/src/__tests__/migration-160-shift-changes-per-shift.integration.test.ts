@@ -14,6 +14,7 @@ import { Client } from "pg";
 import { beginWithLocks } from "./helpers/migration-locks";
 import { migrationPath } from "./helpers/sql-inventory";
 import { actAsAuthenticated } from "./helpers/simulated-jwt";
+import { restoreProfilePlatformColumns } from "./helpers/profile-platform-columns";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -302,6 +303,7 @@ describe.skipIf(!reachable)("160 changes are recorded per shift (live DB)", () =
     // at once: 110 and 111's suites replay the same write functions while
     // holding the corrections table, so a partial set can close a cycle.
     await beginWithLocks(db, LOCKED_TABLES);
+    await restoreProfilePlatformColumns(db);
     // 160 builds on 159's keys; a local database that hasn't applied 159 gets
     // it here, inside the same rolled-back transaction.
     const hasKeys = await scalar<number>(

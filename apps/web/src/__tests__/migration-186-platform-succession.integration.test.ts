@@ -97,7 +97,7 @@ afterAll(async () => {
 describe.runIf(reachable)("the successor (186, live DB)", () => {
   beforeEach(async () => {
     await db.query("BEGIN");
-    await applyMissingMigrations(db, "190");
+    await applyMissingMigrations(db, "191");
     await db.query(`DELETE FROM public.platform_succession`);
     await db.query(
       `UPDATE public.organization_memberships SET archived_at = now() WHERE user_id = ANY ($1)`,
