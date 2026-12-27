@@ -1,3 +1,4 @@
+import { HomeDayColors } from "../../../shared/layout/HomeDayColors";
 import { useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from "react-native";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
@@ -9,10 +10,11 @@ import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
 import { TransparentPaneContext } from "../../../shared/layout/TransparentPaneContext";
+import { GlassSkyProvider, calmGlassTint, washGlassTint } from "../../../shared/layout/GlassSky";
 import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { useSplitLayout } from "../../../shared/layout/SplitView";
 import { HeaderAbovePanesContext } from "../../../shared/layout/DetailPaneContext";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { calmInkHeight } from "../../calm-home/lib/scene";
 import type { CalmSky } from "../../calm-home/hooks/useCalmSky";
 import { hapticSelection } from "../../../shared/lib/haptics";
@@ -170,6 +172,7 @@ export function DuoHomeLayout({
   children: ReactNode;
 }) {
   const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const insets = useSafeAreaInsets();
   const gutter = getScreenGutter();
@@ -190,127 +193,145 @@ export function DuoHomeLayout({
     holiday?.night ?? false,
   );
 
+  const glassTint =
+    background == null || isUndecided
+      ? null
+      : calmSky
+        ? calmGlassTint(calmSky)
+        : washGlassTint(look, isDark);
+
   return (
     // The wash runs the window's height, so text on it follows where it sits.
-    <WashInkProvider
-      height={
-        calmSky ? calmInkHeight(calmSky) : background == null || isUndecided ? 0 : windowHeight
-      }
-      look={calmSky ? null : look}
+    <HomeDayColors
+      look={background == null || isUndecided || calmSky?.isHoliday === false ? null : look}
     >
-      <View style={[styles.page, background == null && !isUndecided && styles.plainPage]}>
-        {background && !isUndecided ? (
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            {background}
-          </View>
-        ) : null}
-        <View
-          ref={ambient.rootRef}
-          style={[
-            styles.header,
-            {
-              paddingTop: Math.max(insets.top + mobileSpace.sm, CORNER_CLEARANCE),
-              paddingLeft: insets.left + gutter,
-              paddingRight: insets.right + gutter,
-            },
-          ]}
-          onLayout={ambient.onRootLayout}
+      <GlassSkyProvider value={glassTint}>
+        <WashInkProvider
+          height={
+            calmSky ? calmInkHeight(calmSky) : background == null || isUndecided ? 0 : windowHeight
+          }
+          look={calmSky ? null : look}
         >
-          {ambient.layer}
-          {greeting ? (
-            <View style={styles.heading} onLayout={ambient.track.greeting}>
-              {greeting}
-            </View>
-          ) : (
-            <View style={styles.heading}>
-              <Text accessibilityRole="header" fit="fixed" numberOfLines={1} style={styles.title}>
-                {title}
-                {titleYear ? (
-                  <Text fit="fixed" style={styles.titleYear}>
-                    {` ${titleYear}`}
-                  </Text>
-                ) : null}
-              </Text>
-              <View style={styles.metaRow}>
-                {meta ? (
-                  <Text fit="fixed" numberOfLines={1} style={styles.meta}>
-                    {meta}
-                  </Text>
-                ) : null}
-                {loading ? (
-                  <ActivityIndicator
-                    accessibilityLabel="Loading"
-                    color={mobileColors.textSecondary}
-                    size="small"
-                  />
-                ) : null}
-              </View>
-            </View>
-          )}
-          <View
-            style={[
-              styles.switches,
-              dayPane && styles.switchesOverCards,
-              switchesWidth != null && { width: switchesWidth },
-            ]}
-            onLayout={ambient.track.switch}
-          >
-            {span && !isUndecided ? (
-              // Before the switch, which ends the row, so the switch never moves
-              // when Team hides this menu (owner, 2026-12-22).
-              // Drawn anew when it hides or shows, since its glass never draws
-              // once faded in from nothing; its place keeps the width meanwhile.
-              <View
-                key={isSpanHeld ? "held" : "shown"}
-                accessibilityElementsHidden={isSpanHeld}
-                importantForAccessibility={isSpanHeld ? "no-hide-descendants" : "auto"}
-                pointerEvents={isSpanHeld ? "none" : "auto"}
-                style={[{ minWidth: spanWidth }, isSpanHeld && styles.held]}
-                onLayout={({ nativeEvent }) => {
-                  const { width } = nativeEvent.layout;
-                  setSpanWidth((known) => Math.max(known, width));
-                }}
-              >
-                <HomeSpanMenu
-                  onTint={calmSky ? calmSky.ink.isLight : greeting != null}
-                  span={span}
-                />
+          <View style={[styles.page, background == null && !isUndecided && styles.plainPage]}>
+            {background && !isUndecided ? (
+              <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                {background}
               </View>
             ) : null}
-            {view && !isUndecided ? (
-              // Gives way to the room over the pane; its labels keep their size.
+            <View
+              ref={ambient.rootRef}
+              style={[
+                styles.header,
+                {
+                  paddingTop: Math.max(insets.top + mobileSpace.sm, CORNER_CLEARANCE),
+                  paddingLeft: insets.left + gutter,
+                  paddingRight: insets.right + gutter,
+                },
+              ]}
+              onLayout={ambient.onRootLayout}
+            >
+              {ambient.layer}
+              {greeting ? (
+                <View style={styles.heading} onLayout={ambient.track.greeting}>
+                  {greeting}
+                </View>
+              ) : (
+                <View style={styles.heading}>
+                  <Text
+                    accessibilityRole="header"
+                    fit="fixed"
+                    numberOfLines={1}
+                    style={styles.title}
+                  >
+                    {title}
+                    {titleYear ? (
+                      <Text fit="fixed" style={styles.titleYear}>
+                        {` ${titleYear}`}
+                      </Text>
+                    ) : null}
+                  </Text>
+                  <View style={styles.metaRow}>
+                    {meta ? (
+                      <Text fit="fixed" numberOfLines={1} style={styles.meta}>
+                        {meta}
+                      </Text>
+                    ) : null}
+                    {loading ? (
+                      <ActivityIndicator
+                        accessibilityLabel="Loading"
+                        color={mobileColors.textSecondary}
+                        size="small"
+                      />
+                    ) : null}
+                  </View>
+                </View>
+              )}
               <View
                 style={[
-                  styles.viewSwitch,
-                  switchesWidth != null ? styles.viewSwitchFill : { width: tall ? 220 : 280 },
+                  styles.switches,
+                  dayPane && styles.switchesOverCards,
+                  switchesWidth != null && { width: switchesWidth },
                 ]}
+                onLayout={ambient.track.switch}
               >
-                <SegmentedControl
-                  accessibilityLabel="Home view"
-                  fixedLabels
-                  options={view.options}
-                  sky={calmSky ? calmSky.switchGround : homeWash(look, true).colors[0]}
-                  stretch
-                  // Month's plain header keeps the switch quiet: no brand blue.
-                  track={calmSky && !calmSky.ink.isLight ? "pale" : greeting ? "tint" : "plain"}
-                  veiled
-                  value={view.value}
-                  onChange={view.onChange}
-                />
+                {span && !isUndecided ? (
+                  // Before the switch, which ends the row, so the switch never moves
+                  // when Team hides this menu (owner, 2026-12-22).
+                  // Drawn anew when it hides or shows, since its glass never draws
+                  // once faded in from nothing; its place keeps the width meanwhile.
+                  <View
+                    key={isSpanHeld ? "held" : "shown"}
+                    accessibilityElementsHidden={isSpanHeld}
+                    importantForAccessibility={isSpanHeld ? "no-hide-descendants" : "auto"}
+                    pointerEvents={isSpanHeld ? "none" : "auto"}
+                    style={[{ minWidth: spanWidth }, isSpanHeld && styles.held]}
+                    onLayout={({ nativeEvent }) => {
+                      const { width } = nativeEvent.layout;
+                      setSpanWidth((known) => Math.max(known, width));
+                    }}
+                  >
+                    <HomeSpanMenu
+                      onTint={calmSky ? calmSky.ink.isLight : greeting != null}
+                      span={span}
+                    />
+                  </View>
+                ) : null}
+                {view && !isUndecided ? (
+                  // Gives way to the room over the pane; its labels keep their size.
+                  <View
+                    style={[
+                      styles.viewSwitch,
+                      switchesWidth != null ? styles.viewSwitchFill : { width: tall ? 220 : 280 },
+                    ]}
+                  >
+                    <SegmentedControl
+                      accessibilityLabel="Home view"
+                      fixedLabels
+                      options={view.options}
+                      sky={calmSky ? calmSky.switchGround : homeWash(look, true).colors[0]}
+                      stretch
+                      // Month's plain header keeps the switch quiet: no brand blue.
+                      track={calmSky && !calmSky.ink.isLight ? "pale" : greeting ? "tint" : "plain"}
+                      veiled
+                      value={view.value}
+                      onChange={view.onChange}
+                    />
+                  </View>
+                ) : null}
+                {view === null ? <View style={styles.viewSwitchFill} /> : null}
               </View>
-            ) : null}
-            {view === null ? <View style={styles.viewSwitchFill} /> : null}
+            </View>
+            <SafeAreaInsetsContext.Provider value={bodyInsets}>
+              <TransparentPaneContext.Provider value={background != null}>
+                <HeaderAbovePanesContext.Provider value={true}>
+                  <View style={styles.body}>{children}</View>
+                </HeaderAbovePanesContext.Provider>
+              </TransparentPaneContext.Provider>
+            </SafeAreaInsetsContext.Provider>
           </View>
-        </View>
-        <SafeAreaInsetsContext.Provider value={bodyInsets}>
-          <TransparentPaneContext.Provider value={background != null}>
-            <HeaderAbovePanesContext.Provider value={true}>
-              <View style={styles.body}>{children}</View>
-            </HeaderAbovePanesContext.Provider>
-          </TransparentPaneContext.Provider>
-        </SafeAreaInsetsContext.Provider>
-      </View>
-    </WashInkProvider>
+        </WashInkProvider>
+      </GlassSkyProvider>
+    </HomeDayColors>
   );
 }
 

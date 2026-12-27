@@ -378,7 +378,7 @@ one it names.
   and scroll with the page, so every word reads to AA on every day in both
   themes; messages and password rules sit on the fields' own fill
   (`day-page.test.ts`). A sheet over them, the privacy
-  sheet included, wears the day's color too, while buttons inside the app stay
+  sheet included, wears the day's color too, while buttons on every page but Home stay
   blue (owner, 2026-12-26).
   The web's sign-in keeps its own. Design: "Sign-in screens in the day's
   colors" canvas.
@@ -816,7 +816,16 @@ one it names.
   for all (owner, 2026-12-22). Everywhere else the app draws the switch. On
   both the thumb can be dragged: it stays under the finger, settles on the
   nearer side or the way it was flicked, and the page changes only on letting
-  go (owner, 2026-12-22). The pill shows only on the
+  go (owner, 2026-12-22). Every glass control over Home's colors or a calm
+  picture takes the hue behind it as that thumb does, in light and dark: the
+  Week | Month menu, the bell, the arrows and Today, in the page or in the
+  Duo's side column, never gray (`glassTint`, `GlassSky.test.ts`; owner,
+  2026-12-26). A pale calm picture keeps clear glass under dark symbols. On a
+  holiday Home's own buttons and links wear the day's color too, with the
+  switch's chosen label, Upcoming and the sheets Home opens
+  (`home-colors.ts`; owner, 2026-12-26); what carries a meaning keeps its
+  color (On duty, today's red, the hour squares, job pills), and the tab bar
+  and every other page stay blue. The pill shows only on the
   week holding today, since on a past or later week it would read as that
   week's; there the foot keeps its place, empty. It is see-through like the
   round buttons (their frost and edge, Liquid Glass on iOS 26), its words in

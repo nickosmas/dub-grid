@@ -75,6 +75,8 @@ export function useCalmSky({
     };
     return {
       isDark,
+      /** Whether a holiday's own scene stands behind the page. */
+      isHoliday: scened != null,
       scene,
       season,
       time,

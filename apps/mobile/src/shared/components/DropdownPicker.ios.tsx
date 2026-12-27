@@ -9,7 +9,9 @@ import {
   frame,
   imageScale,
   tag,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
+import { useGlassTint } from "../layout/GlassSky";
 import { useThemeMode } from "../providers/ThemeModeProvider";
 import type { DropdownPickerProps } from "./SegmentedSwitch.types";
 
@@ -31,10 +33,18 @@ export function DropdownPicker<Value extends string>({
   labelMinWidth,
 }: DropdownPickerProps<Value>) {
   const { resolvedTheme } = useThemeMode();
+  const skyTint = useGlassTint();
+  const glassTint = onTint ? skyTint : null;
   const chosen = options.find((option) => option.value === value)?.label ?? value;
 
   return (
-    <Host matchContents ignoreSafeArea="all" style={[styles.host, style]}>
+    <Host
+      // A new tint is a new glass: the button keeps the look it was first drawn with.
+      key={glassTint ?? "clear"}
+      matchContents
+      ignoreSafeArea="all"
+      style={[styles.host, style]}
+    >
       <Menu
         label={
           <HStack
@@ -53,7 +63,9 @@ export function DropdownPicker<Value extends string>({
           </HStack>
         }
         modifiers={[
-          buttonStyle("glass"),
+          ...(glassTint
+            ? [buttonStyle("glassProminent"), tint(glassTint)]
+            : [buttonStyle("glass")]),
           controlSize("regular"),
           dynamicTypeSize("large"),
           environment("colorScheme", onTint ? "dark" : resolvedTheme),
