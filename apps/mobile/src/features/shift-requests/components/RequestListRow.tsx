@@ -11,6 +11,7 @@ import { formatScheduleDateLabel } from "@dubgrid/schedule-core";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Chip } from "../../../shared/components/Chip";
+import { InlineSwapMark } from "../../../shared/components/InlineSwapMark";
 import { PersonAvatar } from "../../../shared/components/PersonAvatar";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { formatStaffNeeded } from "../../../shared/lib/staff-needed";
@@ -41,6 +42,8 @@ export const REQUEST_LIST_FACE_SIZE = 36;
 type RowState = ReturnType<typeof describeRequestRowState>;
 type RowContent = {
   title: string;
+  /** The other person on a swap, named after the swap symbol. */
+  swapsWith: string | null;
   /** What was asked and for which shift, on one quiet line. */
   detail: string;
   state: RowState | null;
@@ -119,7 +122,10 @@ export function describeRequestListRow(
         ? describeOwnShiftRequest(request, linkedEmployeeId, absenceName)
         : target == null
           ? copy.title
-          : `${copy.title} ${request.type === "swap" ? "\u2194" : "\u2192"} ${target}`,
+          : request.type === "swap"
+            ? copy.title
+            : `${copy.title} \u2192 ${target}`,
+    swapsWith: section !== "yours" && request.type === "swap" ? target : null,
     detail: isSwap
       ? line(
           detailKind,
@@ -155,11 +161,12 @@ function ListRow({
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const { state } = content;
+  const { state, swapsWith } = content;
+  const spokenTitle = swapsWith ? `${content.title} swaps with ${swapsWith}` : content.title;
 
   return (
     <PressableRow
-      accessibilityLabel={[content.title, outcomePill ? null : when, content.detail, state?.label]
+      accessibilityLabel={[spokenTitle, outcomePill ? null : when, content.detail, state?.label]
         .filter(Boolean)
         .join(". ")}
       onPress={onPress}
@@ -179,7 +186,19 @@ function ListRow({
       ) : null}
       <View style={styles.body}>
         <View style={[styles.titleLine, outcomePill && styles.titleLineTop]}>
-          <Text style={styles.title}>{content.title}</Text>
+          <Text style={styles.title}>
+            {content.title}
+            {swapsWith ? (
+              <>
+                {"\u00a0"}
+                <InlineSwapMark
+                  color={mobileColors.textMuted}
+                  textStyle={mobileText.rowTitle}
+                />{" "}
+                {swapsWith}
+              </>
+            ) : null}
+          </Text>
           {outcomePill && state ? (
             <Chip label={state.label} tone={state.tone === "success" ? "success" : "neutral"} />
           ) : when ? (
@@ -257,6 +276,7 @@ export function OpenShiftListRow({ openShift, ...row }: RowProps & { openShift: 
       {...row}
       content={{
         title: `${shift} · ${formatStaffNeeded(openShift.needed)}`,
+        swapsWith: null,
         detail: line(getOpenShiftTimeRange(openShift), getOpenShiftFocusAreaName(openShift)),
         state: null,
       }}

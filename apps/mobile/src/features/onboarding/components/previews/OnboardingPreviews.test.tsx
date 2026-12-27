@@ -163,7 +163,7 @@ describe("CoverShiftsPreview", () => {
       screen.getAllByText("Needs you").find((node) => node.getAttribute("role") === "header"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /^Chloe Park \u2194 Sam Ortiz\./, hidden: true }),
+      screen.getByRole("button", { name: /^Chloe Park swaps with Sam Ortiz\./, hidden: true }),
     ).toBeInTheDocument();
     // A row only reads: its answers wait in the sheet it opens.
     expect(screen.queryByRole("button", { name: "Approve", hidden: true })).toBeNull();
