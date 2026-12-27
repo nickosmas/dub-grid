@@ -35,7 +35,7 @@ function makeClient(tables: Tables) {
           return chain;
         };
         const rows = () => {
-          if (table === "audit_log") {
+          if (table === "audit_log" || table === "audit_log_full") {
             // The staff query targets the record; the account query targets the actor.
             return orFilter.startsWith("actor_id")
               ? (tables.accountAudit ?? [])

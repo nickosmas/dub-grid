@@ -402,7 +402,7 @@ describe("gridmaster organization health facts", () => {
     const publishedAt = auditAt(3 * 24 * 60);
     const client = mockServiceClient({
       organizations: [organizationRow()],
-      audit_log: [
+      audit_log_full: [
         {
           id: "a-publish",
           org_id: orgId,
@@ -430,7 +430,7 @@ describe("gridmaster organization health facts", () => {
     expect(overview.activitySummary.last7dCount).toBe(1_202);
     expect(health[0].supportSnapshot.lastSchedulePublishAt).toBe(publishedAt);
     expect(compliance.gdprEvents).toHaveLength(1);
-    expect(client.reads.filter((table) => table === "audit_log").length).toBeGreaterThan(2);
+    expect(client.reads.filter((table) => table === "audit_log_full").length).toBeGreaterThan(2);
   });
 
   it("drops the shared facts load when a lifecycle change asks it to", async () => {

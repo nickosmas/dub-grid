@@ -103,17 +103,25 @@ export async function forOrganizationReaders<TId>(
   return entries.map((entry) => forOrganizationReader(entry, team));
 }
 
+/** What the team typed for itself, as `audit_log_private` keeps it. */
+export function withoutPrivateDetails(details: Record<string, unknown>): Record<string, unknown> {
+  const { reason: _reason, justification: _justification, ...shown } = details;
+  return shown;
+}
+
 /** A visit carries only whose access it used. */
 export function forOrganizationReader<TId>(
   entry: EnrichedAuditEntry<TId>,
   team: ReadonlySet<string> = new Set(),
 ): EnrichedAuditEntry<TId> {
   const shownAction = ORGANIZATION_ACTION_BY_WRITTEN[entry.action];
-  const byTeam = isByDubGrid(entry.details) || team.has(entry.actorId ?? "");
+  const byTeam =
+    entry.byDubGrid === true || isByDubGrid(entry.details) || team.has(entry.actorId ?? "");
   if (!shownAction && !byTeam) return entry;
 
   const anonymous = {
     ...entry,
+    details: withoutPrivateDetails(entry.details),
     actorId: DUBGRID_ACTOR_ID,
     actorEmail: null,
     actorName: dubGridTeamLabel(entry.action),
