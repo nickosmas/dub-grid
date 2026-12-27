@@ -433,7 +433,6 @@ export default function SettingsPage({
             }
           }}
           canEdit={canManageOrgLabels}
-          departments={departments}
           onCheckDependencies={(id) => checkCertificationDependencies(id, organization.id)}
         />
       )}
@@ -462,7 +461,6 @@ export default function SettingsPage({
             }
           }}
           canEdit={canManageOrgLabels}
-          departments={departments}
           showScheduleRoleToggle
           certifications={certifications}
           showRequiredCertifications

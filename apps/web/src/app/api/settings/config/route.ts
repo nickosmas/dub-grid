@@ -120,6 +120,10 @@ function sameNumberSet(left: number[] | undefined, right: number[] | undefined):
   return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
+// Roles and certifications no longer belong to departments. `save_named_settings`
+// still writes the column, which can't be null, until a migration drops it.
+const UNUSED_DEPARTMENT_IDS: number[] = [];
+
 function namedItemChanged(
   existing: NamedItem,
   next: NamedItem,
@@ -130,7 +134,6 @@ function namedItemChanged(
     existing.name !== next.name ||
     existing.abbr !== next.abbr ||
     existing.sortOrder !== sortOrder ||
-    !sameNumberSet(existing.departmentIds, next.departmentIds) ||
     !sameNumberSet(existing.requiredCertificationIds, next.requiredCertificationIds) ||
     (includeScheduleRole && (existing.isScheduleRole ?? true) !== (next.isScheduleRole ?? true))
   );
@@ -1308,15 +1311,9 @@ async function departmentRefCheckForOrg(
   orgId: string,
 ): Promise<DepartmentRefCheck> {
   const serviceClient = getServiceClient();
-  const [employeeRes, roleRes, certRes, jobRes, membershipRes, faRes] = await Promise.all([
+  const [employeeRes, jobRes, membershipRes, faRes] = await Promise.all([
     orgDb(serviceClient, orgId)
       .query("employees", (rows) => rows.select("id", { count: "exact", head: true }))
-      .contains("department_ids", [deptId]),
-    orgDb(serviceClient, orgId)
-      .query("organization_roles", (rows) => rows.select("id", { count: "exact", head: true }))
-      .contains("department_ids", [deptId]),
-    orgDb(serviceClient, orgId)
-      .query("certifications", (rows) => rows.select("id", { count: "exact", head: true }))
       .contains("department_ids", [deptId]),
     orgDb(serviceClient, orgId)
       .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
@@ -1332,11 +1329,7 @@ async function departmentRefCheckForOrg(
   ]);
 
   const nonStructural =
-    (employeeRes.count ?? 0) > 0 ||
-    (roleRes.count ?? 0) > 0 ||
-    (certRes.count ?? 0) > 0 ||
-    (jobRes.count ?? 0) > 0 ||
-    (membershipRes.count ?? 0) > 0;
+    (employeeRes.count ?? 0) > 0 || (jobRes.count ?? 0) > 0 || (membershipRes.count ?? 0) > 0;
 
   if (nonStructural) {
     return { hasAnyReferences: true, cascadeFocusAreaIds: [] };
@@ -1525,9 +1518,9 @@ async function checkDepartmentDependenciesForOrg(
   // Focus areas are intentionally omitted from the active-deps summary:
   // every scheduled department has at least one structural focus area, so
   // counting them would always report "used". Real usage of a department
-  // surfaces through employees/roles/jobs (and via FA children separately).
+  // surfaces through employees/jobs (and via FA children separately).
   const serviceClient = getServiceClient();
-  const [employeeRes, roleRes, jobRes, refCheck] = await Promise.all([
+  const [employeeRes, jobRes, refCheck] = await Promise.all([
     withoutHiddenStaff(
       orgDb(serviceClient, orgId)
         .query("employees", (rows) => rows.select("id", { count: "exact", head: true }))
@@ -1535,10 +1528,6 @@ async function checkDepartmentDependenciesForOrg(
         .contains("department_ids", [deptId]),
       hiddenUserIds,
     ),
-    orgDb(serviceClient, orgId)
-      .query("organization_roles", (rows) => rows.select("id", { count: "exact", head: true }))
-      .is("archived_at", null)
-      .contains("department_ids", [deptId]),
     orgDb(serviceClient, orgId)
       .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
       .is("archived_at", null)
@@ -1549,7 +1538,6 @@ async function checkDepartmentDependenciesForOrg(
   return withAnyRefs(
     buildSummary([
       employeeRes.count ? `${employeeRes.count} employee${employeeRes.count !== 1 ? "s" : ""}` : "",
-      roleRes.count ? `${roleRes.count} role${roleRes.count !== 1 ? "s" : ""}` : "",
       jobRes.count ? `${jobRes.count} job${jobRes.count !== 1 ? "s" : ""}` : "",
     ]),
     refCheck.hasAnyReferences,
@@ -1979,7 +1967,7 @@ export async function POST(req: NextRequest) {
             toRow: (item, sortOrder) => ({
               name: item.name,
               abbr: item.abbr,
-              department_ids: item.departmentIds ?? [],
+              department_ids: UNUSED_DEPARTMENT_IDS,
               sort_order: sortOrder,
             }),
           }),
@@ -2076,7 +2064,7 @@ export async function POST(req: NextRequest) {
               name: item.name,
               abbr: item.abbr,
               is_schedule_role: item.isScheduleRole ?? true,
-              department_ids: item.departmentIds ?? [],
+              department_ids: UNUSED_DEPARTMENT_IDS,
               required_certification_ids: item.requiredCertificationIds ?? [],
               sort_order: sortOrder,
             }),

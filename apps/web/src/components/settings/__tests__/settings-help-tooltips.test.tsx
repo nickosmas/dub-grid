@@ -130,17 +130,11 @@ describe("settings help cleanup", () => {
     render(
       <StringListSettings
         label="Roles"
-        items={
-          [
-            { ...scheduleRole, departmentId: 1 },
-            { ...scheduleRole, id: 32, name: "Lead", abbr: "LEAD", departmentId: 1 },
-          ] as never
-        }
+        items={[scheduleRole, { ...scheduleRole, id: 32, name: "Lead", abbr: "LEAD" }] as never}
         onSave={vi.fn().mockResolvedValue(undefined)}
         placeholder="e.g. Charge Nurse"
         initialEditing
         showScheduleRoleToggle
-        departments={[scheduledDepartment] as never}
       />,
     );
 
