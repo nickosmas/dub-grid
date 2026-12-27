@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:39917e6ceeff5bd312bebc83b32fc30dc4538e589ef68651ca1318fe39b80f25",
+  "sourceDigest": "sha256:e616b40d864b82d6db379437dd9488d66dcef13298342e355f7d0f9c52dbd86c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6104,6 +6104,16 @@
       "source": {
         "path": "supabase/migrations/189_clear_private_activity_copies.sql"
       }
+    },
+    {
+      "id": "migration:190_platform_leads.sql",
+      "version": "190",
+      "name": "platform_leads",
+      "file": "190_platform_leads.sql",
+      "sha256": "de8cb76ca210dbd2a0768260e696f884976ff8693fdd235a053f96fdb49da019",
+      "source": {
+        "path": "supabase/migrations/190_platform_leads.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6465,6 +6475,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_leads",
+      "schema": "public",
+      "table": "platform_leads",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/190_platform_leads.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/190_platform_leads.sql"
       }
     },
     {
