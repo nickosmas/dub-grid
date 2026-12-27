@@ -340,7 +340,7 @@ const HOME_TRACK_RIM = "rgba(255, 255, 255, 0.22)";
 export const mobileHomeGlass = {
   light: {
     gradient: ["#2D5BE3", "#4B76EC", "#A6BDF6", "#E4EBFC", "#FFFFFF"],
-    gradientLocations: [0, 0.28, 0.48, 0.62, 1],
+    gradientLocations: [0, 0.26, 0.52, 0.74, 1],
     frost: "rgba(255, 255, 255, 0.2)",
     frostEdge: "rgba(255, 255, 255, 0.38)",
     trackRim: HOME_TRACK_RIM,

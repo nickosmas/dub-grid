@@ -12,7 +12,7 @@ import { DuoHomeWeek, HomeGlassGreeting } from "../../../dashboard/components/Ho
 import { HomeGlassWash } from "../../../dashboard/components/HomeGlassWash";
 import { MeHeroCard, UpcomingShiftsSection } from "../../../schedule/components/MyScheduleSections";
 import { PreviewGroundContext } from "./preview-ground";
-import { transparent, usePreviewHome } from "./preview-home";
+import { fadeInto, usePreviewHome } from "./preview-home";
 import { PREVIEW_TIME } from "./sample-data";
 import { AppIcon } from "../../../../shared/components/AppIcon";
 import { OpenDuoFrame, previewBezel } from "./PreviewFrames";
@@ -179,7 +179,7 @@ function ClosedDuo() {
           </View>
           {frameHeight > 0 ? (
             <LinearGradient
-              colors={[transparent(ground), ground]}
+              {...fadeInto(ground)}
               end={{ x: 0.5, y: 1 }}
               start={{ x: 0.5, y: 0 }}
               style={[styles.fade, { height: frameHeight * FADE_SHARE }]}

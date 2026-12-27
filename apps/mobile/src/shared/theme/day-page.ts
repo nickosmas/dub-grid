@@ -1,5 +1,6 @@
+import { smoothGradient } from "@dubgrid/design-tokens";
 import type { HolidayLook } from "@dubgrid/domain";
-import { HOLIDAY_WASH, homeWash, type HomeWash } from "./home-wash";
+import { HOLIDAY_WASH, homeWash, homeWashKeys, type HomeWash } from "./home-wash";
 import { toHex, toLab, type Lab } from "./oklab";
 import { darkMobileColors, mobileColors, type MobileColors } from "./tokens";
 
@@ -26,16 +27,13 @@ export function dayPageWash(
   formTop: number,
   height: number,
 ): HomeWash {
-  const wash = homeWash(look, isDark);
-  if (isDark) return wash;
-  const [first, second, third, fourth, last] = wash.colors;
+  if (isDark) return homeWash(look, true);
+  const [first, second, third, fourth, last] = homeWashKeys(look, false).colors;
   const [top, middle] = look === "summer" ? SUMMER_TOP : [first!, second!];
-  return {
-    colors: [top, top, middle, third!, fourth!, last!],
-    locations: [0, formTop - 60, formTop + 14, formTop + 110, formTop + 250, height].map(
-      (y) => y / height,
-    ),
-  };
+  return smoothGradient(
+    [top, top, middle, third!, fourth!, last!],
+    [0, formTop - 60, formTop + 14, formTop + 110, formTop + 250, height].map((y) => y / height),
+  );
 }
 
 /** Clear of the fold on the colored side, so no word reaches where the color starts to thin. */
@@ -89,7 +87,7 @@ export const DAY_PAGE_POOL: DayPagePoolShape = {
 
 /** The page's own ground on the right half, where the form stands. */
 export function dayPageGround(look: HolidayLook | null, isDark: boolean): string {
-  return isDark ? "#09090C" : homeWash(look, false).colors[3]!;
+  return isDark ? "#09090C" : homeWashKeys(look, false).colors[3]!;
 }
 
 export function dayPagePool(
@@ -100,7 +98,7 @@ export function dayPagePool(
   height: number,
   shape: DayPagePoolShape = DAY_PAGE_POOL,
 ): DayPagePool {
-  const wash = homeWash(look, isDark).colors;
+  const wash = homeWashKeys(look, isDark).colors;
   const [deep, middle] = look === "summer" && !isDark ? SUMMER_TOP : [wash[0]!, wash[1]!];
   const ground = dayPageGround(look, isDark);
   const { edge: e, hold } = shape;

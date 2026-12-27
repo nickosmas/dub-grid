@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { smoothGradient } from "@dubgrid/design-tokens";
 import { getHeroTiming } from "../../../schedule/lib/scheduleScreenHelpers";
 import { useInvitedFirstName } from "../../lib/invited-first-name";
 import { getTourGreeting } from "../../lib/tour-greeting";
@@ -11,6 +12,11 @@ import {
 } from "./sample-data";
 
 /** `color` with nothing of it showing, for a fade to start from. */
+/** A gradient that melts into the page's ground, leaving no line where it starts. */
+export function fadeInto(ground: string) {
+  return smoothGradient([transparent(ground), ground], [0, 1], { startsFlat: true });
+}
+
 export function transparent(color: string): string {
   const hex = color.replace("#", "");
   if (hex.length !== 6) return "rgba(0, 0, 0, 0)";

@@ -1,3 +1,5 @@
+import { smoothCurve } from "./smooth-gradient";
+
 /**
  * The "my schedule" hero card treatment, shared by the web dashboard and the
  * mobile schedule screen.
@@ -12,7 +14,7 @@
 /**
  * One pool of colour in the mesh: an ellipse centred at (`x`, `y`) whose radii
  * are `radius` of the card's width and height, fading from `color` at its
- * centre to transparent at its edge. Coordinates are fractions of the card,
+ * centre to transparent at its edge (`heroPoolFade`). Coordinates are fractions of the card,
  * (0, 0) at the top left.
  */
 export type HeroMeshPool = {
@@ -27,6 +29,19 @@ export type HeroMesh = {
   readonly base: string;
   readonly pools: readonly HeroMeshPool[];
 };
+
+/**
+ * How a pool fades: slowly at its centre and again at its edge, so neither a
+ * point nor a ring shows where it starts and ends.
+ */
+export const heroPoolFade: readonly { readonly at: number; readonly opacity: number }[] =
+  smoothCurve(
+    [
+      { at: 0, value: [1] },
+      { at: 1, value: [0] },
+    ],
+    { startsFlat: true },
+  ).map(({ at, value }) => ({ at, opacity: Math.round(value[0]! * 1000) / 1000 }));
 
 export type HeroDotInk = { readonly color: string; readonly opacity: number };
 
@@ -108,12 +123,13 @@ export function getHeroBackgroundCss(isDark: boolean): {
   const ink = getHeroDotInk(isDark);
   const { radius, spacing } = heroDotTokens;
   const dots = `radial-gradient(${rgba(ink.color, ink.opacity)} ${radius}px, ${rgba(ink.color, 0)} ${radius + 0.4}px)`;
-  const pools = [...mesh.pools]
-    .reverse()
-    .map(
-      (pool) =>
-        `radial-gradient(ellipse ${percent(pool.radius)} ${percent(pool.radius)} at ${percent(pool.x)} ${percent(pool.y)}, ${pool.color} 0%, ${rgba(pool.color, 0)} 100%)`,
+  const pools = [...mesh.pools].reverse().map((pool) => {
+    const fade = heroPoolFade.map(
+      ({ at, opacity }) =>
+        `${opacity === 1 ? pool.color : rgba(pool.color, opacity)} ${percent(at)}`,
     );
+    return `radial-gradient(ellipse ${percent(pool.radius)} ${percent(pool.radius)} at ${percent(pool.x)} ${percent(pool.y)}, ${fade.join(", ")})`;
+  });
 
   return {
     backgroundColor: mesh.base,
