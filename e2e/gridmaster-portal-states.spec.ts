@@ -1,148 +1,164 @@
-import { expect, test, type Page } from "@playwright/test";
-import { loginAsQaGridmaster, QA_GRIDMASTER_ORIGIN } from "./helpers/auth";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { gridmasterMenu, loginAsQaGridmaster, QA_GRIDMASTER_ORIGIN } from "./helpers/auth";
 import { collectUnexpectedRuntimeFailures } from "./helpers/role-variance";
 import { holdRequests } from "./helpers/held-requests";
 
-// 25d3: the /gridmaster route's states as a real gridmaster. The manifest's
-// entry (e2e/typography-route-manifest.ts) had browser evidence only for the
-// super-admin redirect; this spec evidences the portal itself.
+// 25d3: the /gridmaster route's states as a real gridmaster, who is the Owner
+// and so sees every page. The manifest's entry (e2e/typography-route-manifest.ts)
+// had browser evidence only for the super-admin redirect; this spec evidences
+// the portal itself.
 
-type ViewExpectation = {
-  /** Desktop sidebar item, a button named by its label. */
-  item: string;
-  /** Something only the loaded view renders, inside the content region. */
-  marker: (content: ReturnType<Page["getByLabel"]>) => ReturnType<Page["getByText"]>;
-};
+const LOADED = { timeout: 20_000 };
 
-async function openViews(page: Page, views: ViewExpectation[]) {
-  // The header carries its own org chip and search; only the content region
-  // says which view is up.
-  const content = page.getByLabel("Gridmaster content");
-  for (const view of views) {
-    await page
-      .locator('[data-sidebar="sidebar"]')
-      .getByRole("button", { name: view.item, exact: true })
-      .click();
-    // Views are next/dynamic chunks: the first open of each pays a load.
-    await expect(view.marker(content).first(), view.item).toBeVisible({ timeout: 20_000 });
+/** The page under the header and beside the menu, which both name pages too. */
+function contentOf(page: Page) {
+  return page.getByLabel("Gridmaster content");
+}
+
+async function openPortal(page: Page) {
+  await loginAsQaGridmaster(page);
+  await page.goto(`${QA_GRIDMASTER_ORIGIN}/gridmaster`);
+  await expect(page).not.toHaveURL(/\/(?:schedule|login)/);
+  await expect(gridmasterMenu(page)).toBeVisible(LOADED);
+}
+
+/** Opens a page from the menu; each is a next/dynamic chunk, so the first open pays a load. */
+async function openArea(page: Page, name: string, heading = name) {
+  await gridmasterMenu(page).getByRole("button", { name, exact: true }).click();
+  await expect(
+    contentOf(page).getByRole("heading", { level: 1, name: heading, exact: true }),
+  ).toBeVisible(LOADED);
+}
+
+/** Opens each tab and waits for something only its loaded content shows. */
+async function openTabs(page: Page, tabs: [string, (content: Locator) => Locator][]) {
+  const content = contentOf(page);
+  for (const [name, marker] of tabs) {
+    await content.getByRole("tab", { name, exact: true }).click();
+    await expect(marker(content).first(), name).toBeVisible(LOADED);
   }
 }
 
 test.describe("gridmaster portal states", () => {
-  test("renders the dashboard and the oversight views", async ({ page }) => {
+  test("renders every page in the menu and its tabs", async ({ page }) => {
     test.setTimeout(180_000);
     const failures = collectUnexpectedRuntimeFailures(page);
-    await loginAsQaGridmaster(page);
+    await openPortal(page);
+    const content = contentOf(page);
 
-    await page.goto(`${QA_GRIDMASTER_ORIGIN}/gridmaster`);
-    await expect(page).not.toHaveURL(/\/(?:schedule|login)/);
-    await expect(page.getByRole("button", { name: "All Users", exact: true })).toBeVisible({
-      timeout: 20_000,
-    });
-    await expect(page.getByLabel("Gridmaster content").getByText("Platform Oversight")).toBeVisible(
-      { timeout: 20_000 },
-    );
+    await expect(
+      content.getByRole("heading", { level: 1, name: /things? to do$|^Nothing to do$/ }),
+    ).toBeVisible(LOADED);
+    await openTabs(page, [["Numbers", (c) => c.getByText("Signed in now")]]);
 
-    await openViews(page, [
-      { item: "All Users", marker: (c) => c.getByRole("heading", { name: "All Users" }) },
-      { item: "Billing", marker: (c) => c.getByRole("heading", { name: "Billing Oversight" }) },
-      {
-        item: "Compliance",
-        marker: (c) => c.getByRole("heading", { name: "Compliance Oversight" }),
-      },
-      { item: "Audit Log", marker: (c) => c.getByRole("heading", { name: "Audit log" }) },
-      { item: "Alerts", marker: (c) => c.getByRole("heading", { name: "Alerts", exact: true }) },
-      { item: "Security", marker: (c) => c.getByRole("heading", { name: "Security Oversight" }) },
+    await openArea(page, "People");
+    await expect(content.getByRole("searchbox")).toBeVisible();
+
+    await openArea(page, "Billing");
+    await openTabs(page, [
+      ["Accounts", (c) => c.getByRole("heading", { name: "All accounts" })],
+      ["History", (c) => c.getByRole("tabpanel", { name: "History" })],
+      ["Defaults", (c) => c.getByRole("tabpanel", { name: "Defaults" })],
     ]);
+
+    await openArea(page, "Security");
+    await openTabs(page, [
+      ["Sessions", (c) => c.getByText("Used in 24 hours")],
+      ["Impersonation", (c) => c.getByRole("heading", { name: "Past sessions" })],
+      ["Activity", (c) => c.getByRole("tabpanel", { name: "Activity" }).getByRole("table")],
+      ["Compliance", (c) => c.getByText("How long each organization keeps data")],
+    ]);
+
+    await openArea(page, "Features and jobs");
+    await expect(content.getByText("Error Reporting")).toBeVisible(LOADED);
+
+    await openArea(page, "Team");
+    await expect(content.getByRole("button", { name: "Add someone" }).first()).toBeVisible(LOADED);
+
+    await page.getByRole("banner").getByRole("button", { name: "Alerts", exact: true }).click();
+    await page.getByRole("button", { name: "View all alerts" }).click();
+    await expect(page.getByRole("heading", { name: "Alerts", exact: true })).toBeVisible(LOADED);
 
     expect(failures).toEqual([]);
   });
 
-  test("renders the tool views and an organization's detail tabs", async ({ page }) => {
+  test("renders an organization's tabs, a new organization and a person", async ({ page }) => {
     test.setTimeout(180_000);
     const failures = collectUnexpectedRuntimeFailures(page);
-    await loginAsQaGridmaster(page);
-    await page.goto(`${QA_GRIDMASTER_ORIGIN}/gridmaster`);
-    await expect(page.getByRole("button", { name: "All Users", exact: true })).toBeVisible({
-      timeout: 20_000,
-    });
+    await openPortal(page);
+    const content = contentOf(page);
 
-    await openViews(page, [
-      { item: "Impersonation", marker: (c) => c.getByText("1. Select Organization") },
-      {
-        item: "History",
-        marker: (c) => c.getByRole("heading", { name: "Impersonation History" }),
-      },
-      {
-        item: "New Organization",
-        marker: (c) => c.getByRole("heading", { name: "New Organization" }),
-      },
-      { item: "Kill Switches", marker: (c) => c.getByText("Error Reporting") },
-      {
-        item: "Gridmaster Accounts",
-        marker: (c) => c.getByRole("heading", { name: "Gridmaster Accounts" }),
-      },
-    ]);
+    await openArea(page, "Organizations");
+    await content.getByRole("button", { name: "New organization", exact: true }).click();
+    await expect(content.getByRole("heading", { name: "New Organization" })).toBeVisible(LOADED);
+    await content.getByRole("button", { name: "Cancel", exact: true }).first().click();
 
-    // The header search lists organizations as buttons named by org name.
-    await page.getByPlaceholder("Search organizations").first().fill("Calm");
-    await page
-      .getByRole("button", { name: /^Calm Haven/ })
+    // The search over every page finds organizations and people.
+    const search = page.getByRole("banner").getByRole("searchbox");
+    await search.fill("Calm");
+    await content
+      .getByRole("button", { name: /Calm Haven/ })
       .first()
       .click();
-    const content = page.getByLabel("Gridmaster content");
-    await expect(content.getByText("Support Snapshot")).toBeVisible({ timeout: 20_000 });
-
-    // People holds three lists behind a segmented switch; the rest are tabs.
-    const steps: [string, string, (c: typeof content) => ReturnType<Page["getByText"]>][] = [
-      ["tab", "Overview", (c) => c.getByText("Organization Details")],
-      ["tab", "Billing", (c) => c.getByRole("heading", { name: "Billing", exact: true })],
-      ["tab", "People", (c) => c.getByText("Employee ID")],
-      ["button", "Accounts", (c) => c.getByText("Organization role")],
-      ["button", "Invitations", (c) => c.getByText("Expires")],
-      ["button", "Staff", (c) => c.getByText("Employee ID")],
-      ["tab", "Configuration", (c) => c.getByText("Short code")],
-      ["tab", "Activity", (c) => c.getByRole("heading", { name: "Organization Activity" })],
-      ["tab", "Schedule", (c) => c.getByText(/No shifts found|^Schedule area$/)],
-    ];
-    for (const [role, name, marker] of steps) {
-      await content.getByRole(role as "tab" | "button", { name, exact: true }).click();
-      await expect(marker(content).first(), `${name}`).toBeVisible({ timeout: 20_000 });
-    }
-
-    expect(failures).toEqual([]);
-  });
-
-  test("shows the top progress bar while the dashboard data is in flight", async ({ page }) => {
-    test.setTimeout(120_000);
-    const failures = collectUnexpectedRuntimeFailures(page);
-    await loginAsQaGridmaster(page);
-    await page.waitForLoadState("networkidle");
-
-    // GridmasterPortal keeps <ProgressBar loading /> up until dashboardQuery
-    // (/api/gridmaster/dashboard) settles.
-    const releaseDashboard = await holdRequests(page, "**/api/gridmaster/dashboard");
-    await page.goto(`${QA_GRIDMASTER_ORIGIN}/gridmaster`);
-    await expect(page.locator("[data-progress-bar]")).toBeVisible({ timeout: 15_000 });
-    releaseDashboard();
-    await expect(page.locator("[data-progress-bar]")).toHaveCount(0, { timeout: 15_000 });
-    await expect(page.getByLabel("Gridmaster content").getByText("Platform Oversight")).toBeVisible(
-      { timeout: 20_000 },
+    await expect(content.getByRole("heading", { level: 1, name: "Calm Haven" })).toBeVisible(
+      LOADED,
     );
-    await page.unroute("**/api/gridmaster/dashboard");
+    await openTabs(page, [
+      ["Staff", (c) => c.getByLabel("Staff status")],
+      ["Accounts", (c) => c.getByRole("heading", { name: /^\d+ accounts?$/ })],
+      ["Invitations", (c) => c.getByRole("tabpanel", { name: "Invitations" })],
+      ["Schedule", (c) => c.getByText(/No shifts found|^Schedule area$/)],
+      ["Billing", (c) => c.getByRole("heading", { name: "Subscription" })],
+      ["Configuration", (c) => c.getByText("Short code")],
+      ["Activity", (c) => c.getByRole("heading", { name: "Organization activity" })],
+      ["Overview", (c) => c.getByRole("heading", { name: "How it is doing" })],
+    ]);
+
+    await search.fill("qa-regular@dubgrid.test");
+    await content
+      .getByRole("button", { name: /QA Regular/ })
+      .first()
+      .click();
+    await expect(content.getByRole("heading", { level: 1, name: "QA Regular" })).toBeVisible(
+      LOADED,
+    );
+    await content.getByRole("button", { name: "Impersonate", exact: true }).click();
+    await expect(content.getByRole("heading", { level: 1, name: "Impersonate" })).toBeVisible(
+      LOADED,
+    );
+    await expect(content.getByPlaceholder(/Why are you impersonating/)).toBeVisible(LOADED);
 
     expect(failures).toEqual([]);
   });
 
-  test("shows the inline dashboard error when the dashboard data fails", async ({ page }) => {
+  test("shows loading rows while Home's numbers are in flight", async ({ page }) => {
     test.setTimeout(120_000);
     const failures = collectUnexpectedRuntimeFailures(page);
     await loginAsQaGridmaster(page);
     await page.waitForLoadState("networkidle");
 
-    // A failed dashboardQuery never reaches the route's error.tsx: the portal
-    // formats it into an inline message (GridmasterPortal.tsx:455, :1052)
-    // and keeps the sidebar usable.
+    const releaseOverview = await holdRequests(page, "**/api/gridmaster/overview");
+    await page.goto(`${QA_GRIDMASTER_ORIGIN}/gridmaster`);
+    const loading = contentOf(page).getByLabel("Loading", { exact: true });
+    await expect(loading).toBeVisible({ timeout: 15_000 });
+    releaseOverview();
+    await expect(loading).toHaveCount(0, { timeout: 15_000 });
+    await expect(
+      contentOf(page).getByRole("heading", { level: 1, name: /things? to do$|^Nothing to do$/ }),
+    ).toBeVisible(LOADED);
+    await page.unroute("**/api/gridmaster/overview");
+
+    expect(failures).toEqual([]);
+  });
+
+  test("says so inline when Home's data fails, and the menu still works", async ({ page }) => {
+    test.setTimeout(120_000);
+    const failures = collectUnexpectedRuntimeFailures(page);
+    await loginAsQaGridmaster(page);
+    await page.waitForLoadState("networkidle");
+
+    // A failed query never reaches the route's error.tsx: Home shows it in a
+    // banner and the menu stays usable.
     await page.route("**/api/gridmaster/dashboard", async (route) => {
       await route.fulfill({
         status: 503,
@@ -151,10 +167,10 @@ test.describe("gridmaster portal states", () => {
       });
     });
     await page.goto(`${QA_GRIDMASTER_ORIGIN}/gridmaster`);
-    await expect(
-      page.getByText(/Temporary test failure|We couldn't load the dashboard/),
-    ).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("button", { name: "All Users", exact: true })).toBeVisible();
+    await expect(page.getByText(/Temporary test failure|We couldn't load everything/)).toBeVisible(
+      LOADED,
+    );
+    await openArea(page, "Billing");
     await page.unroute("**/api/gridmaster/dashboard");
 
     // Only the failure this test injected (and its console echo) may appear.
