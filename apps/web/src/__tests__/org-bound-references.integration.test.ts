@@ -439,13 +439,6 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
         access: { orgRole: "user", adminPermissions: null },
       });
 
-      // On a Sunday it also holds the week before, so there is a past day to correct.
-      const { rows: today } = await client.query<{ key: string }>(
-        `SELECT public.org_today($1)::text AS key`,
-        [id],
-      );
-      const period = samplePeriod(today[0]!.key).dates.length;
-
       const { rows: cells } = await client.query<Record<string, number>>(
         `SELECT count(*)::int AS cells,
                 count(*) FILTER (WHERE s.snapshot_kind = 'published')::int AS published,
@@ -460,7 +453,13 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
       );
       const [cell] = cells;
       expect(cell!.published).toBe(cell!.cells);
-      expect(cell!.days).toBe(period);
+      // Two weeks, or three on a Sunday, when yesterday falls in the week before.
+      const { rows: today } = await client.query<{ key: string }>(
+        `SELECT public.org_today($1)::text AS key`,
+        [id],
+      );
+      const days = samplePeriod(today[0]!.key).dates.length;
+      expect(cell!.days).toBe(days);
       expect(cell!.own).toBeGreaterThan(0);
 
       const { rows: absences } = await client.query<{ days: number }>(
@@ -479,7 +478,7 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
            FROM public.publish_history h WHERE h.org_id = $1`,
         [id],
       );
-      expect(history).toEqual([{ change_count: changes, days: period, added: changes }]);
+      expect(history).toEqual([{ change_count: changes, days, added: changes }]);
 
       const { rows: requests } = await client.query(
         `SELECT r.type, r.status, r.requester_shift_key = g.shift_key AS keyed,
