@@ -1,8 +1,9 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { describeAction, formatDetails, getAuditActorLabel } from "@/lib/activity-log-utils";
 import type { EnrichedAuditEntry } from "./enrich";
 import { isSystemActivity } from "./grouping";
-import { forOrganizationReader } from "./support-access";
+import { forOrganizationReader, forOrganizationReaders } from "./support-access";
 
 const MEMBER_ID = "8f3ccbf3-67a4-48e5-885b-34f65282726f";
 const REASON = "Payroll dispute raised by the owner";
@@ -86,9 +87,9 @@ describe("a visit as the organization reads it", () => {
     }
   });
 
-  it("reads as DubGrid's, not as an automatic update", () => {
+  it("reads as DubGrid Support's, not as an automatic update", () => {
     const shown = forOrganizationReader(entry());
-    expect(getAuditActorLabel(shown)).toBe("DubGrid");
+    expect(getAuditActorLabel(shown)).toBe("DubGrid Support");
     expect(isSystemActivity(shown)).toBe(false);
   });
 
@@ -96,7 +97,46 @@ describe("a visit as the organization reads it", () => {
     const details = { initiated_by: "gridmaster", from: "a", to: "b" };
     const shown = forOrganizationReader(entry({ action: "role.changed", details }));
     expect(shown).toMatchObject({ action: "role.changed", details, actorEmail: null });
-    expect(shown.actorName).toBeNull();
+    expect(shown.actorName).toBe("DubGrid Support");
+  });
+
+  it.each([
+    ["billing.grace_extended", "DubGrid Billing"],
+    ["org.updated", "DubGrid Operations"],
+    ["user.force_logout", "DubGrid Security"],
+    ["user.mfa_reset", "DubGrid Support"],
+    ["impersonation.started", "DubGrid Support"],
+  ])("names the team behind %s, never the person or their role", (action, team) => {
+    const details = { initiated_by: "gridmaster", viewer_role: "owner" };
+    const shown = forOrganizationReader(entry({ action, details }));
+    expect(getAuditActorLabel(shown)).toBe(team);
+    expect(shown.actorId).toBe("dubgrid");
+  });
+
+  it("finds the team by account when a change was made inside a member's account", async () => {
+    const rows: Record<string, unknown[]> = {
+      profiles: [
+        { id: "owner-id", platform_role: "gridmaster" },
+        { id: "member-id", platform_role: "none" },
+      ],
+      platform_role_assignments: [{ user_id: "support-id" }],
+    };
+    const client = {
+      from: (table: string) => ({
+        select: () => ({ in: async () => ({ data: rows[table], error: null }) }),
+      }),
+    } as unknown as SupabaseClient;
+    const by = (actorId: string) => entry({ actorId, action: "shift.created", details: {} });
+    const shown = await forOrganizationReaders(
+      client,
+      [by("owner-id"), by("support-id"), by("member-id")],
+      "viewer-id",
+    );
+    expect(shown.map((row) => [row.actorId, row.actorName, row.actorEmail])).toEqual([
+      ["dubgrid", "DubGrid Support", null],
+      ["dubgrid", "DubGrid Support", null],
+      ["member-id", "Sam Support", "support.person@example.com"],
+    ]);
   });
 
   it("leaves the organization's own changes alone", () => {

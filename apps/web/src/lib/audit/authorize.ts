@@ -11,6 +11,7 @@ export type AuditLogReader = {
   audience: Audience;
   /** The effective organization (a Test Sandbox when one is active), or undefined for the platform log. */
   orgId: string | undefined;
+  viewerId: string;
 };
 
 /**
@@ -27,7 +28,12 @@ export async function authorizeAuditLogRead(
     if ("response" in auth) {
       return { response: auth.response };
     }
-    return { serviceClient: getServiceClient(), audience: "platform", orgId: undefined };
+    return {
+      serviceClient: getServiceClient(),
+      audience: "platform",
+      orgId: undefined,
+      viewerId: auth.user.id,
+    };
   }
 
   const auth = await requireOrgPermissions(
@@ -43,5 +49,6 @@ export async function authorizeAuditLogRead(
     serviceClient: auth.serviceClient,
     audience: audienceForViewer(auth.permissions),
     orgId: auth.orgId,
+    viewerId: auth.actor.id,
   };
 }

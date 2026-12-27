@@ -6,7 +6,7 @@ import { resolveAuditActionScope } from "@/lib/audit/audience";
 import { authorizeAuditLogRead } from "@/lib/audit/authorize";
 import { fetchFilteredAuditRows } from "@/lib/audit/server-query";
 import { enrichAuditRows } from "@/lib/audit/enrich";
-import { forOrganizationReader } from "@/lib/audit/support-access";
+import { forOrganizationReaders } from "@/lib/audit/support-access";
 import { withShiftChanges } from "@/lib/audit/shift-changes";
 import { fetchNoteTypeNames } from "@/lib/audit/note-names";
 import { withPublishDays } from "@/lib/audit/publish-days";
@@ -112,7 +112,10 @@ export async function GET(req: NextRequest) {
       ),
       loadResolvers,
     );
-    const entries = reader.audience === "platform" ? named : named.map(forOrganizationReader);
+    const entries =
+      reader.audience === "platform"
+        ? named
+        : await forOrganizationReaders(reader.serviceClient, named, reader.viewerId);
 
     if (group) {
       return NextResponse.json({

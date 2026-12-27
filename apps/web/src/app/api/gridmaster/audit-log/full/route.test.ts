@@ -92,6 +92,9 @@ function makeAuditClientFrom() {
         },
       ]);
     }
+    if (table === "platform_role_assignments") {
+      return makeInQuery([]);
+    }
     if (table === "employees") {
       return makeInQuery([
         {
