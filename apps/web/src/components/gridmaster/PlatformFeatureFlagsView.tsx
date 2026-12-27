@@ -83,12 +83,12 @@ const FLAG_INFO: Record<string, { label: string; description: string }> = {
   cron_return_from_away: {
     label: "Return From Away",
     description:
-      "A daily background job that applies dated status changes: returns from Away, planned Away starts, offboarding after a last day, suspensions starting and ending, and planned restores. It also brings staff emails back in step with sign-ins. Turning this off leaves everyone in their current status until someone changes it by hand.",
+      "A daily background job that applies dated status changes: returns from Away, planned Away starts, offboarding after a last day, suspensions starting and ending, and planned restores. It also updates staff emails to match sign-in emails. Turning this off leaves everyone in their current status until it is changed manually.",
   },
   cron_purge_archived_orgs: {
     label: "Archived Organization Deletion",
     description:
-      "A daily background job that deletes organizations for good 90 days after they were archived. Turning this off keeps them until it's turned back on.",
+      "A daily background job that permanently deletes organizations 90 days after they were archived. Turning this off keeps them until it's turned back on.",
   },
   cron_reconcile_org_domains: {
     label: "Organization Address Check",
@@ -287,7 +287,7 @@ export default function PlatformFeatureFlagsView() {
             points: [
               pendingFlag.enabled
                 ? "Every organization on the platform is affected."
-                : "Every organization on the platform gets it back.",
+                : "It is restored for every organization on the platform.",
               "The change takes effect immediately.",
             ],
           }}

@@ -42,7 +42,7 @@ export function isTeamAccount(permissions: {
 
 /** What each role does, said where a role is given out. */
 export const TEAM_ROLE_DUTIES: Record<PlatformTeamRole, string> = {
-  owner: "Everything, this page included",
+  owner: "Full access, including this page",
   support: "Helps customers and fixes staff records",
   security: "Access, sessions, activity and compliance",
   operations: "Sets up, suspends and restores organizations",

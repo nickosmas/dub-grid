@@ -84,6 +84,8 @@ async function startImpersonation(page: Page) {
     .first()
     .click();
   await content.getByRole("button", { name: "Impersonate", exact: true }).click();
+  await content.getByRole("button", { name: "Organization", exact: true }).click();
+  await page.getByRole("option", { name: "Calm Haven" }).click();
   await expect(content.getByText("in Calm Haven")).toBeVisible({ timeout: 20_000 });
 
   await content.getByPlaceholder(/Why are you impersonating/).fill(JUSTIFICATION);

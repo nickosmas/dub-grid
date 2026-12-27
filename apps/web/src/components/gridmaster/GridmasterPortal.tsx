@@ -84,7 +84,7 @@ function ImpersonatePage({ place }: { place: Extract<PortalPlace, { page: "imper
   return (
     <EnhancedImpersonation
       organizations={query.data?.organizations ?? []}
-      initialOrgId={place.orgId}
+      targetOrgIds={place.orgIds}
       initialTargetId={place.userId}
     />
   );

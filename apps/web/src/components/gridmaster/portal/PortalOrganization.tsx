@@ -116,7 +116,7 @@ function Snapshot({ orgId }: { orgId: string }) {
   const health = usePortalOrganizationHealth(orgId);
   if (health.isLoading) {
     return (
-      <PortalCard title="How it is doing">
+      <PortalCard title="Status">
         <PortalLoadingRows />
       </PortalCard>
     );
@@ -124,7 +124,7 @@ function Snapshot({ orgId }: { orgId: string }) {
   if (!health.data) return null;
   const { supportSnapshot: snapshot, setup, riskFlags, oversightScore } = health.data;
   return (
-    <PortalCard title="How it is doing">
+    <PortalCard title="Status">
       <FactRow label="Setup" tone={setup.isComplete ? "neutral" : "warning"}>
         {setup.isComplete
           ? "Complete"
@@ -332,7 +332,7 @@ export default function PortalOrganization({
           organization ? (
             <OverviewTab key={orgId} organization={organization} onOrgUpdated={handleUpdated}>
               <PortalCard title="First Super Admin">
-                <FactRow label="Name">{firstSuperAdmin?.name || "Nobody yet"}</FactRow>
+                <FactRow label="Name">{firstSuperAdmin?.name || "None"}</FactRow>
                 <FactRow label="Email">{firstSuperAdmin?.email ?? "Not recorded"}</FactRow>
               </PortalCard>
               {can("organizations.read") ? <Snapshot orgId={orgId} /> : null}

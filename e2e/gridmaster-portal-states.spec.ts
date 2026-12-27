@@ -47,7 +47,7 @@ test.describe("gridmaster portal states", () => {
     const content = contentOf(page);
 
     await expect(
-      content.getByRole("heading", { level: 1, name: /things? to do$|^Nothing to do$/ }),
+      content.getByRole("heading", { level: 1, name: /items? needs? attention$/ }),
     ).toBeVisible(LOADED);
     await openTabs(page, [["Numbers", (c) => c.getByText("Signed in now")]]);
 
@@ -111,7 +111,7 @@ test.describe("gridmaster portal states", () => {
       ["Billing", (c) => c.getByRole("heading", { name: "Subscription" })],
       ["Configuration", (c) => c.getByText("Short code")],
       ["Activity", (c) => c.getByRole("heading", { name: "Organization activity" })],
-      ["Overview", (c) => c.getByRole("heading", { name: "How it is doing" })],
+      ["Overview", (c) => c.getByRole("heading", { name: "Status", exact: true })],
     ]);
 
     await search.fill("qa-regular@dubgrid.test");
@@ -144,7 +144,7 @@ test.describe("gridmaster portal states", () => {
     releaseOverview();
     await expect(loading).toHaveCount(0, { timeout: 15_000 });
     await expect(
-      contentOf(page).getByRole("heading", { level: 1, name: /things? to do$|^Nothing to do$/ }),
+      contentOf(page).getByRole("heading", { level: 1, name: /items? needs? attention$/ }),
     ).toBeVisible(LOADED);
     await page.unroute("**/api/gridmaster/overview");
 

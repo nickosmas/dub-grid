@@ -25,7 +25,7 @@ export type PortalPlace =
   | { page: "organization"; orgId: string; tab?: OrganizationTab }
   | { page: "person"; target: GridmasterPersonTarget; tab?: PersonTab }
   | { page: "new-organization" }
-  | { page: "impersonate"; userId?: string; orgId?: string }
+  | { page: "impersonate"; userId?: string; orgIds?: string[] }
   | { page: "alerts"; alertId?: string };
 
 /** The menu item a place belongs to, so an organization keeps Organizations lit. */

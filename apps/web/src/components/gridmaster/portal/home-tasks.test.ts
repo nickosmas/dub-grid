@@ -26,7 +26,7 @@ const overview = (setupComplete: boolean, retention = 0) =>
 
 const problem = {
   org: { orgId: "o-1" } as GridmasterBillingOrgSummary,
-  title: "Calm Haven has a billing problem",
+  title: "Calm Haven has a billing issue",
   detail: "Past due",
   urgent: true,
 };
@@ -43,8 +43,8 @@ describe("the Owner's to-do list", () => {
       down: ["Redis"],
     });
     expect(tasks.map((task) => [task.title, task.role, task.urgent])).toEqual([
-      ["Redis is not answering", "engineering", true],
-      ["Calm Haven has a billing problem", "billing", true],
+      ["Redis is not responding", "engineering", true],
+      ["Calm Haven has a billing issue", "billing", true],
       ["Calm Haven is not fully set up", "operations", false],
       ["1 organization keeps data past the limit", "security", false],
     ]);

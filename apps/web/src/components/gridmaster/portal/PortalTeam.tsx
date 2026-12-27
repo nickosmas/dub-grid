@@ -124,7 +124,7 @@ function AddMember({ onClose }: { onClose: () => void }) {
             <div className="flex flex-col gap-3">
               {role === "owner" ? (
                 <span>
-                  They need an account already, and they can do everything here, this page included.
+                  An Owner must already have an account, and has full access, including this page.
                 </span>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -368,7 +368,7 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
                       accessToken,
                     ),
               active ? "Reactivated" : "Deactivated",
-              "That didn't work. Try again.",
+              "The action could not be completed. Try again.",
             );
           }}
         />
@@ -379,7 +379,7 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
           message={
             isOwner ? (
               <div className="flex flex-col gap-3">
-                <span>They lose Gridmaster and join an organization instead.</span>
+                <span>They lose access to Gridmaster and join an organization instead.</span>
                 <CustomSelect
                   ariaLabel="Organization"
                   value={nextOrg}
@@ -401,7 +401,7 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
                 />
               </div>
             ) : (
-              "They lose Gridmaster for good."
+              "They permanently lose access to Gridmaster."
             )
           }
           confirmLabel="Remove from team"
@@ -463,7 +463,7 @@ export default function PortalTeam({ memberId }: { memberId?: string }) {
     <div className="flex flex-col gap-[18px]">
       <PortalHeading
         title="Team"
-        subtitle="Each person has one role. Only you can give one out."
+        subtitle="Each person has one role. Only you can assign roles."
         actions={
           <Button className="dg-btn dg-btn-primary" onClick={() => setAdding(true)}>
             Add someone
