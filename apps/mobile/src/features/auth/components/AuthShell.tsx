@@ -12,7 +12,6 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
-  type SharedValue,
 } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
@@ -47,7 +46,7 @@ import {
 } from "../../../shared/theme/tokens";
 import type { AmbientRect } from "../../dashboard/art/hero-ambient";
 import { useFormKeyboardLift } from "../hooks/useFormKeyboardLift";
-import { topEdgeOpacity } from "../lib/form-keyboard-lift";
+import { useRisingOpacity, type PageRise } from "../hooks/useRisingOpacity";
 
 const LOCKUP_SIZE = 30;
 // The logo's room at that size, which what falls turns faint behind.
@@ -77,9 +76,6 @@ const MAX_COLUMN_WIDTH = 380;
 const KEYBOARD_TOP_MARGIN = mobileSpace.lg;
 /** Room kept between the form's end and the keyboard. */
 const FORM_KEYBOARD_MARGIN = mobileSpace.md;
-/** Room the logo keeps from the title rising under it. */
-const LOGO_CLEARANCE = mobileSpace.xs;
-
 /**
  * The frame every public auth screen sits in: Home's own colors down the whole
  * page, the logo, the day's drawing, a keyboard-aware scroll, and a centred
@@ -124,7 +120,7 @@ export function AuthShell({
   const pageTop = isSplit ? 0 : insets.top;
   const footPadding = getScreenBottomPadding("stack", insets.bottom);
   const formBottom = pageTop + column.top + column.height;
-  const { lift, footRoom } = useFormKeyboardLift({
+  const { lift, liftTarget, footRoom } = useFormKeyboardLift({
     formBottom,
     pageBottom: formBottom + footPadding,
     viewportBottom: isSplit ? height : height - insets.bottom,
@@ -137,17 +133,15 @@ export function AuthShell({
   const footStyle = useAnimatedStyle(() => ({ height: footRoom.value }));
   const [brandBox, setBrandBox] = useState({ top: 0, bottom: 0 });
   const [titleTop, setTitleTop] = useState(0);
-  // The logo stays put while the form rises beneath it, and gives way only
-  // when the title needs its place.
-  const brandStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(
-      topEdgeOpacity(brandBox.top, scrollY.value),
-      titleTop > 0
-        ? topEdgeOpacity(column.top + titleTop - brandBox.bottom - LOGO_CLEARANCE, lift.value)
-        : 1,
-    ),
-    transform: [{ translateY: lift.value }],
-  }));
+  const rise = useMemo(() => ({ lift, liftTarget, scrollY }), [lift, liftTarget, scrollY]);
+  // The logo stays put as the form rises, and is gone by the time the title is
+  // halfway to it, so the two never meet.
+  const brandOpacity = useRisingOpacity(rise, {
+    room: (column.top + titleTop - brandBox.bottom) / 2,
+    top: brandBox.top,
+    isPinned: true,
+  });
+  const brandStyle = useAnimatedStyle(() => ({ opacity: brandOpacity.value }));
 
   const headerTop = insets.top + column.top;
   const formTop = headerTop + headerHeight + STAGE_GAP;
@@ -182,10 +176,10 @@ export function AuthShell({
       onHeaderLayout: (next: number) => setHeaderHeight(Math.max(next, minHeader)),
       onTitleLayout: setTitleTop,
       columnTop: column.top,
-      risen,
+      rise,
       setHeader: isSplit ? setHeader : null,
     }),
-    [column.top, drawing, isSplit, minHeader, risen],
+    [column.top, drawing, isSplit, minHeader, rise],
   );
   const brandTop = getSideColumnTopOffset(insets, brandCentre ?? undefined);
   // Constrained to the same column as the fields below, so the logo's left
@@ -291,8 +285,7 @@ const AuthPageContext = createContext<{
   /** Where the title starts, from the top of the header. */
   onTitleLayout: (top: number) => void;
   columnTop: number;
-  /** How far the page has moved up, scrolled or lifted by the keyboard. */
-  risen: SharedValue<number> | null;
+  rise: PageRise | null;
   /** Opened out, the shell draws the words on its own half. */
   setHeader: ((copy: HeaderCopy) => void) | null;
 }>({
@@ -301,7 +294,7 @@ const AuthPageContext = createContext<{
   onHeaderLayout: () => {},
   onTitleLayout: () => {},
   columnTop: 0,
-  risen: null,
+  rise: null,
   setHeader: null,
 });
 
@@ -313,7 +306,7 @@ const AuthPageContext = createContext<{
  * beside the form.
  */
 export function AuthHeader({ title, subtitle }: HeaderCopy) {
-  const { drawing, minHeader, onHeaderLayout, onTitleLayout, columnTop, risen, setHeader } =
+  const { drawing, minHeader, onHeaderLayout, onTitleLayout, columnTop, rise, setHeader } =
     useContext(AuthPageContext);
   const [copyTop, setCopyTop] = useState(0);
   const [drawingTop, setDrawingTop] = useState(0);
@@ -336,14 +329,14 @@ export function AuthHeader({ title, subtitle }: HeaderCopy) {
             onTitleLayout(layout.y);
           }}
         >
-          <HeaderWords risen={risen} subtitle={subtitle} title={title} top={columnTop + copyTop} />
+          <HeaderWords rise={rise} subtitle={subtitle} title={title} top={columnTop + copyTop} />
         </View>
         {drawn ? (
           <TopFade
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             pointerEvents="none"
-            risen={risen}
+            rise={rise}
             style={styles.drawing}
             top={columnTop + drawingTop}
             onLayout={({ nativeEvent: { layout } }) => setDrawingTop(layout.y)}
@@ -356,16 +349,16 @@ export function AuthHeader({ title, subtitle }: HeaderCopy) {
   );
 }
 
-/** Fades what is in it as it nears the status bar, so nothing is cut in half there. */
-function TopFade({
-  top,
-  risen,
-  style,
-  ...view
-}: ViewProps & { top: number; risen: SharedValue<number> | null }) {
-  const fade = useAnimatedStyle(() => ({
-    opacity: risen ? topEdgeOpacity(top, risen.value) : 1,
-  }));
+type TopFadeProps = ViewProps & { top: number; rise: PageRise | null };
+
+/** Fades what is in it when the page takes it to the status bar, so nothing is cut in half there. */
+function TopFade({ rise, top, ...view }: TopFadeProps) {
+  return rise ? <RisingView {...view} rise={rise} top={top} /> : <View {...view} />;
+}
+
+function RisingView({ rise, top, style, ...view }: TopFadeProps & { rise: PageRise }) {
+  const opacity = useRisingOpacity(rise, { room: top, top });
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return <Animated.View {...view} style={[style, fade]} />;
 }
 
@@ -373,11 +366,11 @@ function HeaderWords({
   title,
   subtitle,
   top = 0,
-  risen = null,
-}: HeaderCopy & { top?: number; risen?: SharedValue<number> | null }) {
+  rise = null,
+}: HeaderCopy & { top?: number; rise?: PageRise | null }) {
   return (
     // One fade for both, so the subtitle is never left behind on its own.
-    <TopFade risen={risen} style={styles.headerWords} top={top}>
+    <TopFade rise={rise} style={styles.headerWords} top={top}>
       {/* Two lines at most: a long organization name shrinks to fit. */}
       {title ? (
         <FitLines

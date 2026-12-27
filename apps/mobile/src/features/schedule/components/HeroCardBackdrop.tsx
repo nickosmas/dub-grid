@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Defs, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
-import { getHeroDotInk, getHeroMesh, heroDotTokens } from "@dubgrid/design-tokens";
+import { getHeroDotInk, getHeroMesh, heroDotTokens, heroPoolFade } from "@dubgrid/design-tokens";
 
 type Size = { width: number; height: number };
 
@@ -55,8 +55,9 @@ export function HeroCardBackdrop({ isDark }: { isDark: boolean }) {
                 key={`${pool.x}-${pool.y}`}
                 r={pool.radius}
               >
-                <Stop offset={0} stopColor={pool.color} stopOpacity={1} />
-                <Stop offset={1} stopColor={pool.color} stopOpacity={0} />
+                {heroPoolFade.map(({ at, opacity }) => (
+                  <Stop key={at} offset={at} stopColor={pool.color} stopOpacity={opacity} />
+                ))}
               </RadialGradient>
             ))}
             <Pattern height={spacing} id="heroDots" patternUnits="userSpaceOnUse" width={spacing}>

@@ -436,8 +436,29 @@
   --dg-color-auth-shell-bg: linear-gradient(
     to bottom,
     #0b2d75 0%,
-    #4a83ef 42%,
-    #dbeafe 70%,
+    #133886 4.38%,
+    #1a4298 8.75%,
+    #204cab 13.12%,
+    #2757be 17.5%,
+    #2f61cf 21.88%,
+    #376cde 26.25%,
+    #4077e9 30.62%,
+    #4a83ef 35%,
+    #5790f2 39.13%,
+    #6a9ef5 43.25%,
+    #7faef7 47.38%,
+    #96bdfa 51.5%,
+    #acccfb 55.63%,
+    #c0d9fd 59.75%,
+    #d0e3fe 63.88%,
+    #dbeafe 68%,
+    #e2eefe 72%,
+    #e9f2fe 76%,
+    #eff6ff 80%,
+    #f4f9ff 84%,
+    #f9fbff 88%,
+    #fcfdff 92%,
+    #feffff 96%,
     #ffffff 100%
   );
   --dg-color-onboarding-shell-bg: linear-gradient(to bottom, #f8fafc 0%, #eff6ff 100%);
@@ -589,8 +610,32 @@
   --dg-color-shadow-strong: rgba(0, 0, 0, 0.75);
   --dg-color-grid-divider-strong: #a1a1aa;
   --dg-color-table-divider-strong: #ffffff;
-  --dg-color-auth-shell-bg: linear-gradient(to bottom, #040e33 0%, #000 60%, #000 100%);
-  --dg-color-onboarding-shell-bg: linear-gradient(to bottom, #000 0%, #000 40%, #040e33 100%);
+  --dg-color-auth-shell-bg: linear-gradient(
+    to bottom,
+    #040e33 0%,
+    #030c2c 7.5%,
+    #030a24 15%,
+    #02081b 22.5%,
+    #020513 30%,
+    #01030c 37.5%,
+    #000206 45%,
+    #000001 52.5%,
+    #000000 60%,
+    #000000 100%
+  );
+  --dg-color-onboarding-shell-bg: linear-gradient(
+    to bottom,
+    #000000 0%,
+    #000000 40%,
+    #000102 47.5%,
+    #010208 55%,
+    #010410 62.5%,
+    #02071a 70%,
+    #030a23 77.5%,
+    #030c2b 85%,
+    #040d31 92.5%,
+    #040e33 100%
+  );
   --dg-color-cta-shell-bg: linear-gradient(to top right, #0a1442 0%, #1d3aa0 55%, #2075ff 100%);
   --shadow-raised: 0 1px 4px rgba(0, 0, 0, 0.6);
   --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.7);

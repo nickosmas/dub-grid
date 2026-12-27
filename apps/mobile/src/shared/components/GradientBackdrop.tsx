@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { smoothGradient } from "@dubgrid/design-tokens";
 import { useIsDarkMode } from "../providers/ThemeModeProvider";
 import {
   mobileSoftGradient,
@@ -27,6 +28,7 @@ export function GradientBackdrop({
   const isDark = useIsDarkMode();
   const kindColors = useMemo(() => mobileSoftGradientStops(kind, isDark), [kind, isDark]);
   const colors = ownColors ?? kindColors;
+  const wash = useMemo(() => smoothGradient(colors, mobileSoftGradient.locations), [colors]);
   const resolvedHeight = height ?? (kind === "aurora" ? DEFAULT_AURORA_HEIGHT : "100%");
 
   return (
@@ -36,8 +38,8 @@ export function GradientBackdrop({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
-      colors={colors}
-      locations={mobileSoftGradient.locations}
+      colors={wash.colors}
+      locations={wash.locations}
       start={mobileSoftGradient.start}
       end={mobileSoftGradient.end}
       style={[styles.backdrop, { height: resolvedHeight }, style]}

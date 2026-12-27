@@ -46,6 +46,16 @@ export function topEdgeOpacity(top: number, risen: number): number {
 }
 
 /**
+ * How much of something shows while the page rises past it. What has no room
+ * left once the page is up (`leaving` 1) fades over that room, gone before it
+ * is reached; anything else stays whole, never resting half faded.
+ */
+export function risingOpacity(room: number, lift: number, leaving: number): number {
+  "worklet";
+  return 1 - leaving * Math.min(1, Math.max(0, lift / Math.max(1, room)));
+}
+
+/**
  * The page's curve: quick to start and soft to land, as the keyboard's is.
  * Held between its ends, because an animation begun by a keyboard event can get
  * a first frame timed just before it began, and any other curve would throw the

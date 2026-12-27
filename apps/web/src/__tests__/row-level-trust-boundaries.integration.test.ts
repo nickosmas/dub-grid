@@ -289,10 +289,10 @@ describe.runIf(reachable)("profile lifecycle columns (F-05, live DB)", () => {
     await db.query("BEGIN");
     try {
       const fx = await loadFixture();
-      // Signing the account in elsewhere moves its profile; an Admin reads only their own organization's.
-      await db.query(`UPDATE public.profiles SET org_id = $1 WHERE id = $2`, [
-        fx.orgId,
+      // Signing in elsewhere on the shared database moves an account to that organization.
+      await db.query(`UPDATE public.profiles SET org_id = $2 WHERE id = $1`, [
         fx.member.userId,
+        fx.orgId,
       ]);
 
       await asUser(fx.member, fx.orgId);

@@ -107,6 +107,7 @@ export {
   heroDotTokens,
   heroGradientTokens,
   heroMeshTokens,
+  heroPoolFade,
   type HeroDotInk,
   type HeroMesh,
   type HeroMeshPool,
@@ -119,6 +120,13 @@ export {
   type SoftGradientKind,
   type SoftGradientStops,
 } from "./soft-gradient";
+export {
+  smoothCurve,
+  smoothGradient,
+  type SmoothOptions,
+  type SmoothPoint,
+  type SmoothStops,
+} from "./smooth-gradient";
 
 export {
   darkMobileElevationTokens,
