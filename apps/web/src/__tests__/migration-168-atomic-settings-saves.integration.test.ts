@@ -64,6 +64,10 @@ async function focusAreaAndJob() {
        FROM public.focus_areas f
        JOIN public.jobs j ON j.org_id = f.org_id AND j.archived_at IS NULL
       WHERE f.archived_at IS NULL
+        -- An interrupted test run can leave an organization with nobody to act.
+        AND EXISTS (SELECT 1 FROM public.organization_memberships m
+                     WHERE m.org_id = f.org_id AND m.org_role = 'super_admin'
+                       AND m.archived_at IS NULL)
       ORDER BY f.org_id, f.id, j.id
       LIMIT 1`,
   );
