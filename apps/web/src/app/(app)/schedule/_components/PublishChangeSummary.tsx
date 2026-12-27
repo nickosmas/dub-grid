@@ -82,13 +82,13 @@ export function publishSummaryPoints({
     );
   }
   if (editorRows.some((row) => !row.isCurrentUser)) {
-    points.push("Drafts from other editors are included, not just your own.");
+    points.push("Includes other editors' drafts.");
   }
   if (activeEditors.length > 0) {
     points.push(
       activeEditors.length === 1
-        ? "Anything the other editor on the schedule hasn't saved yet won't be published."
-        : `Anything the ${activeEditors.length} other editors on the schedule haven't saved yet won't be published.`,
+        ? "Another editor's unsaved changes won't be published."
+        : `${activeEditors.length} other editors' unsaved changes won't be published.`,
     );
   }
   if (coverageChange) points.push(publishCoverageChangeText(coverageChange));

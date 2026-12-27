@@ -84,7 +84,7 @@ vi.mock("@/components/auth/PasswordStrength", () => ({ PasswordStrength: () => n
 vi.mock("@dubgrid/domain", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@dubgrid/domain")>()),
   getPasswordMismatchError: (password: string, confirmation: string) =>
-    confirmation && password !== confirmation ? "Passwords do not match." : null,
+    confirmation && password !== confirmation ? "Passwords don't match." : null,
   isPasswordAcceptable: (password: string) => password.length >= 10,
 }));
 vi.mock("@/lib/sentry", () => ({ captureException: mocks.captureException }));
@@ -121,7 +121,7 @@ async function submitNewPassword() {
     target: { value: "strong-password" },
   });
   fireEvent.click(screen.getByRole("checkbox"));
-  fireEvent.click(screen.getByRole("button", { name: "Set Password & Accept" }));
+  fireEvent.click(screen.getByRole("button", { name: "Set password and accept" }));
 }
 
 function setLocation(search: string) {
@@ -183,7 +183,7 @@ describe("AcceptInvitePage", () => {
       target: { value: "strong-password" },
     });
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByRole("button", { name: "Set Password & Accept" }));
+    fireEvent.click(screen.getByRole("button", { name: "Set password and accept" }));
 
     await waitFor(() => {
       expect(mocks.registerInvitedUser).toHaveBeenCalledWith({
@@ -275,8 +275,8 @@ describe("AcceptInvitePage", () => {
 
     await submitNewPassword();
 
-    expect(await screen.findByText(/couldn't accept your invitation just now/i)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Set Password & Accept" })).not.toBeDisabled();
+    expect(await screen.findByText(/couldn't accept your invitation/i)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Set password and accept" })).not.toBeDisabled();
     expect(mocks.signOutFromBrowser).not.toHaveBeenCalled();
   });
 
@@ -422,7 +422,7 @@ describe("AcceptInvitePage", () => {
 
     await submitNewPassword();
 
-    expect(await screen.findByText(/couldn't accept your invitation just now/i)).toBeVisible();
+    expect(await screen.findByText(/couldn't accept your invitation/i)).toBeVisible();
     expect(screen.queryByText(/no longer valid|no longer works/i)).not.toBeInTheDocument();
   });
 

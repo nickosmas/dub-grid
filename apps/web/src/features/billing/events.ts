@@ -7,7 +7,7 @@ export type BillingEventCategory = "payments" | "subscription" | "trial";
 export interface BillingEventView {
   category: BillingEventCategory;
   title: string;
-  detail: string;
+  detail: string | null;
   amount: string | null;
   tone: BillingStatTone;
   icon: BillingIconKey;
@@ -70,7 +70,7 @@ export function describeBillingEvent(operation: BillingOperationSummary): Billin
   const view = (
     category: BillingEventCategory,
     title: string,
-    detail: string,
+    detail: string | null,
     tone: BillingStatTone,
     icon: BillingIconKey,
     amount: string | null = null,
@@ -84,7 +84,7 @@ export function describeBillingEvent(operation: BillingOperationSummary): Billin
         quantity != null
           ? `Subscription started with ${seatsPhrase(quantity)}.`
           : "Subscription started.",
-        "The monthly subscription began.",
+        null,
         "info",
         "card",
       );
@@ -104,13 +104,7 @@ export function describeBillingEvent(operation: BillingOperationSummary): Billin
       );
     }
     case "billing.subscription_canceled":
-      return view(
-        "subscription",
-        "Subscription canceled.",
-        "The subscription ended and won't renew.",
-        "danger",
-        "calendar-x",
-      );
+      return view("subscription", "Subscription canceled.", null, "danger", "calendar-x");
     case "billing.payment_failed":
       return view(
         "payments",
@@ -124,7 +118,7 @@ export function describeBillingEvent(operation: BillingOperationSummary): Billin
       return view(
         "payments",
         "Payment received.",
-        "The monthly payment for your paid seats was collected.",
+        null,
         "success",
         "receipt",
         amountOf(details, "amount_paid"),
@@ -166,13 +160,7 @@ export function describeBillingEvent(operation: BillingOperationSummary): Billin
       );
     }
     case "billing.trial_ended":
-      return view(
-        "trial",
-        "Free trial ended early.",
-        "The trial was ended before its end date.",
-        "warning",
-        "alarm",
-      );
+      return view("trial", "Free trial ended early.", null, "warning", "alarm");
     case "billing.trial_expired":
       return view(
         "trial",

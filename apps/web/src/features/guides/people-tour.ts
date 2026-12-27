@@ -141,7 +141,7 @@ export function peopleTourSteps({
       view: "people-recurring",
       target: "people-recurring-title",
       side: "bottom",
-      title: "Recurring Shifts",
+      title: "Recurring schedules",
       body: "This is where you set each person’s regular week. It doesn’t change the schedule by itself. To add those shifts, go to the Schedule, open More tools and choose Fill from Recurring Schedules.",
     },
   ];

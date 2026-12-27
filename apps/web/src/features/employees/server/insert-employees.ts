@@ -36,7 +36,7 @@ export interface InsertEmployeesResult {
 
 export type InsertEmployeesOutcome = InsertEmployeesResult | { response: Response };
 
-const INSERT_FALLBACK_MESSAGE = "We couldn't add that person. Try again.";
+const INSERT_FALLBACK_MESSAGE = "Couldn't add that person. Try again.";
 
 /**
  * Adds several people in one request with the single insert's checks: every

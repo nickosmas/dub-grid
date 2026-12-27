@@ -43,7 +43,7 @@ export function reportsTourSteps({ areasLabel }: { areasLabel: string }): CoachS
       id: "shifts",
       target: "reports-shifts",
       side: "bottom",
-      title: "Filter by shift category",
+      title: "Filter by shift",
       body: "A report covers every kind of shift unless you choose some here. Select one, such as your night shifts, to see only the work done on it.",
     },
     {

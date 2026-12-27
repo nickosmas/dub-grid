@@ -261,7 +261,7 @@ export function PersonScheduleSection({ employeeId }: { employeeId: string }) {
       ) : query.isError ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-[13px] text-[var(--dg-color-danger-text)]">
-            {query.error instanceof Error ? query.error.message : "We couldn't load this schedule."}
+            {query.error instanceof Error ? query.error.message : "Couldn't load this schedule."}
           </p>
           <Button
             className="dg-btn dg-btn-secondary dg-btn-sm"

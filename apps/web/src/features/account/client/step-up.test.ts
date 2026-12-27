@@ -66,7 +66,7 @@ describe("browser step-up transport", () => {
     mocks.factors.mockResolvedValue({ data: { totp: [{ id: "verified", status: "verified" }] } });
     mocks.totp.mockResolvedValue({ error: new Error("provider detail"), data: null });
     await expect(confirmBrowserStepUp("totp", "123456")).rejects.toThrow(
-      "We couldn't confirm that code",
+      "Couldn't confirm that code",
     );
   });
 

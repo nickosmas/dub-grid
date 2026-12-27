@@ -146,7 +146,7 @@ export default function BillingSettings({ organization }: { organization: { id: 
       });
       window.location.assign(url);
     } catch (error) {
-      toast.error(formatClientErrorMessage(error, "We couldn't open checkout. Try again."));
+      toast.error(formatClientErrorMessage(error, "Couldn't open checkout. Try again."));
     } finally {
       setOpeningCheckout(false);
     }
@@ -161,9 +161,7 @@ export default function BillingSettings({ organization }: { organization: { id: 
       });
       window.location.assign(url);
     } catch (error) {
-      toast.error(
-        formatClientErrorMessage(error, "We couldn't open the billing portal. Try again."),
-      );
+      toast.error(formatClientErrorMessage(error, "Couldn't open the billing portal. Try again."));
     } finally {
       setOpeningPortal(false);
     }
@@ -174,7 +172,7 @@ export default function BillingSettings({ organization }: { organization: { id: 
   const actionBlocked = isInSandbox
     ? "Billing actions are disabled in Practice Mode."
     : !featureFlags.stripe
-      ? "Billing is unavailable right now. Try again in a moment."
+      ? "Billing is unavailable right now. Try again."
       : null;
 
   return (
@@ -183,7 +181,7 @@ export default function BillingSettings({ organization }: { organization: { id: 
         <BillingBanner tone="danger" icon="info">
           {formatClientErrorMessage(
             billingQuery.error,
-            "We couldn't load your billing details. Refresh and try again.",
+            "Couldn't load your billing details. Refresh and try again.",
           )}
         </BillingBanner>
       )}

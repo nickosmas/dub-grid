@@ -144,7 +144,7 @@ export default function GridmasterPersonView({
         <PortalHeading title="Person" onBack={back} />
         <SectionNotice
           tone="danger"
-          messages={[formatClientErrorMessage(personQuery.error, "We couldn't load this person.")]}
+          messages={[formatClientErrorMessage(personQuery.error, "Couldn't load this person.")]}
         />
         <Button
           className="dg-btn dg-btn-secondary self-start"
@@ -222,7 +222,7 @@ export default function GridmasterPersonView({
             "Account terminated, but some devices may still be signed in. Use End all sessions to finish.",
           );
       },
-      "We couldn't terminate that account. Try again.",
+      "Couldn't terminate that account. Try again.",
     );
   }
 
@@ -653,7 +653,7 @@ export default function GridmasterPersonView({
             runAssured(
               (userId, accessToken) => reinstateGridmasterUser(userId, accessToken),
               "Account reinstated. Grant organization access again to restore their access.",
-              "We couldn't reinstate that account. Try again.",
+              "Couldn't reinstate that account. Try again.",
             )
           }
           onCancel={closeDialog}
@@ -672,7 +672,7 @@ export default function GridmasterPersonView({
             runAssured(
               (userId, accessToken) => forceLogoutGridmasterUser(userId, accessToken),
               "Sessions ended",
-              "We couldn't end their sessions. Try again.",
+              "Couldn't end their sessions. Try again.",
             )
           }
           onCancel={closeDialog}
@@ -689,7 +689,7 @@ export default function GridmasterPersonView({
             runAssured(
               (_userId, accessToken) => sendGridmasterPasswordReset(signInEmail, accessToken),
               `Password reset email sent to ${signInEmail}`,
-              "We couldn't send that password reset.",
+              "Couldn't send that password reset.",
             )
           }
           onCancel={closeDialog}
@@ -735,7 +735,7 @@ export default function GridmasterPersonView({
                   accessToken,
                 ),
               "Name saved",
-              "We couldn't save that name. Try again.",
+              "Couldn't save that name. Try again.",
             )
           }
           onCancel={closeDialog}
@@ -780,7 +780,7 @@ export default function GridmasterPersonView({
             return runAssured(
               (userId, accessToken) => changeGridmasterPersonEmail(userId, nextEmail, accessToken),
               `Sign-in email changed to ${nextEmail}`,
-              "We couldn't change that email. Try again.",
+              "Couldn't change that email. Try again.",
             );
           }}
           onCancel={closeDialog}
@@ -824,7 +824,7 @@ export default function GridmasterPersonView({
             return runAssured(
               (userId, accessToken) => resetGridmasterPersonTwoFactor(userId, reason, accessToken),
               "Two-factor reset. They set it up again at their next sign-in.",
-              "We couldn't reset their two-factor. Try again.",
+              "Couldn't reset their two-factor. Try again.",
             );
           }}
           onCancel={closeDialog}
@@ -877,7 +877,7 @@ export default function GridmasterPersonView({
                   accessToken,
                 ),
               markingInternal ? "Hidden from clients" : "Shown to clients again",
-              "We couldn't change that account. Try again.",
+              "Couldn't change that account. Try again.",
             );
           }}
           onCancel={closeDialog}

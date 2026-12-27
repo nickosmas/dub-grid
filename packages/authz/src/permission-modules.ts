@@ -72,7 +72,7 @@ export const PERMISSION_MODULES: PermissionModule[] = [
   {
     id: "schedule",
     title: "Schedule",
-    description: "Edit shifts and schedule notes on the organization-wide schedule.",
+    description: "Shifts and schedule notes, for everyone.",
     icon: "calendar",
     category: "CORE",
     viewKeys: [],
@@ -82,17 +82,17 @@ export const PERMISSION_MODULES: PermissionModule[] = [
   {
     id: "recurring-shifts",
     title: "Recurring shifts",
-    description: "Manage recurring shift templates and series, and apply them to date ranges.",
+    description: "Shifts that repeat.",
     icon: "repeat",
     category: "CORE",
     viewKeys: ["canViewRecurringShifts"],
     editKeys: ["canManageRecurringShifts", "canApplyRecurringSchedule", "canManageShiftSeries"],
-    note: "Applying to the grid and creating series also need Schedule: Edit.",
+    note: "Adding them to the schedule also needs Schedule: Edit.",
   },
   {
     id: "publish",
     title: "Publish schedule",
-    description: "Make draft schedule changes live for staff.",
+    description: "Lets staff see draft changes.",
     icon: "send",
     category: "CORE",
     viewKeys: [],
@@ -101,19 +101,19 @@ export const PERMISSION_MODULES: PermissionModule[] = [
   {
     id: "shift-requests",
     title: "Shift requests",
-    description: "Approve or decline pickup, swap, and call-off requests.",
+    description: "Approve or decline pickups, swaps and call-offs.",
     icon: "checkCircle",
     category: "CORE",
     viewKeys: [],
     editKeys: ["canApproveShiftRequests"],
     viewIncludedWith: ["canApproveShiftRequests", "canManageEmployees", "canEditShifts"],
-    note: "Seeing everyone's requests comes with Approve, Staff: Edit, or Schedule: Edit.",
+    note: "Anyone who can edit staff or the schedule sees every request.",
   },
   {
     id: "staff",
     title: "Staff",
     description: (labels) =>
-      `See staff profiles, contact details, and ${inSentence(labels.certificationLabel)}. With Edit, they can also add people, invite them as Users, and change their status.`,
+      `Profiles, contact details and ${inSentence(labels.certificationLabel)}. Edit also allows adding, inviting and changing status.`,
     icon: "users",
     category: "CORE",
     viewKeys: ["canViewEmployeeDetails"],
@@ -131,7 +131,7 @@ export const PERMISSION_MODULES: PermissionModule[] = [
   {
     id: "reports",
     title: "Reports",
-    description: "View staff hours, staff activity, and shift category reports, and export them.",
+    description: "View and export reports on hours, activity and shifts.",
     icon: "fileText",
     category: "INSIGHTS",
     viewKeys: ["canViewReports"],
@@ -141,7 +141,7 @@ export const PERMISSION_MODULES: PermissionModule[] = [
     id: "departments-labels",
     title: "Departments & labels",
     description: (labels) =>
-      `Manage departments and ${inSentence(labels.focusAreaLabel)}, plus the ${inSentence(labels.roleLabel)}, ${inSentence(labels.certificationLabel)}, and terminology labels.`,
+      `Departments, ${inSentence(labels.focusAreaLabel)}, ${inSentence(labels.roleLabel)}, ${inSentence(labels.certificationLabel)} and what you call them.`,
     icon: "tag",
     category: "SETTINGS",
     viewKeys: ["canViewFocusAreas", "canViewOrgLabels"],
@@ -150,7 +150,7 @@ export const PERMISSION_MODULES: PermissionModule[] = [
   {
     id: "scheduling-config",
     title: "Shifts, jobs & schedule notes",
-    description: "Manage shift codes, jobs, absence types, and schedule note types.",
+    description: "Includes absence types.",
     icon: "settings",
     category: "SETTINGS",
     viewKeys: ["canViewScheduleDefinitions", "canViewIndicatorTypes"],
@@ -159,7 +159,7 @@ export const PERMISSION_MODULES: PermissionModule[] = [
   {
     id: "coverage",
     title: "Coverage",
-    description: "Set staffing minimums and coverage targets.",
+    description: "How many people each shift needs.",
     icon: "barChart",
     category: "SETTINGS",
     viewKeys: ["canViewCoverageRequirements"],

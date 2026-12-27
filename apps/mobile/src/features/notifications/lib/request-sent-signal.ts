@@ -47,7 +47,7 @@ export function sentRequestFromAction(
 /** The re-ask's line about the request it follows. */
 export function describeWaitingRequest(request: SentShiftRequest): string {
   const on = request.date ? ` on ${formatCompactScheduleDate(request.date)}` : "";
-  const ask = "Turn on notifications to hear back the moment they decide.";
+  const ask = "Get notified when they decide.";
   switch (request.kind) {
     case "claim":
       return `Your claim${on} is waiting for a manager. ${ask}`;
@@ -58,6 +58,6 @@ export function describeWaitingRequest(request: SentShiftRequest): string {
     case "pickup":
       return request.targeted
         ? `Your pickup request${on} is waiting for your teammate. ${ask}`
-        : `Your shift${on} is posted for pickup. Turn on notifications to hear back the moment it's covered.`;
+        : `Your shift${on} is posted for pickup. Get notified when it's covered.`;
   }
 }

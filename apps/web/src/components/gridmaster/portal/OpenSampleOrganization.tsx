@@ -36,13 +36,10 @@ export function OpenSampleOrganization({ onClose }: { onClose: () => void }) {
         return;
       }
       toast.error(
-        formatClientErrorMessage(
-          body?.error,
-          "We couldn't open your sample organization. Try again.",
-        ),
+        formatClientErrorMessage(body?.error, "Couldn't open your sample organization. Try again."),
       );
     } catch {
-      toast.error("We couldn't reach the server. Try again in a moment.");
+      toast.error("Couldn't reach the server. Try again.");
     }
     onClose();
   }

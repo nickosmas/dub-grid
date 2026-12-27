@@ -1041,6 +1041,6 @@ export async function POST(req: NextRequest) {
         { status: 422 },
       );
     }
-    return apiErrorResponse(error, "We couldn't update that request. Try again.");
+    return apiErrorResponse(error, "Couldn't update that request. Try again.");
   }
 }

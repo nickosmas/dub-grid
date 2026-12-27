@@ -45,7 +45,7 @@ function RequestRow({
   const [note, setNote] = useState("");
   const [running, setRunning] = useState(false);
   const title = describeRequestTitle(request);
-  const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(request)}? (Optional)`;
+  const notePlaceholder = `Note to ${describeShiftRequestNoteRecipients(request)} (optional)`;
 
   async function ask(approve: boolean) {
     const warning = approve

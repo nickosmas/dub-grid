@@ -10,7 +10,7 @@ import { loadPersonHistory } from "@/features/gridmaster/server/person-history";
 
 const paramsSchema = z.object({ employeeId: z.guid() });
 
-const NOT_FOUND = "We couldn't find that staff record. Refresh the page and try again.";
+const NOT_FOUND = "Couldn't find that staff record. Refresh the page and try again.";
 
 export async function POST(req: NextRequest, context: { params: Promise<{ employeeId: string }> }) {
   const csrfError = validateCsrfOrigin(req);
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ employ
   } catch (error) {
     logger.error({ error }, "gridmaster person history export failed");
     return NextResponse.json(
-      { error: "We couldn't export this history. Try again." },
+      { error: "Couldn't export this history. Try again." },
       { status: 500 },
     );
   }

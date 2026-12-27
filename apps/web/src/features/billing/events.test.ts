@@ -24,7 +24,7 @@ describe("describeBillingEvent", () => {
     ).toEqual({
       category: "payments",
       title: "Payment received.",
-      detail: "The monthly payment for your paid seats was collected.",
+      detail: null,
       amount: "$450.00",
       tone: "success",
       icon: "receipt",

@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
       return refuse(API_ERRORS.FORBIDDEN, 403);
     }
     const employee = await fetchEmployee(serviceClient, orgId, parsed.data.empId);
-    if (!employee) return refuse("We couldn't find that person.", 404);
+    if (!employee) return refuse("Couldn't find that person.", 404);
     return NextResponse.json({
       usedElsewhere: employee.userId
         ? await belongsElsewhere(serviceClient, employee.userId, orgId)
@@ -145,7 +145,7 @@ export async function POST(req: NextRequest) {
     }
 
     const employee = await fetchEmployee(serviceClient, orgId, empId);
-    if (!employee) return refuse("We couldn't find that person.", 404);
+    if (!employee) return refuse("Couldn't find that person.", 404);
     const userId = employee.userId ?? null;
     if (!userId) return refuse("They don't have an account.", 409);
     if (userId === user.id) return refuse("Delete your own account on your profile.", 403);
@@ -204,6 +204,6 @@ export async function POST(req: NextRequest) {
     const message = error instanceof Error ? error.message : "";
     if (message.startsWith("They're the only Super Admin")) return refuse(message, 409);
     logger.error({ error, empId }, "deleting a staff member's account failed");
-    return refuse("We couldn't delete that account. Try again.", 500);
+    return refuse("Couldn't delete that account. Try again.", 500);
   }
 }

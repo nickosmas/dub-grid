@@ -152,7 +152,7 @@ describe("SessionList", () => {
     act(() => {
       queryClient.setQueryData(queryKeys.account.sessions("user-1"), { active: [], stale: [] });
     });
-    expect(await screen.findByText("No active sessions")).toBeInTheDocument();
+    expect(await screen.findByText("No devices signed in")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toHaveValue("unfinished");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

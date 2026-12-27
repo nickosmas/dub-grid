@@ -104,7 +104,7 @@ describe("useMobileStepUpAction", () => {
 
     fireEvent.click(screen.getByText("Run action"));
     fireEvent.click(await screen.findByText("Confirm"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("couldn't confirm your identity");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't confirm your identity");
     expect(action).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByText("Confirm"));

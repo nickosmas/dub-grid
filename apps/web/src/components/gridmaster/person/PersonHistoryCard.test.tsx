@@ -151,11 +151,11 @@ describe("PersonHistoryCard", () => {
   it("shows the error and loads again on retry", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     vi.mocked(fetchGridmasterPersonHistory)
-      .mockRejectedValueOnce(new Error("We couldn't load this history."))
+      .mockRejectedValueOnce(new Error("Couldn't load this history."))
       .mockResolvedValueOnce({ entries: [], truncated: false });
     renderCard();
 
-    expect(await screen.findByText("We couldn't load this history.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load this history.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(
       await screen.findByText("Nothing has been recorded by or about this person yet."),

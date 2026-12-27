@@ -320,8 +320,7 @@ export default function CoverageByAreaCard({
           margin: "12px 18px 0",
         }}
       >
-        Each cell is staff scheduled out of staff needed that day. A cell opens that day on the
-        schedule.
+        Staff scheduled out of staff needed. Select a cell to open that day.
       </p>
     </TeamCard>
   );

@@ -156,9 +156,7 @@ async function requestJson<T>(
 
   if (!response.ok) {
     throw Object.assign(
-      new Error(
-        formatClientErrorMessage(body?.error, "We couldn't update your account. Try again."),
-      ),
+      new Error(formatClientErrorMessage(body?.error, "Couldn't update your account. Try again.")),
       { status: response.status, code: body?.code, method: body?.method },
     );
   }
@@ -302,7 +300,7 @@ export function updateSelfProfilePhone(input: {
     }
     if (!response.ok) {
       throw new Error(
-        formatClientErrorMessage(body?.error, "We couldn't update your phone number. Try again."),
+        formatClientErrorMessage(body?.error, "Couldn't update your phone number. Try again."),
       );
     }
     if (!body?.employee) {

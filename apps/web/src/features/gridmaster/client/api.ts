@@ -303,7 +303,7 @@ export function fetchGridmasterStaffActivity(
   return requestGridmasterJson(
     `/api/gridmaster/staff/${encodeURIComponent(employeeId)}/activity`,
     undefined,
-    "We couldn't load this schedule.",
+    "Couldn't load this schedule.",
   );
 }
 
@@ -313,7 +313,7 @@ export function fetchGridmasterPersonNotifications(
   return requestGridmasterJson(
     `/api/gridmaster/users/${encodeURIComponent(userId)}/notifications`,
     undefined,
-    "We couldn't load notifications.",
+    "Couldn't load notifications.",
   );
 }
 
@@ -331,11 +331,7 @@ function personHistoryPath(target: GridmasterPersonTarget): string {
 export function fetchGridmasterPersonHistory(
   target: GridmasterPersonTarget,
 ): Promise<GridmasterPersonHistory> {
-  return requestGridmasterJson(
-    personHistoryPath(target),
-    undefined,
-    "We couldn't load this history.",
-  );
+  return requestGridmasterJson(personHistoryPath(target), undefined, "Couldn't load this history.");
 }
 
 export interface GridmasterPersonHistoryExport extends GridmasterPersonHistory {
@@ -353,7 +349,7 @@ export function exportGridmasterPersonHistory(
       method: "POST",
       headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
     },
-    "We couldn't export this history.",
+    "Couldn't export this history.",
   );
 }
 
@@ -381,7 +377,7 @@ export function sendGridmasterPasswordReset(
       },
       body: JSON.stringify({ email }),
     },
-    "We couldn't send that password reset.",
+    "Couldn't send that password reset.",
   );
 }
 

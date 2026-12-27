@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "gridmaster security GET failed");
     return NextResponse.json(
-      { error: "We couldn't load the security overview. Refresh and try again." },
+      { error: "Couldn't load the security overview. Refresh and try again." },
       { status: 500 },
     );
   }

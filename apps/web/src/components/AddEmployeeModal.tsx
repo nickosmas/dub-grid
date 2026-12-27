@@ -455,7 +455,6 @@ export default function AddEmployeeModal({
                   row.focusAreaIds.length > 0 &&
                   !errors.firstName &&
                   !errors.lastName;
-                const rowStatus = rowReady ? "Ready to add" : null;
 
                 return (
                   <div
@@ -487,17 +486,6 @@ export default function AddEmployeeModal({
                         >
                           {rowName}
                         </div>
-                        {rowStatus && (
-                          <div
-                            style={{
-                              marginTop: 2,
-                              fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-text-muted)",
-                            }}
-                          >
-                            {rowStatus}
-                          </div>
-                        )}
                       </div>
                       <Hint
                         content={hint(

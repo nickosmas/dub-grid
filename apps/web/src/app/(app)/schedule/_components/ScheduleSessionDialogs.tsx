@@ -25,10 +25,7 @@ export function ScheduleSessionWarning({
       <BannerIcon tone="danger" icon={Monitor} />
       <div className="dg-draft-banner-body">
         <strong>Schedule open elsewhere</strong>
-        <span>
-          Your account has this schedule open in {sessionLabel}. Close it there before you edit
-          here, so your changes don&apos;t clash. Those devices stay signed in.
-        </span>
+        <span>It&apos;s open in {sessionLabel}. Close it there before you edit here.</span>
       </div>
       <div className="dg-draft-banner-actions">
         <Button
@@ -81,8 +78,7 @@ export function ScheduleSessionEndedDialog({ onClose }: { onClose: () => void })
         id="schedule-session-ended-description"
         className="p-1 text-sm leading-6 text-[var(--dg-color-text-secondary)]"
       >
-        The schedule was closed here from another tab or device, and changes you hadn't saved are
-        lost. Reload the page to keep editing.
+        It was closed from another tab or device. Unsaved changes are lost. Reload to keep editing.
       </p>
     </Modal>
   );

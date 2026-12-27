@@ -8,7 +8,7 @@ import { buildPersonRecordForStaff } from "@/features/gridmaster/server/person-r
 
 const paramsSchema = z.object({ employeeId: z.guid() });
 
-const NOT_FOUND = "We couldn't find that staff record. Refresh the page and try again.";
+const NOT_FOUND = "Couldn't find that staff record. Refresh the page and try again.";
 
 export async function GET(req: NextRequest, context: { params: Promise<{ employeeId: string }> }) {
   try {
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ employe
   } catch (error) {
     logger.error({ error }, "gridmaster staff person GET failed");
     return NextResponse.json(
-      { error: "We couldn't load this person. Refresh and try again." },
+      { error: "Couldn't load this person. Refresh and try again." },
       { status: 500 },
     );
   }

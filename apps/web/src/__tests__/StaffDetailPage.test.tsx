@@ -676,9 +676,7 @@ describe("StaffDetailPage", () => {
     render(<StaffDetailPage employeeId="emp-1" />);
 
     const recurringSchedule = await screen.findByRole("region", { name: "Recurring schedule" });
-    expect(
-      within(recurringSchedule).getByRole("link", { name: "Edit on Recurring Shifts" }),
-    ).toBeVisible();
+    expect(within(recurringSchedule).getByRole("link", { name: "Edit" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Shifts and time off" })).toBeInTheDocument();
   });
 
@@ -893,7 +891,7 @@ describe("StaffDetailPage", () => {
     // The role and permissions open in their own popup, apart from Edit details.
     fireEvent.click(screen.getByRole("button", { name: "Change access" }));
     const dialog = await screen.findByRole("dialog", { name: "Change access" });
-    expect(within(dialog).getByText("Role")).toBeInTheDocument();
+    expect(within(dialog).getByText("Access role")).toBeInTheDocument();
   });
 
   it("says someone isn't invited yet, and offers an invite where they can be invited", async () => {

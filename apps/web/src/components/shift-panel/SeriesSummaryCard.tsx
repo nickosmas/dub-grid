@@ -144,7 +144,7 @@ export function SeriesSummaryCard({
             status === "loading"
               ? "Loading its dates"
               : status === "failed"
-                ? "We couldn't load its dates."
+                ? "Couldn't load its dates."
                 : null
           }
         />

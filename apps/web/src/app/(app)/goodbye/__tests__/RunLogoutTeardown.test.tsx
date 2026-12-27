@@ -160,7 +160,7 @@ describe("RunLogoutTeardown", () => {
     await waitFor(() => expect(mockSignOutFromBrowser).toHaveBeenCalled());
     await waitFor(() =>
       expect(mockToastError).toHaveBeenCalledWith(
-        "Your password changed, but we couldn't sign out every device. Sign in with your new password and review your sessions.",
+        "Your password changed, but we couldn't sign out every device. Sign in with your new password and check your devices.",
       ),
     );
     expect(mockToastInfo).not.toHaveBeenCalled();
@@ -306,7 +306,7 @@ describe("RunLogoutTeardown", () => {
 
     await waitFor(() => expect(mockToastInfo).toHaveBeenCalled());
     expect(mockToastInfo).toHaveBeenCalledWith(
-      "We couldn't confirm your new password, so we signed you out everywhere. Sign in with your new password. If it doesn't work, use your previous one.",
+      "Couldn't confirm the change, so you're signed out everywhere. Try your new password, then your old one.",
       { duration: Infinity },
     );
   });

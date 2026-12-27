@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:e616b40d864b82d6db379437dd9488d66dcef13298342e355f7d0f9c52dbd86c",
+  "sourceDigest": "sha256:c085a4d92560b75031d56a3ccdfb53541194159c5d473e148e980630a75cacbe",
   "webRoutes": [
     {
       "id": "web:/",
@@ -990,7 +990,7 @@
     {
       "id": "settings:staff-certifications",
       "section": "staff-certifications",
-      "group": "Staff designations",
+      "group": "Staff",
       "defaultLabel": "Certifications",
       "route": "/settings?section=staff-certifications",
       "accessPredicates": [
@@ -1007,7 +1007,7 @@
     {
       "id": "settings:staff-departments",
       "section": "staff-departments",
-      "group": "Staff designations",
+      "group": "Staff",
       "defaultLabel": "Departments",
       "route": "/settings?section=staff-departments",
       "accessPredicates": [
@@ -1041,7 +1041,7 @@
     {
       "id": "settings:staff-roles",
       "section": "staff-roles",
-      "group": "Staff designations",
+      "group": "Staff",
       "defaultLabel": "Roles",
       "route": "/settings?section=staff-roles",
       "accessPredicates": [

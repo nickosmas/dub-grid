@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
     body = await req.json();
   } catch {
     return NextResponse.json(
-      { error: "We couldn't read that staff member. Try again." },
+      { error: "Couldn't read that staff member. Try again." },
       { status: 400 },
     );
   }

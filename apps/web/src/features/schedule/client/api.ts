@@ -59,7 +59,7 @@ async function requestScheduleJson<T>(input: string, init?: RequestInit): Promis
 
   if (!response.ok) {
     throw new Error(
-      formatClientErrorMessage(body?.error, "We couldn't update the schedule. Try again."),
+      formatClientErrorMessage(body?.error, "Couldn't update the schedule. Try again."),
     );
   }
 
@@ -738,7 +738,7 @@ async function requestManageWithLockTyped<T extends Record<string, unknown>>(
 
   if (!response.ok) {
     throw new Error(
-      formatClientErrorMessage(payload?.error, "We couldn't update the schedule. Try again."),
+      formatClientErrorMessage(payload?.error, "Couldn't update the schedule. Try again."),
     );
   }
 
@@ -1212,7 +1212,7 @@ export async function publishSchedule(
   } | null;
   if (!response.ok || !body?.summary) {
     throw new Error(
-      formatClientErrorMessage(body?.error, "We couldn't publish the schedule. Try again."),
+      formatClientErrorMessage(body?.error, "Couldn't publish the schedule. Try again."),
     );
   }
   return { summary: body.summary, discardedPastChanges: body.discardedPastChanges ?? 0 };
@@ -1240,7 +1240,7 @@ export async function discardScheduleDrafts(
   } | null;
   if (!response.ok || !body?.summary) {
     throw new Error(
-      formatClientErrorMessage(body?.error, "We couldn't discard those changes. Try again."),
+      formatClientErrorMessage(body?.error, "Couldn't discard those changes. Try again."),
     );
   }
   return body.summary;

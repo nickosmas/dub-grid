@@ -107,7 +107,7 @@ export async function updateOrganizationSettings(
     const message =
       body && typeof body === "object" && "error" in body && typeof body.error === "string"
         ? body.error
-        : "We couldn't update organization settings. Try again.";
+        : "Couldn't update organization settings. Try again.";
     throw new Error(message);
   }
 

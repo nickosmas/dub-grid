@@ -190,8 +190,8 @@ describe("ProfileSecurityScreen", () => {
   it("summarises two-factor status and the signed-in device count on the rows", () => {
     render(<ProfileSecurityScreen />);
 
-    expect(screen.getByText("Not enabled")).toBeInTheDocument();
-    expect(screen.getByText("2 devices signed in")).toBeInTheDocument();
+    expect(screen.getByText("Off")).toBeInTheDocument();
+    expect(screen.getByText("2")).toBeInTheDocument();
   });
 
   it("waits for the sessions query before painting, so there is no second loading wave", () => {
@@ -208,36 +208,17 @@ describe("ProfileSecurityScreen", () => {
 
     // The profile query has resolved, but the page must not paint its rows
     // with a device count still missing.
-    expect(screen.queryByText("Not enabled")).not.toBeInTheDocument();
+    expect(screen.queryByText("Off")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Signed-in devices/ })).not.toBeInTheDocument();
   });
 
-  it("names the iPhone's own unlock methods for app lock", () => {
+  it("says what app lock protects against, without naming an unlock method", () => {
     render(<ProfileSecurityScreen />);
 
     expect(
-      screen.getByText(
-        "Ask for Face ID, Touch ID, or your passcode whenever you come back to the app.",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("does not mention Face ID on Android", async () => {
-    vi.resetModules();
-    vi.doMock("react-native", async () =>
-      createReactNativeModule(await import("react"), { platformOS: "android" }),
-    );
-    const AndroidScreen = (await import("./ProfileSecurityScreen")).default;
-
-    render(<AndroidScreen />);
-
-    expect(
-      screen.getByText(
-        "Ask for your fingerprint, face, or screen lock whenever you come back to the app.",
-      ),
+      screen.getByText("Keeps others out of the app when your phone is unlocked."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Face ID/)).not.toBeInTheDocument();
-    vi.doUnmock("react-native");
   });
 
   it("turns on app lock when the device has biometrics enrolled", async () => {
@@ -270,7 +251,7 @@ describe("ProfileSecurityScreen", () => {
 
     await waitFor(() => {
       expect(pushToast).toHaveBeenCalledWith(
-        expect.objectContaining({ tone: "error", title: "Couldn't enable app lock" }),
+        expect.objectContaining({ tone: "error", title: "Couldn't turn on app lock" }),
       );
       expect(appLockSwitch).not.toBeChecked();
     });

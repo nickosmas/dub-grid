@@ -91,9 +91,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     logger.error({ error }, "schedule presence profile lookup failed");
-    return NextResponse.json(
-      { error: "We couldn't load who is online. Try again." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Couldn't load who is online. Try again." }, { status: 500 });
   }
 }

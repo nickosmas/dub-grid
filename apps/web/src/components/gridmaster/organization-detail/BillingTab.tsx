@@ -92,7 +92,7 @@ export function BillingTab({ orgId }: { orgId: string }) {
       <Banner tone="danger">
         {formatClientErrorMessage(
           billingQuery.error,
-          "We couldn't load this billing. Refresh and try again.",
+          "Couldn't load this billing. Refresh and try again.",
         )}
       </Banner>
     );

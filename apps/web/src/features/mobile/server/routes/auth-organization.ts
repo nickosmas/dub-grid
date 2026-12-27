@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
 
     if (!organization) {
       return json(
-        { error: "We couldn't find that organization. Check the domain and try again." },
+        { error: "Couldn't find that organization. Check the domain and try again." },
         { status: 404 },
       );
     }
@@ -40,9 +40,6 @@ export async function GET(req: NextRequest) {
       }),
     );
   } catch {
-    return json(
-      { error: "We couldn't find that organization right now. Try again in a moment." },
-      { status: 503 },
-    );
+    return json({ error: "Couldn't find that organization. Try again." }, { status: 503 });
   }
 }

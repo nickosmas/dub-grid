@@ -225,7 +225,7 @@ async function handleGET(req: NextRequest, timer: Timer) {
     });
   } catch (error) {
     logger.error({ error }, "account permissions GET failed");
-    return jsonError("We couldn't load your permissions. Refresh and try again.");
+    return jsonError("Couldn't load your permissions. Refresh and try again.");
   }
 }
 

@@ -103,10 +103,10 @@ describe("MFASetup", () => {
     });
 
     await userEvent.type(screen.getByPlaceholderText("000000"), "123456");
-    await userEvent.click(screen.getByRole("button", { name: /verify/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^turn on/i }));
 
     const message = await screen.findByText(/didn't match/i);
-    expect(message).toHaveTextContent(/delete the older DubGrid entry/i);
+    expect(message).toHaveTextContent(/delete any older DubGrid entry/i);
     expect(message).toHaveTextContent(/clock/i);
   });
 
@@ -117,7 +117,7 @@ describe("MFASetup", () => {
     });
 
     await userEvent.type(screen.getByPlaceholderText("000000"), "123456");
-    await userEvent.click(screen.getByRole("button", { name: /verify/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^turn on/i }));
 
     expect(await screen.findByText(/no longer active/i)).toBeInTheDocument();
     expect(screen.queryByText(/didn't match/i)).not.toBeInTheDocument();
@@ -130,11 +130,11 @@ describe("MFASetup", () => {
       error: null,
     });
     mockUpdateMfaStatus.mockRejectedValue(
-      new Error("We couldn't update two-factor authentication. Try again."),
+      new Error("Couldn't update two-factor authentication. Try again."),
     );
 
     await userEvent.type(screen.getByPlaceholderText("000000"), "123456");
-    await userEvent.click(screen.getByRole("button", { name: /verify/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^turn on/i }));
 
     expect(
       await screen.findByText(/couldn't update two-factor authentication/i),
@@ -154,7 +154,7 @@ describe("MFASetup", () => {
     mockUpdateMfaStatus.mockRejectedValue(new Error("Status write failed"));
 
     await userEvent.type(screen.getByPlaceholderText("000000"), "123456");
-    await userEvent.click(screen.getByRole("button", { name: /verify/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^turn on/i }));
     await screen.findByText(/status write failed/i);
     unmount();
 
@@ -178,7 +178,7 @@ describe("MFASetup", () => {
     await startEnrollment();
     mockUpdateMfaStatus.mockRejectedValueOnce(new Error("Status unavailable"));
     await userEvent.type(screen.getByPlaceholderText("000000"), "123456");
-    await userEvent.click(screen.getByRole("button", { name: /verify/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^turn on/i }));
     await screen.findByRole("alert");
     await userEvent.click(screen.getByRole("button", { name: "Refresh status" }));
     expect(mockUpdateMfaStatus).toHaveBeenLastCalledWith("promoted-session");
@@ -212,7 +212,7 @@ describe("MFASetup", () => {
     await startEnrollment();
     mockVerifyEnrollment.mockRejectedValue(new RequestTimeoutError(15_000));
     await userEvent.type(screen.getByPlaceholderText("000000"), "123456");
-    await userEvent.click(screen.getByRole("button", { name: /verify/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^turn on/i }));
     await screen.findByRole("button", { name: "Refresh status" });
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(mockCleanup).not.toHaveBeenCalled();
@@ -231,7 +231,7 @@ describe("MFASetup", () => {
       }),
     );
     await userEvent.type(screen.getByPlaceholderText("000000"), "123456");
-    await userEvent.click(screen.getByRole("button", { name: /verify/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^turn on/i }));
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
     unmount();
     expect(mockCleanup).not.toHaveBeenCalled();

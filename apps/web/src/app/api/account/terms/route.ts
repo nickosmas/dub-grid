@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "account terms GET failed");
     return NextResponse.json(
-      { error: "We couldn't check whether you've accepted the terms. Try again." },
+      { error: "Couldn't check whether you've accepted the terms. Try again." },
       { status: 500 },
     );
   }
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "account terms POST failed");
     return NextResponse.json(
-      { error: "We couldn't save your agreement. Try again." },
+      { error: "Couldn't save your agreement. Try again." },
       { status: 500 },
     );
   }

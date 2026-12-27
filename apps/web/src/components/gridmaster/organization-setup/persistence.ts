@@ -70,7 +70,7 @@ function requireAllSaved<T>(results: SettingsBatchItemResult<T>[], noun: string)
   const saved = results.flatMap((result) => (result.ok ? [result.item] : []));
   if (saved.length < results.length) {
     throw new Error(
-      `We couldn't save ${results.length - saved.length} of ${results.length} ${noun}. Try again.`,
+      `Couldn't save ${results.length - saved.length} of ${results.length} ${noun}. Try again.`,
     );
   }
   return saved;
@@ -391,7 +391,7 @@ export async function createOrganizationEmployees(
   );
   if (failed.length > 0) {
     throw new Error(
-      `We couldn't add ${failed.length} of ${validRows.length} people. ${failed[0].error}`,
+      `Couldn't add ${failed.length} of ${validRows.length} people. ${failed[0].error}`,
     );
   }
 

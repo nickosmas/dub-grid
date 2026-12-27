@@ -298,7 +298,7 @@ function AddressLine1Input({
     } catch {
       // Without this the panel just closes and the fields stay empty, which is
       // indistinguishable from the lookup still being in flight.
-      toast.error("We couldn't load that address. Enter it manually.");
+      toast.error("Couldn't load that address. Enter it manually.");
       closePanel();
     }
   }

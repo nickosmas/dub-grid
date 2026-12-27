@@ -72,16 +72,14 @@ export default function CreateSandboxDialog({
         return;
       }
       if (!response.ok) {
-        setError(
-          formatClientErrorMessage(body?.error, "We couldn't open Practice Mode. Try again."),
-        );
+        setError(formatClientErrorMessage(body?.error, "Couldn't open Practice Mode. Try again."));
         setIsLoading(false);
         return;
       }
       keepMissingLessons(body?.missingLessons);
       reopenPage(lesson);
     } catch {
-      setError("We couldn't reach the server. Try again in a moment.");
+      setError("Couldn't reach the server. Try again.");
       setIsLoading(false);
     }
   }
@@ -115,13 +113,11 @@ export default function CreateSandboxDialog({
         message={
           <div>
             <p style={{ margin: "0 0 12px 0" }}>
-              You already have Practice Mode open in another window or device
-              {openElsewhere.startedAt ? `, started ${openElsewhere.startedAt}` : ""}. You can only
-              have it open in one place.
+              It&rsquo;s open somewhere else{" "}
+              {openElsewhere.startedAt ? `, started ${openElsewhere.startedAt}` : ""}.
             </p>
             <p style={{ margin: "0 0 12px 0" }}>
-              Starting it here closes it there and discards those changes. Your real schedule
-              isn&rsquo;t affected either way.
+              Starting here closes it there and discards those practice changes.
             </p>
             {errorBanner}
           </div>

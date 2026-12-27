@@ -430,7 +430,7 @@ describe("api auth helpers", () => {
       expect("response" in result && result.response.status).toBe(503);
       if ("response" in result) {
         await expect(result.response.json()).resolves.toEqual({
-          error: "We couldn't verify your Practice Mode session. Try again.",
+          error: "Couldn't verify your Practice Mode session. Try again.",
         });
       }
     });

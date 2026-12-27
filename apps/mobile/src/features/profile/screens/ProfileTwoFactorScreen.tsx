@@ -169,7 +169,7 @@ export default function ProfileTwoFactorScreen() {
       await reconcileStatus(data.session?.access_token ?? tokenRef.current);
     } catch (error) {
       setActionError(
-        formatClientErrorMessage(error, "We couldn't check your two-factor settings. Try again."),
+        formatClientErrorMessage(error, "Couldn't check your two-factor settings. Try again."),
       );
     } finally {
       setMfaLoading(false);
@@ -217,7 +217,7 @@ export default function ProfileTwoFactorScreen() {
       });
     } catch (error) {
       setActionError(
-        formatClientErrorMessage(error, "We couldn't set up two-factor authentication. Try again."),
+        formatClientErrorMessage(error, "Couldn't set up two-factor authentication. Try again."),
       );
     } finally {
       setMfaLoading(false);
@@ -241,7 +241,7 @@ export default function ProfileTwoFactorScreen() {
       setNeedsReconciliation(true);
       setPhase("sync");
       if (!verifiedSession?.access_token) {
-        throw new Error("We couldn't turn on two-factor authentication. Try again.");
+        throw new Error("Couldn't turn on two-factor authentication. Try again.");
       }
 
       // Verifying TOTP promotes the current Supabase session to AAL2. The
@@ -263,7 +263,7 @@ export default function ProfileTwoFactorScreen() {
         setNeedsReconciliation(true);
         setPhase("sync");
       }
-      setActionError(formatClientErrorMessage(error, "We couldn't verify this code. Try again."));
+      setActionError(formatClientErrorMessage(error, "Couldn't verify this code. Try again."));
     } finally {
       verifyingRef.current = false;
       if (!mountedRef.current && pendingFactorIdRef.current && tokenRef.current) {
@@ -282,7 +282,7 @@ export default function ProfileTwoFactorScreen() {
       resetMfaEnrollment();
     } catch {
       setPhase("sync");
-      setActionError("We couldn't cancel two-factor setup. Refresh, then try again.");
+      setActionError("Couldn't cancel two-factor setup. Refresh, then try again.");
     } finally {
       setMfaLoading(false);
     }
@@ -328,9 +328,7 @@ export default function ProfileTwoFactorScreen() {
       // Reconcile before allowing another attempt; never replay automatically.
       setNeedsReconciliation(true);
       setPhase("sync");
-      setActionError(
-        formatClientErrorMessage(error, "We couldn't disable two-factor authentication right now."),
-      );
+      setActionError(formatClientErrorMessage(error, "Couldn't turn off two-factor."));
     } finally {
       setMfaLoading(false);
     }
@@ -353,17 +351,10 @@ export default function ProfileTwoFactorScreen() {
           onAction={() => profileQuery.refetch()}
         />
       ) : phase === "sync" ? (
-        <ProfileSection
-          title="Refresh status"
-          description="We're not sure your last change saved. Check your two-factor settings, then try again."
-        >
+        <ProfileSection description="Your last change may not have saved.">
           {IS_NATIVE_LIST ? (
             <ProfileList>
-              <ProfileListAction
-                label="Refresh status"
-                loading={mfaLoading}
-                onPress={retryStatus}
-              />
+              <ProfileListAction label="Check again" loading={mfaLoading} onPress={retryStatus} />
               <ProfileListAction
                 disabled={mfaLoading}
                 isLast
@@ -375,7 +366,7 @@ export default function ProfileTwoFactorScreen() {
             <ActionButtons
               primaryAction={
                 <Button
-                  label="Refresh status"
+                  label="Check again"
                   loading={mfaLoading}
                   disabled={mfaLoading}
                   onPress={retryStatus}
@@ -392,10 +383,7 @@ export default function ProfileTwoFactorScreen() {
           )}
         </ProfileSection>
       ) : isEnrolling ? (
-        <ProfileSection
-          title="Set up"
-          description="Add this key to your authenticator app, then enter the 6-digit code it shows."
-        >
+        <ProfileSection description="Add this key to your authenticator app, then enter the 6-digit code it shows.">
           <ProfilePanel>
             {mfaSecret ? (
               <View style={IS_NATIVE_LIST ? null : styles.mfaSecretRow}>
@@ -420,7 +408,7 @@ export default function ProfileTwoFactorScreen() {
             <ProfileList>
               <ProfileListAction
                 disabled={mfaVerifyCode.length !== 6}
-                label="Verify & enable"
+                label="Turn on two-factor"
                 loading={mfaLoading}
                 onPress={() => verifyMfaEnrollment()}
               />
@@ -436,7 +424,7 @@ export default function ProfileTwoFactorScreen() {
               primaryAction={
                 <Button
                   disabled={mfaLoading || mfaVerifyCode.length !== 6}
-                  label="Verify & enable"
+                  label="Turn on two-factor"
                   loading={mfaLoading}
                   onPress={() => verifyMfaEnrollment()}
                 />
@@ -453,11 +441,11 @@ export default function ProfileTwoFactorScreen() {
           )}
         </ProfileSection>
       ) : (
-        <ProfileSection description="An authenticator app generates a short code that the app asks for alongside your password, so a stolen password isn't enough to sign in.">
+        <ProfileSection description="A sign-in code protects your account if your password is stolen.">
           {IS_NATIVE_LIST ? (
             <ProfileList>
               {needsReconciliation ? (
-                <ProfileListAction isLast label="Refresh status" onPress={retryStatus} />
+                <ProfileListAction isLast label="Check again" onPress={retryStatus} />
               ) : mfaEnabled ? (
                 <ProfileListAction
                   disabled={mfaLoading}
@@ -476,7 +464,7 @@ export default function ProfileTwoFactorScreen() {
               )}
             </ProfileList>
           ) : needsReconciliation ? (
-            <Button label="Refresh status" onPress={retryStatus} tone="neutral" />
+            <Button label="Check again" onPress={retryStatus} tone="neutral" />
           ) : mfaEnabled ? (
             <Button
               disabled={mfaLoading}

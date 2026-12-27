@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error, orgId }, "Organization export failed");
     return NextResponse.json(
-      { error: "We couldn't export your organization's data. Try again." },
+      { error: "Couldn't export your organization's data. Try again." },
       { status: 500 },
     );
   }

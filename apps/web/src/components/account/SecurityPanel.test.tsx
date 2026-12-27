@@ -28,7 +28,7 @@ vi.mock("@/features/account/client/auth", () => ({}));
 vi.mock("@dubgrid/domain", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@dubgrid/domain")>()),
   getPasswordMismatchError: (password: string, confirmation: string) =>
-    confirmation.length > 0 && password !== confirmation ? "Passwords do not match." : null,
+    confirmation.length > 0 && password !== confirmation ? "Passwords don't match." : null,
   isPasswordAcceptable: (password: string) => password.length >= 10,
 }));
 
@@ -157,7 +157,7 @@ describe("SecurityPanel session actions", () => {
   }
 
   function confirmUpdate() {
-    fireEvent.click(screen.getByRole("button", { name: "Update Password" }));
+    fireEvent.click(screen.getByRole("button", { name: "Update password" }));
     fireEvent.click(
       within(screen.getByRole("alertdialog", { name: "Update password?" })).getByRole("button", {
         name: "Update and sign out",
@@ -181,7 +181,7 @@ describe("SecurityPanel session actions", () => {
       steps.push("update");
     });
     renderSecurityPanel();
-    expect(screen.queryByLabelText("Authenticator Code")).toBeNull();
+    expect(screen.queryByLabelText("Authenticator code")).toBeNull();
     fillPasswordForm();
     confirmUpdate();
 
@@ -195,8 +195,8 @@ describe("SecurityPanel session actions", () => {
   it("asks a two-factor account for its code and signs in again with both", async () => {
     renderSecurityPanel(new QueryClient(), true);
     fillPasswordForm();
-    expect(screen.getByRole("button", { name: "Update Password" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Authenticator Code"), {
+    expect(screen.getByRole("button", { name: "Update password" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Authenticator code"), {
       target: { value: "123456" },
     });
     confirmUpdate();
@@ -217,7 +217,7 @@ describe("SecurityPanel session actions", () => {
     fillPasswordForm();
     confirmUpdate();
 
-    expect(await screen.findByLabelText("Authenticator Code")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Authenticator code")).toBeInTheDocument();
     expect(
       screen.getByText("Enter the code from your authenticator app to continue."),
     ).toBeInTheDocument();
@@ -234,7 +234,7 @@ describe("SecurityPanel session actions", () => {
     fireEvent.change(screen.getByLabelText("Confirm new password"), {
       target: { value: "StrongPass1!" },
     });
-    expect(screen.getByRole("button", { name: "Update Password" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Update password" })).toBeDisabled();
   });
 
   async function confirmPasswordChange() {
@@ -284,14 +284,14 @@ describe("SecurityPanel session actions", () => {
     // This file stubs the message extractor, so the refusal lands on the
     // generic copy; what matters is that nothing was signed out.
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("We couldn't update your password. Try again."),
+      expect(toast.error).toHaveBeenCalledWith("Couldn't update your password. Try again."),
     );
     expect(mockSignOut).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Enter new password")).toBeInTheDocument();
   });
 
   it("keeps the drafts and changes nothing when the current password is refused", async () => {
-    reauthenticateBrowserMfa.mockRejectedValueOnce(new Error("We couldn't confirm your password."));
+    reauthenticateBrowserMfa.mockRejectedValueOnce(new Error("Couldn't confirm your password."));
     renderSecurityPanel();
     fillPasswordForm();
     confirmUpdate();

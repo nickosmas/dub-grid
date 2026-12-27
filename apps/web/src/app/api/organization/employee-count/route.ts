@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "organization employee count GET failed");
     return NextResponse.json(
-      { error: "We couldn't load the team size. Refresh and try again." },
+      { error: "Couldn't load the team size. Refresh and try again." },
       { status: 500 },
     );
   }

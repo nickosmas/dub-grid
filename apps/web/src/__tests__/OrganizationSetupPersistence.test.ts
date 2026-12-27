@@ -292,7 +292,7 @@ describe("saveOrganizationSetupConfig", () => {
           },
         ],
       }),
-    ).rejects.toThrow("We couldn't save 1 of 2 shifts. Try again.");
+    ).rejects.toThrow("Couldn't save 1 of 2 shifts. Try again.");
 
     expect(saveShiftCategories).toHaveBeenCalledTimes(1);
     expect(saveJobDefinitions).not.toHaveBeenCalled();

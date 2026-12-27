@@ -175,7 +175,7 @@ export async function POST(req: NextRequest) {
     Sentry.captureException(error, { extra: { context: "invitation-register" } });
     logger.error({ error, path: "/api/invitations/register" }, "Invitation registration failed");
     return NextResponse.json(
-      { error: "We couldn't create your account. Try again." },
+      { error: "Couldn't create your account. Try again." },
       { status: 500 },
     );
   }

@@ -183,7 +183,7 @@ describe("InviteEmployeeModal", () => {
       name: /send invitation/i,
     });
 
-    expect(screen.getByText(/isn't available in Practice Mode/i)).toBeInTheDocument();
+    expect(screen.getByText("Exit Practice Mode to send invitations.")).toBeInTheDocument();
 
     const emailInput = screen.getByPlaceholderText("employee@example.com");
     await user.type(emailInput, "manager@example.com");
@@ -437,9 +437,7 @@ describe("InviteEmployeeModal", () => {
   it("sends in one request and shows the server's reason when it could not", async () => {
     const user = userEvent.setup();
     createOrganizationInvitationMock.mockRejectedValue(
-      new Error(
-        "We couldn't send the invitation email, so the invitation wasn't created. Try again in a moment.",
-      ),
+      new Error("Couldn't send the invitation email, so the invitation wasn't created. Try again."),
     );
 
     render(
@@ -455,7 +453,7 @@ describe("InviteEmployeeModal", () => {
 
     expect(
       await screen.findByText(
-        "We couldn't send the invitation email, so the invitation wasn't created. Try again in a moment.",
+        "Couldn't send the invitation email, so the invitation wasn't created. Try again.",
       ),
     ).toBeInTheDocument();
     // No second call: creating the invitation is what sends its email.

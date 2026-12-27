@@ -675,7 +675,7 @@ describe("mobile profile preference and session routes", () => {
 
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({
-      error: "We couldn't sign out that device. Try again.",
+      error: "Couldn't sign out that device. Try again.",
     });
     expect(writeSecurityAuditEvent).not.toHaveBeenCalled();
   });

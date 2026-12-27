@@ -540,7 +540,7 @@ export function ProfilePanel({
             toast.error(
               profileSaved
                 ? savedBeforeEmailFailure(err)
-                : extractErrorMessage(err, "We couldn't change your email. Try again."),
+                : extractErrorMessage(err, "Couldn't change your email. Try again."),
             );
             return false;
           }
@@ -580,7 +580,7 @@ export function ProfilePanel({
         toast.error(changedElsewhereMessage("your profile"));
         return;
       }
-      toast.error(extractErrorMessage(err, "We couldn't update your profile. Try again."));
+      toast.error(extractErrorMessage(err, "Couldn't update your profile. Try again."));
     } finally {
       setSaving(false);
     }
@@ -620,7 +620,7 @@ export function ProfilePanel({
       setRequestingNameChange(false);
       toast.success("Name change request sent.");
     } catch (err) {
-      toast.error(extractErrorMessage(err, "We couldn't send your name change. Try again."));
+      toast.error(extractErrorMessage(err, "Couldn't send your name change. Try again."));
     } finally {
       setSubmittingRequest(false);
     }
@@ -634,7 +634,7 @@ export function ProfilePanel({
       setChangeRequests((cur) => cur.map((r) => (r.id === result.request.id ? result.request : r)));
       toast.success("Name change request canceled.");
     } catch (err) {
-      toast.error(extractErrorMessage(err, "We couldn't cancel that request. Try again."));
+      toast.error(extractErrorMessage(err, "Couldn't cancel that request. Try again."));
     } finally {
       setCancellingId(null);
     }
@@ -653,12 +653,14 @@ export function ProfilePanel({
         toast.error(changedElsewhereMessage("your work details"));
         return false;
       }
-      toast.error(extractErrorMessage(err, "We couldn't save your work details. Try again."));
+      toast.error(extractErrorMessage(err, "Couldn't save your work details. Try again."));
       return false;
     } finally {
       setSavingWork(false);
     }
   }
+
+  const accessRoleOnly = !isGridmaster && !(canManageManagementAccess && selfOrgRole);
 
   return (
     <>
@@ -844,7 +846,7 @@ export function ProfilePanel({
       ) : null}
 
       {isGridmaster || canManageManagementAccess || showAccessRole ? (
-        <AccountCard title="Access">
+        <AccountCard title={accessRoleOnly ? "Access role" : "Access"}>
           {isGridmaster ? (
             <Field label="Platform role" value="Gridmaster" />
           ) : canManageManagementAccess && selfOrgRole ? (
@@ -857,7 +859,9 @@ export function ProfilePanel({
               labels={{ focusAreaLabel, certificationLabel, roleLabel }}
             />
           ) : (
-            <Field label="Access role" value={ROLE_LABELS[role] ?? role} />
+            <span className="text-[length:var(--dg-fs-body-sm)] text-[var(--dg-color-text-primary)]">
+              {ROLE_LABELS[role] ?? role}
+            </span>
           )}
         </AccountCard>
       ) : null}
@@ -876,16 +880,14 @@ export function ProfilePanel({
                 onClick={() => setIsEditingManagementAccess(true)}
                 className="dg-btn dg-btn-secondary dg-btn-sm"
               >
-                {showManagementAccess
-                  ? "Edit administrative teams"
-                  : "Add to an administrative team"}
+                {showManagementAccess ? "Edit" : "Add to an administrative team"}
               </Button>
             ) : undefined
           }
         >
           <div className="flex flex-col gap-4">
             <Field
-              label="Departments"
+              label="Teams"
               value={
                 managementDepartments.length > 0
                   ? managementDepartments.map((d) => d.name).join(", ")

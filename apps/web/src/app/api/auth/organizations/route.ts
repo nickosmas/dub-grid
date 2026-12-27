@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     const result = await supabase.rpc("get_my_organizations");
     if (result.error) {
       return NextResponse.json(
-        { error: "We couldn't verify your access to this organization. Try again." },
+        { error: "Couldn't verify your access to this organization. Try again." },
         { status: 403 },
       );
     }
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "auth organizations GET failed");
     return NextResponse.json(
-      { error: "We couldn't load your organizations. Refresh and try again." },
+      { error: "Couldn't load your organizations. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
 
     if (result.error) {
       return NextResponse.json(
-        { error: "We couldn't switch organizations. Try again." },
+        { error: "Couldn't switch organizations. Try again." },
         { status: 400 },
       );
     }
@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "auth organizations POST failed");
     return NextResponse.json(
-      { error: "We couldn't switch organizations. Try again." },
+      { error: "Couldn't switch organizations. Try again." },
       { status: 500 },
     );
   }

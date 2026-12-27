@@ -81,8 +81,8 @@ function deliveryFailedResponse(error: unknown, existing: boolean) {
   return NextResponse.json(
     {
       error: existing
-        ? "We couldn't send the invitation email. Their existing invitation is unchanged. Try again in a moment."
-        : "We couldn't send the invitation email, so the invitation wasn't created. Try again in a moment.",
+        ? "Couldn't send the invitation email. Their existing invitation is unchanged. Try again."
+        : "Couldn't send the invitation email, so the invitation wasn't created. Try again.",
     },
     { status: 502 },
   );
@@ -533,7 +533,7 @@ export async function POST(req: NextRequest) {
       );
     }
     return NextResponse.json(
-      { error: "We couldn't send that invitation. Try again." },
+      { error: "Couldn't send that invitation. Try again." },
       { status: 500 },
     );
   }

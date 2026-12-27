@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
     Sentry.captureException(err, { extra: { context: "billing-portal" } });
     logger.error({ error: err }, "Failed to create billing portal session");
     return NextResponse.json(
-      { error: "We couldn't open the billing portal. Try again." },
+      { error: "Couldn't open the billing portal. Try again." },
       { status: 500 },
     );
   }

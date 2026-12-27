@@ -93,7 +93,7 @@ import {
 import { getMobileStepUpMethod } from "../lib/step-up";
 import { ADMINISTRATIVE_TEAM_LABELS, describeEmploymentStatus } from "@dubgrid/domain";
 
-const PENDING_PROFILE_CHANGE_MESSAGE = "A profile change request is pending admin review.";
+const PENDING_PROFILE_CHANGE_MESSAGE = "Waiting for an Admin to review it.";
 
 type SaveConfirmation =
   | { kind: "email"; email: string; isNameRequest: boolean; hasOtherChanges: boolean }
@@ -372,7 +372,7 @@ export default function ProfileWorkScreen({
               : EMAIL_UNAVAILABLE_MESSAGE
             : savedOthers
               ? "Your other changes were saved, but we couldn't change your email. Try again."
-              : "We couldn't change your email. Try again.";
+              : "Couldn't change your email. Try again.";
         }
       }
 
@@ -389,9 +389,7 @@ export default function ProfileWorkScreen({
       if (getMobileStepUpMethod(error)) return;
       // Closing the question about your shifts keeps the form open, unsaved.
       if (error instanceof FocusAreaShiftsCancelledError) return;
-      setSaveError(
-        getClientFriendlyErrorMessage(error, "We couldn't save your profile right now."),
-      );
+      setSaveError(getClientFriendlyErrorMessage(error, "Couldn't save your profile."));
     },
     onSuccess: async (result) => {
       setSaveConfirmation(null);
@@ -652,7 +650,7 @@ export default function ProfileWorkScreen({
       ) : (
         <>
           {profile.pendingProfileChangeRequest ? (
-            <StatusBanner body={PENDING_PROFILE_CHANGE_MESSAGE} title="Request pending" />
+            <StatusBanner body={PENDING_PROFILE_CHANGE_MESSAGE} title="Name change requested" />
           ) : null}
 
           {/* No organization block here. This page is the account and staff
@@ -744,8 +742,8 @@ export default function ProfileWorkScreen({
           saveConfirmation?.kind === "email"
             ? undefined
             : saveConfirmation?.hasOtherChanges
-              ? "An admin will review your new name. Your other edits will be saved."
-              : "An admin will review your new name."
+              ? "An Admin will review your new name. Your other edits will be saved."
+              : "An Admin will review your new name."
         }
         summary={saveConfirmationPoints.length > 0 ? { points: saveConfirmationPoints } : undefined}
         error={saveError}
@@ -772,9 +770,7 @@ export default function ProfileWorkScreen({
               !getMobileStepUpMethod(error) &&
               !(error instanceof FocusAreaShiftsCancelledError)
             ) {
-              setSaveError(
-                getClientFriendlyErrorMessage(error, "We couldn't save your profile right now."),
-              );
+              setSaveError(getClientFriendlyErrorMessage(error, "Couldn't save your profile."));
             }
           }
         }}
@@ -885,8 +881,7 @@ function EditPanel({
     <>
       {!canEditProfileDirectly ? (
         <StatusBanner
-          body="An Admin reviews name changes. A new phone number saves right away, and a new email needs confirming from both your current and new inboxes."
-          title="Editing your profile"
+          title="An Admin reviews name changes. Confirm a new email from both inboxes."
           tone="info"
         />
       ) : null}
@@ -1014,7 +1009,7 @@ function EditPanel({
             />
           </ProfileSection>
 
-          <ProfileSection title="Notes">
+          <ProfileSection title="Internal notes">
             <ProfilePanel>
               <ProfileTextInput
                 accessibilityLabel="Internal notes"
@@ -1082,7 +1077,7 @@ function EditPanel({
               focused={focusedField === "requestNote"}
               label="Note for admins (optional)"
               multiline
-              placeholder="Add context for your admin"
+              placeholder="Add context for your Admin"
               value={draft.requestNote}
               onBlur={() => setFocusedField(null)}
               onChangeText={(value) => setField("requestNote", value)}

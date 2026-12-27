@@ -136,7 +136,7 @@ export default function DomainSelector({
       }
       shouldNavigate = true;
     } catch (err) {
-      showToast(getWebAuthRecoveryMessage(err, "We couldn't check that domain. Try again."));
+      showToast(getWebAuthRecoveryMessage(err, "Couldn't check that domain. Try again."));
       return;
     } finally {
       if (!shouldNavigate) {

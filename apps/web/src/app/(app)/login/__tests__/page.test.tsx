@@ -413,7 +413,7 @@ describe("OrgLogin submit states", () => {
           JSON.stringify({
             success: false,
             code: "SESSION_REFRESH_FAILED",
-            error: "We couldn't verify your session. Sign in again.",
+            error: "Couldn't verify your session. Sign in again.",
           }),
           { status: 401, headers: { "Content-Type": "application/json" } },
         ),
@@ -424,14 +424,12 @@ describe("OrgLogin submit states", () => {
     submitForm(container);
 
     await waitFor(() => {
-      expect(mockToastError).toHaveBeenCalledWith(
-        "We couldn't verify your session. Sign in again.",
-      );
+      expect(mockToastError).toHaveBeenCalledWith("Couldn't verify your session. Sign in again.");
     });
     expect(mockSetSession).not.toHaveBeenCalled();
     expect(mockClearAuthState).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "We couldn't switch you to that organization. Sign in again.",
+      "Couldn't switch you to that organization. Sign in again.",
     );
     expect(screen.getByRole("button", { name: /sign in/i })).not.toBeDisabled();
   });
@@ -471,7 +469,7 @@ describe("OrgLogin submit states", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "We couldn't switch you to that organization. Sign in again.",
+        "Couldn't switch you to that organization. Sign in again.",
       );
     });
     expect(mockClearAuthState).toHaveBeenCalledTimes(1);
@@ -647,7 +645,7 @@ describe("OrgLogin submit states", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "We couldn't switch you to that organization. Sign in again.",
+        "Couldn't switch you to that organization. Sign in again.",
       );
     });
     expect(mockSwitchOrganization).toHaveBeenCalledTimes(1);
@@ -681,7 +679,7 @@ describe("OrgLogin submit states", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "We couldn't switch you to that organization. Sign in again.",
+        "Couldn't switch you to that organization. Sign in again.",
       );
     });
     expect(mockClearAuthState).toHaveBeenCalledTimes(1);
@@ -925,9 +923,7 @@ describe("OrgLogin submit states", () => {
     });
     submitForm(container);
     await waitFor(() => {
-      expect(mockToastError).toHaveBeenCalledWith(
-        "We can't reach DubGrid right now. Try again in a moment.",
-      );
+      expect(mockToastError).toHaveBeenCalledWith("We can't reach DubGrid right now. Try again.");
     });
     submitForm(container);
     await waitFor(() => {

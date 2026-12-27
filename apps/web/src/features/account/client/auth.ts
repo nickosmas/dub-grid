@@ -234,7 +234,7 @@ export async function resetBrowserPasswordForEmail(email: string, redirectTo: st
   const payload = (await response.json().catch(() => null)) as { error?: string } | null;
   return {
     error: {
-      message: payload?.error ?? "We couldn't complete that. Try again.",
+      message: payload?.error ?? "Couldn't complete that. Try again.",
       status: response.status,
     },
   };

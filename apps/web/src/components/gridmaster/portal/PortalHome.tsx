@@ -117,7 +117,7 @@ function OwnerHome({ tab }: { tab: HomeTab }) {
       <SuccessionBanner members={team} />
       {failure ? (
         <Banner tone="danger">
-          {formatClientErrorMessage(failure, "We couldn't load everything. Refresh and try again.")}
+          {formatClientErrorMessage(failure, "Couldn't load everything. Refresh and try again.")}
         </Banner>
       ) : null}
       <UnderlineTabs<HomeTab>

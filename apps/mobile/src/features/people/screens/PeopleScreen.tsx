@@ -289,7 +289,7 @@ export default function PeopleScreen() {
       pushClientFriendlyErrorToast(pushToast, {
         error,
         title: "Couldn't update request",
-        fallbackMessage: "We couldn't update that profile request right now.",
+        fallbackMessage: "Try again.",
       });
     },
   });
@@ -309,9 +309,7 @@ export default function PeopleScreen() {
     // its own native window — so a toast renders behind it and is never seen.
     onMutate: () => setInviteError(null),
     onError: (error) => {
-      setInviteError(
-        getClientFriendlyErrorMessage(error, "We couldn't send that invitation right now."),
-      );
+      setInviteError(getClientFriendlyErrorMessage(error, "Couldn't send that invitation."));
     },
   });
   const manualRefresh = useManualRefresh(() =>
@@ -1166,7 +1164,7 @@ export default function PeopleScreen() {
         ) : null
       ) : contentState.kind === "error" && contentState.reason === "unauthorized" ? (
         <StatusBanner
-          body="Your access role doesn't include the staff directory. Ask an Admin if you need it."
+          body="Ask an Admin if you need access."
           fillScreen
           scene="team-locked"
           tone="warning"

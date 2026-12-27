@@ -969,28 +969,16 @@ export default function UserDashboard(props: DashboardContentProps) {
     const impersonating = permissions.isImpersonating;
     return (
       <section className="dg-card" data-testid="user-dashboard-unlinked">
-        <div className="dg-card-header">
-          <div>
-            <div className="dg-card-title">
-              {impersonating
-                ? "No personal schedule"
-                : "Your account isn't linked to a staff profile"}
-            </div>
-            {impersonating ? (
-              <div className="dg-card-subtitle">
-                This page shows personal shifts. Your account has none in this organization.
-              </div>
-            ) : null}
-          </div>
-        </div>
         <div className="dg-card-body" style={{ padding: "18px" }}>
           <EmptyState
             size="inline"
-            title="No schedule to show"
-            description={
+            title={
               impersonating
-                ? "Open the Schedule page to see everyone's shifts."
-                : "Ask an Admin to link your account."
+                ? "No personal schedule"
+                : "Your account isn't linked to a staff profile"
+            }
+            description={
+              impersonating ? "Open Schedule to see everyone's shifts." : "Ask an Admin to link it."
             }
           />
         </div>

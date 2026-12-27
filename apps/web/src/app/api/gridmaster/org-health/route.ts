@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
       "gridmaster org-health GET failed",
     );
     return NextResponse.json(
-      { error: "We couldn't load that organization's health. Refresh and try again." },
+      { error: "Couldn't load that organization's health. Refresh and try again." },
       { status: 500 },
     );
   }

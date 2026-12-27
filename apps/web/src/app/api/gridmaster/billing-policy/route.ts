@@ -124,7 +124,7 @@ export async function GET(req: NextRequest) {
     Sentry.captureException(err, { extra: { context: "gridmaster-billing-policy-get" } });
     logger.error({ err }, "Failed to load the billing policy");
     return NextResponse.json(
-      { error: "We couldn't load the billing policy. Refresh and try again." },
+      { error: "Couldn't load the billing policy. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -314,7 +314,7 @@ export async function POST(req: NextRequest) {
     Sentry.captureException(err, { extra: { context: "gridmaster-billing-policy-post" } });
     logger.error({ err }, "Failed to update the billing policy");
     return NextResponse.json(
-      { error: "We couldn't save the billing policy. Try again." },
+      { error: "Couldn't save the billing policy. Try again." },
       { status: 500 },
     );
   }

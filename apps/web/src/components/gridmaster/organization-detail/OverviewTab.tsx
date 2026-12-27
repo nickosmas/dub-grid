@@ -208,7 +208,7 @@ export function OverviewTab({
       setEditing(false);
       onOrgUpdated?.(result.organization);
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "We couldn't update. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't update. Try again."));
     } finally {
       setSaving(false);
     }
@@ -259,7 +259,7 @@ export function OverviewTab({
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           throw Object.assign(
-            new Error(data?.error || "We couldn't prepare that organization's data. Try again."),
+            new Error(data?.error || "Couldn't prepare that organization's data. Try again."),
             { status: res.status, code: data?.code, method: data?.method },
           );
         }
@@ -274,7 +274,7 @@ export function OverviewTab({
         URL.revokeObjectURL(url);
       });
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "We couldn't prepare that organization's data."));
+      toast.error(formatClientErrorMessage(err, "Couldn't prepare that organization's data."));
     } finally {
       setDownloading(false);
     }
@@ -288,7 +288,7 @@ export function OverviewTab({
       onOrgUpdated?.({ ...organization, suspendedAt: null, suspendedReason: null });
       setUnsuspendConfirm(false);
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "We couldn't unsuspend. Try again."));
+      toast.error(formatClientErrorMessage(err, "Couldn't unsuspend. Try again."));
     } finally {
       setSuspending(false);
     }
@@ -347,8 +347,8 @@ export function OverviewTab({
                   <CustomSelect
                     value={editShiftDisplayMode}
                     options={[
-                      { value: "code", label: "Short Labels" },
-                      { value: "name", label: "Full Names" },
+                      { value: "code", label: "Abbreviations" },
+                      { value: "name", label: "Full names" },
                     ]}
                     onChange={(val) => setEditShiftDisplayMode(val as "code" | "name")}
                   />
@@ -365,7 +365,7 @@ export function OverviewTab({
                       htmlFor="editConflictPrevention"
                       style={{ ...labelStyle, marginBottom: 0, cursor: "pointer" }}
                     >
-                      Conflict Prevention
+                      Block overlapping shifts
                     </label>
                   </Hint>
                 </div>
@@ -583,7 +583,7 @@ export function OverviewTab({
               setSuspendConfirm(false);
               setSuspendReason("");
             } catch (err: unknown) {
-              toast.error(formatClientErrorMessage(err, "We couldn't suspend. Try again."));
+              toast.error(formatClientErrorMessage(err, "Couldn't suspend. Try again."));
             } finally {
               setSuspending(false);
             }

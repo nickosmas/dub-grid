@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     logger.error({ error }, "notifications bulk failed");
     return NextResponse.json(
-      { error: "We couldn't save your notification settings. Try again." },
+      { error: "Couldn't save your notification settings. Try again." },
       { status: 500 },
     );
   }

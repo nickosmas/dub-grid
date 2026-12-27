@@ -157,7 +157,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ personI
         return NextResponse.json(
           {
             error:
-              "We couldn't send the replacement invitation. The original invitation is still active.",
+              "Couldn't send the replacement invitation. The original invitation is still active.",
           },
           { status: 502 },
         );

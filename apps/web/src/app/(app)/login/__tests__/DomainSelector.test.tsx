@@ -189,10 +189,9 @@ describe("DomainSelector", () => {
 
     submitSlug("calmhaven");
     await waitFor(() => {
-      expect(mockToastError).toHaveBeenCalledWith(
-        "We can't reach DubGrid right now. Try again in a moment.",
-        { id: "login-error" },
-      );
+      expect(mockToastError).toHaveBeenCalledWith("We can't reach DubGrid right now. Try again.", {
+        id: "login-error",
+      });
     });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(hrefSetter).not.toHaveBeenCalled();

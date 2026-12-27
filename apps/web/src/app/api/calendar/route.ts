@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
     Sentry.captureException(err, { extra: { context: "calendar-export" } });
     logger.error({ error: err }, "Calendar export failed");
     return NextResponse.json(
-      { error: "We couldn't build your calendar. Try again." },
+      { error: "Couldn't build your calendar. Try again." },
       { status: 500 },
     );
   }

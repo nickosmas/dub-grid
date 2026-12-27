@@ -45,7 +45,7 @@ describe("MoveEmailDialog", () => {
     moveEmployeeToNewEmail.mockResolvedValue({ employee, invited: true });
     const { onMoved } = renderDialog(true);
 
-    expect(screen.getByText("Only users can change their own email")).toBeTruthy();
+    expect(screen.getByText("People change their own email")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Move and invite" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Move to a new email" }));
 

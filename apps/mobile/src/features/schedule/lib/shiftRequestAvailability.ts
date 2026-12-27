@@ -16,7 +16,7 @@ export type ShiftRequestAvailability = {
   canRetry: boolean;
 };
 
-export const SHIFT_REQUEST_CHECK_FAILED_NOTICE = "We couldn't check your requests for this shift.";
+export const SHIFT_REQUEST_CHECK_FAILED_NOTICE = "Couldn't check your requests for this shift.";
 
 const NONE: ShiftRequestAvailability = {
   canDrop: false,

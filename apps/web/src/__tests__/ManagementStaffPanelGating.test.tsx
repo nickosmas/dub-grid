@@ -59,7 +59,7 @@ describe("ManagementStaffPanel access gating", () => {
         canManageManagementAccess={false}
       />,
     );
-    expect(screen.queryByRole("button", { name: "Edit admin access" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit permissions" })).toBeNull();
   });
 
   it("offers the permission matrix for an admin when access management is granted", () => {
@@ -72,7 +72,7 @@ describe("ManagementStaffPanel access gating", () => {
         onPermissionsChange={vi.fn(async () => {})}
       />,
     );
-    expect(screen.getByRole("button", { name: "Edit admin access" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit permissions" })).toBeTruthy();
   });
 
   it("shows the header access control for a super_admin without a role label or permission matrix", () => {
@@ -89,7 +89,7 @@ describe("ManagementStaffPanel access gating", () => {
       "Super Admin",
     );
     expect(screen.queryByText("Role")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Edit admin access" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit permissions" })).toBeNull();
   });
 
   it("offers access controls for an employee-linked admin too", () => {
@@ -106,6 +106,6 @@ describe("ManagementStaffPanel access gating", () => {
         onPermissionsChange={vi.fn(async () => {})}
       />,
     );
-    expect(screen.getByRole("button", { name: "Edit admin access" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit permissions" })).toBeTruthy();
   });
 });

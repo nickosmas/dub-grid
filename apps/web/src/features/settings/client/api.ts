@@ -78,7 +78,7 @@ export async function fetchCertifications(
       orgId,
       includeArchived: includeArchived ? "1" : "0",
     }),
-    { errorMessage: "We couldn't fetch certifications. Try again." },
+    { errorMessage: "Couldn't fetch certifications. Try again." },
   );
   return body.items;
 }
@@ -91,7 +91,7 @@ export async function saveCertifications(
 ): Promise<NamedItem[]> {
   const body = await postSettingsAction<{ items: NamedItem[] }>(
     { action: "saveCertifications", orgId, items, existing, hardDeleteIds },
-    "We couldn't save certifications. Try again.",
+    "Couldn't save certifications. Try again.",
   );
   return body.items;
 }
@@ -105,14 +105,14 @@ export function checkCertificationDependencies(
       orgId,
       itemId: String(certId),
     }),
-    { errorMessage: "We couldn't check certification dependencies. Try again." },
+    { errorMessage: "Couldn't check certification dependencies. Try again." },
   );
 }
 
 export function restoreCertification(certId: number, orgId: string): Promise<void> {
   return postSettingsAction<{ success: true }>(
     { action: "restoreCertification", orgId, itemId: certId },
-    "We couldn't restore certification. Try again.",
+    "Couldn't restore certification. Try again.",
   ).then(() => undefined);
 }
 
@@ -125,7 +125,7 @@ export async function fetchOrganizationRoles(
       orgId,
       includeArchived: includeArchived ? "1" : "0",
     }),
-    { errorMessage: "We couldn't fetch roles. Try again." },
+    { errorMessage: "Couldn't fetch roles. Try again." },
   );
   return body.items;
 }
@@ -138,7 +138,7 @@ export async function saveOrganizationRoles(
 ): Promise<NamedItem[]> {
   const body = await postSettingsAction<{ items: NamedItem[] }>(
     { action: "saveOrganizationRoles", orgId, items, existing, hardDeleteIds },
-    "We couldn't save roles. Try again.",
+    "Couldn't save roles. Try again.",
   );
   return body.items;
 }
@@ -149,14 +149,14 @@ export function checkRoleDependencies(roleId: number, orgId: string): Promise<De
       orgId,
       itemId: String(roleId),
     }),
-    { errorMessage: "We couldn't check role dependencies. Try again." },
+    { errorMessage: "Couldn't check role dependencies. Try again." },
   );
 }
 
 export function restoreOrganizationRole(roleId: number, orgId: string): Promise<void> {
   return postSettingsAction<{ success: true }>(
     { action: "restoreOrganizationRole", orgId, itemId: roleId },
-    "We couldn't restore role. Try again.",
+    "Couldn't restore role. Try again.",
   ).then(() => undefined);
 }
 
@@ -169,7 +169,7 @@ export async function fetchDepartments(
       orgId,
       includeArchived: includeArchived ? "1" : "0",
     }),
-    { errorMessage: "We couldn't fetch departments. Try again." },
+    { errorMessage: "Couldn't fetch departments. Try again." },
   );
   return body.items;
 }
@@ -182,7 +182,7 @@ export async function saveDepartments(
 ): Promise<Department[]> {
   const body = await postSettingsAction<{ items: Department[] }>(
     { action: "saveDepartments", orgId, items, existing, hardDeleteIds },
-    "We couldn't save departments. Try again.",
+    "Couldn't save departments. Try again.",
   );
   return body.items;
 }
@@ -196,14 +196,14 @@ export function checkDepartmentDependencies(
       orgId,
       itemId: String(deptId),
     }),
-    { errorMessage: "We couldn't check department dependencies. Try again." },
+    { errorMessage: "Couldn't check department dependencies. Try again." },
   );
 }
 
 export function restoreDepartment(deptId: number, orgId: string): Promise<void> {
   return postSettingsAction<{ success: true }>(
     { action: "restoreDepartment", orgId, itemId: deptId },
-    "We couldn't restore department. Try again.",
+    "Couldn't restore department. Try again.",
   ).then(() => undefined);
 }
 
@@ -216,7 +216,7 @@ export async function fetchFocusAreas(
       orgId,
       includeArchived: includeArchived ? "1" : "0",
     }),
-    { errorMessage: "We couldn't fetch schedule areas. Try again." },
+    { errorMessage: "Couldn't fetch schedule areas. Try again." },
   );
   return body.items;
 }
@@ -265,7 +265,7 @@ export async function saveFocusAreas(
   for (const request of requests) {
     const body = await postSettingsAction<SaveFocusAreasResult>(
       { action: "saveFocusAreas", orgId, ...request },
-      "We couldn't save schedule areas. Try again.",
+      "Couldn't save schedule areas. Try again.",
     );
     result.upserts.push(...body.upserts);
     result.deletes.push(...body.deletes);
@@ -282,14 +282,14 @@ export function checkFocusAreaDependencies(
       orgId,
       itemId: String(focusAreaId),
     }),
-    { errorMessage: "We couldn't check schedule area dependencies. Try again." },
+    { errorMessage: "Couldn't check schedule area dependencies. Try again." },
   );
 }
 
 export function restoreFocusArea(focusAreaId: number, orgId: string): Promise<void> {
   return postSettingsAction<{ success: true }>(
     { action: "restoreFocusArea", orgId, itemId: focusAreaId },
-    "We couldn't restore schedule area. Try again.",
+    "Couldn't restore schedule area. Try again.",
   ).then(() => undefined);
 }
 
@@ -302,7 +302,7 @@ export async function fetchShiftCategories(
       orgId,
       includeArchived: includeArchived ? "1" : "0",
     }),
-    { errorMessage: "We couldn't fetch shifts. Try again." },
+    { errorMessage: "Couldn't fetch shifts. Try again." },
   );
   return body.items;
 }
@@ -316,7 +316,7 @@ export function checkShiftCategoryDependencies(
       orgId,
       itemId: String(categoryId),
     }),
-    { errorMessage: "We couldn't check shift dependencies. Try again." },
+    { errorMessage: "Couldn't check shift dependencies. Try again." },
   );
 }
 
@@ -325,7 +325,7 @@ export async function upsertShiftCategory(
 ): Promise<ShiftCategory> {
   const body = await postSettingsAction<{ item: ShiftCategory }>(
     { action: "upsertShiftCategory", shiftCategory },
-    "We couldn't save that shift. Try again.",
+    "Couldn't save that shift. Try again.",
   );
   return body.item;
 }
@@ -339,7 +339,7 @@ export async function saveShiftCategories(
   for (const chunk of chunkForBatch(items)) {
     const body = await postSettingsAction<{ results: SettingsBatchItemResult<ShiftCategory>[] }>(
       { action: "saveShiftCategories", orgId, items: chunk },
-      "We couldn't save those shifts. Try again.",
+      "Couldn't save those shifts. Try again.",
     );
     results.push(...body.results);
   }
@@ -353,14 +353,14 @@ export function deleteShiftCategory(
 ): Promise<{ success: true }> {
   return postSettingsAction<{ success: true }>(
     { action: "deleteShiftCategory", orgId, itemId: categoryId, hard },
-    "We couldn't delete that shift. Try again.",
+    "Couldn't delete that shift. Try again.",
   );
 }
 
 export function restoreShiftCategory(categoryId: number, orgId: string): Promise<void> {
   return postSettingsAction<{ success: true }>(
     { action: "restoreShiftCategory", orgId, itemId: categoryId },
-    "We couldn't restore shift. Try again.",
+    "Couldn't restore shift. Try again.",
   ).then(() => undefined);
 }
 
@@ -373,7 +373,7 @@ export async function fetchJobDefinitions(
       orgId,
       includeArchived: includeArchived ? "1" : "0",
     }),
-    { errorMessage: "We couldn't fetch jobs. Try again." },
+    { errorMessage: "Couldn't fetch jobs. Try again." },
   );
   return body.items;
 }
@@ -384,7 +384,7 @@ export function checkJobDependencies(jobId: number, orgId: string): Promise<Depe
       orgId,
       itemId: String(jobId),
     }),
-    { errorMessage: "We couldn't check job dependencies. Try again." },
+    { errorMessage: "Couldn't check job dependencies. Try again." },
   );
 }
 
@@ -393,7 +393,7 @@ export async function upsertJobDefinition(
 ): Promise<JobDefinition> {
   const body = await postSettingsAction<{ item: JobDefinition }>(
     { action: "upsertJobDefinition", job },
-    "We couldn't save job. Try again.",
+    "Couldn't save job. Try again.",
   );
   return body.item;
 }
@@ -407,7 +407,7 @@ export async function saveJobDefinitions(
   for (const chunk of chunkForBatch(items)) {
     const body = await postSettingsAction<{ results: SettingsBatchItemResult<JobDefinition>[] }>(
       { action: "saveJobDefinitions", orgId, items: chunk },
-      "We couldn't save those jobs. Try again.",
+      "Couldn't save those jobs. Try again.",
     );
     results.push(...body.results);
   }
@@ -421,21 +421,21 @@ export function deleteJobDefinition(
 ): Promise<{ success: true }> {
   return postSettingsAction<{ success: true }>(
     { action: "deleteJobDefinition", orgId, itemId: jobId, hard },
-    "We couldn't delete job. Try again.",
+    "Couldn't delete job. Try again.",
   );
 }
 
 export function restoreJobDefinition(jobId: number, orgId: string): Promise<void> {
   return postSettingsAction<{ success: true }>(
     { action: "restoreJobDefinition", orgId, itemId: jobId },
-    "We couldn't restore job. Try again.",
+    "Couldn't restore job. Try again.",
   ).then(() => undefined);
 }
 
 export async function fetchCoverageRequirements(orgId: string): Promise<CoverageRequirement[]> {
   const body = await requestSettingsJson<{ items: CoverageRequirement[] }>(
     buildQuery("fetchCoverageRequirements", { orgId }),
-    { errorMessage: "We couldn't fetch coverage requirements. Try again." },
+    { errorMessage: "Couldn't fetch coverage requirements. Try again." },
   );
   return body.items;
 }
@@ -464,7 +464,7 @@ export async function saveCoverageRequirementsBatch(
   for (const chunk of chunkForBatch(entries)) {
     const body = await postSettingsAction<SaveCoverageRequirementsResult>(
       { action: "saveCoverageRequirementsBatch", orgId, entries: chunk },
-      "We couldn't save coverage requirements. Try again.",
+      "Couldn't save coverage requirements. Try again.",
     );
     items = body.items;
     results.push(...body.results);
@@ -481,7 +481,7 @@ export async function fetchAbsenceTypes(
       orgId,
       includeArchived: includeArchived ? "1" : "0",
     }),
-    { errorMessage: "We couldn't fetch absence types. Try again." },
+    { errorMessage: "Couldn't fetch absence types. Try again." },
   );
   return body.items;
 }
@@ -495,7 +495,7 @@ export function checkAbsenceTypeDependencies(
       orgId,
       itemId: String(absenceTypeId),
     }),
-    { errorMessage: "We couldn't check absence type dependencies. Try again." },
+    { errorMessage: "Couldn't check absence type dependencies. Try again." },
   );
 }
 
@@ -504,7 +504,7 @@ export async function upsertAbsenceType(
 ): Promise<AbsenceType> {
   const body = await postSettingsAction<{ item: AbsenceType }>(
     { action: "upsertAbsenceType", absenceType },
-    "We couldn't save absence type. Try again.",
+    "Couldn't save absence type. Try again.",
   );
   return body.item;
 }
@@ -516,14 +516,14 @@ export function deleteAbsenceType(
 ): Promise<{ success: true }> {
   return postSettingsAction<{ success: true }>(
     { action: "deleteAbsenceType", orgId, itemId: absenceTypeId, hard },
-    "We couldn't delete absence type. Try again.",
+    "Couldn't delete absence type. Try again.",
   );
 }
 
 export function restoreAbsenceType(absenceTypeId: number, orgId: string): Promise<void> {
   return postSettingsAction<{ success: true }>(
     { action: "restoreAbsenceType", orgId, itemId: absenceTypeId },
-    "We couldn't restore absence type. Try again.",
+    "Couldn't restore absence type. Try again.",
   ).then(() => undefined);
 }
 
@@ -536,7 +536,7 @@ export async function fetchIndicatorTypes(
       orgId,
       includeArchived: includeArchived ? "1" : "0",
     }),
-    { errorMessage: "We couldn't fetch schedule notes. Try again." },
+    { errorMessage: "Couldn't fetch schedule notes. Try again." },
   );
   return body.items;
 }
@@ -546,7 +546,7 @@ export async function upsertIndicatorType(
 ): Promise<IndicatorType> {
   const body = await postSettingsAction<{ item: IndicatorType }>(
     { action: "upsertIndicatorType", indicatorType },
-    "We couldn't save schedule note. Try again.",
+    "Couldn't save schedule note. Try again.",
   );
   return body.item;
 }
@@ -560,7 +560,7 @@ export function checkIndicatorTypeDependencies(
       orgId,
       itemId: String(indicatorTypeId),
     }),
-    { errorMessage: "We couldn't check schedule note dependencies. Try again." },
+    { errorMessage: "Couldn't check schedule note dependencies. Try again." },
   );
 }
 
@@ -571,14 +571,14 @@ export function deleteIndicatorType(
 ): Promise<{ success: true }> {
   return postSettingsAction<{ success: true }>(
     { action: "deleteIndicatorType", orgId, itemId: indicatorTypeId, hard },
-    "We couldn't delete schedule note. Try again.",
+    "Couldn't delete schedule note. Try again.",
   );
 }
 
 export function restoreIndicatorType(indicatorTypeId: number, orgId: string): Promise<void> {
   return postSettingsAction<{ success: true }>(
     { action: "restoreIndicatorType", orgId, itemId: indicatorTypeId },
-    "We couldn't restore schedule note. Try again.",
+    "Couldn't restore schedule note. Try again.",
   ).then(() => undefined);
 }
 
@@ -592,6 +592,6 @@ export interface ShiftWithoutJobUsage {
 export function fetchShiftWithoutJobUsage(orgId: string): Promise<ShiftWithoutJobUsage> {
   return requestSettingsJson<ShiftWithoutJobUsage>(
     buildQuery("fetchShiftWithoutJobUsage", { orgId }),
-    { errorMessage: "We couldn't load how shifts without a job are used." },
+    { errorMessage: "Couldn't load how shifts without a job are used." },
   );
 }

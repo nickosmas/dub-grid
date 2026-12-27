@@ -61,7 +61,7 @@ export interface RefusedImportRow {
   reason: string;
 }
 
-const INSERT_FALLBACK = "We couldn't add this person. Try again.";
+const INSERT_FALLBACK = "Couldn't add this person. Try again.";
 
 function getRequestIp(req: NextRequest): string | null {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
@@ -186,7 +186,7 @@ export async function POST(req: NextRequest) {
     // used to probe this route for free, unauthenticated and unrate-limited.
     if (!(await isFeatureEnabled("csv_import"))) {
       return NextResponse.json(
-        { error: "Importing is unavailable right now. Try again in a moment." },
+        { error: "Importing is unavailable right now. Try again." },
         { status: 503 },
       );
     }
@@ -275,7 +275,7 @@ export async function POST(req: NextRequest) {
     Sentry.captureException(err, { extra: { context: "import-employees" } });
     logger.error({ error: err }, "Bulk import failed");
     return NextResponse.json(
-      { error: "We couldn't import those people. Try again." },
+      { error: "Couldn't import those people. Try again." },
       { status: 500 },
     );
   }

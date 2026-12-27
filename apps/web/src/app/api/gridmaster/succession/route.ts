@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ err: error }, "gridmaster succession GET failed");
     return NextResponse.json(
-      { error: "We couldn't load the successor. Refresh and try again." },
+      { error: "Couldn't load the successor. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -154,6 +154,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error) {
     logger.error({ err: error }, "gridmaster succession POST failed");
-    return NextResponse.json({ error: "We couldn't save this. Try again." }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't save this. Try again." }, { status: 500 });
   }
 }

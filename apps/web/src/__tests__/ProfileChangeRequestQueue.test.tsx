@@ -148,7 +148,7 @@ describe("ProfileChangeRequestQueue", () => {
     renderQueue();
 
     expect(await screen.findByText("Profile update")).toBeInTheDocument();
-    expect(screen.getByText("Requester email")).toBeInTheDocument();
+    expect(screen.getByText("Email")).toBeInTheDocument();
     expect(screen.getByText("alice@example.com")).toBeInTheDocument();
     expect(screen.queryByText("Employee version at request")).not.toBeInTheDocument();
     expect(screen.queryByText("Request version")).not.toBeInTheDocument();

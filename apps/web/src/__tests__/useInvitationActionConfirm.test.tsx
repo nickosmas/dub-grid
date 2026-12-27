@@ -61,9 +61,7 @@ describe("useInvitationActionConfirm", () => {
     await user.click(screen.getByRole("button", { name: "revoke" }));
 
     expect(
-      screen.getByText(
-        "Their invite link stops working right away, but you can send them a new invitation if you change your mind.",
-      ),
+      screen.getByText("Their link stops working. You can invite them again later."),
     ).toBeInTheDocument();
   });
 
@@ -75,9 +73,7 @@ describe("useInvitationActionConfirm", () => {
 
     expect(screen.getByText("Resend the invitation to mina@example.com?")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "A new invitation link is sent, and the current one stops working immediately.",
-      ),
+      screen.getByText("They get a new link, and the old one stops working."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Keep in mind" })).not.toBeInTheDocument();
   });

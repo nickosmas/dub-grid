@@ -842,13 +842,13 @@ async function finishItemBatch<T extends { id: number }>(args: {
     ),
   );
   if (failures.length === saves.length) {
-    return allFailedResponse(failures, "We couldn't save your settings. Try again.");
+    return allFailedResponse(failures, "Couldn't save your settings. Try again.");
   }
   return NextResponse.json({
     results: saves.map((result): BatchItemResult<T> =>
       result.status === "fulfilled"
         ? { ok: true, item: result.value }
-        : { ok: false, error: batchItemError(result.reason, "We couldn't save that.") },
+        : { ok: false, error: batchItemError(result.reason, "Couldn't save that.") },
     ),
   });
 }
@@ -1850,7 +1850,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     logger.error({ action, orgId: effectiveOrgId, error }, "Settings GET failed");
     return NextResponse.json(
-      { error: "We couldn't load your settings. Refresh and try again." },
+      { error: "Couldn't load your settings. Refresh and try again." },
       { status: 500 },
     );
   }
@@ -2315,13 +2315,13 @@ export async function POST(req: NextRequest) {
         ]);
 
         if (failures.length > 0 && failures.length === removals.length + saves.length) {
-          return allFailedResponse(failures, "We couldn't save your settings. Try again.");
+          return allFailedResponse(failures, "Couldn't save your settings. Try again.");
         }
         return NextResponse.json({
           upserts: saves.map((result): BatchItemResult<FocusArea> =>
             result.status === "fulfilled"
               ? { ok: true, item: result.value }
-              : { ok: false, error: batchItemError(result.reason, "We couldn't save that.") },
+              : { ok: false, error: batchItemError(result.reason, "Couldn't save that.") },
           ),
           deletes: removals.map((result, index) => ({
             itemId: data.deletes[index].itemId,
@@ -2578,7 +2578,7 @@ export async function POST(req: NextRequest) {
           ),
         );
         if (failures.length === saves.length) {
-          return allFailedResponse(failures, "We couldn't save your settings. Try again.");
+          return allFailedResponse(failures, "Couldn't save your settings. Try again.");
         }
         return NextResponse.json({
           items: await fetchCoverageRequirementsForOrg(data.orgId),
@@ -2610,7 +2610,7 @@ export async function POST(req: NextRequest) {
           if (error) throw error;
           if (!updated) {
             return NextResponse.json(
-              { error: "We couldn't find that absence type. Refresh and try again." },
+              { error: "Couldn't find that absence type. Refresh and try again." },
               { status: 404 },
             );
           }
@@ -2707,7 +2707,7 @@ export async function POST(req: NextRequest) {
           if (error) throw error;
           if (!updated) {
             return NextResponse.json(
-              { error: "We couldn't find that schedule note type. Refresh and try again." },
+              { error: "Couldn't find that schedule note type. Refresh and try again." },
               { status: 404 },
             );
           }
@@ -2792,6 +2792,6 @@ export async function POST(req: NextRequest) {
       }
     }
     logger.error({ action: data.action, orgId, error }, "Settings POST failed");
-    return apiErrorResponse(error, "We couldn't save your settings. Try again.");
+    return apiErrorResponse(error, "Couldn't save your settings. Try again.");
   }
 }

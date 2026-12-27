@@ -380,7 +380,7 @@ export default function OrgLogin({
         }
         if (result?.code === "SESSION_REFRESH_FAILED") {
           failClosedOrganizationHandoff();
-          toast.error("We couldn't verify your session. Sign in again.");
+          toast.error("Couldn't verify your session. Sign in again.");
           return;
         }
         if (res.status === 401) {
@@ -389,7 +389,7 @@ export default function OrgLogin({
           return;
         }
         toast.error(
-          getWebAuthRecoveryMessage({ status: res.status }, "We couldn't sign you in. Try again."),
+          getWebAuthRecoveryMessage({ status: res.status }, "Couldn't sign you in. Try again."),
         );
         setLoading(false);
         return;
@@ -477,7 +477,7 @@ export default function OrgLogin({
       navigateToDashboard(destination, false);
     } catch (err: unknown) {
       if (organizationHandoffActiveRef.current) failClosedOrganizationHandoff();
-      toast.error(getWebAuthRecoveryMessage(err, "We couldn't sign you in. Try again."));
+      toast.error(getWebAuthRecoveryMessage(err, "Couldn't sign you in. Try again."));
       if (mountedRef.current) setLoading(false);
     } finally {
       submittingRef.current = false;
@@ -632,7 +632,7 @@ export default function OrgLogin({
 
                 {handoffFailed ? (
                   <p className="dg-form-error" role="alert">
-                    We couldn't switch you to that organization. Sign in again.
+                    Couldn't switch you to that organization. Sign in again.
                   </p>
                 ) : null}
 

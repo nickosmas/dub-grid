@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     Sentry.captureException(error, { extra: { context: "checkout-complete" } });
     logger.error({ error }, "Failed to complete checkout billing sync");
     return NextResponse.json(
-      { error: "We couldn't confirm that payment. Try again." },
+      { error: "Couldn't confirm that payment. Try again." },
       { status: 500 },
     );
   }

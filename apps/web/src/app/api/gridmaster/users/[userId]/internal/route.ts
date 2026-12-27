@@ -14,7 +14,7 @@ const bodySchema = z.object({
   reason: z.string().trim().min(1).max(500),
 });
 
-const NOT_FOUND = "We couldn't find that account. Refresh the page and try again.";
+const NOT_FOUND = "Couldn't find that account. Refresh the page and try again.";
 
 /**
  * A Gridmaster marks an account internal (QA), which hides it from every
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
   } catch (error) {
     logger.error({ error }, "gridmaster internal account change failed");
     return NextResponse.json(
-      { error: "We couldn't change that account. Try again." },
+      { error: "Couldn't change that account. Try again." },
       { status: 500 },
     );
   }

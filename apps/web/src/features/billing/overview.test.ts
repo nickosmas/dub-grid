@@ -44,12 +44,10 @@ function summary(overrides: Partial<OrganizationBillingSummary>): Summary {
 describe("describeSeatGap", () => {
   it("says what the difference between seats in use and paid seats means", () => {
     expect(describeSeatGap(32, 30)).toBe(
-      "2 seats in use aren't paid for yet. Paid seats don't change on their own. When we update them to match the seats in use, the change is prorated on your next invoice.",
+      "2 seats in use aren't paid for yet. We update paid seats for you and prorate the change on your next invoice.",
     );
     expect(describeSeatGap(29, 30)).toMatch(/^You're paying for 1 seat that nobody is using\./);
-    expect(describeSeatGap(30, 30)).toBe(
-      "Every seat in use is paid for, and you aren't paying for any unused seats.",
-    );
+    expect(describeSeatGap(30, 30)).toBeNull();
     expect(describeSeatGap(30, null)).toBeNull();
   });
 });
@@ -71,9 +69,7 @@ describe("describeBillingOverview", () => {
       now,
     );
     expect(overview.title).toBe("Your free trial is running.");
-    expect(overview.lead).toBe(
-      "You can start a subscription at any time, and you won't be charged until the trial ends.",
-    );
+    expect(overview.lead).toBe("Subscribe any time. You won't be charged until the trial ends.");
     expect(overview.visual).toEqual({
       kind: "ring",
       value: 8,
@@ -153,7 +149,7 @@ describe("describeBillingOverview", () => {
     expect(overview.status).toEqual({ label: "Subscribed", tone: "success" });
     expect(overview.title).toBe("Your subscription starts when the free trial ends.");
     expect(overview.lead).toBe(
-      "You won't be charged until then. After that, payments are collected automatically each month for your paid seats.",
+      "You won't be charged until then. After that, you're billed monthly for your paid seats.",
     );
     expect(overview.visual).toMatchObject({ kind: "ring", value: 3, tone: "info" });
     expect(overview.timeline.map((step) => [step.label, step.when])).toEqual([
@@ -179,9 +175,7 @@ describe("describeBillingOverview", () => {
       now,
     );
     expect(overview.title).toBe("Your subscription is active.");
-    expect(overview.lead).toBe(
-      "Payments are collected automatically each month for your paid seats.",
-    );
+    expect(overview.lead).toBe("Billed monthly for your paid seats.");
     expect(overview.timeline.at(-1)).toMatchObject({
       label: "Renews",
       when: formatShortDate(at(10, 1)),

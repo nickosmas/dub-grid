@@ -105,7 +105,7 @@ export interface EmployeeStatusActionsProps {
   timeZone?: string | null;
 }
 
-const RETURN_DATE_HINT = "Leave it empty to mark them active yourself.";
+const RETURN_DATE_HINT = "Optional. You can mark them active yourself.";
 
 function ReturnDateField({
   value,
@@ -224,7 +224,7 @@ function LastDayField({
   );
 }
 
-const SUSPENSION_END_HINT = "Leave it empty to reinstate them yourself.";
+const SUSPENSION_END_HINT = "Optional. You can reinstate them yourself.";
 
 /** A suspension's end, the first day they have access again (51g3); empty for none. */
 function SuspensionEndField({
@@ -262,7 +262,7 @@ function SuspensionEndField({
   );
 }
 
-const LAST_DAY_HINT = "Leave it empty to offboard them now.";
+const LAST_DAY_HINT = "Empty means now.";
 
 const NO_ABSENCE = 0;
 
@@ -918,7 +918,7 @@ export function EmployeeStatusActions({
                 today={todayKey}
                 value={startDate}
                 onChange={setStartDate}
-                hint="Leave it empty to restore them today."
+                hint="Empty means today."
               />
             ) : null}
             {choice === "archive" && canPlanLastDay && onSetPlannedChange ? (

@@ -447,7 +447,7 @@ describe("StaffDetailPage", () => {
         fireEvent.click(await screen.findByRole("button", { name: "Save and invite" }));
 
         await waitFor(() =>
-          expect(toast.error).toHaveBeenCalledWith("We couldn't save those details. Try again."),
+          expect(toast.error).toHaveBeenCalledWith("Couldn't save those details. Try again."),
         );
         expect(createOrganizationInvitation).not.toHaveBeenCalled();
       });

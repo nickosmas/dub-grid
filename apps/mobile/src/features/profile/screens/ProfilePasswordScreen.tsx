@@ -1,24 +1,21 @@
 import { useMemo, useRef, useState } from "react";
 import {
   PASSWORD_MISMATCH_MESSAGE,
-  PASSWORD_STRENGTH_LABELS,
   getPasswordMismatchError,
   getPasswordStrengthHints,
-  getPasswordStrengthLevel,
   isPasswordAcceptable,
   passwordsMatch,
 } from "@dubgrid/domain";
 import { useQuery } from "@tanstack/react-query";
+import type { TextInput } from "react-native";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
-import { Pressable } from "../../../shared/components/Pressable";
 import { Button } from "../../../shared/components/Button";
+import { PasswordVisibilityButton } from "../../../shared/components/PasswordVisibilityButton";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { InlineError } from "../../../shared/components/InlineError";
 import { Screen } from "../../../shared/components/Screen";
-import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { clearSavedStepUpPassword } from "../../../shared/lib/biometric-step-up";
-import { EditBarActions } from "../../../shared/navigation/EditBarActions";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import {
   getProfile,
@@ -43,109 +40,47 @@ import {
   mobileSpace,
   mobileText,
   mobileTextWeighted,
-  mobileTypography,
   type MobileColors,
 } from "../../../shared/theme/tokens";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
-import { ProfilePanel, ProfileSection, ProfileTextInput } from "../components/ProfilePrimitives";
+import { ProfilePanel, ProfileTextInput } from "../components/ProfilePrimitives";
 import { ProfileSkeleton } from "../components/ProfileSkeleton";
 import { useMobileStepUpAction } from "../hooks/useMobileStepUpAction";
 import { getMobileStepUpMethod } from "../lib/step-up";
 import { reauthenticateMobileMfa } from "../../../shared/lib/mfa-lifecycle";
 import { AppIcon } from "../../../shared/components/AppIcon";
 
-type PasswordField = "currentPassword" | "newPassword" | "confirmPassword";
-
-function PasswordStrengthHints({ password }: { password: string }) {
+/** What the password needs, on the page under its fields; a rule's mark fills once it's met. */
+function PasswordRules({ password }: { password: string }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const hints = getPasswordStrengthHints(password);
-  const level = getPasswordStrengthLevel(password);
-  const hasStartedTyping = password.length > 0;
-  const levelStyle =
-    level === 2
-      ? styles.passwordStrengthLevelStrong
-      : level === 0
-        ? styles.passwordStrengthLevelShort
-        : styles.passwordStrengthLevelMedium;
 
   return (
-    <View accessibilityLabel="Password strength hints" style={styles.passwordStrength}>
-      <View style={styles.passwordStrengthHeader}>
-        <Text style={styles.passwordStrengthTitle}>Password strength</Text>
-        {hasStartedTyping ? (
-          <Text style={[styles.passwordStrengthLevel, levelStyle]}>
-            {PASSWORD_STRENGTH_LABELS[level]}
-          </Text>
-        ) : null}
-      </View>
-      <View style={styles.passwordHintList}>
-        {hints.map((hint) => (
-          <View key={hint.id} style={styles.passwordHintRow}>
-            {IS_NATIVE_LIST ? (
-              // The system's own mark for a rule met, as the passwords
-              // Settings suggests list theirs.
-              <AppIcon
-                color={hint.met ? mobileColors.successText : mobileColors.textSubtle}
-                filled={hint.met}
-                name={hint.met ? "success" : "unmet"}
-                size={17}
-              />
-            ) : (
-              <View style={[styles.passwordHintDot, hint.met && styles.passwordHintDotMet]} />
-            )}
-            <Text style={[styles.passwordHintText, hint.met && styles.passwordHintTextMet]}>
-              {hint.label}
-            </Text>
-          </View>
-        ))}
-      </View>
+    <View accessibilityLabel="Password rules" style={styles.rules}>
+      {getPasswordStrengthHints(password).map((rule) => (
+        <View
+          accessible
+          accessibilityLabel={`${rule.label}, ${rule.met ? "met" : "not met"}`}
+          key={rule.id}
+          style={styles.rule}
+        >
+          <AppIcon
+            color={rule.met ? mobileColors.successText : mobileColors.textMuted}
+            filled={rule.met}
+            name={rule.met ? "success" : "unmet"}
+            size={16}
+          />
+          <Text style={[styles.ruleText, rule.met && styles.ruleTextMet]}>{rule.label}</Text>
+        </View>
+      ))}
     </View>
   );
 }
 
 /**
- * Off iOS only: there a secure field is the system's own, with no reveal, as
- * Settings' password fields are; Material's password field keeps its eye.
- */
-function PasswordVisibilityToggle({
-  isVisible,
-  label,
-  onPress,
-}: {
-  isVisible: boolean;
-  label: string;
-  onPress: () => void;
-}) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-
-  return (
-    <Pressable
-      accessibilityLabel={`${isVisible ? "Hide" : "Show"} ${label}`}
-      accessibilityRole="button"
-      hitSlop={8}
-      onPress={onPress}
-      style={styles.passwordVisibilityButton}
-    >
-      <AppIcon
-        color={mobileColors.textMuted}
-        name={isVisible ? "hidePassword" : "showPassword"}
-        size={22}
-      />
-    </Pressable>
-  );
-}
-
-/**
- * Password change, as a pushed screen rather than an editor that unfolds inside
- * the security hub.
- *
- * Three fields, a live strength readout and a consequence that signs every
- * device out is not something to open in place under four unrelated sections:
- * the page changed length as it opened, and everything it sat beside stayed
- * tappable behind an in-progress flow. A screen has one job, and the native
- * back button is the way out — which is why there is no Cancel button here.
+ * Password change, as a pushed screen: the current password, then the new one
+ * typed twice with its rules under it. One eye shows both of the new ones,
+ * since they are read against each other.
  */
 export default function ProfilePasswordScreen() {
   const mobileColors = useMobileColors();
@@ -162,14 +97,11 @@ export default function ProfilePasswordScreen() {
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
-  const [focusedPasswordField, setFocusedPasswordField] = useState<PasswordField | null>(null);
-  const [visiblePasswordFields, setVisiblePasswordFields] = useState<
-    Record<PasswordField, boolean>
-  >({
-    currentPassword: false,
-    newPassword: false,
-    confirmPassword: false,
-  });
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const codeInputRef = useRef<TextInput>(null);
+  const newPasswordInputRef = useRef<TextInput>(null);
+  const confirmPasswordInputRef = useRef<TextInput>(null);
 
   const profileQuery = useQuery({
     queryKey: mobileQueryKeys.profile(accessToken),
@@ -222,13 +154,6 @@ export default function ProfilePasswordScreen() {
     },
   });
   useNavigationDiscardGuard(guard);
-
-  function togglePasswordVisibility(field: PasswordField) {
-    setVisiblePasswordFields((current) => ({
-      ...current,
-      [field]: !current[field],
-    }));
-  }
 
   function showPasswordError(message: string) {
     pushToast({ tone: "error", title: "Couldn't change password", message });
@@ -361,7 +286,7 @@ export default function ProfilePasswordScreen() {
       if (unconfirmed) {
         pushToast({
           message:
-            "We couldn't confirm your new password, so we signed you out everywhere. Sign in with your new password. If it doesn't work, use your previous one.",
+            "Couldn't confirm the change, so you're signed out everywhere. Try your new password, then your old one.",
           tone: "info",
         });
       }
@@ -369,7 +294,7 @@ export default function ProfilePasswordScreen() {
       await handleExpiredMobileSession();
     } catch (error) {
       isRedirecting = false;
-      fail(error, "We couldn't update your password right now.");
+      fail(error, "Couldn't update your password.");
     } finally {
       setPasswordSaving(false);
       // Stays open when there's an inline message to show, next to "Update
@@ -383,35 +308,7 @@ export default function ProfilePasswordScreen() {
   }
 
   return (
-    <Screen
-      bottomPaddingMode="tabbed"
-      footer={
-        IS_NATIVE_LIST ||
-        contentState.kind === "loading" ||
-        contentState.kind === "error" ? null : (
-          <View style={styles.submitRow}>
-            <Button
-              disabled={(!passwordChanged && !passwordLooksReady) || passwordSaving}
-              label={passwordChanged ? "Finish signing out" : "Update password"}
-              loading={passwordSaving}
-              onPress={requestPasswordChange}
-            />
-          </View>
-        )
-      }
-      scrollEnabled={contentState.kind !== "loading"}
-    >
-      {IS_NATIVE_LIST && contentState.kind !== "loading" && contentState.kind !== "error" ? (
-        <EditBarActions
-          save={{
-            label: passwordChanged ? "Finish" : "Update",
-            accessibilityLabel: passwordChanged ? "Finish signing out" : "Update password",
-            disabled: (!passwordChanged && !passwordLooksReady) || passwordSaving,
-            loading: passwordSaving,
-            onPress: requestPasswordChange,
-          }}
-        />
-      ) : null}
+    <Screen bottomPaddingMode="tabbed" scrollEnabled={contentState.kind !== "loading"}>
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
           <ProfileSkeleton
@@ -432,106 +329,100 @@ export default function ProfilePasswordScreen() {
           }}
         />
       ) : (
-        <ProfileSection>
+        <View style={styles.form}>
           <ProfilePanel>
             <ProfileTextInput
-              accessibilityLabel="Current password"
               autoCapitalize="none"
               autoComplete="current-password"
               autoCorrect={false}
-              focused={focusedPasswordField === "currentPassword"}
-              label="Current password"
-              placeholder="Current password"
-              secureTextEntry={!visiblePasswordFields.currentPassword}
-              trailingAccessory={
-                IS_NATIVE_LIST ? undefined : (
-                  <PasswordVisibilityToggle
-                    isVisible={visiblePasswordFields.currentPassword}
-                    label="current password"
-                    onPress={() => togglePasswordVisibility("currentPassword")}
-                  />
-                )
-              }
+              blurOnSubmit={false}
               editable={!passwordChanged}
-              value={currentPassword}
+              label="Current password"
               onChangeText={setCurrentPassword}
-              onBlur={() => setFocusedPasswordField(null)}
-              onFocus={() => setFocusedPasswordField("currentPassword")}
+              onSubmitEditing={() =>
+                (needsCode ? codeInputRef : newPasswordInputRef).current?.focus()
+              }
+              returnKeyType="next"
+              secureTextEntry={!showCurrentPassword}
+              trailingAccessory={
+                <PasswordVisibilityButton
+                  name="current password"
+                  onToggle={() => setShowCurrentPassword((current) => !current)}
+                  visible={showCurrentPassword}
+                />
+              }
+              value={currentPassword}
             />
             {needsCode ? (
               <ProfileTextInput
-                accessibilityLabel="Authenticator code"
                 autoComplete="one-time-code"
                 editable={!passwordChanged}
                 keyboardType="number-pad"
                 label="Authenticator code"
                 maxLength={6}
-                placeholder="6-digit code"
-                value={code}
                 onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="6-digit code"
+                ref={codeInputRef}
+                value={code}
               />
             ) : null}
-            <ProfileTextInput
-              accessibilityLabel="New password"
-              autoCapitalize="none"
-              autoComplete="new-password"
-              autoCorrect={false}
-              focused={focusedPasswordField === "newPassword"}
-              label="New password"
-              placeholder="New password"
-              secureTextEntry={!visiblePasswordFields.newPassword}
-              trailingAccessory={
-                IS_NATIVE_LIST ? undefined : (
-                  <PasswordVisibilityToggle
-                    isVisible={visiblePasswordFields.newPassword}
-                    label="new password"
-                    onPress={() => togglePasswordVisibility("newPassword")}
-                  />
-                )
-              }
-              editable={!passwordChanged}
-              value={newPassword}
-              onChangeText={setNewPassword}
-              onBlur={() => setFocusedPasswordField(null)}
-              onFocus={() => setFocusedPasswordField("newPassword")}
-            />
-            <PasswordStrengthHints password={newPassword} />
-            <ProfileTextInput
-              accessibilityLabel="Confirm new password"
-              autoCapitalize="none"
-              autoComplete="new-password"
-              autoCorrect={false}
-              error={confirmPasswordError}
-              focused={focusedPasswordField === "confirmPassword"}
-              label="Confirm new password"
-              placeholder="Confirm new password"
-              secureTextEntry={!visiblePasswordFields.confirmPassword}
-              trailingAccessory={
-                IS_NATIVE_LIST ? undefined : (
-                  <PasswordVisibilityToggle
-                    isVisible={visiblePasswordFields.confirmPassword}
-                    label="confirm password"
-                    onPress={() => togglePasswordVisibility("confirmPassword")}
-                  />
-                )
-              }
-              editable={!passwordChanged}
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              onBlur={() => setFocusedPasswordField(null)}
-              onFocus={() => setFocusedPasswordField("confirmPassword")}
-            />
-            <Text style={styles.signOutNotice}>
-              Changing your password signs you out on every device, including this one.
-            </Text>
           </ProfilePanel>
-        </ProfileSection>
+          <View style={styles.newPassword}>
+            <ProfilePanel>
+              <ProfileTextInput
+                autoCapitalize="none"
+                autoComplete="new-password"
+                autoCorrect={false}
+                blurOnSubmit={false}
+                editable={!passwordChanged}
+                label="New password"
+                onChangeText={setNewPassword}
+                onSubmitEditing={() => confirmPasswordInputRef.current?.focus()}
+                ref={newPasswordInputRef}
+                returnKeyType="next"
+                secureTextEntry={!showNewPassword}
+                trailingAccessory={
+                  <PasswordVisibilityButton
+                    name="new password"
+                    onToggle={() => setShowNewPassword((current) => !current)}
+                    visible={showNewPassword}
+                  />
+                }
+                value={newPassword}
+              />
+              <ProfileTextInput
+                autoCapitalize="none"
+                autoComplete="new-password"
+                autoCorrect={false}
+                editable={!passwordChanged}
+                error={confirmPasswordError}
+                label="Confirm new password"
+                onChangeText={setConfirmPassword}
+                onSubmitEditing={() => {
+                  if (passwordLooksReady) requestPasswordChange();
+                }}
+                ref={confirmPasswordInputRef}
+                returnKeyType="go"
+                secureTextEntry={!showNewPassword}
+                value={confirmPassword}
+              />
+            </ProfilePanel>
+            <PasswordRules password={newPassword} />
+          </View>
+          <Button
+            disabled={(!passwordChanged && !passwordLooksReady) || passwordSaving}
+            label={passwordChanged ? "Finish signing out" : "Update password"}
+            loading={passwordSaving}
+            onPress={requestPasswordChange}
+            size="lg"
+          />
+        </View>
       )}
       <ConfirmationModal
         body={
           passwordChanged
             ? "Your password has already changed."
-            : "You'll be signed out of every device."
+            : "You'll be signed out on every device, including this one."
         }
         confirmLabel={passwordChanged ? "Sign out everywhere" : "Update and sign out"}
         confirmTone="warning"
@@ -562,82 +453,31 @@ export default function ProfilePasswordScreen() {
 
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
-    submitRow: {
-      marginTop: mobileSpace.xs,
+    form: {
+      gap: mobileSpace.xl,
     },
-    passwordStrength: {
-      gap: 8,
-    },
-    passwordStrengthHeader: {
-      alignItems: "center",
-      flexDirection: "row",
+    newPassword: {
       gap: mobileSpace.md,
-      justifyContent: "space-between",
     },
-    passwordStrengthTitle: {
-      ...mobileTextWeighted("meta", "medium"),
-      color: mobileColors.textMuted,
+    rules: {
+      columnGap: mobileSpace.lg,
+      flexDirection: "row",
+      flexWrap: "wrap",
+      paddingHorizontal: mobileSpace.lg,
+      rowGap: mobileSpace.sm,
     },
-    passwordStrengthLevel: {
-      ...mobileTextWeighted("meta", "semibold"),
-    },
-    passwordStrengthLevelShort: {
-      color: mobileColors.dangerText,
-    },
-    passwordStrengthLevelMedium: {
-      color: mobileColors.warningText,
-    },
-    passwordStrengthLevelStrong: {
-      color: mobileColors.successText,
-    },
-    passwordHintList: {
-      gap: mobileSpace.sm,
-    },
-    passwordHintRow: {
+    rule: {
       alignItems: "center",
       flexDirection: "row",
-      gap: 8,
+      gap: mobileSpace.xs,
     },
-    passwordHintDot: {
-      backgroundColor: mobileColors.border,
-      borderRadius: 3,
-      height: 6,
-      width: 6,
-    },
-    passwordHintDotMet: {
-      backgroundColor: mobileColors.success,
-    },
-    passwordHintText: {
+    ruleText: {
       ...mobileText.meta,
       color: mobileColors.textMuted,
       flexShrink: 1,
     },
-    passwordHintTextMet: {
+    ruleTextMet: {
       color: mobileColors.successText,
-      fontFamily: mobileTypography.fontFamily.medium,
-    },
-    passwordVisibilityButton: {
-      alignItems: "center",
-      borderRadius: 20,
-      height: 40,
-      justifyContent: "center",
-      width: 40,
-    },
-    signOutNotice: {
-      ...mobileTextWeighted("meta", "medium"),
-      // On the field fill, where \`danger\` falls short of AA.
-      color: mobileColors.dangerText,
-    },
-    errorRow: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: 8,
-      paddingHorizontal: 4,
-    },
-    errorText: {
-      ...mobileText.meta,
-      color: mobileColors.dangerText,
-      flex: 1,
     },
     confirmErrorBlock: {
       gap: 4,

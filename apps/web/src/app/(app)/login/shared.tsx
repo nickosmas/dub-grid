@@ -80,7 +80,7 @@ export function apexLoginHref(search = ""): string {
 }
 
 const LOGIN_REDIRECT_MESSAGES: Record<string, string> = {
-  session_invalid: "We couldn't verify your session. Sign in again.",
+  session_invalid: "Couldn't verify your session. Sign in again.",
   // The proxy sends an enrolled account here when its session never answered
   // a challenge; signing in again runs it.
   mfa_required: "Finish signing in with your authenticator app.",

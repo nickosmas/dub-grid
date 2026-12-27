@@ -153,7 +153,7 @@ export default function ActivityLog({
   const clearSearch = () => resetPage(setSearchQuery)("");
 
   const error = activityQuery.error
-    ? formatClientErrorMessage(activityQuery.error, "We couldn't load activity right now.")
+    ? formatClientErrorMessage(activityQuery.error, "Couldn't load activity.")
     : null;
 
   const previousActivity = useMemo(() => {
