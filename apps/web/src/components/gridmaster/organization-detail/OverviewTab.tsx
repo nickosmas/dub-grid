@@ -242,7 +242,7 @@ export function OverviewTab({
       }
       setArchiveConfirm(false);
     } catch (err: unknown) {
-      toast.error(formatClientErrorMessage(err, "That didn't work. Try again."));
+      toast.error(formatClientErrorMessage(err, "The action could not be completed. Try again."));
     } finally {
       setArchiving(false);
     }

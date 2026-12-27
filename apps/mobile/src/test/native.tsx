@@ -193,15 +193,6 @@ function pickDomProps(input: Record<string, any>) {
       continue;
     }
 
-    // Kept (rather than dropped) so tests can assert which accessory view a
-    // field is wired to, but renamed so React doesn't warn about the casing.
-    if (key === "inputAccessoryViewID") {
-      if (value != null) {
-        output["data-input-accessory-view-id"] = value;
-      }
-      continue;
-    }
-
     output[key] = value;
   }
 
@@ -315,19 +306,6 @@ export function createReactNativeModule(
   );
   const KeyboardAvoidingView = ({ children, ...props }: Record<string, any>) =>
     React.createElement("div", pickDomProps(props), children as ReactType.ReactNode);
-  // The real view renders above the keyboard rather than inline, but keeping
-  // its children in the tree lets tests assert the Done affordance exists.
-  const InputAccessoryView = ({
-    children,
-    nativeID,
-    backgroundColor: _backgroundColor,
-    ...props
-  }: Record<string, any>) =>
-    React.createElement(
-      "div",
-      { ...pickDomProps(props), "data-native-id": nativeID },
-      children as ReactType.ReactNode,
-    );
   const Image = ({ source, ...props }: Record<string, any>) =>
     React.createElement("img", {
       alt: props.accessibilityLabel ?? "",
@@ -493,7 +471,6 @@ export function createReactNativeModule(
       get: () => null,
       getEnforcing: () => new Proxy({}, { get: () => () => undefined }),
     },
-    InputAccessoryView,
     BackHandler: { addEventListener: () => ({ remove: () => {} }) },
     Keyboard: {
       dismiss: keyboardDismissMock,

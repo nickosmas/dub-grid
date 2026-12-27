@@ -61,7 +61,11 @@ export function DashboardCard({
                     <Text
                       maxFontSizeMultiplier={MAX_FONT_SCALE}
                       numberOfLines={1}
-                      style={[styles.count, tone === "blue" ? styles.countOnBlue : null]}
+                      style={[
+                        styles.count,
+                        tone === "blue" && styles.countOnBlue,
+                        tone === "light" && styles.countOnPale,
+                      ]}
                     >
                       {count}
                     </Text>
@@ -132,6 +136,9 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     countOnBlue: {
       color: mobileHomeGlass.textSecondary,
+    },
+    countOnPale: {
+      color: mobileHomeGlass.inkOnPale,
     },
     summary: {
       marginTop: mobileSpace.lg,

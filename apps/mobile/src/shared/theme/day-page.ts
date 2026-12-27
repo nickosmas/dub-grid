@@ -1,7 +1,13 @@
 import type { HolidayLook } from "@dubgrid/domain";
-import { HOLIDAY_WASH, homeWash, type HomeWash } from "./home-wash";
-import { toHex, toLab, type Lab } from "./oklab";
-import { darkMobileColors, mobileColors, type MobileColors } from "./tokens";
+import { HOLIDAY_WASH, homeWash, homeWashKeys, type HomeWash } from "./home-wash";
+import { toHex, toLab } from "./oklab";
+import { colorPath, firstAsLight, steadyWash, type Turn } from "./steady-wash";
+import {
+  darkMobileColors,
+  raisedDarkMobileColors,
+  mobileColors,
+  type MobileColors,
+} from "./tokens";
 
 // Signing in, recovery and the first run on Home's own colors, all the way
 // down the page (owner, 2026-12-21, option 1b of the "Sign-in screens in the
@@ -14,11 +20,32 @@ const SUMMER_TOP = ["#A4440B", "#BF6119"] as const;
 /** The room the light colors need under the start of the form to turn pale. */
 export const DAY_PAGE_BELOW_FORM = 300;
 
+/** How tall the page is drawn, for a form or preview that starts at `formTop`. */
+export function dayPageHeight(formTop: number, windowHeight: number): number {
+  return Math.max(windowHeight, formTop + DAY_PAGE_BELOW_FORM);
+}
+
+/** The lightest color white words read on, and the darkest the form's own words do. */
+const UNDER_WORDS = 0.155;
+const UNDER_FORM = 0.23;
+/** Opened out, the form stands straight on the color from its first letter: near 7:1 there. */
+const POOL_UNDER_FORM = 0.3;
+/** A day whose color starts lighter than this starts deeper, for room to change under the words. */
+const DEEPEST = 0.41;
+
+function lightKeys(look: HolidayLook | null): [string, string, ...string[]] {
+  const [first, second, ...rest] = homeWashKeys(look, false).colors;
+  const [top, middle] = look === "summer" ? SUMMER_TOP : [first!, second!];
+  const [light, ...hue] = toLab(top);
+  return [toHex([Math.min(light, DEEPEST), ...hue]), middle, ...rest];
+}
+
 /**
  * The page's colors, `height` points tall, for a form that starts at `formTop`,
  * at least `DAY_PAGE_BELOW_FORM` above the foot.
- * The light colors turn pale by where the form is rather than by a share of the
- * screen, so a longer title or larger text never runs into the pale part.
+ * The light colors change at one pace down the page, held back only where white
+ * words still sit on them, so a longer title or larger text never runs into the
+ * pale part.
  */
 export function dayPageWash(
   look: HolidayLook | null,
@@ -26,101 +53,82 @@ export function dayPageWash(
   formTop: number,
   height: number,
 ): HomeWash {
-  const wash = homeWash(look, isDark);
-  if (isDark) return wash;
-  const [first, second, third, fourth, last] = wash.colors;
-  const [top, middle] = look === "summer" ? SUMMER_TOP : [first!, second!];
-  return {
-    colors: [top, top, middle, third!, fourth!, last!],
-    locations: [0, formTop - 60, formTop + 14, formTop + 110, formTop + 250, height].map(
-      (y) => y / height,
-    ),
-  };
+  if (isDark) return homeWash(look, true);
+  const colorAt = colorPath(lightKeys(look));
+  const [words, form] = [(formTop - 20) / height, (formTop + 76) / height];
+  const underWords = Math.min(firstAsLight(colorAt, UNDER_WORDS), words);
+  const steady = underWords + ((1 - underWords) * (form - words)) / (1 - words);
+  return steadyWash(colorAt, [
+    [0, 0],
+    [words, underWords],
+    [form, Math.max(steady, firstAsLight(colorAt, UNDER_FORM))],
+    [1, 1],
+  ]);
 }
 
 /** Clear of the fold on the colored side, so no word reaches where the color starts to thin. */
-export const DAY_PAGE_FOLD_GUTTER = 72;
+export const DAY_PAGE_FOLD_GUTTER = 112;
 /** Where the form's half starts past the fold. */
-export const DAY_PAGE_FORM_GUTTER = 32;
+export const DAY_PAGE_FORM_GUTTER = 48;
 
 /**
  * The page opened out on an iPhone Duo (owner, 2026-12-22, replacing
  * 2026-12-21's card): the day's color gathers behind the words and drawing on
- * the left half and has melted into the page's own ground by the fold, so the
- * form, preview or lock screen on the right half stands straight on the page
- * with no card. Its stops are mixed in OKLab and blurred, so the eye finds no
- * step and no line.
+ * the left half and thins across the right, so the form, preview or lock
+ * screen stands straight on the page with no card. The light page
+ * turns nearly as pale as a phone's (owner, 2026-12-26), at one steady pace,
+ * mixed in OKLab, from one edge of the screen to the other.
  */
 export type DayPagePool = {
   cx: number;
   cy: number;
   rx: number;
   ry: number;
-  colors: string[];
-  locations: number[];
+  colors: readonly string[];
+  locations: readonly number[];
 };
 
-/** How the pool is laid out: where it gathers, how far it reaches, and how soft its edge is. */
-export type DayPagePoolShape = {
-  /** Where it gathers, as shares of the fold and of the height. */
-  x: number;
-  y: number;
-  /** How far it reaches across, and up and down, as shares of the fold and the height. */
-  across: number;
-  down: number;
-  /** Where the color has turned to the ground, as a share of its reach. */
-  edge: number;
-  /** The share of that the color holds at its deepest. */
-  hold: number;
-  blur: number;
-};
-
-// Tuned against `day-page.test.ts`: white words up to the fold's gutter on
-// every day, and the form's own ground past it.
-export const DAY_PAGE_POOL: DayPagePoolShape = {
-  x: 0.3,
-  y: 0.4,
-  across: 0.9,
-  down: 2.2,
-  edge: 0.9,
-  hold: 0.6,
-  blur: 0.035,
-};
-
-/** The page's own ground on the right half, where the form stands. */
-export function dayPageGround(look: HolidayLook | null, isDark: boolean): string {
-  return isDark ? "#09090C" : homeWash(look, false).colors[3]!;
-}
+const DARK_GROUND = "#09090C";
+/** Where it gathers, as shares of the fold and the height, and how far down it reaches. */
+const POOL = { x: 0, y: 0.4, down: 3 } as const;
+/** How light the light page turns: as pale as a white field still shows on. */
+const FAR_EDGE = 0.88;
 
 export function dayPagePool(
   look: HolidayLook | null,
   isDark: boolean,
   fold: number,
-  _width: number,
+  width: number,
   height: number,
-  shape: DayPagePoolShape = DAY_PAGE_POOL,
 ): DayPagePool {
-  const wash = homeWash(look, isDark).colors;
-  const [deep, middle] = look === "summer" && !isDark ? SUMMER_TOP : [wash[0]!, wash[1]!];
-  const ground = dayPageGround(look, isDark);
-  const { edge: e, hold } = shape;
-  const stops: [number, string][] = [
-    [0, deep],
-    [e * hold, deep],
-    [e * (hold + (1 - hold) * 0.45), middle],
-    [e * (hold + (1 - hold) * 0.75), wash[2]!],
-    [e, ground],
-    [1, ground],
-  ];
-  const smooth = blurred(stops, shape.blur);
-  return {
-    cx: fold * shape.x,
-    cy: height * shape.y,
-    rx: fold * shape.across,
-    ry: height * shape.down,
-    colors: smooth.map(([, color]) => color),
-    locations: smooth.map(([at]) => at),
-  };
+  const colorAt = colorPath(
+    isDark ? [...homeWashKeys(look, true).colors.slice(0, 3), DARK_GROUND] : lightKeys(look),
+  );
+  const cx = fold * POOL.x;
+  const rx = width - cx;
+  const reach = (x: number) => (x - cx) / rx;
+  const words = reach(fold - DAY_PAGE_FOLD_GUTTER);
+  const underWords = firstAsLight(colorAt, UNDER_WORDS);
+  const far = firstAsLight(colorAt, FAR_EDGE);
+  const steady =
+    underWords + ((far - underWords) * (reach(fold + DAY_PAGE_FORM_GUTTER) - words)) / (1 - words);
+  // The dark ground takes white words anywhere.
+  const turned: Turn[] = isDark
+    ? [
+        [0, 0],
+        [1, 1],
+      ]
+    : [
+        [0, 0],
+        [words, Math.min(underWords, far * words)],
+        [
+          reach(fold + DAY_PAGE_FORM_GUTTER),
+          Math.max(steady, firstAsLight(colorAt, POOL_UNDER_FORM)),
+        ],
+        [1, far],
+      ];
+  const { colors, locations } = steadyWash(colorAt, turned);
+  return { cx, cy: height * POOL.y, rx, ry: height * POOL.down, colors, locations };
 }
 
 /** The pool's color at a point. */
@@ -133,37 +141,6 @@ export function dayPagePoolAt(
     { colors, locations },
     Math.min(1, Math.hypot((x - cx) / rx, (y - cy) / ry)),
   );
-}
-
-// Even samples of the stops, each the Gaussian-weighted mean of its
-// neighbors in OKLab: corners rounded off, so no ring shows where one
-// color starts to give way to the next.
-const SAMPLES = 80;
-function blurred(stops: readonly [number, string][], reach: number): [number, string][] {
-  const labs = stops.map(([at, color]) => [at, toLab(color)] as const);
-  const at = (x: number): Lab => {
-    if (x <= labs[0]![0]) return labs[0]![1];
-    for (let i = 1; i < labs.length; i++) {
-      const [to, end] = labs[i]!;
-      if (x <= to) {
-        const [from, start] = labs[i - 1]!;
-        const t = to > from ? (x - from) / (to - from) : 1;
-        return start.map((v, k) => v + (end[k]! - v) * t) as Lab;
-      }
-    }
-    return labs[labs.length - 1]![1];
-  };
-  return Array.from({ length: SAMPLES + 1 }, (_, i) => {
-    const x = i / SAMPLES;
-    let weight = 0;
-    const sum: Lab = [0, 0, 0];
-    for (let k = -12; k <= 12; k++) {
-      const w = Math.exp(-0.5 * (k / 5) ** 2);
-      at(x + (k / 5) * reach).forEach((v, j) => (sum[j] += v * w));
-      weight += w;
-    }
-    return [x, toHex(sum.map((v) => v / weight) as Lab)];
-  });
 }
 
 /** Where a drawing, whole and centred in `room`, really stands. */
@@ -202,20 +179,23 @@ export function dayPageColorAt({ colors, locations }: HomeWash, at: number): str
     .join("")}`;
 }
 
-/** What falls over the pale half of a light page: each day's colors, deep enough to see there. */
+/** How strong a page dot is for a slide not on screen: seen at a glance on every day's ground. */
+export const DAY_PAGE_IDLE_DOT = 0.6;
+
+/** What falls over the lighter half of a light page: each day's colors, deep enough to see there. */
 export const DAY_PAGE_FALL: Record<HolidayLook, readonly string[]> = {
-  newyear: ["#B07A12", "#C24A78", "#1F8A68", "#5644B0"],
-  valentine: ["#D04677", "#B5214F", "#E0628F"],
-  stpatrick: ["#278F54", "#13703F", "#5BA84A"],
-  spring: ["#C2528C", "#8C68CF", "#C08A1E"],
-  summer: ["#D06A1C", "#C98A12"],
-  fourth: ["#C93A4C", "#1C2A6E", "#3E57C4"],
-  labor: ["#357566", "#C93A4C", "#3E57C4"],
-  fall: ["#BB5A26", "#C98A12", "#9A3E18"],
-  halloween: ["#C8641A", "#6E2A86", "#B0530F"],
-  thanksgiving: ["#AA501C", "#C98A12", "#873610"],
-  winter: ["#22687A", "#134E5E", "#4C93A6"],
-  holidays: ["#1C7770", "#0E5A57", "#3E9A92"],
+  newyear: ["#92650F", "#B44570", "#1C7C5E", "#5644B0"],
+  valentine: ["#BB3F6B", "#B5214F", "#AF4C70"],
+  stpatrick: ["#227C49", "#13703F", "#427935"],
+  spring: ["#AD497D", "#7B5CB6", "#8E6616"],
+  summer: ["#A85617", "#91630D"],
+  fourth: ["#C5394A", "#1C2A6E", "#3E57C4"],
+  labor: ["#357566", "#C5394A", "#3E57C4"],
+  fall: ["#AE5423", "#91630D", "#9A3E18"],
+  halloween: ["#AC5616", "#6E2A86", "#B0530F"],
+  thanksgiving: ["#AA501C", "#91630D", "#873610"],
+  winter: ["#22687A", "#134E5E", "#3C7483"],
+  holidays: ["#1C7770", "#0E5A57", "#307872"],
   christmas: ["#1F7C50", "#C0392F", "#14603E"],
 };
 
@@ -227,6 +207,9 @@ const deepen = (hex: string, by: number) =>
         .padStart(2, "0"),
     )
     .join("")}`;
+
+const inked = (hex: string, alpha: number) =>
+  `rgba(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")}, ${alpha})`;
 
 /** The logo on the color: white, its outer cards a step quieter. */
 export function dayPageMark(look: HolidayLook | null) {
@@ -246,6 +229,30 @@ export function dayPageHeadColors(isDark: boolean): MobileColors {
   };
 }
 
+// The theme's quieter grays fade into a tint.
+const TINTED_INKS = {
+  textPrimary: "#05060A",
+  textSecondary: "#0A0B10",
+  textMuted: "#0A0B10",
+  textSubtle: "#0A0B10",
+} as const;
+
+/**
+ * A sheet opened over one of these pages: the app's own sheet, with its main
+ * button and links as the page has them.
+ */
+export function dayPageSheetColors(look: HolidayLook | null, isDark: boolean): MobileColors {
+  const { brand, buttonPrimaryBg, buttonIdleFg, textInverse } = dayPageFormColors(look, isDark);
+  return {
+    ...(isDark ? raisedDarkMobileColors : mobileColors),
+    brand,
+    brandText: brand,
+    buttonPrimaryBg,
+    buttonIdleFg,
+    textInverse,
+  };
+}
+
 /**
  * The form's colors: solid white fields and a button in the day's color on the
  * light page; see-through fields, a white button and white links on the dark.
@@ -255,9 +262,14 @@ export function dayPageFormColors(look: HolidayLook | null, isDark: boolean): Mo
   if (!isDark) {
     return {
       ...mobileColors,
-      brand: deepen(top, 0.62),
+      ...TINTED_INKS,
+      brand: deepen(top, 0.27),
       buttonPrimaryBg: look ? top : mobileColors.buttonPrimaryBg,
+      buttonIdleFg: look ? "rgba(255, 255, 255, 0.8)" : "rgba(255, 255, 255, 0.94)",
       inputBackgroundOnHalo: "#FFFFFF",
+      // The day's own color, one pixel wide: a white field still shows where the page is
+      // nearly white (owner, 2026-12-26).
+      inputEdgeOnHalo: inked(top, 0.5),
       inputBorderFocused: look ? HOLIDAY_WASH[look].light[1]! : mobileColors.inputBorderFocused,
     };
   }
@@ -279,6 +291,7 @@ export function dayPageFormColors(look: HolidayLook | null, isDark: boolean): Mo
     brand: "#FFFFFF",
     buttonPrimaryBg: "#FFFFFF",
     textInverse: top,
+    buttonIdleFg: inked(top, 0.8),
     ripplePrimary: darkMobileColors.rippleNeutral,
     inputBackgroundOnHalo: "rgba(255, 255, 255, 0.14)",
     inputEdgeOnHalo: "rgba(255, 255, 255, 0.2)",

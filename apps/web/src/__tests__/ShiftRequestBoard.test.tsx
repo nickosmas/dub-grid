@@ -305,7 +305,9 @@ describe("ShiftRequestBoard", () => {
 
     // A swap aimed at you waits on your answer, so it leads, answerable
     // from its row.
-    expect(section("Needs you").getByText("Alice Smith ↔ You")).toBeInTheDocument();
+    expect(
+      section("Needs you").getByRole("button", { name: /Alice Smith swaps with You,/ }),
+    ).toBeInTheDocument();
     expect(
       screen
         .getAllByRole("button")
@@ -478,7 +480,10 @@ describe("ShiftRequestBoard", () => {
     });
 
     const team = section("Team requests");
-    expect(team.getByText("Alice Smith ↔ Bob Jones")).toBeInTheDocument();
+    expect(
+      team.getByRole("button", { name: /Alice Smith swaps with Bob Jones,/ }),
+    ).toBeInTheDocument();
+    expect(team.getByRole("img", { name: "swaps with" })).toBeInTheDocument();
     expect(team.getByText("Waiting for Bob to respond")).toBeInTheDocument();
     // Alice's face wears the swap's arrows, gray while it waits.
     expect(
@@ -1008,6 +1013,18 @@ describe("ShiftRequestBoard", () => {
         name: "Approve Alice Smith's request for Day on Apr 16, 2026",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("never takes a manager with no staff record for the person asked", () => {
+    renderBoard({
+      openPickups: [makeRequest({ id: "open", type: "pickup", status: "open" })],
+      approvalQueue: [makeRequest({ id: "off", status: "pending_approval", type: "calloff" })],
+      canApprove: true,
+      currentEmpId: null,
+    });
+    expect(screen.getAllByText("Alice Smith").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/You$/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Accept / })).toBeNull();
   });
 
   it("limits a note to what the server stores", async () => {

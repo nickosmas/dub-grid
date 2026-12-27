@@ -15,29 +15,29 @@ import { homeWash } from "../theme/home-wash";
 /** What a piece of text sits on: Home's blue, or the light the wash fades into. */
 export type WashTone = "blue" | "light";
 
+/** Words on the wash itself, a control with a dark track of its own, or a drawing. */
+export type WashPiece = "words" | "control" | "drawing";
+
 type WashInkValue = {
   /** Bumped by every scroll and layout under the wash, so each piece measures again. */
   tick: SharedValue<number>;
   /** The wash's height in points, from the top of the window. */
   height: number;
-  /** How far down the wash, as a fraction, the blue gives way to light. */
-  turn: number;
-  /** The same for a message in the middle of the page, which has to read on its own. */
-  messageTurn: number;
+  /** How far down the wash, as a fraction, each kind of piece turns from white to dark. */
+  turns: Record<WashPiece, number>;
   /** One tone throughout, on a ground that isn't the wash. */
   fixed?: WashTone;
 };
 
 const WashInkContext = createContext<WashInkValue | null>(null);
 
-// White ink stays until the wash is plainly pale, so everything on Home's
-// blue top keeps it at rest: turning sooner darkened the week's caption and
-// My schedule | Team while they still sat on the blue (owner, 2026-12-01).
-const WHITE_INK_MAX_LUMINANCE = 0.6;
-
-// An empty state's words sit where the wash fades, not on the blue, so they
-// turn as soon as white falls under 3:1.
-export const MESSAGE_INK_MAX_LUMINANCE = 0.3;
+// Where white and near-black read equally well, both at about 4.5:1, so words
+// are never faint on the way down. `homeWash` keeps the caption above it.
+export const TURN_LUMINANCE: Record<WashPiece, number> = {
+  words: 0.18,
+  control: 0.3,
+  drawing: 0.6,
+};
 
 function channel(hex: string, start: number): number {
   return parseInt(hex.slice(start, start + 2), 16) / 255;
@@ -55,7 +55,7 @@ function relativeLuminance([r, g, b]: readonly number[]): number {
 export function washTurn(
   colors: readonly string[],
   locations: readonly number[],
-  maxLuminance = WHITE_INK_MAX_LUMINANCE,
+  maxLuminance = TURN_LUMINANCE.words,
 ): number {
   const rgb = colors.map((hex) => [channel(hex, 1), channel(hex, 3), channel(hex, 5)]);
   for (let step = 0; step <= 400; step += 1) {
@@ -74,10 +74,13 @@ export function washTurn(
   return 1;
 }
 
-function lightTurn(look: HolidayLook | null | undefined, maxLuminance?: number): number {
-  const wash = homeWash(look, false);
-  return washTurn(wash.colors, wash.locations, maxLuminance);
+function lightTurns(look: HolidayLook | null | undefined): Record<WashPiece, number> {
+  const { colors, locations } = homeWash(look, false);
+  const at = (piece: WashPiece) => washTurn(colors, locations, TURN_LUMINANCE[piece]);
+  return { words: at("words"), control: at("control"), drawing: at("drawing") };
 }
+
+const allAt = (turn: number) => ({ words: turn, control: turn, drawing: turn });
 
 /**
  * Wraps a page drawn on Home's blue wash (`HomeGlassWash`), fixed from the top
@@ -111,8 +114,7 @@ export function WashInkProvider({
         : {
             tick,
             height,
-            turn: turn ?? lightTurn(look),
-            messageTurn: turn ?? lightTurn(look, MESSAGE_INK_MAX_LUMINANCE),
+            turns: turn == null ? lightTurns(look) : allAt(turn),
           },
     [isDark, height, look, turn, tick],
   );
@@ -130,10 +132,7 @@ export function WashInkOff({ children }: { children: ReactNode }) {
 /** One tone for everything inside, on a picture that keeps its colors as the page scrolls. */
 export function WashInkFixed({ tone, children }: { tone: WashTone; children: ReactNode }) {
   const tick = useSharedValue(0);
-  const value = useMemo(
-    () => ({ tick, height: 0, turn: 1, messageTurn: 1, fixed: tone }),
-    [tick, tone],
-  );
+  const value = useMemo(() => ({ tick, height: 0, turns: allAt(1), fixed: tone }), [tick, tone]);
   return <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>;
 }
 
@@ -146,15 +145,15 @@ export function useWashInkTick(): SharedValue<number> | null {
  * Where this piece sits on Home's wash: attach `ref` and `onLayout` to an
  * `Animated.View` around it. `tone` is null off the wash (or in dark mode),
  * so the piece keeps its own colors; otherwise it starts at `initial` until
- * measured and follows the scroll after that. A `message` turns dark sooner.
+ * measured and follows the scroll after that.
  */
-export function useWashInk(initial: WashTone, message = false) {
+export function useWashInk(initial: WashTone, piece: WashPiece = "words") {
   const wash = useContext(WashInkContext);
   const ref = useAnimatedRef<Animated.View>();
   const [tone, setTone] = useState<WashTone>(initial);
   const tick = wash?.tick;
   const height = wash?.height ?? 0;
-  const turn = (message ? wash?.messageTurn : wash?.turn) ?? 1;
+  const turn = wash?.turns[piece] ?? 1;
 
   useAnimatedReaction(
     () => {
@@ -174,6 +173,8 @@ export function useWashInk(initial: WashTone, message = false) {
   return {
     ref,
     tone: wash == null ? null : (wash.fixed ?? tone),
+    /** On a wash that thins down the page, rather than a picture's one ground. */
+    thins: wash != null && wash.fixed == null,
     onLayout: () => {
       if (tick) tick.value += 1;
     },
@@ -186,16 +187,16 @@ export function useWashInk(initial: WashTone, message = false) {
  */
 export function WashInk({
   initial,
-  message,
+  piece,
   style,
   children,
 }: {
   initial: WashTone;
-  message?: boolean;
+  piece?: WashPiece;
   style?: StyleProp<ViewStyle>;
   children: (tone: WashTone | null) => ReactNode;
 }) {
-  const { ref, tone, onLayout } = useWashInk(initial, message);
+  const { ref, tone, onLayout } = useWashInk(initial, piece);
   return (
     <Animated.View ref={ref} onLayout={onLayout} style={style}>
       {children(tone)}

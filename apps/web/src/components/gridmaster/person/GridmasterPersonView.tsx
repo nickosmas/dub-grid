@@ -199,7 +199,7 @@ export default function GridmasterPersonView({
       (userId, accessToken) =>
         updateGridmasterUserActivation({ userId, orgId, deactivate: !deactivated }, accessToken),
       deactivated ? "Account reactivated" : "Account deactivated",
-      "That didn't work. Try again.",
+      "The action could not be completed. Try again.",
     );
   }
 
@@ -510,7 +510,9 @@ export default function GridmasterPersonView({
                     go({
                       page: "impersonate",
                       userId: account.userId,
-                      orgId: primaryOrgId ?? undefined,
+                      orgIds: record.organizations
+                        .filter(({ membership }) => membership && !membership.archivedAt)
+                        .map(({ org }) => org.id),
                     })
                   }
                 >
@@ -647,7 +649,7 @@ export default function GridmasterPersonView({
           onConfirm={() =>
             runAssured(
               (userId, accessToken) => reinstateGridmasterUser(userId, accessToken),
-              "Account reinstated. Grant organization access again to let them back in.",
+              "Account reinstated. Grant organization access again to restore their access.",
               "We couldn't reinstate that account. Try again.",
             )
           }

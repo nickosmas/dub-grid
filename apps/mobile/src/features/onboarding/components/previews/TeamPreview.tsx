@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { DEFAULT_ORGANIZATION_LABELS, capitalizeFirst, singularLabelNoun } from "@dubgrid/domain";
 import { AppIcon } from "../../../../shared/components/AppIcon";
 import { Button } from "../../../../shared/components/Button";
@@ -22,39 +21,21 @@ import {
   getVisibleScheduleItemTypeChip,
 } from "../../../schedule/lib/scheduleScreenChips";
 import { createStyles } from "../../../schedule/screens/shiftDetailScreenStyles";
-import { DuoHomeList, DuoPane } from "./DuoHomePreview";
+import { DuoHomeHeader, DuoHomeList } from "./DuoHomePreview";
 import { OpenDuoFrame, PhoneFrame } from "./PreviewFrames";
 import { usePreviewHome } from "./preview-home";
-import { PREVIEW_EMPLOYEE_ID, PREVIEW_SHIFTMATES, buildPreviewScheduleEntry } from "./sample-data";
+import { PREVIEW_EMPLOYEE_ID } from "./sample-data";
 
-/** One job with a color of its own; a plain shift shows no pill. */
-const SUPERVISOR = {
-  jobName: "Supervisor",
-  jobColor: "#ECFEFF",
-  jobBorderColor: "#A5F3FC",
-  jobTextColor: "#0E7490",
-};
 const PUBLISHER = "Maria Lopez";
 // No organization is known before sign-in, so the default name for an area.
 const AREA_LABEL = capitalizeFirst(singularLabelNoun(DEFAULT_ORGANIZATION_LABELS.focusArea));
 const noop = () => undefined;
 
-function withJob(entry: MobileScheduleEntry, job: typeof SUPERVISOR | undefined) {
-  if (!job) return entry;
-  return {
-    ...entry,
-    presentation: {
-      ...entry.presentation,
-      segments: entry.presentation.segments.map((segment) => ({ ...segment, ...job })),
-    },
-  };
-}
-
 /**
  * Today's shift as its own page draws it (`ShiftDetailScreen`), then who is
- * working with you. On a phone the page stands in a phone, named by its date;
- * on the open iPhone Duo it is the right pane beside Home's week, where the
- * card keeps its date tile since the pane has no title.
+ * working with you: the card's corner holds the date box. On a phone the page
+ * stands in a phone under its title, Shift; on the open iPhone Duo it is the
+ * right pane beside Home's week.
  */
 export function TeamPreview() {
   const split = useSplitLayout();
@@ -63,13 +44,15 @@ export function TeamPreview() {
       <OpenDuoFrame
         wash
         detail={
-          <DuoPane detail>
+          <View style={local.pane}>
             <ShiftPage pane />
-          </DuoPane>
+          </View>
         }
+        header={<DuoHomeHeader />}
         list={<DuoHomeList />}
         tab="home"
-        tools={["alerts", "back", "forward"]}
+        // An open shift's Back stands in place of the week's arrows.
+        toolGroups={[["alerts"], ["back"]]}
       />
     );
   }
@@ -86,16 +69,6 @@ function ShiftPage({ pane }: { pane: boolean }) {
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const { sample } = usePreviewHome();
   const item = sample.week.featuredItem;
-  const teammates = useMemo(
-    () =>
-      PREVIEW_SHIFTMATES.map(([id, name], index) =>
-        withJob(
-          buildPreviewScheduleEntry(id, name, sample.today),
-          index === 0 ? SUPERVISOR : undefined,
-        ),
-      ),
-    [sample.today],
-  );
   const publishedAt = useMemo(() => {
     // Late on a weekday afternoon a few days back, in the phone's own time.
     const published = new Date();
@@ -110,11 +83,6 @@ function ShiftPage({ pane }: { pane: boolean }) {
   const area = getScheduleItemFocusArea(item);
   const timeRange = getScheduleItemTimeRange(item);
   const hours = formatShiftHours(item.segment.startTime ?? null, item.segment.endTime ?? null);
-  const title = new Date(`${sample.today}T12:00:00`).toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
 
   return (
     <View style={[local.page, !pane && { paddingHorizontal: getScreenGutter() }]}>
@@ -123,11 +91,11 @@ function ShiftPage({ pane }: { pane: boolean }) {
           <View style={[local.back, { backgroundColor: mobileColors.surfaceSecondary }]}>
             <AppIcon color={mobileColors.textPrimary} name="back" size={20} />
           </View>
-          <Text style={[local.barTitle, { color: mobileColors.textPrimary }]}>{title}</Text>
+          <Text style={[local.barTitle, { color: mobileColors.textPrimary }]}>Shift</Text>
           <View style={local.backSlot} />
         </View>
       )}
-      <View style={styles.shiftDetailCard}>
+      <View style={[styles.shiftDetailCard, pane && styles.shiftDetailCardFlush]}>
         <View style={styles.detailSummaryRow}>
           <View style={styles.detailSummaryContent}>
             <View style={styles.detailHeroHeader}>
@@ -144,7 +112,7 @@ function ShiftPage({ pane }: { pane: boolean }) {
               </View>
             </View>
           </View>
-          {pane ? <ScheduleDateTile date={sample.today} todayDate={sample.today} /> : null}
+          <ScheduleDateTile date={sample.today} todayDate={sample.today} />
         </View>
         {area ? (
           <ShiftFactRow icon="area" label={AREA_LABEL}>
@@ -187,7 +155,7 @@ function ShiftPage({ pane }: { pane: boolean }) {
       <View style={styles.sectionBlock}>
         <Text style={styles.sectionTitle}>Working with you</Text>
         <View style={styles.shiftmatesList}>
-          {teammates.map((entry, index) => (
+          {sample.shiftmates.map((entry, index) => (
             <ShiftmateRow
               key={entry.employeeId}
               entry={entry}
@@ -204,6 +172,14 @@ function ShiftPage({ pane }: { pane: boolean }) {
 }
 
 const local = StyleSheet.create({
+  // Runs past the frame as a scrolling page does, at its own height.
+  pane: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: getScreenGutter(),
+  },
   page: {
     gap: mobileSpace["2xl"],
   },

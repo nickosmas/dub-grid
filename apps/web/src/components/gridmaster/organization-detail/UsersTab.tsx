@@ -105,7 +105,7 @@ export function UsersTab({
         }
       >
         {users.length === 0 ? (
-          <PortalEmptyRow>Nobody has an account here yet.</PortalEmptyRow>
+          <PortalEmptyRow>This organization has no accounts yet.</PortalEmptyRow>
         ) : (
           users.map((user) => {
             const name =

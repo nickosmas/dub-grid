@@ -48,7 +48,7 @@ function TaskRow({ task, team }: { task: HomeTask; team: PlatformTeamMember[] })
         ) : undefined
       }
       title={task.title}
-      subtitle={holder ? `${task.detail} ${teamMemberName(holder)} has this.` : task.detail}
+      subtitle={holder ? `${task.detail} ${teamMemberName(holder)} is responsible.` : task.detail}
       actions={
         <Button className={small} onClick={() => go(task.open.place)}>
           {task.open.label}
@@ -102,12 +102,12 @@ function OwnerHome({ tab }: { tab: HomeTab }) {
           loading || tab === "numbers"
             ? "Home"
             : tasks.length === 0
-              ? "Nothing to do"
-              : `${plural(tasks.length, "thing")} to do`
+              ? "No items need attention"
+              : `${plural(tasks.length, "item needs", "items need")} attention`
         }
         subtitle={
           !loading && tab === "todo" && withTeam > 0
-            ? `${withTeam} ${withTeam === 1 ? "is" : "are"} with your team.`
+            ? `Your team is responsible for ${withTeam}.`
             : undefined
         }
       />
@@ -134,14 +134,14 @@ function OwnerHome({ tab }: { tab: HomeTab }) {
         ) : tab === "todo" ? (
           <>
             {now.length > 0 ? (
-              <PortalCard title="Now">
+              <PortalCard title="Urgent">
                 {now.map((task) => (
                   <TaskRow key={task.id} task={task} team={team} />
                 ))}
               </PortalCard>
             ) : null}
             {later.length > 0 ? (
-              <PortalCard title="Can wait">
+              <PortalCard title="Not urgent">
                 {later.map((task) => (
                   <TaskRow key={task.id} task={task} team={team} />
                 ))}
@@ -149,7 +149,7 @@ function OwnerHome({ tab }: { tab: HomeTab }) {
             ) : null}
             {tasks.length === 0 && !failure ? (
               <PortalCard>
-                <PortalEmptyRow>Everything is running and nobody is waiting.</PortalEmptyRow>
+                <PortalEmptyRow>There are no open issues.</PortalEmptyRow>
               </PortalCard>
             ) : null}
           </>
@@ -207,7 +207,9 @@ function OwnerHome({ tab }: { tab: HomeTab }) {
               <FactRow label="Not connected to Stripe">
                 {data.businessHealth.missingStripeCount}
               </FactRow>
-              <FactRow label="Wrong seat count">{data.businessHealth.seatMismatchCount}</FactRow>
+              <FactRow label="Seat count mismatches">
+                {data.businessHealth.seatMismatchCount}
+              </FactRow>
             </PortalCard>
             <PortalCard
               title="Security"
@@ -220,10 +222,10 @@ function OwnerHome({ tab }: { tab: HomeTab }) {
                 </Button>
               }
             >
-              <FactRow label="Impersonating now">
+              <FactRow label="Active impersonations">
                 {data.complianceAlerts.activeImpersonationCount}
               </FactRow>
-              <FactRow label="Impersonation ran out">
+              <FactRow label="Expired impersonations">
                 {data.complianceAlerts.expiredUnendedImpersonationCount}
               </FactRow>
               <FactRow label="High-risk changes">
@@ -311,7 +313,7 @@ function SupportHome() {
       {searching ? (
         <FindResults term={term} />
       ) : recent.length > 0 ? (
-        <PortalCard title="Looked up recently">
+        <PortalCard title="Recently viewed">
           {recent.map((entry) => (
             <PortalRow
               key={entry.key}

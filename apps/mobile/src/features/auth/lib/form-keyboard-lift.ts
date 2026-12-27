@@ -6,7 +6,7 @@ export type FormKeyboardLiftInput = {
   fieldTop: number;
   /** The end of the form (its last line), in window coordinates, before any lift. */
   formBottom: number;
-  /** The keyboard's top, its Done bar included, in window coordinates. */
+  /** The keyboard's top, its suggestions bar included, in window coordinates. */
   keyboardTop: number;
   /** The highest the focused field may rise: the safe area's top plus a margin. */
   visibleTop: number;
@@ -43,6 +43,16 @@ export function topEdgeOpacity(top: number, risen: number): number {
   "worklet";
   if (risen <= 0) return 1;
   return Math.min(1, Math.max(0, (top - risen) / Math.min(TOP_FADE, Math.max(1, top))));
+}
+
+/**
+ * How much of something shows while the page rises past it. What has no room
+ * left once the page is up (`leaving` 1) fades over that room, gone before it
+ * is reached; anything else stays whole, never resting half faded.
+ */
+export function risingOpacity(room: number, lift: number, leaving: number): number {
+  "worklet";
+  return 1 - leaving * Math.min(1, Math.max(0, lift / Math.max(1, room)));
 }
 
 /**

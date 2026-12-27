@@ -302,10 +302,12 @@ async function loadOversightFactsUncached(serviceClient: QueryClient) {
         .select("org_id, type, status, created_at, updated_at, resolved_at, expires_at")
         .in("status", ["open", "pending_approval"]),
     ),
-    selectRows(
-      serviceClient,
-      "user_sessions",
-      "user_id, platform, app_version, device_label, last_active_at, created_at",
+    // Only sessions the app has registered, as the sessions list shows them.
+    selectAllPages(() =>
+      serviceClient
+        .from("user_sessions")
+        .select("user_id, platform, app_version, device_label, last_active_at, created_at")
+        .not("refresh_token_hash", "is", null),
     ),
     selectRows(
       serviceClient,

@@ -27,10 +27,7 @@ export function readCode(text: string): string {
   return text.replace(/\D/g, "").slice(0, CODE_LENGTH);
 }
 
-type CodeBoxesProps = Pick<
-  TextInputProps,
-  "accessibilityLabel" | "autoFocus" | "inputAccessoryViewID"
-> & {
+type CodeBoxesProps = Pick<TextInputProps, "accessibilityLabel" | "autoFocus"> & {
   value: string;
   hasError?: boolean;
   onChangeCode: (code: string) => void;
@@ -43,7 +40,7 @@ type CodeBoxesProps = Pick<
  * from Messages or a password manager lands whole; the boxes only draw it.
  */
 export const CodeBoxes = forwardRef<NativeTextInput, CodeBoxesProps>(function CodeBoxes(
-  { value, hasError = false, onChangeCode, accessibilityLabel, autoFocus, inputAccessoryViewID },
+  { value, hasError = false, onChangeCode, accessibilityLabel, autoFocus },
   ref,
 ) {
   const mobileColors = useMobileColors();
@@ -79,7 +76,6 @@ export const CodeBoxes = forwardRef<NativeTextInput, CodeBoxesProps>(function Co
         autoComplete="one-time-code"
         autoFocus={autoFocus}
         caretHidden
-        inputAccessoryViewID={inputAccessoryViewID}
         inputMode="numeric"
         keyboardType="number-pad"
         ref={ref}
@@ -116,13 +112,16 @@ const createStyles = (mobileColors: MobileColors) =>
     // The phones draw the boxes by their fill, so the box being typed into is
     // the only one with a strong outline.
     boxNative: {
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: mobileColors.inputEdgeOnHalo,
       backgroundColor: mobileColors.inputBackgroundOnHalo,
     },
     boxActive: {
+      borderWidth: 1.5,
       borderColor: mobileColors.inputBorderFocused,
     },
     boxError: {
+      borderWidth: 1.5,
       borderColor: mobileColors.inputBorderError,
     },
     caret: {

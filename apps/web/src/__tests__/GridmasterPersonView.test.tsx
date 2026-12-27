@@ -358,11 +358,27 @@ describe("GridmasterPersonView", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it("goes back and impersonates in the person's active organization", async () => {
-    const { back, go } = renderView(linkedRecord());
+  it("goes back and impersonates in any of the person's active organizations", async () => {
+    const [home] = linkedRecord().organizations;
+    const elsewhere = (id: string, archivedAt: string | null) => ({
+      ...home!,
+      org: { id, name: id, slug: null },
+      membership: { ...home!.membership!, archivedAt },
+      employees: [],
+      invitations: [],
+    });
+    const { back, go } = renderView(
+      linkedRecord({
+        organizations: [
+          home!,
+          elsewhere(BIRCH, null),
+          elsewhere("cccccccc-cccc-4ccc-8ccc-cccccccccccc", "2026-06-01T00:00:00.000Z"),
+        ],
+      }),
+    );
 
     fireEvent.click(await screen.findByRole("button", { name: "Impersonate" }));
-    expect(go).toHaveBeenCalledWith({ page: "impersonate", userId: USER, orgId: ORG });
+    expect(go).toHaveBeenCalledWith({ page: "impersonate", userId: USER, orgIds: [ORG, BIRCH] });
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(back).toHaveBeenCalled();
   });

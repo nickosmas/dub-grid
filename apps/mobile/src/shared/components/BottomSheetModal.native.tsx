@@ -20,14 +20,18 @@ import BottomSheet, {
   BottomSheetView,
 } from "@expo/ui/community/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useHingeStatus } from "../layout/useHingeStatus";
 import { useMobileColors, useSheetColors } from "../providers/ThemeModeProvider";
 import { mobileSpace } from "../theme/tokens";
 import { AppText } from "./AppText";
 import { ChromeIconButton } from "./ChromeIconButton";
 import { ICON_CONTROL_SIZE } from "./icon-control-style";
 import { liftSheetActions, type ButtonProps, type LiftedActions } from "./sheet-bar-actions";
-import { isSheetMeasurement, sheetOpenSize, type SheetSizes } from "./sheet-open-size";
+import {
+  isFoldingPhone,
+  isSheetMeasurement,
+  sheetOpenSize,
+  type SheetSizes,
+} from "./sheet-open-size";
 import { BarAction } from "./SheetBarAction";
 import {
   BottomSheetModal as DrawnBottomSheetModal,
@@ -37,6 +41,7 @@ import {
   type BottomSheetModalProps,
 } from "./BottomSheetModalDrawn";
 import { AppIcon } from "./AppIcon";
+import { TAP_CLOSES_KEYBOARD } from "./keyboard-dismiss";
 
 export * from "./BottomSheetModalDrawn";
 
@@ -118,8 +123,14 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
   // page out at the screen's width from its own leading edge: the trailing side
   // ran 16 points past the sheet, cutting off the bar's action. Its page is the
   // sheet's own width.
-  const hinge = useHingeStatus();
-  const duoFloating = hinge === "closed" || (hinge !== "unknown" && !wide);
+  const folding = isFoldingPhone({
+    isIos: IS_IOS,
+    isPad: Platform.OS === "ios" && Platform.isPad,
+    windowWidth,
+    windowHeight,
+  });
+  const duoFloating = folding && !wide;
+  const pageWidth = duoFloating ? windowWidth - 2 * DUO_SHEET_INSET : windowWidth;
   const keyboardHeight = useKeyboardHeight();
   const { bottom: bottomInset, top: topInset } = useSafeAreaInsets();
   const scrollBodyMaxHeight =
@@ -172,6 +183,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
     grabber: !gate,
     footerBleed: gate ? bottomInset : 0,
     wide,
+    folding,
     androidResizable: androidResizableRef.current,
   });
   // Android's sheet is either sized to its content or full screen, and
@@ -210,7 +222,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
   return (
     <>
       {measuringFirst ? (
-        <MeasureFirst onTimeout={() => setMeasureTimedOut(true)} width={windowWidth}>
+        <MeasureFirst onTimeout={() => setMeasureTimedOut(true)} width={pageWidth}>
           <InsideSheetContext.Provider value>
             <SheetCloseContext.Provider value={closeValue}>
               <View onLayout={(event) => measure("header", event.nativeEvent.layout)}>
@@ -264,13 +276,12 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
               style={[
                 styles.sheet,
                 gate && { paddingBottom: 0 },
-                duoFloating
-                  ? { width: windowWidth - 2 * DUO_SHEET_INSET }
-                  : !wide && !resizable && { width: windowWidth },
+                (duoFloating || (!wide && !resizable)) && { width: pageWidth },
                 resizable && styles.sheetFill,
               ]}
             >
               <View
+                {...TAP_CLOSES_KEYBOARD}
                 onLayout={(event) => measure("header", event.nativeEvent.layout)}
                 style={styles.measured}
               >
@@ -282,6 +293,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
                 // a keyboard's height of blank space to scroll into.
                 <BottomSheetScrollView
                   contentContainerStyle={bodyPadding}
+                  keyboardDismissMode="on-drag"
                   keyboardShouldPersistTaps="handled"
                   // The sheet's height always counts the indicator's room, so
                   // the keyboard coming and going never resizes it.
@@ -300,6 +312,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
                 </BottomSheetScrollView>
               ) : (
                 <View
+                  {...TAP_CLOSES_KEYBOARD}
                   onLayout={(event) => measure("content", event.nativeEvent.layout)}
                   style={[styles.body, styles.measured]}
                 >

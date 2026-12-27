@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   loginAsQaAccount,
+  gridmasterMenu,
   loginAsQaGridmaster,
   loginAsQaSuperAdmin,
   QA_ADMIN_EMAIL,
@@ -62,13 +63,13 @@ test.describe("role fixtures", () => {
     await loginAsQaGridmaster(page);
 
     await expect(page).toHaveURL(new RegExp(`^${QA_GRIDMASTER_ORIGIN.replace(/\./g, "\\.")}/`));
-    await expect(page.getByRole("button", { name: "All Users" })).toBeVisible();
+    await expect(gridmasterMenu(page)).toBeVisible();
 
     // The manifest's /gridmaster entry only evidences the non-gridmaster
     // redirect; a real gridmaster renders the portal there.
     await page.goto(`${QA_GRIDMASTER_ORIGIN}/gridmaster`);
     await expect(page).not.toHaveURL(/\/(?:schedule|login)/);
-    await expect(page.getByRole("button", { name: "All Users" })).toBeVisible({ timeout: 15_000 });
+    await expect(gridmasterMenu(page)).toBeVisible({ timeout: 15_000 });
     expect(failures).toEqual([]);
   });
 });

@@ -63,11 +63,14 @@ afterAll(async () => {
   await db?.end().catch(() => undefined);
 });
 
-async function createdAlerts(id: string): Promise<number> {
+/** `gridmastersOnly` leaves out the team role that also hears about it (182). */
+async function createdAlerts(id: string, gridmastersOnly = false): Promise<number> {
   const { rows } = await db.query<{ count: string }>(
-    `SELECT count(*) FROM public.notifications
-      WHERE type = 'org_created' AND org_id IS NULL AND metadata->>'orgId' = $1`,
-    [id],
+    `SELECT count(*) FROM public.notifications n
+       JOIN public.profiles p ON p.id = n.user_id
+      WHERE n.type = 'org_created' AND n.org_id IS NULL AND n.metadata->>'orgId' = $1
+        AND (NOT $2 OR p.platform_role = 'gridmaster')`,
+    [id, gridmastersOnly],
   );
   return Number(rows[0]!.count);
 }
@@ -102,7 +105,7 @@ describe.runIf(reachable)("Gridmaster alerts and the permission actor (165, live
     await db.query(`DELETE FROM public.organizations WHERE id = $1`, [real]);
     const sandbox = await insertOrg("sandbox", `sandbox-m165-${Date.now()}`);
 
-    expect(await createdAlerts(real)).toBe(gridmasters);
+    expect(await createdAlerts(real, true)).toBe(gridmasters);
     expect(await createdAlerts(sandbox)).toBe(0);
   });
 

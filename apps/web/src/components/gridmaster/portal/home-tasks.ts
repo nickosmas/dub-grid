@@ -24,12 +24,12 @@ export function homeTasks({
 }: {
   overview: GridmasterOverview | undefined;
   billing: BillingProblem[];
-  /** What the health check says is not answering. */
+  /** What the health check says is not responding. */
   down: string[];
 }): HomeTask[] {
   const tasks: HomeTask[] = down.map((name) => ({
     id: `down-${name}`,
-    title: `${name} is not answering`,
+    title: `${name} is not responding`,
     detail: "Parts of DubGrid may not work until it does.",
     urgent: true,
     role: "engineering",
