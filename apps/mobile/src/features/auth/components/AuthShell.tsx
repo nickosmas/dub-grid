@@ -87,12 +87,9 @@ const FORM_KEYBOARD_MARGIN = mobileSpace.md;
  */
 export function AuthShell({
   children,
-  footer,
   onBrandLongPress,
 }: {
   children: ReactNode;
-  /** Rendered outside the scroll view, e.g. the shared keyboard Done bar. */
-  footer?: ReactNode;
   /** Dev-only escape hatch used by sign-in to reset first-run state. */
   onBrandLongPress?: () => void;
 }) {
@@ -232,7 +229,7 @@ export function AuthShell({
         ) : null}
         {/* A plain scroll view: `useFormKeyboardLift` moves what is in it with the
             keyboard, and is the only thing that does. A drag closes the keyboard as
-            it starts: following the finger, iOS can lock up laying out its Done bar. */}
+            it starts, so the page and the keyboard go down together. */}
         <Animated.ScrollView
           contentContainerStyle={[
             styles.scrollContent,
@@ -267,7 +264,6 @@ export function AuthShell({
           </Animated.View>
           <Animated.View style={footStyle} />
         </Animated.ScrollView>
-        {footer}
       </SafeAreaView>
     </View>
   );
