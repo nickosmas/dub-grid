@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "pg";
 import { migrationPath } from "./helpers/sql-inventory";
+import { restoreProfilePlatformColumns } from "./helpers/profile-platform-columns";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -163,6 +164,7 @@ async function seedPeriod(): Promise<void> {
 
 async function publish(applyMigration: boolean): Promise<Outcome> {
   await db.query("BEGIN");
+  await restoreProfilePlatformColumns(db);
   try {
     await db.query("LOCK TABLE public.schedule_cells IN SHARE ROW EXCLUSIVE MODE");
     if (applyMigration) await db.query(MIGRATION);
