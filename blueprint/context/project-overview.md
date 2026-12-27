@@ -954,7 +954,9 @@ one it names.
   which never move as it comes and goes (owner, 2026-12-26). The iPhone Duo's
   side column keeps Today under them.
 - Sign-in pages rise and settle with the keyboard in one movement, never frame
-  by frame, and the logo fades rather than being cut off (owner, 2026-12-26).
+  by frame. The logo never moves: it is gone before the title is halfway to
+  it, never over it, and what stays above the keyboard stays whole, never half
+  faded (owner, 2026-12-26).
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 

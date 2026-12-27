@@ -42,7 +42,12 @@ export function useFormKeyboardLift({
   visibleTop: number;
   margin: number;
   scrollY: SharedValue<number>;
-}): { lift: SharedValue<number>; footRoom: SharedValue<number> } {
+}): {
+  lift: SharedValue<number>;
+  /** Where the lift ends with the keyboard up, known before the page moves. */
+  liftTarget: SharedValue<number>;
+  footRoom: SharedValue<number>;
+} {
   const { height } = useWindowDimensions();
   const { input } = useReanimatedFocusedInput();
   const { timing } = useMotionPreference();
@@ -58,6 +63,7 @@ export function useFormKeyboardLift({
   const fieldTop = useSharedValue<number | null>(null);
   const fullLift = useSharedValue(0);
   const fullRoom = useSharedValue(0);
+  const liftTarget = useSharedValue(0);
 
   const aim = useCallback(
     (settle: boolean) => {
@@ -72,6 +78,7 @@ export function useFormKeyboardLift({
         margin,
       });
       const room = beyond > 0 ? Math.max(0, beyond + viewportBottom - pageBottom) : 0;
+      liftTarget.value = next;
       if (settle) {
         fullLift.value = withTiming(next, settling);
         fullRoom.value = withTiming(room, settling);
@@ -87,6 +94,7 @@ export function useFormKeyboardLift({
       fullRoom,
       height,
       keyboardHeight,
+      liftTarget,
       margin,
       pageBottom,
       scrollY,
@@ -152,5 +160,5 @@ export function useFormKeyboardLift({
     })();
   }, [aim, isOpen]);
 
-  return { lift, footRoom };
+  return { lift, liftTarget, footRoom };
 }
