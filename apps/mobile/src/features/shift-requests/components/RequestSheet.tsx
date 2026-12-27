@@ -13,7 +13,13 @@ import {
 } from "@dubgrid/domain";
 import { formatScheduleDayLabel } from "@dubgrid/schedule-core";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { AvatarStack } from "../../../shared/components/AvatarStack";
 import { Chip } from "../../../shared/components/Chip";
@@ -34,7 +40,7 @@ import {
 import { getSplitShiftSegmentsFromPresentation } from "../../schedule/lib/schedule";
 import { useWorkingShifts, type RequestDay, type WorkingDay } from "../hooks/useWorkingShifts";
 import { facesGiveWay } from "../lib/faces-give-way";
-import { shiftRosterKey } from "../lib/request-parties";
+import { requestDays, shiftRosterKey } from "../lib/request-parties";
 import {
   getPresentationFocusAreaName,
   getPresentationShiftLabel,
@@ -42,7 +48,6 @@ import {
 } from "../lib/request-shift-label";
 import { ManagerNote } from "./ManagerNote";
 import { RequestCardActions, type RequestCardAction } from "./RequestCardActions";
-import { requestDays } from "./RequestDetail";
 import { describeRequestRowState } from "./RequestRow";
 import { RequestMarkBadge } from "./RequestMarkBadge";
 import { RequestStatusBanner } from "./RequestStatusBanner";
@@ -209,6 +214,94 @@ function OpenRequestSheet({
       onDismiss={onDismiss}
       onOpenChange={setIsOpen}
     />
+  );
+}
+
+/**
+ * One request with room to show it all, the right pane on an open iPhone Duo
+ * and a request's own page: the sheet's card with who else works its shifts
+ * always open under it (owner, 2026-12-26). Its answers sit at the page's foot.
+ */
+export function RequestPane(props: Omit<RequestPaneViewProps, "working">) {
+  const { item } = props;
+  const days = useMemo(() => daysOf(item), [item]);
+  const partyIds = useMemo(
+    () =>
+      new Set(
+        item.kind === "request"
+          ? [item.request.requesterEmpId, item.request.targetEmpId].filter((id) => id != null)
+          : [],
+      ),
+    [item],
+  );
+  const working = useWorkingShifts(days, partyIds);
+  return <RequestPaneView {...props} working={working} />;
+}
+
+type RequestPaneViewProps = {
+  item: RequestSheetItem;
+  /** Whether the foot offers an answer; then it already says who the request waits on. */
+  answerable: boolean;
+  linkedEmployeeId: string | null;
+  viewerCanApprove: boolean;
+  approvalRequired?: boolean;
+  absenceName: string | null;
+  now: Date;
+  timeZone: string | null | undefined;
+  /** Null days while they load; hidden for someone who can't see the team's schedule. */
+  working: { days: readonly WorkingDay[] | null; hidden: boolean };
+};
+
+// Exported for the first-run tour, which shows it with a sample team.
+export function RequestPaneView({
+  item,
+  answerable,
+  linkedEmployeeId,
+  viewerCanApprove,
+  approvalRequired,
+  absenceName,
+  now,
+  timeZone,
+  working,
+}: RequestPaneViewProps) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const day = (date: string) => formatScheduleDayLabel(date, now, timeZone);
+  const scope = workingScope(item, daysOf(item));
+  const people = working.days ? peopleOf(working.days) : null;
+  return (
+    <View style={styles.pane}>
+      <View style={styles.header}>
+        {item.kind === "request" ? (
+          <RequestSummary
+            absenceName={absenceName}
+            answerable={answerable}
+            approvalRequired={approvalRequired}
+            day={day}
+            linkedEmployeeId={linkedEmployeeId}
+            request={item.request}
+            viewerCanApprove={viewerCanApprove}
+          />
+        ) : (
+          <OpenShiftSummary day={day} openShift={item.openShift} />
+        )}
+      </View>
+      {working.hidden ? null : (
+        <View style={styles.paneWorking}>
+          <Text accessibilityRole="header" style={styles.sentence}>
+            {people ? workingLabel(people.length, scope) : "Who's working"}
+          </Text>
+          {working.days && people && people.length > 0 ? (
+            <WorkingList
+              day={day}
+              days={working.days}
+              namesDay={working.days.length > 1}
+              style={styles.paneList}
+            />
+          ) : null}
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -613,15 +706,17 @@ function WorkingList({
   days,
   day,
   namesDay,
+  style,
 }: {
   days: readonly WorkingDay[];
   day: (date: string) => string;
   namesDay: boolean;
+  style?: StyleProp<ViewStyle>;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   return (
-    <View style={styles.list}>
+    <View style={[styles.list, style]}>
       {days.flatMap(({ date, shifts }) =>
         shifts.map((shift) => (
           <View key={`${date}-${shift.key}`}>
@@ -659,6 +754,19 @@ const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     header: {
       gap: mobileSpace.md,
+    },
+    pane: {
+      gap: mobileSpace.md,
+    },
+    paneWorking: {
+      gap: mobileSpace.sm,
+      paddingTop: mobileSpace.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: mobileColors.border,
+    },
+    // On a page the list sits on the page's own gutter, not the sheet's.
+    paneList: {
+      paddingHorizontal: 0,
     },
     who: {
       flexDirection: "row",

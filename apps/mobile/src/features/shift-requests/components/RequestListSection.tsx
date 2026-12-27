@@ -131,12 +131,6 @@ export const PAST_REQUESTS_PILL_CLEARANCE =
  * Drawn in a `Screen`'s overlay, which knows where its visible area ends.
  */
 export function PastRequestsPill({ onPress }: { onPress: () => void }) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const tone = useMemo(
-    () => calmPillTone([mobileColors.background], isDark),
-    [mobileColors.background, isDark],
-  );
   const visibleBottom = useScreenVisibleBottom();
   // Clear of the iPhone Duo's side column, where its tab bar stands.
   const side = getScreenSidePadding(useSafeAreaInsets(), getScreenGutter() + getFootPillInset());
@@ -163,15 +157,28 @@ export function PastRequestsPill({ onPress }: { onPress: () => void }) {
           top === null ? pillStyles.unplaced : { top },
         ]}
       >
-        <CalmPill
-          icon={(color) => <AppIcon color={color} name="history" size={CALM_PILL_ICON_SIZE + 2} />}
-          label="Past requests"
-          lift={mobileElevation("card", isDark)}
-          tone={tone}
-          onPress={onPress}
-        />
+        <PastRequestsButton onPress={onPress} />
       </View>
     </View>
+  );
+}
+
+/** Past requests as the see-through pill itself, wherever its parent sets it. */
+export function PastRequestsButton({ onPress }: { onPress: () => void }) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const tone = useMemo(
+    () => calmPillTone([mobileColors.background], isDark),
+    [mobileColors.background, isDark],
+  );
+  return (
+    <CalmPill
+      icon={(color) => <AppIcon color={color} name="history" size={CALM_PILL_ICON_SIZE + 2} />}
+      label="Past requests"
+      lift={mobileElevation("card", isDark)}
+      tone={tone}
+      onPress={onPress}
+    />
   );
 }
 

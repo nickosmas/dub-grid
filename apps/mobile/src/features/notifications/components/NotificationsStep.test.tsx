@@ -94,7 +94,7 @@ describe("NotificationsStep", () => {
 
     expect(screen.getByText(/^Your schedule for .+ changed$/)).toBeInTheDocument();
     expect(screen.getByText("Pickup request approved")).toBeInTheDocument();
-    expect(screen.getByText("Schedule updated")).toBeInTheDocument();
+    expect(screen.getByText("Swap request for you")).toBeInTheDocument();
   });
 
   it("shows a manager a request to approve among them", async () => {
@@ -102,7 +102,7 @@ describe("NotificationsStep", () => {
     await renderStep();
 
     expect(screen.getByText("Pickup request to approve")).toBeInTheDocument();
-    expect(screen.queryByText("Schedule updated")).not.toBeInTheDocument();
+    expect(screen.queryByText("Swap request for you")).not.toBeInTheDocument();
   });
 
   it("never shows signed out", async () => {
