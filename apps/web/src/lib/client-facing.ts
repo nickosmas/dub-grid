@@ -20,8 +20,8 @@ export function formatClientLabel(value: string | null | undefined): string {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-/** Who customers see behind a change a Gridmaster made; the role name stays internal. */
-export const DUBGRID_SUPPORT_ACTOR_LABEL = "DubGrid";
+/** Who customers see behind a billing change the DubGrid team made, whoever made it. */
+export const DUBGRID_BILLING_ACTOR_LABEL = "DubGrid Billing";
 
 const ORGANIZATION_ROLE_LABELS: Record<string, string> = {
   admin: "Admin",

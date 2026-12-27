@@ -19,11 +19,10 @@ import {
   formatActivityDayDate,
   formatActivityTime,
   formatActivityTimestamp,
-  getAuditActorLabel,
   getAuditActorSecondaryLabel,
   type ActivityDayGroup,
 } from "@/lib/activity-log-utils";
-import { DUBGRID_SUPPORT_ACTOR_LABEL } from "@/lib/client-facing";
+import { DUBGRID_ACTOR_ID } from "@/lib/audit/support-access";
 import { isActivityGroup, type ActivityListItem } from "@/lib/audit/grouping";
 import { describeActivityItem, isHighRiskAction } from "@/lib/audit/activity-view";
 import {
@@ -255,10 +254,10 @@ function ActivityRow<T extends ActivityTableEntry>({
   );
 }
 
-/** Who did it, by their own name even where the row says "You"; none for the system or DubGrid support. */
+/** Who did it, by their own name even where the row says "You"; none for the system or a DubGrid team. */
 function ActorFace({ entry }: { entry: ActivityEntryLike }) {
   if (!entry.actorId || !entry.actorName) return null;
-  if (getAuditActorLabel(entry) === DUBGRID_SUPPORT_ACTOR_LABEL) return null;
+  if (entry.actorId === DUBGRID_ACTOR_ID) return null;
   return (
     <PersonAvatar
       person={{ id: entry.actorId, avatarColor: entry.actorAvatarColor }}
