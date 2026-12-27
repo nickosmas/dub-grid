@@ -59,7 +59,7 @@ export const SAMPLE_ROLES = [
 ];
 
 export const SAMPLE_ABSENCES = [
-  { name: "Off", label: "X", color: "#E2E8F0", text_color: "#1E293B" },
+  { name: "Off", label: "X", color: "#E5E5E5", text_color: "#262626" },
   { name: "Vacation", label: "V", color: "#A5F3FC", text_color: "#155E75" },
   { name: "Sick", label: "S", color: "#FECDD3", text_color: "#9F1239" },
   { name: "Paid Time Off", label: "PTO", color: "#FDE68A", text_color: "#92400E" },

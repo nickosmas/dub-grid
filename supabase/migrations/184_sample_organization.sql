@@ -220,7 +220,7 @@ CREATE OR REPLACE FUNCTION public.check_employee_email_belongs_to_user()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public'
+SET search_path = 'public'
 AS $function$
 DECLARE
   v_email_owner UUID;
