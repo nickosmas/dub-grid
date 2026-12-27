@@ -164,7 +164,7 @@ function whose(d: AuditDetails, ctx: AuditContext, fallback: string, pageForm = 
 
 /** The person a view followed, or the access role it was shown as. */
 function visitedAs(d: AuditDetails, ctx: AuditContext): string {
-  if (d.text("targetUserId")) return who(d, ctx, "a member");
+  if (d.has("targetUserId")) return who(d, ctx, "a member");
   const role = d.label("role") ?? "User";
   return `${role === "Admin" ? "an" : "a"} ${role}`;
 }
@@ -2004,7 +2004,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     severity: "warning",
     headline: (d, ctx) => {
       const place = ctx.orgName ?? "an organization";
-      return d.text("targetUserId")
+      return d.has("targetUserId")
         ? `Started a view-only session in ${place} as ${who(d, ctx, "a team member", "this person")}`
         : `Started a view-only session in ${place} as ${d.label("role") ?? "User"}`;
     },

@@ -4,6 +4,7 @@ import type { EnrichedAuditEntry } from "./enrich";
 import { isSystemActivity } from "./grouping";
 import { forOrganizationReader } from "./support-access";
 
+const MEMBER_ID = "8f3ccbf3-67a4-48e5-885b-34f65282726f";
 const REASON = "Payroll dispute raised by the owner";
 
 function entry(overrides: Partial<EnrichedAuditEntry> = {}): EnrichedAuditEntry {
@@ -45,7 +46,12 @@ describe("a visit as the organization reads it", () => {
     const viewed = forOrganizationReader(
       entry({
         ...followed,
-        details: { initiated_by: "gridmaster", role: "user", reason: REASON, targetUserId: "u-1" },
+        details: {
+          initiated_by: "gridmaster",
+          role: "user",
+          reason: REASON,
+          targetUserId: MEMBER_ID,
+        },
       }),
     );
     const used = forOrganizationReader(
@@ -53,12 +59,24 @@ describe("a visit as the organization reads it", () => {
         ...followed,
         action: "impersonation.started",
         resourceType: "impersonation_session",
-        details: { initiated_by: "gridmaster", justification: REASON, targetUserId: "u-1" },
+        details: { initiated_by: "gridmaster", justification: REASON, targetUserId: MEMBER_ID },
       }),
     );
     expect(describeAction(viewed)).toBe("Viewed your organization as Carol Henderson");
     expect(describeAction(used)).toBe("Used Carol Henderson's account");
     expect(formatDetails(used)).toEqual([{ label: "Access", value: "Can make changes" }]);
+  });
+
+  it("names the member in Gridmaster's own log too", () => {
+    const details = {
+      initiated_by: "gridmaster",
+      role: "user",
+      reason: REASON,
+      targetUserId: MEMBER_ID,
+    };
+    expect(describeAction(entry({ targetLabel: "Carol Henderson", details }))).toBe(
+      "Started a view-only session in Calm Haven as Carol Henderson",
+    );
   });
 
   it("carries no reason, session or team member", () => {
