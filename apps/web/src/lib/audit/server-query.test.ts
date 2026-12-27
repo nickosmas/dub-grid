@@ -2,17 +2,30 @@ import { describe, expect, it, vi } from "vitest";
 import { fetchFilteredAuditRows } from "./server-query";
 
 describe("fetchFilteredAuditRows", () => {
+  it.each([
+    ["org", "get_filtered_audit_log"],
+    ["platform", "get_platform_audit_log"],
+  ] as const)("reads as the %s audience through %s", async (audience, reader) => {
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    await fetchFilteredAuditRows({ rpc } as never, {}, audience);
+    expect(rpc).toHaveBeenCalledWith(reader, expect.anything());
+  });
+
   it("passes target and high-risk filters to the database before pagination", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: [{ id: 1 }], error: null });
 
-    const rows = await fetchFilteredAuditRows({ rpc } as never, {
-      actionPrefixes: ["employee.", "invitation."],
-      highRiskOnly: true,
-      limit: 50,
-      offset: 100,
-      orgId: "11111111-1111-4111-8111-111111111111",
-      target: "Mina Diaz",
-    });
+    const rows = await fetchFilteredAuditRows(
+      { rpc } as never,
+      {
+        actionPrefixes: ["employee.", "invitation."],
+        highRiskOnly: true,
+        limit: 50,
+        offset: 100,
+        orgId: "11111111-1111-4111-8111-111111111111",
+        target: "Mina Diaz",
+      },
+      "org",
+    );
 
     expect(rows).toEqual([{ id: 1 }]);
     expect(rpc).toHaveBeenCalledWith("get_filtered_audit_log", {

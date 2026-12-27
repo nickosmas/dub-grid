@@ -1,4 +1,10 @@
+import type { Audience } from "@dubgrid/domain";
 import type { SupabaseClient } from "@supabase/supabase-js";
+
+const READER = {
+  org: "get_filtered_audit_log",
+  platform: "get_platform_audit_log",
+} as const satisfies Record<Audience, string>;
 
 export type AuditLogQuery = {
   orgId?: string;
@@ -15,11 +21,13 @@ export type AuditLogQuery = {
   offset?: number;
 };
 
+/** Only a Gridmaster's reading searches and returns what an entry keeps private. */
 export async function fetchFilteredAuditRows(
   serviceClient: SupabaseClient,
   filters: AuditLogQuery,
+  audience: Audience,
 ): Promise<Record<string, unknown>[]> {
-  const { data, error } = await serviceClient.rpc("get_filtered_audit_log", {
+  const { data, error } = await serviceClient.rpc(READER[audience], {
     p_action: filters.action ?? null,
     p_action_prefix: filters.actionPrefix ?? null,
     p_action_prefixes: filters.actionPrefixes?.length ? filters.actionPrefixes : null,

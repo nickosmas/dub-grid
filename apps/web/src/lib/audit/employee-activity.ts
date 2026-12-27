@@ -273,7 +273,9 @@ export async function fetchEmployeeAuditRows(
   }
 
   const actions = options.actions === undefined ? PERSON_ACTIVITY_ACTIONS : options.actions;
-  let query = serviceClient.from("audit_log").select("*").eq("org_id", orgId);
+  // Every action is a Gridmaster's reading, which includes what an entry keeps private.
+  const log = actions ? serviceClient.from("audit_log") : serviceClient.from("audit_log_full");
+  let query = log.select("*").eq("org_id", orgId);
   if (actions) query = query.in("action", [...actions]);
   const { data, error } = await query
     .or(targets.join(","))

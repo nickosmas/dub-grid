@@ -157,6 +157,7 @@ describe("POST /api/gridmaster/audit-log/export", () => {
     expect(fetchFilteredAuditRows).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ highRiskOnly: true, limit: 1000 }),
+      "platform",
     );
   });
 });
