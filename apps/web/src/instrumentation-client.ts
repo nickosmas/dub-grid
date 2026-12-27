@@ -7,6 +7,7 @@
 // already granted, or live via the consent-changed event).
 import "@/lib/zod-jitless";
 import {
+  browserReportingEnabled,
   init,
   addIntegration,
   getClient,
@@ -50,14 +51,15 @@ async function attachSessionReplay(): Promise<void> {
   // asynchronously as well — getClient() is undefined for the first moments of
   // the page, so checking it before that resolves would silently deny replay to
   // a consenting visitor.
+  if (!browserReportingEnabled()) return;
   const replay = await loadReplayIntegration();
   if (!replay || !getClient()) return;
   addIntegration(replay);
 }
 
-init({
+init(() => ({
   dsn: SENTRY_DSN,
-  enabled: !!SENTRY_DSN,
+  enabled: !!SENTRY_DSN && browserReportingEnabled(),
 
   // Never at boot. Error monitoring is what has to be up immediately; replay
   // is attached afterwards, and only for a consenting visitor.
@@ -74,7 +76,7 @@ init({
 
   // Filter out browser extension errors
   beforeSend,
-});
+}));
 
 // Attach Session Replay the moment the user grants analytics consent, without
 // requiring a page reload. Guard against double-attach.

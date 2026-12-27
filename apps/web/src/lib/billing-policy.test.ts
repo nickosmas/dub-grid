@@ -13,11 +13,21 @@ import {
   resetBillingPolicyMemoForTests,
 } from "./billing-policy";
 
-function clientReturning(result: { data: unknown; error: unknown }) {
+function clientReturning(
+  result: { data: unknown; error: unknown },
+  paymentsSwitch: { data: unknown; error: unknown } = { data: { enabled: true }, error: null },
+) {
   const maybeSingle = vi.fn(async () => result);
   return {
     maybeSingle,
-    from: vi.fn(() => ({ select: () => ({ eq: () => ({ maybeSingle }) }) })),
+    from: vi.fn((table: string) => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle:
+            table === "platform_feature_flags" ? async () => paymentsSwitch : maybeSingle,
+        }),
+      }),
+    })),
   };
 }
 
@@ -60,6 +70,25 @@ describe("getPlatformBillingPolicy", () => {
     });
   });
 
+  it("dates the payments switch, and keeps the last answer when it can't be read", async () => {
+    const off = clientReturning(
+      { data: platformRow, error: null },
+      { data: { enabled: false, updated_at: "2026-12-20T00:00:00Z" }, error: null },
+    );
+    await expect(getPlatformBillingPolicy(off)).resolves.toMatchObject({
+      paymentsOffSince: "2026-12-20T00:00:00Z",
+    });
+    await invalidatePlatformBillingPolicyCache();
+
+    const failing = clientReturning(
+      { data: platformRow, error: null },
+      { data: null, error: { message: "down" } },
+    );
+    await expect(getPlatformBillingPolicy(failing)).resolves.toMatchObject({
+      paymentsOffSince: "2026-12-20T00:00:00Z",
+    });
+  });
+
   it("reads the platform row once and serves it from the memo", async () => {
     const client = clientReturning({ data: platformRow, error: null });
 
@@ -72,6 +101,7 @@ describe("getPlatformBillingPolicy", () => {
       trialReminderDays: 10,
       paymentGraceDays: 7,
       billingOffSince: null,
+      paymentsOffSince: null,
     });
     expect(second).toBe(first);
     expect(client.maybeSingle).toHaveBeenCalledTimes(1);

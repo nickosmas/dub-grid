@@ -23,7 +23,7 @@ export function scheduleSignInMovedNotice(
   if (!email) return;
   after(async () => {
     try {
-      const config = getInvitationEmailConfig();
+      const config = await getInvitationEmailConfig();
       if (!config) return;
       const { data: organization } = await serviceClient
         .from("organizations")

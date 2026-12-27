@@ -40,7 +40,7 @@ export function scheduleImpersonationNotice(notice: ImpersonationNotice): void {
 }
 
 async function sendImpersonationNotice(notice: ImpersonationNotice): Promise<void> {
-  const config = getInvitationEmailConfig();
+  const config = await getInvitationEmailConfig();
   if (!config) {
     logger.warn({ kind: notice.kind }, "Impersonation notice not sent: no email provider");
     return;

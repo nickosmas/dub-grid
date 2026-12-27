@@ -6,6 +6,9 @@ const fetchMobileOrganizationMembershipRows = vi.fn();
 const fetchMobileOrganizationRowById = vi.fn();
 const fetchMobileProfilePlatformRole = vi.fn();
 
+const isFeatureEnabled = vi.hoisted(() => vi.fn(async (_key: string) => true));
+vi.mock("@/lib/feature-flags", () => ({ isFeatureEnabled }));
+
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({}),
 }));
@@ -83,6 +86,14 @@ describe("GET mobile org-status route", () => {
       },
     ]);
     fetchMobileOrganizationRowById.mockResolvedValue(ORG_ROW);
+  });
+
+  it("says the app is switched off before anything else", async () => {
+    isFeatureEnabled.mockResolvedValueOnce(false);
+    const { GET } = await import("./org-status");
+    const response = await GET(makeRequest(null));
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ code: "app_unavailable" });
   });
 
   it("rejects requests with no bearer token", async () => {

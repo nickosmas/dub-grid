@@ -32,7 +32,8 @@ export function dashboardFrameStyles(isMobile: boolean, isTablet: boolean) {
       ? {
           display: "flex",
           flexDirection: "column",
-          height: "calc(100dvh - var(--dg-app-shell-header-height))",
+          height:
+            "calc(100dvh - var(--dg-app-shell-header-height) - var(--dg-app-shell-notice-height))",
           overflow: "hidden",
         }
       : {}),

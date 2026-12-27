@@ -6,7 +6,14 @@ vi.mock("@/lib/cache-broadcast", () => ({ listenForInvalidations: () => () => {}
 
 const { makeQueryClient } = await import("./QueryProvider");
 
-const flags = { stripe: false, csvImport: true, csvExport: true, reports: false, printing: true };
+const flags = {
+  stripe: false,
+  email: true,
+  csvImport: true,
+  csvExport: true,
+  reports: false,
+  printing: true,
+};
 
 describe("makeQueryClient", () => {
   afterEach(() => {

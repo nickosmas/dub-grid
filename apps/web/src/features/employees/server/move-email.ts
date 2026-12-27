@@ -174,7 +174,7 @@ export async function moveStaffRecordToNewEmail(
         ),
       };
     }
-    if (!getInvitationEmailConfig())
+    if (!(await getInvitationEmailConfig()))
       return { response: createInvitationEmailUnavailableResponse() };
 
     const { data: movedRow, error: moveError } = await orgDb(serviceClient, orgId)

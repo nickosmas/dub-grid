@@ -246,6 +246,7 @@ export const APP_ICONS = {
     codepoint: 0xef44,
   },
   phone: { ios: "iphone", extent: 1.24, android: "smartphone", codepoint: 0xe32c },
+  phoneOff: { ios: "iphone.slash", extent: 1.24, android: "mobile_off", codepoint: 0xe201 },
   computer: { ios: "desktopcomputer", extent: 1.43, android: "desktop_windows", codepoint: 0xe30c },
   unknownDevice: {
     ios: "questionmark.circle",

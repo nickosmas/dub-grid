@@ -42,6 +42,7 @@ import CustomSelect from "@/components/CustomSelect";
 import ScrollableTabs from "@/components/ScrollableTabs";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { NumericBadge } from "@/components/ui/numeric-badge";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
 
 const SORT_OPTIONS = [
   { value: "seniority" as const, label: "Seniority" },
@@ -97,6 +98,9 @@ interface ToolbarProps {
   isImportingPrevious?: boolean;
   onPrintOpen?: () => void;
   onExportCSV?: () => void;
+  /** Switched off by DubGrid: the button stays and says why. */
+  printingOff?: boolean;
+  csvExportOff?: boolean;
   presenceSlot?: React.ReactNode;
   /** Badge count for shift requests: every active request for approvers, otherwise the ones awaiting my answer. */
   requestsBadgeCount?: number;
@@ -329,6 +333,9 @@ export interface ToolsAvailability {
   hasBulkDeleteEntries: boolean;
   periodPassed: boolean;
   isBulkDeleteMode: boolean;
+  /** What DubGrid has switched off for now. */
+  printingOff?: boolean;
+  csvExportOff?: boolean;
 }
 
 /** Why each schedule tool can't be used right now, or null where it can. */
@@ -338,11 +345,17 @@ export function toolsDisabledReasons({
   hasBulkDeleteEntries,
   periodPassed,
   isBulkDeleteMode,
+  printingOff = false,
+  csvExportOff = false,
 }: ToolsAvailability) {
   const noStaff = hasGridRows ? null : "Nobody is shown for this period";
   return {
-    print: noStaff ?? (hasScheduleEntries ? null : "Nothing scheduled to print"),
-    exportCsv: noStaff ?? (hasScheduleEntries ? null : "Nothing scheduled to export"),
+    print: printingOff
+      ? OUTAGE_REASONS.print
+      : (noStaff ?? (hasScheduleEntries ? null : "Nothing scheduled to print")),
+    exportCsv: csvExportOff
+      ? OUTAGE_REASONS.export
+      : (noStaff ?? (hasScheduleEntries ? null : "Nothing scheduled to export")),
     bulkDelete: isBulkDeleteMode
       ? null
       : periodPassed
@@ -616,6 +629,8 @@ export default function Toolbar({
   isImportingPrevious,
   onPrintOpen,
   onExportCSV,
+  printingOff,
+  csvExportOff,
   presenceSlot,
   requestsBadgeCount = 0,
   onRequestsToggle,
@@ -746,6 +761,8 @@ export default function Toolbar({
     hasBulkDeleteEntries,
     periodPassed,
     isBulkDeleteMode: Boolean(isBulkDeleteMode),
+    printingOff,
+    csvExportOff,
   });
 
   // `hideTwoWeek` already covers every width a phone can be, and the page

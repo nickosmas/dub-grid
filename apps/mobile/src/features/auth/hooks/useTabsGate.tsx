@@ -98,6 +98,7 @@ export function useTabsGate(): TabsGateResult {
       kind: "blocked",
       element: (
         <NetworkConnectionRecoveryScreen
+          error={bootstrapQuery.error ?? bootstrapQuery.failureReason}
           onRetry={() => bootstrapQuery.refetch().then(() => undefined)}
           isRetrying={bootstrapQuery.isFetching}
         />

@@ -98,6 +98,7 @@ import {
 } from "./access-token";
 import { getMobileEnvConfig } from "./env";
 import { reportServerReached } from "./network-state-source";
+import { clearAppOutage, isAppOutageError, reportAppOutage } from "./app-outage";
 import { isAppUpdateRequiredError, reportAppUpdateRequired } from "./app-update";
 import { getStoredValue, setStoredValue } from "./local-storage";
 import { startForegroundDeadline } from "./foreground-deadline";
@@ -277,7 +278,7 @@ async function mobileRequest<T>(
   });
 
   try {
-    return await createJsonApiRequest({
+    const answer = await createJsonApiRequest({
       baseUrl,
       path,
       init: {
@@ -301,8 +302,12 @@ async function mobileRequest<T>(
         serverTiming = response.headers?.get?.("server-timing") ?? null;
       },
     });
+    // Signing in works during an outage, so only a signed-in answer ends it.
+    if (requestToken !== null) clearAppOutage();
+    return answer;
   } catch (error) {
     if (timedOut) throw new MobileRequestTimeoutError();
+    if (isAppOutageError(error)) reportAppOutage();
     if (isAppUpdateRequiredError(error)) reportAppUpdateRequired();
     throw error;
   } finally {

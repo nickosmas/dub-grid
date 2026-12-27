@@ -8,6 +8,8 @@ import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
 import { getServiceClient } from "@/lib/supabase-service";
 import { invalidatePlatformFlagsCache, PLATFORM_FLAGS_TAG } from "@/lib/feature-flags";
+import { invalidatePlatformBillingPolicyCache } from "@/lib/billing-policy";
+import { platformSwitch } from "@/features/gridmaster/platform-switches";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
@@ -27,24 +29,18 @@ async function dropFlagCaches(): Promise<void> {
   // direct spelling, but it is Server-Action-only and this codebase has no
   // Server Actions.)
   revalidateTag(PLATFORM_FLAGS_TAG, { expire: 0 });
+  // The billing policy carries when payments went off.
+  await invalidatePlatformBillingPolicyCache();
 }
 
 const BILLING_FLAG = "stripe";
+const UNIQUE_VIOLATION = "23505";
 
 const updateSchema = z.object({
   key: z.string().min(1),
   enabled: z.boolean(),
-  expectedUpdatedAt: z.string(),
-});
-
-const createSchema = z.object({
-  key: z
-    .string()
-    .min(1)
-    .max(64)
-    .regex(/^[a-z0-9_]+$/, "Use lowercase letters, numbers, and underscores only."),
-  description: z.string().min(1).max(500),
-  enabled: z.boolean().default(true),
+  // Null for a switch nobody has touched, which has no row yet.
+  expectedUpdatedAt: z.string().nullable(),
 });
 
 type PlatformFlagRow = {
@@ -118,6 +114,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
   }
   const { key, enabled, expectedUpdatedAt } = parsed.data;
+  const known = platformSwitch(key);
+  if (!known) return NextResponse.json({ error: "Unknown feature flag." }, { status: 404 });
   // Turning this one off stops billing for every organization.
   if (key === BILLING_FLAG && !enabled) {
     const refusal = refusePlatformAction(auth, "billing.switch");
@@ -127,14 +125,19 @@ export async function POST(req: NextRequest) {
   try {
     const serviceClient = getServiceClient();
 
-    const { data: updated, error } = await serviceClient
-      .from("platform_feature_flags")
-      .update({ enabled, updated_by: user.id })
-      .eq("key", key)
-      .eq("updated_at", expectedUpdatedAt)
+    const flags = serviceClient.from("platform_feature_flags");
+    const written =
+      expectedUpdatedAt === null
+        ? flags.insert({ key, enabled, description: known.whenOff, updated_by: user.id })
+        : flags
+            .update({ enabled, updated_by: user.id })
+            .eq("key", key)
+            .eq("updated_at", expectedUpdatedAt);
+    const { data: updated, error } = await written
       .select("key, enabled, description, updated_by, updated_at")
       .maybeSingle();
-    if (error) throw error;
+    // Someone else's first change created the row in the meantime.
+    if (error && error.code !== UNIQUE_VIOLATION) throw error;
 
     if (!updated) {
       const { data: current } = await serviceClient
@@ -178,100 +181,6 @@ export async function POST(req: NextRequest) {
     logger.error({ err, key }, "Failed to update platform feature flag");
     return NextResponse.json(
       { error: "Couldn't update that control. Try again." },
-      { status: 500 },
-    );
-  }
-}
-
-/**
- * PUT creates a new flag (POST above only toggles an existing one). This is what lets a
- * gridmaster add a new kill switch entirely from the UI — no migration or DB script needed,
- * since isFeatureEnabled() already fails open on any key that doesn't have a row yet.
- */
-export async function PUT(req: NextRequest) {
-  const csrfError = validateCsrfOrigin(req);
-  if (csrfError) return csrfError;
-
-  const auth = await requirePlatformPermission(req, "features.manage");
-  if ("response" in auth) return auth.response;
-  const { user } = auth;
-
-  const { limited, reset, misconfigured } = await checkRateLimit(apiLimiter, user.id);
-  if (misconfigured) {
-    return NextResponse.json({ error: API_ERRORS.SERVICE_UNAVAILABLE }, { status: 503 });
-  }
-  if (limited) {
-    return NextResponse.json(
-      { error: API_ERRORS.RATE_LIMITED },
-      { status: 429, headers: { "Retry-After": String(retryAfterSeconds(reset)) } },
-    );
-  }
-
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: API_ERRORS.INVALID_BODY }, { status: 400 });
-  }
-
-  const parsed = createSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Invalid input" },
-      { status: 400 },
-    );
-  }
-  const { key, description, enabled } = parsed.data;
-
-  try {
-    const serviceClient = getServiceClient();
-
-    const { data: created, error } = await serviceClient
-      .from("platform_feature_flags")
-      .insert({ key, description, enabled, updated_by: user.id })
-      .select("key, enabled, description, updated_by, updated_at")
-      .maybeSingle();
-
-    if (error) {
-      if (error.code === "23505") {
-        return NextResponse.json(
-          { error: "A feature control with that key already exists." },
-          { status: 409 },
-        );
-      }
-      throw error;
-    }
-
-    await dropFlagCaches();
-
-    // Best-effort audit — the create already succeeded and must not be reported as
-    // failed to the gridmaster just because the audit write hiccuped.
-    try {
-      await writeGridmasterAuditLog({
-        serviceClient,
-        actor: user,
-        action: "platform_feature_flags.created",
-        resourceType: "platform_feature_flag",
-        resourceId: key,
-        details: { key, enabled, description },
-        request: req,
-      });
-    } catch (auditErr) {
-      logger.error(
-        { err: auditErr, key },
-        "Failed to write audit log for platform feature flag creation",
-      );
-    }
-
-    return NextResponse.json(
-      { flag: toPlatformFeatureFlag(created as PlatformFlagRow) },
-      { status: 201 },
-    );
-  } catch (err) {
-    Sentry.captureException(err, { extra: { context: "gridmaster-platform-flags-put" } });
-    logger.error({ err, key }, "Failed to create platform feature flag");
-    return NextResponse.json(
-      { error: "Couldn't create that control. Try again." },
       { status: 500 },
     );
   }

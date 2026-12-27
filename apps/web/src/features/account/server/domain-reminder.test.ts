@@ -37,6 +37,9 @@ vi.mock("@/lib/email", () => ({
   emailBaseUrl: () => "https://example.com",
   emailOrgUrl: (slug: string) => `https://${slug}.example.com`,
 }));
+const isFeatureEnabled = vi.hoisted(() => vi.fn(async (_key: string) => true));
+vi.mock("@/lib/feature-flags", () => ({ isFeatureEnabled }));
+
 vi.mock("@/lib/sentry", () => ({ captureException: vi.fn() }));
 
 import { handleDomainReminderRequest } from "./domain-reminder";
@@ -67,6 +70,13 @@ describe("handleDomainReminderRequest", () => {
       ],
       error: null,
     });
+  });
+
+  it("says so for every address while email is switched off", async () => {
+    isFeatureEnabled.mockResolvedValueOnce(false);
+    const response = await handleDomainReminderRequest(request());
+    expect(response.status).toBe(503);
+    expect(mocks.afterTasks).toHaveLength(0);
   });
 
   it("answers before looking anything up, then emails the address its organizations", async () => {

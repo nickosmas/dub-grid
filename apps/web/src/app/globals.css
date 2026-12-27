@@ -102,6 +102,8 @@
   /* Layout, type, spacing, radii, motion, and state effects. */
   --header-height: 56px;
   --dg-app-shell-header-height: var(--header-height);
+  /* How much of the outage banner still shows under the header. */
+  --dg-app-shell-notice-height: 0px;
   --dg-toolbar-h: 38px;
   --dg-fs-navigation-item: 14px;
   --dg-type-attention-primary-color: var(--dg-color-text-primary);

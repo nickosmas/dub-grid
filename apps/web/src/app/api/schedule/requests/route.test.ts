@@ -55,6 +55,7 @@ vi.mock("@/features/schedule/server/request-work-limits", () => ({
 }));
 
 import { POST } from "./route";
+import { resolvedWithinClause } from "./history";
 
 describe("POST /api/schedule/requests", () => {
   beforeEach(() => {
@@ -900,12 +901,15 @@ describe("POST /api/schedule/requests", () => {
         };
         query.then = (resolve: (value: unknown) => void) => {
           if (!recorded.head) return resolve({ data: pageRows, error: null });
-          const status = recorded.calls.find(
-            ([method, args]) => method === "eq" && args[0] === "status",
-          );
-          const isMonth = recorded.calls.some(([method]) => method === "gte");
+          const clauses = recorded.calls
+            .filter(([method]) => method === "or")
+            .map(([, args]) => String(args[0]));
+          const status = clauses
+            .map((clause) => /^status\.eq\.(\w+)/.exec(clause)?.[1])
+            .find(Boolean);
+          const isMonth = clauses.some((clause) => clause.startsWith("and(resolved_at.gte."));
           return resolve({
-            count: isMonth ? 30 : OUTCOME_COUNTS[status?.[1][1] as string],
+            count: isMonth ? 30 : OUTCOME_COUNTS[status as string],
             error: null,
           });
         };
@@ -945,6 +949,9 @@ describe("POST /api/schedule/requests", () => {
       });
     }
 
+    const OVER = expect.stringMatching(
+      /^status\.in\.\(approved,rejected,cancelled,expired\),and\(status\.in\.\(open,pending_approval\),expires_at\.lte\./,
+    );
     const page = (queries: Recorded[]) => queries.find((query) => !query.head)!;
     const callsOf = (query: Recorded, method: string) =>
       query.calls.filter(([name]) => name === method).map(([, args]) => args);
@@ -967,19 +974,36 @@ describe("POST /api/schedule/requests", () => {
       expect(body.requests).toHaveLength(25);
       expect(body.nextCursor).toEqual({ resolvedAt: rows[24].resolved_at, id: rows[24].id });
       const pageQuery = page(queries);
-      expect(callsOf(pageQuery, "in")).toEqual([
-        ["status", ["approved", "rejected", "cancelled", "expired"]],
-      ]);
       expect(callsOf(pageQuery, "order")).toEqual([
-        ["resolved_at", { ascending: false, nullsFirst: false }],
+        ["resolved_at", { ascending: false, nullsFirst: true }],
         ["id", { ascending: false }],
       ]);
       // One row past the page says whether there is another.
       expect(callsOf(pageQuery, "range")).toEqual([[0, 25]]);
-      expect(callsOf(pageQuery, "or")).toEqual([]);
+      // Decided, or still waiting past the time it ran out.
+      expect(callsOf(pageQuery, "or")).toEqual([[OVER]]);
       expect(body.counts).toEqual({ ...OUTCOME_COUNTS, all: 1284 });
       // The month count is the whole month's, not the rows on this page.
       expect(body.monthCounts).toEqual({ "2026-12": 30, "2026-11": 30 });
+    });
+
+    it("shows a request that ran out as expired before the hourly job marks it", async () => {
+      mockHistoryContext(REVIEWER, [
+        {
+          ...historyRow(0, null as never),
+          status: "pending_approval",
+          expires_at: "2026-11-20T10:00:00+00:00",
+        },
+      ]);
+
+      const response = await POST(historyRequest());
+
+      const body = (await response.json()) as {
+        requests: Array<{ status: string }>;
+        monthCounts: Record<string, number>;
+      };
+      expect(body.requests[0]!.status).toBe("expired");
+      expect(Object.keys(body.monthCounts)).toEqual(["2026-11"]);
     });
 
     it("has no next page once the last rows are in", async () => {
@@ -1001,8 +1025,9 @@ describe("POST /api/schedule/requests", () => {
       const body = (await response.json()) as { counts: unknown };
       expect(body.counts).toBeNull();
       expect(callsOf(page(queries), "or")).toEqual([
+        [OVER],
         [
-          `resolved_at.lt."${cursor.resolvedAt}",and(resolved_at.eq."${cursor.resolvedAt}",id.lt.${cursor.id}),resolved_at.is.null`,
+          `resolved_at.lt."${cursor.resolvedAt}",and(resolved_at.eq."${cursor.resolvedAt}",id.lt.${cursor.id})`,
         ],
       ]);
       // The page, then one count for its month: no outcome counts.
@@ -1022,6 +1047,7 @@ describe("POST /api/schedule/requests", () => {
         ["id", { ascending: true }],
       ]);
       expect(callsOf(pageQuery, "or")).toEqual([
+        [OVER],
         [
           `resolved_at.gt."${cursor.resolvedAt}",and(resolved_at.eq."${cursor.resolvedAt}",id.gt.${cursor.id}),resolved_at.is.null`,
         ],
@@ -1066,19 +1092,24 @@ describe("POST /api/schedule/requests", () => {
       }
       // The outcome narrows the page and its months; the outcome counts keep
       // one each, so the control can show what picking another would give.
-      expect(callsOf(page(queries), "eq")).toContainEqual(["status", "rejected"]);
-      const outcomeCounts = queries.filter(
-        (query) => query.head && callsOf(query, "gte").length === 0,
-      );
+      const clauses = (query: Recorded) => callsOf(query, "or").map(([clause]) => String(clause));
+      const isMonthCount = (query: Recorded) =>
+        clauses(query).some((clause) => clause.startsWith("and(resolved_at.gte."));
+      expect(clauses(page(queries))).toContain("status.eq.rejected");
+      const outcomeCounts = queries.filter((query) => query.head && !isMonthCount(query));
       expect(
         outcomeCounts.map(
-          (query) => callsOf(query, "eq").find(([column]) => column === "status")?.[1],
+          (query) =>
+            clauses(query)
+              .find((clause) => clause.startsWith("status.eq."))
+              ?.match(/^status\.eq\.(\w+)/)?.[1],
         ),
       ).toEqual(["approved", "rejected", "cancelled", "expired"]);
-      const monthCount = queries.find((query) => callsOf(query, "gte").length > 0)!;
-      expect(callsOf(monthCount, "eq")).toContainEqual(["status", "rejected"]);
-      expect(callsOf(monthCount, "gte")).toEqual([["resolved_at", "2026-11-01T00:00:00.000Z"]]);
-      expect(callsOf(monthCount, "lt")).toEqual([["resolved_at", "2026-12-01T00:00:00.000Z"]]);
+      const monthCount = queries.find(isMonthCount)!;
+      expect(clauses(monthCount)).toContain("status.eq.rejected");
+      expect(clauses(monthCount)).toContain(
+        resolvedWithinClause("2026-11-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"),
+      );
     });
 
     it("searches the page and every count, inside staff's own requests", async () => {

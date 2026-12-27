@@ -47,7 +47,7 @@ The mobile API (`/api/mobile/v1/*`) uses a Bearer token in the `Authorization` h
 | GET    | `/api/cron/purge-archived-organizations` | Delete organizations archived 90 days ago, their activity log and the accounts left with no organization (`purge_archived_organization`, 142) | Daily, `apps/web/vercel.json`                    |
 | GET    | `/api/cron/prune-notifications`          | Delete read and archived alerts after 180 days and email records after 90, keeping unread alerts and the types that stop a repeat (F-143)     | Daily, `apps/web/vercel.json`                    |
 
-Each cron is also behind a `platform_feature_flags` kill switch (`cron_expire_requests`, `cron_trial_expiry`, `cron_sandbox_cleanup`, `cron_return_from_away`, `cron_purge_archived_orgs`, `cron_prune_notifications`). `cron_prune_notifications` is not seeded and reads as on; a Gridmaster creates it turned off to stop the job.
+Each cron is also behind a `platform_feature_flags` kill switch (`cron_expire_requests`, `cron_trial_expiry`, `cron_sandbox_cleanup`, `cron_return_from_away`, `cron_purge_archived_orgs`, `cron_prune_notifications`). `cron_prune_notifications` is not seeded and reads as on; turning it off in the Gridmaster portal creates its row.
 
 ---
 
@@ -215,7 +215,7 @@ Each cron is also behind a `platform_feature_flags` kill switch (`cron_expire_re
 | POST   | `/api/stripe/billing-portal`    | Redirect to the Stripe Customer Portal      |
 | POST   | `/api/stripe/webhook`           | Stripe webhook handler (signature-verified) |
 
-All four are behind the `stripe` platform kill switch (503 when disabled).
+All four are behind the `stripe` platform kill switch (503 when disabled). While it is off, a trial or payment deadline that passes locks nobody (`paymentsOffSince` in the billing policy).
 
 ---
 
@@ -231,41 +231,41 @@ All four are behind the `stripe` platform kill switch (503 when disabled).
 
 Every gridmaster route calls `requirePlatformPermission(req, permission)`, which reads the caller's team role live and refuses a role that doesn't hold the permission. The Owner (`platform_role = 'gridmaster'`) holds them all; `packages/authz/src/platform-permissions.ts` says which role holds what, and `platform-role-route-boundaries.test.ts` lists the routes each role may open. A route whose actions belong to different roles checks each one again with `refusePlatformAction`. A team role is not a Gridmaster to the database, so its reads and writes run through the service client. They are served by `apps/web/src/features/gridmaster/`.
 
-| Method         | Path                                          | Purpose                                                                                                                                                     |
-| -------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET            | `/api/gridmaster/overview`                    | High-level platform overview                                                                                                                                |
-| GET            | `/api/gridmaster/dashboard`                   | Gridmaster dashboard data                                                                                                                                   |
-| GET, POST      | `/api/gridmaster/accounts`                    | List and manage gridmaster accounts                                                                                                                         |
-| GET, POST      | `/api/gridmaster/succession`                  | The successor an Owner named, and their request to become an Owner (POST: fresh sensitive-action auth, hourly limit)                                        |
-| GET            | `/api/gridmaster/users`                       | Search all users across orgs                                                                                                                                |
-| PATCH          | `/api/gridmaster/users`                       | Update a user's platform state                                                                                                                              |
-| GET            | `/api/gridmaster/users/[userId]`              | Everything about one person for the Gridmaster person page: account, profile, consent, memberships, staff records and invitations (no tokens or IPs)        |
-| PATCH          | `/api/gridmaster/users/[userId]`              | Edit a person's account name or change their sign-in email: ends their sessions and notifies both addresses (fresh sensitive-action auth)                   |
-| GET            | `/api/gridmaster/staff`                       | Search staff records with no account across every organization by name, email or phone (`q`, two characters or more, 25 results)                            |
-| GET            | `/api/gridmaster/staff/[employeeId]`          | The same record for a staff row; an unlinked row has no account                                                                                             |
-| POST           | `/api/gridmaster/users/[userId]/force-logout` | Terminate all sessions for a user (fresh sensitive-action auth)                                                                                             |
-| POST           | `/api/gridmaster/users/[userId]/terminate`    | Terminate an account platform-wide: memberships archived, employee rows removed, sessions cut, org-side reinstatement blocked (fresh sensitive-action auth) |
-| POST           | `/api/gridmaster/users/[userId]/reinstate`    | Lift a platform termination; access is granted again explicitly by a gridmaster (fresh sensitive-action auth)                                               |
-| GET            | `/api/gridmaster/organizations`               | Organizations by name and state (active, locked, suspended, archived); with `orgId`, one organization's details without billing                             |
-| POST           | `/api/gridmaster/organizations/manage`        | Manage org lifecycle (suspend, restore, archive)                                                                                                            |
-| GET            | `/api/gridmaster/organizations/export`        | The same ZIP as `/api/organizations/export`, for any real organization including one archived within 90 days (fresh sensitive-action auth)                  |
-| GET            | `/api/gridmaster/invitations`                 | List invitations across all orgs                                                                                                                            |
-| GET            | `/api/gridmaster/audit-log`                   | Paginated audit log for a period                                                                                                                            |
-| GET            | `/api/gridmaster/audit-log/day-counts`        | Per-day event counts for the period navigator                                                                                                               |
-| GET            | `/api/gridmaster/audit-log/full`              | Full unfiltered audit log                                                                                                                                   |
-| POST           | `/api/gridmaster/audit-log/export`            | Export audit log to CSV                                                                                                                                     |
-| GET            | `/api/gridmaster/billing`                     | Billing overview across all orgs                                                                                                                            |
-| POST           | `/api/gridmaster/subscription`                | Manage an org's subscription tier                                                                                                                           |
-| POST           | `/api/gridmaster/stripe-sync`                 | Force-sync Stripe data for an org                                                                                                                           |
-| GET            | `/api/gridmaster/org-health`                  | Org health metrics                                                                                                                                          |
-| GET            | `/api/gridmaster/compliance`                  | Compliance report                                                                                                                                           |
-| GET            | `/api/gridmaster/security`                    | Security overview                                                                                                                                           |
-| GET            | `/api/gridmaster/security/sessions`           | Active sessions across orgs                                                                                                                                 |
-| POST           | `/api/gridmaster/password-reset`              | Force a password reset for any user                                                                                                                         |
-| GET            | `/api/gridmaster/impersonation`               | Impersonation history                                                                                                                                       |
-| POST           | `/api/gridmaster/impersonation`               | Start an impersonation session                                                                                                                              |
-| GET            | `/api/gridmaster/schedule`                    | Schedule data across orgs                                                                                                                                   |
-| GET, POST, PUT | `/api/gridmaster/platform-flags`              | Read, create, or flip the platform kill switches (invalidates Redis and the Next data cache)                                                                |
+| Method    | Path                                          | Purpose                                                                                                                                                     |
+| --------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET       | `/api/gridmaster/overview`                    | High-level platform overview                                                                                                                                |
+| GET       | `/api/gridmaster/dashboard`                   | Gridmaster dashboard data                                                                                                                                   |
+| GET, POST | `/api/gridmaster/accounts`                    | List and manage gridmaster accounts                                                                                                                         |
+| GET, POST | `/api/gridmaster/succession`                  | The successor an Owner named, and their request to become an Owner (POST: fresh sensitive-action auth, hourly limit)                                        |
+| GET       | `/api/gridmaster/users`                       | Search all users across orgs                                                                                                                                |
+| PATCH     | `/api/gridmaster/users`                       | Update a user's platform state                                                                                                                              |
+| GET       | `/api/gridmaster/users/[userId]`              | Everything about one person for the Gridmaster person page: account, profile, consent, memberships, staff records and invitations (no tokens or IPs)        |
+| PATCH     | `/api/gridmaster/users/[userId]`              | Edit a person's account name or change their sign-in email: ends their sessions and notifies both addresses (fresh sensitive-action auth)                   |
+| GET       | `/api/gridmaster/staff`                       | Search staff records with no account across every organization by name, email or phone (`q`, two characters or more, 25 results)                            |
+| GET       | `/api/gridmaster/staff/[employeeId]`          | The same record for a staff row; an unlinked row has no account                                                                                             |
+| POST      | `/api/gridmaster/users/[userId]/force-logout` | Terminate all sessions for a user (fresh sensitive-action auth)                                                                                             |
+| POST      | `/api/gridmaster/users/[userId]/terminate`    | Terminate an account platform-wide: memberships archived, employee rows removed, sessions cut, org-side reinstatement blocked (fresh sensitive-action auth) |
+| POST      | `/api/gridmaster/users/[userId]/reinstate`    | Lift a platform termination; access is granted again explicitly by a gridmaster (fresh sensitive-action auth)                                               |
+| GET       | `/api/gridmaster/organizations`               | Organizations by name and state (active, locked, suspended, archived); with `orgId`, one organization's details without billing                             |
+| POST      | `/api/gridmaster/organizations/manage`        | Manage org lifecycle (suspend, restore, archive)                                                                                                            |
+| GET       | `/api/gridmaster/organizations/export`        | The same ZIP as `/api/organizations/export`, for any real organization including one archived within 90 days (fresh sensitive-action auth)                  |
+| GET       | `/api/gridmaster/invitations`                 | List invitations across all orgs                                                                                                                            |
+| GET       | `/api/gridmaster/audit-log`                   | Paginated audit log for a period                                                                                                                            |
+| GET       | `/api/gridmaster/audit-log/day-counts`        | Per-day event counts for the period navigator                                                                                                               |
+| GET       | `/api/gridmaster/audit-log/full`              | Full unfiltered audit log                                                                                                                                   |
+| POST      | `/api/gridmaster/audit-log/export`            | Export audit log to CSV                                                                                                                                     |
+| GET       | `/api/gridmaster/billing`                     | Billing overview across all orgs                                                                                                                            |
+| POST      | `/api/gridmaster/subscription`                | Manage an org's subscription tier                                                                                                                           |
+| POST      | `/api/gridmaster/stripe-sync`                 | Force-sync Stripe data for an org                                                                                                                           |
+| GET       | `/api/gridmaster/org-health`                  | Org health metrics                                                                                                                                          |
+| GET       | `/api/gridmaster/compliance`                  | Compliance report                                                                                                                                           |
+| GET       | `/api/gridmaster/security`                    | Security overview                                                                                                                                           |
+| GET       | `/api/gridmaster/security/sessions`           | Active sessions across orgs                                                                                                                                 |
+| POST      | `/api/gridmaster/password-reset`              | Force a password reset for any user                                                                                                                         |
+| GET       | `/api/gridmaster/impersonation`               | Impersonation history                                                                                                                                       |
+| POST      | `/api/gridmaster/impersonation`               | Start an impersonation session                                                                                                                              |
+| GET       | `/api/gridmaster/schedule`                    | Schedule data across orgs                                                                                                                                   |
+| GET, POST | `/api/gridmaster/platform-flags`              | Read or flip the switches in `platform-switches.ts`; a first flip creates the row (invalidates Redis, the Next data cache and the billing policy memo)      |
 
 The org-scoped Activity Log and per-person Activity pages read the same audit registry through `/api/gridmaster/audit-log` and `/audit-log/day-counts` with an organization-scoped audience; the route authorizes by audience, not only by platform role.
 
@@ -273,7 +273,7 @@ The org-scoped Activity Log and per-person Activity pages read the same audit re
 
 ## Mobile API (v1)
 
-The mobile app (Expo) communicates exclusively with these endpoints. All routes are under `apps/web/src/app/api/mobile/v1/` and delegate to `apps/web/src/features/mobile/server/routes/`, which in turn use `@dubgrid/mobile-api-core`. Authentication uses a Bearer token (no cookies); `requireMobileAuth` verifies it locally, checks revocation, and honors the `mobile_api` kill switch. Sandboxes are excluded from mobile login. Routes that a web client might also call answer `OPTIONS` for CORS.
+The mobile app (Expo) communicates exclusively with these endpoints. All routes are under `apps/web/src/app/api/mobile/v1/` and delegate to `apps/web/src/features/mobile/server/routes/`, which in turn use `@dubgrid/mobile-api-core`. Authentication uses a Bearer token (no cookies); `requireMobileAuth` verifies it locally, checks revocation, and honors the `mobile_api` kill switch (503 with `code: "app_unavailable"`, which the app shows as its outage screen). Sandboxes are excluded from mobile login. Routes that a web client might also call answer `OPTIONS` for CORS.
 
 ### Auth and Bootstrap
 

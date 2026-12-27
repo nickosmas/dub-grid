@@ -29,6 +29,7 @@ import { requireAuthenticatedUser } from "@/lib/api-auth";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
 
 const querySchema = z.object({
   type: z.enum(["staff", "schedule"]),
@@ -202,10 +203,7 @@ export async function GET(req: NextRequest) {
     // Checked after auth + rate-limiting (not before) so a disabled flag can't be
     // used to probe this route for free, unauthenticated and unrate-limited.
     if (!(await isFeatureEnabled("csv_export"))) {
-      return NextResponse.json(
-        { error: "Exports are unavailable right now. Try again." },
-        { status: 503 },
-      );
+      return NextResponse.json({ error: OUTAGE_REASONS.export }, { status: 503 });
     }
 
     // Parse params

@@ -17,6 +17,7 @@ import {
 } from "@/features/reports/server/operations";
 import { apiErrorResponse } from "@/lib/error-handling";
 import { operationsQuerySchema, parseOperationsFilters, parseOperationsRange } from "./params";
+import { outageMessage } from "@/lib/feature-outage";
 
 export const dynamic = "force-dynamic";
 
@@ -67,10 +68,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (!(await isFeatureEnabled("reports"))) {
-      return NextResponse.json(
-        { error: "Reports are unavailable right now. Try again." },
-        { status: 503 },
-      );
+      return NextResponse.json({ error: outageMessage("reports") }, { status: 503 });
     }
 
     // The page populates its filter dropdowns before any report is generated.

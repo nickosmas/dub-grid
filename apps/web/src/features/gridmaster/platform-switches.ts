@@ -1,0 +1,129 @@
+import { OUTAGE_REASONS, outageMessage } from "@/lib/feature-outage";
+
+/**
+ * Every switch the code checks, in the order the Gridmaster page lists them.
+ * One with no row yet is on: `isFeatureEnabled` reads a missing key that way,
+ * and turning it off is what creates the row.
+ */
+export interface PlatformSwitch {
+  key: string;
+  kind: "feature" | "job";
+  label: string;
+  /** What happens while it is off. */
+  whenOff: string;
+  /** What the people it affects are told, exactly as they read it. */
+  notice?: { audience: string; message: string };
+}
+
+export const PLATFORM_SWITCHES: readonly PlatformSwitch[] = [
+  {
+    key: "mobile_api",
+    kind: "feature",
+    label: "Mobile App",
+    whenOff: "Everyone in the phone app sees a full screen that sends them to the web.",
+    notice: {
+      audience: "Everyone in the phone app will see",
+      message:
+        "The app is unavailable right now. We're working to bring it back. You can still see your schedule on the web.",
+    },
+  },
+  {
+    key: "stripe",
+    kind: "feature",
+    label: "Billing & Checkout",
+    whenOff:
+      "Nobody can subscribe or manage a plan. Super Admins see a notice. No organization locks because it couldn't pay.",
+    notice: { audience: "Super Admins will see", message: outageMessage("stripe") },
+  },
+  {
+    key: "resend_email",
+    kind: "feature",
+    label: "Outbound Email",
+    whenOff:
+      "No invitations, alert emails or billing emails go out, and they aren't sent later. People who manage staff see a notice.",
+    notice: { audience: "People who manage staff will see", message: outageMessage("email") },
+  },
+  {
+    key: "reports",
+    kind: "feature",
+    label: "Reports",
+    whenOff: "Nobody can open or export a report. People who use Reports see a notice.",
+    notice: { audience: "People who use Reports will see", message: outageMessage("reports") },
+  },
+  {
+    key: "csv_import",
+    kind: "feature",
+    label: "Employee CSV Import",
+    whenOff: "Import is disabled. People who manage staff see a notice.",
+    notice: { audience: "People who manage staff will see", message: outageMessage("csvImport") },
+  },
+  {
+    key: "csv_export",
+    kind: "feature",
+    label: "CSV Export",
+    whenOff: "Every CSV export is disabled, and its button says why.",
+    notice: { audience: "The disabled button will say", message: OUTAGE_REASONS.export },
+  },
+  {
+    key: "printing",
+    kind: "feature",
+    label: "Schedule Printing",
+    whenOff: "Printing is disabled, and its button says why.",
+    notice: { audience: "The disabled button will say", message: OUTAGE_REASONS.print },
+  },
+  {
+    key: "sentry",
+    kind: "feature",
+    label: "Error Reporting",
+    whenOff: "We stop receiving crash reports. Customers see nothing.",
+  },
+  {
+    key: "posthog",
+    kind: "feature",
+    label: "Product Analytics",
+    whenOff: "We stop collecting usage data. Customers see nothing.",
+  },
+  {
+    key: "cron_trial_expiry",
+    kind: "job",
+    label: "Trial Expiry Reminders",
+    whenOff:
+      "Nobody is reminded that a trial is ending, has ended or has locked their organization. Trials still end on time.",
+  },
+  {
+    key: "cron_expire_requests",
+    kind: "job",
+    label: "Expired Requests and Invitations",
+    whenOff:
+      "Nobody is told that a shift request or invitation expired. Both still stop working on time.",
+  },
+  {
+    key: "cron_return_from_away",
+    kind: "job",
+    label: "Planned Status Changes",
+    whenOff:
+      "Dated status changes don't happen: returns from Away, suspensions, last days and restores. Each has to be made by hand.",
+  },
+  {
+    key: "cron_purge_archived_orgs",
+    kind: "job",
+    label: "Archived Organization Deletion",
+    whenOff: "Archived organizations are kept past their 90 days instead of being deleted.",
+  },
+  {
+    key: "cron_sandbox_cleanup",
+    kind: "job",
+    label: "Practice Mode Cleanup",
+    whenOff: "Old Practice Mode data is kept longer. Nobody practicing is affected.",
+  },
+  {
+    key: "cron_prune_notifications",
+    kind: "job",
+    label: "Old Alert Cleanup",
+    whenOff: "Read alerts are kept past 180 days and email records past 90. Customers see nothing.",
+  },
+];
+
+export function platformSwitch(key: string): PlatformSwitch | undefined {
+  return PLATFORM_SWITCHES.find((entry) => entry.key === key);
+}

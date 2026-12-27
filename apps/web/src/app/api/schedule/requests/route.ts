@@ -23,6 +23,7 @@ import {
   applyRequestSearch,
   buildRequestSearchFilter,
   fetchRequestSearchNames,
+  withLapsedRequestsExpired,
   withoutHiddenRequests,
 } from "@dubgrid/data-access";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
@@ -60,6 +61,8 @@ import {
   historyMonthKey,
   historyMonthRange,
   isValidTimeZone,
+  outcomeClause,
+  resolvedWithinClause,
   type DecidedStatus,
 } from "./history";
 
@@ -235,7 +238,20 @@ const REQUEST_SELECT = `*,
 type RequestRow = Record<string, unknown> & {
   requester_emp_id: string;
   target_emp_id: string | null;
+  status: string;
+  expires_at: string;
+  resolved_at?: string | null;
 };
+
+/**
+ * Requests that ran out read as expired. An open one still keeps the note left
+ * on it to itself, as it did while it was open.
+ */
+function expireLapsed(rows: RequestRow[]): RequestRow[] {
+  return withLapsedRequestsExpired(
+    rows.map((row) => (row.status === "open" ? { ...row, admin_note: null } : row)),
+  );
+}
 
 type ReaderAuth = AuthorizedOrgRequest;
 
@@ -576,7 +592,9 @@ export async function POST(req: NextRequest) {
           fetchHiddenStaffIds(auth),
           loadRequestMapping(auth, data.assignmentLabels),
         ]);
-        const visibleRows = withoutHiddenRequests((rows ?? []) as RequestRow[], hiddenStaffIds);
+        const visibleRows = expireLapsed(
+          withoutHiddenRequests((rows ?? []) as RequestRow[], hiddenStaffIds),
+        ).filter((row) => !data.status?.length || (data.status as string[]).includes(row.status));
 
         return NextResponse.json({
           requests: visibleRows.map((row) => toShiftRequest(row, mapping)),
@@ -663,22 +681,21 @@ export async function POST(req: NextRequest) {
           }
           return applyRequestSearch(next, search);
         };
+        const now = new Date().toISOString();
         const withOutcome = (query: HistoryQuery): HistoryQuery =>
-          data.outcome
-            ? query.eq("status", data.outcome)
-            : query.in("status", [...DECIDED_STATUSES]);
+          query.or(outcomeClause(data.outcome, now));
 
         const sort = data.sort ?? "newest";
         const ascending = sort === "oldest";
         let pageQuery = withOutcome(filtered(pageRows()))
-          .order("resolved_at", { ascending, nullsFirst: false })
+          .order("resolved_at", { ascending, nullsFirst: !ascending })
           .order("id", { ascending });
         if (data.cursor) pageQuery = pageQuery.or(historyCursorClause(data.cursor, sort));
 
         // The outcome counts belong to the filters, not the page, so only the
         // first page reads them.
         const countOutcome = async (status: DecidedStatus) => {
-          const { count, error } = await filtered(countRows()).eq("status", status);
+          const { count, error } = await filtered(countRows()).or(outcomeClause(status, now));
           if (error) throw error;
           return [status, count ?? 0] as const;
         };
@@ -690,8 +707,8 @@ export async function POST(req: NextRequest) {
         if (pageResult.error) throw pageResult.error;
 
         const fetched = (pageResult.data ?? []) as unknown as RequestRow[];
-        const shown = fetched.slice(0, HISTORY_PAGE_SIZE);
-        const last = shown[shown.length - 1];
+        const shown = expireLapsed(fetched.slice(0, HISTORY_PAGE_SIZE));
+        const last = fetched[shown.length - 1];
         const nextCursor =
           fetched.length > HISTORY_PAGE_SIZE && last
             ? { resolvedAt: (last.resolved_at as string | null) ?? null, id: last.id as string }
@@ -709,9 +726,9 @@ export async function POST(req: NextRequest) {
           await Promise.all(
             months.map(async (month) => {
               const { start, end } = historyMonthRange(month, data.timeZone);
-              const { count, error } = await withOutcome(filtered(countRows()))
-                .gte("resolved_at", start)
-                .lt("resolved_at", end);
+              const { count, error } = await withOutcome(filtered(countRows())).or(
+                resolvedWithinClause(start, end),
+              );
               if (error) throw error;
               return [month, count ?? 0] as const;
             }),

@@ -7,6 +7,9 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import { Banner } from "@/components/ui/Banner";
 import type { Invitation } from "@/types";
 import { INVITATION_ACTION_COPY } from "./useInvitationActionConfirm";
+import { OUTAGE_REASONS } from "@/lib/feature-outage";
+import { MaybeHint } from "@/components/ui/hint";
+import { useClientFeatureFlags } from "@/hooks/useClientFeatureFlags";
 
 interface PendingInvitationBannerProps {
   pendingInvitation: Invitation;
@@ -44,6 +47,12 @@ export function PendingInvitationBanner({
 }: PendingInvitationBannerProps) {
   const [pendingAction, setPendingAction] = useState<"reinvite" | "revoke" | null>(null);
   const [busy, setBusy] = useState(false);
+  const { email: canSendEmail } = useClientFeatureFlags();
+  const resendOff = isInSandbox
+    ? "Sending invitations isn't available in Practice Mode."
+    : canSendEmail
+      ? null
+      : OUTAGE_REASONS.sendInvitation;
   // One wording for these actions wherever they are offered.
   const copy = INVITATION_ACTION_COPY[pendingAction === "revoke" ? "revoke" : "resend"];
 
@@ -71,16 +80,15 @@ export function PendingInvitationBanner({
         action={
           <div className="flex gap-1.5">
             {onReinvite && (
-              <Button
-                disabled={isInSandbox}
-                onClick={() => setPendingAction("reinvite")}
-                className="dg-btn dg-btn-secondary dg-btn-xs"
-                title={
-                  isInSandbox ? "Sending invitations isn't available in Practice Mode." : undefined
-                }
-              >
-                Resend
-              </Button>
+              <MaybeHint content={resendOff}>
+                <Button
+                  disabled={resendOff !== null}
+                  onClick={() => setPendingAction("reinvite")}
+                  className="dg-btn dg-btn-secondary dg-btn-xs"
+                >
+                  Resend
+                </Button>
+              </MaybeHint>
             )}
             <Button
               disabled={isInSandbox}
