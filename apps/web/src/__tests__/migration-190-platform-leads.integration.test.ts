@@ -121,7 +121,7 @@ describe.runIf(ready)("who runs DubGrid (190, live DB)", () => {
     expect(rows).toEqual([]);
 
     const { rows: orgs } = await db.query(
-      `SELECT id FROM public.organizations WHERE workspace_kind = 'real' LIMIT 1`,
+      `SELECT id FROM public.organizations WHERE workspace_kind = 'real' ORDER BY id LIMIT 1`,
     );
     const join = `UPDATE public.profiles SET org_id = $2 WHERE id = $1`;
     const refusal = "An Owner or Administrator belongs to no organization";
