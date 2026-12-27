@@ -138,6 +138,9 @@ const glassSwitchStyles = StyleSheet.create({
     borderRadius: mobileRadii.pill,
     borderWidth: TRACK_RIM,
   },
+  onWash: {
+    backgroundColor: mobileHomeGlass.light.veil,
+  },
 });
 
 /** The colors of the drawn control, on UIKit's own track and thumb. */
@@ -157,8 +160,9 @@ function GlassSegmentedControl<Value extends string>({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useThemeMode().resolvedTheme === "dark";
-  const wash = useWashInk("blue");
+  const wash = useWashInk("blue", "control");
   const onBlue = track === "tint" && wash.tone !== "light";
+  const onWash = onBlue && wash.thins;
   const theme = isDark ? "dark" : "light";
   const { fontFamily, fontSize } = mobileText[SIZE[size].labelVariant];
 
@@ -185,7 +189,14 @@ function GlassSegmentedControl<Value extends string>({
       style={{ alignSelf: "stretch", height: SIZE[size].height }}
     >
       {/* Under the control, so the sliding lens bends the line too (owner, 2026-12-23). */}
-      <View pointerEvents="none" style={[glassSwitchStyles.rim, { borderColor: rimColor }]} />
+      <View
+        pointerEvents="none"
+        style={[
+          glassSwitchStyles.rim,
+          { borderColor: rimColor },
+          onWash && glassSwitchStyles.onWash,
+        ]}
+      />
       <NativeSwitch
         chosenColor={
           track === "tint" ? mobileHomeGlass[theme].thumbLabel : mobileColors.textPrimary
@@ -291,7 +302,7 @@ function DrawnSegmentedControl<Value extends string>({
   // On Home's wash the tint track stays frosted throughout (owner,
   // 2026-12-01); its idle labels are white over the blue and take the
   // theme's ink once it scrolls onto the light.
-  const wash = useWashInk("blue");
+  const wash = useWashInk("blue", "control");
   const onBlue = track === "tint" && wash.tone !== "light";
   // The faint outline follows the sky, not the theme: wherever the words are
   // white on a deep ground (owner, 2026-12-18).
@@ -468,6 +479,7 @@ function DrawnSegmentedControl<Value extends string>({
           track === "background" && styles.trackBackground,
           track === "tint" && styles.trackTint,
           darkThumb != null && veiled && styles.trackVeiled,
+          onBlue && wash.thins && styles.trackOnWash,
           track === "pale" && styles.trackPale,
           edgeless && styles.trackEdgeless,
           nightRim && styles.trackNightRim,
@@ -657,6 +669,10 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     trackTint: {
       backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].frost,
       borderColor: mobileHomeGlass[isDark ? "dark" : "light"].frostEdge,
+    },
+    // White labels need a deeper track where Home's light wash thins under them.
+    trackOnWash: {
+      backgroundColor: mobileHomeGlass.light.veil,
     },
     thumbTint: {
       backgroundColor: mobileHomeGlass.light.thumb,

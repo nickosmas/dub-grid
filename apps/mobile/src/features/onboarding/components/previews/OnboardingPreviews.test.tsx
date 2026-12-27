@@ -120,6 +120,9 @@ describe("HomePhonePreview on an iPhone Duo", () => {
       const { unmount } = render(<HomePhonePreview />);
 
       expect(screen.getByTestId("preview-duo-open")).toBeInTheDocument();
+      // The day pane lists who works with you under the shift, as Home's does.
+      expect(screen.getByText("Working with you")).toBeInTheDocument();
+      expect(screen.getByText("Chloe Park")).toBeInTheDocument();
       expect(screen.queryByTestId("preview-status-bar-iphone")).not.toBeInTheDocument();
       unmount();
     }

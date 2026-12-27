@@ -1,33 +1,37 @@
-import { useContext, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { Text } from "../../../../shared/components/Text";
+import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
+import { mobileSpace, type MobileColors } from "../../../../shared/theme/tokens";
 import {
-  mobileSpace,
-  mobileTextWeighted,
-  type MobileColors,
-} from "../../../../shared/theme/tokens";
-import { DuoHomeWeek, HomeGlassGreeting } from "../../../dashboard/components/HomeGlassHeader";
+  DuoHomeWeek,
+  HomeGlassGreeting,
+  HomeGlassHeader,
+} from "../../../dashboard/components/HomeGlassHeader";
 import { HomeGlassWash } from "../../../dashboard/components/HomeGlassWash";
 import { MeHeroCard, UpcomingShiftsSection } from "../../../schedule/components/MyScheduleSections";
-import { PreviewGroundContext } from "./preview-ground";
-import { fadeInto, usePreviewHome } from "./preview-home";
+import { WorkingWithYou } from "../../../schedule/components/WorkingWithYou";
+import { PreviewFade } from "./PreviewFade";
+import { usePreviewHome } from "./preview-home";
 import { PREVIEW_TIME } from "./sample-data";
-import { AppIcon } from "../../../../shared/components/AppIcon";
-import { OpenDuoFrame, previewBezel } from "./PreviewFrames";
+import {
+  DUO_COLUMN,
+  DuoColumn,
+  DUO_LIST_WIDTH,
+  DUO_OPEN,
+  OpenDuoFrame,
+  previewBezel,
+} from "./PreviewFrames";
+import { getScreenGutter } from "../../../../shared/components/screen-layout";
+import { GREETING_HEIGHT, HomeSpanMenu } from "../../../schedule/components/DuoHomeLayout";
 
 // The iPhone Duo's outer screen, closed, in points.
 const CLOSED = { width: 466, height: 678, hinge: 8, radius: 59 };
-// The side column on the trailing edge, where the status bar, the bell, the
-// arrows and the tab bar stand.
-const COLUMN = 64;
 const BEZEL = 6;
 // The closed frame's share of the slot's width, as the phone's is.
 const CLOSED_WIDTH_RATIO = 0.75;
 const MAX_CLOSED_WIDTH = 330;
-const FADE_SHARE = 0.24;
-const TABS = ["home", "calendar", "swap", "people", "account"] as const;
+const FADE_SHARE = 0.2;
 const noop = () => undefined;
 
 /**
@@ -44,38 +48,43 @@ function OpenDuo() {
   return (
     <OpenDuoFrame
       wash
-      detail={
-        <DuoPane detail>
-          <HeroCard />
-        </DuoPane>
-      }
+      detail={<OpenDay />}
+      header={<DuoHomeHeader />}
       list={<DuoHomeList />}
       tab="home"
-      tools={["alerts", "back", "forward"]}
+      toolGroups={[["alerts"], ["back", "forward"]]}
     />
   );
 }
 
-/** One half of the open Duo, padded as the app pads its panes. */
-export function DuoPane({ children, detail = false }: { children: ReactNode; detail?: boolean }) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  return <View style={[styles.pane, detail && styles.detailPane]}>{children}</View>;
-}
-
-/** Home's left half on the open Duo: the greeting, the week's hours and its days. */
-export function DuoHomeList() {
+/** Home's header on the open Duo (`DuoHomeLayout`): the greeting, and Week | Month over the day. */
+export function DuoHomeHeader() {
   const { sample, greeting } = usePreviewHome();
   return (
-    <DuoPane>
-      <HomeGlassGreeting
-        oneLine
-        firstName={greeting.firstName}
-        greeting={greeting.greeting}
-        ownsStatusBar={false}
-        todayDate={sample.today}
-      />
+    <View style={duo.header}>
+      <View style={duo.heading}>
+        <HomeGlassGreeting
+          oneLine
+          firstName={greeting.firstName}
+          greeting={greeting.greeting}
+          ownsStatusBar={false}
+          todayDate={sample.today}
+        />
+      </View>
+      <View style={duo.switches}>
+        <HomeSpanMenu onTint span={WEEK} />
+      </View>
+    </View>
+  );
+}
+
+const WEEK = { value: "week", onChange: noop } as const;
+
+/** Home's left half on the open Duo: the week's hours and its days, the day beside it marked. */
+export function DuoHomeList() {
+  const { sample } = usePreviewHome();
+  return (
+    <View style={duo.list}>
       <DuoHomeWeek
         hours={sample.week.hours}
         range={sample.week.range}
@@ -83,24 +92,80 @@ export function DuoHomeList() {
         todayDate={sample.today}
       />
       <UpcomingShiftsSection
+        highlightedDate={sample.today}
         items={sample.week.items}
+        onPressDay={noop}
         onPressEntry={noop}
         todayDate={sample.today}
         weekDays={sample.week.weekDays}
       />
-    </DuoPane>
+    </View>
   );
 }
 
-function HeroCard() {
+/** Today as Home's right half draws it: the shift, then who works it with you. */
+function OpenDay() {
+  const { sample } = usePreviewHome();
+  return (
+    <View style={duo.day}>
+      <HeroCard oneShift />
+      <WorkingWithYou people={sample.shiftmates} />
+    </View>
+  );
+}
+
+const GUTTER = getScreenGutter();
+// Where `DuoHomeLayout` and `HomeDayPane` stand things on the open Duo.
+const duo = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: mobileSpace.md,
+    paddingTop: mobileSpace["2xl"],
+    paddingBottom: mobileSpace.md,
+    paddingHorizontal: GUTTER,
+  },
+  heading: {
+    flex: 1,
+    minWidth: 0,
+  },
+  switches: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    minHeight: GREETING_HEIGHT,
+    width: DUO_OPEN.width - DUO_COLUMN - DUO_LIST_WIDTH - 2 * (GUTTER + mobileSpace.md),
+    marginRight: mobileSpace.md,
+  },
+  // Runs past the frame as a scrolling page does, at its own height.
+  list: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    gap: mobileSpace.lg,
+    paddingHorizontal: GUTTER,
+  },
+  day: {
+    gap: mobileSpace.xl,
+    paddingHorizontal: GUTTER + mobileSpace.md,
+  },
+});
+
+const NOBODY: MobileScheduleEntry[] = [];
+
+/** The shift card. With the people listed under it, it leaves out their faces. */
+function HeroCard({ oneShift = false }: { oneShift?: boolean }) {
   const { sample } = usePreviewHome();
   return (
     <MeHeroCard
+      oneShift={oneShift}
       currentDate={sample.today}
       currentTime={PREVIEW_TIME}
       featuredItem={sample.week.featuredItem}
       hasWeekItems
-      shiftmates={sample.shiftmates}
+      shiftmates={oneShift ? NOBODY : sample.shiftmates}
       status="active"
       surface
       timing={sample.timing}
@@ -116,7 +181,6 @@ function ClosedDuo() {
   const { sample, greeting } = usePreviewHome();
   const [slotWidth, setSlotWidth] = useState(0);
   const [frameHeight, setFrameHeight] = useState(0);
-  const ground = useContext(PreviewGroundContext) ?? mobileColors.background;
   const width = Math.min(MAX_CLOSED_WIDTH, Math.round(slotWidth * CLOSED_WIDTH_RATIO));
   const scale = Math.max(0, (width - BEZEL * 2) / CLOSED.width);
   return (
@@ -158,78 +222,46 @@ function ClosedDuo() {
             >
               <HomeGlassWash height={CLOSED.height} />
               <View
-                style={[styles.closedPane, styles.pane, { left: 0, width: CLOSED.width - COLUMN }]}
+                style={[
+                  styles.closedPane,
+                  styles.pane,
+                  { left: 0, width: CLOSED.width - DUO_COLUMN },
+                ]}
               >
-                <HomeGlassGreeting
+                <HomeGlassHeader
+                  sideColumn
                   firstName={greeting.firstName}
                   greeting={greeting.greeting}
-                  ownsStatusBar={false}
-                  todayDate={sample.today}
-                />
-                <DuoHomeWeek
                   hours={sample.week.hours}
+                  ownsStatusBar={false}
                   range={sample.week.range}
                   shiftCount={sample.week.entries.length}
                   todayDate={sample.today}
+                  unreadCount={0}
+                  onNextWeek={noop}
+                  onPreviousWeek={noop}
+                  onToday={noop}
                 />
                 <HeroCard />
+                <UpcomingShiftsSection
+                  items={sample.week.items}
+                  onPressEntry={noop}
+                  todayDate={sample.today}
+                  weekDays={sample.week.weekDays}
+                />
               </View>
-              <SideColumn camera height={CLOSED.height} styles={styles} />
+              <DuoColumn
+                camera
+                wash
+                height={CLOSED.height}
+                tab="home"
+                toolGroups={[["back", "forward"]]}
+              />
             </View>
           </View>
-          {frameHeight > 0 ? (
-            <LinearGradient
-              {...fadeInto(ground)}
-              end={{ x: 0.5, y: 1 }}
-              start={{ x: 0.5, y: 0 }}
-              style={[styles.fade, { height: frameHeight * FADE_SHARE }]}
-            />
-          ) : null}
+          {frameHeight > 0 ? <PreviewFade bezel={BEZEL} height={frameHeight * FADE_SHARE} /> : null}
         </View>
       ) : null}
-    </View>
-  );
-}
-
-/** The trailing column: the status bar, the bell, the week's arrows and the tabs. */
-function SideColumn({
-  height,
-  camera = false,
-  styles,
-}: {
-  height: number;
-  /** The closed Duo's outer camera, above the status bar. */
-  camera?: boolean;
-  styles: ReturnType<typeof createStyles>;
-}) {
-  const isDark = useIsDarkMode();
-  const mobileColors = useMobileColors();
-  return (
-    <View style={[styles.column, { height }]}>
-      {camera ? <View style={styles.camera} /> : null}
-      <Text allowFontScaling={false} style={styles.time}>
-        9:41
-      </Text>
-      <AppIcon color="#FFFFFF" name="wifi" size={18} />
-      <View style={[styles.glass, styles.round]}>
-        <AppIcon color="#FFFFFF" name="alerts" size={22} />
-      </View>
-      <View style={[styles.glass, styles.arrows]}>
-        <AppIcon color="#FFFFFF" name="back" size={20} />
-        <AppIcon color="#FFFFFF" name="forward" size={20} />
-      </View>
-      <View style={styles.spacer} />
-      <View style={[styles.tabs, isDark ? styles.tabsDark : null]}>
-        {TABS.map((name, index) => (
-          <AppIcon
-            key={name}
-            color={index === 0 ? mobileColors.brand : mobileColors.textPrimary}
-            filled={index === 0}
-            name={name}
-            size={22}
-          />
-        ))}
-      </View>
     </View>
   );
 }
@@ -273,71 +305,8 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       top: 0,
     },
     pane: {
-      paddingTop: mobileSpace.xl,
-      paddingHorizontal: mobileSpace.xl,
-      gap: mobileSpace.lg,
-    },
-    // Fills its half, so a page's answers can stand at its foot.
-    detailPane: {
-      flex: 1,
-      paddingTop: mobileSpace["5xl"],
-      paddingBottom: mobileSpace.xl,
-    },
-    column: {
-      position: "absolute",
-      top: 0,
-      right: 0,
-      width: COLUMN,
-      alignItems: "center",
-      gap: mobileSpace.md,
-      paddingTop: mobileSpace.xl,
-      paddingBottom: mobileSpace.xl,
-    },
-    camera: {
-      width: 14,
-      height: 14,
-      borderRadius: 7,
-      backgroundColor: "#000000",
-      marginBottom: mobileSpace.xs,
-    },
-    time: {
-      ...mobileTextWeighted("cardTitle", "semibold"),
-      color: "#FFFFFF",
-    },
-    glass: {
-      backgroundColor: "rgba(255, 255, 255, 0.24)",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    round: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-    },
-    arrows: {
-      width: 44,
-      borderRadius: 22,
-      paddingVertical: mobileSpace.md,
-      gap: mobileSpace.lg,
-    },
-    spacer: {
-      flex: 1,
-    },
-    tabs: {
-      width: 48,
-      borderRadius: 24,
-      paddingVertical: mobileSpace.lg,
-      gap: mobileSpace.xl,
-      alignItems: "center",
-      backgroundColor: "rgba(255, 255, 255, 0.9)",
-    },
-    tabsDark: {
-      backgroundColor: "rgba(44, 44, 48, 0.9)",
-    },
-    fade: {
-      position: "absolute",
-      left: -BEZEL,
-      right: -BEZEL,
-      bottom: 0,
+      paddingTop: mobileSpace["2xl"],
+      paddingHorizontal: GUTTER,
+      gap: mobileSpace["2xl"],
     },
   });

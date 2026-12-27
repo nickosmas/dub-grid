@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
-import { AppColors } from "../../../shared/components/DayPage";
+import { DayPageSheet } from "../../../shared/components/DayPage";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
@@ -88,7 +88,7 @@ export function OrganizationChoices({
         ) : null}
       </ProfileList>
 
-      <AppColors>
+      <DayPageSheet>
         <BottomSheetModal
           debugName="Your organizations"
           expandable
@@ -146,7 +146,7 @@ export function OrganizationChoices({
             setForgetting(null);
           }}
         />
-      </AppColors>
+      </DayPageSheet>
     </>
   );
 }
