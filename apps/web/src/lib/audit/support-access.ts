@@ -103,6 +103,12 @@ export async function forOrganizationReaders<TId>(
   return entries.map((entry) => forOrganizationReader(entry, team));
 }
 
+/** What the team typed for itself, as `audit_log_private` keeps it. */
+function withoutPrivateDetails(details: Record<string, unknown>): Record<string, unknown> {
+  const { reason: _reason, justification: _justification, ...shown } = details;
+  return shown;
+}
+
 /** A visit carries only whose access it used. */
 export function forOrganizationReader<TId>(
   entry: EnrichedAuditEntry<TId>,
@@ -114,6 +120,7 @@ export function forOrganizationReader<TId>(
 
   const anonymous = {
     ...entry,
+    details: withoutPrivateDetails(entry.details),
     actorId: DUBGRID_ACTOR_ID,
     actorEmail: null,
     actorName: dubGridTeamLabel(entry.action),

@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     }
 
     const serviceClient = getServiceClient();
-    const rows = await fetchFilteredAuditRows(serviceClient, parsed.data);
+    const rows = await fetchFilteredAuditRows(serviceClient, parsed.data, "platform");
     const entries = await enrichAuditRows(serviceClient, rows, { includeOrigin: true });
 
     const exportedAt = new Date().toISOString();

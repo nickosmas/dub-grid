@@ -87,6 +87,15 @@ describe("a visit as the organization reads it", () => {
     }
   });
 
+  it("says an organization was suspended without the reason typed for the team", () => {
+    const details = { initiated_by: "gridmaster", reason: REASON };
+    const shown = forOrganizationReader(
+      entry({ action: "org.suspended", resourceType: "organization", details }),
+    );
+    expect(describeAction(shown)).toBe("Suspended the organization");
+    expect(JSON.stringify(shown)).not.toContain(REASON);
+  });
+
   it("reads as DubGrid Support's, not as an automatic update", () => {
     const shown = forOrganizationReader(entry());
     expect(getAuditActorLabel(shown)).toBe("DubGrid Support");
