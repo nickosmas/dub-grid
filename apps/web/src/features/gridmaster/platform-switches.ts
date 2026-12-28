@@ -1,3 +1,4 @@
+import { PAYMENTS_RETURN_DAYS } from "@dubgrid/domain";
 import { OUTAGE_REASONS, outageMessage } from "@/lib/feature-outage";
 
 /**
@@ -11,6 +12,8 @@ export interface PlatformSwitch {
   label: string;
   /** What happens while it is off. */
   whenOff: string;
+  /** What turning it back on does, when that is more than coming back. */
+  whenOn?: string;
   /** What the people it affects are told, exactly as they read it. */
   notice?: { audience: string; message: string };
 }
@@ -33,6 +36,7 @@ export const PLATFORM_SWITCHES: readonly PlatformSwitch[] = [
     label: "Billing & Checkout",
     whenOff:
       "Nobody can subscribe or manage a plan. Super Admins see a notice. No organization locks because it couldn't pay.",
+    whenOn: `Everyone can pay again right away. An organization whose time to pay ran out meanwhile, or runs out within ${PAYMENTS_RETURN_DAYS} days, gets ${PAYMENTS_RETURN_DAYS} days from now. Its Super Admins are told the date.`,
     notice: { audience: "Super Admins will see", message: outageMessage("stripe") },
   },
   {

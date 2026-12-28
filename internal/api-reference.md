@@ -265,7 +265,7 @@ Every gridmaster route calls `requirePlatformPermission(req, permission)`, which
 | GET       | `/api/gridmaster/impersonation`               | Impersonation history                                                                                                                                       |
 | POST      | `/api/gridmaster/impersonation`               | Start an impersonation session                                                                                                                              |
 | GET       | `/api/gridmaster/schedule`                    | Schedule data across orgs                                                                                                                                   |
-| GET, POST | `/api/gridmaster/platform-flags`              | Read or flip the switches in `platform-switches.ts`; a first flip creates the row (invalidates Redis, the Next data cache and the billing policy memo)      |
+| GET, POST | `/api/gridmaster/platform-flags`              | Read or flip the switches in `platform-switches.ts`, clearing their caches; turning `stripe` on first moves held deadlines 7 days ahead                     |
 
 The org-scoped Activity Log and per-person Activity pages read the same audit registry through `/api/gridmaster/audit-log` and `/audit-log/day-counts` with an organization-scoped audience; the route authorizes by audience, not only by platform role.
 

@@ -41,11 +41,27 @@ vi.mock("next/cache", () => ({
 
 vi.mock("@/app/api/gridmaster/_lib/audit", () => ({
   writeGridmasterAuditLog: (...args: unknown[]) => writeGridmasterAuditLog(...args),
+  writeGridmasterAuditLogAfterCommit: (...args: unknown[]) => writeGridmasterAuditLog(...args),
 }));
 
 const invalidatePlatformBillingPolicyCache = vi.fn();
 vi.mock("@/lib/billing-policy", () => ({
   invalidatePlatformBillingPolicyCache: () => invalidatePlatformBillingPolicyCache(),
+}));
+
+const moveDeadlinesForPaymentsReturn = vi.fn();
+vi.mock("@/lib/payments-return", () => ({
+  moveDeadlinesForPaymentsReturn: (...args: unknown[]) => moveDeadlinesForPaymentsReturn(...args),
+}));
+
+const dispatchNotificationEvent = vi.fn();
+vi.mock("@/features/notifications/server/events", () => ({
+  dispatchNotificationEvent: (...args: unknown[]) => dispatchNotificationEvent(...args),
+}));
+
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (task: () => unknown) => task(),
 }));
 
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
@@ -205,7 +221,12 @@ describe("/api/gridmaster/platform-flags", () => {
         select: vi.fn(() => ({ maybeSingle: updateMaybeSingle })),
       }));
       const updateEq1 = vi.fn(() => ({ eq: updateEq2 }));
-      serviceFrom.mockReturnValue({ update: vi.fn(() => ({ eq: updateEq1 })) });
+      serviceFrom.mockReturnValue({
+        update: vi.fn(() => ({ eq: updateEq1 })),
+        select: () => ({
+          eq: () => ({ maybeSingle: async () => ({ data: FLAG_ROW, error: null }) }),
+        }),
+      });
       writeGridmasterAuditLog.mockResolvedValue(undefined);
 
       const response = await POST(
@@ -239,6 +260,81 @@ describe("/api/gridmaster/platform-flags", () => {
           details: { key: "stripe", enabled: false },
         }),
       );
+    });
+
+    describe("turning payments back on", () => {
+      const OFF_ROW = { ...FLAG_ROW, enabled: false, updated_at: "2026-12-20T00:00:00Z" };
+      const MOVED = {
+        orgId: "org-1",
+        reason: "trial",
+        deadline: "2027-01-03T12:00:00.000Z",
+        previousDeadline: "2026-12-22T00:00:00.000Z",
+        previousStart: "2026-12-19T00:00:00.000Z",
+        start: "2026-12-31T12:00:00.000Z",
+        tell: true,
+      };
+      const update = vi.fn();
+      const turn = (enabled: boolean) =>
+        POST(makeRequest({ key: "stripe", enabled, expectedUpdatedAt: OFF_ROW.updated_at }));
+
+      beforeEach(() => {
+        update.mockImplementation(() => ({
+          eq: () => ({
+            eq: () => ({
+              select: () => ({
+                maybeSingle: async () => ({ data: { ...OFF_ROW, enabled: true }, error: null }),
+              }),
+            }),
+          }),
+        }));
+        serviceFrom.mockReturnValue({
+          update,
+          select: () => ({
+            eq: () => ({ maybeSingle: async () => ({ data: OFF_ROW, error: null }) }),
+          }),
+        });
+      });
+
+      it("moves the deadlines first, records each, and tells who can be asked to pay", async () => {
+        moveDeadlinesForPaymentsReturn.mockImplementation(async () => {
+          expect(update).not.toHaveBeenCalled();
+          return [MOVED, { ...MOVED, orgId: "org-2", tell: false }];
+        });
+
+        expect((await turn(true)).status).toBe(200);
+        expect(moveDeadlinesForPaymentsReturn).toHaveBeenCalledWith(
+          expect.anything(),
+          OFF_ROW.updated_at,
+        );
+        expect(writeGridmasterAuditLog).toHaveBeenCalledWith(
+          expect.objectContaining({ action: "billing.trial_changed", orgId: "org-1" }),
+        );
+        expect(dispatchNotificationEvent.mock.calls).toEqual([
+          [
+            GRIDMASTER.id,
+            {
+              action: "billing_payments_returned",
+              orgId: "org-1",
+              reason: "trial",
+              deadline: MOVED.deadline,
+            },
+          ],
+        ]);
+      });
+
+      it("keeps payments off when a deadline can't be moved", async () => {
+        moveDeadlinesForPaymentsReturn.mockRejectedValue(new Error("down"));
+
+        expect((await turn(true)).status).toBe(500);
+        expect(update).not.toHaveBeenCalled();
+        expect(dispatchNotificationEvent).not.toHaveBeenCalled();
+      });
+
+      it("never restarts an outage that is already on", async () => {
+        expect((await turn(false)).status).toBe(200);
+        expect(update).not.toHaveBeenCalled();
+        expect(moveDeadlinesForPaymentsReturn).not.toHaveBeenCalled();
+      });
     });
   });
 });
