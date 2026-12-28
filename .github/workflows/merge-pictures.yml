@@ -1,0 +1,79 @@
+# Merges the pull request Refresh Pictures opens, once every check on it is
+# green, so the pictures always follow the app without anyone stepping in. It
+# lands on dev only: the release to production is where someone looks at it.
+
+name: Merge Refreshed Pictures
+
+on:
+  workflow_run:
+    workflows: [CI, E2E Tests]
+    types: [completed]
+    branches: [chore/refresh-pictures]
+
+permissions: {}
+
+concurrency:
+  group: merge-pictures
+
+jobs:
+  merge:
+    name: Merge when green
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      checks: read
+      contents: write
+      pull-requests: write
+      statuses: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Merge the pictures
+        run: |
+          pr=$(gh pr list --head chore/refresh-pictures --base dev --state open \
+            --json number,headRefOid,isCrossRepository,author \
+            -q ".[] | select(.headRefOid == \"$SHA\" and .isCrossRepository == false and .author.login == \"app/github-actions\") | .number")
+          if [ -z "$pr" ]; then
+            echo "Newer pictures have replaced these, or they are already merged."
+            exit 0
+          fi
+
+          # Only what the picture scripts write may land without a person.
+          others=$(gh api --paginate "repos/$GH_REPO/pulls/$pr/files" -q '.[].filename' |
+            grep -Ev '^apps/web/src/(components/landing/captures|features/(guides|help)/pictures)/(pictures|crops|captures|builder-stages)\.(json|css)$' || true)
+          if [ -n "$others" ]; then
+            echo "::error::Not merged, since it changes more than the pictures: $others"
+            exit 1
+          fi
+
+          # Both runs have to be green, whichever of them finished last.
+          for workflow in ci.yml e2e.yml; do
+            result=$(gh run list --workflow "$workflow" --commit "$SHA" --event workflow_dispatch --limit 1 \
+              --json status,conclusion -q '.[0] | "\(.status) \(.conclusion)"')
+            if [ "$result" != "completed success" ]; then
+              echo "$workflow is not green yet: $result"
+              exit 0
+            fi
+          done
+          # The preview belongs to neither, and may still be building.
+          for attempt in $(seq 1 20); do
+            checks=$(gh api --paginate "repos/$GH_REPO/commits/$SHA/check-runs" \
+              -q '.check_runs[] | select(.name != "Merge when green") | select(.status != "completed" or (.conclusion | IN("success", "neutral", "skipped") | not)) | "\(.name): \(.conclusion // .status)"')
+            status=$(gh api "repos/$GH_REPO/commits/$SHA/status" \
+              -q 'if .total_count == 0 then "success" else .state end')
+            if [ -z "$checks" ] && [ "$status" = "success" ]; then
+              gh pr merge "$pr" --squash --delete-branch --match-head-commit "$SHA"
+              # A merge made by a workflow starts no checks, and a release
+              # pull request from dev needs them on its newest commit.
+              gh workflow run ci.yml --ref dev
+              gh workflow run e2e.yml --ref dev
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::Not merged: $checks (statuses: $status)"
+          exit 1

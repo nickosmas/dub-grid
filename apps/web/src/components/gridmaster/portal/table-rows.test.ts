@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterRows, sortRows, type TableFilter } from "./table-rows";
+import { filterRows, groupRows, sortRows, type TableFilter } from "./table-rows";
 
 const rows = [
   { name: "Calm Haven", status: "active", last: 3 },
@@ -44,5 +44,19 @@ describe("table rows", () => {
       "Calm Haven",
       "alder House",
     ]);
+  });
+
+  it("puts rows under headings by name, and those without one last", () => {
+    const groups = groupRows(
+      rows,
+      (row) => (row.last === null ? null : { key: row.name, label: row.name }),
+      "None",
+    );
+    expect(groups.map(({ label, rows: held }) => [label, held.length])).toEqual([
+      ["Birch Grove", 1],
+      ["Calm Haven", 1],
+      ["None", 1],
+    ]);
+    expect(groupRows([], () => null, "None")).toEqual([]);
   });
 });

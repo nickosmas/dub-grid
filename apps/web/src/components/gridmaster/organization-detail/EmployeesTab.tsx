@@ -48,7 +48,13 @@ const COLUMNS: TableColumn<Employee>[] = [
 ];
 
 /** An organization's staff, by status. Each opens their page. */
-export function EmployeesTab(staff: Record<StaffStatus, Employee[]>) {
+export function EmployeesTab({
+  orgId,
+  staff,
+}: {
+  orgId: string;
+  staff: Record<StaffStatus, Employee[]>;
+}) {
   const { go } = usePortal();
   const [status, setStatus] = useState<StaffStatus>("active");
   return (
@@ -60,7 +66,7 @@ export function EmployeesTab(staff: Record<StaffStatus, Employee[]>) {
       rows={STATUSES.flatMap((entry) => staff[entry])}
       rowKey={(employee) => employee.id}
       onOpen={(employee) => () =>
-        go({ page: "person", target: { kind: "staff", employeeId: employee.id } })
+        go({ page: "person", target: { kind: "staff", employeeId: employee.id }, orgId })
       }
       startSort={{ id: "name", direction: "asc" }}
       views={STATUSES.map((entry) => ({

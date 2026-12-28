@@ -1,7 +1,7 @@
 import type { ShiftChange } from "@dubgrid/schedule-core";
 import type { AdminPermissions } from "@dubgrid/domain";
 import type { OrganizationTerminology } from "@/lib/db/mappers";
-import type { Employee, Invitation, OrganizationRole } from "@/types";
+import type { DraftKind, Employee, Invitation, OrganizationRole } from "@/types";
 
 export interface GridmasterPersonAccount {
   userId: string;
@@ -208,11 +208,30 @@ export interface GridmasterShiftSeries {
   archivedAt: string | null;
 }
 
+/** A day's shift or absence, spelled out and in the organization's own colors. */
+export interface GridmasterScheduleItem {
+  kind: "shift" | "absence";
+  name: string;
+  /** Null when the shift's name already says it. */
+  job: string | null;
+  focusArea: string | null;
+  /** "HH:MM"; null without set hours. */
+  start: string | null;
+  end: string | null;
+  /** Null when its definition is gone. */
+  colors: { color: string; text: string; border: string } | null;
+}
+
 export interface GridmasterScheduledDay {
   date: string;
   /** Display labels; null when that side has no state, "" for a deleted draft. */
   published: string | null;
   draft: string | null;
+  /** The day as schedulers see it; a day a draft clears keeps what it held. */
+  items: GridmasterScheduleItem[];
+  draftKind: DraftKind;
+  /** What staff still see while a draft changes the day. */
+  publishedNames: string[];
   customStart: string | null;
   customEnd: string | null;
   source: "recurring" | "series" | "manual";

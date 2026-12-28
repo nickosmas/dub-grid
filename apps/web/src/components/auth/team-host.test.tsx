@@ -27,6 +27,19 @@ describe("the team's sign-in pages", () => {
     expect(screen.queryByText("Gridmaster")).not.toBeInTheDocument();
   });
 
+  it("link to the policies without asking the team to agree again", () => {
+    const { unmount } = draw(<PageShell signInDisclaimer>Form</PageShell>, true);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Terms of Service",
+      "Privacy Policy",
+      "Cookie Policy",
+    ]);
+    expect(screen.queryByText(/By continuing/)).not.toBeInTheDocument();
+    unmount();
+    draw(<PageShell signInDisclaimer>Form</PageShell>, false);
+    expect(screen.getByText(/By continuing, I agree/)).toBeInTheDocument();
+  });
+
   it("say who can reset a lost authenticator, and return to the code", () => {
     draw(<MFAVerify factorId="factor" onVerified={vi.fn()} onCancel={vi.fn()} />, true);
     fireEvent.click(screen.getByRole("button", { name: "Can't use your authenticator app?" }));

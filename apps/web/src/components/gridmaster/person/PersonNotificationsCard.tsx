@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
+import CustomSelect from "@/components/CustomSelect";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchGridmasterPersonNotifications } from "@/features/gridmaster/client";
@@ -9,6 +11,8 @@ import type { GridmasterPersonRecord } from "@/features/gridmaster/person-record
 import { queryKeys } from "@/lib/query-keys";
 import { PersonSection, PersonSubheading } from "./PersonField";
 import { formatMoment } from "./person-format";
+
+const EVERY = "all";
 
 function words(value: string): string {
   const spaced = value.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
@@ -44,7 +48,11 @@ export function PersonNotificationsCard({ record }: { record: GridmasterPersonRe
     enabled: userId !== null,
     staleTime: 30_000,
   });
+  const [orgId, setOrgId] = useState(EVERY);
   if (!userId) return null;
+  const recent = (query.data?.notifications.notifications ?? []).filter(
+    (notification) => orgId === EVERY || notification.orgId === orgId,
+  );
 
   return (
     <PersonSection title="Notifications">
@@ -83,12 +91,28 @@ export function PersonNotificationsCard({ record }: { record: GridmasterPersonRe
             </p>
           )}
 
-          <PersonSubheading>Recent notifications</PersonSubheading>
-          {query.data.notifications.notifications.length === 0 ? (
-            <EmptyState size="inline" title="No notifications" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <PersonSubheading>Recent notifications</PersonSubheading>
+            {record.organizations.length > 1 ? (
+              <CustomSelect
+                ariaLabel="Organization"
+                value={orgId}
+                options={[
+                  { value: EVERY, label: "All organizations" },
+                  ...record.organizations.map(({ org }) => ({ value: org.id, label: org.name })),
+                ]}
+                onChange={setOrgId}
+              />
+            ) : null}
+          </div>
+          {recent.length === 0 ? (
+            <EmptyState
+              size="inline"
+              title={orgId === EVERY ? "No notifications" : "No recent notifications here"}
+            />
           ) : (
             <ul className="flex flex-col divide-y divide-[var(--dg-color-border-light)]">
-              {query.data.notifications.notifications.map((notification) => (
+              {recent.map((notification) => (
                 <li
                   key={notification.id}
                   className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0"

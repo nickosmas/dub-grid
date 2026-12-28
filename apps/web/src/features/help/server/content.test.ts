@@ -9,7 +9,7 @@ import type { HelpBlock, HelpGroup, HelpRun } from "../types";
 import { HELP_GROUPS } from "./access";
 import { helpFor, readHelpSource, slugOf } from "./content";
 import { HELP_PICTURES, type HelpPictureName } from "../pictures/crops";
-import { GROUP_PICTURES, SECTION_PICTURES } from "./pictures";
+import { GROUP_PICTURES, isPassage, SECTION_PICTURES } from "./pictures";
 
 const files = HELP_GROUPS.flatMap((group) => group.pages.map((page) => page.file));
 const docs = JSON.parse(
@@ -43,6 +43,9 @@ const runsOf = (block: HelpBlock): HelpRun[] => {
   return block.runs;
 };
 
+const textOf = (runs: HelpRun[]) => runs.map((run) => run.text).join("");
+const wordsIn = (runs: HelpRun[]) => textOf(runs).split(/\s+/).filter(Boolean).length;
+
 /** Every admin permission off, so a test turns on only the one it is about. */
 const nothing = Object.fromEntries(
   Object.entries(buildPermissionContext("super_admin", "org-1"))
@@ -63,6 +66,20 @@ describe("the help pages", () => {
     expect(page.blocks.length).toBeGreaterThan(1);
     const text = page.blocks.flatMap(runsOf).filter((run) => run.style !== "code");
     for (const run of text) expect(run.text).not.toMatch(/\*\*|`|\]\(|<\/?[A-Za-z]|&[a-z]+;|\\/);
+  });
+
+  // Long blocks are where people stop reading: split them, or make them a list.
+  it.each(files)("keeps %s easy to scan", async (file) => {
+    const { blocks } = await readHelpSource(file);
+    const tooLong = blocks.flatMap((block) => {
+      if (block.type === "table") return block.rows.flat().filter((cell) => wordsIn(cell) > 35);
+      if (block.type === "item") return wordsIn(block.runs) > 35 ? [block.runs] : [];
+      if (block.type === "paragraph") return wordsIn(block.runs) > 60 ? [block.runs] : [];
+      return [];
+    });
+    expect(tooLong.map((runs) => `${wordsIn(runs)} words: ${textOf(runs).slice(0, 80)}`)).toEqual(
+      [],
+    );
   });
 
   it("names a real section in every section rule", async () => {
@@ -196,10 +213,15 @@ const picturesOf = (groups: HelpGroup[]) => [
 
 /** Pictures with a button or a page that a regular user never has. */
 const MANAGER_PICTURES: HelpPictureName[] = [
-  ...["day", "month", "assign", "shift", "tools", "draft", "requests", "recurring"],
+  ...["toolbarDates", "toolbarTools", "dayParts", "dayChoices", "shiftParts", "cellMenu"],
+  ...["pastDayParts", "month", "tools", "draft", "requestParts", "recurring"],
   ...["reports", "people", "person", "addStaff", "invite", "status", "access", "permissions"],
   ...["settings", "shifts", "jobs", "absences", "rules", "display", "departments", "roles"],
   ...["certifications", "notes", "coverage", "labels", "activity", "billing"],
+  ...["shiftNotes", "absenceBeside", "repeating", "assignOpen", "addOpen", "print", "bulkDelete"],
+  ...["builder", "suggestions", "plan", "publishWindow", "discardWindow", "recurringDay"],
+  ...["preferences", "importStaff", "invited", "displayStaff", "activityEntry"],
+  ...["deleteOrganization"],
 ] as HelpPictureName[];
 
 describe("the help pictures", () => {
@@ -207,10 +229,21 @@ describe("the help pictures", () => {
     for (const [file, places] of Object.entries(SECTION_PICTURES)) {
       const { blocks } = await readHelpSource(file);
       const known = blocks.flatMap((block) => {
-        if (block.type === "section") return [block.id];
+        if (block.type === "section" || block.type === "subsection") return [block.id];
         return block.type === "step" ? [`step-${block.number}`] : [];
       });
-      for (const place of Object.keys(places)) expect(["", ...known], file).toContain(place);
+      for (const place of Object.keys(places)) {
+        if (!place.includes("/")) {
+          expect(["", ...known], file).toContain(place);
+          continue;
+        }
+        let heading = "";
+        const passages = blocks.filter((block) => {
+          if (block.type === "section" || block.type === "subsection") heading = block.id;
+          return isPassage(place, heading, block);
+        });
+        expect(passages, `${file}: ${place}`).toHaveLength(1);
+      }
     }
     expect(Object.keys(GROUP_PICTURES)).toEqual(HELP_GROUPS.map(({ title }) => title));
   });
@@ -230,7 +263,7 @@ describe("the help pictures", () => {
     const without = picturesOf(await help("admin", nothing));
     const approver = picturesOf(await help("admin", { ...nothing, canApproveShiftRequests: true }));
     expect(without).toContain("asked");
-    expect(approver).toContain("requests");
+    expect(approver).toContain("requestParts");
     expect(approver).not.toContain("asked");
   });
 

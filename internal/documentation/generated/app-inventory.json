@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:6be9a150b42a4afeaf6eef3ebd271f4e534b0d518e937a37990e0a54eba5781d",
+  "sourceDigest": "sha256:43740d43fdbf6672635edb9541d967b3c9ebbe1197b8a05b3d473e5f21e90ab5",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1554,6 +1554,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/organizations/export/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/organizations/names",
+      "method": "GET",
+      "path": "/api/gridmaster/organizations/names",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/organizations/names/route.ts"
       }
     },
     {

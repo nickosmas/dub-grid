@@ -42,6 +42,7 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "invitations",
     "organization-view",
     "organizations",
+    "organizations/names",
     "password-reset",
     "staff",
     "staff/[employeeId]",
@@ -59,6 +60,7 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "impersonation",
     "organization-view",
     "organizations/manage",
+    "organizations/names",
     "password-reset",
     "security",
     "security/sessions",
@@ -72,10 +74,19 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "users/[userId]/security",
     "users/[userId]/two-factor-reset",
   ],
-  operations: ["invitations", "org-health", "organizations", "organizations/manage"],
+  operations: [
+    "invitations",
+    "org-health",
+    "organizations",
+    "organizations/manage",
+    "organizations/names",
+  ],
   billing: ["billing", "billing-history", "billing-policy", "stripe-sync", "subscription"],
   engineering: ["platform-flags"],
 };
+
+/** One read with the same answer for every role it opens to, so there is nothing to check again. */
+const SAME_FOR_EVERY_ROLE = "organizations/names";
 
 describe("Gridmaster routes by team role", () => {
   it("guards every handler with a named permission", () => {
@@ -105,8 +116,18 @@ describe("Gridmaster routes by team role", () => {
     const unchecked = routes
       .filter((route) => /requirePlatformPermission\(req, \[/.test(route.source))
       .filter((route) => !/refusePlatformAction\(/.test(route.source))
+      .filter((route) => route.name !== SAME_FOR_EVERY_ROLE)
       .map((route) => route.name);
     expect(unchecked).toEqual([]);
+  });
+
+  it("answers organization names with ids and names only", () => {
+    const route = routes.find(({ name }) => name === SAME_FOR_EVERY_ROLE);
+    expect(route?.handlers).toBe(1);
+    expect(route?.source).toMatch(/export async function GET\(/);
+    expect([...(route?.source.matchAll(/\.select\(([^)]*)\)/g) ?? [])].map((m) => m[1])).toEqual([
+      '"id, name"',
+    ]);
   });
 
   it("never hands a team role a client the database would refuse", () => {

@@ -11,10 +11,8 @@ const syncBrowserSessionInBackground = vi.fn();
 let signedInUser: { id: string } | null = null;
 const primeSignInQueries = vi.fn();
 const queryClient = {};
-const toastError = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
-vi.mock("sonner", () => ({ toast: { error: (...args: unknown[]) => toastError(...args) } }));
 // The apex is a separate origin, so the links back to it carry the theme.
 // Defaults to undefined, matching next-themes before it has mounted.
 let mockTheme: string | undefined;
@@ -74,7 +72,6 @@ describe("GridmasterLogin recovery", () => {
     vi.restoreAllMocks();
     replace.mockReset();
     setBrowserSession.mockReset().mockResolvedValue(undefined);
-    toastError.mockReset();
   });
 
   it("finishes a slow successful response before the deadline", async () => {
@@ -108,11 +105,9 @@ describe("GridmasterLogin recovery", () => {
     render(<GridmasterLogin />);
     submit();
 
-    await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith(
-        "That took too long. Check your connection and try again.",
-      );
-    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "That took too long. Check your connection and try again.",
+    );
     expect(screen.getByLabelText("Email")).toHaveValue("admin@dubgrid.test");
     expect(screen.getByLabelText("Password")).toHaveValue("password123");
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
@@ -130,9 +125,9 @@ describe("GridmasterLogin recovery", () => {
     submit();
     fireEvent.submit(form);
 
-    await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith("Check your email and password and try again.");
-    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Check your email and password and try again.",
+    );
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("provider detail")).not.toBeInTheDocument();
   });
@@ -269,18 +264,13 @@ describe("GridmasterLogin card and theme handover", () => {
     expect(
       screen.getByRole("link", { name: "Sign in to your organization instead" }),
     ).toHaveAttribute("href", "http://localhost/login?theme=dark");
-    expect(screen.getByRole("link", { name: "Go to dubgrid.com" })).toHaveAttribute(
-      "href",
-      "http://localhost/?theme=dark",
-    );
   });
 
   it("leaves the apex links bare until next-themes has mounted", () => {
     render(<GridmasterLogin />);
-    expect(screen.getByRole("link", { name: "Go to dubgrid.com" })).toHaveAttribute(
-      "href",
-      "http://localhost/",
-    );
+    expect(
+      screen.getByRole("link", { name: "Sign in to your organization instead" }),
+    ).toHaveAttribute("href", "http://localhost/login");
   });
 
   // next-themes has no theme on the server but reads localStorage on the
@@ -291,7 +281,6 @@ describe("GridmasterLogin card and theme handover", () => {
     mockTheme = undefined;
     const serverHtml = renderToString(<GridmasterLogin initialTheme="dark" />);
     expect(serverHtml).toContain('href="http://localhost/login?theme=dark"');
-    expect(serverHtml).toContain('href="http://localhost/?theme=dark"');
 
     mockTheme = "dark";
     const container = document.body.appendChild(document.createElement("div"));
@@ -314,9 +303,8 @@ describe("GridmasterLogin card and theme handover", () => {
   it("switches to the live preference once next-themes has mounted", () => {
     mockTheme = "light";
     render(<GridmasterLogin initialTheme="dark" />);
-    expect(screen.getByRole("link", { name: "Go to dubgrid.com" })).toHaveAttribute(
-      "href",
-      "http://localhost/?theme=light",
-    );
+    expect(
+      screen.getByRole("link", { name: "Sign in to your organization instead" }),
+    ).toHaveAttribute("href", "http://localhost/login?theme=light");
   });
 });

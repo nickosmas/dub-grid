@@ -200,7 +200,13 @@ export function MFAVerify({
         </div>
 
         <Form onSubmit={handleVerify} className="dg-auth-code-form">
+          {teamHost ? (
+            <label htmlFor="auth-code" className="dg-auth-field-label -mb-2!">
+              6-digit code
+            </label>
+          ) : null}
           <input
+            id="auth-code"
             ref={inputRef}
             type="text"
             inputMode="numeric"
@@ -214,7 +220,7 @@ export function MFAVerify({
               setCode(val);
               setError(null);
             }}
-            aria-label="6-digit code"
+            aria-label={teamHost ? undefined : "6-digit code"}
             aria-invalid={Boolean(error)}
             className={`dg-auth-code-input${error ? " dg-auth-code-input--error" : ""}`}
           />

@@ -18,16 +18,17 @@ export type SessionsView = "all" | "active" | "stale";
 export type PortalPlace =
   | { page: "home" }
   | { page: "organizations"; view?: OrganizationsView }
-  | { page: "people"; view?: PeopleView }
+  | { page: "people"; view?: PeopleView; orgId?: string }
   | { page: "billing"; tab?: BillingTab }
-  | { page: "activity"; highRisk?: boolean }
-  | { page: "sessions"; view?: SessionsView }
-  | { page: "access" }
+  | { page: "activity"; highRisk?: boolean; orgId?: string }
+  | { page: "sessions"; view?: SessionsView; orgId?: string }
+  | { page: "access"; orgId?: string }
   | { page: "compliance" }
   | { page: "platform" }
   | { page: "team"; memberId?: string }
   | { page: "organization"; orgId: string; tab?: OrganizationTab }
-  | { page: "person"; target: GridmasterPersonTarget; tab?: PersonTab }
+  /** `orgId` is the organization whose staff record and schedule are shown. */
+  | { page: "person"; target: GridmasterPersonTarget; tab?: PersonTab; orgId?: string }
   | { page: "new-organization" }
   | { page: "impersonate"; userId?: string; orgIds?: string[] }
   | { page: "alerts"; alertId?: string };

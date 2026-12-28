@@ -83,6 +83,15 @@ knowledge of the codebase.
 - Use active voice and second person ("you")
 - Keep sentences concise, one idea per sentence
 - Use sentence case for headings
+- Write to be scanned. Give each view or task its own `###` heading, then one or
+  two opening sentences, then short bullets, numbered steps for a task, or a
+  table for "what this mark or control means". `features/schedule-grid.mdx` is
+  the model
+- Keep a paragraph to 60 words, and a bullet or table cell to 35. The Help
+  page's test (`content.test.ts`) fails on a longer one. When a feature grows,
+  add a bullet or a heading, never another sentence to a full paragraph
+- Leave out what the screen already shows, such as what an arrow does or how wide
+  a window is. Keep rules, limits, warnings and who can do what
 - Bold for UI elements: Click **Settings**
 - Code formatting for file names, commands, paths, and code references
 - No em dashes. Use a comma, parentheses, a colon, or rephrase.

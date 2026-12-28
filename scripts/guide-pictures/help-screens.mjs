@@ -1,49 +1,36 @@
-import { accountScene, directoryScene, ownerScene, setupScene } from "./help-scenes.mjs";
+import {
+  accountScene,
+  directoryScene,
+  invitedScene,
+  invitationScene,
+  ownerScene,
+  schedulingScene,
+  setupScene,
+} from "./help-scenes.mjs";
+import { takeSchedulingWindows } from "./help-schedule-windows.mjs";
+import { MARGIN, takeBelow, takeWindow } from "./help-takes.mjs";
 import { NEXT_WEEK, PERSON, staffScene } from "./scenes.mjs";
-import { asRegularUser, boxOf, chooseView, panelCrop } from "./screens.mjs";
+import { asRegularUser, boxOf, chooseView } from "./screens.mjs";
 
 /** Narrow, so the words read in a small picture. */
 const WIDTH = 860;
 const HEIGHT = 1000;
 /** As narrow as a week and its preferences still fit. */
 const RECURRING_WIDTH = 980;
-/** Clear space around what a picture shows. */
-const MARGIN = 20;
-
-/** From a heading down to the end of what follows it, or as far as `height`. */
-async function takeBelow(page, take, name, { from, to, height = Infinity }) {
-  const [left, top, width] = await boxOf(page, from);
-  const [, lastTop, lastWidth, lastHeight] = await page
-    .locator(to)
-    .last()
-    .boundingBox()
-    .then((box) => [box.x, box.y, box.width, box.height]);
-  await take(name, {
-    crop: [
-      left - MARGIN,
-      top - MARGIN,
-      Math.max(width, lastWidth) + MARGIN * 2,
-      Math.min(height, lastTop + lastHeight - top + MARGIN * 2),
-    ].map(Math.round),
-  });
-}
-
-/** The window that is open, or as much of it as `height` holds. */
-async function takeWindow(page, take, name, height = Infinity) {
-  // Whichever window was taken before may still be behind this one.
-  await page.locator("[data-capture-dialog]").evaluateAll((windows) => {
-    for (const window of windows) delete window.dataset.captureDialog;
-  });
-  const { root } = await panelCrop(page);
-  const [x, y, width, whole] = await boxOf(page, root);
-  await take(name, { crop: [x, y, width, Math.min(whole, height)], root });
-}
-
+/** A phone's width, where the sign-in pages are their form and little else. */
+const SIGN_IN_WIDTH = 560;
+const INVITED = "jamie@willowcreek.example";
 /** A section of Settings without the sidebar beside it. */
-async function takeSetting(page, origin, take, name, section, height) {
+async function takeSetting(page, origin, take, name, section, { height, open, ready } = {}) {
   await page.goto(`${origin}/settings?section=${section}`, { waitUntil: "domcontentloaded" });
   await page.locator(TITLE).waitFor();
   await page.waitForTimeout(1_500);
+  if (ready) await page.getByText(ready).first().waitFor();
+  if (open) {
+    const content = page.locator('[data-tour~="settings-content"]');
+    await content.getByRole("button", { name: open }).first().click();
+    await page.waitForTimeout(700);
+  }
   await takeBelow(page, take, name, { from: TITLE, to: `${TITLE} ~ div`, height });
 }
 const TITLE = '[data-tour="settings-title"]';
@@ -54,6 +41,7 @@ async function openProfile(page, origin, tab) {
   await page.waitForTimeout(1_500);
 }
 const CARD = '[role="tabpanel"] .dg-card';
+const ALERT_LINK = ':is(button, a):has-text("on the schedule")';
 
 /** The screens only the Help page shows, by the scene they share. */
 export const HELP_SCREENS = {
@@ -75,6 +63,9 @@ export const HELP_SCREENS = {
           end + last - top + MARGIN * 2,
         ],
       });
+      await page.locator('button:has-text("Your shifts changed")').click();
+      await page.waitForTimeout(600);
+      await takeBelow(page, take, "alertOpen", { from: "h1:visible", to: ALERT_LINK });
       await openProfile(page, origin, "alerts");
       await takeBelow(page, take, "alertSettings", { from: CARD, to: CARD });
       await openProfile(page, origin, "security");
@@ -82,6 +73,8 @@ export const HELP_SCREENS = {
       await openProfile(page, origin, "schedule");
       const calendar = '[role="tabpanel"] .dg-card:has-text("Calendar subscription")';
       await takeBelow(page, take, "calendar", { from: calendar, to: calendar });
+      await openProfile(page, origin, "privacy");
+      await takeBelow(page, take, "privacy", { from: CARD, to: CARD });
     },
   },
   member: {
@@ -106,6 +99,9 @@ export const HELP_SCREENS = {
       await takeWindow(page, take, "access");
       await page.getByRole("button", { name: "Edit permissions" }).click();
       await takeWindow(page, take, "permissions", 520);
+      await page.goto(`${origin}/people`, { waitUntil: "domcontentloaded" });
+      await page.locator('[data-tour~="people-import"]').first().click();
+      await takeWindow(page, take, "importStaff");
       await asRegularUser(page);
       await page.goto(`${origin}/people`, { waitUntil: "domcontentloaded" });
       await page.locator('[data-tour="staff-table"]').waitFor();
@@ -113,6 +109,22 @@ export const HELP_SCREENS = {
       const [left, top] = await boxOf(page, "main h1");
       await take("memberPeople", { crop: [left - MARGIN, top - MARGIN, 960, 480] });
     },
+  },
+  invited: {
+    scene: invitedScene,
+    size: [960, HEIGHT],
+    async run({ page, origin, take }) {
+      await page.goto(`${origin}/people/${PERSON.id}`, { waitUntil: "domcontentloaded" });
+      const card = '[data-tour="person-invitation"]';
+      await page.locator(card).waitFor();
+      await page.waitForTimeout(1_500);
+      await takeBelow(page, take, "invited", { from: card, to: card });
+    },
+  },
+  scheduling: {
+    scene: schedulingScene,
+    size: [960, HEIGHT],
+    run: takeSchedulingWindows,
   },
   setup: {
     scene: setupScene,
@@ -127,30 +139,68 @@ export const HELP_SCREENS = {
       await take("recurring", {
         crop: [left - MARGIN, top - MARGIN, RECURRING_WIDTH - left + MARGIN, 460],
       });
-      await page.setViewportSize({ width: WIDTH, height: HEIGHT });
-      for (const [name, section, height] of [
+      const days = page.locator('[role="gridcell"], td button, [role="button"]');
+      await days.filter({ hasText: /^X$/ }).first().click();
+      await takeWindow(page, take, "recurringDay");
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(500);
+      await page.getByText("No preference").first().click();
+      await page.getByRole("button", { name: /^Shifts/ }).click();
+      await takeWindow(page, take, "preferences");
+      await page.setViewportSize({ width: WIDTH, height: 1_800 });
+      for (const [name, section, options] of [
         ["labels", "org-labels"],
-        ["departments", "staff-departments"],
-        ["roles", "staff-roles"],
+        ["departments", "staff-departments", { open: "Edit" }],
+        ["roles", "staff-roles", { open: "Edit", height: 460 }],
         ["certifications", "staff-certifications"],
-        ["display", "org-display", 400],
-        ["rules", "schedule-rules", 480],
-        ["shifts", "schedule-shifts", 460],
-        ["jobs", "schedule-jobs", 460],
-        ["absences", "schedule-absence-types", 460],
-        ["coverage", "schedule-coverage", 520],
-        ["notes", "staff-indicators"],
+        ["display", "org-display"],
+        ["rules", "schedule-rules"],
+        ["shifts", "schedule-shifts", { open: "Edit", height: 640 }],
+        ["jobs", "schedule-jobs", { open: /Supervisor/, height: 960 }],
+        ["absences", "schedule-absence-types", { open: /Vacation/, height: 560 }],
+        ["coverage", "schedule-coverage", { open: /Day Shift/, height: 660 }],
+        ["notes", "staff-indicators", { open: /Training/ }],
       ]) {
-        await takeSetting(page, origin, take, name, section, height);
+        await takeSetting(page, origin, take, name, section, options);
       }
     },
   },
   owner: {
     scene: ownerScene,
-    size: [WIDTH, HEIGHT],
+    size: [WIDTH, 1_400],
     async run({ page, origin, take }) {
-      await takeSetting(page, origin, take, "billing", "org-billing", 500);
-      await takeSetting(page, origin, take, "activity", "org-activity", 560);
+      await takeSetting(page, origin, take, "billing", "org-billing", {
+        height: 900,
+        ready: "Seats in use",
+      });
+      await takeSetting(page, origin, take, "deleteOrganization", "org-danger");
+      await takeSetting(page, origin, take, "activity", "org-activity", { height: 560 });
+      await page.getByText("Changed Janet Morrison").click();
+      await takeWindow(page, take, "activityEntry");
+    },
+  },
+  signedOut: {
+    scene: invitationScene,
+    size: [SIGN_IN_WIDTH, HEIGHT],
+    isSignedOut: true,
+    async run({ page, origin, take }) {
+      const name = "Willow Creek";
+      const form = ".dg-auth-card";
+      await page.goto(`${origin}/accept-invite?token=picture&email=${INVITED}`, {
+        waitUntil: "domcontentloaded",
+      });
+      await page.locator("#invite-password").waitFor();
+      await takeBelow(page, take, "acceptInvitation", { from: form, to: form });
+      await page.goto(`${origin}/login`, { waitUntil: "domcontentloaded" });
+      await page.locator('[data-hydrated="true"] #auth-email').waitFor();
+      // The server names the organization the pictures borrow an address from.
+      await page.locator("h1:visible").evaluate((heading, organization) => {
+        heading.textContent = organization;
+      }, name);
+      await takeBelow(page, take, "login", { from: form, to: form });
+      await page.getByText("Forgot password?").click({ noWaitAfter: true });
+      await page.getByRole("button", { name: "Send reset link" }).waitFor();
+      await takeBelow(page, take, "forgotPassword", { from: form, to: form });
     },
   },
 };

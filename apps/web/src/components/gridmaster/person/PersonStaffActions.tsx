@@ -43,12 +43,31 @@ function toEmployee(record: GridmasterStaffRecord): Employee {
   return employee;
 }
 
+/** What a change here leaves alone, named while that stays short. */
+function unaffected(names: readonly string[]): string[] {
+  if (names.length === 0) return [];
+  return names.length > 3
+    ? [`Nothing changes at their ${names.length} other organizations.`]
+    : [`Nothing changes at ${new Intl.ListFormat("en-US").format(names)}.`];
+}
+
+/** The shared copy speaks to one organization's managers; here each sentence names it. */
+function naming(organizationName: string, points: readonly string[]): string[] {
+  return points.map((point) => point.replace(/\bsign in\b/, `sign in to ${organizationName}`));
+}
+
 /** Status and record edits for one staff record, through the People routes. */
 export function PersonStaffActions({
   employee,
+  organizationName,
+  otherOrganizationNames = [],
   onChanged,
 }: {
   employee: GridmasterStaffRecord;
+  /** Where this staff record is, and so the only place these actions reach. */
+  organizationName: string;
+  /** The person's other organizations, which stay as they are. */
+  otherOrganizationNames?: readonly string[];
   onChanged: () => void;
 }) {
   const [statusChange, setStatusChange] = useState<StatusChange | null>(null);
@@ -102,7 +121,7 @@ export function PersonStaffActions({
         });
         if (!completed) return;
       }
-      toast.success("Staff status updated");
+      toast.success(`Staff status updated at ${organizationName}`);
       setStatusChange(null);
       setStatusNote("");
       onChanged();
@@ -135,7 +154,7 @@ export function PersonStaffActions({
         employee.orgId,
         employee.version,
       );
-      toast.success("Staff record saved");
+      toast.success(`Staff record saved at ${organizationName}`);
       setEditing(false);
       onChanged();
       return true;
@@ -227,7 +246,7 @@ export function PersonStaffActions({
 
       {statusChange && !stepUp.dialog && (
         <ConfirmDialog
-          title={copyFor(statusChange).title}
+          title={copyFor(statusChange).title.replace(/\?$/, ` at ${organizationName}?`)}
           message={
             <div className="flex flex-col gap-3">
               {copyFor(statusChange).message ? <span>{copyFor(statusChange).message}</span> : null}
@@ -244,7 +263,13 @@ export function PersonStaffActions({
             </div>
           }
           summary={{
-            points: [...copyFor(statusChange).points, ...copyFor(statusChange).unchanged],
+            points: [
+              ...naming(organizationName, [
+                ...copyFor(statusChange).points,
+                ...copyFor(statusChange).unchanged,
+              ]),
+              ...unaffected(otherOrganizationNames),
+            ],
           }}
           confirmLabel={copyFor(statusChange).label}
           variant={statusChange === "activate" ? "info" : "danger"}
@@ -260,7 +285,7 @@ export function PersonStaffActions({
 
       {editing && (
         <ConfirmDialog
-          title="Edit staff record"
+          title={`Edit staff record at ${organizationName}`}
           message={
             <div className="flex flex-col gap-3">
               <input
