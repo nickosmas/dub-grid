@@ -137,6 +137,8 @@ const DELEGATED_SERVICE_HELPERS: Record<string, string> = {
     "Internal organization discovery used by authenticated entry flows.",
   "apps/web/src/lib/organization-view-request.ts":
     "Confirms a view-only look against its session row for a caller already authenticated.",
+  "apps/web/src/lib/payments-return.ts":
+    "Moves billing deadlines for the platform switch route, after its features.manage check.",
   "apps/web/src/lib/server/schedule-draft-safety.ts":
     "Receives an authorized effective org ID from schedule mutation routes.",
   "apps/web/src/lib/stripe.ts":

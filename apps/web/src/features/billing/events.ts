@@ -159,6 +159,16 @@ export function describeBillingEvent(operation: BillingOperationSummary): Billin
         "calendar",
       );
     }
+    case "billing.payment_deadline_changed": {
+      const payBy = date(details.deadline);
+      return view(
+        "subscription",
+        "More time to pay.",
+        payBy ? `The payment is now due by ${payBy}.` : "The payment's due date was moved.",
+        "info",
+        "calendar",
+      );
+    }
     case "billing.trial_ended":
       return view("trial", "Free trial ended early.", null, "warning", "alarm");
     case "billing.trial_expired":
