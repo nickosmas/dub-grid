@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import {
+  canManageTeamMember,
   isPlatformStaffRole,
   PLATFORM_STAFF_ROLES,
   platformRank,
@@ -11,7 +12,10 @@ import {
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
 import type { PlatformTeamAction, PlatformTeamMember } from "@/features/gridmaster/team";
 import {
-  createAnonClient,
+  readTeamInvitationDeadlines,
+  sendTeamInvitation,
+} from "@/features/gridmaster/server/team-invitations";
+import {
   createRequestSupabaseClient,
   requirePlatformPermission,
   requireSensitiveActionAuth,
@@ -46,6 +50,7 @@ const teamActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("changeAccess"), userId: z.guid(), access }),
   z.object({ action: z.literal("setActive"), userId: z.guid(), active: z.boolean() }),
+  z.object({ action: z.literal("invite"), userId: z.guid() }),
   z.object({ action: z.literal("remove"), userId: z.guid() }),
 ]) satisfies z.ZodType<PlatformTeamAction>;
 
@@ -90,10 +95,10 @@ async function loadTeam(client: SupabaseClient): Promise<PlatformTeamMember[]> {
   const ids = [...held.keys()];
   if (ids.length === 0) return [];
 
-  const profiles = await client
-    .from("profiles")
-    .select("id, first_name, last_name, deactivated_at")
-    .in("id", ids);
+  const [profiles, deadlines] = await Promise.all([
+    client.from("profiles").select("id, first_name, last_name, deactivated_at").in("id", ids),
+    readTeamInvitationDeadlines(client, ids),
+  ]);
   if (profiles.error) throw profiles.error;
 
   const members = await Promise.all(
@@ -109,6 +114,7 @@ async function loadTeam(client: SupabaseClient): Promise<PlatformTeamMember[]> {
         createdAt: data.user?.created_at ?? null,
         lastSignInAt: data.user?.last_sign_in_at ?? null,
         deactivatedAt: profile.deactivated_at ?? null,
+        invitedUntil: deadlines.get(profile.id) ?? null,
       };
     }),
   );
@@ -130,7 +136,8 @@ async function findTeamMember(client: SupabaseClient, userId: string) {
   if (access.length === 0 || access.includes("owner")) return null;
   const account = await client.auth.admin.getUserById(userId);
   if (account.error) throw account.error;
-  return { access, email: account.data.user?.email ?? null };
+  const { user } = account.data;
+  return { access, email: user?.email ?? null, hasSignedIn: Boolean(user?.last_sign_in_at) };
 }
 
 export async function GET(req: NextRequest) {
@@ -184,7 +191,7 @@ export async function POST(req: NextRequest) {
       });
 
     if (input.action === "add") {
-      const added = await addMember(req, client, input);
+      const added = await addMember(req, client, auth.user.id, input);
       if ("response" in added) return added.response;
       await audit("gridmaster_team.added", added.userId, {
         targetEmail: input.email,
@@ -208,6 +215,27 @@ export async function POST(req: NextRequest) {
     if (!member?.email) {
       const { error, status } = REFUSALS.TEAM_ACCOUNT_NOT_FOUND;
       return NextResponse.json({ error }, { status });
+    }
+
+    if (input.action === "invite") {
+      if (!canManageTeamMember(auth.access, member.access)) {
+        const { error, status } = REFUSALS.TEAM_ACCOUNT_ABOVE_YOU;
+        return NextResponse.json({ error }, { status });
+      }
+      // The link sets a password, so it is only for someone who has none.
+      if (member.hasSignedIn) {
+        return NextResponse.json(
+          { error: "They have signed in already. Send a password reset instead." },
+          { status: 409 },
+        );
+      }
+      const emailSent = await sendTeamInvitation(client, {
+        userId: input.userId,
+        email: member.email,
+        sentBy: auth.user.id,
+      });
+      await audit("gridmaster_team.invited", input.userId, { targetEmail: member.email });
+      return NextResponse.json({ success: true, emailSent });
     }
 
     const requestClient = createRequestSupabaseClient(req);
@@ -263,12 +291,13 @@ export async function POST(req: NextRequest) {
 /**
  * Gives an email its team access, creating its account when there is none: DubGrid
  * accounts otherwise start from an organization's invitation, and a team
- * account belongs to no organization. A new account sets its password from the
- * emailed link.
+ * account belongs to no organization. A new account sets its password from its
+ * invitation.
  */
 async function addMember(
   req: NextRequest,
   client: SupabaseClient,
+  sentBy: string,
   input: Extract<PlatformTeamAction, { action: "add" }>,
 ): Promise<
   { response: NextResponse } | { userId: string; accountCreated: boolean; emailSent: boolean }
@@ -307,9 +336,6 @@ async function addMember(
   if (unlocked.error) {
     logger.error({ err: unlocked.error }, "team add: sign-in lock was not cleared");
   }
-  const reset = await createAnonClient().auth.resetPasswordForEmail(input.email, {
-    redirectTo: `${new URL(req.url).origin}/reset-password`,
-  });
-  if (reset.error) logger.error({ err: reset.error }, "team add: password email failed");
-  return { userId, accountCreated: true, emailSent: !reset.error };
+  const emailSent = await sendTeamInvitation(client, { userId, email: input.email, sentBy });
+  return { userId, accountCreated: true, emailSent };
 }

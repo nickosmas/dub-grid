@@ -2485,6 +2485,20 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     },
     details: () => [],
   },
+  "gridmaster_team.invited": {
+    audience: "platform",
+    category: "platform",
+    severity: "update",
+    headline: (d, ctx) => `Sent ${who(d, ctx, "a teammate")} another invitation to the team`,
+    details: () => [],
+  },
+  "gridmaster_team.joined": {
+    audience: "platform",
+    category: "platform",
+    severity: "create",
+    headline: () => "Set a password and joined the team",
+    details: () => [],
+  },
   "gridmaster_team.role_changed": {
     audience: "platform",
     category: "platform",

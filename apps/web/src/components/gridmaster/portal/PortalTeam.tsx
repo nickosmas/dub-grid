@@ -104,7 +104,7 @@ function AccessPicker({
   );
 }
 
-type Dialog = "role" | "reset" | "twoFactor" | "sessions" | "active" | "remove" | null;
+type Dialog = "role" | "invite" | "reset" | "twoFactor" | "sessions" | "active" | "remove" | null;
 
 function AddMember({ onClose }: { onClose: () => void }) {
   const team = useTeamAction();
@@ -140,7 +140,7 @@ function AddMember({ onClose }: { onClose: () => void }) {
             ),
       (result) => {
         if (!result.accountCreated) return "Added to the team";
-        if (result.emailSent) return `Added. We emailed ${email} a link to set a password.`;
+        if (result.emailSent) return `Added. We emailed ${email} an invitation.`;
         toast.error(
           `Added, but the email to ${email} didn't send. Open their page to send it again.`,
         );
@@ -205,6 +205,13 @@ function AddMember({ onClose }: { onClose: () => void }) {
   );
 }
 
+function invitationState(until: string | null): string {
+  if (!until) return "They haven't joined yet, and no invitation is waiting.";
+  return new Date(until) > new Date()
+    ? `They haven't joined yet. Their invitation works until ${formatMoment(until)}.`
+    : "They haven't joined yet. Their invitation ran out.";
+}
+
 function MemberPage({ member }: { member: PlatformTeamMember }) {
   const { access: ownAccess, back, currentUserId } = usePortal();
   const team = useTeamAction();
@@ -219,12 +226,14 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
   const name = teamMemberName(member);
   const allowed = teamMemberActions({ id: currentUserId, access: ownAccess }, member);
   const deactivated = Boolean(member.deactivatedAt);
+  // An Owner had an account before becoming one, so only a password reset applies.
+  const invited = !member.lastSignInAt && !isOwner;
   // Reactivating an Administrator takes an Owner, so another one is told first.
   const cannotUndo = !allowed.reactivate;
   const close = () => setDialog(null);
   const asking = team.stepUpDialog ? null : dialog;
 
-  async function confirm(...args: Parameters<typeof team.run>) {
+  async function confirm<Result>(...args: Parameters<typeof team.run<Result>>) {
     if (await team.run(...args)) close();
   }
 
@@ -273,21 +282,19 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
         </FactRow>
         <FactRow label="Email">{member.email ?? "Not recorded"}</FactRow>
         <FactRow
-          label="Password"
+          label={invited ? "Invitation" : "Password"}
           actions={
-            member.email && (isYou || allowed.manage) ? (
+            member.email && !deactivated && (isYou || allowed.manage) ? (
               <Button
                 className="dg-btn dg-btn-secondary dg-btn-sm"
-                onClick={() => setDialog("reset")}
+                onClick={() => setDialog(invited ? "invite" : "reset")}
               >
-                {member.lastSignInAt ? "Send password reset" : "Send password link"}
+                {invited ? "Send new invitation" : "Send password reset"}
               </Button>
             ) : null
           }
         >
-          {member.lastSignInAt
-            ? "They set it themselves"
-            : "They haven't signed in yet. The emailed link to set a password works for 15 minutes."}
+          {invited ? invitationState(member.invitedUntil) : "They set it themselves"}
         </FactRow>
         {allowed.manage ? (
           <FactRow
@@ -357,7 +364,7 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
               toast.error("Choose at least one role.");
               return;
             }
-            return confirm(
+            return confirm<unknown>(
               (accessToken) =>
                 access.includes("owner")
                   ? promoteGridmasterAccount(member.email ?? "", accessToken)
@@ -369,6 +376,28 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
               "Couldn't change their access. Try again.",
             );
           }}
+        />
+      ) : null}
+      {asking === "invite" ? (
+        <ConfirmDialog
+          title={`Send a new invitation to ${member.email}?`}
+          message="The link in any earlier invitation stops working."
+          confirmLabel="Send invitation"
+          variant="info"
+          isLoading={team.busy}
+          onCancel={close}
+          onConfirm={() =>
+            confirm(
+              (accessToken) =>
+                changePlatformTeam({ action: "invite", userId: member.id }, accessToken),
+              (result) => {
+                if (result.emailSent) return "Invitation sent";
+                toast.error("The email didn't send. Try again.");
+                return null;
+              },
+              "Couldn't send that invitation. Try again.",
+            )
+          }
         />
       ) : null}
       {asking === "reset" ? (
@@ -571,10 +600,12 @@ function memberColumns(currentUserId: string | null): TableColumn<PlatformTeamMe
       cell: (member) =>
         member.deactivatedAt ? (
           <StatusPill tone="danger">Deactivated</StatusPill>
+        ) : !member.lastSignInAt ? (
+          <StatusPill tone="neutral">Invited</StatusPill>
         ) : (
           <StatusPill tone="success">Active</StatusPill>
         ),
-      sortBy: (member) => (member.deactivatedAt ? 1 : 0),
+      sortBy: (member) => (member.deactivatedAt ? 2 : member.lastSignInAt ? 0 : 1),
       from: "sm",
     },
     {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:aae90766c685665094706f9611b7391876a37dbacaca3cb75df95faf0f1ae9a7",
+  "sourceDigest": "sha256:089e42f9af00234060e32b8ac6e23361996568791d40c1629511314c12715b7c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -53,6 +53,17 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/web/src/app/(app)/alerts/page.tsx"
+      }
+    },
+    {
+      "id": "web:/auth/join",
+      "path": "/auth/join",
+      "routeGroups": [
+        "app"
+      ],
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/web/src/app/(app)/auth/join/page.tsx"
       }
     },
     {
@@ -3499,6 +3510,15 @@
       }
     },
     {
+      "id": "http:POST:/api/team-invitation",
+      "method": "POST",
+      "path": "/api/team-invitation",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/team-invitation/route.ts"
+      }
+    },
+    {
       "id": "http:POST:/api/test-sandbox",
       "method": "POST",
       "path": "/api/test-sandbox",
@@ -6145,6 +6165,16 @@
       "source": {
         "path": "supabase/migrations/192_drop_role_and_certification_departments.sql"
       }
+    },
+    {
+      "id": "migration:193_team_invitations.sql",
+      "version": "193",
+      "name": "team_invitations",
+      "file": "193_team_invitations.sql",
+      "sha256": "2300d8ed6a147377561f6c499a5bfb939ab2e24ce5cbe259170c94039bcacdd1",
+      "source": {
+        "path": "supabase/migrations/193_team_invitations.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6542,6 +6572,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/186_platform_succession.sql"
+      }
+    },
+    {
+      "id": "rls:public.platform_team_invitations",
+      "schema": "public",
+      "table": "platform_team_invitations",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/193_team_invitations.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/193_team_invitations.sql"
       }
     },
     {

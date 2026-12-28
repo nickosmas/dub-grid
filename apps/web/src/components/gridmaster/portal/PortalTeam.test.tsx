@@ -46,6 +46,7 @@ function member(id: string, access: PlatformAccess, firstName: string): Platform
     email: `${firstName.toLowerCase()}@example.com`,
     lastSignInAt: "2026-12-01T10:00:00Z",
     deactivatedAt: null,
+    invitedUntil: null,
   } as PlatformTeamMember;
 }
 
@@ -213,6 +214,34 @@ describe("the team page", () => {
     ]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
+  });
+
+  it("sends a new invitation to someone who hasn't joined", async () => {
+    client.fetchPlatformTeam.mockResolvedValue({
+      members: [
+        member(YOU, ["owner"], "Ada"),
+        {
+          ...member(SUPPORT, ["support"], "Sam"),
+          lastSignInAt: null,
+          invitedUntil: "2020-01-01T00:00:00Z",
+        },
+      ],
+    });
+    client.changePlatformTeam.mockResolvedValue({ success: true, emailSent: false });
+    renderTeam(SUPPORT);
+    expect(await screen.findByText(/Their invitation ran out/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send password reset" })).not.toBeInTheDocument();
+    await confirm("Send new invitation", /^Send a new invitation/, "Send invitation");
+    await waitFor(() =>
+      expect(client.changePlatformTeam).toHaveBeenCalledWith(
+        { action: "invite", userId: SUPPORT },
+        "fresh-token",
+      ),
+    );
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("The email didn't send. Try again."),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("changes nothing when the proof is cancelled", async () => {
