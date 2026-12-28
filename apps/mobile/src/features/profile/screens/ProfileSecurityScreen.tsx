@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { useReturnToSplit } from "../../../shared/layout/useReturnToSplit";
 import { useState } from "react";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -34,6 +33,7 @@ import {
 } from "../components/ProfilePrimitives";
 import { SettingsPage } from "../components/SettingsPage";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
+import { DevicesSheet } from "../components/DevicesSheet";
 import { PasswordSheet } from "../components/PasswordSheet";
 import { ProfileSkeleton } from "../components/ProfileSkeleton";
 import { TwoFactorSheet } from "../components/TwoFactorSheet";
@@ -45,15 +45,15 @@ const PENDING_ACCOUNT_DELETION_MESSAGE = "Waiting for a Super Admin to review it
  * The security hub: a list of places, not a page of editors.
  *
  * This screen used to hold the password form, the 2FA enrollment flow, the app
- * lock, account deletion and the full session list on one scroll. The session
- * list is a page of its own, and the password and two-factor, each a short task,
- * open in a sheet (owner, 2026-12-26). Only the app-lock switch stays inline.
+ * lock, account deletion and the full session list on one scroll. The password,
+ * two-factor and signed-in devices each open in a sheet, as everything inside a
+ * settings page does (owner, 2026-12-27). Only the app-lock switch stays inline.
  */
 export default function ProfileSecurityScreen({ embedded = false }: { embedded?: boolean } = {}) {
   useReturnToSplit(!embedded, "security");
   const accessToken = useAccessToken();
   const { pushToast } = useToast();
-  const [openSheet, setOpenSheet] = useState<"password" | "twoFactor" | null>(null);
+  const [openSheet, setOpenSheet] = useState<"password" | "twoFactor" | "devices" | null>(null);
   const [isConfirmingDeletion, setIsConfirmingDeletion] = useState(false);
   const [appLockToggling, setAppLockToggling] = useState(false);
   // Read through the same external store the lock itself runs on, rather than
@@ -203,8 +203,9 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
                 iconName="phone"
                 isLast
                 label="Signed-in devices"
+                opensPage={false}
                 value={String(activeSessionCount)}
-                onPress={() => router.push("/(tabs)/profile/sessions")}
+                onPress={() => setOpenSheet("devices")}
               />
             </ProfileList>
           </ProfileSection>
@@ -270,6 +271,7 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
         visible={openSheet === "password"}
       />
       <TwoFactorSheet onDismiss={() => setOpenSheet(null)} visible={openSheet === "twoFactor"} />
+      <DevicesSheet onDismiss={() => setOpenSheet(null)} visible={openSheet === "devices"} />
     </SettingsPage>
   );
 }

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createReactNativeModule, createScreenModule } from "../../../test/native";
+import { createReactNativeModule } from "../../../test/native";
 
 const useQuery = vi.fn();
 const useMutation = vi.fn();
@@ -12,10 +12,7 @@ const stepUpRun = vi.fn();
 const requireMobileCredentialAssurance = vi.fn();
 const signOutMobileSessions = vi.fn();
 
-vi.mock("../../../shared/navigation/PageBarTitle", () => ({ PageBarTitle: () => null }));
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
-
-vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));
 
 vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
@@ -59,7 +56,8 @@ vi.mock("../hooks/useMobileStepUpAction", () => ({
   useMobileStepUpAction: () => ({ run: stepUpRun, active: false, sheet: null }),
 }));
 
-let ProfileSessionsScreen: (typeof import("./ProfileSessionsScreen"))["default"];
+let DevicesSheet: (typeof import("./DevicesSheet"))["DevicesSheet"];
+const onDismiss = vi.fn();
 
 const currentSession = {
   id: "session-1",
@@ -109,11 +107,12 @@ function mockSessions(data: {
 }
 
 beforeAll(async () => {
-  ProfileSessionsScreen = (await import("./ProfileSessionsScreen")).default;
+  ({ DevicesSheet } = await import("./DevicesSheet"));
 });
 
-describe("ProfileSessionsScreen", () => {
+describe("DevicesSheet", () => {
   beforeEach(() => {
+    onDismiss.mockReset();
     useQuery.mockReset();
     useMutation.mockReset();
     useAccessToken.mockReset();
@@ -137,8 +136,8 @@ describe("ProfileSessionsScreen", () => {
     mockSessions({ active: [currentSession, otherSession], stale: [] });
   });
 
-  it("names each device, its app and when it was last active, and the rest in its sheet", () => {
-    render(<ProfileSessionsScreen />);
+  it("names each device, its app and when it was last active, and the rest on its own step", () => {
+    render(<DevicesSheet onDismiss={onDismiss} visible />);
 
     expect(screen.getByText("Mina's iPhone")).toBeInTheDocument();
     expect(screen.getByText("This device")).toBeInTheDocument();
@@ -154,19 +153,19 @@ describe("ProfileSessionsScreen", () => {
   });
 
   it("offers no per-device sign-out for the device you are on", () => {
-    render(<ProfileSessionsScreen />);
+    render(<DevicesSheet onDismiss={onDismiss} visible />);
 
     fireEvent.click(screen.getByRole("button", { name: /^Mina's iPhone/ }));
 
-    expect(screen.getAllByText("This device")).toHaveLength(2);
+    expect(screen.getByText("This device")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
   });
 
-  it("revokes one device from its detail sheet, after confirming", async () => {
+  it("revokes one device from its own step, after confirming", async () => {
     const mutateAsync = vi.fn().mockResolvedValue(undefined);
     useMutation.mockReturnValue({ isPending: false, mutate: vi.fn(), mutateAsync });
 
-    render(<ProfileSessionsScreen />);
+    render(<DevicesSheet onDismiss={onDismiss} visible />);
 
     fireEvent.click(screen.getByRole("button", { name: /^Pixel 8/ }));
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
@@ -191,7 +190,7 @@ describe("ProfileSessionsScreen", () => {
     useMutation.mockReturnValue({ isPending: false, mutate: vi.fn(), mutateAsync });
     stepUpRun.mockResolvedValue(false);
 
-    render(<ProfileSessionsScreen />);
+    render(<DevicesSheet onDismiss={onDismiss} visible />);
     fireEvent.click(screen.getByRole("button", { name: /^Pixel 8/ }));
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await act(async () => {
@@ -205,12 +204,12 @@ describe("ProfileSessionsScreen", () => {
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 
-  it("puts the two bulk sign-outs in a sheet that explains the difference", async () => {
+  it("puts the two bulk sign-outs on a step that explains the difference", async () => {
     handleExpiredMobileSession.mockResolvedValue(undefined);
 
-    render(<ProfileSessionsScreen />);
+    render(<DevicesSheet onDismiss={onDismiss} visible />);
 
-    // Neither destructive action is on the page until it is asked for.
+    // Neither destructive action is offered until it is asked for.
     expect(screen.queryByRole("button", { name: /^All devices/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Sign out devices" }));
@@ -231,12 +230,13 @@ describe("ProfileSessionsScreen", () => {
       expect(signOutMobileSessions).toHaveBeenCalledWith("fresh-token", { scope: "global" });
       expect(handleExpiredMobileSession).toHaveBeenCalledWith();
     });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(requireMobileCredentialAssurance).toHaveBeenCalledWith("fresh-token");
     expect(stepUpRun).toHaveBeenCalledTimes(1);
   });
 
   it("signs out other devices without tearing down this one", async () => {
-    render(<ProfileSessionsScreen />);
+    render(<DevicesSheet onDismiss={onDismiss} visible />);
 
     fireEvent.click(screen.getByRole("button", { name: "Sign out devices" }));
     fireEvent.click(screen.getByRole("button", { name: /^Other devices/ }));
@@ -255,7 +255,7 @@ describe("ProfileSessionsScreen", () => {
   it("changes nothing when a bulk sign-out's identity confirmation is cancelled", async () => {
     stepUpRun.mockResolvedValue(false);
 
-    render(<ProfileSessionsScreen />);
+    render(<DevicesSheet onDismiss={onDismiss} visible />);
 
     fireEvent.click(screen.getByRole("button", { name: "Sign out devices" }));
     fireEvent.click(screen.getByRole("button", { name: /^All devices/ }));
@@ -272,7 +272,7 @@ describe("ProfileSessionsScreen", () => {
   it("disables signing out other devices when this is the only active session", () => {
     mockSessions({ active: [currentSession], stale: [] });
 
-    render(<ProfileSessionsScreen />);
+    render(<DevicesSheet onDismiss={onDismiss} visible />);
     fireEvent.click(screen.getByRole("button", { name: "Sign out devices" }));
 
     expect(screen.getByRole("button", { name: /^Other devices/ })).toBeDisabled();
@@ -283,13 +283,37 @@ describe("ProfileSessionsScreen", () => {
   it("collapses stale sessions behind a disclosure instead of listing them", () => {
     mockSessions({ active: [currentSession], stale: [staleSession] });
 
-    render(<ProfileSessionsScreen />);
+    render(<DevicesSheet onDismiss={onDismiss} visible />);
 
     expect(screen.getByText("Inactive devices (1)")).toBeInTheDocument();
   });
 
+  it("steps from a device or the bulk sign-outs back to the list", () => {
+    render(<DevicesSheet onDismiss={onDismiss} visible />);
+    expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Pixel 8/ }));
+    expect(screen.queryByText("Mina's iPhone")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out devices" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByText("Mina's iPhone")).toBeInTheDocument();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("opens on the list again after closing on another step", () => {
+    const { rerender } = render(<DevicesSheet onDismiss={onDismiss} visible />);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out devices" }));
+
+    rerender(<DevicesSheet onDismiss={onDismiss} visible={false} />);
+    rerender(<DevicesSheet onDismiss={onDismiss} visible />);
+
+    expect(screen.getByText("Mina's iPhone")).toBeInTheDocument();
+  });
+
   it("omits the disclosure entirely when nothing is stale", () => {
-    render(<ProfileSessionsScreen />);
+    render(<DevicesSheet onDismiss={onDismiss} visible />);
 
     expect(screen.queryByText(/Inactive devices/)).not.toBeInTheDocument();
   });

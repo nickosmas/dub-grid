@@ -10,18 +10,11 @@ const useMutation = vi.fn();
 const useQuery = vi.fn();
 const useAccessToken = vi.fn();
 const useBootstrap = vi.fn();
-const routerPush = vi.fn();
 const pushToast = vi.fn();
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
 vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));
-
-vi.mock("expo-router", () => ({
-  router: {
-    push: routerPush,
-  },
-}));
 
 vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
@@ -32,6 +25,10 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
     useQuery,
   };
 });
+
+vi.mock("../components/DevicesSheet", () => ({
+  DevicesSheet: ({ visible }: { visible: boolean }) => (visible ? <p>devices-sheet</p> : null),
+}));
 
 vi.mock("../components/PasswordSheet", () => ({
   PasswordSheet: ({ visible }: { visible: boolean }) => (visible ? <p>password-sheet</p> : null),
@@ -127,7 +124,6 @@ describe("ProfileSecurityScreen", () => {
     useQuery.mockReset();
     useAccessToken.mockReset();
     useBootstrap.mockReset();
-    routerPush.mockReset();
     pushToast.mockReset();
     hasHardwareAsync.mockReset();
     isEnrolledAsync.mockReset();
@@ -191,10 +187,9 @@ describe("ProfileSecurityScreen", () => {
     // accessible name is the label plus that value.
     fireEvent.click(screen.getByRole("button", { name: /^Two-factor authentication/ }));
     expect(screen.getByText("two-factor-sheet")).toBeInTheDocument();
-    expect(routerPush).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /^Signed-in devices/ }));
-    expect(routerPush).toHaveBeenCalledWith("/(tabs)/profile/sessions");
+    expect(screen.getByText("devices-sheet")).toBeInTheDocument();
   });
 
   it("summarises two-factor status and the signed-in device count on the rows", () => {
