@@ -5918,6 +5918,7 @@ function SchedulerContent({
       }
 
       let deleted = 0;
+      let refused = false;
       await Promise.all(
         updates.map((update) =>
           enqueueShiftWrite(update.key, async () => {
@@ -5928,15 +5929,16 @@ function SchedulerContent({
               if (err instanceof OptimisticLockError) {
                 await handleShiftWriteConflict();
               } else {
+                refused = true;
                 toast.error(options.failureMessage);
                 broadcastDraftReconcile();
-                void refetchScheduleDataRef.current();
                 Sentry.captureException(err);
               }
             }
           }),
         ),
       );
+      if (refused) void refetchScheduleDataRef.current();
       return { deleted, failed: updates.length - deleted };
     },
     [
@@ -6104,6 +6106,7 @@ function SchedulerContent({
         notesRef.current = remainingNotes;
       }
       let saved = false;
+      let refused = false;
       const saving = enqueueShiftWrite(key, async () => {
         try {
           await upsertShift(
@@ -6120,15 +6123,20 @@ function SchedulerContent({
           if (err instanceof OptimisticLockError) {
             await handleShiftWriteConflict();
           } else {
+            refused = true;
             toast.error(changeFailedMessage("Couldn't save that shift. Try again."));
             broadcastDraftReconcile();
-            void refetchScheduleDataRef.current();
             Sentry.captureException(err);
           }
         }
       });
       broadcastDraftChanged({ shifts: { [key]: upsertValue } });
-      return saving.then(() => saved);
+      return saving.then(() => {
+        // Only once the write has settled: a refetch begun during it is
+        // ignored for this cell.
+        if (refused) void refetchScheduleDataRef.current();
+        return saved;
+      });
     },
     [
       org?.id,
