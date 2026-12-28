@@ -5,6 +5,8 @@
 -- webhook moves it on. The server alone reads and writes it, rows go after 90
 -- days, and an organization's go with it.
 
+CREATE UNIQUE INDEX IF NOT EXISTS invitations_org_id_id_key ON public.invitations (org_id, id);
+
 CREATE TABLE IF NOT EXISTS public.email_deliveries (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   -- The provider's own id. Null when it refused the email outright.
@@ -12,13 +14,17 @@ CREATE TABLE IF NOT EXISTS public.email_deliveries (
   recipient TEXT NOT NULL CHECK (recipient = lower(recipient)),
   subject TEXT NOT NULL,
   org_id UUID REFERENCES public.organizations(id) ON DELETE CASCADE,
-  invitation_id UUID REFERENCES public.invitations(id) ON DELETE SET NULL,
+  invitation_id UUID,
   status TEXT NOT NULL CHECK (status IN (
     'sent', 'delayed', 'delivered', 'failed', 'bounced', 'blocked', 'complained'
   )),
   status_at TIMESTAMPTZ NOT NULL,
   problem TEXT CHECK (char_length(problem) <= 1000),
-  sent_at TIMESTAMPTZ NOT NULL
+  sent_at TIMESTAMPTZ NOT NULL,
+  -- An invitation's email belongs to the organization that sent it.
+  CHECK (invitation_id IS NULL OR org_id IS NOT NULL),
+  CONSTRAINT email_deliveries_invitation_id_fkey FOREIGN KEY (org_id, invitation_id)
+    REFERENCES public.invitations (org_id, id) ON DELETE SET NULL (invitation_id)
 );
 CREATE INDEX IF NOT EXISTS idx_email_deliveries_sent
   ON public.email_deliveries (sent_at DESC);

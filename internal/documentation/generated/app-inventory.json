@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:36ff5fe47ef61e71fad4cc145beff8107727dafa48b50cd61a00ba4b2cad4888",
+  "sourceDigest": "sha256:891ce33ba9e80b4189d0b655a1514148f2eb810bc9bd6c8517349362a80e2907",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6255,7 +6255,7 @@
       "version": "196",
       "name": "email_deliveries",
       "file": "196_email_deliveries.sql",
-      "sha256": "c91514523300c408e992002089dca00da1494b41d5d72aa4b7f40873c7b4db99",
+      "sha256": "de3a50ea91456b49f3c1a496503768e620aadc02ce7209333bd7980f4f6e09cc",
       "source": {
         "path": "supabase/migrations/196_email_deliveries.sql"
       }

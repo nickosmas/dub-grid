@@ -109,4 +109,26 @@ describe.runIf(reachable)("email deliveries (196, live DB)", () => {
       },
     ]);
   });
+
+  it("point only to an invitation of their own organization, and outlive it", async () => {
+    const { rows: orgs } = await db.query<{ id: string }>(
+      "SELECT id FROM public.organizations ORDER BY id LIMIT 2",
+    );
+    const { rows } = await db.query<{ id: string }>(
+      `INSERT INTO public.invitations (org_id, email, role_to_assign, expires_at)
+       VALUES ($1, 'email-delivery@example.com', 'user', now() + interval '1 day') RETURNING id`,
+      [orgs[0]!.id],
+    );
+    const insert = `INSERT INTO public.email_deliveries
+      (provider_id, recipient, subject, status, status_at, sent_at, org_id, invitation_id)
+      VALUES ('email-1', 'person@example.com', 'Hello', 'sent', now(), now(), $1, $2)`;
+    for (const org of [orgs[1]!.id, null]) {
+      await db.query("SAVEPOINT refused");
+      await expect(db.query(insert, [org, rows[0]!.id])).rejects.toThrow(/violates/);
+      await db.query("ROLLBACK TO SAVEPOINT refused");
+    }
+    await db.query(insert, [orgs[0]!.id, rows[0]!.id]);
+    await db.query("DELETE FROM public.invitations WHERE id = $1", [rows[0]!.id]);
+    expect(await kept()).toMatchObject([{ org_id: orgs[0]!.id }]);
+  });
 });
