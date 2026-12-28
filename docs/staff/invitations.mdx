@@ -3,44 +3,83 @@ title: "Invitations"
 description: "Invite people to sign in to your organization, and reissue or revoke an invitation."
 ---
 
-People sign in to DubGrid only by invitation. You invite someone who's already on your roster, or a manager you add as you invite them. There's no public sign-up.
+People join DubGrid only by invitation. There's no public sign-up.
+
+You can invite someone who's already on staff, or invite them as you add them.
 
 ## Who can invite
 
-A Super Admin can invite anyone and give them any access role. An Admin who can manage staff can invite people when adding them or from their person page, as a **User**. Only a Super Admin can invite someone as an Admin or a Super Admin, so for an Admin the access role reads **User** with that reason under it.
+| You are                    | Who you can invite           |
+| -------------------------- | ---------------------------- |
+| Super Admin                | Anyone, with any access role |
+| Admin who can manage staff | Staff, as a **User**         |
 
 ## Sending an invitation
 
-- **Someone you're adding**: in **Add staff members**, or **Add person** in the app, tick **Invite to the app** for anyone with an email and, as a Super Admin, choose their access role. **Import** offers **Invite everyone with an email** for the people it adds.
-- **Someone on your roster**: open their [person page](/staff/detail-page) and select **Invite** on the card that says **Not invited yet**. It's sent to the email address in their profile; choose their access role and select **Send Invitation**. Super Admins can also invite from the directory, one person or several at once.
-- **Someone on an administrative team who isn't on the schedule**: on **People**, select **Add**, then **Administrative team**. Enter their name, email, optional phone, their administrative teams, and their access role, and select **Send Invitation**.
-- **During setup**: the first Super Admin can invite people from the setup guide's **Invite team** step.
+You can't invite an address that already belongs to your organization. If the address has a DubGrid account, the person joins yours with their existing password.
 
-When a Super Admin invites someone as an **Admin**, they can also choose that Admin's [permissions](/reference/admin-permissions) before sending: **Set permissions** opens the same **View** and **Edit** switches, and the choice applies when the invitation is accepted. Without it, the Admin starts with the standard set.
+### Someone you're adding
 
-You can't invite an address that's already part of your organization. If the address already has a DubGrid account, the person joins yours when they accept, using their existing password.
+In **Add staff members**, or **Add person** in the app, enter their email and tick **Invite to the app**. Super Admins also choose their access role.
+
+When you use **Import**, tick **Invite everyone with an email** to invite the people it adds.
+
+### Someone already on staff
+
+1. Open their [person page](/staff/detail-page) and select **Invite** on the **Not invited yet** card.
+2. Choose their access role, if you're a Super Admin.
+3. Select **Send invitation**. It goes to the email address in their profile.
+
+Super Admins can also select one or more people in the directory and invite them from there.
+
+### Someone on an administrative team
+
+Use this for someone who isn't on the schedule. You need to be a Super Admin.
+
+1. On **People**, select **Add**, then **Administrative team**.
+2. Enter their name and email, and a phone number if you have one.
+3. Choose their administrative teams and access role.
+4. Select **Send invitation**.
+
+The first Super Admin can also invite people during setup, in the **Invite team** step.
+
+### Choosing an Admin's permissions
+
+When a Super Admin invites an **Admin**, **Set permissions** chooses what they can view and edit. It applies when they accept. If you skip it, they start with the standard set. See [Admin permissions](/reference/admin-permissions).
 
 ## What the invitee gets
 
-An email with the subject "You're invited to join _your organization_ on DubGrid" and an **Accept invitation** button. It says exactly when the link expires, in your organization's time zone. It doesn't say who sent it.
+They get an email with the subject "You're invited to join _your organization_ on DubGrid" and an **Accept invitation** button.
 
-The link works for **72 hours** from when it was sent and doesn't extend. The invitee sets a password and agrees to the terms, then signs in; see [Joining your team](/onboarding).
+- The link works for **72 hours** from when it was sent. It can't be extended, but you can send a new one.
+- The email says when the link expires, in your organization's time zone. It doesn't say who sent it.
+- They set a password, agree to the terms, and sign in; see [Joining your team](/onboarding).
 
 ## Reissuing and revoking
 
-On the person's page and in the People panel, a card with their status shows a pending invitation (**Invited** on a date, **hasn't joined**, with the day it expires) or an expired one (**Invite expired** on a date):
+A card on the person's page and in the People panel says when they were invited and when the invitation expires.
 
-- **Resend** sends a new link and asks you to confirm first. The old link stops working immediately; the invitation keeps its email, access role, and permissions. A reissued email's subject reads "Your new invitation to join _your organization_ on DubGrid".
-- **Revoke**, on a pending invitation, confirms **Revoke Invitation?**, then the link stops working immediately.
+- **Resend** sends a new link, and the old one stops working. The email, access role, and permissions stay the same.
+- **Revoke** stops a pending invitation's link from working. You can invite them again later.
 
-Inviting the same address again while an invitation is pending reissues it, as long as the access role matches. Changing a pending invitation's access role in the **Access** column also sends a new link. So does changing its email address: the new address gets the invitation, and the old link stops working.
+You confirm both first. These changes to a pending invitation also send a new link and stop the old one:
 
-If you send several invitations to the same address in a short time, DubGrid asks you to wait a few minutes before trying again.
+- Changing its access role in the **Access** column.
+- Changing the person's email address. The new address gets the invitation.
+- Inviting the same address again with the same access role.
+
+If you send several invitations to one address in a short time, DubGrid asks you to wait a few minutes.
 
 ## When an invitation expires
 
-An expired link stops working. The person's page then shows **Invite expired** with **Resend**, and the person who sent it and the Super Admins get an alert, which may not be available in every organization.
+The link stops working, and the person's page shows **Invite expired** with **Resend**. The person who sent it and your Super Admins get an alert, where your organization has it.
 
 ## In the DubGrid app
 
-People who manage staff can send, reissue, and revoke invitations from a person's screen, in the **App invite** row under **Access**. **Send** asks for the access role the invite gives; only a Super Admin can give Admin or Super Admin, and anyone else sees Admin listed but unavailable, with why. A Super Admin who chooses **Admin** also sees **Permissions**, here and in **Add person**, to set what the Admin can do before the invite goes out.
+If you manage staff, open a person and find **App invite** under **Access**.
+
+- **Send** asks for their access role, then sends the invitation. After an invitation expires, it reads **Send again**.
+- **Resend** replaces a pending invitation with a new link.
+- **Revoke invitation** stops a pending invitation's link from working.
+
+Only a Super Admin can invite an Admin or Super Admin. When they choose **Admin**, **Permissions** sets what that Admin can do.

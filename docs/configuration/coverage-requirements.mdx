@@ -3,34 +3,48 @@ title: "Coverage"
 description: "Set how many people each shift and job needs, and see where the schedule falls short."
 ---
 
-**Settings > Coverage** sets how many people you need, by schedule area and by each shift and job that can be scheduled in that area, and optionally the most [Auto-build](/features/coverage-and-open-shifts#auto-build) schedules. DubGrid then compares the schedule against it.
+**Settings > Coverage** sets how many people you need for each shift and job in each schedule area. DubGrid compares the schedule against these numbers.
 
 ## Setting requirements
 
-The section lists every schedule area with its shift and job options, grouped by shift, plus a **General jobs** group. For each option, either:
+1. Find the schedule area, then the shift and job. Jobs that don't belong to a shift are under **General jobs**.
+2. Turn on **Same every day** and enter one **Minimum Staff** number, or enter a number for each day.
+3. Save your changes.
 
-- turn on **Same every day** and enter one **Minimum Staff** number, or
-- enter a number for each day from Sunday to Saturday.
-
-Numbers go from 0 to 999. **0** means **No requirement**, so to remove a requirement, set it to 0 and save. Changing requirements doesn't change any shifts on the schedule.
-
-With [shifts without a job](/configuration/shifts-jobs-and-absences#turning-off-shifts-without-a-job) turned off, their options leave the list, except one that has a requirement: it stays with a note, still counts, and Auto-build won't fill it. Set it to 0 to remove it.
+- **Numbers** go from 0 to 999.
+- **To remove a requirement**, set it to **0**. It then reads **No requirement**.
+- **Shifts already on the schedule** don't change.
 
 ### Maximum
 
-Once a requirement needs someone, you can turn on **Set a maximum**, for example to keep a shift to one supervisor. **Maximum Staff** starts at the minimum and can't go below it: raise the minimum past it and the maximum rises too. With different numbers by day, it applies on every day. The row then shows **Max** after its numbers, and the Schedule Builder shows it after what the requirement needs.
+A maximum limits how many people [Auto-build](/features/coverage-and-open-shifts#auto-build) and its suggestions schedule, for example to keep a shift to one supervisor. You can still add more people by hand.
 
-Auto-build and its suggestions never schedule more people than the maximum. You can still add more by hand. Turn **Set a maximum** off for no limit.
+- **To set one**, turn on **Set a maximum** and enter **Maximum Staff**. The requirement needs a minimum above 0 first.
+- **It applies every day**, even when your minimum differs by day.
+- **It can't be lower than the minimum**. If you raise the minimum past it, the maximum rises too.
+- **For no limit**, turn **Set a maximum** off.
 
-How much a mentored person counts toward coverage is set in [Schedule Rules](/configuration/schedule-rules-and-display).
+### Shifts without a job
+
+When [shifts without a job](/configuration/shifts-jobs-and-absences#turning-off-shifts-without-a-job) are turned off, they leave this list. One that already has a requirement stays and still counts toward coverage, but Auto-build won't fill it. Set it to 0 to remove it.
+
+### Mentored staff
+
+A Super Admin chooses how much a mentored person counts toward coverage. See [Schedule Rules](/configuration/schedule-rules-and-display).
 
 ## Where coverage shows
 
-- **On the schedule**: each section's count rows show how many people are scheduled against how many are needed. the **Schedule Builder** shows every requirement against every day, with the number of short shifts on its button, and builds the draft. See [Schedule Builder](/features/coverage-and-open-shifts#schedule-builder).
-- **On the Dashboard**: the period's coverage as staff scheduled out of staff needed, a **Coverage by** schedule area card day by day, and the shifts still short. See [Dashboard](/features/dashboard).
+- **On the schedule**: the count rows in each schedule area show how many people are scheduled and how many are needed.
+- **In the Schedule Builder**: every requirement for every day, with the shifts that are short. See [Schedule Builder](/features/coverage-and-open-shifts#schedule-builder).
+- **On the Dashboard**: staff scheduled out of staff needed, coverage by schedule area, and the shifts still short. See [Dashboard](/features/dashboard).
 
-People who edit shifts can review draft coverage. Staff see published coverage only. See [Coverage and Open Shifts](/features/coverage-and-open-shifts) for how coverage differs from a shift someone can claim.
+People who edit shifts can review coverage of the draft. Everyone else sees published coverage only. To learn how coverage differs from a shift someone can claim, see [Coverage and open shifts](/features/coverage-and-open-shifts).
 
 ## Who can do what
 
-People with permission to view coverage requirements can see this section; changing it needs permission to manage coverage requirements. Super Admins can do both.
+| To                  | You need                                   |
+| ------------------- | ------------------------------------------ |
+| See this section    | Permission to view coverage requirements   |
+| Change requirements | Permission to manage coverage requirements |
+
+Super Admins can do both.

@@ -7,35 +7,66 @@ Both of these are for Super Admins only.
 
 ## Activity Log
 
-**Settings > Activity Log** is a record of changes across your organization: roles and memberships, billing, configuration, and every step of each shift request, from being asked to its approval, rejection, cancellation or expiry.
+**Settings > Activity Log** is a record of changes across your organization: shifts, roles and memberships, billing, configuration, and every step of each shift request.
 
-- Look at a day, a week, or a month at a time; a week is the default. Use the arrows to move between periods. A line above the log says how many events the period holds, on how many days, by how many people, and mostly what.
-- **Search activity** to find entries by what they mention.
-- **Filter by activity type** to narrow the list.
-- Clear **Show automatic updates** to hide what DubGrid did on its own, such as matching staff emails to their sign-in emails, a request expiring before anyone decided it, or a request canceled because another one took its shift.
+Each entry is one sentence that names what changed and who it changed for, such as **Changed Carol Henderson's shifts on Dec 10 and Dec 11**. Your own changes say **You**.
 
-Each entry is one sentence that names what changed and who it changed for, such as **Changed Carol Henderson's shifts on Dec 10 and Dec 11** or **Added a Reading note to Nico Kosmas's Day Shift on Dec 7**. Its icon shows the kind of change. Under it, one short line shows the change itself, such as **Day Shift → No shift** with the new value marked, or where a setting lives. On a narrow screen the time and who made the change sit under the entry.
+A person's own history also appears on their [person page](/staff/detail-page), under **Activity**.
 
-Select an entry to see its details:
+### Finding an entry
 
-- **Shift changes are days.** Each changed day shows **Before** and **After**, with what changed marked on both sides, each shift's job, schedule area, times and hours, and **No shift** on a side that had nothing. A day that had nothing shows as **New**. Edits saved before Before was recorded show the new shifts only.
-- **A run of edits.** Three or more changes of the same kind in a row by one person, a few minutes apart, show as one entry, such as an Auto-build. Replacing a shift is one change to that day, not a removal and an addition, and a day that ends where it started drops out. The details list each person's days in date order.
-- **A publish** lists each person's changed days as Before and After, and the schedule notes it added.
-- **Large changes start folded.** When a publish or a run touches more than three people, each person shows as one row with how many days changed; select it to see their days. More than three days for a person show as one row each, with the day and its shifts; select a day to see its Before and After.
-- **Settings, statuses, access and billing** show a table of each setting's Before and After, titled with where it lives, such as **Settings › Schedule Display**. Reasons and other facts follow as labeled lines.
-- A [correction to a past day](/features/schedule-grid) reads **Corrected a past day**, with the day before and after and the reason, when one was typed. A correction or a publish always stands on its own entry.
-- **DubGrid access** lists each time DubGrid support opened your organization. **Viewed your organization as an Admin** means they saw what that access role, or the member named, sees and couldn't change anything. **Used Carol Henderson's account** means they worked in that member's account and could make changes. Both show **DubGrid Support** as who did it. Other changes we make name the team for that work, such as **DubGrid Billing** for a longer trial. Use the activity type filter to list these on their own; searching doesn't find them.
-- Clearing someone's shifts when they come off a schedule area is its own entry, with how many shifts were cleared and in which schedule areas.
+- **Choose a day, week or month**, then use the arrows to move between periods. A week is the default.
+- **Search activity** finds entries by what they mention.
+- **Filter by activity type** shows one kind of change.
+- **Show automatic updates**: clear it to hide what DubGrid did on its own, such as a request that expired before anyone decided it.
 
-Your own changes say **You** in place of your name. The log shows up to 200 entries per page, counting a group as one, with page controls below. A person's own history also appears on their [person page](/staff/detail-page) under **Activity**, where entries leave out their name since the page already shows it.
+### Reading an entry
+
+Select an entry to see its details.
+
+| Kind of change                             | What you see                                                                                             |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Shifts                                     | **Before** and **After** for each changed day. A day that had nothing shows as **New**.                  |
+| A publish                                  | Each person's changed days as **Before** and **After**, and the schedule notes it added.                 |
+| Settings, statuses, access and billing     | A table of each setting's **Before** and **After**, with any reason under it.                            |
+| **Corrected a past day**                   | The day before and after, and the reason if one was typed. See [Schedule Grid](/features/schedule-grid). |
+| Shifts cleared when someone leaves an area | How many shifts were cleared and in which schedule areas.                                                |
+
+- **Changes made together**: three or more of the same kind by one person, a few minutes apart, show as one entry. A day that ends where it started isn't listed.
+- **Large changes start folded**: select a person to see their days, then a day to see its **Before** and **After**.
+- **Older edits** may show only the new shifts, because **Before** wasn't recorded yet.
+
+### When DubGrid support opens your organization
+
+**DubGrid access** lists each time DubGrid support opened your organization. To see only these, use the activity type filter. Searching doesn't find them.
+
+- **Viewed your organization as an Admin**: they saw what that access role, or the member named, sees. They couldn't change anything.
+- **Used Carol Henderson's account**: they worked in that member's account and could make changes.
+
+Other changes we make name the team that made them, such as **DubGrid Billing** for a longer trial.
 
 ## Delete Organization
 
 **Settings > Delete Organization** permanently closes your organization. It cancels your subscription and removes access for every member.
 
 1. Select **Delete organization**.
-2. Select **Download your data** to keep a copy first, and confirm your identity when asked. It's a ZIP of four spreadsheets: your staff list (in the format **Import staff** reads), every published day, every shift request, and your activity log.
-3. Type `DELETE` followed by your organization's name exactly as shown, to confirm.
+2. Select **Download your data** to keep a copy first, and confirm your identity when asked.
+3. Type `DELETE` followed by your organization's name exactly as shown, then select **Delete organization**.
 4. Confirm your identity when asked.
 
-When it's done, you're signed out on every device. For 90 days we can restore the organization, or send you the same download; contact DubGrid support. After 90 days it's deleted for good: its schedule, staff records, requests and activity log, and the sign-in of anyone who belongs to no other organization.
+When it's done, you're signed out on every device.
+
+### What the download holds
+
+It's a ZIP of four spreadsheets:
+
+- Your staff list, in the format **Import staff** reads.
+- Every published day.
+- Every shift request.
+- Your activity log.
+
+### After you delete it
+
+For 90 days, we can restore the organization or send you the same download. Contact DubGrid support.
+
+After 90 days it's deleted for good: its schedule, staff records, requests and activity log, and the account of anyone who belongs to no other organization.

@@ -3,39 +3,72 @@ title: "Admin Permissions"
 description: "Choose what each Admin can view and manage, one person at a time."
 ---
 
-An Admin can do only what their Super Admin switches on for them. Permissions are set per person, not per team, so two Admins can have different access.
-
-## Changing an Admin's permissions
-
-A Super Admin opens the Admin on **People** and selects **Edit permissions**. The dialog lists each area of DubGrid with a **View** and an **Edit** switch, in three groups: **Scheduling and staff**, **Dashboard and reports**, and **Settings**. Turning on **Edit** includes **View**. **Select all** and **Clear all** set everything at once, and a count shows how many are on. Saving a change that turns any permission on asks you to confirm your identity first, with your password or authenticator code; turning permissions off doesn't. Under a row, a note says when another switch already includes it, such as **Included with Edit.**, and what else it needs, on the web and in the app.
-
-In the app, a Super Admin taps **Permissions** under **Access** on the Admin's screen. It shows the same areas with a **View** and an **Edit** switch each, and the same count; the changes save with the checkmark.
+An Admin can do only what a Super Admin turns on for them. Permissions are set for each person, not each team, so two Admins can have different access.
 
 Nobody can change their own permissions.
 
+## Changing an Admin's permissions
+
+### On the web
+
+1. Open the Admin on **People** and select **Edit permissions**.
+2. Turn **View** and **Edit** on or off for each area. **Select all** and **Clear all** change everything at once.
+3. Select **Save**.
+
+### In the DubGrid app
+
+1. Open the Admin and tap **Permissions** under **Access**.
+2. Turn **View** and **Edit** on or off for each area.
+3. Tap **Save**.
+
+### How the switches work
+
+- Turning on **Edit** includes **View**.
+- A note under an area says when another switch already includes it, and what else it needs.
+- Turning any permission on asks you to confirm your identity with your password or authenticator code. Turning permissions off doesn't.
+
 ## The areas
 
-| Area                              | View                                                     | Edit                                                                                                                                                         |
-| --------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Schedule**                      | Always on                                                | Edit shifts and schedule notes                                                                                                                               |
-| **Recurring shifts**              | See recurring schedules                                  | Change recurring schedules, apply them with Fill from Recurring Schedules, and manage repeating shifts. Applying and repeating also need **Schedule: Edit**. |
-| **Publish schedule**              |                                                          | Publish the schedule                                                                                                                                         |
-| **Shift requests**                | Included                                                 | Approve and decline requests                                                                                                                                 |
-| **Staff**                         | See staff details: contact, account, and access          | Add, edit, import, and change the status of staff, and invite people as Users                                                                                |
-| **Dashboard**                     | See dashboard analytics                                  |                                                                                                                                                              |
-| **Reports**                       | Run and export reports                                   |                                                                                                                                                              |
-| **Departments & labels**          | See departments, schedule areas, and labels              | Change them                                                                                                                                                  |
-| **Shifts, jobs & schedule notes** | See shifts, jobs, absence types, and schedule note types | Change them                                                                                                                                                  |
-| **Coverage**                      | See coverage requirements                                | Change coverage requirements                                                                                                                                 |
+| Area                              | View                                                     | Edit                                                                          |
+| --------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| **Schedule**                      | Always on                                                | Edit shifts and schedule notes                                                |
+| **Recurring shifts**              | See recurring schedules                                  | Change recurring schedules, fill from them, and manage repeating shifts       |
+| **Publish schedule**              |                                                          | Publish the schedule                                                          |
+| **Shift requests**                | Included                                                 | Approve and decline requests                                                  |
+| **Staff**                         | See staff details: contact, account, and access          | Add, edit, import, and change the status of staff, and invite people as Users |
+| **Dashboard**                     | See dashboard analytics                                  |                                                                               |
+| **Reports**                       | Run and export reports                                   |                                                                               |
+| **Departments & labels**          | See departments, schedule areas, and labels              | Change them                                                                   |
+| **Shifts, jobs & schedule notes** | See shifts, jobs, absence types, and schedule note types | Change them                                                                   |
+| **Coverage**                      | See coverage requirements                                | Change coverage requirements                                                  |
 
-Seeing everyone's requests comes with approving requests, **Staff: Edit**, or **Schedule: Edit**. Dashboard analytics also come with editing shifts, publishing, managing staff, or approving requests.
+Some areas depend on others:
+
+- **Fill from Recurring Schedules** and repeating shifts also need **Schedule: Edit**.
+- **Everyone's requests** are visible to anyone who can approve requests, edit staff or edit the schedule.
+- **Dashboard analytics** come with editing shifts, publishing, managing staff or approving requests.
 
 ## What a new Admin starts with
 
-Editing shifts and schedule notes, publishing, recurring shifts and repeating shifts, applying recurring schedules, the dashboard, and reports. Everything else starts off.
+These are on to begin with. Everything else is off.
 
-A Super Admin inviting someone as an Admin can change this before the invitation goes out, with **Set permissions** on the web or **Permissions** in the app. The invitation keeps the choice, and it applies when they accept. See [Invitations](/staff/invitations).
+- Editing shifts and schedule notes
+- Publishing
+- Recurring schedules, filling from them, and repeating shifts
+- The dashboard
+- Reports
+
+When a Super Admin invites someone as an Admin, they can change this first, with **Set permissions** on the web or **Permissions** in the app. The choice applies when the person accepts. See [Invitations](/staff/invitations).
 
 ## What only a Super Admin can do
 
-Changing roles and Admin permissions, inviting someone as an Admin or Super Admin, offboarding, suspending, reinstating or restoring a Super Admin, **Organization Details**, **Schedule Display**, **Schedule Rules**, billing, the **Activity Log**, and deleting the organization. These can't be given to an Admin. See [Roles and permissions](/reference/roles).
+These can't be given to an Admin:
+
+- Changing roles and Admin permissions
+- Inviting someone as an Admin or Super Admin
+- Offboarding, suspending, reinstating or restoring a Super Admin
+- **Organization Details**, **Schedule Display** and **Schedule Rules**
+- Billing and the **Activity Log**
+- Deleting the organization
+
+See [Roles and permissions](/reference/roles).

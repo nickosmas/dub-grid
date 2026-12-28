@@ -71,7 +71,8 @@ function List({ items, onOpen }: { items: ItemBlock[]; onOpen: OpenHelp }) {
 const lengthOf = (cell: HelpRun[] = []) => cell.reduce((total, run) => total + run.text.length, 0);
 
 function HelpTable({ head, rows, onOpen }: Omit<TableBlock, "type"> & { onOpen: OpenHelp }) {
-  // Wide enough for the longest cell, with none squeezed to a word a line.
+  // Wide enough for the longest cell, with none squeezed to a word a line. A
+  // phone sizes the columns itself, so no word is ever split.
   const lengths = head.map((_, column) =>
     Math.min(120, Math.max(...rows.map((row) => lengthOf(row[column])))),
   );
@@ -84,7 +85,7 @@ function HelpTable({ head, rows, onOpen }: Omit<TableBlock, "type"> & { onOpen: 
       role="group"
     >
       <table
-        className={`w-full table-fixed border-collapse text-[length:var(--dg-fs-body-sm)] leading-normal ${head.length > 2 ? "min-w-[540px]" : ""}`}
+        className={`w-full border-collapse sm:table-fixed text-[length:var(--dg-fs-body-sm)] leading-normal ${head.length > 2 ? "min-w-[540px]" : ""}`}
       >
         <colgroup>
           {lengths.map((length, index) => (
