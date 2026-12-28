@@ -13,77 +13,176 @@ Staff ask for schedule changes through requests instead of editing the schedule.
 
 ## Making a request
 
-**On the web**, select your shift on the schedule (or right-click it) and choose **Drop shift**, then **Offer for pickup** or call off, or choose **Swap** and pick the teammate. A teammate's shift that's already in a waiting request isn't listed. **In the DubGrid app**, open your shift and use **Drop shift** or **Swap**.
+A request starts from one of your own shifts.
 
-You can cancel your own request while it's still open or awaiting approval, with **Cancel request**. Once you claim a teammate's shift or accept a request, you can't take it back. DubGrid asks you to confirm first. Once your shift has a request, selecting it on the web says **A request is already active for this shift** and offers **View request**, which opens the request board on that request, and **Cancel request**, which asks you to confirm first. Right-clicking the shift offers **View request**.
+### Offer a shift or call off
 
-If your day has an absence beside its shift, such as **D / Sick**, you can still offer, swap or call off its shifts, and the absence stays on your day beside the shifts that remain. Hand over your only shift and you are absent for the whole day. After leaving early you can't pick up, cover or swap into another shift that day. After arriving late you can still take a shift that day, as long as your absence doesn't overlap it.
+1. Select your shift on the schedule. On the web, you can also right-click it.
+2. Select **Drop shift**.
+3. Choose **Offer for pickup**, or call off.
 
-A shift that runs past midnight counts by its real times, so a night shift from 11:00 PM to 7:00 AM doesn't overlap an early shift on the same day.
+### Swap a shift
+
+1. Select your shift on the schedule.
+2. Select **Swap**.
+3. Pick the teammate and the shift you want. A shift that's already in a waiting request isn't listed.
+
+### Cancel a request
+
+You can cancel your own request while it's still open or awaiting approval. Open it and choose to cancel. On the web, you can also select your shift and choose **Cancel request**, or **View request** to see where it stands.
+
+Once you claim a teammate's shift or accept a request, you can't take it back. DubGrid asks you to confirm first.
+
+### Days with an absence
+
+If your day has an absence beside its shift, you can still offer, swap or call off the shift. The absence stays on your day.
+
+- **You hand over your only shift**: you're absent for the whole day.
+- **You left early**: you can't pick up, cover or swap into another shift that day.
+- **You arrived late**: you can still take a shift that day, as long as your absence doesn't overlap it.
+
+A shift that runs past midnight counts by its real times. A night shift from 11:00 PM to 7:00 AM doesn't overlap an early shift on the same day.
 
 ## How a request moves
 
-| Status                | Meaning                                                                                                                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Open**              | Waiting for a teammate: someone to take the pickup, or the teammate you asked to accept the swap.                                                                                                             |
-| **Awaiting approval** | Waiting for a manager. A call-off request starts here.                                                                                                                                                        |
-| **Approved**          | The change is on the published schedule.                                                                                                                                                                      |
-| **Declined**          | A manager said no, or the teammate you asked did.                                                                                                                                                             |
-| **Canceled**          | The person who asked or a manager canceled it, or another approved request or call-off changed the shift first. A request canceled automatically says why; only a manager's own words show as a manager note. |
-| **Expired**           | Nobody settled it before its shift started. A swap goes by the earlier of its two shifts. Automatic expiry may not be available in every organization.                                                        |
+| Status                | Meaning                                                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Open**              | Waiting for a teammate: someone to take the pickup, or the teammate you asked to accept the swap.                                                       |
+| **Awaiting approval** | Waiting for a manager. A call-off starts here.                                                                                                          |
+| **Approved**          | The change is on the published schedule.                                                                                                                |
+| **Declined**          | A manager said no, or the teammate you asked did.                                                                                                       |
+| **Canceled**          | The person who asked or a manager canceled it, or another approved request or call-off changed the shift first. If that happened, the request says why. |
+| **Expired**           | Nobody settled it before its shift started. A swap goes by the earlier of its two shifts.                                                               |
 
-- A **pickup** you offer stays open until a teammate claims it; then it waits for approval, unless your organization [doesn't require it](#pickups-and-swaps-without-approval). If a manager says no to the claim, the shift opens again for someone else.
-- A **swap** or a pickup offered to a named teammate waits for that teammate to **Accept** or **Decline** first. Declining closes the request, and the person who asked keeps their shift.
-- When a manager **Approves**, the change goes straight onto the published schedule, with no draft to publish. A manager who is part of the request themselves has it approved automatically. The shift a call-off leaves open is the exception: only the person who claims it counts.
-- An approval replaces any unpublished changes a scheduler made to those days before it, schedule notes included. Before you approve, DubGrid names whose days have unpublished changes or notes and which ones. Anything changed after the approval is published as usual.
-- On the web schedule, **Highlight Changes** labels the shift an approval moved, such as **Picked up** or **Swapped**, and says who approved it and when (see [Publishing](/features/draft-publish)).
-- The shift a request moved always says how it was got, such as **Picked up from Aisha Khan**, and who approved it and when, in its hover card and details on the web and in its details in the app (see [Schedule grid](/features/schedule-grid)). A request you approved reads **Approved by you**. One that needed no one else, because someone on it can approve requests or your organization doesn't require approval, reads **Approved automatically**.
-- On the web and in the DubGrid app, approving also warns when it gives the person who gets the shift more than 5 days in a row (counting the weeks and pay periods on either side), more than 5 days in a Sunday-to-Saturday week, or more than 40 hours in that week, for example "Carol Henderson goes into overtime. 59.5 hours the week of Sun, Nov 22." It's the same warning box as **Publish** shows, with a row for each person: select one to see their hours for each day. The warning says "You" when it's you. It's a warning only: you can still approve.
-- An approved call-off leaves the shift open. A teammate can claim it, which works like any other pickup, or a scheduler can fill it in a draft and publish, which settles the time off. That open shift isn't a request of whoever called off, so it isn't under **Your requests** and they can't cancel it.
+### When a teammate answers
+
+- **A pickup offered to everyone** stays open until a teammate claims it. Then it waits for approval, unless your organization [doesn't require it](#pickups-and-swaps-without-approval).
+- **A swap, or a pickup offered to one teammate**, waits for that teammate to **Accept** or **Decline**. If they decline, the request closes and the person who asked keeps their shift.
+
+### When a manager answers
+
+- **Approve** puts the change on the published schedule right away. There is no draft to publish.
+- **Decline** leaves the schedule as it was. If the manager declines a claim, the shift opens again for someone else.
+
+If someone on the request can approve requests themselves, it doesn't wait for another manager: it's approved automatically. The shift a call-off leaves open is the exception: only the person who claims it counts.
+
+### Before you approve
+
+DubGrid warns you about two things. You can still approve.
+
+- **Unpublished changes**: approving replaces any drafts on the days it changes, schedule notes included. DubGrid names whose days have them. Changes made after the approval are published as usual.
+- **Work limits**: the person who gets the shift would work more than 5 days in a row, more than 5 days from Sunday to Saturday, or more than 40 hours in that week.
+
+Select a person in the work limits warning to see their hours for each day.
+
+### After a request is approved
+
+- **On the shift**: its details say how it was got, such as **Picked up from Aisha Khan**, and who approved it and when (see [Schedule grid](/features/schedule-grid)).
+- **On the web schedule**: **Highlight changes** marks the shift that moved, such as **Picked up** or **Swapped** (see [Publishing](/features/draft-publish)).
+
+**Approved automatically** means nobody else had to decide.
+
+### After a call-off is approved
+
+The shift is left open. A teammate can claim it, which works like any other pickup, or a scheduler can fill it in a draft and publish.
+
+The open shift no longer belongs to whoever called off. It isn't under their **Your requests**, and they can't cancel it.
 
 ## Pickups and swaps without approval
 
-A manager approves every request unless a Super Admin turns off **Require approval for pickups and swaps** in [Schedule Rules](/configuration/schedule-rules-and-display). Then a pickup goes on the published schedule as soon as someone claims it, and a swap or a cover as soon as the teammate accepts it. DubGrid says so before you confirm.
+A manager approves every request unless a Super Admin turns off **Require approval for pickups and swaps** in [Schedule Rules](/configuration/schedule-rules-and-display).
+
+When it's off, a pickup goes on the published schedule as soon as someone claims it. A swap or cover does as soon as the teammate accepts it. DubGrid says so before you confirm.
 
 These still wait for a manager:
 
 - Every call-off.
-- A request that would give someone more than 5 days in a row, more than 5 days in a Sunday-to-Saturday week, or more than 40 hours in that week. DubGrid tells whoever claimed or accepted it.
+- A request that takes someone past 5 days in a row, 5 days from Sunday to Saturday, or 40 hours in that week. DubGrid tells whoever claimed or accepted it.
 - A request on a day with changes a scheduler hasn't published.
+- A request that was already waiting when the rule was turned off.
 
-Everyone who approves requests gets an alert when one is approved automatically, and an alert that says why when one still needs them. Requests already waiting when the rule is turned off still need an answer. The usual checks stay: nobody can take a shift they aren't qualified for, or one that overlaps their own.
+Everyone who approves requests gets an alert when one is approved automatically, and an alert that says why when one still needs them.
+
+Nobody can take a shift they aren't qualified for, or one that overlaps their own.
 
 ## Where requests live
 
-**On the web**, open **Schedule**, then **Shift requests**. It has two tabs, **Requests** and **History**. **Requests** is one page of sections, most urgent first, each shown only when it has something in it:
+Requests are in **Schedule** on the web and in the **Requests** tab in the app. Both use the same sections:
 
-- **Needs you**: a teammate's swap or cover to answer, and, if you approve requests, those waiting on you.
-- **Your requests**: what you asked for, and who each waits on. Each row leads with the request itself, such as **Pickup** or **Swap with Owen Lee**. With nothing on the page at all, it tells you to open one of your shifts on the schedule to start one.
-- **Open shifts**: shifts offered for pickup that you can claim. Once you claim one, it moves to **Your requests** while it waits for a manager.
-- **Team requests**: if you approve requests or edit shifts, everything else in flight, which waits on someone else.
+| Section           | What it holds                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| **Needs you**     | A teammate's swap or cover to answer. If you approve requests, also those waiting on you.                 |
+| **Your requests** | What you asked for, and who each one waits on. A shift you claim moves here while it waits for a manager. |
+| **Open shifts**   | Shifts offered for pickup that you can claim.                                                             |
+| **Team requests** | Every other request still waiting on someone else. You see this if you approve requests or edit shifts.   |
 
-Each section lists the soonest shift first, by day and start time, then the oldest request. Each shows its first few, however many requests there are: five of **Needs you** and **Your requests**, three of the others, and a section with more shows its count too. A request is one row: the shift's day, who is involved, with two arrows between the names on a swap (the face of who asked carries the request's symbol in gray, as in **History**, until it's decided), what they asked for, the time left once it has three days or less, and its answer (**Approve** and **Decline**, **Accept** and **Decline**, or **Claim**). Select a row to open its details in place: a line saying who it waits on and what your answer does, its shifts by day with any absence it trades for, a note to go with a decision, and **Cancel request**. **See all** opens a section's whole list, grouped by when the shift is: **Today**, **Tomorrow**, **Later this week**, **Next week**, then the month, each with a count. Narrow it by type, person and schedule area, and **Show more** adds 25 at a time.
+Each section lists the soonest shift first. A request shows the time left once it has three days or less.
 
-**History** holds every settled request, from all time, one row each, grouped by when it was decided: **Today** and **Yesterday**, each with its date, **Earlier this week**, **Last week**, then the month. Each group shows its count once all of it has loaded. It lists the newest decision first; **Oldest decision first** in the sort menu turns it around. The row already says what happened and when it was decided, beside the face of who asked. A small symbol on the face says what the request did to their shift: an arrow in for a shift they took, an arrow out for one they gave away, two arrows for a swap and an arrow down for a call-off, in color when it was approved and gray when nothing changed. Select it to open it as a card of its own: its shifts, any manager note, and each step with its date and time: asked, accepted or declined by your teammate, approved or declined by a manager (**you** when it was you, and named unless your organization keeps that from staff), canceled or expired. A request settled with no one deciding it says why instead, once and with no time, such as **Approved automatically because you can approve requests.** **Show older** (**Show newer** when the oldest come first) loads the next requests. Pick an outcome (each shows how many) and narrow it by shift dates and type. You see the ones you made or were asked to accept; if you can approve requests or edit shifts, you see everyone's and can filter by person.
+### Requests on the web
 
-**Search by name, date or shift** sits at the top of the panel whenever there's a request to find, waiting or in **History**. It understands:
+Open **Schedule**, then **Shift requests**. A section appears only when it has something in it.
 
-- **Names**: anyone on the request, whoever asked or was asked. A first name, a last name or both.
-- **Dates**: `Dec 24`, `12/24`, `tomorrow`, `Friday`, `this weekend`, `next month`, or a holiday such as `Christmas Eve`. A swap matches on either of its days.
-- **Kinds and outcomes**: `call-off`, `swap`, `pickup`, `approved`, `expired`.
-- **What the request shows**: its shift, job, schedule area or absence.
-
-Put them together to narrow it down: `Diane swap Dec 24`. Select the field before you type and it suggests days, kinds and people with requests waiting. If a name is misspelled, it offers the one you may have meant. Results come in two lists, **Waiting** and **Past**, and Past looks through all time. The search stays on when you open **See all** or **History**.
+- **Answer a request** with the buttons on its row: **Approve**, **Accept**, **Claim** or **Decline**.
+- **Select a row** to see its shifts, who it waits on and what your answer does. You can add a note to your decision.
+- **See all** opens the whole section, which you can narrow by type, person and schedule area.
 
 Your **Dashboard** also lists open shifts you can claim, what teammates asked of you, and your waiting requests.
 
-**In the DubGrid app**, **Requests** holds the same sections: **Needs you**, **Open shifts**, **Your requests** and **Team requests**, each soonest shift first. Each section is a tile with its count, however many there are, over the three soonest requests waiting on you under **Needs you**, or the first tile's three soonest under its name when nothing waits on you. Whoever asked wears the request's symbol on their face, gray while it waits, as on the web. Select a tile to open the whole section, one row a request, in the same groups as on the web. Each row shows its date on the right, or its start time under **Today** and **Tomorrow**. Narrow it with **Filter** by type, schedule area and person, and **Load more** adds 25 at a time. **Past requests**, at the foot of the page, opens your history once you have one, latest answer first, grouped by when each was answered. Each row shows who asked, with the same symbol on their face as on the web, and how it ended, **Approved**, **Declined**, **Canceled** or **Expired**, where other rows show a date. When some were approved and some weren't, **All**, **Approved** and **Not approved** at the top narrow the list. Search any of these pages by name, date or shift, as on the web: on **Requests** the results are **Waiting** and **Past**. You see the tab if you're on the schedule or can approve requests. With nothing to show, it points you to your shifts in **Schedule** (or **Home** if you don't see the Schedule tab), where a request starts. Select a request to open it over the list: who asked what, its shifts with any absence it trades for, who it waits on when that isn't you, any manager note, and the buttons to answer it, or **Claim** for an open shift. If you can see the team's schedule, it also says how many others work the request's shifts. Pull it up, or select that line, to list them by shift; a swap lists the people on both its shifts. The buttons stay at the foot. **Approve** and **Decline** each ask once more, with an optional note to the people on the request, as on the web. Pull down to fold the list away, and again to close. A request that's over opens as a short record instead: what was asked and how it ended, its shifts, each step with its date and time (asked, accepted or declined by your teammate, approved or declined by a manager, canceled or expired), and any note from the manager. A request approved as it was asked, such as an open shift a manager picks up, shows one step, **Automatically approved**, and an expired one is dated when it lapsed. The manager's name follows the same rule as on the web. A request on **Home** or in an alert opens as a page of its own with the same details, with everyone else working its shifts listed under them, as it does beside the list on an open iPhone Duo. One that's over opens as its record there too.
+### History
+
+The **History** tab holds every settled request, newest decision first. Select one to see its shifts, any manager note, and who did what and when.
+
+- **Narrow it** by outcome, shift dates and type.
+- **What you see**: requests you made or were asked to accept. If you can approve requests or edit shifts, you see everyone's and can filter by person.
+- **A manager's name** shows unless your organization keeps that from staff.
+
+### What the symbols mean
+
+A small symbol on the face of the person who asked says what the request does to their shift. It's in color once approved, and gray while it waits or if nothing changed.
+
+| Symbol     | What it means                    |
+| ---------- | -------------------------------- |
+| Arrow in   | A shift they take.               |
+| Arrow out  | A shift they give away or offer. |
+| Two arrows | A swap.                          |
+| Arrow down | A call-off.                      |
+
+### Search for a request
+
+**Search by name, date or shift** covers waiting and past requests, on the web and in the app. You can type:
+
+- **A name**: a first name, a last name or both, of anyone on the request.
+- **A date**: `Dec 24`, `12/24`, `tomorrow`, `Friday`, `this weekend`, `next month`, or a holiday such as `Christmas Eve`.
+- **A kind or outcome**: `call-off`, `swap`, `pickup`, `approved`, `expired`.
+- **What the request shows**: its shift, job, schedule area or absence.
+
+Put them together to narrow it down: `Diane swap Dec 24`. Results come in two lists, **Waiting** and **Past**.
+
+### Requests in the app
+
+You see the **Requests** tab if you're on the schedule or can approve requests. Each section is a tile with its count, and the soonest requests are listed under the tiles.
+
+- **Select a tile** to open its whole list. **Filter** narrows it by type, schedule area and person.
+- **Select a request** to see its shifts and answer it. If you can see the team's schedule, pull it up to see who else works those shifts.
+- **Past requests**, at the foot of the page, holds your history and how each one ended.
+
+**Approve** and **Decline** each ask you to confirm, with an optional note to the people on the request.
 
 ## Requests on the schedule
 
-On the web schedule, the shift a waiting request is about has a small fold in its top-left corner, for the requests you can see. On a day with two shifts, only the one the request concerns is marked. The fold is gray while a teammate has to answer, amber while a manager has to decide. Everyone the request involves is marked: the person who asked, the teammate in a swap or asked to pick up, and someone who claimed a shift or volunteered for an open shift. On an empty day, the shift they would get shows as a dashed outline. A call-off's open shift stays in the **Open Shifts** row while a claim on it waits, with the amber fold, and can't be claimed or assigned again meanwhile.
+On the web schedule, a waiting request marks the shift it's about for everyone it involves. You see the marks for requests you can see.
 
-Hover a marked day to see what would happen, in full, and when the request was made. Open it to see the same above the shifts, with a chip naming the request on the shift it concerns; if you can approve requests, a request waiting for a manager there has **Approve** and **Decline**, with a note, the same as on the board. Once a request is settled, its mark goes away.
+| Mark on the shift                 | What it means                                                         |
+| --------------------------------- | --------------------------------------------------------------------- |
+| Gray fold in the top-left corner  | A teammate has to answer.                                             |
+| Amber fold in the top-left corner | A manager has to decide.                                              |
+| Dashed outline                    | The shift someone would get, on a day they have nothing.              |
+| Amber fold on an open shift       | Someone has claimed it. Nobody else can claim or assign it meanwhile. |
+
+- **Hover over the day** to see what would happen and when the request was made.
+- **Open the day** to see the same. If you can approve requests, you can **Approve** or **Decline** there, with a note.
+
+The mark goes away once the request is settled.
 
 ## Alerts
 

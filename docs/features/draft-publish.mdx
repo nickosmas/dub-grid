@@ -3,40 +3,117 @@ title: "Draft and Publish"
 description: "Schedule changes stay drafts until someone publishes them. How drafts, publishing, and discarding work."
 ---
 
-Every change to the schedule starts as a draft. Staff keep seeing the published schedule until someone allowed to publish makes the drafts live, so nobody sees a half-finished schedule.
+Almost every change to the schedule starts as a draft. Staff keep seeing the published schedule until someone allowed to publish makes the drafts live, so nobody sees a half-finished schedule.
 
 ## Drafts
 
-Only people who can edit the schedule see drafts. A changed cell is marked **Draft new**, **Draft changes**, or **Marked for deletion**. Drafts are saved as you make them, so closing the browser doesn't lose them, and every editor sees everyone's drafts. A draft someone else made carries their name at the foot of its cell, whether or not they're online; your own carry none.
+Only people who can edit the schedule see drafts, and every editor sees everyone's. Drafts are saved as you make them, so closing the browser doesn't lose them.
 
-While there are drafts in the period you're looking at, a **Draft changes** banner shows how many shifts are new, edited, or deleted, and how many schedule notes changed. It counts only days that have been published, since a day staff have never seen has nothing to compare with. When every draft is on such days, the banner reads **Not published yet** and names them, such as "Staff can't see Dec 20 - 26 until you publish." Open shifts added in **Day** aren't counted, since they go live as soon as they're added. If other periods have drafts too, a second banner, such as **Drafts in 3 other weeks** (or pay periods, or months), takes you to them: each period is a button with its dates and number of drafts, such as **10/25 - 10/31 (16)**. A banner shows at most two buttons, so with more periods the nearest keeps its button and the rest are listed under **2 more**.
+### How a draft looks
+
+| On the schedule               | What it means                                                            |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| **New**, **Changed**          | The shift differs from what staff see now. A draft has a dashed outline. |
+| **Removed**, crossed out      | The shift comes off when you publish.                                    |
+| Green dashed outline, no word | A new shift on a day that has never been published.                      |
+| A name at the foot of the day | Someone else made the draft. Your own carry no name.                     |
+
+### The draft banner
+
+A **Draft changes** banner appears above the schedule while the period you're looking at has drafts. It counts what's new, edited and deleted, and the schedule notes that changed.
+
+- **Not published yet** appears instead when every draft is on a day staff have never seen. It names those days.
+- **Drafts in 3 other weeks**, or similar, appears when other periods have drafts. Select a period's dates to go to it.
+
+Some changes skip the draft and go live at once: open shifts added by a scheduler, approved [shift requests](/features/shift-requests), and corrections to past days.
 
 ## Publishing
 
-1. Select **Publish** in the banner. If you can't publish, the button explains why.
-2. The **Publish Schedule?** dialog lists the changes in this period by who made them: **Your drafts** first, then each other editor's. New shifts and new absences, such as a day off, are counted separately. It warns you if an editor is on the schedule right now, since anything they haven't saved yet won't be included, and if coverage gaps remain. If your Organization has coverage requirements, it also says how many gaps this publish opens and closes compared with what staff see now. It also lists everyone the publish leaves with more than 5 days in a row (counting the weeks and pay periods on either side), more than 5 days in a Sunday-to-Saturday week, or more than 40 hours in that week. One warning box names each person once, such as "Laura Marshall goes into overtime. 42.5 hours the week of Sun, Nov 29."; your own limits say "You". Select a person to see their hours for each day. It's a warning only: you can still publish.
+Super Admins can always publish. Admins can publish when their Super Admin allows it, which is on for new Admins by default.
+
+### Publish the schedule
+
+1. Select **Publish** in the banner. If the button is off, hover over it to see why.
+2. Review the changes. They're listed by who made them, with **Your drafts** first.
 3. Select **Publish**.
 
-Publishing covers the period on screen. Drafts in other periods stay drafts until you publish those too.
+Publishing covers the period on screen, including other editors' drafts. Drafts in other periods stay drafts until you publish those too.
 
-Days before today are never published: they change only through **Correct this day** (see [Editing shifts](/features/schedule-grid#editing-shifts)). Publishing a period that has already started publishes from today on and discards any drafts left on its earlier days. The confirmation counts only the changes it publishes, from today on, and says how many past changes it will discard. When every day on screen has passed, or every draft is on a day that has, **Publish** is off and explains why, and **Discard** clears what's left.
+### Warnings before you publish
 
-After publishing, everyone viewing the schedule sees the change. Each person whose shifts changed (except you) gets one alert, as a push notification on their phone and, if they turned on schedule emails, an email. An alert about one day says only what moved, what it is now and what it was, such as a new start time; an alert about several names up to three days and how many more, and on the **Alerts** page it opens to each day's before and after (a shift on a day they had nothing reads as new). The email lists every day. If your organization hides what changed from staff, their alert names the days only. Nobody else is alerted. A **Recently published** bar says when the period was last published, with the date and time in your Organization's time zone, such as "Published Dec 13, 3:40 PM by you", and by whom when it covers one publish and your organization shows that, and shows what changed in the period you are viewing, and another counts changes published in other periods. Someone who can't edit or publish the schedule sees only the days their own shifts changed from today on, such as "Your shifts changed on Tue, Nov 3", and no bar when none of theirs did; a change to a day that has passed isn't news.
+These are warnings only. You can still publish.
 
-In the desktop one-week and two-week grids, **Highlight Changes** marks new, changed, deleted shifts and changed schedule notes until you hide them. Turning it on, choosing **Show on grid** in Publish History, or moving to another week with it on scrolls the grid to the first marked shift when it's out of view. Someone who can't edit or publish the schedule has **Show changes** instead, which marks only their own shifts and notes. The month view and phone-sized web view do not show this overlay, so switch to a desktop week view when you need to review individual changed cells. Each shift carries its own word: **New**, **Changed** or **Removed**, outlined while it's a draft. Once published, a new shift is ringed in green instead of carrying **New**. On a day that has never been published, a draft keeps its green dashed outline but carries no word, since everything there is new to staff. When the days on screen differ, a bracket above the dates covers each run of days in one state. **Published** says when and by whom, such as "Published Dec 12, 3:40 PM · Maria Lopez"; it says **Republished** when every day under it had been published before (hover it for the first publish), and **Last published** when its days went out at different times (hover it for each publish and its days). **Not published yet** covers only days that hold drafts, since an empty day has nothing to warn about. With **Highlight Changes** on, **First published** marks days that publish showed staff for the first time, where each shift and absence is ringed in green. A bracket fades at the edge of the view when its days carry on past it, and a bracket too narrow for its words shows only its icon; hover it to read them. In the shift panel, a draft on a day that had nothing shows no word, since it's the only thing there; it says **New** only for a shift or absence added beside one already there. A removed shift stays in the cell, crossed out where it was, so the shift beside it is never marked for it; a shift replaced by a whole-day absence shows as **Removed** beside the absence marked **New**. A day off that a shift replaced isn't crossed out, since the new shift says it all; with nothing in its place it shows as **Removed**. Hover a changed shift to see **Changed from** under it: what it was before this period's first publish in view, with its job, times, hours and schedule area. A publish you look back on still shows everything it did, on days that have passed since; only a day that had already passed when it was published never shows as new. Selecting a highlighted shift opens it with the same words on the same shifts, when it was published, and who published it when your organization shows that.
+- **Unsaved changes**: another editor is on the schedule right now, and anything they haven't saved won't be included.
+- **Coverage gaps**: how many remain. If your organization has coverage requirements, you also see how many gaps this publish opens and closes.
+- **Work limits**: who would work more than 5 days in a row, more than 5 days from Sunday to Saturday, or more than 40 hours in that week.
 
-A period's first publication has nothing published before it to compare with, so **Highlight Changes** rings each of its shifts and absences in green, the day off included, with no word and nothing under **Changed from**.
+Select a person in the work limits warning to see their hours for each day.
 
-Approving a [shift request](/features/shift-requests) publishes the days it changes at once, so those days count as changes too. The **Recently published** bar counts approved requests apart from publishes, such as "and 2 requests approved", or "3 requests approved since you last looked" when nothing was published. **Highlight Changes** labels the shift a request moved with what happened: **Picked up** in green, **Swapped** in amber, **Given away** in gray or **Called off** in red, and a green ring on the open shift a call-off leaves. Hovering or opening the day shows what the request did under its shift, such as "Swapped with Carol Henderson", and who approved it and when.
+### Days that have passed
 
-Super Admins can always publish. Admins can publish when their Super Admin allows it, which is on for new Admins by default.
+Days before today can't be published. To change one, use **Correct this day** (see [Correct a past day](/features/schedule-grid#correct-a-past-day)).
+
+- **The period has already started**: publishing covers today onward and discards any drafts left on earlier days. The dialog says how many before you confirm.
+- **Every day or draft on screen is in the past**: **Publish** is off. Use **Discard** to clear what's left.
+
+### Who gets an alert
+
+Everyone viewing the schedule sees the change right away. Each person whose shifts changed, except you, gets one alert. Nobody else is alerted.
+
+- It's also sent as a push notification to their phone, and as an email if they turned on schedule emails.
+- It says what moved, what it is now and what it was. If your organization hides change details from staff, it names only the days.
+- An alert about several days names up to three. The email lists every day.
+
+### See what changed after a publish
+
+After a publish, a bar above the schedule says when it happened, in your organization's time zone, and what changed. It names who published when it covers one publish. A second bar, **Recently published**, covers other periods.
+
+- **Highlight changes** marks each changed shift and schedule note until you select **Hide changes**. It works in **1 Week** and **2 Weeks** on a computer.
+- **Publish history** lists past publishes. **Show on grid** marks what one of them changed.
+
+Hover over a changed shift to see **Changed from**, with what it was before. Select it to also see when it was published and by whom.
+
+| With **Highlight changes** on | What it means                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Green ring                    | New. When a period is published for the first time, every shift and absence has one, days off included. |
+| **Changed**                   | The shift differs from what was published before.                                                       |
+| **Removed**, crossed out      | The shift was taken off.                                                                                |
+| **Picked up**, green          | An approved request gave them the shift.                                                                |
+| **Swapped**, amber            | An approved request traded the shift.                                                                   |
+| **Given away**, gray          | A teammate took the shift.                                                                              |
+| **Called off**, red           | The person called off. The open shift this leaves has a green ring.                                     |
+
+### Labels above the dates
+
+When the days on screen aren't all in the same state, a label covers each group of days. Hover over one to read it in full.
+
+| Label                 | What it means                                                                    |
+| --------------------- | -------------------------------------------------------------------------------- |
+| **Published**         | When these days went out, and who published them.                                |
+| **Republished**       | Every day here had been published before.                                        |
+| **Last published**    | These days went out at different times. Hover over it for each publish.          |
+| **First published**   | Staff saw these days for the first time. It shows with **Highlight changes** on. |
+| **Not published yet** | These days hold drafts and staff can't see them. Empty days have no label.       |
 
 ## Discarding drafts
 
-Select **Discard** in the banner. The **Discard drafts?** dialog offers **Discard my drafts**, which removes only your own drafts in this period, or **Keep drafts**. When other editors also have drafts, a Super Admin also sees **Discard all drafts**.
+1. Select **Discard** in the banner.
+2. Select **Discard my drafts** to remove only your own drafts in this period, or **Keep drafts** to go back.
 
-Discarding leaves the published schedule as it is and doesn't touch drafts in other periods. It also keeps what marking someone away changed on their days, which the dialog says; to undo those, change the person's status. Discarded drafts can't be restored.
+When other editors also have drafts, a Super Admin also sees **Discard all drafts**.
+
+Discarded drafts can't be restored. Discarding doesn't touch:
+
+- The published schedule.
+- Drafts in other periods.
+- Changes made by marking someone away. To undo those, change the person's status.
 
 ## What staff see
 
-Staff see only the published schedule. A period that has never been published shows **This period has not been published yet**. Your organization chooses whether staff also see what each changed shift was before and who published it; see [Schedule rules and display](/configuration/schedule-rules-and-display#what-staff-see-after-a-publish). Approved shift requests are different: they change the published schedule straight away, without a draft. See [Shift requests](/features/shift-requests).
+Staff see only the published schedule. A period that has never been published shows **This period has not been published yet**.
+
+After a publish, staff who can't edit or publish see only the days their own shifts changed, from today on. For them, **Highlight changes** marks only their own shifts and notes.
+
+Your organization chooses whether staff also see what each changed shift was before and who published it. See [Schedule rules and display](/configuration/schedule-rules-and-display#what-staff-see-after-a-publish).
+
+Approved shift requests change the published schedule straight away, without a draft. See [Shift requests](/features/shift-requests).

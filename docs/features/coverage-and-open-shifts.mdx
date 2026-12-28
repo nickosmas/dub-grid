@@ -3,91 +3,206 @@ title: "Coverage and Open Shifts"
 description: "See where staffing falls short, fill an open shift, or offer to cover one."
 ---
 
-Coverage compares the people scheduled for a shift and job with the minimum your Organization set. An open shift is a specific opportunity someone can fill. They are related, but they are not the same thing: a coverage gap can identify a shortfall, while an open shift can be assigned or claimed.
+Coverage compares the people scheduled for a shift and job with the minimum your organization set. An open shift is one that still needs someone, and it can be assigned or claimed.
 
 ## Reading coverage
 
-On the web schedule, every schedule area section has count rows. They show how many people are scheduled against how many are needed.
+On the web schedule, each schedule area has count rows. They show how many people are scheduled against how many are needed.
 
 ## Schedule Builder
 
-Select **Schedule Builder** on the schedule toolbar to see every coverage requirement for the period at once, and, if you can edit shifts, to build the draft. The button's number is how many shifts are short. The Schedule Builder is available in **1 Week** and **2 Weeks**, to people who can see dashboard analytics.
+The Schedule Builder shows every coverage requirement for the period at once. If you can edit shifts, it also builds the draft for you.
+
+- **Where it is**: select **Schedule Builder** on the schedule toolbar, in **1 Week** or **2 Weeks**.
+- **Who sees it**: people who can see dashboard analytics.
+- **The number on the button**: how many shifts are short.
 
 ### Auto-build
 
-People who edit shifts see **Auto-build** at the top, for the period on screen and the schedule areas the filter shows, with a short description of how it works. When no shift is short, it says every shift is staffed and there's nothing for it to do in that period, and offers no build; **Fill from Recurring Schedules** under Tools still fills recurring schedules. To build a period again from the start, clear it with bulk delete first. A build writes only days from today on; days before today are [corrected](/features/schedule-grid) instead. When every day on screen is before today, it says the period has passed and offers no build. A build starts from each person's recurring schedule: it fills the empty cells a recurring schedule covers, the same cells **Fill from Recurring Schedules** fills, including recurring absences. Then it puts back shifts the draft removed or moved away, and fills short shifts with people who are qualified and free at that time. When nobody free can fill a short shift, it may move someone it gave a shift in this build, within the same week, and give the shift they leave to someone free, so it doesn't leave one shift short and another fully staffed when the people could be swapped. It never moves a recurring shift or anyone already on the schedule. It never schedules anyone more than 5 days in a Sunday-to-Saturday week or 5 days in a row, counting the days before and after the period too, and never gives anyone a second shift on a day they already work (only a scheduler adds one by hand). A recurring shift that would break a limit is left out, and the result names it. To keep someone out of a build, such as a person on leave or about to start, pick them under **Exclude staff** before selecting **Build schedule**: their recurring schedule still fills in, but the build gives them no other shift, restores or moves back none of their shifts, and marks none of their days off; the result names them, and anyone the build leaves short is listed as excluded from this build. The choice is for that build only: after **Apply**, or on another period, nobody is excluded. If the schedule can't be filled that way, turn on **Allow 6 days in a week** before selecting **Build schedule**: the build may then give someone 6 days in a week or 6 in a row, never 7, with a warning, and the result lists each person with the week or the days. It prefers people who stay within 40 hours a week (Sunday to Saturday) and takes someone past that only when nobody else can fill the shift. When several people could fill a shift the same way, it keeps their days off in pairs, giving the shift to someone it would not leave with a single day off between work days unless everyone would be; then it gives it to someone whose [preferences](/features/recurring-shifts#preferences) the shift matches, both its shift and its job, before someone with no preference, and to someone with other preferences last (someone who works only their chosen shifts or jobs is never given another); then it shares the work: a weekend shift goes to whoever has had the fewest weekend shifts, and a night shift to whoever has had the fewest nights, over the four published weeks before the period and the period itself; otherwise it goes to whoever has the fewest hours in the period. Then it brings everyone who works in the period up to 5 days in each Sunday-to-Saturday week. A recurring schedule gives only the days it repeats, so the build fills the rest of the week around it; an absence other than the day off absence, such as vacation, counts as one of the 5 days, whether it comes from a recurring schedule or not. Each extra day goes to a shift that day they're qualified and free for, even if it already has everyone it needs: the one they add least to for its size, so a shift that needs one person is the last to get a second, and never past a requirement's [maximum](/configuration/coverage-requirements#maximum), keeping their days off in pairs and their shift preferences, and within the same limits; it goes past 40 hours a week when that's the only way to reach 5 days, and names them. Last, everyone who works in the period gets the organization's day off absence on their remaining empty days, from today on, up to 2 days off in the week, counting days off already on the schedule, such as a recurring schedule's. When a build can't bring someone up to 5 days, it leaves one empty day blank for each day they're short, so the gap shows on the schedule, and the result names how many days it left blank for them. Days off go on the days next to their other days off first, and the later days stay blank; another absence that week, such as vacation, counts as one of their workdays. If no day off absence is set, empty days stay empty and the result says so. Nobody is booked twice, and someone with a recurring absence is not scheduled that day. With a schedule area filter, only people in the schedule areas shown get recurring fills. It never moves or replaces anyone already scheduled, never overrides an absence or a waiting request, and never approves a pickup.
+Auto-build fills the draft for the period and schedule areas you're viewing. You need permission to edit shifts. It changes the draft only, and staff see nothing until you publish.
 
-Select **Build schedule** to see what it would do before anything changes: how many changes for how many people, with everyone already scheduled kept as is (and, when there is more than one kind, how many are recurring shifts, recurring absences, new shifts, restored or moved back), and the short shifts and staff short now and after, so a build that adds people without filling a shift completely still shows its progress. A warning box names everyone the build takes past 40 hours in a week, five days in a row or five days in a week, such as "Kevin Donovan goes into overtime. 44 hours the week of Sun, Dec 27." Select a person to see their hours for each day. The box stays while the build is applied and in its report. When qualified people were left out of shifts the build leaves short, select **N people couldn't be scheduled** to see each one with every date and reason, such as an absence, a shift that overlaps, or a request waiting that day. Someone with a pickup, swap or call-off request waiting on a day is never scheduled that day by a suggestion or a build; approve or decline the request first. While it works, the section shows what it is doing (filling short shifts, then topping people up to 5 days a week) and how far it has got, and the grid fills in as it plans; select **Stop** to end it. You can close Schedule Builder meanwhile: the **Schedule Builder** button shows how far it has got, and you're told when the result is ready to review. Until you apply it, the grid shows the schedule as the build would leave it. Select **Apply** to write it into the draft, or **Discard**; Apply shows each change being saved and opens the report once every one is saved. If the draft changes after a build, the result is cleared; if it changed while the result was open, **Apply** shows the new result instead of applying.
+1. In the Schedule Builder, turn on **Allow 6 days in a week** or choose people under **Exclude staff**, if you need to.
+2. Select **Build schedule**. Nothing in the draft changes yet. Select **Stop** to end the build early.
+3. Review the result. The grid shows the schedule as the build would leave it.
+4. Select **Apply** to write it into the draft, or **Discard**.
 
-After a build, the section shows what it did, for as long as you stay on that period: each person with the shifts and days off they were given, any days left blank, whether they were the only qualified person available, and any shift put back or changed back, anyone past a work limit, and each shift still short. Select a shift still short to open its cell and see why nobody could fill it. **Done** closes the report and Schedule Builder. Opened again on that period while the build is in the draft, Auto-build offers **Fill what's still empty** in place of **Build schedule**; a build never reshuffles what is already scheduled, so running it again only fills cells that are still empty. A build changes the draft only, as one line under **Applied**. **Undo** puts back every cell the build changed, except a cell someone has changed since, which keeps that change; Undo says how many it left alone.
+You can close the Schedule Builder while it works. You're told when the result is ready. If someone changes the draft before you apply, you review a new result first.
+
+There's nothing to build when:
+
+- **No shift is short**. To build the period again from the start, clear it with [Bulk Delete](/features/schedule-tools#reviewing-a-larger-deletion) first.
+- **Every day on screen is before today**. You can [correct a past day](/features/schedule-grid#correct-a-past-day) instead.
+
+### What Auto-build does
+
+A build works in this order, from today on:
+
+1. Fills empty days from [recurring schedules](/features/recurring-shifts), including recurring absences.
+2. Puts back shifts this draft removed or moved away.
+3. Fills short shifts with people who are qualified and free.
+4. Gives people who work in the period more shifts, up to 5 days in each Sunday-to-Saturday week. These can go to shifts that already have enough people.
+5. Gives them your organization's day off absence on their remaining empty days, up to 2 days off a week.
+
+An absence such as vacation counts as one of the 5 days. If someone can't reach 5 days, the build leaves a day blank for each day they're short. If no day off absence is set, empty days stay empty.
+
+### What Auto-build never does
+
+- Move or replace anyone else already on the schedule.
+- Override an absence, or approve a pickup.
+- Schedule someone on a day they have a pickup, swap or call-off request waiting. Approve or decline the request first.
+- Give someone a second shift on a day they already work.
+- Go past a requirement's [maximum](/configuration/coverage-requirements#maximum).
+
+### Work limits in a build
+
+- **Days**: no more than 5 days in a Sunday-to-Saturday week or 5 in a row, counting days before and after the period.
+- **Allow 6 days in a week**: lets a build give someone 6 days in a week or 6 in a row, never 7.
+- **Hours**: a build goes past 40 hours in a Sunday-to-Saturday week only when there's no other way to fill a shift or reach 5 days.
+
+A recurring shift that would break a day limit is left out, and the result names it.
+
+### Who Auto-build chooses
+
+When several people could take a short shift, these decide, in order:
+
+1. **Hours**: people who would stay within 40 hours that week.
+2. **Days off**: people it wouldn't leave with a single day off between work days.
+3. **Preferences**: people whose [preferences](/features/recurring-shifts#preferences) match the shift and job, then people with none. Someone with an Only preference never gets anything else.
+4. **Weekends and nights**: whoever has worked the fewest, over the four published weeks before the period and the period itself.
+5. **Fewest hours** in the period.
+
+If nobody free can fill a shift, the build may move someone it placed itself less than a week away, and give their shift to someone else.
+
+### Leave someone out of a build
+
+Choose people under **Exclude staff** before you build, such as someone about to go on leave. They get only their recurring schedule: no other shifts, and no days off marked. The choice ends when you apply the build or move to another period.
+
+### Review a build
+
+Before you apply, the result shows:
+
+- How many changes it makes, and for how many people.
+- **Short shifts** and **Staff short**, now and after.
+- A warning for everyone who goes past 40 hours or 5 days. Select a person to see their hours for each day.
+- **People who couldn't be scheduled**, with each date and reason.
+
+After you apply, a report lists what each person was given, any days left blank, and each shift still short. Select a short shift to see why nobody could fill it, or **Done** to close the report.
+
+- **Fill what's still empty** runs the build again. It fills only days that are still empty.
+- **Undo**, under **Applied**, puts back every day the build changed, except days someone has changed since.
 
 ### The matrix
 
-Each row is one requirement, such as Day Shift for a job in a schedule area, and each column is a day. A cell reads staffed / needed, for example **3/5**, and is marked:
+Each row is a requirement, such as Day Shift for a job in a schedule area. Each column is a day. A cell shows staffed / needed, such as **3/5**.
 
-- **Short** when fewer people are scheduled than needed.
-- **Over** when more are scheduled than needed.
-- **Staffed** when the numbers match.
+| Mark                | What it means                                                     |
+| ------------------- | ----------------------------------------------------------------- |
+| **Short**           | Fewer people are scheduled than needed.                           |
+| **Over**            | More people are scheduled than needed.                            |
+| **Staffed**         | The numbers match.                                                |
+| Faded               | The shift has already started. It isn't counted as short or over. |
+| **Staff short** row | How many people each day is short in total.                       |
+| Dot under a date    | The day has suggestions, if you can edit shifts.                  |
 
-A mentored person counts at your Organization's mentored credit, so a cell can read 2.5/3. The **Staff short** row adds up each day's shortfall. Shifts that have already started are faded, not counted, and never marked short or over. Filter by schedule area to check one area at a time.
+- **Half numbers**: a mentored person counts as much as your organization chose, so a cell can read **2.5/3**.
+- **Draft or published**: people who edit shifts see the draft. Everyone else sees published dates only.
+- **Changes since publish**: marks the cells where the draft differs from the published schedule. It appears only when there's a difference.
+- **All requirements met**: no requirement is short or over for the period.
 
-People who edit shifts see the draft. When the draft differs from the published schedule, a line at the top says how: how many gaps the draft opens, how many it closes, and how many other cells change, and **Changes since publish** marks those cells in the matrix. A draft that matches the published schedule shows neither. Dates that have never been published have nothing to compare. People who cannot edit shifts see published dates only.
+### Details of one cell
 
-Select a cell to see it in detail:
+Select a cell to open it. If you can edit shifts, you see:
 
-- **Before** is what staff see now, and **After** is the draft.
-- **Still needed** lists the jobs that are short.
-- **What changed** lists, for people who edit shifts, each person whose draft change moved the cell's count, for example a shift moved to another day, taken off, or replaced by an absence. The lines always add up to the difference between Before and After. A cell the draft did not touch says so.
-- **Fill a spot** opens the list of qualified people for that gap, the same as selecting the open shift. If pickup requests are already waiting for the shift, the Schedule Builder says how many.
-- **Ways to fix** lists the suggestions for that day, and **Not suggested** says why each other qualified person was left out, for example an absence or a shift that overlaps.
+- **Before** and **After**: what staff see now, and your draft.
+- **Still needed**: the jobs that are short.
+- **What changed**: each person whose draft change moved the count.
+- **Ways to fix**: suggestions for that shift.
+- **Not suggested**: why each other qualified person was left out, such as an absence.
+- **Fill a spot**: the qualified people who are free. It also says how many pickup requests are waiting.
 
 ### Suggestions
 
-People who edit shifts see a dot under each date that has a suggestion. Select a date to see that day's suggestions, best first; select it again to close them. Each suggestion is measured on a copy of the schedule first, so it never fixes one gap by opening another, and it reads complete on its own:
+If you can edit shifts, select a date with a dot to see that day's suggestions, best first. A suggestion never fixes one gap by opening another. Each one says who, which shift, why, and what it fixes.
 
-- who, which shift in which schedule area, and the date (both dates for a move);
-- why it is suggested;
-- what it fixes, for example "Closes 1 gap" or "Fills 1 spot", and each requirement it changes with its count now and after;
-- what applying it does: a draft change staff see after you publish, or, for an approval, a change published right away.
+| Suggestion    | What it does                                                                  |
+| ------------- | ----------------------------------------------------------------------------- |
+| **Move back** | Returns a shift this draft moved to another day or changed to other work.     |
+| **Restore**   | Puts back a shift this draft removed, when no absence or request explains it. |
+| **Schedule**  | Adds someone who is qualified and free at that time.                          |
+| **Approve**   | Approves a pickup request already waiting for the shift.                      |
 
-- **Move back** returns a shift this draft moved to another day or changed to other work.
-- **Restore** puts back a shift this draft removed, when no absence or request explains the removal.
-- **Schedule** adds someone who is qualified for the shift and free at that time: no absence, and no shift that overlaps it.
-- **Approve** approves a pickup request already waiting for the shift. The Schedule Builder asks first, because an approval takes effect for staff right away, without a publish, and replaces any draft change of yours for that person's day.
+- **Move back**, **Restore** and **Schedule** change only the draft. You can **Undo** them under **Applied**.
+- **Approve** changes the published schedule right away and can't be undone here. It also replaces any draft change for that person's day, so you're asked first.
+- **Apply all for this day** applies every draft fix for the date. It never includes approvals. **Undo** puts back every day not changed since.
 
-Move back, Restore and Schedule change only the draft, the same way an edit in the grid does, and appear under **Applied** above the matrix with **Undo**. When nothing can fix a requirement that is short on the same day every week, the Schedule Builder says so.
+### Where the requirements come from
 
-**Apply all for this day** applies every draft fix for the selected date. Like a build, it applies them one at a time and counts again after each, so no spot is filled twice and no one is given two shifts that overlap. Approvals are never included; approve each one yourself. The whole batch appears as one line under **Applied**, and **Undo** puts back every day not changed since.
-
-Schedule areas are listed in the same order as the schedule grid.
-
-**All requirements met** means no requirement is short or over for the period. If your Organization has not set any requirements, the Schedule Builder says so and points to [Coverage settings](/configuration/coverage-requirements).
-
-Your Super Admin controls the requirements in [Coverage settings](/configuration/coverage-requirements). They also choose whether staff see coverage shortages and call-off vacancies in [Schedule Rules](/configuration/schedule-rules-and-display).
+Requirements are set in [Coverage settings](/configuration/coverage-requirements). A Super Admin also chooses whether staff see coverage shortages and called-off shifts. See [Schedule Rules](/configuration/schedule-rules-and-display).
 
 ## Filling an open shift
 
-If you can edit shifts, select an entry in an **Open Shifts** row. DubGrid lists people who are qualified for that shift's schedule area, role, and certification and who do not have an absence or another overlapping shift that day. Choose a person to add the shift as a draft, then [publish](/features/draft-publish) it when ready.
+What you can do depends on whether you can edit shifts.
 
-Staff can see only the open shifts they are eligible to work when their Organization allows it. Select one in an **Open Shifts** row, or **Claim** beside it in **Day**, to offer to cover it. The offer becomes a pickup request, which needs approval before it changes the published schedule unless your organization doesn't require it. See [Shift requests](/features/shift-requests).
+### If you can edit shifts
 
-A gap that only a [shift without a job](/configuration/shifts-jobs-and-absences#turning-off-shifts-without-a-job) could fill isn't offered as an open shift while those are turned off.
+1. Select a shift in an **Open Shifts** row. You see people who are qualified and have no absence or overlapping shift.
+2. Choose a person, then select **Assign to schedule**. The shift is added to the draft.
+3. [Publish](/features/draft-publish) when you're ready.
+
+### If you can't edit shifts
+
+You see only open shifts you're able to work, when your organization shows them.
+
+1. Select one in an **Open Shifts** row, or select **Claim** beside it in **Day**.
+2. Confirm with **Claim**. Your offer becomes a pickup request.
+
+A manager approves it before the schedule changes, unless your organization doesn't require approval. See [Shift requests](/features/shift-requests).
+
+### Shifts without a job
+
+Your organization can turn off [shifts without a job](/configuration/shifts-jobs-and-absences#turning-off-shifts-without-a-job). A gap that only one of those could fill then isn't offered as an open shift.
 
 ## Adding open shifts
 
-When a day needs more people than are scheduled, such as an extra aide for a busy evening, a scheduler can add open shifts on the Schedule. In **1 Week** or **2 Weeks**, point to a day in a schedule area's **Open Shifts** row and select **Add open shift** (**Add** where days are narrow), or the **+** beside or under the open shifts the day already has; on a touch screen these always show. In **Day**, select **Add open shift** under the last person in the area. Pick the shift, the job and how many (up to 10), and confirm. Days before today, and on today a shift that has started, can't take more.
+Add an open shift when a day needs more people than usual, such as an extra aide for a busy evening. You need permission to edit shifts.
 
-An added open shift means the day needs that many more people in that area for that shift and job. It goes live as soon as you add it, with no need to publish: eligible staff see it right away, or once the period is published if it hasn't been yet. It works like any other open shift: Coverage, the Schedule Builder, Auto-build and your Dashboard count it, eligible staff can offer to cover it, and it closes as soon as anyone is scheduled into that shift and job in the area, by hand, by Auto-build or through an approved offer. If someone scheduled is taken off, the open shift comes back. Nobody is alerted when you add one.
+1. In **1 Week** or **2 Weeks**, point to a day in an area's **Open Shifts** row and select **Add open shift** or **+**.
+2. Choose the shift, the job and how many people, up to 10 at a time.
+3. Select **Add open shift**.
 
-To take back an added open shift nobody has filled, select **Remove** on its row in **Day**, or select it in an **Open Shifts** row and choose **Remove**. It goes at once, for staff too, with no need to publish. **Assign open shift** says where the open shift comes from: **Added by a scheduler**, **From coverage requirements** or who called off. One from a weekly coverage requirement or a call-off has no Remove; change the requirement in Settings instead. When the same shift needs people for both reasons, Remove takes back only the ones that were added.
+In **Day**, **Add open shift** is under the last person in each area.
+
+You can't add to a day before today, or to a shift that has already started.
+
+### What happens next
+
+- **It goes live at once**, with no need to publish. Eligible staff see it right away, or once the period is published. If your organization hides coverage shortages from staff, they don't see it.
+- **Nobody is alerted** when you add one.
+- **It counts as staff needed** in coverage, the Schedule Builder, Auto-build and your Dashboard.
+- **It closes** as soon as someone is scheduled into that shift and job in the area. If they're taken off, it opens again.
+
+### Remove an open shift
+
+Select **Remove** on its row in **Day**, or select it in an **Open Shifts** row and choose **Remove**. It goes at once, for staff too.
+
+You can remove only open shifts that a scheduler added. **Assign open shift** says where each one comes from:
+
+- **Added by a scheduler**: you can remove it.
+- **From coverage requirements**: change the requirement in Settings instead.
+- **Called off by** someone: it comes from a call-off and can't be removed.
+
+When a shift needs people for more than one reason, **Remove** takes back only the ones that were added.
 
 ## Call-off vacancies
 
-When an approved call-off leaves a shift uncovered, it appears as an open shift if your Organization allows staff to see call-off vacancies. A staff member can offer to cover it, and a scheduler can also fill it through the normal draft-and-publish workflow.
+When an approved call-off leaves a shift uncovered, it becomes an open shift.
+
+- **Staff** can offer to cover it, if your organization shows them called-off shifts.
+- **Schedulers** can fill it in the draft, then publish.
 
 ## What affects eligibility
 
-Your Organization's schedule areas, roles, certifications, shifts, jobs, and absence types determine which people and assignments are available. A change to any of these can change who DubGrid lists for an open shift.
+Your organization's settings decide who is listed for an open shift. A change to any of these can change that list:
 
 - [Departments and schedule areas](/configuration/departments-and-areas)
 - [Roles, certifications, and schedule notes](/configuration/roles-certifications-and-indicators)

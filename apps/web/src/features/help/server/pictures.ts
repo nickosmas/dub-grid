@@ -24,7 +24,7 @@ const superAdmins: HelpAccess = (person) => person.isSuperAdmin;
 const DIRECTORY = [showIf(staffManagers, "people"), ...show("memberPeople")];
 
 /**
- * The pictures on each help page, by the section they follow: its anchor, or
+ * The pictures on each help page, by the heading they follow: its anchor, or
  * `step-` and its number, or "" for the top of the page. The first choice a
  * person may see is the one they get, so nobody is shown a button that isn't
  * on their own screen.
@@ -35,39 +35,45 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
   onboarding: { "step-6": show("home") },
   "features/schedule-grid": {
     "": show("openShifts"),
-    "choosing-what-you-see": [showIf(schedulers, "day", "month"), ...show("memberDay")],
-    "editing-shifts": show("assign", "shift"),
+    "day-view": [showIf(schedulers, "day"), ...show("memberDay")],
+    "month-view": [showIf(schedulers, "month")],
+    "add-a-shift": show("assign"),
+    "change-a-shift": show("shift"),
   },
   "features/schedule-tools": { "": show("tools") },
   "features/coverage-and-open-shifts": {
     "reading-coverage": show("openShifts"),
     "schedule-builder": show("schedule"),
-    "filling-an-open-shift": show("claim"),
+    "if-you-cant-edit-shifts": show("claim"),
   },
   "features/draft-publish": {
     drafts: [showIf(schedulers, "schedule")],
-    publishing: [showIf((person) => person.canPublishSchedule, "draft")],
+    "publish-the-schedule": [showIf((person) => person.canPublishSchedule, "draft")],
   },
   "features/recurring-shifts": {
     "recurring-schedules": [showIf((person) => person.canManageRecurringShifts, "recurring")],
   },
   "features/shift-requests": {
-    "making-a-request": show("offer", "trade"),
-    "where-requests-live": [showIf(approvers, "requests"), ...show("asked")],
+    "offer-a-shift-or-call-off": show("offer"),
+    "swap-a-shift": show("trade"),
+    "requests-on-the-web": [showIf(approvers, "requests"), ...show("asked")],
   },
-  "features/dashboard": { "for-users": show("home"), "in-the-dubgrid-app": show("phoneHome") },
+  "features/dashboard": { "your-period": show("home"), "in-the-dubgrid-app": show("phoneHome") },
   "features/alerts": {
     "on-the-web": show("alerts"),
     "choosing-what-you-get": show("alertSettings"),
   },
   "features/reports": { "": show("reports") },
   "features/mobile-navigation": { "the-tabs": show("phoneHome") },
-  "features/mobile-schedule": { "": show("phoneHome", "phoneChanges") },
+  "features/mobile-schedule": {
+    "your-week-on-home": show("phoneHome"),
+    "when-your-schedule-changes": show("phoneChanges"),
+  },
   "staff/roster": {
     "the-directory": DIRECTORY,
-    "adding-people": show("addStaff"),
+    "add-staff-members": show("addStaff"),
     "changing-someones-access": show("access"),
-    "active-away-suspended-and-offboarded": show("status"),
+    "change-someones-status": show("status"),
   },
   "staff/detail-page": { "": [showIf(staffManagers, "person")] },
   "staff/invitations": { "sending-an-invitation": show("invite") },
@@ -98,9 +104,9 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
   "configuration/terminology": { "": [showIf(labelers, "labels")] },
   "configuration/organization-activity-and-controls": { "activity-log": show("activity") },
   "reference/roles": { "changing-someones-role": show("access") },
-  "reference/admin-permissions": { "changing-an-admins-permissions": show("permissions") },
+  "reference/admin-permissions": { "on-the-web": show("permissions") },
   "reference/billing": { "your-free-trial": show("billing") },
-  "reference/integrations-and-exports": { "your-shifts-in-your-calendar": show("calendar") },
+  "reference/integrations-and-exports": { "add-it-on-the-web": show("calendar") },
 };
 
 /** Each group's card on the Help home, by the group's title. */
@@ -151,7 +157,9 @@ export function withPictures(
   return [
     ...picturesAt(""),
     ...blocks.flatMap((block) => {
-      if (block.type === "section") return [block, ...picturesAt(block.id)];
+      if (block.type === "section" || block.type === "subsection") {
+        return [block, ...picturesAt(block.id)];
+      }
       if (block.type === "step") return [block, ...picturesAt(`step-${block.number}`, true)];
       return [block];
     }),

@@ -3,37 +3,62 @@ title: "Reports"
 description: "Run reports on hours, activity, coverage, requests, and your roster, and export them."
 ---
 
-The **Reports** tab turns your schedule and roster into tables you can filter and export. Super Admins can run reports, as can Admins with permission to view reports, which new Admins have by default. Reports are on the web only, and may not be available in every organization.
+The **Reports** tab turns your schedule and roster into tables you can filter and export. It's on the web only, and may not be available in every organization.
+
+Super Admins can run reports, as can Admins with permission to view reports. New Admins have it by default.
 
 ## Running a report
 
 1. Choose a **Report**.
-2. Choose a **Range**: **Current week**, **Pay period**, or **Custom** dates. Pay period needs your organization's pay period set in [Schedule Rules](/configuration/schedule-rules-and-display). Reports about your roster don't use a range.
+2. Choose a **Range**: **Current week**, **Pay period**, or **Custom** dates. Reports about your roster don't use a range.
 3. Narrow it with the filters the report offers: **Schedule areas**, **People**, **Shifts**, **Jobs**, **Schedule notes**, or **Dates**.
 4. Select **Generate report**. **Refresh** runs it again with the latest data.
 
-Select a column heading to sort the report by that column, again to reverse it, and a third time to return to the report's own order. Exports follow the order you see.
+**Pay period** needs your organization's pay period set in [Schedule Rules](/configuration/schedule-rules-and-display).
+
+To sort, select a column heading. Select it again to reverse the order, and a third time to return to the report's own order.
 
 ## The reports
 
-**Employee directory**, **Staff hours**, **Staff activity**, **Mentoring hours**, **Mentoring detail**, **Coverage**, **Period summary**, **Shift requests**, **Absences and call-offs**, **Roster status**, **Certifications and roles**, **Account access**, **Schedule matrix**, and **Schedule notes**.
-
-- **Staff hours** shows each person's scheduled hours, shifts and days worked, breakdowns by shift and by job, schedule notes, absence days, and overtime hours. Overtime is the hours past 40 in each Sunday-to-Saturday week, counted on the days they were worked, so a range that starts mid-week still counts the hours worked earlier that week. A shift that runs through a daylight saving change counts the time actually worked, so an 11:00 PM - 7:00 AM shift counts 9 hours the night the clocks go back and 7 the night they go forward.
-- **Staff activity** adds absences, unscheduled days, and each person's shift request activity.
-- **Shifts with the same name in different schedule areas** stay apart: **Shifts** lists each schedule area's shifts under its name, the breakdowns name the schedule area, such as `Day Shift · West Wing`, and **Absences and call-offs** and **Schedule matrix** show schedule areas.
-- **Coverage** counts staffing the way the staffing check on the Schedule does, on published days: an open shift added in Day view raises that day's need, and a mentored person counts as your [mentored coverage credit](/configuration/schedule-rules-and-display) says, so a row can show half a person. **Period summary**'s open slots and coverage come from the same count.
-- **Your regular day off**, as set in [Schedule Rules](/configuration/schedule-rules-and-display), isn't an absence: no absence count or list includes it, and **Schedule matrix** still shows it.
-- **Filtering by schedule area** includes anyone who worked there in the range, not only the people who belong to it. Their hours count only the work in that area.
-- **Status** reads as it does on the People page: **Suspended**, or **Away** with the day they're back, such as `Away until Jun 1`.
-- **Archived names stay.** A past range names the schedule areas, shifts, absences and schedule notes it used, and counts their hours, even after they're archived; the filters offer only current ones.
-- **Each shift counts as it was worked.** A shift given its own start and end counts those hours everywhere, breakdowns and filters included, and a day with two shifts counts as two shifts.
-- **An approved call-off** is listed once in **Absences and call-offs**, as the call-off, not again as the absence it left on the day.
-- **Email and phone** show in **Employee directory** and **Account access** only to people who can see staff contact details; for anyone else those columns are left out of the report and its exports.
-- **Times** a request was submitted, decided or called off read in your organization's time zone.
-- **A shift with an absence beside it** counts its shift's hours, and its absence as one absence with no hours. **Absences and call-offs** lists that absence, and **Schedule matrix** shows it with the time it covers, after the shift or, when the person arrived late, before it.
+- **About your schedule**: **Staff hours**, **Staff activity**, **Mentoring hours**, **Mentoring detail**, **Coverage**, **Period summary**, **Schedule matrix** and **Schedule notes**.
+- **About requests and time off**: **Shift requests** and **Absences and call-offs**.
+- **About your roster**: **Employee directory**, **Roster status**, **Certifications and roles** and **Account access**.
 
 When nothing is published in the range, **Staff hours** says **No published schedule for this range**.
 
+### How hours are counted
+
+- **Staff hours** shows each person's hours, shifts, days worked, absence days and overtime, with breakdowns by shift and by job.
+- **Overtime** is the hours past 40 in each Sunday-to-Saturday week. A range that starts mid-week still counts the hours worked earlier that week.
+- **Custom times** count as worked. A shift given its own start and end counts those hours in every report.
+- **Two shifts in a day** count as two shifts.
+- **Clock changes** count the time actually worked. An 11:00 PM - 7:00 AM shift counts 9 hours the night the clocks go back and 7 the night they go forward.
+
+### How absences are counted
+
+- **An absence beside a shift** counts as one absence with no hours. The shift keeps its own hours.
+- **An approved call-off** is listed once in **Absences and call-offs**, as the call-off.
+- **Your regular day off**, set in [Schedule Rules](/configuration/schedule-rules-and-display), isn't counted or listed as an absence. **Schedule matrix** still shows it.
+- **Staff activity** adds absences, unscheduled days and each person's shift request activity.
+
+### How coverage is counted
+
+**Coverage** and **Period summary** count published days the way the staffing check on the Schedule does.
+
+- **An open shift** added by a scheduler raises that day's need.
+- **A mentored person** counts as much as your [mentored coverage credit](/configuration/schedule-rules-and-display) says, so a row can show half a person.
+
+### Names, filters and times
+
+- **Filtering by schedule area** includes anyone who worked there in the range, not only the people who belong to it. Their hours count only the work in that area.
+- **Shifts with the same name** in different schedule areas stay separate, such as `Day Shift · West Wing`.
+- **Archived names stay** in past ranges, and their hours still count. The filters offer only current names.
+- **Status** reads as it does on the People page, such as `Away until Jun 1`.
+- **Email and phone** show only to people who can see staff contact details. For anyone else, those columns are left out of the report and its exports.
+- **Request times** read in your organization's time zone.
+
 ## Exporting
 
-**Export PDF** or **Export CSV** saves the report as it's shown. Export is available once the report has rows. A CSV opens with accented names intact in Excel, and a cell that starts like a formula, such as `=`, `+` or `@`, is saved as text so a spreadsheet never runs it.
+Select **Export PDF** or **Export CSV** to save the report in the order you see. The report needs at least one row.
+
+In a CSV, a cell that starts like a formula, such as `=`, `+` or `@`, is saved as text so a spreadsheet never runs it.
