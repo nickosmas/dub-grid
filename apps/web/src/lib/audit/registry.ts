@@ -2358,6 +2358,8 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const reason = d.text("reason");
       if (reason === "factor_enrollment_started")
         return "Started setting up two-factor authentication";
+      if (reason === "factor_enrollment_cancelled")
+        return "Cancelled setting up two-factor authentication";
       if (reason === "factor_removed") return "Turned off two-factor authentication";
       if (reason === "reauthenticated") return "Confirmed their identity again";
       return securityHeadline(d, "Passed a two-factor check", "Two-factor check");
