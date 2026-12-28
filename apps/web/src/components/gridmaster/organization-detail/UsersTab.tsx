@@ -148,7 +148,9 @@ export function UsersTab({
           columns={COLUMNS}
           rows={users}
           rowKey={(user) => user.id}
-          onOpen={(user) => () => go({ page: "person", target: { kind: "user", userId: user.id } })}
+          onOpen={(user) => () =>
+            go({ page: "person", target: { kind: "user", userId: user.id }, orgId })
+          }
           startSort={{ id: "name", direction: "asc" }}
           searchLabel="Name or email"
           searchOf={(user) => [accountName(user), user.email]}

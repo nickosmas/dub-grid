@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import logger from "@/lib/logger";
+import { actionPrefixesSchema } from "@/lib/audit/action-prefixes";
 import { resolveAuditActionScope } from "@/lib/audit/audience";
 import { authorizeAuditLogRead } from "@/lib/audit/authorize";
 import { bucketAuditDays } from "@/lib/audit/day-counts";
@@ -13,6 +14,9 @@ export const dynamic = "force-dynamic";
  * the work. `truncated` tells the caller when even this was not enough.
  */
 const MAX_ROWS = 5000;
+
+/** The database answers at most 1,000 rows a request and says nothing when it stops there. */
+const PAGE_ROWS = 500;
 
 const querySchema = z.object({
   orgId: z.guid().optional(),
@@ -31,19 +35,7 @@ const querySchema = z.object({
       }
     }, "Unknown time zone")
     .optional(),
-  actionPrefixes: z
-    .string()
-    .min(1)
-    .max(500)
-    .optional()
-    .transform((value) =>
-      value
-        ? value
-            .split(",")
-            .map((part) => part.trim())
-            .filter((part) => /^[a-z0-9_]+\.$/.test(part))
-        : undefined,
-    ),
+  actionPrefixes: actionPrefixesSchema,
   resourceType: z.string().min(1).max(64).optional(),
 });
 
@@ -81,32 +73,41 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(bucketAuditDays([], parsed.data.timeZone ?? null, MAX_ROWS));
     }
 
-    let query = reader.serviceClient
-      .from("audit_log")
-      .select("created_at")
-      .gte("created_at", parsed.data.startDate)
-      .lte("created_at", parsed.data.endDate)
-      .order("created_at", { ascending: false })
-      .limit(MAX_ROWS);
+    const readPage = (offset: number) => {
+      let query = reader.serviceClient
+        .from("audit_log")
+        .select("created_at")
+        .gte("created_at", parsed.data.startDate)
+        .lte("created_at", parsed.data.endDate)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + PAGE_ROWS - 1);
 
-    if (reader.orgId) {
-      query = query.eq("org_id", reader.orgId);
-    }
-    if (parsed.data.resourceType) {
-      query = query.eq("resource_type", parsed.data.resourceType);
-    }
-    if (scope.kind === "allowlist") {
-      query = query.in("action", scope.actions);
-    } else if (scope.prefixes?.length) {
-      query = query.or(scope.prefixes.map((prefix) => `action.like.${prefix}%`).join(","));
+      if (reader.orgId) {
+        query = query.eq("org_id", reader.orgId);
+      }
+      if (parsed.data.resourceType) {
+        query = query.eq("resource_type", parsed.data.resourceType);
+      }
+      if (scope.kind === "allowlist") {
+        query = query.in("action", scope.actions);
+      } else if (scope.prefixes?.length) {
+        query = query.or(scope.prefixes.map((prefix) => `action.like.${prefix}%`).join(","));
+      }
+      return query;
+    };
+
+    const rows: Array<{ created_at?: unknown }> = [];
+    while (rows.length < MAX_ROWS) {
+      const { data, error } = await readPage(rows.length);
+      if (error) {
+        throw error;
+      }
+      rows.push(...(data ?? []));
+      if ((data ?? []).length < PAGE_ROWS) break;
     }
 
-    const { data, error } = await query;
-    if (error) {
-      throw error;
-    }
-
-    return NextResponse.json(bucketAuditDays(data ?? [], parsed.data.timeZone ?? null, MAX_ROWS));
+    return NextResponse.json(bucketAuditDays(rows, parsed.data.timeZone ?? null, MAX_ROWS));
   } catch (error) {
     logger.error(
       { err: error, path: "/api/gridmaster/audit-log/day-counts" },

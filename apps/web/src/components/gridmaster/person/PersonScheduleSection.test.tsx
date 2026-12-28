@@ -5,6 +5,7 @@ import type { GridmasterPersonSchedule } from "@/features/gridmaster/person-reco
 import { fetchGridmasterStaffActivity } from "@/features/gridmaster/client";
 import { PersonScheduleSection } from "./PersonScheduleSection";
 
+vi.mock("@/lib/person-period", () => ({ localIsoToday: () => "2026-10-15" }));
 vi.mock("@/features/gridmaster/client", () => ({
   fetchGridmasterStaffActivity: vi.fn(),
 }));
@@ -47,16 +48,29 @@ const FULL: GridmasterPersonSchedule = {
   ],
   shifts: [
     {
-      date: "2026-10-01T12:00:00.000Z",
+      date: "2026-10-01",
       published: "D",
       draft: "Vacation",
       customStart: null,
       customEnd: null,
+      items: [
+        {
+          kind: "absence",
+          name: "Vacation",
+          job: null,
+          focusArea: null,
+          start: null,
+          end: null,
+          colors: null,
+        },
+      ],
+      draftKind: "modified",
+      publishedNames: ["Day Shift"],
       source: "recurring",
       updatedAt: null,
     },
   ],
-  indicators: [{ date: "2026-10-01T12:00:00.000Z", name: "Charge", status: "published" }],
+  indicators: [{ date: "2026-10-01", name: "Charge", status: "published" }],
   publishChanges: [
     {
       publishedAt: "2026-09-15T10:00:00.000Z",
@@ -117,35 +131,47 @@ describe("PersonScheduleSection", () => {
     vi.mocked(fetchGridmasterStaffActivity).mockReset();
   });
 
-  it("fetches nothing until it is opened", async () => {
+  it("opens on this month and steps a month at a time", async () => {
     vi.mocked(fetchGridmasterStaffActivity).mockResolvedValue({ schedule: EMPTY });
     renderSection();
 
-    expect(fetchGridmasterStaffActivity).not.toHaveBeenCalled();
-    const toggle = screen.getByRole("button", { name: "Show schedule and requests" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("grid", { name: "October 2026" })).toBeInTheDocument();
+    expect(fetchGridmasterStaffActivity).toHaveBeenCalledWith("emp-1", {
+      from: "2026-10-01",
+      to: "2026-10-31",
+    });
+    expect(screen.queryByRole("button", { name: "Today" })).not.toBeInTheDocument();
 
-    fireEvent.click(toggle);
-    await waitFor(() => expect(fetchGridmasterStaffActivity).toHaveBeenCalledWith("emp-1"));
-    expect(screen.getByRole("button", { name: "Hide schedule and requests" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
+    fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+    await waitFor(() =>
+      expect(fetchGridmasterStaffActivity).toHaveBeenLastCalledWith("emp-1", {
+        from: "2026-11-01",
+        to: "2026-11-30",
+      }),
     );
+    expect(screen.getByRole("grid", { name: "November 2026" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(screen.getByRole("grid", { name: "October 2026" })).toBeInTheDocument();
+  });
+
+  it("puts a day's shift, draft and schedule notes on its day", async () => {
+    vi.mocked(fetchGridmasterStaffActivity).mockResolvedValue({ schedule: FULL });
+    renderSection();
+
+    const day = screen.getByRole("gridcell", { name: "2026-10-01" });
+    const name = await within(day).findByText("Vacation");
+    expect(name.closest<HTMLElement>("[data-calendar-pill]")!.style.border).toContain("dashed");
+    expect(within(day).getByText("Charge")).toBeInTheDocument();
+    expect(screen.getByText(/can't see a change with a dashed edge/)).toBeInTheDocument();
   });
 
   it("shows every group from the loaded schedule", async () => {
     vi.mocked(fetchGridmasterStaffActivity).mockResolvedValue({ schedule: FULL });
     renderSection();
-    fireEvent.click(screen.getByRole("button", { name: "Show schedule and requests" }));
 
     await screen.findByText("Recurring schedule");
     expect(within(group("Recurring schedule")).getByText("Monday: D")).toBeInTheDocument();
     expect(within(group("Recurring schedule")).getByText("Weekly series: N")).toBeInTheDocument();
-
-    const shifts = group(/^Shifts, /);
-    expect(within(shifts).getByText(/D, draft changes it to Vacation/)).toBeInTheDocument();
-    expect(within(shifts).getByText(/Schedule notes: Charge/)).toBeInTheDocument();
-    expect(within(shifts).getByText(/from the recurring schedule/)).toBeInTheDocument();
 
     const changes = group("Publish changes, last 90 days");
     expect(within(changes).getByText(/D to N/)).toBeInTheDocument();
@@ -165,10 +191,9 @@ describe("PersonScheduleSection", () => {
   it("says so when a group is empty", async () => {
     vi.mocked(fetchGridmasterStaffActivity).mockResolvedValue({ schedule: EMPTY });
     renderSection();
-    fireEvent.click(screen.getByRole("button", { name: "Show schedule and requests" }));
 
     expect(await screen.findByText("No recurring shifts or series")).toBeInTheDocument();
-    expect(screen.getByText("Nothing scheduled in this window.")).toBeInTheDocument();
+    expect(screen.getByText("Nothing is scheduled in October 2026.")).toBeInTheDocument();
     expect(screen.getByText("No published changes")).toBeInTheDocument();
     expect(screen.getByText("No shift requests")).toBeInTheDocument();
     expect(screen.getByText("No profile change requests")).toBeInTheDocument();
@@ -179,7 +204,6 @@ describe("PersonScheduleSection", () => {
       .mockRejectedValueOnce(new Error("Couldn't load this schedule."))
       .mockResolvedValueOnce({ schedule: EMPTY });
     renderSection();
-    fireEvent.click(screen.getByRole("button", { name: "Show schedule and requests" }));
 
     expect(await screen.findByText("Couldn't load this schedule.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));

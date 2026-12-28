@@ -1186,6 +1186,17 @@ one it names.
   collapses to icons, Home as a dashboard and every list a table that sorts,
   searches and filters. Every role has the menu and a Home of its own, and every
   page has an address.
+- Gridmaster reads by organization (owner, 2026-12-28): anything that changes a
+  person in one organization names that organization, and organizations are never
+  listed one after another. Wherever their data is shown, a searchable list of
+  them stays at the left with each one's count, "All organizations" first, and
+  the chosen one's data sits beside it (a menu above the data where there isn't
+  room). Tables with one row per organization stay tables. Accounts in no
+  organization, team ones included, never mix with them: they sit in groups of
+  their own under the list, still naming where the person was or was invited
+  (owner, 2026-12-28). Design: option 1 on
+  the "Gridmaster lists by organization" canvas
+  (https://claude.ai/artifact/LkunZJ2cvu32UsmfQYwNAL).
 - Each Gridmaster role sees only what its job needs; the Owner sees everything,
   with who has each piece of work (owner, 2026-12-26). Only Owners and
   Administrators keep the platform role in the database, in
@@ -1426,7 +1437,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `193`.
+  checksum-locked through `194`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

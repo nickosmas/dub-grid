@@ -308,6 +308,62 @@ describe("POST /api/schedule/manage", () => {
     });
   });
 
+  it.each([
+    {
+      name: "logs an import once, with what it added",
+      dryRun: false,
+      outcome: "imported",
+      logs: 1,
+    },
+    { name: "logs nothing for a preview", dryRun: true, outcome: "imported", logs: 0 },
+    { name: "logs nothing when nothing was imported", dryRun: false, outcome: "skipped", logs: 0 },
+  ])("$name", async ({ dryRun, outcome, logs }) => {
+    const auditInsert = vi.fn(() => Promise.resolve({ error: null }));
+    const previousFrom = serviceFrom.getMockImplementation();
+    serviceFrom.mockImplementation((table: string) =>
+      table === "audit_log" ? { insert: auditInsert } : previousFrom?.(table),
+    );
+    userRpc.mockResolvedValueOnce({
+      data: [
+        {
+          emp_id: "22222222-2222-4222-8222-222222222222",
+          source_date: "2026-06-14",
+          target_date: "2026-06-28",
+          outcome,
+          reason: null,
+        },
+      ],
+      error: null,
+    });
+
+    const response = await POST(
+      makeRequest({
+        action: "importPreviousSchedule",
+        orgId: "11111111-1111-4111-8111-111111111111",
+        sourceStartDate: "2026-06-14",
+        sourceEndDate: "2026-06-27",
+        targetStartDate: "2026-06-28",
+        targetEndDate: "2026-07-11",
+        dryRun,
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(auditInsert).toHaveBeenCalledTimes(logs);
+    if (logs > 0) {
+      expect(auditInsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "schedule.imported",
+          details: expect.objectContaining({
+            startDate: "2026-06-28",
+            endDate: "2026-07-11",
+            importedCount: 1,
+          }),
+        }),
+      );
+    }
+  });
+
   it("passes the dryRun flag through to the RPC for the preview path", async () => {
     const orgId = "11111111-1111-4111-8111-111111111111";
 

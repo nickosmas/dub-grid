@@ -779,8 +779,8 @@ function buildComplianceSummary(
     cookieConsentCount: facts.consentCount,
     pendingProfileChangeRequestCount: pendingProfileChangeRequests.length,
     dataRetentionRisk,
-    gdprEvents: gdprEvents.slice(0, 25).map(mapAuditRow),
-    accountDeletionEvents: deletionEvents.slice(0, 25).map(mapAuditRow),
+    gdprEvents: gdprEvents.map(mapAuditRow),
+    accountDeletionEvents: deletionEvents.map(mapAuditRow),
     impersonationEvidence: facts.impersonationSessions.slice(0, 25).map(mapImpersonationRow),
     orgRetention: orgHealth.map((org) => ({
       orgId: org.orgId,

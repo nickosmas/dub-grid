@@ -6,6 +6,7 @@ const requireSensitiveActionAuth = vi.fn();
 const notice = vi.fn();
 const inserts: Array<{ table: string; row: Record<string, unknown> }> = [];
 const updates: string[] = [];
+const filters: unknown[][] = [];
 const rows = new Map<string, unknown>();
 let auditError: unknown = null;
 let history: Array<Record<string, unknown>> = [];
@@ -27,7 +28,12 @@ vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
     from(table: string) {
       const query: Record<string, unknown> = {};
-      for (const name of ["select", "eq", "is", "order", "range"]) query[name] = () => query;
+      for (const name of ["select", "eq", "is", "order", "range"]) {
+        query[name] = (...args: unknown[]) => {
+          if (name === "eq") filters.push([table, ...args]);
+          return query;
+        };
+      }
       query.maybeSingle = async () => ({ data: rows.get(table) ?? null, error: null });
       query.single = query.maybeSingle;
       query.update = () => {
@@ -65,6 +71,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   inserts.length = 0;
   updates.length = 0;
+  filters.length = 0;
   rows.clear();
   auditError = null;
   history = [];
@@ -184,6 +191,13 @@ describe("GET /api/gridmaster/organization-view", () => {
     // Closed late, so it ended when it ran out.
     expect(entries[2]).toMatchObject({ endedAt: session.expires_at, endReason: "expired" });
     expect(entries[3].gridmasterEmail).toBe("Unknown account");
+  });
+
+  it("reads one organization's looks when asked for it", async () => {
+    history = [session];
+    expect((await read(`?orgId=${ORG_ID}`)).status).toBe(200);
+    expect(filters).toEqual([["organization_view_sessions", "org_id", ORG_ID]]);
+    expect((await read("?orgId=nope")).status).toBe(400);
   });
 
   it("needs the history permission and sensible paging", async () => {

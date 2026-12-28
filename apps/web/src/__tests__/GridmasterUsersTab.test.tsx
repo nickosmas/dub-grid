@@ -194,7 +194,11 @@ describe("Gridmaster Users tab: who can do what", () => {
       </TestPortal>,
     );
     fireEvent.click(screen.getByRole("button", { name: /Ada Admin/ }));
-    expect(go).toHaveBeenCalledWith({ page: "person", target: { kind: "user", userId: "user-1" } });
+    expect(go).toHaveBeenCalledWith({
+      page: "person",
+      target: { kind: "user", userId: "user-1" },
+      orgId: "22222222-2222-4222-8222-222222222222",
+    });
     expect(screen.queryByRole("button", { name: "Add someone" })).not.toBeInTheDocument();
   });
 });

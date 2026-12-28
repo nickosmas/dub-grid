@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:089e42f9af00234060e32b8ac6e23361996568791d40c1629511314c12715b7c",
+  "sourceDigest": "sha256:69206ffd70cd366298c4b0ff36411fa363ad7d4ee1e8a85e92416f1c5cda2f76",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1548,12 +1548,30 @@
       }
     },
     {
+      "id": "http:GET:/api/gridmaster/organizations/counts",
+      "method": "GET",
+      "path": "/api/gridmaster/organizations/counts",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/organizations/counts/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/gridmaster/organizations/export",
       "method": "GET",
       "path": "/api/gridmaster/organizations/export",
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/gridmaster/organizations/export/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/gridmaster/organizations/names",
+      "method": "GET",
+      "path": "/api/gridmaster/organizations/names",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/gridmaster/organizations/names/route.ts"
       }
     },
     {
@@ -6174,6 +6192,16 @@
       "sha256": "2300d8ed6a147377561f6c499a5bfb939ab2e24ce5cbe259170c94039bcacdd1",
       "source": {
         "path": "supabase/migrations/193_team_invitations.sql"
+      }
+    },
+    {
+      "id": "migration:194_billing_alerts_say_what_happened.sql",
+      "version": "194",
+      "name": "billing_alerts_say_what_happened",
+      "file": "194_billing_alerts_say_what_happened.sql",
+      "sha256": "823ca2d04e23b83922dcf59e0ae7fb74184650ef3bd15ba2bde275d77b5bb9f1",
+      "source": {
+        "path": "supabase/migrations/194_billing_alerts_say_what_happened.sql"
       }
     }
   ],

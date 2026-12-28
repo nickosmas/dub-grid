@@ -1,6 +1,6 @@
 import { platformRoleCan, type PlatformAccess, type PlatformPermission } from "@dubgrid/authz";
 import { canOpenArea } from "@/features/gridmaster/portal-areas";
-import { areaOf, type PortalPlace } from "./navigation";
+import { PEOPLE_GROUPS, areaOf, type PortalPlace } from "./navigation";
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const TABS = {
@@ -34,6 +34,7 @@ export function placeToSearch(place: PortalPlace): string {
     case "person":
       if (place.target.kind === "user") params.set("user", place.target.userId);
       else params.set("staff", place.target.employeeId);
+      if (place.orgId) params.set("org", place.orgId);
       break;
     case "team":
       if (place.memberId) params.set("id", place.memberId);
@@ -47,6 +48,16 @@ export function placeToSearch(place: PortalPlace): string {
       break;
     case "activity":
       if (place.highRisk) params.set("view", "high-risk");
+      if (place.orgId) params.set("org", place.orgId);
+      break;
+    case "people":
+      if (place.orgId) params.set("org", place.orgId);
+      if (place.group) params.set("group", place.group);
+      break;
+    case "sessions":
+    case "access":
+    case "compliance":
+      if (place.orgId) params.set("org", place.orgId);
       break;
   }
   if ("tab" in place && place.tab) params.set("tab", place.tab);
@@ -73,15 +84,25 @@ export function placeFromSearch(search: string): PortalPlace | null {
     case "organizations":
       return { page, view: one("view", VIEWS.organizations) };
     case "people":
-      return { page, view: one("view", VIEWS.people) };
+      return {
+        page,
+        view: one("view", VIEWS.people),
+        orgId: id("org"),
+        group: one("group", PEOPLE_GROUPS),
+      };
     case "sessions":
-      return { page, view: one("view", VIEWS.sessions) };
+      return { page, view: one("view", VIEWS.sessions), orgId: id("org") };
     case "billing":
       return { page, tab: one("tab", TABS.billing) };
     case "activity":
-      return { page, highRisk: params.get("view") === "high-risk" || undefined };
+      return {
+        page,
+        highRisk: params.get("view") === "high-risk" || undefined,
+        orgId: id("org"),
+      };
     case "access":
     case "compliance":
+      return { page, orgId: id("org") };
     case "platform":
     case "new-organization":
       return { page };
@@ -97,8 +118,9 @@ export function placeFromSearch(search: string): PortalPlace | null {
       const userId = id("user");
       const employeeId = id("staff");
       const tab = one("tab", TABS.person);
-      if (userId) return { page, target: { kind: "user", userId }, tab };
-      return employeeId ? { page, target: { kind: "staff", employeeId }, tab } : null;
+      const orgId = id("org");
+      if (userId) return { page, target: { kind: "user", userId }, tab, orgId };
+      return employeeId ? { page, target: { kind: "staff", employeeId }, tab, orgId } : null;
     }
     case "impersonate": {
       const orgIds = params.getAll("org").filter((value) => UUID.test(value));

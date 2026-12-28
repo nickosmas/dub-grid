@@ -35,7 +35,7 @@ import { CellText, PlainTable, TableSkeleton } from "./PortalTable";
 import { readRecent } from "./recent";
 import { ServiceHealth, usePlatformJobs } from "./ServiceHealth";
 import { SuccessionBanner } from "./Succession";
-import { useOwnerDashboard } from "./usePortalData";
+import { useOrganizationNamer, useOwnerDashboard } from "./usePortalData";
 
 /** The activity of an organization that is gone still counts, but there is nothing to open. */
 const isDeleted = (name: string) => name.startsWith("Deleted organization");
@@ -462,6 +462,7 @@ function SupportHome() {
 
 function RiskyChanges({ events }: { events: GridmasterAuditEventSummary[] }) {
   const { go } = usePortal();
+  const nameOf = useOrganizationNamer();
   return (
     <PortalSection
       title="Latest high-risk changes"
@@ -479,6 +480,12 @@ function RiskyChanges({ events }: { events: GridmasterAuditEventSummary[] }) {
               id: "change",
               label: "Change",
               cell: (event) => <CellText title={describeAuditEvent(event.action, event.details)} />,
+            },
+            {
+              id: "organization",
+              label: "Organization",
+              from: "md",
+              cell: (event) => nameOf(event.orgId),
             },
             {
               id: "by",

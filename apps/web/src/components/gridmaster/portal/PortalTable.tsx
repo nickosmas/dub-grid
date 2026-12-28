@@ -85,6 +85,45 @@ export function PlainTable<T>({
   sort?: { id: string; direction: SortDirection };
   onSort?: (column: TableColumn<T>) => void;
 }) {
+  const drawRow = (row: T) => {
+    const open = onOpen?.(row) ?? null;
+    return (
+      <tr
+        key={rowKey(row)}
+        className={cn(
+          "border-b border-[var(--dg-color-border-light)] last:border-0",
+          open && "cursor-pointer hover:bg-[var(--dg-color-bg-secondary)]",
+        )}
+        onClick={
+          open
+            ? (event) => {
+                // A button or link inside the row does its own job.
+                if (!(event.target as HTMLElement).closest("button, a")) open();
+              }
+            : undefined
+        }
+      >
+        {columns.map((column, index) => (
+          <td
+            key={column.id}
+            className={cn(
+              cellClass(column),
+              "dg-tabular-nums h-11 py-1.5 align-middle text-[var(--dg-color-text-secondary)]",
+            )}
+          >
+            {index === 0 && open ? (
+              <Button className="dg-table-row-link whitespace-normal!" onClick={open}>
+                {column.cell(row)}
+              </Button>
+            ) : (
+              column.cell(row)
+            )}
+          </td>
+        ))}
+      </tr>
+    );
+  };
+
   return (
     <div className="overflow-x-auto rounded-[var(--dg-radius-lg)] border border-[var(--dg-color-border)] bg-[var(--dg-color-surface)]">
       <table aria-label={label} className="w-full border-collapse text-left text-[14px]">
@@ -120,46 +159,7 @@ export function PlainTable<T>({
             })}
           </tr>
         </thead>
-        <tbody>
-          {rows.map((row) => {
-            const open = onOpen?.(row) ?? null;
-            return (
-              <tr
-                key={rowKey(row)}
-                className={cn(
-                  "border-b border-[var(--dg-color-border-light)] last:border-0",
-                  open && "cursor-pointer hover:bg-[var(--dg-color-bg-secondary)]",
-                )}
-                onClick={
-                  open
-                    ? (event) => {
-                        // A button or link inside the row does its own job.
-                        if (!(event.target as HTMLElement).closest("button, a")) open();
-                      }
-                    : undefined
-                }
-              >
-                {columns.map((column, index) => (
-                  <td
-                    key={column.id}
-                    className={cn(
-                      cellClass(column),
-                      "dg-tabular-nums h-11 py-1.5 align-middle text-[var(--dg-color-text-secondary)]",
-                    )}
-                  >
-                    {index === 0 && open ? (
-                      <Button className="dg-table-row-link whitespace-normal!" onClick={open}>
-                        {column.cell(row)}
-                      </Button>
-                    ) : (
-                      column.cell(row)
-                    )}
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
-        </tbody>
+        <tbody>{rows.map(drawRow)}</tbody>
       </table>
     </div>
   );
@@ -203,6 +203,9 @@ export function PortalTable<T, V extends string = string>({
   term: controlledTerm,
   onTerm,
   filters = [],
+  only,
+  around = (table) => table,
+  countOf,
   empty,
 }: {
   label: string;
@@ -225,6 +228,12 @@ export function PortalTable<T, V extends string = string>({
   term?: string;
   onTerm?: (term: string) => void;
   filters?: TableFilter<T>[];
+  /** The part of the rows shown, named by its key, when a page shows one part at a time. */
+  only?: { key: string; match: (row: T) => boolean };
+  /** Draws around the table, given every row its view, search and filters let through. */
+  around?: (table: ReactNode, found: readonly T[]) => ReactNode;
+  /** What a row counts as, when one thing can stand on several rows. */
+  countOf?: (row: T) => string;
   empty: string;
 }) {
   const [ownTerm, setOwnTerm] = useState("");
@@ -233,9 +242,17 @@ export function PortalTable<T, V extends string = string>({
   const [filtering, setFiltering] = useState(false);
   const [sort, setSort] = useState(startSort);
   const [page, setPage] = useState(1);
+  const [part, setPart] = useState(only?.key);
+  if (part !== only?.key) {
+    setPart(only?.key);
+    setPage(1);
+  }
   const term = controlledTerm ?? ownTerm;
 
-  const matching = filterRows(rows, { term, searchOf, filters, chosen });
+  // A filter with one possible answer can't narrow anything.
+  const useful = filters.filter((filter) => filter.options.length > 1);
+  const found = filterRows(rows, { term, searchOf, filters: useful, chosen });
+  const matching = only ? found.filter(only.match) : found;
   const current = views?.find((item) => item.value === view) ?? views?.[0];
   const inView = current?.match ? matching.filter(current.match) : matching;
   const sortColumn = columns.find((column) => column.id === sort?.id);
@@ -244,11 +261,12 @@ export function PortalTable<T, V extends string = string>({
   const pages = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE));
   const shownPage = Math.min(page, pages);
   const from = (shownPage - 1) * PAGE_SIZE;
+  const countRows = (list: readonly T[]) =>
+    countOf ? new Set(list.map(countOf)).size : list.length;
+  const total = plural(countRows(ordered), one, many);
   const shown = ordered.slice(from, from + PAGE_SIZE);
-  const ticked = Object.values(chosen).reduce((total, values) => total + values.length, 0);
+  const ticked = useful.reduce((sum, { id }) => sum + (chosen[id]?.length ?? 0), 0);
   const narrowed = ticked > 0 || term.trim() !== "";
-  // A filter with one possible answer can't narrow anything.
-  const useful = filters.filter((filter) => filter.options.length > 1);
 
   function handleSort(column: TableColumn<T>) {
     const first: SortDirection = column.startsDescending ? "desc" : "asc";
@@ -260,7 +278,7 @@ export function PortalTable<T, V extends string = string>({
     setPage(1);
   }
 
-  return (
+  return around(
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         {views && views.length > 1 && current ? (
@@ -268,7 +286,7 @@ export function PortalTable<T, V extends string = string>({
             <SpanTabs<V>
               aria-label={`${label} shown`}
               items={views.map((item) => {
-                const count = item.match ? matching.filter(item.match).length : matching.length;
+                const count = countRows(item.match ? matching.filter(item.match) : matching);
                 return {
                   value: item.value,
                   label: item.label,
@@ -370,15 +388,16 @@ export function PortalTable<T, V extends string = string>({
               page={shownPage}
               totalPages={pages}
               onPageChange={setPage}
-              summary={`Showing ${from + 1}-${from + shown.length} of ${plural(ordered.length, one, many)}`}
+              summary={`Showing ${from + 1}-${from + shown.length} of ${total}`}
             />
           ) : (
             <p className="dg-tabular-nums m-0 text-[13px] text-[var(--dg-color-text-muted)]">
-              {plural(ordered.length, one, many)}
+              {total}
             </p>
           )}
         </>
       )}
-    </div>
+    </div>,
+    current?.match ? found.filter(current.match) : found,
   );
 }

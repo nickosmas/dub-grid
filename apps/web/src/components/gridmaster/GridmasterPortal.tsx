@@ -26,6 +26,7 @@ import {
   type PortalNavigation,
   type PortalPlace,
 } from "./portal/navigation";
+import { ByOrganization } from "./portal/ByOrganization";
 import { PortalHeading } from "./portal/PortalCard";
 import { FindBox, FindResults, MIN_FIND_LENGTH } from "./portal/PortalFind";
 import { PortalSidebar, PortalTopBar } from "./portal/PortalSidebar";
@@ -100,10 +101,12 @@ function ImpersonatePage({ place }: { place: Extract<PortalPlace, { page: "imper
 function Page({
   place,
   back,
+  switchTo,
   onOrganizationCreated,
 }: {
   place: PortalPlace;
   back: () => void;
+  switchTo: (place: PortalPlace) => void;
   onOrganizationCreated: (organization: Organization) => void;
 }) {
   const [handledAlert, setHandledAlert] = useState<string | null>(null);
@@ -113,17 +116,26 @@ function Page({
     case "organizations":
       return <PortalOrganizations view={place.view} />;
     case "organization":
-      return <PortalOrganization key={place.orgId} orgId={place.orgId} tab={place.tab} />;
+      return (
+        <ByOrganization
+          all={false}
+          orgId={place.orgId}
+          onChange={(orgId) => orgId && switchTo({ ...place, orgId })}
+        >
+          <PortalOrganization key={place.orgId} orgId={place.orgId} tab={place.tab} />
+        </ByOrganization>
+      );
     case "new-organization":
       return <OrganizationSetupWizard onCreated={onOrganizationCreated} onCancel={back} />;
     case "people":
-      return <PortalPeople view={place.view} />;
+      return <PortalPeople view={place.view} orgId={place.orgId} group={place.group} />;
     case "person":
       return (
         <GridmasterPersonView
           key={place.target.kind === "user" ? place.target.userId : place.target.employeeId}
           target={place.target}
           tab={place.tab}
+          orgId={place.orgId}
         />
       );
     case "impersonate":
@@ -205,8 +217,14 @@ function Portal({ access, onSignOut }: { access: PlatformAccess; onSignOut: () =
 
   useGridmasterRealtimeInvalidation({ enabled: isGridmasterAccess(access), queryClient });
 
-  // A page opens at its top; a tab or a view inside it stays where it is.
-  const opened = JSON.stringify({ ...place, tab: undefined, view: undefined });
+  // A page opens at its top; a tab, a view or an organization inside it stays where it is.
+  const opened = JSON.stringify({
+    ...place,
+    tab: undefined,
+    view: undefined,
+    group: undefined,
+    orgId: place.page === "organization" ? place.orgId : undefined,
+  });
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 0;
     setTerm("");
@@ -291,6 +309,7 @@ function Portal({ access, onSignOut }: { access: PlatformAccess; onSignOut: () =
                 <Page
                   place={place}
                   back={navigation.back}
+                  switchTo={navigation.switchTo}
                   onOrganizationCreated={handleOrganizationCreated}
                 />
               ) : (

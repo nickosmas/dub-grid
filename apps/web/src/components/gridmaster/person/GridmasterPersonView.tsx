@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/Button";
+import CustomSelect from "@/components/CustomSelect";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -83,9 +84,12 @@ function personKey(target: GridmasterPersonTarget) {
 export default function GridmasterPersonView({
   target,
   tab,
+  orgId,
 }: {
   target: GridmasterPersonTarget;
   tab?: PersonTab;
+  /** The organization they were opened from, or picked on the page. */
+  orgId?: string;
 }) {
   const { access, can, back, go, switchTo, currentUserId } = usePortal();
   const queryClient = useQueryClient();
@@ -247,7 +251,12 @@ export default function GridmasterPersonView({
   const small = "dg-btn dg-btn-secondary dg-btn-sm";
   const mayRecover = can("people.recover") && !terminated;
   const mayManageAccess = can("people.access.manage");
-  const staff = record.organizations.flatMap((organization) =>
+  // The organization they were opened from comes first everywhere on the page.
+  const organizations = [
+    ...record.organizations.filter(({ org }) => org.id === orgId),
+    ...record.organizations.filter(({ org }) => org.id !== orgId),
+  ];
+  const staff = organizations.flatMap((organization) =>
     organization.employees.map((employee) => ({ employee, organization })),
   );
   const invited = record.organizations.filter(
@@ -258,14 +267,24 @@ export default function GridmasterPersonView({
     hasStaffRecord: staff.length > 0,
   });
   const current = tabs.find((item) => item.value === tab)?.value ?? "overview";
-  const mainOrganization =
-    record.organizations.find((organization) => organization.org.id === primaryOrgId) ??
-    record.organizations[0];
-  const subtitle = mainOrganization?.membership
-    ? `${formatOrganizationRoleLabel(mainOrganization.membership.orgRole)} at ${mainOrganization.org.name}`
-    : mainOrganization
-      ? `On staff at ${mainOrganization.org.name}`
-      : "In no organization";
+  const signsInTo = organizations
+    .filter(({ membership }) => membership && !membership.archivedAt)
+    .map(({ org }) => org);
+  const belongsTo = organizations.filter(
+    ({ membership, employees }) => (membership && !membership.archivedAt) || employees.length > 0,
+  );
+  const places = (belongsTo.length > 0 ? belongsTo : organizations).map(({ membership, org }) =>
+    membership
+      ? `${formatOrganizationRoleLabel(membership.orgRole)} at ${org.name}`
+      : `On staff at ${org.name}`,
+  );
+  // The Overview lists every one, so the heading names a few.
+  const subtitle =
+    places.length > 3
+      ? `${places[0]} and in ${places.length - 1} more organizations`
+      : places.join(", ") || "In no organization";
+  const staffOrganizations = organizations.filter(({ employees }) => employees.length > 0);
+  const scheduleOrganization = staffOrganizations[0];
   const twoFactor = record.security?.twoFactor;
 
   const overview = (
@@ -508,8 +527,9 @@ export default function GridmasterPersonView({
             <>
               {primaryOrgId && !deactivated ? (
                 <ViewAppButton
-                  orgId={primaryOrgId}
-                  organizationName={primaryOrgName ?? "the organization"}
+                  orgId={signsInTo[0]?.id ?? primaryOrgId}
+                  organizationName={signsInTo[0]?.name ?? primaryOrgName ?? "the organization"}
+                  organizations={signsInTo}
                   person={{ userId: account.userId, name }}
                   primary={!can("impersonation.change")}
                 />
@@ -521,9 +541,7 @@ export default function GridmasterPersonView({
                     go({
                       page: "impersonate",
                       userId: account.userId,
-                      orgIds: record.organizations
-                        .filter(({ membership }) => membership && !membership.archivedAt)
-                        .map(({ org }) => org.id),
+                      orgIds: signsInTo.map(({ id }) => id),
                     })
                   }
                 >
@@ -541,7 +559,7 @@ export default function GridmasterPersonView({
           idPrefix="portal-person"
           items={tabs}
           value={current}
-          onChange={(next) => switchTo({ page: "person", target, tab: next })}
+          onChange={(next) => switchTo({ page: "person", target, tab: next, orgId })}
         />
       ) : null}
       <div
@@ -553,10 +571,18 @@ export default function GridmasterPersonView({
           ? staff.map(({ employee, organization }) => (
               <PersonSection
                 key={employee.id}
-                title={organization.org.name}
+                title={`Staff record at ${organization.org.name}`}
+                prominent
                 actions={
                   can("people.record.manage") ? (
-                    <PersonStaffActions employee={employee} onChanged={refresh} />
+                    <PersonStaffActions
+                      employee={employee}
+                      organizationName={organization.org.name}
+                      otherOrganizationNames={belongsTo
+                        .filter(({ org }) => org.id !== organization.org.id)
+                        .map(({ org }) => org.name)}
+                      onChanged={refresh}
+                    />
                   ) : null
                 }
               >
@@ -566,8 +592,26 @@ export default function GridmasterPersonView({
           : null}
         {current === "schedule" ? (
           can("impersonation.change") ? (
-            staff.map(({ employee, organization }) => (
-              <PersonSection key={employee.id} title={organization.org.name}>
+            scheduleOrganization?.employees.map((employee) => (
+              <PersonSection
+                key={employee.id}
+                title={`Schedule at ${scheduleOrganization.org.name}`}
+                prominent
+                actions={
+                  staffOrganizations.length > 1 ? (
+                    <CustomSelect
+                      ariaLabel="Organization"
+                      value={scheduleOrganization.org.id}
+                      options={[...staffOrganizations]
+                        .sort((a, b) => a.org.name.localeCompare(b.org.name))
+                        .map(({ org }) => ({ value: org.id, label: org.name }))}
+                      onChange={(next) =>
+                        switchTo({ page: "person", target, tab: "schedule", orgId: next })
+                      }
+                    />
+                  ) : null
+                }
+              >
                 <PersonScheduleSection employeeId={employee.id} />
               </PersonSection>
             ))
