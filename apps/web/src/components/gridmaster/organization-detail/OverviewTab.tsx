@@ -236,11 +236,19 @@ export function OverviewTab({
         toast.success("Organization restored");
         onOrgUpdated?.({ ...organization, archivedAt: null });
       } else {
-        const completed = await stepUp.run((accessToken) =>
-          archiveGridmasterOrganization(organization.id, accessToken),
-        );
+        let billingCancelFailed = false;
+        const completed = await stepUp.run(async (accessToken) => {
+          const result = await archiveGridmasterOrganization(organization.id, accessToken);
+          billingCancelFailed = Boolean(result.billingCancelFailed);
+        });
         if (!completed) return;
-        toast.success("Organization archived");
+        if (billingCancelFailed) {
+          toast.warning(
+            "Organization archived, but its subscription wasn't canceled. Cancel it in Stripe.",
+          );
+        } else {
+          toast.success("Organization archived");
+        }
         onOrgUpdated?.({ ...organization, archivedAt: new Date().toISOString() });
       }
       setArchiveConfirm(false);

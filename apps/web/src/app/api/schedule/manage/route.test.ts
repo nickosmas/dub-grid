@@ -129,10 +129,6 @@ vi.mock("@/app/api/shared/schedule", () => ({
   })),
 }));
 
-vi.mock("@/features/notifications/server/events", () => ({
-  dispatchNotificationEvent: vi.fn(),
-}));
-
 // Before every date the recurring-fill tests use, unless a test moves it.
 const fetchOrgToday = vi.fn(async (..._args: unknown[]) => "2026-08-01");
 vi.mock("@/features/employees/server/org-today", () => ({
@@ -140,6 +136,9 @@ vi.mock("@/features/employees/server/org-today", () => ({
 }));
 
 import { fetchAssignmentIdByPairMap } from "@/app/api/shared/schedule";
+const dispatchNotificationEvent = vi.hoisted(() => vi.fn());
+vi.mock("@/features/notifications/server/events", () => ({ dispatchNotificationEvent }));
+
 import { POST } from "./route";
 
 function makeRequest(body: Record<string, unknown>) {
@@ -1985,6 +1984,8 @@ describe("POST /api/schedule/manage permission gates", () => {
     expect(softDeleted).toEqual([
       expect.objectContaining({ status: "draft_deleted", updated_by: "actor-user", job_id: 18 }),
     ]);
+    // Staff still see the note until the schedule publishes.
+    expect(dispatchNotificationEvent).not.toHaveBeenCalled();
   });
 
   it("marks a published note for removal even when the client calls it a draft", async () => {
@@ -2085,6 +2086,7 @@ describe("POST /api/schedule/manage permission gates", () => {
     expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ status: "published" }), {
       onConflict: "emp_id,date,indicator_type_id,focus_area_id,shift_id,job_id",
     });
+    expect(dispatchNotificationEvent).not.toHaveBeenCalled();
   });
 
   it("removes only the named shift's note", async () => {

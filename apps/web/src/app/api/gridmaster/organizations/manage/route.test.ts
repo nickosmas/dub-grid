@@ -279,6 +279,24 @@ describe("POST /api/gridmaster/organizations/manage", () => {
     expect(cancelSubscription).not.toHaveBeenCalled();
   });
 
+  it("says so when the organization is archived but its subscription isn't canceled", async () => {
+    subscriptionMaybeSingle.mockResolvedValue({
+      data: { stripe_subscription_id: "sub_123" },
+      error: null,
+    });
+    cancelSubscription.mockRejectedValue(new Error("stripe down"));
+
+    const response = await POST(makeRequest({ action: "archiveOrganization", orgId: ORG_ID }));
+
+    await expect(response.json()).resolves.toMatchObject({
+      success: true,
+      billingCancelFailed: true,
+    });
+    expect(auditInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ details: expect.objectContaining({ billingCancelFailed: true }) }),
+    );
+  });
+
   it("suspending drops the organization and slug caches", async () => {
     const response = await POST(
       makeRequest({ action: "suspendOrganization", orgId: ORG_ID, reason: "Unpaid invoices" }),

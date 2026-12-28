@@ -76,6 +76,14 @@ describe("RunLogoutTeardown", () => {
     localStorage.clear();
   });
 
+  it("tells whoever deleted their organization that its subscription is still running", () => {
+    renderWithClient(<RunLogoutTeardown scope="global" reason="billing-not-canceled" />);
+    expect(mockToastInfo).toHaveBeenCalledWith(
+      expect.stringContaining("we couldn't cancel its subscription"),
+      expect.anything(),
+    );
+  });
+
   it("runs the full teardown sequence and flips CTAs to enabled when scope='local'", async () => {
     sessionStorage.setItem("dg_user_view", "1");
     sessionStorage.setItem("dg_user_name", "Nic");

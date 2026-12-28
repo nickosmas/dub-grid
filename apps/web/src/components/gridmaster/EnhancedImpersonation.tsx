@@ -207,6 +207,7 @@ export default function EnhancedImpersonation({
   async function handleEnd() {
     if (!sessionId) return;
     setLoading(true);
+    let ended = true;
     try {
       await endGridmasterImpersonation({
         sessionId,
@@ -215,6 +216,7 @@ export default function EnhancedImpersonation({
       });
     } catch {
       // Best-effort — clearing cookie is what matters
+      ended = false;
     }
     clearImpersonationCookie();
     queryClient.clear();
@@ -224,7 +226,8 @@ export default function EnhancedImpersonation({
     setSearch("");
     setJustification("");
     setEndConfirm(false);
-    toast.success("Impersonation session ended");
+    if (ended) toast.success("Impersonation session ended");
+    else toast.warning("You left the account, but the session stays open until it expires.");
     setLoading(false);
   }
 

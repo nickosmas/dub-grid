@@ -928,15 +928,21 @@ export function endOrganizationView(): Promise<{ success: true }> {
   });
 }
 
-export function archiveGridmasterOrganization(orgId: string, accessToken?: string): Promise<void> {
-  return requestGridmasterJson<{ success: true }>("/api/gridmaster/organizations/manage", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+export function archiveGridmasterOrganization(
+  orgId: string,
+  accessToken?: string,
+): Promise<{ billingCancelFailed?: boolean }> {
+  return requestGridmasterJson<{ success: true; billingCancelFailed?: boolean }>(
+    "/api/gridmaster/organizations/manage",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: JSON.stringify({ action: "archiveOrganization", orgId }),
     },
-    body: JSON.stringify({ action: "archiveOrganization", orgId }),
-  }).then(() => undefined);
+  );
 }
 
 export function restoreGridmasterOrganization(orgId: string): Promise<void> {

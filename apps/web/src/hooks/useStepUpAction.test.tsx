@@ -243,7 +243,7 @@ describe("useStepUpAction", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(15_000);
     });
-    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't confirm your identity");
+    expect(screen.getByRole("alert")).toHaveTextContent("This is taking longer than it should");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await act(async () => {
       proof.resolve("late-token");

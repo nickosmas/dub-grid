@@ -199,6 +199,12 @@ async function signInMobileUser(
     );
   }
 
+  // An outage (5xx, or no status when Auth can't be reached) says nothing about
+  // the password, so it is never called wrong.
+  if (authError && (!authError.status || authError.status >= 500)) {
+    throw new MobileApiRequestError(503, "DubGrid is unavailable right now. Try again.");
+  }
+
   if (
     authError ||
     !authData.session ||
