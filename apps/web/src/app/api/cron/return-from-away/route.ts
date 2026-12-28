@@ -164,7 +164,9 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await db
     .from("employees")
-    .select("id, org_id, away_until, version, organization:organizations(timezone)")
+    .select("id, org_id, away_until, version, organization:organizations!inner(timezone)")
+    // A closed organization waits: a restore picks up whatever came due.
+    .is("organization.archived_at", null)
     .eq("status", "inactive")
     .is("archived_at", null)
     .not("away_until", "is", null)
@@ -274,8 +276,9 @@ async function startPlannedAways(
   const { data, error } = await db
     .from("employees")
     .select(
-      "id, org_id, planned_from, planned_until, planned_absence_type_id, planned_note, version, organization:organizations(timezone)",
+      "id, org_id, planned_from, planned_until, planned_absence_type_id, planned_note, version, organization:organizations!inner(timezone)",
     )
+    .is("organization.archived_at", null)
     .eq("status", "active")
     .is("archived_at", null)
     .is("suspended_at", null)
@@ -392,8 +395,9 @@ async function offboardAfterLastDays(
   const { data, error } = await db
     .from("employees")
     .select(
-      "id, org_id, user_id, planned_from, planned_note, planned_by, version, organization:organizations(timezone)",
+      "id, org_id, user_id, planned_from, planned_note, planned_by, version, organization:organizations!inner(timezone)",
     )
+    .is("organization.archived_at", null)
     .eq("status", "active")
     .is("archived_at", null)
     .is("suspended_at", null)
@@ -483,7 +487,8 @@ async function reinstateEndedSuspensions(
 ): Promise<number> {
   const { data, error } = await db
     .from("employees")
-    .select("id, org_id, suspended_until, version, organization:organizations(timezone)")
+    .select("id, org_id, suspended_until, version, organization:organizations!inner(timezone)")
+    .is("organization.archived_at", null)
     .eq("status", "active")
     .is("archived_at", null)
     .not("suspended_at", "is", null)
@@ -554,8 +559,9 @@ async function startPlannedSuspensions(
   const { data, error } = await db
     .from("employees")
     .select(
-      "id, org_id, user_id, planned_from, planned_until, planned_note, planned_by, version, organization:organizations(timezone)",
+      "id, org_id, user_id, planned_from, planned_until, planned_note, planned_by, version, organization:organizations!inner(timezone)",
     )
+    .is("organization.archived_at", null)
     .eq("status", "active")
     .is("archived_at", null)
     .is("suspended_at", null)
@@ -657,8 +663,9 @@ async function restorePlannedReturns(
   const { data, error } = await db
     .from("employees")
     .select(
-      "id, org_id, user_id, planned_from, planned_by, version, organization:organizations(timezone)",
+      "id, org_id, user_id, planned_from, planned_by, version, organization:organizations!inner(timezone)",
     )
+    .is("organization.archived_at", null)
     .eq("status", "removed")
     .eq("planned_status", "active")
     .lte("planned_from", latestToday);

@@ -320,6 +320,18 @@ export function computeOutOfWindowDraftGroups(
     }));
 }
 
+/** What went, when `after` is what is left of `before`. */
+export function subtractDraftBreakdown(
+  before: DraftBreakdown,
+  after: DraftBreakdown,
+): DraftBreakdown {
+  const gone = { ...before };
+  for (const key of Object.keys(gone) as (keyof DraftBreakdown)[]) {
+    gone[key] = Math.max(0, before[key] - after[key]);
+  }
+  return gone;
+}
+
 export function draftBreakdownsEqual(left: DraftBreakdown, right: DraftBreakdown): boolean {
   return (
     left.newShifts === right.newShifts &&

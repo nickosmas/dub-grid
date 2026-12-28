@@ -12,6 +12,7 @@ import { loadPersonTarget } from "@/features/gridmaster/server/person-target";
 import {
   PartialTwoFactorResetError,
   resetPersonTwoFactor,
+  type TwoFactorRemoval,
 } from "@/features/gridmaster/server/two-factor-reset";
 
 const paramsSchema = z.object({ userId: z.guid() });
@@ -58,8 +59,12 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
     const target = await loadPersonTarget(serviceClient, params.data.userId, auth);
     if (!target) return NextResponse.json({ error: NOT_FOUND }, { status: 404 });
 
-    const recordReset = async (factorsRemoved: number, partial: boolean) => {
-      if (target.email) scheduleTwoFactorResetNotice(target.email, { partial });
+    const recordReset = async (
+      { factorsRemoved, authenticatorRemoved }: TwoFactorRemoval,
+      partial: boolean,
+    ) => {
+      if (target.email)
+        scheduleTwoFactorResetNotice(target.email, { partial, authenticatorRemoved });
       await writeGridmasterAuditLogAfterCommit({
         serviceClient,
         actor: auth.user,
@@ -77,12 +82,12 @@ export async function POST(req: NextRequest, context: { params: Promise<{ userId
     };
 
     try {
-      const { factorsRemoved } = await resetPersonTwoFactor(serviceClient, target.userId);
-      await recordReset(factorsRemoved, false);
-      return NextResponse.json({ success: true, factorsRemoved });
+      const removed = await resetPersonTwoFactor(serviceClient, target.userId);
+      await recordReset(removed, false);
+      return NextResponse.json({ success: true, factorsRemoved: removed.factorsRemoved });
     } catch (error) {
       if (error instanceof PartialTwoFactorResetError) {
-        await recordReset(error.factorsRemoved, true);
+        await recordReset(error, true);
         throw error.cause;
       }
       throw error;

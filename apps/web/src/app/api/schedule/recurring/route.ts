@@ -481,9 +481,8 @@ export async function POST(req: NextRequest) {
 
         // Parallel: each change targets a distinct (employee, day) row, so there
         // is no ordering dependency. A partial failure leaves the successful
-        // rows applied, which matches how the per-cell loop this replaced
-        // behaved when it threw partway through.
-        await Promise.all(
+        // rows applied, so those are logged and the answer says some saved.
+        const settled = await Promise.allSettled(
           data.changes.map(async (change) => {
             if (change.input) {
               const { error } = await auth.userClient.rpc("upsert_recurring_shift", {
@@ -507,6 +506,10 @@ export async function POST(req: NextRequest) {
           }),
         );
 
+        const applied = data.changes.filter((_, index) => settled[index].status === "fulfilled");
+        const failure = settled.find((result) => result.status === "rejected");
+        if (failure && applied.length === 0) throw failure.reason;
+
         // One audit entry for the save, not one per cell — the per-cell actions
         // each wrote their own, which turned a grid save into dozens of rows.
         logScheduleAudit(auth.serviceClient, {
@@ -517,10 +520,20 @@ export async function POST(req: NextRequest) {
           resourceType: "recurring_shift",
           resourceId: null,
           details: {
-            changed: data.changes.length,
-            cleared: data.changes.filter((change) => !change.input).length,
+            changed: applied.length,
+            cleared: applied.filter((change) => !change.input).length,
           },
         });
+        if (failure) {
+          logger.error(
+            { error: failure.reason, orgId: data.orgId, saved: applied.length },
+            "Some recurring shifts did not save",
+          );
+          return NextResponse.json(
+            { error: "Some of the recurring schedule wasn't saved. Try again." },
+            { status: 500 },
+          );
+        }
 
         return NextResponse.json({ success: true, count: data.changes.length });
       }

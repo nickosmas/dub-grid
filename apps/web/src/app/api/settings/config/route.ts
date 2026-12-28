@@ -2528,7 +2528,7 @@ export async function POST(req: NextRequest) {
           action: "coverage_requirements.saved",
           resourceType: "coverage_requirement",
           resourceId: coverageResourceId(data),
-          details: { count },
+          details: { count, requirements: data.requirements },
           orgId: data.orgId,
         });
         return NextResponse.json({
@@ -2559,7 +2559,10 @@ export async function POST(req: NextRequest) {
                     action: "coverage_requirements.saved" as const,
                     resourceType: "coverage_requirement" as const,
                     resourceId: coverageResourceId(data.entries[index]),
-                    details: { count: result.value },
+                    details: {
+                      count: result.value,
+                      requirements: data.entries[index].requirements,
+                    },
                   },
                 ]
               : [],

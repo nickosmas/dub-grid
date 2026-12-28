@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { describeIdentityCheckFailure } from "@dubgrid/client-errors";
 import { StepUpDialog } from "@/components/auth/StepUpDialog";
 import { settleWithRequestTimeout } from "@/lib/fetch-with-timeout";
 import {
@@ -105,7 +106,7 @@ export function useStepUpAction() {
       if (pending.current !== request) return;
       const required = getStepUpMethod(failure);
       if (required) setMethod(required);
-      setError("Couldn't confirm your identity. Check your details and try again.");
+      setError(describeIdentityCheckFailure(failure));
       return;
     }
     if (pending.current !== request) return;

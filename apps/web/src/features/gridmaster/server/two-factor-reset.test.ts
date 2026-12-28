@@ -11,12 +11,18 @@ vi.mock("@/lib/auth/revocation", () => ({
 
 import { PartialTwoFactorResetError, resetPersonTwoFactor } from "./two-factor-reset";
 
+const FACTORS = [
+  { id: "f-1", status: "verified" },
+  { id: "f-2", status: "unverified" },
+];
+
 function fakeClient(
   options: {
     failDelete?: boolean;
     failDeleteId?: string;
     failList?: boolean;
     failTurnOff?: boolean;
+    factors?: { id: string; status: string }[];
   } = {},
 ) {
   return {
@@ -36,7 +42,7 @@ function fakeClient(
             steps.push("list factors");
             return options.failList
               ? { data: null, error: { message: "auth down" } }
-              : { data: { factors: [{ id: "f-1" }, { id: "f-2" }] }, error: null };
+              : { data: { factors: options.factors ?? FACTORS }, error: null };
           },
           deleteFactor: async ({ id }: { id: string }) => {
             steps.push(`delete ${id}`);
@@ -56,7 +62,10 @@ describe("resetPersonTwoFactor", () => {
   });
 
   it("lists factors, flags re-enrollment, removes every factor, turns two-factor off, then ends sessions", async () => {
-    expect(await resetPersonTwoFactor(fakeClient(), "user-1")).toEqual({ factorsRemoved: 2 });
+    expect(await resetPersonTwoFactor(fakeClient(), "user-1")).toEqual({
+      factorsRemoved: 2,
+      authenticatorRemoved: true,
+    });
     expect(steps).toEqual([
       "list factors",
       "profile mfa_reenroll_required_at",
@@ -65,6 +74,17 @@ describe("resetPersonTwoFactor", () => {
       "profile mfa_enabled",
       "end sessions",
     ]);
+    expect(endUserSessions).toHaveBeenCalledWith("user-1");
+  });
+
+  it.each([
+    ["nobody had set one up", []],
+    ["only an unfinished setup went", [{ id: "f-1", status: "unverified" }]],
+  ])("says no authenticator was removed when %s", async (_case, factors) => {
+    expect(await resetPersonTwoFactor(fakeClient({ factors }), "user-1")).toEqual({
+      factorsRemoved: factors.length,
+      authenticatorRemoved: false,
+    });
     expect(endUserSessions).toHaveBeenCalledWith("user-1");
   });
 
@@ -82,7 +102,11 @@ describe("resetPersonTwoFactor", () => {
     );
 
     expect(failure).toBeInstanceOf(PartialTwoFactorResetError);
-    expect(failure).toMatchObject({ factorsRemoved: 1, cause: { message: "auth down" } });
+    expect(failure).toMatchObject({
+      factorsRemoved: 1,
+      authenticatorRemoved: true,
+      cause: { message: "auth down" },
+    });
     expect(endUserSessions).not.toHaveBeenCalled();
   });
 

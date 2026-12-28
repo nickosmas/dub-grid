@@ -48,7 +48,6 @@ import { rowToShiftRequest } from "@/lib/db/mappers";
 import { mapNormalizedScheduleCellRowToScheduleEntry } from "@/lib/schedule-cells";
 import { formatDateKey, iterateDateRange } from "@/lib/utils";
 import { RECURRING_SHIFT_COLS, fetchAllRows } from "@/lib/db/shared";
-import { dispatchNotificationEvent } from "@/features/notifications/server/events";
 import { fetchOrgToday } from "@/features/employees/server/org-today";
 import { DEFAULT_SHIFT_JOB_SYSTEM_KEY } from "@/lib/system-jobs";
 import { ARCHIVED_JOB_MESSAGE, ARCHIVED_JOB_REFUSAL } from "@/lib/archived-jobs";
@@ -2973,17 +2972,7 @@ export async function POST(req: NextRequest) {
           throw error;
         }
 
-        after(() =>
-          dispatchNotificationEvent(auth.actor.id, {
-            action: "schedule_note_changed",
-            orgId: data.orgId,
-            empId: data.employeeId,
-            date: data.date,
-            mode: "upsert",
-            status,
-            noteTypeId: data.indicatorTypeId,
-          }),
-        );
+        // Staged until the schedule publishes, so nobody is told yet.
         logScheduleAudit(auth.serviceClient, {
           orgId: data.orgId,
           actorId: auth.actor.id,
@@ -3049,19 +3038,6 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        // Only fire when removing a previously-published note — draft
-        // deletes are editor-only state changes.
-        after(() =>
-          dispatchNotificationEvent(auth.actor.id, {
-            action: "schedule_note_changed",
-            orgId: data.orgId,
-            empId: data.employeeId,
-            date: data.date,
-            mode: "delete",
-            status: existingStatus === "draft" ? "draft" : "published",
-            noteTypeId: data.indicatorTypeId,
-          }),
-        );
         logScheduleAudit(auth.serviceClient, {
           orgId: data.orgId,
           actorId: auth.actor.id,

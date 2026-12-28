@@ -2,6 +2,8 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const selectLte = vi.fn();
+/** Each read for due people: does it leave out archived organizations? */
+const dueReads: { embedded: boolean; openOrgsOnly: boolean }[] = [];
 const updateEmployee = vi.fn();
 const updateMaybeSingle = vi.fn();
 const auditInsert = vi.fn();
@@ -75,16 +77,24 @@ vi.mock("@/lib/supabase-service", () => ({
       return {
         // Every read ends in lte(column, bound); the column and the planned
         // status filter tell them apart.
-        select: vi.fn(() => {
+        select: vi.fn((columns: string) => {
+          const embedded = columns.includes("organizations!inner(");
+          let openOrgsOnly = false;
           const eqs: Record<string, unknown> = {};
           const query = {
             eq: (column: string, value: unknown) => {
               eqs[column] = value;
               return query;
             },
-            is: () => query,
+            is: (column: string, value: unknown) => {
+              if (column === "organization.archived_at" && value === null) openOrgsOnly = true;
+              return query;
+            },
             not: () => query,
-            lte: (column: string, bound: string) => selectLte(column, bound, eqs.planned_status),
+            lte: (column: string, bound: string) => {
+              dueReads.push({ embedded, openOrgsOnly });
+              return selectLte(column, bound, eqs.planned_status);
+            },
           };
           return query;
         }),
@@ -242,6 +252,14 @@ describe("GET /api/cron/return-from-away", () => {
     expect(await res.json()).toEqual({ ok: true, skipped: true, reason: "disabled" });
     expect(isFeatureEnabled).toHaveBeenCalledWith("cron_return_from_away");
     expect(selectLte).not.toHaveBeenCalled();
+  });
+
+  it("leaves out everyone in an archived organization, whatever is due", async () => {
+    dueReads.length = 0;
+    selectLte.mockResolvedValue({ data: [], error: null });
+    await GET(makeReq());
+    expect(dueReads.length).toBeGreaterThanOrEqual(5);
+    expect(dueReads.every((read) => read.embedded && read.openOrgsOnly)).toBe(true);
   });
 
   it("sets someone due today back to Active and logs it", async () => {

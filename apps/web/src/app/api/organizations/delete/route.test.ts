@@ -214,4 +214,21 @@ describe("POST /api/organizations/delete", () => {
     };
     expect(auditPayload.details.stripeCanceled).toBe(false);
   });
+
+  it("says so when the org is deleted but its subscription isn't canceled", async () => {
+    const { client, auditInsert } = buildServiceClient({
+      org: { id: ORG_ID, name: "Acme", archived_at: null },
+      subscription: { stripe_subscription_id: "sub_123" },
+    });
+    authorize(client);
+    cancelSubscription.mockRejectedValueOnce(new Error("stripe down"));
+
+    const { POST } = await importRoute();
+    const res = await POST(makeRequest({ orgId: ORG_ID, confirmation: "DELETE Acme" }));
+
+    expect(await res.json()).toEqual({ success: true, billingCancelFailed: true });
+    expect(auditInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ details: expect.objectContaining({ billingCancelFailed: true }) }),
+    );
+  });
 });

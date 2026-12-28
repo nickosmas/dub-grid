@@ -124,6 +124,9 @@ export function describeBillingEvent(operation: BillingOperationSummary): Billin
         amountOf(details, "amount_paid"),
       );
     case "billing.payment_method_updated": {
+      if (str(details.stripe_event_type) === "payment_method.detached") {
+        return view("payments", "Payment method removed.", null, "neutral", "card");
+      }
       const type = str(details.payment_method_type);
       return view(
         "payments",
