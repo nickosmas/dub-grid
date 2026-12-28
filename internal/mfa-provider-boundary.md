@@ -102,8 +102,8 @@ Mobile uses `POST /api/mobile/v1/profile/mfa-lifecycle` with its existing
 bearer, account and organization checks. Both delegate to the same handler:
 
 - `enroll` and `remove` require the canonical five-minute sensitive-action
-  policy before a user-token-scoped provider mutation. No Auth Admin factor
-  mutation or service-role factor removal is used.
+  policy before a user-token-scoped provider mutation. A verified factor is
+  never removed through Auth Admin or the service role.
 - `reauthenticate` derives the email from the live authenticated account,
   rejects password-only step-up when a verified TOTP factor exists, and returns
   a replacement session only after confirming the same user and original
@@ -111,6 +111,12 @@ bearer, account and organization checks. Both delegate to the same handler:
   they do not sign out the caller's original session.
 - `cleanup` only accepts a factor belonging to the live user whose status is
   still unverified. A verified factor is not removed by a Cancel request.
+  Since 2026-12-27 it deletes that pending factor through Auth Admin, reading
+  its status again right before: unenrolling it as the person made Supabase
+  email "A sign-in verification method was removed" for a setup nobody had
+  finished, since `UnenrollFactor` checks no status before it sends. A factor
+  verified between that read and the delete would still be removed; the gap is
+  one request wide, and both UIs hold cleanup back while a code is checked.
   Provider verification and cancellation are not an atomic provider operation:
   both UIs additionally suppress cleanup while verification is in flight, and
   stop treating a factor as pending as soon as verification succeeds or its
