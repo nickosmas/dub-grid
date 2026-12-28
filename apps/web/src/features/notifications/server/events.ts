@@ -227,6 +227,14 @@ export type NotificationEvent =
       /** When access locked; dedupes repeated cron runs. */
       lockedAt: string;
     }
+  | {
+      action: "billing_payments_returned";
+      orgId: string;
+      /** What asks for the payment: a trial's end or an overdue one. */
+      reason: "trial" | "payment";
+      /** When the organization locks unless it pays. */
+      deadline: string;
+    }
   // ── Expiry sweepers (cron-driven) ───────────────────────────────────────
   | {
       action: "shift_request_expired";
@@ -1845,6 +1853,28 @@ async function dispatchNotificationEventInternal(
       return;
     }
 
+    case "billing_payments_returned": {
+      const [superAdmins, timeZone] = await Promise.all([
+        getOrgSuperAdmins(event.orgId),
+        getOrgTimeZone(event.orgId),
+      ]);
+      await Promise.all(
+        superAdmins.map((userId) =>
+          sendNotification(
+            userId,
+            event.orgId,
+            (event.reason === "trial"
+              ? "billing_trial_ending_soon"
+              : "billing_payment_failed") as NotificationType,
+            "Billing is working again",
+            paymentsReturnedBody(event.reason, event.deadline, timeZone),
+            { reason: event.reason, deadline: event.deadline },
+          ),
+        ),
+      );
+      return;
+    }
+
     // ── Expiry sweepers (cron-driven) ──────────────────────────────────
 
     case "shift_request_expired": {
@@ -2035,6 +2065,15 @@ export function trialExpiredBody(
 export function emailBlockedBody(signInEmail: string, holderName: string | null): string {
   const holder = holderName ? `${holderName}'s staff record` : "another staff record";
   return `They now sign in with ${signInEmail}, but ${holder} already uses it. Change that record's email and theirs will update within a day.`;
+}
+
+export function paymentsReturnedBody(
+  reason: "trial" | "payment",
+  deadline: string,
+  timeZone: string,
+): string {
+  const action = reason === "trial" ? "Add a payment method" : "Update your payment method";
+  return `You can pay again. ${action} by ${formatEmailDate(deadline, timeZone)} to keep your organization open.`;
 }
 
 export function accessLockedBody(reason: "trial" | "payment"): string {

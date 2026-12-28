@@ -89,6 +89,25 @@ describe("getPlatformBillingPolicy", () => {
     });
   });
 
+  it("holds deadlines for a minute after payments return, then lets go", async () => {
+    const read = async (paymentsSwitch: { enabled: boolean; updated_at: string }) => {
+      await invalidatePlatformBillingPolicyCache();
+      const client = clientReturning(
+        { data: platformRow, error: null },
+        { data: paymentsSwitch, error: null },
+      );
+      return (await getPlatformBillingPolicy(client)).paymentsOffSince;
+    };
+    vi.useFakeTimers({ now: new Date("2026-12-27T12:00:00Z") });
+    const offSince = "2026-12-20T00:00:00Z";
+    await read({ enabled: false, updated_at: offSince });
+
+    const back = { enabled: true, updated_at: "2026-12-27T12:00:00Z" };
+    await expect(read(back)).resolves.toBe(offSince);
+    vi.advanceTimersByTime(61_000);
+    await expect(read(back)).resolves.toBeNull();
+  });
+
   it("reads the platform row once and serves it from the memo", async () => {
     const client = clientReturning({ data: platformRow, error: null });
 

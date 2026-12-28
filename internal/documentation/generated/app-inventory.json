@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:57960337e4b63b9e4dad2a4cc10b3cf2dcea48e2087f89a9716714c54bcdbe39",
+  "sourceDigest": "sha256:908de747e3c80d2a7f0b74a0519b94afbbbfbe23f2962f871b910faf5e0464df",
   "webRoutes": [
     {
       "id": "web:/",
@@ -7453,6 +7453,9 @@
         },
         {
           "path": "e2e/invitation-reissue.spec.ts"
+        },
+        {
+          "path": "e2e/platform-switches.spec.ts"
         },
         {
           "path": "scripts/local-db-lock.mjs"
