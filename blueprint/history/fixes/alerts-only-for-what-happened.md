@@ -33,5 +33,7 @@ search of the whole app for the same kind of bug (owner, 2026-12-27) found these
 
 - The app called a password wrong while sign-in was down, and said changes were
   saved when only a name change was requested.
+- Confirming a password or code said to check it when the server was slow or the
+  connection dropped.
 - Archiving or deleting an organization hid a failed subscription cancellation.
 - Ending an impersonation, and Auto-build, reported success after a failure.
