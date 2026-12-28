@@ -756,6 +756,7 @@ describe("mobile person invitation route", () => {
         previousExpiresAt: PENDING_ROW.expires_at,
       }),
     );
+    expect(insertMobileAuditLogEntry).not.toHaveBeenCalled();
   });
 
   it("emails only a token it has already stored", async () => {
@@ -788,6 +789,14 @@ describe("mobile person invitation route", () => {
     );
     expect(emailedHtml).toContain("Monday, September 28, 2026 at 3:04 PM Pacific Daylight Time");
     expect(restoreMobileEmployeeInvitationRow).not.toHaveBeenCalled();
+    expect(insertMobileAuditLogEntry).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: "invitation.resent",
+        resource_id: PENDING_ROW.id,
+        details: { email: PENDING_ROW.email, employeeId: PENDING_ROW.employee_id },
+      }),
+    );
   });
 
   it("409s a stale resend without emailing or mutating", async () => {
