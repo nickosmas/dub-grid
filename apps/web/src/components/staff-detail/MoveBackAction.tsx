@@ -15,7 +15,7 @@ import type { Employee } from "@/types";
 interface MoveBackActionProps {
   employee: Employee;
   orgId: string;
-  pendingInviteEmail: string | null;
+  hasOpenInvite: boolean;
   onMovedBack: (employee: Employee) => void;
 }
 
@@ -23,7 +23,7 @@ interface MoveBackActionProps {
 export function MoveBackAction({
   employee,
   orgId,
-  pendingInviteEmail,
+  hasOpenInvite,
   onMovedBack,
 }: MoveBackActionProps) {
   const stepUp = useStepUpAction();
@@ -35,7 +35,7 @@ export function MoveBackAction({
   const oldEmail = data?.email;
   if (!oldEmail) return stepUp.dialog;
 
-  const copy = describeMoveBack(oldEmail, pendingInviteEmail);
+  const copy = describeMoveBack(oldEmail, hasOpenInvite);
 
   async function moveBack() {
     try {

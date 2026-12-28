@@ -1449,7 +1449,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                           <MoveBackAction
                             employee={employee}
                             orgId={orgId}
-                            pendingInviteEmail={pendingInvite?.email ?? null}
+                            hasOpenInvite={pendingInvite !== null}
                             onMovedBack={syncMovedEmployee}
                           />
                         ) : undefined

@@ -2888,6 +2888,26 @@ describe("PersonDetailScreen", () => {
       ).toContainEqual({ accessToken: "fresh-token" });
     });
 
+    it("closes Move back when the identity check is cancelled, so it can be opened again", async () => {
+      renderForSchedule({ userId: null, email: "new@dubgrid.test" });
+      const personResult = useQuery();
+      useQuery.mockImplementation((options: { queryKey: unknown[] }) =>
+        options.queryKey.includes("move-back")
+          ? { data: { email: "old@dubgrid.test" } }
+          : personResult,
+      );
+      cleanup();
+      render(<PersonDetailScreen />);
+      stepUpRun.mockResolvedValueOnce(false);
+
+      fireEvent.click(screen.getByRole("button", { name: "Move back to old email" }));
+      confirmDialog("Move back");
+
+      await waitFor(() =>
+        expect(screen.queryByText("Move back to old@dubgrid.test?")).not.toBeInTheDocument(),
+      );
+    });
+
     it("saves a new email for a person without an account", async () => {
       const mutationCalls = renderForSchedule({ userId: null, email: "old@dubgrid.test" });
 

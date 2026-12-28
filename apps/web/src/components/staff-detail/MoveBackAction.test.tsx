@@ -25,12 +25,7 @@ function renderAction() {
   const onMovedBack = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MoveBackAction
-        employee={employee}
-        orgId="org-1"
-        pendingInviteEmail="new@dubgrid.test"
-        onMovedBack={onMovedBack}
-      />
+      <MoveBackAction employee={employee} orgId="org-1" hasOpenInvite onMovedBack={onMovedBack} />
     </QueryClientProvider>,
   );
   return onMovedBack;
@@ -48,7 +43,7 @@ describe("MoveBackAction", () => {
 
     await user.click(await screen.findByRole("button", { name: "Move back to old email" }));
     expect(screen.getByText("Move back to old@dubgrid.test?")).toBeTruthy();
-    expect(screen.getByText("The invite to new@dubgrid.test stops working.")).toBeTruthy();
+    expect(screen.getByText("The invite to the new email stops working.")).toBeTruthy();
     expect(moveEmployeeBackToOldEmail).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Move back" }));
 

@@ -842,9 +842,10 @@ export default function PersonDetailScreen({
   async function moveBackToOldEmail() {
     setMoveBackError(null);
     try {
-      await stepUp.run((actionAccessToken) =>
+      const confirmed = await stepUp.run((actionAccessToken) =>
         moveBackMutation.mutateAsync({ accessToken: actionAccessToken }),
       );
+      if (!confirmed) setConfirmingMoveBack(false);
     } catch (error) {
       setMoveBackError(
         parseMobileContactConflict(error)?.message ??
@@ -1702,7 +1703,7 @@ export default function PersonDetailScreen({
                           })
                         : null;
   const moveBackCopy = oldEmail
-    ? describeMoveBack(oldEmail, invitation && !invitationExpired ? invitation.email : null)
+    ? describeMoveBack(oldEmail, Boolean(invitation && !invitationExpired))
     : null;
   const invitationConfirmationTitle =
     invitationConfirmAction === "create"
@@ -2698,7 +2699,7 @@ export default function PersonDetailScreen({
           onConfirm={moveBackToOldEmail}
           summary={{ points: moveBackCopy.points }}
           title={moveBackCopy.title}
-          visible={confirmingMoveBack && !stepUp.active}
+          visible={confirmingMoveBack}
         />
       ) : null}
       <ConfirmationModal
