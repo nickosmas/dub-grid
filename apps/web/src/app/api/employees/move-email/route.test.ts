@@ -9,6 +9,7 @@ const isOrgSuperAdminOrGridmaster = vi.fn();
 const checkEmployeeEmailConflict = vi.fn();
 const endAccessInOrganization = vi.fn();
 const scheduleSignInMovedNotice = vi.fn();
+const hasEndedAccessHere = vi.fn();
 const sendPendingInvitationEmail = vi.fn();
 const rpc = vi.fn();
 
@@ -80,6 +81,10 @@ vi.mock("@/lib/audit/invitation", () => ({ writeInvitationAuditEntry: vi.fn() })
 vi.mock("@/features/employees/server/contact-conflicts", () => ({
   checkEmployeeEmailConflict: (...args: unknown[]) => checkEmployeeEmailConflict(...args),
 }));
+vi.mock("@/features/employees/server/move-back", () => ({
+  ENDED_ACCESS_MESSAGE: "ended",
+  hasEndedAccessHere: (...args: unknown[]) => hasEndedAccessHere(...args),
+}));
 vi.mock("@/features/employees/server/offboard-access", () => ({
   endAccessInOrganization: (...args: unknown[]) => endAccessInOrganization(...args),
 }));
@@ -142,6 +147,7 @@ describe("POST /api/employees/move-email", () => {
     isOrgSuperAdminOrGridmaster.mockResolvedValue(false);
     checkEmployeeEmailConflict.mockResolvedValue({ conflict: false });
     endAccessInOrganization.mockResolvedValue(undefined);
+    hasEndedAccessHere.mockResolvedValue(false);
     sendPendingInvitationEmail.mockResolvedValue(undefined);
     rpc.mockResolvedValue({
       data: { invitation_id: "invite-1", token: "token", expires_at: "2026-11-08T00:00:00Z" },
@@ -187,7 +193,19 @@ describe("POST /api/employees/move-email", () => {
     expect(auditRows[0]).toMatchObject({
       action: "employee.moved_to_new_email",
       resource_id: EMP_ID,
+      details: { previousUserId: PERSON_ID, from: { email: "old@dubgrid.test" } },
     });
+  });
+
+  it("refuses an address whose access here has ended, since its invite would fail", async () => {
+    hasEndedAccessHere.mockResolvedValue(true);
+
+    const response = await post();
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "ended" });
+    expect(employeeUpdates).toHaveLength(0);
+    expect(endAccessInOrganization).not.toHaveBeenCalled();
   });
 
   it("asks for fresh proof before anything else", async () => {
