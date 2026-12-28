@@ -9,6 +9,14 @@ import { forgetEmailDeliveries } from "@/lib/email-deliveries";
 import { revokeAllUserSessions } from "@/lib/auth/revocation";
 import { scheduleAccountDeletedNotice } from "./account-deleted-notice";
 
+/**
+ * Deletions that keep a record of who the person was, so an organization still
+ * sees who published and approved. Someone who asked to be deleted keeps none.
+ */
+const KEPT_REASONS = {
+  super_admin_deleted: "Deleted by their organization",
+} as const;
+
 export interface DeleteUserAccountInput {
   serviceClient: SupabaseClient;
   userId: string;
@@ -80,6 +88,16 @@ export async function deleteUserAccountWithCleanup({
         "They're the only Super Admin of an organization. Make someone else a Super Admin first.",
       );
     }
+  }
+
+  if (reason in KEPT_REASONS) {
+    // Nothing is deleted unless the record is saved.
+    const { error: keepError } = await serviceClient.rpc("keep_deleted_account", {
+      p_user_id: userId,
+      p_actor_id: actorId,
+      p_reason: KEPT_REASONS[reason as keyof typeof KEPT_REASONS],
+    });
+    if (keepError) throw keepError;
   }
 
   const { error: deleteError } = await serviceClient.auth.admin.deleteUser(userId);

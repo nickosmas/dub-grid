@@ -27,6 +27,7 @@ const tableResults = new Map<string, Array<{ data: unknown; error: unknown }>>()
 // can assert which ids actually reached a given table's query.
 const inCalls = new Map<string, unknown[][]>();
 const orgIdCalls: string[] = [];
+const containsCalls: unknown[][] = [];
 
 function enqueue(table: string, ...results: Array<{ data: unknown; error?: unknown }>) {
   tableResults.set(
@@ -53,6 +54,10 @@ function makeQuery(table: string) {
       return query;
     }),
     is: vi.fn(() => query),
+    contains: vi.fn((column: string, value: unknown) => {
+      containsCalls.push([table, column, value]);
+      return query;
+    }),
     maybeSingle: vi.fn(() => Promise.resolve(nextResult(table))),
     then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
       Promise.resolve(nextResult(table)).then(resolve, reject),
@@ -74,6 +79,7 @@ describe("POST /api/schedule/actor-names", () => {
     tableResults.clear();
     inCalls.clear();
     orgIdCalls.length = 0;
+    containsCalls.length = 0;
     serviceFrom.mockImplementation((table: string) => makeQuery(table));
     requireOrgPermissions.mockResolvedValue({
       actor: { id: VIEWER_ID, email: "viewer@example.com" },
@@ -128,6 +134,23 @@ describe("POST /api/schedule/actor-names", () => {
     await expect(response.json()).resolves.toEqual({ names: {} });
     // No org members among the requested ids -> profiles is never queried.
     expect(inCalls.get("profiles") ?? []).toHaveLength(0);
+  });
+
+  it("names someone whose account was deleted, only if they belonged here", async () => {
+    enqueue("organization_memberships", { data: [] });
+    enqueue("deleted_accounts", {
+      data: [{ user_id: SAME_ORG_USER_ID, first_name: "Lee", last_name: "Leaver" }],
+    });
+    enqueue("employees", { data: [] });
+
+    const response = await POST(makeRequest([SAME_ORG_USER_ID, OTHER_ORG_USER_ID]));
+
+    await expect(response.json()).resolves.toEqual({
+      names: { [SAME_ORG_USER_ID]: "Lee Leaver" },
+    });
+    expect(containsCalls).toEqual([
+      ["deleted_accounts", "organizations", JSON.stringify([{ orgId: ORG_ID }])],
+    ]);
   });
 
   it("returns the shared guard's membership rejection", async () => {

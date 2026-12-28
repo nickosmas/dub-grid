@@ -2111,7 +2111,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:f69d0647c5eb2ad95a78209c2ff0290d09b7fb99f3775b94bba23d99f47cff07"
+      "evidenceFingerprint": "sha256:cac1e362c05cf462cb8cf0b633a19a5473a619f09b82574a4131fd7a1cae63c9"
     },
     {
       "id": "coverage-open-shifts",

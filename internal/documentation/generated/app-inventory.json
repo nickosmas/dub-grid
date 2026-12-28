@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:891ce33ba9e80b4189d0b655a1514148f2eb810bc9bd6c8517349362a80e2907",
+  "sourceDigest": "sha256:0c85b200f450f18a22d671c45fce8a4b23cf7a2b944c6243e02ec813a7c1d0ac",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6259,6 +6259,16 @@
       "source": {
         "path": "supabase/migrations/196_email_deliveries.sql"
       }
+    },
+    {
+      "id": "migration:197_deleted_accounts.sql",
+      "version": "197",
+      "name": "deleted_accounts",
+      "file": "197_deleted_accounts.sql",
+      "sha256": "92772f574362e10049d07f3a03bfba1f1972bc6ac2acea073a48e9133e714508",
+      "source": {
+        "path": "supabase/migrations/197_deleted_accounts.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6368,6 +6378,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/161_day_staffing_needs.sql"
+      }
+    },
+    {
+      "id": "rls:public.deleted_accounts",
+      "schema": "public",
+      "table": "deleted_accounts",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/197_deleted_accounts.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/197_deleted_accounts.sql"
       }
     },
     {

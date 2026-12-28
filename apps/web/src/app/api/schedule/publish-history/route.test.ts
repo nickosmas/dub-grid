@@ -7,6 +7,10 @@ const publishHistoryRange = vi.fn();
 const publishHistoryOrder = vi.fn();
 const publishHistoryEq = vi.fn();
 const profilesIn = vi.fn();
+const deletedAccountsIn = vi.fn(async (..._args: unknown[]) => ({
+  data: [] as unknown[],
+  error: null,
+}));
 const priorPeriodsLimit = vi.fn();
 
 const fetchHiddenStaffIds = vi.fn(async (..._args: unknown[]) => new Set<string>());
@@ -43,6 +47,9 @@ function createServiceClient() {
             in: profilesIn,
           })),
         };
+      }
+      if (table === "deleted_accounts") {
+        return { select: vi.fn(() => ({ in: deletedAccountsIn })) };
       }
       throw new Error(`Unexpected table: ${table}`);
     }),
@@ -293,6 +300,31 @@ describe("GET /api/schedule/publish-history", () => {
     expect(body.entries[0].noteChanges).toEqual([
       expect.objectContaining({ empId: "emp-1", kind: "new", indicatorName: "Float" }),
     ]);
+  });
+
+  it("still names a publisher whose account was deleted", async () => {
+    const serviceClient = createServiceClient();
+    profilesIn.mockResolvedValueOnce({ data: [], error: null });
+    deletedAccountsIn.mockImplementationOnce(async (_column, ids) => ({
+      data: (ids as string[]).map((id) => ({
+        user_id: id,
+        first_name: "Lee",
+        last_name: "Leaver",
+      })),
+      error: null,
+    }));
+    requireOrgPermissions.mockResolvedValue({
+      serviceClient,
+      orgId: ORG_ID,
+      actor: { id: "user-1" },
+      permissions: { canViewSchedule: true },
+      userClient: {},
+      scheduleVisibility: { showChangeDetails: true, showPublisher: true, showAbsenceNames: true },
+    });
+
+    const body = await (await GET(makeRequest({ orgId: ORG_ID }))).json();
+
+    expect(body.entries[0].publishedByName).toBe("Lee Leaver");
   });
 
   it("falls back to Unknown when a publisher profile is missing", async () => {

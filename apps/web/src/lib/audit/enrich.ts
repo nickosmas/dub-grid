@@ -1,3 +1,4 @@
+import { fetchAccountNames } from "@/lib/db/deleted-accounts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AuditOrigin, FullAuditLogEntry } from "@/types";
 
@@ -182,7 +183,7 @@ async function selectByIds(
 
 async function fetchProfileLabels(serviceClient: SupabaseClient, ids: string[]) {
   if (ids.length === 0) return new Map<string, AuditEntityLabel>();
-  const data = await selectByIds(serviceClient, "profiles", "id, first_name, last_name", ids);
+  const data = await fetchAccountNames(serviceClient, ids);
   return new Map(
     data.map(
       (row) =>
