@@ -91,7 +91,7 @@ const BELL_ALERT = {
   category: "billing",
   priority: "normal",
   title: "Trial started",
-  message: "Your 14-day free trial is now active.",
+  message: "Your free trial is now active.",
   metadata: {},
   readAt: null,
   archivedAt: null,
