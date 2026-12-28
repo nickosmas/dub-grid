@@ -187,7 +187,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b17c74b20f229fbc276e9c58fe6f1a73750b0166cafd9c23530ba6a82a2aee78"
+      "evidenceFingerprint": "sha256:0d053b4ccdf726f8daad0c5f708b8cb8c1ddf9baa2fb34bb66408a114a3c9e94"
     },
     {
       "id": "quickstart",
@@ -264,7 +264,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0a6fe0c1c744628cf1e4e55fdffe28e52470efe9154cecb2947b94e239cbed1d"
+      "evidenceFingerprint": "sha256:79448fafd61ba13e72afbc09701ddfe4781a6608be2a22ceaec542b2a810c5a1"
     },
     {
       "id": "onboarding",
@@ -1000,7 +1000,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:44b4c2fb0bfe64d64f392e8a3e85470e2922b69013038009a81770f5e74c36f9"
+      "evidenceFingerprint": "sha256:7075f2d89950c18f2b98054fc0c0f1ef7c39e4f8462d1facec3758da0baa4604"
     },
     {
       "id": "organization",
