@@ -54,7 +54,7 @@ test.describe("gridmaster portal states", () => {
 
     await openArea(page, "Billing");
     await openTabs(page, [
-      ["Accounts", (c) => c.getByRole("heading", { name: "All accounts" })],
+      ["Accounts", (c) => c.getByRole("table", { name: "Billing accounts" })],
       ["History", (c) => c.getByRole("tabpanel", { name: "History" })],
       ["Defaults", (c) => c.getByRole("tabpanel", { name: "Defaults" })],
     ]);
@@ -64,7 +64,7 @@ test.describe("gridmaster portal states", () => {
     await openArea(page, "Sessions");
     await expect(content.getByText("Used in 24 hours")).toBeVisible(LOADED);
     await openArea(page, "Support access");
-    await expect(content.getByRole("heading", { name: "Past sessions" })).toBeVisible(LOADED);
+    await expect(content.getByRole("group", { name: "Session type" })).toBeVisible(LOADED);
     await openArea(page, "Compliance");
     await expect(content.getByText("How long each organization keeps data")).toBeVisible(LOADED);
 

@@ -13,16 +13,24 @@ type SecurityPlace = Extract<
   { page: "activity" | "sessions" | "access" | "compliance" }
 >;
 
-const TITLES: Record<SecurityPlace["page"], string> = {
+const TITLES: Record<Exclude<SecurityPlace["page"], "compliance">, string> = {
   activity: "Activity log",
   sessions: "Sessions",
   access: "Support access",
-  compliance: "Compliance",
 };
 
 export default function PortalSecurity({ place }: { place: SecurityPlace }) {
   const { go, can } = usePortal();
   const { query } = useOwnerDashboard();
+  if (place.page === "compliance") {
+    return (
+      <GridmasterComplianceView
+        onSelectOrg={
+          can("organizations.read") ? (orgId) => go({ page: "organization", orgId }) : undefined
+        }
+      />
+    );
+  }
   return (
     <div className="flex flex-col gap-[18px]">
       <PortalHeading title={TITLES[place.page]} />
@@ -37,13 +45,6 @@ export default function PortalSecurity({ place }: { place: SecurityPlace }) {
         />
       ) : null}
       {place.page === "access" ? <ImpersonationHistory /> : null}
-      {place.page === "compliance" ? (
-        <GridmasterComplianceView
-          onSelectOrg={
-            can("organizations.read") ? (orgId) => go({ page: "organization", orgId }) : undefined
-          }
-        />
-      ) : null}
     </div>
   );
 }

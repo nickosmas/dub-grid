@@ -16,6 +16,7 @@ import CustomSelect from "@/components/CustomSelect";
 import { EmptyState } from "@/components/EmptyState";
 import { CheckboxChoices } from "@/components/ui/checkbox-choices";
 import { PersonAvatar } from "@/components/ui/person-avatar";
+import { StatusPill } from "@/components/ui/status-pill";
 import { Banner } from "@/components/ui/Banner";
 import {
   changePlatformTeam,
@@ -39,18 +40,15 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import type { AssignableOrganizationRole } from "@/types";
 import { formatMoment } from "../person/person-format";
+import { daysAgo, timeOf } from "./labels";
 import { usePortal } from "./navigation";
-import {
-  FactRow,
-  PortalCard,
-  PortalFoot,
-  PortalHeading,
-  PortalLoadingRows,
-  PortalRow,
-} from "./PortalCard";
+import { FactRow, PortalCard, PortalFoot, PortalHeading } from "./PortalCard";
+import { CellText, PortalTable, type TableColumn } from "./PortalTable";
 import { SuccessionCard } from "./Succession";
 import { usePortalOrganizations } from "./usePortalData";
 import { useTeamAction } from "./useTeamAction";
+
+const TEAM_ROLES: PlatformTeamRole[] = ["owner", "administrator", ...PLATFORM_STAFF_ROLES];
 
 const roleOption = <T extends PlatformTeamRole>(role: T) => ({
   value: role,
@@ -224,7 +222,7 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
   }
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex max-w-[960px] flex-col gap-[18px]">
       <PortalHeading
         onBack={back}
         avatar={
@@ -527,6 +525,60 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
   );
 }
 
+function memberColumns(currentUserId: string | null): TableColumn<PlatformTeamMember>[] {
+  return [
+    {
+      id: "name",
+      label: "Name",
+      cell: (member) => (
+        <span className="flex items-center gap-2.5">
+          <PersonAvatar
+            person={{ id: member.id, userId: member.id }}
+            name={teamMemberName(member)}
+            size={28}
+          />
+          <CellText
+            title={member.id === currentUserId ? "You" : teamMemberName(member)}
+            detail={member.email}
+          />
+        </span>
+      ),
+      sortBy: teamMemberName,
+    },
+    {
+      id: "role",
+      label: "Role",
+      cell: (member) => (
+        <CellText
+          title={teamAccessLabel(member.access)}
+          detail={member.access.length === 1 ? TEAM_ROLE_DUTIES[member.access[0]!] : undefined}
+        />
+      ),
+      sortBy: (member) => TEAM_ROLES.indexOf(member.access[0]!),
+    },
+    {
+      id: "state",
+      label: "Status",
+      cell: (member) =>
+        member.deactivatedAt ? (
+          <StatusPill tone="danger">Deactivated</StatusPill>
+        ) : (
+          <StatusPill tone="success">Active</StatusPill>
+        ),
+      sortBy: (member) => (member.deactivatedAt ? 1 : 0),
+      from: "sm",
+    },
+    {
+      id: "signin",
+      label: "Last sign-in",
+      cell: (member) => daysAgo(member.lastSignInAt),
+      sortBy: (member) => timeOf(member.lastSignInAt),
+      startsDescending: true,
+      from: "md",
+    },
+  ];
+}
+
 /** Everyone who works on DubGrid, and what each of them can do. */
 export default function PortalTeam({ memberId }: { memberId?: string }) {
   const { go, back, can, currentUserId } = usePortal();
@@ -573,34 +625,30 @@ export default function PortalTeam({ memberId }: { memberId?: string }) {
           {formatClientErrorMessage(teamQuery.error, "Couldn't load the team. Try again.")}
         </Banner>
       ) : null}
-      <PortalCard>
-        {teamQuery.isLoading ? (
-          <PortalLoadingRows />
-        ) : (
-          members.map((member) => (
-            <PortalRow
-              key={member.id}
-              avatar={
-                <PersonAvatar
-                  person={{ id: member.id, userId: member.id }}
-                  name={teamMemberName(member)}
-                  size={36}
-                />
-              }
-              title={member.id === currentUserId ? "You" : teamMemberName(member)}
-              subtitle={
-                member.access.length === 1 ? TEAM_ROLE_DUTIES[member.access[0]!] : undefined
-              }
-              meta={
-                member.deactivatedAt
-                  ? `${teamAccessLabel(member.access)}, deactivated`
-                  : teamAccessLabel(member.access)
-              }
-              onOpen={() => go({ page: "team", memberId: member.id })}
-            />
-          ))
-        )}
-      </PortalCard>
+      <PortalTable
+        label="Team"
+        one="person"
+        many="people"
+        columns={memberColumns(currentUserId)}
+        rows={members}
+        rowKey={(member) => member.id}
+        onOpen={(member) => () => go({ page: "team", memberId: member.id })}
+        loading={teamQuery.isLoading}
+        startSort={{ id: "role", direction: "asc" }}
+        searchLabel="Name or email"
+        searchOf={(member) => [teamMemberName(member), member.email]}
+        filters={[
+          {
+            id: "role",
+            label: "Role",
+            options: TEAM_ROLES.filter((role) =>
+              members.some((member) => member.access.includes(role)),
+            ).map((role) => ({ value: role, label: TEAM_ROLE_LABELS[role] })),
+            read: (member) => member.access,
+          },
+        ]}
+        empty="Nobody is on the team"
+      />
       <SuccessionCard members={members} />
       {adding ? <AddMember onClose={() => setAdding(false)} /> : null}
     </div>

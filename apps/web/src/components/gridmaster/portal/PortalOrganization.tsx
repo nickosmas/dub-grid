@@ -44,7 +44,7 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import type { Organization } from "@/types";
 import { formatDay, formatMoment } from "../person/person-format";
-import { ORGANIZATION_STATE_LABELS, missingSetup, plural, sentence } from "./labels";
+import { missingSetup, plural, sentence } from "./labels";
 import { usePortal } from "./navigation";
 import {
   FactRow,
@@ -54,6 +54,7 @@ import {
   PortalLoadingRows,
 } from "./PortalCard";
 import { useBillingSummary } from "./PortalBilling";
+import { OrganizationState } from "./PortalOrganizations";
 import { useRemember } from "./recent";
 import {
   usePortalOrganization,
@@ -300,7 +301,14 @@ export default function PortalOrganization({
     <div className="flex flex-col gap-[18px]">
       <PortalHeading
         title={name ?? "Organization"}
-        subtitle={state ? ORGANIZATION_STATE_LABELS[state] : undefined}
+        subtitle={
+          state ? (
+            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <OrganizationState state={state} />
+              {summary?.slug ? `${summary.slug}.dubgrid.com` : null}
+            </span>
+          ) : undefined
+        }
         onBack={back}
         actions={
           can("impersonation.view") && name && state !== "archived" ? (
@@ -339,11 +347,11 @@ export default function PortalOrganization({
         {current === "overview" ? (
           organization ? (
             <OverviewTab key={orgId} organization={organization} onOrgUpdated={handleUpdated}>
+              {can("organizations.read") ? <Snapshot orgId={orgId} /> : null}
               <PortalCard title="First Super Admin">
                 <FactRow label="Name">{firstSuperAdmin?.name || "None"}</FactRow>
                 <FactRow label="Email">{firstSuperAdmin?.email ?? "Not recorded"}</FactRow>
               </PortalCard>
-              {can("organizations.read") ? <Snapshot orgId={orgId} /> : null}
             </OverviewTab>
           ) : can("organizations.read") ? (
             <PortalCard>

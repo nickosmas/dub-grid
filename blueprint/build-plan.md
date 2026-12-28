@@ -1608,7 +1608,7 @@
   - [x] 71a. **The shell, Home and the lists** - a side menu that collapses to
         icons, a Home for each role, Organizations and People as tables, and an
         address for every page.
-  - [ ] 71b. **Every other page** - an organization, a person, billing, the
+  - [x] 71b. **Every other page** - an organization, a person, billing, the
         activity log, sessions, support access, compliance, features and team.
   - [ ] 71c. **Signing in** - sign-in, two-factor, joining, terms and every way
         a session ends.

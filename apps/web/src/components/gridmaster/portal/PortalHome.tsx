@@ -264,7 +264,10 @@ function OwnerHome() {
         <div className="flex min-w-0 flex-col gap-6">
           <Attention tasks={tasks} team={team} loading={overview.isLoading || billing.isLoading} />
           <Columns>
-            <RevenueChart history={history} />
+            <RevenueChart
+              history={history}
+              onOpen={() => go({ page: "billing", tab: "history" })}
+            />
             <ActivityChart />
           </Columns>
           {data ? (
@@ -619,7 +622,7 @@ function BillingHome() {
         loading={billing.isLoading}
       />
       <Columns>
-        <RevenueChart history={history} />
+        <RevenueChart history={history} onOpen={() => go({ page: "billing", tab: "history" })} />
         <SeatsChart history={history} />
       </Columns>
     </>

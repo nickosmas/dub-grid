@@ -26,7 +26,9 @@ export function PortalCard({
     <section>
       {title || actions ? (
         <div className="mb-2 flex min-h-7 flex-wrap items-center justify-between gap-2">
-          <h2 className="m-0 text-[13px] font-medium text-[var(--dg-color-text-muted)]">{title}</h2>
+          <h2 className="m-0 text-[15px] font-semibold text-[var(--dg-color-text-primary)]">
+            {title}
+          </h2>
           {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
         </div>
       ) : null}

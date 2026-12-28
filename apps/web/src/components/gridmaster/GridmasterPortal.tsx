@@ -159,7 +159,20 @@ function Page({
 }
 
 /** A list fills the window; a page read top to bottom keeps a readable width. */
-const WIDE_PAGES = new Set<PortalPlace["page"]>(["home", "organizations", "people"]);
+const WIDE_PAGES = new Set<PortalPlace["page"]>([
+  "home",
+  "organizations",
+  "people",
+  "billing",
+  "activity",
+  "sessions",
+  "access",
+  "compliance",
+  "platform",
+  "team",
+  "organization",
+  "person",
+]);
 
 /** The menu item to light. Billing opens organizations from its own list. */
 function menuAreaOf(place: PortalPlace, access: PlatformAccess): PortalArea | null {

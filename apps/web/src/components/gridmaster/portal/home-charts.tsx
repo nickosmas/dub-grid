@@ -28,15 +28,14 @@ function Waiting({ query, empty }: { query: Pick<History, "isLoading" | "error">
   return <EmptyState size="inline" title={query.error ? "Couldn't load this" : empty} />;
 }
 
-export function RevenueChart({ history }: { history: History }) {
-  const { go } = usePortal();
+export function RevenueChart({ history, onOpen }: { history: History; onOpen?: () => void }) {
   const months = history.data?.months.slice(-MONTHS) ?? [];
   const currency = mainCurrency(months);
   return (
     <PortalSection
       title="Revenue"
       detail="By month"
-      action={{ label: "View history", onClick: () => go({ page: "billing", tab: "history" }) }}
+      action={onOpen ? { label: "View history", onClick: onOpen } : undefined}
     >
       {months.length === 0 ? (
         <Waiting query={history} empty="No revenue recorded yet" />
