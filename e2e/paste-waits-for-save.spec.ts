@@ -48,14 +48,22 @@ test("a paste says it worked only once it has saved", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+c");
   await expect(page.getByText("Entry copied")).toBeVisible();
   await cell(pair.to).hover();
+  // Watched while the save is held: a count of zero would only wait out a toast.
+  const claimedSuccess = page
+    .getByText("Entry pasted")
+    .waitFor({ timeout: 3_000 })
+    .then(
+      () => true,
+      () => false,
+    );
   await page.keyboard.press("ControlOrMeta+v");
 
   await expect.poll(() => saves).toBe(1);
   await expect(cell(pair.to)).toHaveAttribute("data-empty", "false");
-  await expect(page.getByText("Entry pasted")).toHaveCount(0);
+  expect(await claimedSuccess).toBe(false);
 
   refuse();
   await expect(page.getByText(/Couldn't save that shift/)).toBeVisible();
   await expect(cell(pair.to)).toHaveAttribute("data-empty", "true", { timeout: 15_000 });
-  await expect(page.getByText("Entry pasted")).toHaveCount(0);
+  expect(await page.getByText("Entry pasted").count()).toBe(0);
 });
