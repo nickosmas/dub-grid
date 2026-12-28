@@ -8,6 +8,15 @@ const client = vi.hoisted(() => ({
   updatePlatformFeatureFlag: vi.fn(),
 }));
 vi.mock("@/features/gridmaster/client", () => client);
+vi.mock("@/hooks/useStepUpAction", () => ({
+  useStepUpAction: () => ({
+    run: async (action: (accessToken: string) => Promise<unknown>) => {
+      await action("fresh-token");
+      return true;
+    },
+    dialog: null,
+  }),
+}));
 vi.mock("./portal/PlatformHealth", () => ({ PlatformHealth: () => null }));
 vi.mock("./portal/navigation", () => ({ usePortal: () => ({ can: () => true }) }));
 
@@ -48,11 +57,10 @@ describe("PlatformFeatureFlagsView", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Turn it off" }));
     await waitFor(() =>
-      expect(client.updatePlatformFeatureFlag.mock.calls[0]![0]).toEqual({
-        key: "mobile_api",
-        enabled: false,
-        expectedUpdatedAt: "2026-12-01T00:00:00Z",
-      }),
+      expect(client.updatePlatformFeatureFlag).toHaveBeenCalledWith(
+        { key: "mobile_api", enabled: false, expectedUpdatedAt: "2026-12-01T00:00:00Z" },
+        "fresh-token",
+      ),
     );
   });
 });
