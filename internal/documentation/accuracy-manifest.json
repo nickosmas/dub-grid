@@ -187,7 +187,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:1c3616f95dc2541eb74f825399d685780fd555e6d705b7fba50f3861a75ed557"
+      "evidenceFingerprint": "sha256:13ac1e225e5c1eaf53e40cf489df29d72ce3eb7dba009750551623500b9ac7db"
     },
     {
       "id": "quickstart",
@@ -1948,7 +1948,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:23501b5f9415772571f2008cd39fe6d1e6c10518fda0e5d007bb3ee42ccf9141"
+      "evidenceFingerprint": "sha256:701fd6a24ab06a452d83a1554e1a21c10471b5fedd28a8f1e2af15784b22f7fb"
     },
     {
       "id": "departments-focus-areas",
@@ -2285,6 +2285,14 @@
       "rationale": "Gridmaster operations tooling is internal and is not customer documentation.",
       "sourceFiles": [
         "apps/web/src/app/(app)/gridmaster/page.tsx"
+      ]
+    },
+    {
+      "surfaceId": "web:/auth/join",
+      "reasonCode": "internal-only",
+      "rationale": "Only someone invited to the DubGrid team opens this page; it is not customer documentation.",
+      "sourceFiles": [
+        "apps/web/src/app/(app)/auth/join/page.tsx"
       ]
     },
     {

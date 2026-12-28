@@ -19,67 +19,130 @@ const definers: HelpAccess = (person) => person.canManageScheduleDefinitions;
 const labelers: HelpAccess = (person) => person.canManageOrgLabels;
 const areaManagers: HelpAccess = (person) => person.canManageFocusAreas;
 const coverageManagers: HelpAccess = (person) => person.canManageCoverageRequirements;
+const publishers: HelpAccess = (person) => person.canEditShifts && person.canPublishSchedule;
+const recurringManagers: HelpAccess = (person) => person.canManageRecurringShifts;
+const noteWriters: HelpAccess = (person) => person.canEditNotes;
 const superAdmins: HelpAccess = (person) => person.isSuperAdmin;
 
 const DIRECTORY = [showIf(staffManagers, "people"), ...show("memberPeople")];
 
 /**
  * The pictures on each help page, by the heading they follow: its anchor, or
- * `step-` and its number, or "" for the top of the page. The first choice a
+ * `step-` and its number, or "" for the top of the page. A picture of one
+ * passage names it after the anchor, by how it starts. The first choice a
  * person may see is the one they get, so nobody is shown a button that isn't
  * on their own screen.
  */
 export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
-  introduction: { "the-schedule": show("schedule"), "web-and-mobile": show("home", "phoneHome") },
-  quickstart: { "step-6": show("addStaff"), "step-7": show("schedule") },
-  onboarding: { "step-6": show("home") },
-  "features/schedule-grid": {
-    "": show("openShifts"),
-    "day-view": [showIf(schedulers, "day"), ...show("memberDay")],
-    "month-view": [showIf(schedulers, "month")],
-    "add-a-shift": show("assign"),
-    "change-a-shift": show("shift"),
+  introduction: {
+    "the-schedule": show("schedule"),
+    "the-schedule/Requests": show("requestMarks"),
+    "web-and-mobile": show("home", "phoneHome"),
   },
-  "features/schedule-tools": { "": show("tools") },
+  quickstart: {
+    "step-2": show("acceptInvitation"),
+    "step-3": show("login"),
+    "step-6": show("addStaff"),
+    "step-7": show("schedule"),
+  },
+  onboarding: {
+    "step-2": show("acceptInvitation"),
+    "step-3": show("login"),
+    "step-6": show("home"),
+  },
+  "features/schedule-grid": {
+    "reading-the-grid": show("gridParts"),
+    "what-a-day-shows/You see folds": show("requestMarks"),
+    "choosing-what-you-see": [showIf(schedulers, "toolbarDates", "toolbarTools")],
+    "day-view/See who": [showIf(schedulers, "dayParts"), ...show("memberDay")],
+    "month-view/See how many": [showIf(schedulers, "month")],
+    "add-a-shift/Select Save": show("dayChoices"),
+    "change-a-shift/A repeating shift": show("shiftParts"),
+    "move-or-copy-a-shift/A shift you drop": show("cellMenu"),
+    "add-an-absence-beside-a-shift/The absence covers": show("absenceBeside"),
+    "add-a-note-or-repeat-a-shift/Schedule notes": [showIf(noteWriters, "shiftNotes")],
+    "correct-a-past-day/Admins can correct": [showIf(publishers, "pastDayParts")],
+    "filling-open-shifts/Choose someone": [showIf(schedulers, "assignOpen")],
+    "filling-open-shifts/If you can't edit": show("claim"),
+    "more-tools": [showIf(schedulers, "tools")],
+  },
+  "features/schedule-tools": {
+    "": [showIf(schedulers, "tools")],
+    "reviewing-a-larger-deletion/Review them": [showIf(schedulers, "bulkDelete")],
+    "print-the-schedule/Select Preview": [showIf(schedulers, "print")],
+  },
   "features/coverage-and-open-shifts": {
     "reading-coverage": show("openShifts"),
-    "schedule-builder": show("schedule"),
-    "if-you-cant-edit-shifts": show("claim"),
+    "schedule-builder/The number": [showIf(schedulers, "builder")],
+    "review-a-build/People who couldn't": [showIf(schedulers, "plan")],
+    "suggestions/Apply all": [showIf(schedulers, "suggestions")],
+    "if-you-can-edit-shifts/Publish when": [showIf(schedulers, "assignOpen")],
+    "if-you-cant-edit-shifts/A manager approves": show("claim"),
+    "adding-open-shifts/Select Add": [showIf(schedulers, "addOpen")],
   },
   "features/draft-publish": {
     drafts: [showIf(schedulers, "schedule")],
-    "publish-the-schedule": [showIf((person) => person.canPublishSchedule, "draft")],
+    "the-draft-banner/A Draft changes": [showIf(publishers, "draft")],
+    "publish-the-schedule/Publishing covers": [showIf(publishers, "publishWindow")],
+    "discarding-drafts/Select Discard my": [showIf(publishers, "discardWindow")],
   },
   "features/recurring-shifts": {
-    "recurring-schedules": [showIf((person) => person.canManageRecurringShifts, "recurring")],
+    "recurring-schedules/Open People": [showIf(recurringManagers, "recurring")],
+    "change-a-recurring-schedule/A shift that would": [showIf(recurringManagers, "recurringDay")],
+    "set-someones-preferences/Select Save": [showIf(recurringManagers, "preferences")],
+    "create-a-repeating-shift/Select Create": [showIf(schedulers, "repeating")],
   },
   "features/shift-requests": {
-    "offer-a-shift-or-call-off": show("offer"),
-    "swap-a-shift": show("trade"),
-    "requests-on-the-web": [showIf(approvers, "requests"), ...show("asked")],
+    "offer-a-shift-or-call-off/Choose Offer": show("offerParts"),
+    "swap-a-shift/Pick the teammate": show("tradeParts"),
+    "requests-on-the-web/Open Schedule": [showIf(approvers, "requestParts"), ...show("asked")],
+    "requests-in-the-app/Approve and": show("phoneRequests", "phoneRequest", "phoneReceipt"),
+    "requests-on-the-schedule/The mark goes": show("requestMarks"),
   },
   "features/dashboard": { "your-period": show("home"), "in-the-dubgrid-app": show("phoneHome") },
   "features/alerts": {
-    "on-the-web": show("alerts"),
+    "on-the-web/A dot": show("alerts"),
+    "alerts-about-your-shifts/When your": show("alertOpen"),
     "choosing-what-you-get": show("alertSettings"),
   },
   "features/reports": { "": show("reports") },
-  "features/mobile-navigation": { "the-tabs": show("phoneHome") },
+  "features/mobile-navigation": {
+    "the-tabs": show("phoneHome", "phoneRequests"),
+  },
   "features/mobile-schedule": {
     "your-week-on-home": show("phoneHome"),
     "when-your-schedule-changes": show("phoneChanges"),
+    "open-shifts-and-request-feedback": show("phoneRequests", "phoneRequest"),
   },
   "staff/roster": {
     "the-directory": DIRECTORY,
-    "add-staff-members": show("addStaff"),
+    "add-staff-members/Select the add": show("addStaff"),
+    "importing-a-list/Import adds": show("importStaff"),
     "changing-someones-access": show("access"),
-    "change-someones-status": show("status"),
+    "change-someones-status/Read what": show("status"),
   },
-  "staff/detail-page": { "": [showIf(staffManagers, "person")] },
-  "staff/invitations": { "sending-an-invitation": show("invite") },
-  "account/profile": { "on-the-web": show("profile") },
-  "account/security-and-sessions": { "": show("security") },
-  "account/notification-privacy-and-data-controls": { notifications: show("alertSettings") },
+  "staff/detail-page": {
+    "": [showIf(staffManagers, "person")],
+    "their-invitation/If you manage": [showIf(staffManagers, "invited")],
+  },
+  "staff/invitations": {
+    "sending-an-invitation": show("invite"),
+    "what-the-invitee-gets": show("acceptInvitation"),
+    "reissuing-and-revoking": show("invited"),
+  },
+  "account/profile": {
+    "on-the-web": show("profile"),
+    "your-calendar/Calendar subscription": show("calendar"),
+    "if-youre-a-user-or-an-admin/You can cancel": show("privacy"),
+  },
+  "account/security-and-sessions": {
+    "": show("security"),
+    "reset-it-on-the-web/Enter your authenticator": show("login", "forgotPassword"),
+  },
+  "account/notification-privacy-and-data-controls": {
+    "alerts-on-the-web/Email limit": show("alertSettings"),
+    "cookies-and-analytics": show("privacy"),
+  },
   "configuration/organization": { "the-details": show("settings") },
   "configuration/shifts-jobs-and-absences": {
     shifts: [showIf(definers, "shifts")],
@@ -88,7 +151,8 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
   },
   "configuration/schedule-rules-and-display": {
     "schedule-rules": show("rules"),
-    "schedule-display": show("display"),
+    "short-codes-or-full-names/Your choice": show("display"),
+    "what-staff-see-after-a-publish/Who published": show("displayStaff"),
   },
   "configuration/departments-and-areas": {
     "setting-them-up": [showIf(areaManagers, "departments")],
@@ -100,13 +164,21 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
   },
   "configuration/coverage-requirements": {
     "setting-requirements": [showIf(coverageManagers, "coverage")],
+    "where-coverage-shows": show("openShifts"),
   },
   "configuration/terminology": { "": [showIf(labelers, "labels")] },
-  "configuration/organization-activity-and-controls": { "activity-log": show("activity") },
+  "configuration/organization-activity-and-controls": {
+    "activity-log/Settings > Activity Log is": show("activity"),
+    "reading-an-entry/Select an entry": show("activityEntry"),
+    "delete-organization": show("deleteOrganization"),
+  },
   "reference/roles": { "changing-someones-role": show("access") },
-  "reference/admin-permissions": { "on-the-web": show("permissions") },
-  "reference/billing": { "your-free-trial": show("billing") },
-  "reference/integrations-and-exports": { "add-it-on-the-web": show("calendar") },
+  "reference/admin-permissions": { "on-the-web/Select Save": show("permissions") },
+  "reference/billing": { "subscribing/Complete checkout": show("billing") },
+  "reference/integrations-and-exports": {
+    "add-it-on-the-web/Select Apple": show("calendar"),
+    "printing-the-schedule/Select Preview": [showIf(schedulers, "print")],
+  },
 };
 
 /** Each group's card on the Help home, by the group's title. */
@@ -142,7 +214,20 @@ export const GROUP_PICTURES: Record<string, (Option & { summary: string })[]> = 
 const pick = <T extends Option>(options: readonly T[] | undefined, person: PermissionContext) =>
   options?.find(({ allows }) => !allows || allows(person));
 
-/** The page with each section's pictures under its heading. */
+/** Whether a place such as `add-a-shift/Select Save` names this passage. */
+export function isPassage(place: string, heading: string, block: HelpBlock): boolean {
+  if (block.type !== "item" && block.type !== "paragraph") return false;
+  const start = place.startsWith(`${heading}/`) && place.slice(heading.length + 1);
+  return (
+    !!start &&
+    block.runs
+      .map(({ text }) => text)
+      .join("")
+      .startsWith(start)
+  );
+}
+
+/** The page with each heading's pictures under it and each passage's after it. */
 export function withPictures(
   file: string,
   blocks: HelpBlock[],
@@ -154,11 +239,17 @@ export function withPictures(
     const names = pick(placed[place], person)?.names;
     return names ? [{ type: "pictures", names, ...(inStep && { inStep }) }] : [];
   };
+  let heading = "";
   return [
     ...picturesAt(""),
     ...blocks.flatMap((block) => {
       if (block.type === "section" || block.type === "subsection") {
-        return [block, ...picturesAt(block.id)];
+        heading = block.id;
+        return [block, ...picturesAt(heading)];
+      }
+      if (block.type === "item" || block.type === "paragraph") {
+        const place = Object.keys(placed).find((key) => isPassage(key, heading, block));
+        return place ? [block, ...picturesAt(place)] : [block];
       }
       if (block.type === "step") return [block, ...picturesAt(`step-${block.number}`, true)];
       return [block];

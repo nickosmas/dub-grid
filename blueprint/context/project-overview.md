@@ -1149,10 +1149,17 @@ one it names.
   do, in the page list, in search and by link. The server decides, so the text
   of any other page never reaches the browser. Page text stays in `docs/`.
 - Help shows the app's own screens: a picture for each topic on its home, and
-  under a heading where one helps. The server chooses each picture by the same
-  access, so nobody sees a button or page they don't have; where a manager's
-  screen differs, a User gets their own version of it. A picture never cuts
-  through words, an icon or a button (`crops.test.ts`).
+  beside every passage one explains (owner, 2026-12-27). It is a close-up of what
+  the passage is about, its parts numbered, with a key that says what each one
+  is; a rule that no screen shows stays words alone. The server chooses each
+  picture by the same access, so nobody sees a button or page they don't have;
+  where a manager's screen differs, a User gets their own version of it. A
+  picture never cuts through words, an icon or a button (`crops.test.ts`).
+- The pictures always follow the app by themselves (owner, 2026-12-27). A change
+  to a screen that reaches `dev` has them taken again, their edges and numbers
+  measured from the app's own words, and merged once every check is green
+  (`refresh-pictures.yml`, `merge-pictures.yml`). Nothing about a picture is
+  placed by hand.
 
 ### When DubGrid turns a feature off (owner, 2026-12-27)
 
@@ -1419,7 +1426,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `192`.
+  checksum-locked through `193`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

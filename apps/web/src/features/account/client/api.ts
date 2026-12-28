@@ -547,6 +547,28 @@ export function registerInvitedUser(input: {
   });
 }
 
+/** Whose invitation to the DubGrid team this is. Rejects for a link that no longer works. */
+export function fetchTeamInvitation(token: string): Promise<{ email: string }> {
+  return postTeamInvitation({ token });
+}
+
+/** Sets the invited account's first password, which uses the link up. */
+export function acceptTeamInvitation(token: string, password: string): Promise<{ email: string }> {
+  return postTeamInvitation({ token, password });
+}
+
+function postTeamInvitation(body: { token: string; password?: string }) {
+  return requestJson<{ email: string }>(
+    "/api/team-invitation",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    { deadline: true },
+  );
+}
+
 /**
  * Tells the server this web session is in use, so the token hook keeps
  * renewing it (128). Best effort: a missed report only shortens the session.

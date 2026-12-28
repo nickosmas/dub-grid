@@ -1612,3 +1612,6 @@
         activity log, sessions, support access, compliance, features and team.
   - [x] 71c. **Signing in** - sign-in, two-factor, joining, terms and every way
         a session ends.
+  - [x] 71d. **Invitations to the team that last** - a new teammate sets their
+        password from a one-time link that works for 72 hours, and it can be
+        sent again.

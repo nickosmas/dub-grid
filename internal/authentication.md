@@ -252,6 +252,12 @@ creates the auth user with `email_confirm: true` and no confirmation email is se
 The invitee sets a password and lands on their org's login, and nothing in between
 depends on them opening a second email.
 
+An account added to the DubGrid team works the same way. Its email carries a one-time
+link to `/auth/join` that lasts 72 hours, and `/api/team-invitation` sets the first
+password. The link stops working once they have signed in, their email changes, they
+leave the team or are deactivated, or a newer invitation is sent. An Owner or
+Administrator sends another from Team.
+
 This replaced a browser-side `supabase.auth.signUp()`. With "Confirm email" enabled on
 the production Supabase project, that call mailed a redundant "Confirm your email" and
 returned a user with **no session**, so the invitation could not be accepted until the

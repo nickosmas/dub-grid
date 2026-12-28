@@ -100,6 +100,7 @@ const BROWSER_MUTATION_ROUTES = [
   "apps/web/src/app/api/stripe/billing-portal/route.ts",
   "apps/web/src/app/api/stripe/checkout-complete/route.ts",
   "apps/web/src/app/api/stripe/create-checkout/route.ts",
+  "apps/web/src/app/api/team-invitation/route.ts",
   "apps/web/src/app/api/test-sandbox/route.ts",
   "apps/web/src/app/api/trial-welcome/route.ts",
   "apps/web/src/app/api/users/check-email/route.ts",
@@ -148,6 +149,8 @@ const PUBLIC_BROWSER_MUTATIONS: Record<string, string> = {
     "Invitation-token registration protected by the browser origin policy and rate limits.",
   "apps/web/src/app/api/request-demo/route.ts":
     "Public lead form protected by the browser origin policy and rate limits.",
+  "apps/web/src/app/api/team-invitation/route.ts":
+    "Team invitation acceptance protected by the browser origin policy and rate limits.",
 };
 
 const SIGNED_MUTATION_EXEMPTIONS: Record<string, string> = {

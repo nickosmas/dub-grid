@@ -42,6 +42,12 @@ export const PUBLIC_IDENTITY_OPERATIONS = {
     limits: ["source", "target"],
     reason: "A live invitation is required before account state can be returned.",
   },
+  teamInvitation: {
+    source: "apps/web/src/app/api/team-invitation/route.ts",
+    disclosure: "capability",
+    limits: ["source"],
+    reason: "A live 256-bit team invitation reveals only the address it was mailed to.",
+  },
   domainReminder: {
     source: "apps/web/src/app/api/domain-reminder/route.ts",
     disclosure: "generic",
@@ -66,5 +72,6 @@ export const BROWSER_SECRET_QUERY_CONSUMERS = {
   "apps/web/src/app/(app)/accept-invite/page.tsx": ["token"],
   "apps/web/src/app/(app)/auth/callback/route.ts": ["code"],
   "apps/web/src/app/(app)/auth/confirm/route.ts": ["token_hash"],
+  "apps/web/src/app/(app)/auth/join/page.tsx": ["token"],
   "apps/web/src/app/(app)/auth/verify/page.tsx": ["token_hash"],
 } as const satisfies Record<string, readonly string[]>;
