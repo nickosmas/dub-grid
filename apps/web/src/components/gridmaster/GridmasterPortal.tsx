@@ -117,13 +117,14 @@ function Page({
     case "new-organization":
       return <OrganizationSetupWizard onCreated={onOrganizationCreated} onCancel={back} />;
     case "people":
-      return <PortalPeople view={place.view} />;
+      return <PortalPeople view={place.view} orgId={place.orgId} />;
     case "person":
       return (
         <GridmasterPersonView
           key={place.target.kind === "user" ? place.target.userId : place.target.employeeId}
           target={place.target}
           tab={place.tab}
+          orgId={place.orgId}
         />
       );
     case "impersonate":
@@ -205,8 +206,13 @@ function Portal({ access, onSignOut }: { access: PlatformAccess; onSignOut: () =
 
   useGridmasterRealtimeInvalidation({ enabled: isGridmasterAccess(access), queryClient });
 
-  // A page opens at its top; a tab or a view inside it stays where it is.
-  const opened = JSON.stringify({ ...place, tab: undefined, view: undefined });
+  // A page opens at its top; a tab, a view or an organization inside it stays where it is.
+  const opened = JSON.stringify({
+    ...place,
+    tab: undefined,
+    view: undefined,
+    orgId: place.page === "organization" ? place.orgId : undefined,
+  });
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 0;
     setTerm("");

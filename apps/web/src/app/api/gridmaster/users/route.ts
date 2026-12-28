@@ -14,13 +14,37 @@ import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
 import { endUserSessions } from "@/lib/auth/revocation";
 import { loadPersonTarget } from "@/features/gridmaster/server/person-target";
 import type { PlatformRole, OrganizationRole } from "@dubgrid/domain";
-import type { PlatformUser } from "@/types";
+import { fetchAllRowsResult } from "@/lib/db/shared";
+import type { PlatformUser, PlatformUserMembership } from "@/types";
 
 const activationSchema = z.object({
   userId: z.guid(),
   orgId: z.guid(),
   deactivate: z.boolean(),
 });
+
+interface MembershipRow {
+  user_id: string;
+  org_id: string;
+  org_role: OrganizationRole;
+  organizations: { name: string };
+}
+
+function groupMemberships(rows: MembershipRow[]) {
+  const byUser = new Map<string, PlatformUserMembership[]>();
+  for (const row of rows) {
+    const membership = {
+      orgId: row.org_id,
+      orgName: row.organizations.name,
+      orgRole: row.org_role,
+    };
+    byUser.set(row.user_id, [...(byUser.get(row.user_id) ?? []), membership]);
+  }
+  for (const memberships of byUser.values()) {
+    memberships.sort((a, b) => a.orgName.localeCompare(b.orgName));
+  }
+  return byUser;
+}
 
 function mapPlatformUser(row: Record<string, unknown>): PlatformUser {
   return {
@@ -73,10 +97,17 @@ export async function GET(req: NextRequest) {
               .from("mobile_device_tokens")
               .select("user_id, disabled_at")
               .in("user_id", userIds),
-            serviceClient
-              .from("organization_memberships")
-              .select("user_id, archived_at")
-              .in("user_id", userIds),
+            fetchAllRowsResult<MembershipRow>((from, to) =>
+              serviceClient
+                .from("organization_memberships")
+                .select("user_id, org_id, org_role, organizations!inner(name)")
+                .in("user_id", userIds)
+                .is("archived_at", null)
+                .eq("organizations.workspace_kind", "real")
+                .order("id")
+                .range(from, to)
+                .returns<MembershipRow[]>(),
+            ),
             serviceClient
               .from("audit_log")
               .select("resource_id, created_at")
@@ -117,12 +148,7 @@ export async function GET(req: NextRequest) {
       ) as Record<string, unknown>[],
       "user_id",
     );
-    const membershipsByUser = countBy(
-      (membershipsResult.data ?? []).filter(
-        (row: Record<string, unknown>) => !row.archived_at,
-      ) as Record<string, unknown>[],
-      "user_id",
-    );
+    const membershipsByUser = groupMemberships((membershipsResult.data ?? []) as MembershipRow[]);
     const profileByUser = new Map(
       ((profilesResult.data ?? []) as Record<string, unknown>[]).map((row) => [row.id, row]),
     );
@@ -144,7 +170,8 @@ export async function GET(req: NextRequest) {
         ...user,
         firstName: profileText(user.id, "first_name"),
         lastName: profileText(user.id, "last_name"),
-        membershipCount: membershipsByUser.get(user.id) ?? 0,
+        membershipCount: membershipsByUser.get(user.id)?.length ?? 0,
+        memberships: membershipsByUser.get(user.id) ?? [],
         activeSessionCount: seesSessions ? (activeSessionsByUser.get(user.id) ?? 0) : 0,
         mobileDeviceCount: seesSessions ? (mobileDevicesByUser.get(user.id) ?? 0) : 0,
         lastForceLogoutAt: seesSessions ? (lastForceLogoutByUser.get(user.id) ?? null) : null,

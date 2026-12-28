@@ -45,17 +45,29 @@ export function PersonFieldGrid({ children }: { children: ReactNode }) {
 /** A card of a person's facts, with its name and what can be done about it above. */
 export function PersonSection({
   title,
+  prominent = false,
   actions,
   children,
 }: {
   title: string;
+  /** For a title that says whose or where the card's facts are, not just their kind. */
+  prominent?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section>
       <div className="mb-2 flex min-h-7 flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-[13px] font-medium text-[var(--dg-color-text-muted)]">{title}</h2>
+        <h2
+          className={cn(
+            "m-0",
+            prominent
+              ? "text-[15px] font-semibold text-[var(--dg-color-text-primary)]"
+              : "text-[13px] font-medium text-[var(--dg-color-text-muted)]",
+          )}
+        >
+          {title}
+        </h2>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </div>
       <div className="flex flex-col gap-4 rounded-[var(--dg-radius-lg)] border border-[var(--dg-color-border)] bg-[var(--dg-color-surface)] px-5 py-3.5">

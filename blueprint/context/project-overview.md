@@ -1186,6 +1186,9 @@ one it names.
   collapses to icons, Home as a dashboard and every list a table that sorts,
   searches and filters. Every role has the menu and a Home of its own, and every
   page has an address.
+- Gridmaster reads by organization (owner, 2026-12-28): people are grouped by
+  it, logs, sessions and support access can be narrowed to one, and anything
+  that changes a person in one organization names that organization.
 - Each Gridmaster role sees only what its job needs; the Owner sees everything,
   with who has each piece of work (owner, 2026-12-26). Only Owners and
   Administrators keep the platform role in the database, in

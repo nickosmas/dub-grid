@@ -13,7 +13,7 @@ import { fetchGridmasterSecurity, fetchGridmasterSessions } from "@/features/gri
 import { SESSION_STATUS_HINTS } from "@/features/gridmaster/gridmaster-hints";
 import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
-import type { GridmasterUserSession, Organization } from "@/types";
+import type { GridmasterUserSession } from "@/types";
 import { formatMoment, formatPlatform } from "./person/person-format";
 import { usePortal } from "./portal/navigation";
 import { KeyFigures, PortalSection } from "./portal/PortalFigures";
@@ -142,7 +142,13 @@ function SessionDialog({
         team || !session.userEmail ? undefined : (
           <Button
             className="dg-btn dg-btn-secondary"
-            onClick={() => go({ page: "person", target: { kind: "user", userId: session.userId } })}
+            onClick={() =>
+              go({
+                page: "person",
+                target: { kind: "user", userId: session.userId },
+                orgId: org?.orgId,
+              })
+            }
           >
             Open person
           </Button>
@@ -180,14 +186,14 @@ function Totals() {
 
 /** Who is signed in across every organization, and for the Owner, across the team. */
 export default function GridmasterSecurityView({
-  organizations,
+  orgId,
   startStatus = "all",
 }: {
-  organizations: Pick<Organization, "id" | "name">[];
+  /** One organization's sessions, or everyone's. */
+  orgId?: string;
   startStatus?: string;
 }) {
   const [search, setSearch] = useState("");
-  const [orgId, setOrgId] = useState("all");
   const [platform, setPlatform] = useState<PlatformFilter>("all");
   const [status, setStatus] = useState(startStatus);
   const [page, setPage] = useState(0);
@@ -196,10 +202,10 @@ export default function GridmasterSecurityView({
   );
 
   const query = useQuery({
-    queryKey: queryKeys.gridmaster.sessions(page, PAGE_SIZE, `${orgId}:${platform}`),
+    queryKey: queryKeys.gridmaster.sessions(page, PAGE_SIZE, `${orgId ?? "all"}:${platform}`),
     queryFn: () =>
       fetchGridmasterSessions({
-        orgId: orgId === "all" ? undefined : orgId,
+        orgId,
         platform: platform === "all" ? undefined : platform,
         limit: PAGE_SIZE,
         offset: page * PAGE_SIZE,
@@ -207,7 +213,8 @@ export default function GridmasterSecurityView({
     staleTime: 30_000,
   });
   const loaded = query.data?.sessions ?? [];
-  const team = query.data?.gridmasterSessions ?? [];
+  // The team belongs to no organization.
+  const team = orgId ? [] : (query.data?.gridmasterSessions ?? []);
   const wanted = search.trim().toLowerCase();
   const sessions = loaded.filter(
     (session) => matchesSearch(session, wanted) && (status === "all" || session.status === status),
@@ -215,7 +222,7 @@ export default function GridmasterSecurityView({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <Totals />
+      {orgId ? null : <Totals />}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1">
           <input
@@ -228,20 +235,6 @@ export default function GridmasterSecurityView({
           />
           {search ? <SearchClearButton onClear={() => setSearch("")} /> : null}
         </div>
-        {organizations.length > 0 ? (
-          <CustomSelect
-            ariaLabel="Organization"
-            value={orgId}
-            options={[
-              { value: "all", label: "Any organization" },
-              ...organizations.map(({ id, name }) => ({ value: id, label: name })),
-            ]}
-            onChange={(next) => {
-              setOrgId(next);
-              setPage(0);
-            }}
-          />
-        ) : null}
         <CustomSelect
           ariaLabel="Device"
           value={platform}
@@ -277,7 +270,7 @@ export default function GridmasterSecurityView({
           ) : (
             <PlainTable
               label="Sessions"
-              columns={[PERSON, ORGANIZATION, ...REST]}
+              columns={orgId ? [PERSON, ...REST] : [PERSON, ORGANIZATION, ...REST]}
               rows={sessions}
               rowKey={(session) => session.id}
               onOpen={(session) => () => setOpened({ session, team: false })}

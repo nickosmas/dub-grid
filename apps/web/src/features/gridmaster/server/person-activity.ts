@@ -10,17 +10,19 @@ import {
 } from "@/lib/server/schedule-context";
 import { scheduleCellStateSchema, type ScheduleCellState } from "@dubgrid/contracts";
 import {
+  buildShiftJobPairKey,
   cellStateToChangeDay,
   describeShiftChange,
   type ShiftChange,
 } from "@dubgrid/schedule-core";
-import type { ScheduleCellInput } from "@/types";
+import type { ScheduleCellInput, ScheduleCellSnapshot } from "@/types";
 import type {
   GridmasterPersonSchedule,
   GridmasterProfileChangeRequest,
   GridmasterPublishChange,
   GridmasterScheduleIndicator,
   GridmasterScheduledDay,
+  GridmasterScheduleItem,
   GridmasterShiftRequest,
 } from "../person-record";
 import { resolveActors } from "./person-record";
@@ -33,9 +35,10 @@ const OPEN_REQUEST_STATUSES = new Set(["open", "pending_approval"]);
 const DAY_MS = 86_400_000;
 
 const CELL_COLUMNS =
-  "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, shift_key, created_at, updated_at))";
+  "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, shift_key, created_at, updated_at))";
 
 type Row = Record<string, unknown>;
+type ItemColors = NonNullable<GridmasterScheduleItem["colors"]>;
 
 function dayKey(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
@@ -56,6 +59,16 @@ async function loadLabelMaps(client: SupabaseClient, orgId: string) {
     codeMap: assignmentLabelMapFrom(context),
     absenceTypeMap: new Map(absenceTypes.map((type) => [type.id, type.name])),
     shiftChangeResolvers: shiftChangeResolversFrom(context, absenceTypes),
+    itemColors: new Map<string, ItemColors>([
+      ...(context.assignments ?? []).flatMap(({ shiftId, jobId, color, text, border }) =>
+        jobId == null
+          ? []
+          : [[buildShiftJobPairKey(shiftId ?? null, jobId), { color, text, border }] as const],
+      ),
+      ...absenceTypes.map(
+        ({ id, color, text, border }) => [`absence:${id}`, { color, text, border }] as const,
+      ),
+    ]),
     ...segmentResolutionMapsFrom(context),
   };
 }
@@ -229,6 +242,38 @@ async function loadRequestsAndChanges(
   return { publishChanges, shiftRequests, profileChangeRequests };
 }
 
+function scheduleItems(
+  snapshot: ScheduleCellSnapshot | null | undefined,
+  maps: LabelMaps,
+): GridmasterScheduleItem[] {
+  // A snapshot keeps an absence beside a shift apart from a whole-day one; a cell state doesn't.
+  const state =
+    snapshot?.kind === "worked"
+      ? {
+          ...snapshot,
+          absenceTypeId: snapshot.restOfDayAbsenceTypeId ?? null,
+          absenceStartTime: snapshot.restOfDayAbsenceStartTime ?? null,
+          absenceEndTime: snapshot.restOfDayAbsenceEndTime ?? null,
+        }
+      : snapshot;
+  return cellStateToChangeDay(state, maps.shiftChangeResolvers).items.map((item) => {
+    const shared = {
+      start: item.start ?? null,
+      end: item.end ?? null,
+      colors: maps.itemColors.get(item.key) ?? null,
+    };
+    return item.kind === "absence"
+      ? { ...shared, kind: item.kind, name: item.name, job: null, focusArea: null }
+      : {
+          ...shared,
+          kind: item.kind,
+          name: item.shiftName ?? item.jobName,
+          job: item.shiftName ? item.jobName : null,
+          focusArea: item.focusAreaName,
+        };
+  });
+}
+
 function toScheduledDay(row: DbScheduleCell, maps: LabelMaps): GridmasterScheduledDay | null {
   const entry = mapNormalizedScheduleCellRowToScheduleEntry(row, {
     isScheduler: true,
@@ -241,11 +286,18 @@ function toScheduledDay(row: DbScheduleCell, maps: LabelMaps): GridmasterSchedul
   const published = entry.published ? entry.published.label : null;
   const draft = entry.draft ? entry.draft.label : null;
   const worked = entry.draft ?? entry.published;
+  const publishedItems = scheduleItems(entry.published, maps);
   return {
     date: row.date,
     published,
     // The draft only says something when it differs from what is published.
     draft: draft !== null && draft !== published ? draft : null,
+    items:
+      entry.draft && entry.draft.kind !== "deleted"
+        ? scheduleItems(entry.draft, maps)
+        : publishedItems,
+    draftKind: entry.draftKind,
+    publishedNames: entry.draftKind === "modified" ? publishedItems.map(({ name }) => name) : [],
     customStart: worked?.customStartTime ?? null,
     customEnd: worked?.customEndTime ?? null,
     source: row.series_id ? "series" : row.from_recurring ? "recurring" : "manual",
@@ -261,6 +313,7 @@ function toScheduledDay(row: DbScheduleCell, maps: LabelMaps): GridmasterSchedul
 export async function loadPersonSchedule(
   client: SupabaseClient,
   employeeId: string,
+  range?: { from: string; to: string },
   nowMs: number = Date.now(),
 ): Promise<GridmasterPersonSchedule | null> {
   const { data: employee, error } = await client
@@ -277,7 +330,7 @@ export async function loadPersonSchedule(
   if (!row || row.organizations?.workspace_kind !== "real") return null;
   const orgId = row.org_id;
 
-  const window = {
+  const window = range ?? {
     from: dayKey(nowMs - DAYS_BACK * DAY_MS),
     to: dayKey(nowMs + DAYS_AHEAD * DAY_MS),
   };

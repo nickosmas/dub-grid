@@ -11,6 +11,7 @@ import { queryKeys } from "@/lib/query-keys";
 import type { PlatformUser } from "@/types";
 import { daysAgo, timeOf } from "./labels";
 import { usePortal, type PeopleView } from "./navigation";
+import { OrganizationPicker } from "./OrganizationPicker";
 import { PortalHeading } from "./PortalCard";
 import { MIN_FIND_LENGTH, accountName, useSettled } from "./PortalFind";
 import { CellText, PortalTable, type TableColumn } from "./PortalTable";
@@ -22,9 +23,8 @@ export interface PersonRow {
   key: string;
   name: string;
   email: string | null;
-  organization: string | null;
-  /** How many more organizations they belong to. */
-  more: number;
+  /** Null for an account in no organization. */
+  organization: { id: string; name: string } | null;
   role: string | null;
   account: string;
   lastSignInAt: string | null;
@@ -32,14 +32,11 @@ export interface PersonRow {
   employeeId: string | null;
 }
 
-export function accountRow(user: PlatformUser): PersonRow {
-  return {
-    key: user.id,
+/** An account in each organization it belongs to, with its role there. */
+export function accountRows(user: PlatformUser): PersonRow[] {
+  const person = {
     name: accountName(user),
     email: user.email,
-    organization: user.orgName,
-    more: Math.max(0, (user.membershipCount ?? 1) - 1),
-    role: user.orgName && user.orgRole ? formatOrganizationRoleLabel(user.orgRole) : null,
     account: user.terminatedAt
       ? "Terminated"
       : user.deactivatedAt
@@ -51,6 +48,16 @@ export function accountRow(user: PlatformUser): PersonRow {
     userId: user.id,
     employeeId: null,
   };
+  const memberships = user.memberships ?? [];
+  if (memberships.length === 0) {
+    return [{ ...person, key: user.id, organization: null, role: null }];
+  }
+  return memberships.map(({ orgId, orgName, orgRole }) => ({
+    ...person,
+    key: `${user.id}-${orgId}`,
+    organization: { id: orgId, name: orgName },
+    role: formatOrganizationRoleLabel(orgRole),
+  }));
 }
 
 const VIEWS: TableView<PersonRow, PeopleView>[] = [
@@ -91,18 +98,6 @@ const COLUMNS: TableColumn<PersonRow>[] = [
     sortBy: (row) => row.name,
   },
   {
-    id: "organization",
-    label: "Organization",
-    cell: (row) =>
-      row.organization
-        ? row.more > 0
-          ? `${row.organization} and ${row.more} more`
-          : row.organization
-        : "None",
-    sortBy: (row) => row.organization,
-    from: "md",
-  },
-  {
     id: "role",
     label: "Role",
     cell: (row) => <span className="whitespace-nowrap">{row.role ?? "None"}</span>,
@@ -126,8 +121,15 @@ const COLUMNS: TableColumn<PersonRow>[] = [
   },
 ];
 
-/** Everyone with an account; a search also finds staff who never got one. */
-export default function PortalPeople({ view = "all" }: { view?: PeopleView }) {
+/** Everyone with an account, by organization; a search also finds staff who never got one. */
+export default function PortalPeople({
+  view = "all",
+  orgId,
+}: {
+  view?: PeopleView;
+  /** The one organization shown, or every one of them. */
+  orgId?: string;
+}) {
   const { can, go, switchTo } = usePortal();
   const [term, setTerm] = useState("");
   const query = useSettled(term.trim().toLowerCase());
@@ -145,16 +147,15 @@ export default function PortalPeople({ view = "all" }: { view?: PeopleView }) {
   });
   const failure = accounts.error ?? staff.error;
   const withoutAccount = term.trim().length >= MIN_FIND_LENGTH ? (staff.data ?? []) : [];
-  const rows: PersonRow[] = [
+  const everyone: PersonRow[] = [
     ...(accounts.data?.users ?? [])
       .filter((user) => user.platformRole !== "gridmaster")
-      .map(accountRow),
+      .flatMap(accountRows),
     ...withoutAccount.map((person) => ({
       key: person.employeeId,
       name: person.name || "No name yet",
       email: null,
-      organization: person.orgName,
-      more: 0,
+      organization: { id: person.orgId, name: person.orgName },
       role: null,
       account: "No account",
       lastSignInAt: null,
@@ -162,6 +163,7 @@ export default function PortalPeople({ view = "all" }: { view?: PeopleView }) {
       employeeId: person.employeeId,
     })),
   ];
+  const rows = orgId ? everyone.filter((row) => row.organization?.id === orgId) : everyone;
   const options = (values: (string | null)[]) =>
     [...new Set(values.filter((value): value is string => value !== null))]
       .sort()
@@ -181,12 +183,6 @@ export default function PortalPeople({ view = "all" }: { view?: PeopleView }) {
       ),
       read: (row) => [row.account],
     },
-    {
-      id: "organization",
-      label: "Organization",
-      options: options(rows.map((row) => row.organization)),
-      read: (row) => (row.organization ? [row.organization] : []),
-    },
   ];
 
   return (
@@ -194,6 +190,12 @@ export default function PortalPeople({ view = "all" }: { view?: PeopleView }) {
       <PortalHeading
         title="People"
         subtitle={findsStaff ? "Search to find staff who don't have an account." : undefined}
+        actions={
+          <OrganizationPicker
+            orgId={orgId}
+            onChange={(next) => switchTo({ page: "people", view, orgId: next })}
+          />
+        }
       />
       {failure ? (
         <Banner tone="danger">
@@ -201,6 +203,7 @@ export default function PortalPeople({ view = "all" }: { view?: PeopleView }) {
         </Banner>
       ) : null}
       <PortalTable<PersonRow, PeopleView>
+        key={orgId ?? "all"}
         label="People"
         one="person"
         many="people"
@@ -213,6 +216,7 @@ export default function PortalPeople({ view = "all" }: { view?: PeopleView }) {
             target: row.userId
               ? { kind: "user", userId: row.userId }
               : { kind: "staff", employeeId: row.employeeId! },
+            orgId: row.organization?.id,
           })
         }
         loading={accounts.isLoading}
@@ -220,15 +224,23 @@ export default function PortalPeople({ view = "all" }: { view?: PeopleView }) {
         startSort={{ id: "name", direction: "asc" }}
         views={VIEWS}
         view={view}
-        onView={(next) => switchTo({ page: "people", view: next })}
-        searchLabel="Name, email or organization"
+        onView={(next) => switchTo({ page: "people", view: next, orgId })}
+        searchLabel={orgId ? "Name or email" : "Name, email or organization"}
         searchOf={(row) =>
           // The server already matched these by name, which may be spelled another way.
-          row.employeeId ? [query, row.name] : [row.name, row.email, row.organization]
+          row.employeeId ? [query, row.name] : [row.name, row.email, row.organization?.name]
         }
         term={term}
         onTerm={setTerm}
         filters={filters}
+        groupOf={
+          orgId
+            ? undefined
+            : ({ organization }) =>
+                organization && { key: organization.id, label: organization.name }
+        }
+        withoutGroup="No organization"
+        countOf={(row) => row.userId ?? row.key}
         empty="No people"
       />
     </div>

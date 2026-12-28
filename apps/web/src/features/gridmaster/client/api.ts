@@ -4,6 +4,7 @@ import type { BillingPolicy, BillingPolicyOverrides } from "@dubgrid/domain";
 import type { PlatformSuccession, SuccessionAction } from "../succession";
 import type { PlatformTeamAction, PlatformTeamMember } from "@/features/gridmaster/team";
 import type {
+  OrganizationName,
   PlatformOrganizationDetail,
   PlatformOrganizationSummary,
 } from "@/features/gridmaster/organization-summary";
@@ -213,6 +214,10 @@ export function fetchPlatformOrganizations(): Promise<{
   return requestGridmasterJson("/api/gridmaster/organizations");
 }
 
+export function fetchOrganizationNames(): Promise<{ organizations: OrganizationName[] }> {
+  return requestGridmasterJson("/api/gridmaster/organizations/names");
+}
+
 export function fetchPlatformOrganization(orgId: string): Promise<PlatformOrganizationDetail> {
   return requestGridmasterJson(`/api/gridmaster/organizations?orgId=${encodeURIComponent(orgId)}`);
 }
@@ -299,9 +304,10 @@ export function fetchGridmasterPerson(
 
 export function fetchGridmasterStaffActivity(
   employeeId: string,
+  range: { from: string; to: string },
 ): Promise<{ schedule: GridmasterPersonSchedule }> {
   return requestGridmasterJson(
-    `/api/gridmaster/staff/${encodeURIComponent(employeeId)}/activity`,
+    `/api/gridmaster/staff/${encodeURIComponent(employeeId)}/activity?${new URLSearchParams(range)}`,
     undefined,
     "Couldn't load this schedule.",
   );
@@ -852,8 +858,10 @@ export function exportGridmasterAuditLog(
 export function fetchGridmasterImpersonationHistory(options?: {
   limit?: number;
   offset?: number;
+  orgId?: string;
 }): Promise<ImpersonationHistoryEntry[]> {
   const params = new URLSearchParams();
+  if (options?.orgId) params.set("orgId", options.orgId);
   if (typeof options?.limit === "number") {
     params.set("limit", String(options.limit));
   }
@@ -914,9 +922,15 @@ export function startOrganizationView(
 export function fetchOrganizationViewHistory(input: {
   limit: number;
   offset: number;
+  orgId?: string;
 }): Promise<ImpersonationHistoryEntry[]> {
+  const params = new URLSearchParams({
+    limit: String(input.limit),
+    offset: String(input.offset),
+    ...(input.orgId ? { orgId: input.orgId } : {}),
+  });
   return requestGridmasterJson<{ entries: ImpersonationHistoryEntry[] }>(
-    `/api/gridmaster/organization-view?limit=${input.limit}&offset=${input.offset}`,
+    `/api/gridmaster/organization-view?${params}`,
   ).then((data) => data.entries);
 }
 

@@ -136,6 +136,8 @@ export const queryKeys = {
     dashboard: () => ["gm", "dashboard"] as const,
     overview: () => ["gm", "overview"] as const,
     allOrganizations: () => ["gm", "organizations"] as const,
+    // Under the organizations, so a new or renamed one refreshes it too.
+    organizationNames: () => ["gm", "organizations", "names"] as const,
     allUsers: () => ["gm", "users"] as const,
     accounts: () => ["gm", "accounts"] as const,
     team: () => ["gm", "team"] as const,
@@ -156,7 +158,8 @@ export const queryKeys = {
     personAll: () => ["gm", "person"] as const,
     person: (kind: "user" | "staff", id: string) => ["gm", "person", kind, id] as const,
     /** Under `personAll`, so whatever refreshes an open person page refreshes these too. */
-    personActivity: (employeeId: string) => ["gm", "person", "activity", employeeId] as const,
+    personActivity: (employeeId: string, from: string) =>
+      ["gm", "person", "activity", employeeId, from] as const,
     personNotifications: (userId: string) => ["gm", "person", "notifications", userId] as const,
     personHistory: (kind: "user" | "staff", id: string) =>
       ["gm", "person", "history", kind, id] as const,
@@ -177,8 +180,8 @@ export const queryKeys = {
     // for the org, for realtime invalidation.
     orgScheduleAll: (orgId: string) => ["gm", "org", orgId, "schedule"] as const,
     impersonation: () => ["gm", "impersonation"] as const,
-    impersonationHistory: (page: number, limit: number) =>
-      ["gm", "impersonation", "history", page, limit] as const,
+    impersonationHistory: (page: number, limit: number, orgId: string | null = null) =>
+      ["gm", "impersonation", "history", orgId ?? "all", page, limit] as const,
   },
   // Client-visible subset of platform kill switches (stripe/csv_import/csv_export) —
   // not org-scoped, see apps/web/src/hooks/useClientFeatureFlags.ts.

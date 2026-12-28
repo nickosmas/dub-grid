@@ -2,9 +2,18 @@
 
 import { useState, type ReactNode } from "react";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
-import { useQuery } from "@tanstack/react-query";
+import { useTheme } from "next-themes";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { addDaysToIsoDate, formatScheduleTimeRange } from "@dubgrid/schedule-core";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
+import { ScheduleStepper } from "@/components/gridmaster/ScheduleStepper";
+import {
+  MonthGrid,
+  monthLabel,
+  stepMonth,
+  type MonthGridPill,
+} from "@/components/staff-detail/MonthGrid";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchGridmasterStaffActivity } from "@/features/gridmaster/client";
 import type {
@@ -12,6 +21,9 @@ import type {
   GridmasterScheduledDay,
   GridmasterShiftRequest,
 } from "@/features/gridmaster/person-record";
+import { absenceStripeFill } from "@/lib/absence-stripes";
+import { DRAFT_BORDER_COLORS, FILLED_PILL_BORDER, resolveShiftPillColors } from "@/lib/colors";
+import { localIsoToday } from "@/lib/person-period";
 import { queryKeys } from "@/lib/query-keys";
 import { formatDay, formatMoment } from "./person-format";
 
@@ -22,10 +34,16 @@ const REQUEST_TYPES: Record<GridmasterShiftRequest["type"], string> = {
   calloff: "Call-off",
 };
 const SOURCES: Record<GridmasterScheduledDay["source"], string> = {
-  recurring: "from the recurring schedule",
-  series: "from a series",
-  manual: "added by hand",
+  recurring: "From the recurring schedule",
+  series: "From a series",
+  manual: "Added by hand",
 };
+const DRAFTS = {
+  new: "Not published yet",
+  modified: "Changed, not published yet",
+  deleted: "Removed, not published yet",
+};
+const FIRST_ROWS = 5;
 
 function words(value: string): string {
   const spaced = value.replace(/_/g, " ");
@@ -45,14 +63,22 @@ function Group({
   empty: string;
   children: ReactNode[];
 }) {
+  const [all, setAll] = useState(false);
   return (
-    <div className="flex flex-col gap-2">
-      <h5 className="dg-type-field-title">{title}</h5>
+    <div className="flex min-w-0 flex-col gap-2">
+      <h3 className="dg-type-field-title m-0">{title}</h3>
       {children.length === 0 ? (
         <EmptyState size="inline" title={empty} />
       ) : (
-        <ul className="flex flex-col divide-y divide-[var(--dg-color-border-light)]">{children}</ul>
+        <ul className="flex flex-col divide-y divide-[var(--dg-color-border-light)]">
+          {all ? children : children.slice(0, FIRST_ROWS)}
+        </ul>
       )}
+      {!all && children.length > FIRST_ROWS ? (
+        <Button className="dg-btn dg-btn-ghost dg-btn-sm self-start" onClick={() => setAll(true)}>
+          Show all {children.length}
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -70,24 +96,98 @@ function Row({ primary, secondary }: { primary: ReactNode; secondary?: ReactNode
   );
 }
 
-function dayLine(day: GridmasterScheduledDay): string {
-  const published = day.published === null ? "Not published" : day.published || "Removed";
-  if (day.draft === null) return published;
-  return `${published}, draft ${day.draft === "" ? "removes it" : `changes it to ${day.draft}`}`;
+/** A day's shifts and absence as cards; a dashed edge is a change staff can't see yet. */
+function dayPills(day: GridmasterScheduledDay, isDark: boolean): MonthGridPill[] {
+  const more = [
+    day.draftKind ? DRAFTS[day.draftKind] : null,
+    day.publishedNames.length > 0 ? `Staff see ${day.publishedNames.join(", ")}` : null,
+    SOURCES[day.source],
+  ].filter((line): line is string => line !== null);
+  return day.items.map((item, index) => {
+    const time = formatScheduleTimeRange(item.start, item.end, day.date);
+    const shared = {
+      key: `${item.kind}-${index}`,
+      name: item.name,
+      lines: [item.job, time, item.focusArea].filter((line): line is string => Boolean(line)),
+      more,
+      border: day.draftKind
+        ? `2px dashed ${DRAFT_BORDER_COLORS[day.draftKind]}`
+        : FILLED_PILL_BORDER,
+    };
+    if (!item.colors) {
+      return {
+        ...shared,
+        background: "var(--dg-color-bg-secondary)",
+        text: "var(--dg-color-text-primary)",
+      };
+    }
+    if (item.kind === "absence") {
+      const fill = absenceStripeFill(item.colors.color, isDark);
+      return { ...shared, background: fill.background, text: fill.text };
+    }
+    const colors = resolveShiftPillColors(item.colors, isDark);
+    return { ...shared, background: colors.color, text: colors.text };
+  });
 }
 
-function ScheduleDetail({ schedule }: { schedule: GridmasterPersonSchedule }) {
-  const indicatorsByDate = new Map<string, string[]>();
-  for (const indicator of schedule.indicators) {
+function ScheduleMonth({
+  month,
+  today,
+  schedule,
+}: {
+  month: string;
+  today: string;
+  /** Undefined while a month loads: its days show, still empty. */
+  schedule: GridmasterPersonSchedule | undefined;
+}) {
+  const isDark = useTheme().resolvedTheme === "dark";
+  const days = new Map(schedule?.shifts.map((day) => [day.date, day]));
+  const notes = new Map<string, string[]>();
+  for (const { date, name, status } of schedule?.indicators ?? []) {
     const label =
-      indicator.status === "published"
-        ? indicator.name
-        : `${indicator.name} (${indicator.status === "draft" ? "draft" : "draft removal"})`;
-    indicatorsByDate.set(indicator.date, [...(indicatorsByDate.get(indicator.date) ?? []), label]);
+      status === "published" ? name : `${name} (${status === "draft" ? "draft" : "draft removal"})`;
+    notes.set(date, [...(notes.get(date) ?? []), label]);
   }
-
+  const hasDrafts = schedule?.shifts.some((day) => day.draftKind) ?? false;
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-2">
+      <div className="dg-no-scrollbar overflow-x-auto" aria-busy={!schedule}>
+        <MonthGrid
+          month={month}
+          today={today}
+          pillsFor={(date) => {
+            const day = days.get(date);
+            return day ? dayPills(day, isDark) : [];
+          }}
+          extraFor={(date) =>
+            notes.get(date)?.map((note) => (
+              <span
+                key={note}
+                className="break-words text-[length:var(--dg-type-metadata-size)] text-[var(--dg-color-text-muted)]"
+              >
+                {note}
+              </span>
+            ))
+          }
+        />
+      </div>
+      {hasDrafts ? (
+        <p className="m-0 text-[13px] text-[var(--dg-color-text-muted)]">
+          Staff can't see a change with a dashed edge until it's published.
+        </p>
+      ) : null}
+      {schedule && schedule.shifts.length === 0 && notes.size === 0 ? (
+        <p className="m-0 text-[13px] text-[var(--dg-color-text-muted)]">
+          Nothing is scheduled in {monthLabel(month)}.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function ScheduleHistory({ schedule }: { schedule: GridmasterPersonSchedule }) {
+  return (
+    <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2">
       <Group title="Recurring schedule" empty="No recurring shifts or series">
         {[
           ...schedule.recurring.map((shift) => (
@@ -121,32 +221,6 @@ function ScheduleDetail({ schedule }: { schedule: GridmasterPersonSchedule }) {
             />
           )),
         ]}
-      </Group>
-
-      <Group
-        title={`Shifts, ${formatDay(schedule.window.from)} to ${formatDay(schedule.window.to)}`}
-        empty="Nothing scheduled in this window."
-      >
-        {schedule.shifts.map((day) => {
-          const indicators = indicatorsByDate.get(day.date);
-          return (
-            <Row
-              key={day.date}
-              primary={
-                <>
-                  <span className="dg-tabular-nums">{formatDay(day.date)}</span>: {dayLine(day)}
-                </>
-              }
-              secondary={[
-                day.customStart && day.customEnd ? `${day.customStart} to ${day.customEnd}` : null,
-                SOURCES[day.source],
-                indicators ? `Schedule notes: ${indicators.join(", ")}` : null,
-              ]
-                .filter(Boolean)
-                .join(", ")}
-            />
-          );
-        })}
       </Group>
 
       <Group title="Publish changes, last 90 days" empty="No published changes">
@@ -237,28 +311,34 @@ function ScheduleDetail({ schedule }: { schedule: GridmasterPersonSchedule }) {
   );
 }
 
-/** One staff record's schedule and requests, fetched only once it is opened. */
+/** One staff record's schedule a month at a time, with what repeats and what changed under it. */
 export function PersonScheduleSection({ employeeId }: { employeeId: string }) {
-  const [open, setOpen] = useState(false);
+  const today = localIsoToday();
+  const thisMonth = today.slice(0, 7);
+  const [month, setMonth] = useState(thisMonth);
   const query = useQuery({
-    queryKey: queryKeys.gridmaster.personActivity(employeeId),
-    queryFn: () => fetchGridmasterStaffActivity(employeeId),
-    enabled: open,
+    queryKey: queryKeys.gridmaster.personActivity(employeeId, month),
+    queryFn: () =>
+      fetchGridmasterStaffActivity(employeeId, {
+        from: `${month}-01`,
+        to: addDaysToIsoDate(`${stepMonth(month, 1)}-01`, -1),
+      }),
     staleTime: 30_000,
+    // What repeats and what changed read the same whichever month is on screen.
+    placeholderData: keepPreviousData,
   });
+  const schedule = query.data?.schedule;
 
   return (
-    <div className="flex flex-col gap-3 rounded-[var(--dg-radius-md)] border border-[var(--dg-color-border-light)] p-3">
-      <Button
-        className="dg-btn dg-btn-ghost dg-btn-sm self-start"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        {open ? "Hide schedule and requests" : "Show schedule and requests"}
-      </Button>
-      {!open ? null : query.isPending ? (
-        <p className="text-[13px] text-[var(--dg-color-text-muted)]">Loading the schedule</p>
-      ) : query.isError ? (
+    <div className="flex flex-col gap-4">
+      <ScheduleStepper
+        label={monthLabel(month)}
+        noun="month"
+        isCurrent={month === thisMonth}
+        onStep={(step) => setMonth((shown) => stepMonth(shown, step))}
+        onToday={() => setMonth(thisMonth)}
+      />
+      {query.isError ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-[13px] text-[var(--dg-color-danger-text)]">
             {query.error instanceof Error ? query.error.message : "Couldn't load this schedule."}
@@ -271,7 +351,14 @@ export function PersonScheduleSection({ employeeId }: { employeeId: string }) {
           </Button>
         </div>
       ) : (
-        <ScheduleDetail schedule={query.data.schedule} />
+        <>
+          <ScheduleMonth
+            month={month}
+            today={today}
+            schedule={query.isPlaceholderData ? undefined : schedule}
+          />
+          {schedule ? <ScheduleHistory schedule={schedule} /> : null}
+        </>
       )}
     </div>
   );
