@@ -24,6 +24,58 @@
   align-self: flex-end;
   margin-bottom: -28px;
 }
+/* Close-ups, each with its key beside it, or under it once it takes the row. */
+.dg-help-stage--close-ups {
+  flex-direction: column;
+  align-items: stretch;
+}
+.dg-help-stage--close-ups > .dg-help-close-up {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: auto;
+  align-items: center;
+  gap: 20px 28px;
+}
+.dg-help-close-up__picture {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.dg-help-close-up__key {
+  display: grid;
+  flex: 1 1 200px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body-sm);
+  line-height: 1.45;
+}
+.dg-help-close-up__key > li {
+  display: flex;
+  gap: 10px;
+}
+/* The number stands at the corner, clear of the words inside the box. */
+.dg-help-point {
+  position: absolute;
+  margin: -4px;
+  border: 2px solid var(--dg-color-brand);
+  border-radius: 9px;
+  box-sizing: content-box;
+  padding: 2px;
+}
+.dg-help-point > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  transform: translate(-68%, -62%);
+}
+
 /* Every card's picture ends with its ground, so the space left over is above it. */
 .dg-help-peek {
   display: flex;

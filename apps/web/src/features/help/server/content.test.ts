@@ -9,7 +9,7 @@ import type { HelpBlock, HelpGroup, HelpRun } from "../types";
 import { HELP_GROUPS } from "./access";
 import { helpFor, readHelpSource, slugOf } from "./content";
 import { HELP_PICTURES, type HelpPictureName } from "../pictures/crops";
-import { GROUP_PICTURES, SECTION_PICTURES } from "./pictures";
+import { GROUP_PICTURES, isPassage, SECTION_PICTURES } from "./pictures";
 
 const files = HELP_GROUPS.flatMap((group) => group.pages.map((page) => page.file));
 const docs = JSON.parse(
@@ -196,7 +196,8 @@ const picturesOf = (groups: HelpGroup[]) => [
 
 /** Pictures with a button or a page that a regular user never has. */
 const MANAGER_PICTURES: HelpPictureName[] = [
-  ...["day", "month", "assign", "shift", "tools", "draft", "requests", "recurring"],
+  ...["toolbarDates", "toolbarTools", "dayParts", "dayChoices", "shiftParts", "cellMenu"],
+  ...["pastDayParts", "month", "tools", "draft", "requestParts", "recurring"],
   ...["reports", "people", "person", "addStaff", "invite", "status", "access", "permissions"],
   ...["settings", "shifts", "jobs", "absences", "rules", "display", "departments", "roles"],
   ...["certifications", "notes", "coverage", "labels", "activity", "billing"],
@@ -210,7 +211,18 @@ describe("the help pictures", () => {
         if (block.type === "section") return [block.id];
         return block.type === "step" ? [`step-${block.number}`] : [];
       });
-      for (const place of Object.keys(places)) expect(["", ...known], file).toContain(place);
+      for (const place of Object.keys(places)) {
+        if (!place.includes("/")) {
+          expect(["", ...known], file).toContain(place);
+          continue;
+        }
+        let section = "";
+        const passages = blocks.filter((block) => {
+          if (block.type === "section") section = block.id;
+          return isPassage(place, section, block);
+        });
+        expect(passages, `${file}: ${place}`).toHaveLength(1);
+      }
     }
     expect(Object.keys(GROUP_PICTURES)).toEqual(HELP_GROUPS.map(({ title }) => title));
   });
@@ -230,7 +242,7 @@ describe("the help pictures", () => {
     const without = picturesOf(await help("admin", nothing));
     const approver = picturesOf(await help("admin", { ...nothing, canApproveShiftRequests: true }));
     expect(without).toContain("asked");
-    expect(approver).toContain("requests");
+    expect(approver).toContain("requestParts");
     expect(approver).not.toContain("asked");
   });
 

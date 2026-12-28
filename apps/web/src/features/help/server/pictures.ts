@@ -25,7 +25,8 @@ const DIRECTORY = [showIf(staffManagers, "people"), ...show("memberPeople")];
 
 /**
  * The pictures on each help page, by the section they follow: its anchor, or
- * `step-` and its number, or "" for the top of the page. The first choice a
+ * `step-` and its number, or "" for the top of the page. A picture of one
+ * passage names it after the anchor, by how it starts. The first choice a
  * person may see is the one they get, so nobody is shown a button that isn't
  * on their own screen.
  */
@@ -34,9 +35,19 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
   quickstart: { "step-6": show("addStaff"), "step-7": show("schedule") },
   onboarding: { "step-6": show("home") },
   "features/schedule-grid": {
-    "": show("openShifts"),
-    "choosing-what-you-see": [showIf(schedulers, "day", "month"), ...show("memberDay")],
-    "editing-shifts": show("assign", "shift"),
+    "reading-the-grid": show("gridParts"),
+    "reading-the-grid/Shift requests": show("requestMarks"),
+    "choosing-what-you-see": [showIf(schedulers, "toolbarDates", "toolbarTools")],
+    "choosing-what-you-see/Day shows": [showIf(schedulers, "dayParts"), ...show("memberDay")],
+    "choosing-what-you-see/Weeks start": [showIf(schedulers, "month")],
+    "editing-shifts/Add a shift": show("dayChoices"),
+    "editing-shifts/Change a shift": show("shiftParts"),
+    "editing-shifts/Past days": [
+      showIf((person) => person.canEditShifts && person.canPublishSchedule, "pastDayParts"),
+    ],
+    "editing-shifts/Right-click": show("cellMenu"),
+    "filling-open-shifts/People who": show("claim"),
+    "more-tools": show("tools"),
   },
   "features/schedule-tools": { "": show("tools") },
   "features/coverage-and-open-shifts": {
@@ -52,8 +63,9 @@ export const SECTION_PICTURES: Record<string, Record<string, Option[]>> = {
     "recurring-schedules": [showIf((person) => person.canManageRecurringShifts, "recurring")],
   },
   "features/shift-requests": {
-    "making-a-request": show("offer", "trade"),
-    "where-requests-live": [showIf(approvers, "requests"), ...show("asked")],
+    "making-a-request/On the web": show("offerParts", "tradeParts"),
+    "where-requests-live/On the web": [showIf(approvers, "requestParts"), ...show("asked")],
+    "requests-on-the-schedule/On the web": show("requestMarks"),
   },
   "features/dashboard": { "for-users": show("home"), "in-the-dubgrid-app": show("phoneHome") },
   "features/alerts": {
@@ -136,6 +148,19 @@ export const GROUP_PICTURES: Record<string, (Option & { summary: string })[]> = 
 const pick = <T extends Option>(options: readonly T[] | undefined, person: PermissionContext) =>
   options?.find(({ allows }) => !allows || allows(person));
 
+/** Whether a place such as `editing-shifts/Add a shift` names this passage. */
+export function isPassage(place: string, section: string, block: HelpBlock): boolean {
+  if (block.type !== "item" && block.type !== "paragraph") return false;
+  const start = place.startsWith(`${section}/`) && place.slice(section.length + 1);
+  return (
+    !!start &&
+    block.runs
+      .map(({ text }) => text)
+      .join("")
+      .startsWith(start)
+  );
+}
+
 /** The page with each section's pictures under its heading. */
 export function withPictures(
   file: string,
@@ -148,10 +173,18 @@ export function withPictures(
     const names = pick(placed[place], person)?.names;
     return names ? [{ type: "pictures", names, ...(inStep && { inStep }) }] : [];
   };
+  let section = "";
   return [
     ...picturesAt(""),
     ...blocks.flatMap((block) => {
-      if (block.type === "section") return [block, ...picturesAt(block.id)];
+      if (block.type === "section") {
+        section = block.id;
+        return [block, ...picturesAt(section)];
+      }
+      if (block.type === "item" || block.type === "paragraph") {
+        const place = Object.keys(placed).find((key) => isPassage(key, section, block));
+        return place ? [block, ...picturesAt(place)] : [block];
+      }
       if (block.type === "step") return [block, ...picturesAt(`step-${block.number}`, true)];
       return [block];
     }),

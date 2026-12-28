@@ -73,6 +73,24 @@ describe("the part of a screen a help picture shows", () => {
     expect(cut.map((piece) => piece.name)).toEqual([]);
   });
 
+  it("numbers only what is in the picture, a line of the key for each", () => {
+    for (const name of names) {
+      const { shot, named, key } = helpPicture(name);
+      for (const {
+        crop: [x, y, width, height],
+        points = [],
+      } of [shot, ...(named ? [named] : [])]) {
+        expect(points.length, name).toBe(key?.length ?? 0);
+        for (const [left, top, wide, high] of points) {
+          expect(left, name).toBeGreaterThanOrEqual(x);
+          expect(top, name).toBeGreaterThanOrEqual(y);
+          expect(left + wide, name).toBeLessThanOrEqual(x + width);
+          expect(top + high, name).toBeLessThanOrEqual(y + height);
+        }
+      }
+    }
+  });
+
   it("has a phone screen for each phone picture", () => {
     for (const { from, of } of shots) if (from === "phone") expect(captures).toHaveProperty(of);
   });
