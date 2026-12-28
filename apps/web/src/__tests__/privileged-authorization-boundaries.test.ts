@@ -38,6 +38,8 @@ const INDEPENDENTLY_AUTHENTICATED_ROUTES: Record<string, string> = {
     "The live invitation token, CSRF protection, and rate limits authorize registration.",
   "apps/web/src/app/api/stripe/webhook/route.ts":
     "Stripe signature verification authenticates the raw webhook payload.",
+  "apps/web/src/app/api/team-invitation/route.ts":
+    "The live team invitation token, CSRF protection and rate limits authorize the first password.",
 };
 
 const AUTHENTICATED_SCOPED_ROUTES: Record<string, string> = {

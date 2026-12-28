@@ -15,6 +15,8 @@ export interface PlatformTeamMember {
   createdAt: string | null;
   lastSignInAt: string | null;
   deactivatedAt: string | null;
+  /** When a waiting invitation runs out. Null once they have a password, or with none sent. */
+  invitedUntil: string | null;
 }
 
 export type PlatformTeamAction =
@@ -27,6 +29,7 @@ export type PlatformTeamAction =
     }
   | { action: "changeAccess"; userId: string; access: PlatformTeamRole[] }
   | { action: "setActive"; userId: string; active: boolean }
+  | { action: "invite"; userId: string }
   | { action: "remove"; userId: string };
 
 export const TEAM_ROLE_LABELS: Record<PlatformTeamRole, string> = {

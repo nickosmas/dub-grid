@@ -45,6 +45,8 @@ const PUBLIC_OR_SYSTEM_ROUTE_ALLOWLIST: Record<string, string> = {
   "apps/web/src/app/api/request-demo/route.ts":
     "Public lead form with CSRF protection and rate limits.",
   "apps/web/src/app/api/stripe/webhook/route.ts": "Stripe signs the raw webhook payload.",
+  "apps/web/src/app/api/team-invitation/route.ts":
+    "The live team invitation token is the credential; CSRF and rate limits apply.",
   "apps/web/src/app/api/validate-domain/route.ts":
     "Public organization discovery endpoint with rate limiting and a non-sensitive response.",
 };

@@ -476,6 +476,8 @@ describe("audience", () => {
     "gridmaster_account.deactivated",
     "gridmaster_account.reactivated",
     "gridmaster_team.added",
+    "gridmaster_team.invited",
+    "gridmaster_team.joined",
     "gridmaster_team.role_changed",
     "gridmaster_team.deactivated",
     "gridmaster_team.reactivated",

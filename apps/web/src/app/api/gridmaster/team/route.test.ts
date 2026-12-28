@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   deleteUser: vi.fn(),
   getUserById: vi.fn(),
   findByEmail: vi.fn(),
-  resetPassword: vi.fn(),
+  sendInvitation: vi.fn(),
   endSessions: vi.fn(),
   audit: vi.fn(),
   lockDelete: vi.fn(),
@@ -22,7 +22,10 @@ vi.mock("@/lib/api-auth", () => ({
   requireSensitiveActionAuth: mocks.assurance,
   stepUpResponseForRefusal: async () => null,
   createRequestSupabaseClient: () => ({ rpc: mocks.rpc }),
-  createAnonClient: () => ({ auth: { resetPasswordForEmail: mocks.resetPassword } }),
+}));
+vi.mock("@/features/gridmaster/server/team-invitations", () => ({
+  sendTeamInvitation: (_db: unknown, input: unknown) => mocks.sendInvitation(input),
+  readTeamInvitationDeadlines: async () => new Map(),
 }));
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: () => null }));
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
@@ -77,7 +80,7 @@ beforeEach(() => {
     error: null,
   });
   mocks.readAccess.mockResolvedValue(["support"]);
-  mocks.resetPassword.mockResolvedValue({ error: null });
+  mocks.sendInvitation.mockResolvedValue(true);
   mocks.lockDelete.mockResolvedValue({ error: null });
 });
 
@@ -96,15 +99,17 @@ describe("the Gridmaster team", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it("creates an account for a new email and sends the link that sets its password", async () => {
+  it("creates an account for a new email and sends its invitation", async () => {
     mocks.findByEmail.mockResolvedValue(null);
     const response = await post(add);
     expect(await response.json()).toMatchObject({ accountCreated: true, emailSent: true });
     expect(mocks.createUser).toHaveBeenCalledWith(
       expect.objectContaining({ email: "jordan@example.com", email_confirm: true }),
     );
-    expect(mocks.resetPassword).toHaveBeenCalledWith("jordan@example.com", {
-      redirectTo: "http://gridmaster.localhost/reset-password",
+    expect(mocks.sendInvitation).toHaveBeenCalledWith({
+      userId: MEMBER,
+      email: "jordan@example.com",
+      sentBy: OWNER,
     });
     expect(mocks.lockDelete).toHaveBeenCalledWith("user_id", MEMBER);
   });
@@ -114,7 +119,7 @@ describe("the Gridmaster team", () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { message: "TEAM_ACCOUNT_NOT_FOUND" } });
     expect((await post(add)).status).toBe(404);
     expect(mocks.deleteUser).toHaveBeenCalledWith(MEMBER);
-    expect(mocks.resetPassword).not.toHaveBeenCalled();
+    expect(mocks.sendInvitation).not.toHaveBeenCalled();
   });
 
   it("refuses an account that belongs to an organization, and leaves it alone", async () => {
@@ -134,6 +139,35 @@ describe("the Gridmaster team", () => {
       expect(mocks.rpc).not.toHaveBeenCalled();
     },
   );
+
+  it("sends a new invitation to someone who hasn't signed in", async () => {
+    const response = await post({ action: "invite", userId: MEMBER });
+    expect(await response.json()).toEqual({ success: true, emailSent: true });
+    expect(mocks.sendInvitation).toHaveBeenCalledWith({
+      userId: MEMBER,
+      email: "jordan@example.com",
+      sentBy: OWNER,
+    });
+    expect(mocks.audit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "gridmaster_team.invited", resourceId: MEMBER }),
+    );
+  });
+
+  it("invites nobody who has a password already", async () => {
+    mocks.getUserById.mockResolvedValue({
+      data: { user: { email: "jordan@example.com", last_sign_in_at: "2026-12-01T00:00:00Z" } },
+      error: null,
+    });
+    expect((await post({ action: "invite", userId: MEMBER })).status).toBe(409);
+    expect(mocks.sendInvitation).not.toHaveBeenCalled();
+  });
+
+  it("lets an Administrator invite only the roles below", async () => {
+    mocks.permission.mockResolvedValue({ user: { id: OWNER }, access: ["administrator"] });
+    mocks.readAccess.mockResolvedValue(["administrator"]);
+    expect((await post({ action: "invite", userId: MEMBER })).status).toBe(403);
+    expect(mocks.sendInvitation).not.toHaveBeenCalled();
+  });
 
   it("never changes an Owner here", async () => {
     mocks.readAccess.mockResolvedValue(["owner"]);

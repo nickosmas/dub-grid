@@ -10,6 +10,7 @@ import { InviteEmail } from "./InviteEmail";
 import { LoginEmailChangedEmail } from "./LoginEmailChangedEmail";
 import { NotificationEmail } from "./NotificationEmail";
 import { SignInMovedEmail } from "./SignInMovedEmail";
+import { TeamInviteEmail } from "./TeamInviteEmail";
 import { TwoFactorResetEmail } from "./TwoFactorResetEmail";
 import { DomainReminderEmail } from "./DomainReminderEmail";
 import { SUPABASE_AUTH_TEMPLATES } from "./auth/supabase-templates";
@@ -67,6 +68,12 @@ const APP_AUTH_EMAILS: AppAuthEmail[] = [
       timeZone: "America/Los_Angeles",
       kind: "reissue",
     },
+    notice: false,
+  },
+  {
+    name: "team invitation",
+    Component: TeamInviteEmail as ComponentType<never>,
+    props: { joinUrl: "https://app.test/auth/join?token=t", logoUrl },
     notice: false,
   },
   {
