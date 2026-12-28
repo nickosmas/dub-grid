@@ -142,7 +142,7 @@ function MenuItems({
                     "flex min-h-9 w-full items-center gap-2.5 rounded-[var(--dg-radius-md)] px-2.5 text-left text-[14px] font-medium max-md:min-h-11",
                     folded && "justify-center px-0",
                     current
-                      ? "bg-[var(--dg-color-brand-bg)] text-[var(--dg-color-link)]"
+                      ? "bg-[var(--dg-color-nav-active-bg)] text-[var(--dg-type-attention-primary-color)]"
                       : "text-[var(--dg-color-text-secondary)] hover:bg-[var(--dg-color-bg-secondary)]",
                   )}
                   onClick={() => onGo({ page: item.value })}
