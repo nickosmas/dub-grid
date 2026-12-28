@@ -44,6 +44,11 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
+// The job alone; recording its runs has tests of its own.
+vi.mock("@/features/gridmaster/server/job-runs", () => ({
+  noteJobProblem: vi.fn(),
+  recordedJob: (_key: string, handler: unknown) => handler,
+}));
 vi.mock("@/lib/logger", () => ({
   default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));

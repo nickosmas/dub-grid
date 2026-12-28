@@ -6,6 +6,7 @@ import * as Sentry from "@/lib/sentry";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { serverEnv } from "@/lib/env.server";
 import { bearerMatchesSecret } from "@/lib/cron-auth";
+import { recordedJob } from "@/features/gridmaster/server/job-runs";
 import { deleteUserAccountWithCleanup } from "@/features/account/server/account-deletion";
 import { readPlatformLead } from "@/lib/platform-team";
 
@@ -43,7 +44,7 @@ async function isOrphanAccount(
  * more than 90 days ago is deleted for good with its staff data, and each
  * account that belonged to it and to no other organization goes with it.
  */
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const secret = serverEnv?.CRON_SECRET;
   if (!secret) {
     logger.error("CRON_SECRET not configured; refusing to run purge-archived-organizations");
@@ -115,3 +116,5 @@ export async function GET(req: NextRequest) {
     { status: failures.length === 0 ? 200 : 500 },
   );
 }
+
+export const GET = recordedJob("purge-archived-organizations", run);

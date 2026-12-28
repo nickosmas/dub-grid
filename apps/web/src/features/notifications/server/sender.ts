@@ -69,6 +69,7 @@ export const NOTIFICATION_CATEGORIES: Record<string, string> = {
   security_session_revoked: "security",
   security_team_changed: "security",
   platform_weekly_summary: "security",
+  platform_job_problem: "security",
   // system
   impersonation_start: "system",
   impersonation_end: "system",

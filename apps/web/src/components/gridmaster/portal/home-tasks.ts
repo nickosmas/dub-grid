@@ -21,6 +21,7 @@ export function homeTasks({
   overRetention = 0,
   billing = [],
   down = [],
+  jobs = [],
 }: {
   organizations?: GridmasterOrgHealthSummary[];
   /** How many organizations keep data past the limit. */
@@ -28,6 +29,8 @@ export function homeTasks({
   billing?: BillingProblem[];
   /** What the health check says is not responding. */
   down?: string[];
+  /** Background jobs whose last run failed or never started. */
+  jobs?: { label: string; problem: string }[];
 }): HomeTask[] {
   const tasks: HomeTask[] = down.map((name) => ({
     id: `down-${name}`,
@@ -37,6 +40,16 @@ export function homeTasks({
     role: "engineering",
     open: { label: "Open health", place: { page: "platform" } },
   }));
+  for (const job of jobs) {
+    tasks.push({
+      id: `job-${job.label}`,
+      title: `${job.label} needs attention`,
+      detail: job.problem,
+      urgent: true,
+      role: "engineering",
+      open: { label: "Open jobs", place: { page: "platform" } },
+    });
+  }
   for (const problem of billing) {
     tasks.push({
       id: `billing-${problem.org.orgId}-${problem.title}`,

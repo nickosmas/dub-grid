@@ -14,6 +14,7 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import { usePortal } from "./portal/navigation";
 import { PlatformHealth } from "./portal/PlatformHealth";
+import { PlatformJobs } from "./portal/PlatformJobs";
 import { PortalHeading } from "./portal/PortalCard";
 import { PortalSection } from "./portal/PortalFigures";
 import { CellText, PlainTable, TableSkeleton, type TableColumn } from "./portal/PortalTable";
@@ -47,6 +48,19 @@ export default function PlatformFeatureFlagsView() {
     },
   });
 
+  const drawSwitch = (entry: PlatformSwitch) => (
+    <Switch
+      checked={isOn(entry.key)}
+      disabled={
+        mutation.isPending ||
+        // Turning billing off for everyone is an Owner's decision.
+        (entry.key === "stripe" && isOn(entry.key) && !can("billing.switch"))
+      }
+      ariaLabel={`${entry.label}. When it is off: ${entry.whenOff}`}
+      onChange={() => setPending(entry)}
+    />
+  );
+
   const columns: TableColumn<PlatformSwitch>[] = [
     {
       id: "name",
@@ -66,33 +80,10 @@ export default function PlatformFeatureFlagsView() {
     {
       id: "switch",
       label: "",
-      cell: (entry) => (
-        <Switch
-          checked={isOn(entry.key)}
-          disabled={
-            mutation.isPending ||
-            // Turning billing off for everyone is an Owner's decision.
-            (entry.key === "stripe" && isOn(entry.key) && !can("billing.switch"))
-          }
-          ariaLabel={`${entry.label}. When it is off: ${entry.whenOff}`}
-          onChange={() => setPending(entry)}
-        />
-      ),
+      cell: drawSwitch,
       align: "right",
     },
   ];
-  const table = (kind: PlatformSwitch["kind"], label: string) => {
-    if (flagsQuery.isLoading) return <TableSkeleton rows={5} />;
-    if (!flagsQuery.data) return null;
-    return (
-      <PlainTable
-        label={label}
-        columns={columns}
-        rows={PLATFORM_SWITCHES.filter((entry) => entry.kind === kind)}
-        rowKey={(entry) => entry.key}
-      />
-    );
-  };
   const turningOff = pending !== null && isOn(pending.key);
 
   return (
@@ -107,8 +98,25 @@ export default function PlatformFeatureFlagsView() {
         </Banner>
       ) : null}
       <PlatformHealth />
-      <PortalSection title="Features">{table("feature", "Features")}</PortalSection>
-      <PortalSection title="Jobs">{table("job", "Jobs")}</PortalSection>
+      <PortalSection title="Features">
+        {flagsQuery.isLoading ? (
+          <TableSkeleton rows={5} />
+        ) : flagsQuery.data ? (
+          <PlainTable
+            label="Features"
+            columns={columns}
+            rows={PLATFORM_SWITCHES.filter((entry) => entry.kind === "feature")}
+            rowKey={(entry) => entry.key}
+          />
+        ) : null}
+      </PortalSection>
+      <PortalSection title="Jobs">
+        {flagsQuery.isLoading ? (
+          <TableSkeleton rows={5} />
+        ) : flagsQuery.data ? (
+          <PlatformJobs isOn={isOn} drawSwitch={drawSwitch} />
+        ) : null}
+      </PortalSection>
 
       {stepUp.dialog}
       {pending && !stepUp.dialog && (

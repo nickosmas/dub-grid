@@ -33,6 +33,7 @@ import { FindBox, FindResults, MIN_FIND_LENGTH } from "./PortalFind";
 import { useOrganizationsHealth } from "./PortalOrganizations";
 import { CellText, PlainTable, TableSkeleton } from "./PortalTable";
 import { readRecent } from "./recent";
+import { useJobProblems } from "./PlatformJobs";
 import { ServiceHealth, usePlatformJobs } from "./ServiceHealth";
 import { SuccessionBanner } from "./Succession";
 import { useOrganizationNamer, useOwnerDashboard } from "./usePortalData";
@@ -207,6 +208,7 @@ function OwnerHome() {
     queryFn: () => fetchPlatformTeam().then((result) => result.members),
     staleTime: 30_000,
   });
+  const jobRuns = useJobProblems();
   const team = teamQuery.data ?? [];
   const data = overview.data;
   const tasks = homeTasks({
@@ -214,6 +216,7 @@ function OwnerHome() {
     overRetention: data?.complianceAlerts.dataRetentionRiskCount,
     billing: billingProblems(billing.data),
     down: downServices(health.data),
+    jobs: jobRuns.data,
   });
   const organizations = dashboard.data?.organizations;
   const active = organizations?.filter((org) => !org.archivedAt && !org.suspendedAt).length;
@@ -640,13 +643,14 @@ function EngineeringHome() {
   const { go } = usePortal();
   const health = usePlatformHealth();
   const jobs = usePlatformJobs(true);
+  const jobRuns = useJobProblems();
   return (
     <>
-      <Failure error={health.error ?? jobs.error} />
+      <Failure error={health.error ?? jobs.error ?? jobRuns.error} />
       <KeyFigures
         items={[
           {
-            label: "Jobs running",
+            label: "Jobs turned on",
             value: jobs.data
               ? `${jobs.data.jobsOn} of ${jobs.data.jobs}`
               : jobs.error
@@ -663,8 +667,8 @@ function EngineeringHome() {
         ]}
       />
       <Attention
-        tasks={homeTasks({ down: downServices(health.data) })}
-        loading={health.isLoading}
+        tasks={homeTasks({ down: downServices(health.data), jobs: jobRuns.data })}
+        loading={health.isLoading || jobRuns.isLoading}
       />
       <ServiceHealth />
     </>

@@ -29,6 +29,7 @@ import type {
   PlatformFeatureFlag,
   PlatformUser,
 } from "@/types";
+import type { PlatformJobRun, PlatformJobStatus } from "../platform-jobs";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import type { ActivityListItem } from "@/lib/audit/grouping";
 import type { OrganizationViewRole } from "@/lib/organization-view-cookie";
@@ -572,6 +573,16 @@ export function fetchGridmasterSecurity(): Promise<GridmasterSecuritySummary> {
 
 export function fetchPlatformFeatureFlags(): Promise<{ flags: PlatformFeatureFlag[] }> {
   return requestGridmasterJson("/api/gridmaster/platform-flags");
+}
+
+/** The last run of every background job. */
+export function fetchPlatformJobs(): Promise<{ jobs: PlatformJobStatus[] }> {
+  return requestGridmasterJson("/api/gridmaster/jobs");
+}
+
+/** One job's runs, newest first. */
+export function fetchPlatformJobRuns(job: string): Promise<{ runs: PlatformJobRun[] }> {
+  return requestGridmasterJson(`/api/gridmaster/jobs?job=${encodeURIComponent(job)}`);
 }
 
 export function updatePlatformFeatureFlag(
