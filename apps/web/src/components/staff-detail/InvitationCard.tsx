@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Mail, MailX } from "lucide-react";
 import { Button } from "@/components/Button";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -23,6 +23,8 @@ interface InvitationCardProps {
   onRevoke?: (invitationId: string) => Result;
   /** Why the invitation buttons are off, such as in the Test Sandbox. */
   disabledReason?: string;
+  /** An action on its own row under the invitation, such as Move back to old email. */
+  footer?: ReactNode;
 }
 
 /**
@@ -37,6 +39,7 @@ export function InvitationCard({
   onResend,
   onRevoke,
   disabledReason,
+  footer,
 }: InvitationCardProps) {
   const [confirming, setConfirming] = useState<"resend" | "revoke" | null>(null);
   const { title, detail } = describeInvitationCard(state);
@@ -80,6 +83,7 @@ export function InvitationCard({
         style={{
           display: "flex",
           alignItems: "center",
+          flexWrap: footer ? "wrap" : undefined,
           gap: 12,
           padding: "12px 14px",
           borderRadius: "var(--dg-radius-lg)",
@@ -128,6 +132,7 @@ export function InvitationCard({
             ))}
           </div>
         ) : null}
+        {footer ? <div className="w-full empty:hidden">{footer}</div> : null}
       </section>
       {invitation && copy ? (
         <ConfirmDialog

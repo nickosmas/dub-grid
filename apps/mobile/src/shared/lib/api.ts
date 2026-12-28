@@ -29,6 +29,8 @@ import {
   mobilePersonCreateResponseSchema,
   mobilePeopleResponseSchema,
   mobilePersonInvitationResponseSchema,
+  mobilePersonMoveBackResponseSchema,
+  mobilePersonMoveBackStateSchema,
   mobilePersonMoveEmailResponseSchema,
   mobilePersonOrgRoleResponseSchema,
   mobilePersonPermissionsResponseSchema,
@@ -65,6 +67,7 @@ import {
   type MobileProfileMfaStatusUpdateBody,
   type MobileProfilePhoneUpdateBody,
   type MobileProfileResponse,
+  type MobilePersonMoveBackBody,
   type MobilePersonMoveEmailBody,
   type MobilePersonOrgRoleBody,
   type MobilePersonPermissionsBody,
@@ -1400,6 +1403,37 @@ export function moveMobilePersonToNewEmail(
       body: JSON.stringify(body),
     },
     (value) => mobilePersonMoveEmailResponseSchema.parse(value),
+  );
+}
+
+/** The email a moved person can go back to, or null when there is none. */
+export function getMobilePersonMoveBack(
+  accessToken: string,
+  personId: string,
+  signal?: AbortSignal,
+) {
+  return mobileApiRequest(
+    `/api/mobile/v1/people/${personId}/move-back`,
+    accessToken,
+    { signal },
+    (value) => mobilePersonMoveBackStateSchema.parse(value),
+  );
+}
+
+/** Undoes Move to a new email for someone who can open their old mailbox again. Needs fresh proof. */
+export function moveMobilePersonBackToOldEmail(
+  accessToken: string,
+  personId: string,
+  body: MobilePersonMoveBackBody,
+) {
+  return mobileApiRequest(
+    `/api/mobile/v1/people/${personId}/move-back`,
+    accessToken,
+    {
+      method: "POST",
+      body: JSON.stringify(body),
+    },
+    (value) => mobilePersonMoveBackResponseSchema.parse(value),
   );
 }
 

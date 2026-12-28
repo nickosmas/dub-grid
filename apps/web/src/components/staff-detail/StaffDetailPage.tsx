@@ -12,6 +12,7 @@ import { getEmployeeDisplayName } from "@/lib/utils";
 import { PersonPageSkeleton } from "@/components/LoadingSkeletons";
 import { DeleteStaffAccountCard } from "@/components/staff-detail/DeleteStaffAccountCard";
 import { periodGridRange } from "@/components/staff-detail/PersonMonthCalendar";
+import { MoveBackAction } from "@/components/staff-detail/MoveBackAction";
 import { MoveEmailDialog, canOfferMoveToNewEmail } from "@/components/staff-detail/MoveEmailDialog";
 import { useSkeletonGate } from "@/hooks/useSkeletonGate";
 import { Button } from "@/components/Button";
@@ -1077,6 +1078,14 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
     directoryPerson.invitationStatus !== null &&
     !directoryPerson.hasAppAccess;
 
+  function syncMovedEmployee(moved: Employee) {
+    syncEmployeeCaches(moved);
+    if (!orgId) return;
+    void queryClient.invalidateQueries({ queryKey: queryKeys.org.directory(orgId) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.org.users(orgId) });
+    void invitationsQuery.refetch();
+  }
+
   const handleRevokeInvitation = useCallback(
     async (invitationId: string) => {
       if (!orgId) return false;
@@ -1435,6 +1444,16 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                       }
                       onResend={handleResendInvitation}
                       onRevoke={handleRevokeInvitation}
+                      footer={
+                        orgId ? (
+                          <MoveBackAction
+                            employee={employee}
+                            orgId={orgId}
+                            pendingInviteEmail={pendingInvite?.email ?? null}
+                            onMovedBack={syncMovedEmployee}
+                          />
+                        ) : undefined
+                      }
                     />
                   ) : undefined
                 }
@@ -1633,12 +1652,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           orgId={orgId}
           orgName={org?.name}
           canMove={canMoveToNewEmail}
-          onMoved={(moved) => {
-            syncEmployeeCaches(moved);
-            void queryClient.invalidateQueries({ queryKey: queryKeys.org.directory(orgId) });
-            void queryClient.invalidateQueries({ queryKey: queryKeys.org.users(orgId) });
-            void invitationsQuery.refetch();
-          }}
+          onMoved={syncMovedEmployee}
           onClose={() => setShowLockedEmail(false)}
         />
       ) : null}

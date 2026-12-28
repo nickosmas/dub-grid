@@ -16,6 +16,8 @@ import {
   DEFAULT_ORGANIZATION_LABELS,
   ADMINISTRATIVE_TEAM_LABELS,
   canOfferMoveToNewEmail,
+  MOVE_BACK_LABEL,
+  describeMoveBack,
 } from "@dubgrid/domain";
 import {
   Linking,
@@ -78,6 +80,8 @@ import {
   checkMobilePersonContact,
   createMobilePersonInvitation,
   getMobilePerson,
+  getMobilePersonMoveBack,
+  moveMobilePersonBackToOldEmail,
   moveMobilePersonToNewEmail,
   parseMobileAccountLinkChallenge,
   parseMobileContactConflict,
@@ -401,6 +405,8 @@ export default function PersonDetailScreen({
   const [isCompactTitleVisible, setIsCompactTitleVisible] = useState(false);
   const [showMoveEmail, setShowMoveEmail] = useState(false);
   const [moveEmailError, setMoveEmailError] = useState<string | null>(null);
+  const [confirmingMoveBack, setConfirmingMoveBack] = useState(false);
+  const [moveBackError, setMoveBackError] = useState<string | null>(null);
   const stepUp = useMobileStepUpAction();
 
   const personQuery = useQuery({
@@ -420,6 +426,13 @@ export default function PersonDetailScreen({
   const rawPerson = personQuery.data?.person ?? null;
   const person =
     rawPerson && (canManageEmployees || rawPerson.status === "active") ? rawPerson : null;
+  const moveBackQuery = useQuery({
+    queryKey: mobileQueryKeys.personMoveBack(accessToken, personId),
+    queryFn: ({ signal }) => getMobilePersonMoveBack(accessToken!, personId!, signal),
+    enabled: Boolean(
+      accessToken && canManageEmployees && person && !person.userId && person.status !== "removed",
+    ),
+  });
   const isSelf =
     isSelfRoute || Boolean(currentUserId && person?.userId && person.userId === currentUserId);
   const canEdit = canManageEmployees && person?.status !== "removed";
@@ -807,6 +820,40 @@ export default function PersonDetailScreen({
     },
   });
 
+  const moveBackMutation = useMutation({
+    mutationFn: async (input: { accessToken: string }) => {
+      if (!person) throw new Error("Person unavailable");
+      return moveMobilePersonBackToOldEmail(input.accessToken, person.id, {
+        expectedVersion: person.version,
+      });
+    },
+    onSuccess: async (result) => {
+      updateCachedPerson(result.person);
+      setConfirmingMoveBack(false);
+      pushToast({
+        tone: "success",
+        title: "Moved back",
+        message: `They can sign in with ${result.person.email} again.`,
+      });
+      await Promise.all([personQuery.refetch(), bootstrapQuery.refetch()]);
+    },
+  });
+
+  async function moveBackToOldEmail() {
+    setMoveBackError(null);
+    try {
+      await stepUp.run((actionAccessToken) =>
+        moveBackMutation.mutateAsync({ accessToken: actionAccessToken }),
+      );
+    } catch (error) {
+      setMoveBackError(
+        parseMobileContactConflict(error)?.message ??
+          getClientFriendlyErrorMessage(error, "Couldn't move them back. Try again."),
+      );
+      void personQuery.refetch();
+    }
+  }
+
   async function moveToNewEmail(email: string) {
     setMoveEmailError(null);
     try {
@@ -1179,6 +1226,7 @@ export default function PersonDetailScreen({
                   }
                 : undefined,
             };
+  const oldEmail = inviteRow ? (moveBackQuery.data?.email ?? null) : null;
   // The role exists only where something holds it: a membership, or an invite
   // still open. An expired invite holds none until a new one goes out.
   const hasAccessRecord =
@@ -1653,6 +1701,9 @@ export default function PersonDetailScreen({
                             currentAbsenceName: awayAbsenceName,
                           })
                         : null;
+  const moveBackCopy = oldEmail
+    ? describeMoveBack(oldEmail, invitation && !invitationExpired ? invitation.email : null)
+    : null;
   const invitationConfirmationTitle =
     invitationConfirmAction === "create"
       ? `Send an invitation to ${person.email}?`
@@ -1932,7 +1983,7 @@ export default function PersonDetailScreen({
                   <ProfileInfoRow
                     emphasis="label"
                     iconName="mail"
-                    isLast={!hasAccessRecord && !managesDepartments}
+                    isLast={!oldEmail && !hasAccessRecord && !managesDepartments}
                     label="App invite"
                     value={inviteRow.value}
                     trailing={
@@ -1946,6 +1997,29 @@ export default function PersonDetailScreen({
                           tone="link"
                         />
                       ) : undefined
+                    }
+                  />
+                ) : null}
+                {oldEmail ? (
+                  <ProfileInfoRow
+                    emphasis="label"
+                    iconName="mail"
+                    isLast={!hasAccessRecord && !managesDepartments}
+                    label="Old email"
+                    value={oldEmail}
+                    trailing={
+                      <Button
+                        accessibilityLabel={MOVE_BACK_LABEL}
+                        disabled={moveBackMutation.isPending}
+                        fullWidth={false}
+                        label="Move back"
+                        onPress={() => {
+                          setMoveBackError(null);
+                          setConfirmingMoveBack(true);
+                        }}
+                        size="sm"
+                        tone="link"
+                      />
                     }
                   />
                 ) : null}
@@ -2610,6 +2684,23 @@ export default function PersonDetailScreen({
         subject={getPersonOrgRoleSubject(person)}
         visible={showOrgRole}
       />
+      {moveBackCopy ? (
+        <ConfirmationModal
+          body={moveBackCopy.message}
+          confirmLabel={moveBackCopy.confirmLabel}
+          confirmTone="primary"
+          error={moveBackError}
+          loading={moveBackMutation.isPending}
+          onCancel={() => {
+            setMoveBackError(null);
+            setConfirmingMoveBack(false);
+          }}
+          onConfirm={moveBackToOldEmail}
+          summary={{ points: moveBackCopy.points }}
+          title={moveBackCopy.title}
+          visible={confirmingMoveBack && !stepUp.active}
+        />
+      ) : null}
       <ConfirmationModal
         body={invitationConfirmationLead}
         confirmLabel={invitationConfirmationLabel}

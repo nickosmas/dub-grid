@@ -2865,6 +2865,29 @@ describe("PersonDetailScreen", () => {
       ).toBeInTheDocument();
     });
 
+    it("moves someone back to their old email after confirming and the identity check", async () => {
+      stepUpRun.mockClear();
+      const mutationCalls = renderForSchedule({ userId: null, email: "new@dubgrid.test" });
+      const personResult = useQuery();
+      useQuery.mockImplementation((options: { queryKey: unknown[] }) =>
+        options.queryKey.includes("move-back")
+          ? { data: { email: "old@dubgrid.test" } }
+          : personResult,
+      );
+      cleanup();
+      render(<PersonDetailScreen />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Move back to old email" }));
+      expect(screen.getByText("Move back to old@dubgrid.test?")).toBeInTheDocument();
+      expect(stepUpRun).not.toHaveBeenCalled();
+      confirmDialog("Move back");
+
+      await waitFor(() => expect(stepUpRun).toHaveBeenCalled());
+      expect(
+        mutationCalls.flatMap((call) => call.mutateAsync.mock.calls.map(([p]) => p)),
+      ).toContainEqual({ accessToken: "fresh-token" });
+    });
+
     it("saves a new email for a person without an account", async () => {
       const mutationCalls = renderForSchedule({ userId: null, email: "old@dubgrid.test" });
 

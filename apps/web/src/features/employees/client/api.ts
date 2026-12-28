@@ -195,6 +195,28 @@ export function moveEmployeeToNewEmail(input: {
   });
 }
 
+/** The email a moved person can go back to, or null when there is none. */
+export function fetchMoveBackEmail(
+  orgId: string,
+  empId: string,
+): Promise<{ email: string | null }> {
+  const query = new URLSearchParams({ orgId, empId });
+  return requestEmployeesJson(`/api/employees/move-back?${query}`);
+}
+
+/** Undoes Move to a new email for someone who can open their old mailbox again. */
+export function moveEmployeeBackToOldEmail(input: {
+  orgId: string;
+  empId: string;
+  expectedVersion: number;
+}): Promise<{ employee: Employee }> {
+  return requestEmployeesJson("/api/employees/move-back", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
 /** Whether a Super Admin can delete this person's account from here. */
 export function fetchAccountDeletionState(
   orgId: string,

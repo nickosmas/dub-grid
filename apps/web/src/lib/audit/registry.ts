@@ -1135,6 +1135,12 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     headline: (d, ctx) => `Moved ${who(d, ctx, "a staff member")} to a new email`,
     details: (d) => fieldChange("Email", d.text("from"), d.text("to")),
   },
+  "employee.moved_back_to_old_email": {
+    category: "people",
+    severity: "warning",
+    headline: (d, ctx) => `Moved ${who(d, ctx, "a staff member")} back to their old email`,
+    details: (d) => fieldChange("Email", d.text("from"), d.text("to")),
+  },
   "employee.email_synced": {
     category: "people",
     severity: "update",
