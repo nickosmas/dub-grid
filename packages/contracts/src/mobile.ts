@@ -1434,6 +1434,18 @@ export const mobilePersonMoveEmailResponseSchema = z.object({
   invited: z.boolean(),
 });
 
+/** The email a moved person can go back to; null when there is none or the caller can't do it. */
+export const mobilePersonMoveBackStateSchema = z.object({ email: z.string().nullable() });
+
+export const mobilePersonMoveBackBodySchema = z.object({
+  expectedVersion: z.number().int().nonnegative(),
+});
+
+export const mobilePersonMoveBackResponseSchema = z.object({
+  success: z.literal(true),
+  person: mobilePersonSchema,
+});
+
 /** An Admin's permissions, set from the app's Permissions screen. */
 export const mobilePersonPermissionsBodySchema = z.object({
   adminPermissions: z.record(z.string(), z.boolean()),
@@ -1725,6 +1737,7 @@ export type MobileManagementAccessResponse = z.infer<typeof mobileManagementAcce
 export type MobilePersonOrgRoleBody = z.infer<typeof mobilePersonOrgRoleBodySchema>;
 export type MobilePersonOrgRoleResponse = z.infer<typeof mobilePersonOrgRoleResponseSchema>;
 export type MobilePersonMoveEmailBody = z.infer<typeof mobilePersonMoveEmailBodySchema>;
+export type MobilePersonMoveBackBody = z.infer<typeof mobilePersonMoveBackBodySchema>;
 export type MobilePersonMoveEmailResponse = z.infer<typeof mobilePersonMoveEmailResponseSchema>;
 export type MobilePersonPermissionsBody = z.infer<typeof mobilePersonPermissionsBodySchema>;
 export type MobileManagementUser = z.infer<typeof mobileManagementUserSchema>;

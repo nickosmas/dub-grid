@@ -236,7 +236,12 @@ export function OverviewTab({
         toast.success("Organization restored");
         onOrgUpdated?.({ ...organization, archivedAt: null });
       } else {
-        const { billingCancelFailed } = await archiveGridmasterOrganization(organization.id);
+        let billingCancelFailed = false;
+        const completed = await stepUp.run(async (accessToken) => {
+          const result = await archiveGridmasterOrganization(organization.id, accessToken);
+          billingCancelFailed = Boolean(result.billingCancelFailed);
+        });
+        if (!completed) return;
         if (billingCancelFailed) {
           toast.warning(
             "Organization archived, but its subscription wasn't canceled. Cancel it in Stripe.",
@@ -532,7 +537,7 @@ export function OverviewTab({
         </PortalFoot>
       ) : null}
 
-      {archiveConfirm && (
+      {archiveConfirm && !stepUp.dialog && (
         <ConfirmDialog
           title={
             organization.archivedAt
@@ -559,7 +564,7 @@ export function OverviewTab({
         />
       )}
 
-      {suspendConfirm && (
+      {suspendConfirm && !stepUp.dialog && (
         <ConfirmDialog
           title={`Suspend ${organization.name}?`}
           message={
@@ -585,7 +590,10 @@ export function OverviewTab({
             }
             setSuspending(true);
             try {
-              await suspendGridmasterOrganization(organization.id, suspendReason.trim());
+              const completed = await stepUp.run((accessToken) =>
+                suspendGridmasterOrganization(organization.id, suspendReason.trim(), accessToken),
+              );
+              if (!completed) return;
               toast.success("Organization suspended");
               onOrgUpdated?.({
                 ...organization,

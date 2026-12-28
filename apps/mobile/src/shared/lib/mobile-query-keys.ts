@@ -47,6 +47,8 @@ export const mobileQueryKeys = {
     ["mobile", "person", getMobileAuthIdentityKey(accessToken)] as const,
   person: (accessToken: string | null, personId: string | undefined | null) =>
     [...mobileQueryKeys.personPrefix(accessToken), personId] as const,
+  personMoveBack: (accessToken: string | null, personId: string | undefined | null) =>
+    [...mobileQueryKeys.person(accessToken, personId), "move-back"] as const,
   managementUsers: (accessToken: string | null) =>
     ["mobile", "management-users", getMobileAuthIdentityKey(accessToken)] as const,
   dashboard: (accessToken: string | null, range?: MobileScheduleRange) =>

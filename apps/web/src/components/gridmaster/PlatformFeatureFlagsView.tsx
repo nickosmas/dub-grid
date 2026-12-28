@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Banner } from "@/components/ui/Banner";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import { usePortal } from "./portal/navigation";
@@ -22,6 +23,8 @@ export default function PlatformFeatureFlagsView() {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<PlatformSwitch | null>(null);
 
+  const stepUp = useStepUpAction();
+
   const flagsQuery = useQuery({
     queryKey: queryKeys.gridmaster.platformFlags(),
     queryFn: fetchPlatformFeatureFlags,
@@ -30,9 +33,10 @@ export default function PlatformFeatureFlagsView() {
   const isOn = (key: string) => flags.get(key)?.enabled ?? true;
 
   const mutation = useMutation({
-    mutationFn: updatePlatformFeatureFlag,
-    onSuccess: () => {
-      toast.success("Feature updated");
+    mutationFn: (input: Parameters<typeof updatePlatformFeatureFlag>[0]) =>
+      stepUp.run((accessToken) => updatePlatformFeatureFlag(input, accessToken)),
+    onSuccess: (completed) => {
+      if (completed) toast.success("Feature updated");
     },
     onError: (err: unknown) => {
       toast.error(formatClientErrorMessage(err, "Couldn't change that feature. Try again."));
@@ -106,7 +110,8 @@ export default function PlatformFeatureFlagsView() {
       <PortalSection title="Features">{table("feature", "Features")}</PortalSection>
       <PortalSection title="Jobs">{table("job", "Jobs")}</PortalSection>
 
-      {pending && (
+      {stepUp.dialog}
+      {pending && !stepUp.dialog && (
         <ConfirmDialog
           title={turningOff ? `Turn off ${pending.label}?` : `Turn on ${pending.label}?`}
           message={
