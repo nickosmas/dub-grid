@@ -53,6 +53,7 @@ export function placeToSearch(place: PortalPlace): string {
     case "people":
     case "sessions":
     case "access":
+    case "compliance":
       if (place.orgId) params.set("org", place.orgId);
       break;
   }
@@ -92,8 +93,8 @@ export function placeFromSearch(search: string): PortalPlace | null {
         orgId: id("org"),
       };
     case "access":
-      return { page, orgId: id("org") };
     case "compliance":
+      return { page, orgId: id("org") };
     case "platform":
     case "new-organization":
       return { page };

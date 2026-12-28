@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useMemo, useState, type ReactNode } from "react";
+import { useQuery, type Query } from "@tanstack/react-query";
 import { formatDate } from "@dubgrid/schedule-core";
 import {
   fetchAuditLogDayCounts,
   fetchGridmasterFullAuditLog,
   fetchGroupedAuditLog,
+  type OrganizationCountsQuery,
 } from "@/features/gridmaster/client";
 import { Pagination } from "@/components/ui/pagination";
 import { countActors, groupByDay, summarizeCategories } from "@/lib/activity-log-utils";
@@ -53,6 +54,7 @@ export default function AuditLogView({
   initialActionFilter = "all",
   startHighRisk = false,
   timeZone = null,
+  around = (log) => log,
 }: {
   orgId?: string;
   title?: string;
@@ -60,6 +62,8 @@ export default function AuditLogView({
   startHighRisk?: boolean;
   /** The organization's zone. Absent for the platform-wide log, which is UTC. */
   timeZone?: string | null;
+  /** Draws around the log, given what counts its rows, or null while a search is on. */
+  around?: (log: ReactNode, counted: OrganizationCountsQuery | null) => ReactNode;
 }) {
   const period = useActivityPeriod({ timeZone });
 
@@ -80,6 +84,15 @@ export default function AuditLogView({
     () => getAuditCategoryOptions(orgId ? ORG_ACTIVITY_CATEGORIES : PLATFORM_ACTIVITY_CATEGORIES),
     [orgId],
   );
+
+  const [shownOrgId, setShownOrgId] = useState(orgId);
+  if (shownOrgId !== orgId) {
+    // Another organization keeps the period and the filters it also has.
+    setShownOrgId(orgId);
+    setPage(0);
+    setPageOffsets([0]);
+    if (!categoryOptions.some((option) => option.value === actionFilter)) setActionFilter("all");
+  }
 
   const trimmedTarget = target.trim();
   const hasFilters =
@@ -107,6 +120,11 @@ export default function AuditLogView({
     endAt: period.endAt,
   });
 
+  // Another organization's rows never stand under this one's name while it loads.
+  const scope = queryKeys.gridmaster.orgAudit(orgId ?? null, 0, 0)[2];
+  const keepOrganization = <T,>(rows: T | undefined, query: Pick<Query, "queryKey"> | undefined) =>
+    query?.queryKey[2] === scope ? rows : undefined;
+
   const auditQuery = useQuery({
     queryKey: queryKeys.gridmaster.orgAudit(orgId ?? null, page, PAGE_SIZE, filterKey),
     queryFn: () =>
@@ -118,7 +136,7 @@ export default function AuditLogView({
         offset: pageOffsets[page] ?? 0,
       }),
     staleTime: 30_000,
-    placeholderData: keepPreviousData,
+    placeholderData: keepOrganization,
   });
 
   const items = useMemo(() => auditQuery.data?.entries ?? [], [auditQuery.data]);
@@ -153,7 +171,7 @@ export default function AuditLogView({
       }),
     enabled: countsEnabled,
     staleTime: 30_000,
-    placeholderData: keepPreviousData,
+    placeholderData: keepOrganization,
   });
   const periodCounts = countsEnabled ? (countsQuery.data ?? null) : null;
 
@@ -205,7 +223,7 @@ export default function AuditLogView({
     };
   }, [previousQuery.data]);
 
-  return (
+  return around(
     <>
       {title ? (
         <h2 className="dg-card-title" style={{ marginBottom: 12 }}>
@@ -331,6 +349,15 @@ export default function AuditLogView({
           onClose={() => setSelectedItem(null)}
         />
       ) : null}
-    </>
+    </>,
+    countsEnabled
+      ? {
+          of: "activity",
+          startDate: period.startAt,
+          endDate: period.endAt,
+          actionPrefixes: requestFilters.actionPrefixes,
+          resourceType: requestFilters.resourceType,
+        }
+      : null,
   );
 }

@@ -20,6 +20,7 @@ describe("the portal's address", () => {
     { page: "access", orgId: ID },
     { page: "person", target: { kind: "user", userId: ID }, tab: "schedule", orgId: OTHER },
     { page: "compliance" },
+    { page: "compliance", orgId: ID },
     { page: "platform" },
     { page: "team", memberId: ID },
     { page: "organization", orgId: ID, tab: "staff" },

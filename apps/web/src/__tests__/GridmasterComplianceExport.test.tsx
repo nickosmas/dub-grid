@@ -44,7 +44,7 @@ async function exportHighRisk() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <GridmasterComplianceView onSelectOrg={vi.fn()} />
+      <GridmasterComplianceView onChooseOrg={vi.fn()} onSelectOrg={vi.fn()} />
     </QueryClientProvider>,
   );
   await screen.findByText("How long each organization keeps data");

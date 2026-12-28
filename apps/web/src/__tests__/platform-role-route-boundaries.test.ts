@@ -59,6 +59,7 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "compliance",
     "impersonation",
     "organization-view",
+    "organizations/counts",
     "organizations/manage",
     "organizations/names",
     "password-reset",
@@ -81,7 +82,14 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "organizations/manage",
     "organizations/names",
   ],
-  billing: ["billing", "billing-history", "billing-policy", "stripe-sync", "subscription"],
+  billing: [
+    "billing",
+    "billing-history",
+    "billing-policy",
+    "organizations/names",
+    "stripe-sync",
+    "subscription",
+  ],
   engineering: ["platform-flags"],
 };
 

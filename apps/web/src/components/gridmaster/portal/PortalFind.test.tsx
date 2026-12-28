@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { PlatformTeamRole } from "@dubgrid/authz";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlatformUser } from "@/types";
 import { TestPortal } from "./portal-test-utils";
@@ -79,7 +79,9 @@ describe("finding people", () => {
 
   it("finds staff who never got an account", async () => {
     const go = renderPeople();
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Janet" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Name, email or organization" }), {
+      target: { value: "Janet" },
+    });
     fireEvent.click(await screen.findByRole("button", { name: /Janet Morrison/ }));
     expect(searchGridmasterStaff).toHaveBeenCalledWith("janet");
     expect(go).toHaveBeenCalledWith({
@@ -89,7 +91,7 @@ describe("finding people", () => {
     });
   });
 
-  it("lists people under each organization they belong to, with their role there", async () => {
+  it("lists people once for each organization they belong to, with their role there", async () => {
     fetchGridmasterUsers.mockResolvedValue({
       users: [
         account("u-1", "Ada", {
@@ -103,24 +105,23 @@ describe("finding people", () => {
     });
     renderPeople();
     await screen.findAllByRole("button", { name: /Ada Example/ });
-    expect(screen.getAllByRole("rowheader").map((heading) => heading.textContent)).toEqual([
-      "Birch Court1",
-      "Calm Haven1",
-      "No organization1",
-    ]);
+    const table = within(screen.getByRole("table", { name: "People" }));
+    expect(table.getAllByRole("button", { name: /Ada Example/ })).toHaveLength(2);
+    expect(table.getByRole("button", { name: "Calm Haven" })).toBeInTheDocument();
+    expect(table.getAllByRole("cell", { name: "None" })).not.toHaveLength(0);
     // One person in two organizations is still one person.
-    expect(screen.getByText("2 people")).toBeInTheDocument();
+    expect(screen.getAllByText("2 people")).not.toHaveLength(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "Organization" }));
-    fireEvent.click(await screen.findByRole("option", { name: "Birch Court" }));
+    fireEvent.click(table.getByRole("button", { name: "Birch Court" }));
     expect(screen.getAllByRole("button", { name: /Example/ })).toHaveLength(1);
     expect(screen.getByRole("cell", { name: "User" })).toBeInTheDocument();
-    expect(screen.queryAllByRole("rowheader")).toHaveLength(0);
   });
 
   it("never searches staff records for Security, who can't read them", async () => {
     renderPeople("security");
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Janet" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Name, email or organization" }), {
+      target: { value: "Janet" },
+    });
     expect(await screen.findByText("No matches")).toBeInTheDocument();
     expect(searchGridmasterStaff).not.toHaveBeenCalled();
   });

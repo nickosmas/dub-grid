@@ -23,7 +23,7 @@ export type PortalPlace =
   | { page: "activity"; highRisk?: boolean; orgId?: string }
   | { page: "sessions"; view?: SessionsView; orgId?: string }
   | { page: "access"; orgId?: string }
-  | { page: "compliance" }
+  | { page: "compliance"; orgId?: string }
   | { page: "platform" }
   | { page: "team"; memberId?: string }
   | { page: "organization"; orgId: string; tab?: OrganizationTab }

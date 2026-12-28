@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   fetchGridmasterImpersonationHistory,
   fetchOrganizationViewHistory,
+  type OrganizationCountsQuery,
 } from "@/features/gridmaster/client";
 import { describeUserAgent } from "@/features/gridmaster/user-agent-label";
 import { EmptyState } from "@/components/EmptyState";
@@ -108,9 +109,21 @@ function columnsAt(now: number, kind: HistoryKind): TableColumn<ImpersonationHis
 }
 
 /** Who is acting as someone else now, and every past time it happened. */
-export default function ImpersonationHistory({ orgId }: { orgId?: string }) {
+export default function ImpersonationHistory({
+  orgId,
+  around = (list) => list,
+}: {
+  orgId?: string;
+  /** Draws around the list, given what counts its rows. */
+  around?: (list: ReactNode, counted: OrganizationCountsQuery) => ReactNode;
+}) {
   const now = useNow();
   const [page, setPage] = useState(0);
+  const [shownOrgId, setShownOrgId] = useState(orgId);
+  if (shownOrgId !== orgId) {
+    setShownOrgId(orgId);
+    setPage(0);
+  }
   const [kind, setKind] = useState<HistoryKind>("changes");
   const [opened, setOpened] = useState<ImpersonationHistoryEntry | null>(null);
   const fetchHistory =
@@ -127,7 +140,7 @@ export default function ImpersonationHistory({ orgId }: { orgId?: string }) {
     ...entries.filter((entry) => !isImpersonationActive(entry, now)),
   ];
 
-  return (
+  return around(
     <div className="flex flex-col gap-[18px]">
       <SpanTabs
         aria-label="Session type"
@@ -189,6 +202,7 @@ export default function ImpersonationHistory({ orgId }: { orgId?: string }) {
           onClose={() => setOpened(null)}
         />
       ) : null}
-    </div>
+    </div>,
+    { of: kind === "view" ? "views" : "impersonation" },
   );
 }

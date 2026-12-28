@@ -1618,3 +1618,6 @@
   - [x] 71e. **Everything by organization** - people, activity, sessions and
         support access read per organization, every action on a person names the
         organization it changes, and schedules are grids.
+  - [x] 71f. **Organizations beside the data** - every page with organizations'
+        data keeps a searchable list of them at the left, with counts, instead
+        of stacking one organization after another.

@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/Button";
 import { Banner } from "@/components/ui/Banner";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { StatusPill } from "@/components/ui/status-pill";
 import { fetchGridmasterUsers, searchGridmasterStaff } from "@/features/gridmaster/client";
 import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
+import type { OrganizationCounts } from "@/features/gridmaster/organization-summary";
 import { queryKeys } from "@/lib/query-keys";
 import type { PlatformUser } from "@/types";
 import { daysAgo, timeOf } from "./labels";
 import { usePortal, type PeopleView } from "./navigation";
-import { OrganizationPicker } from "./OrganizationPicker";
+import { ByOrganization } from "./ByOrganization";
 import { PortalHeading } from "./PortalCard";
 import { MIN_FIND_LENGTH, accountName, useSettled } from "./PortalFind";
 import { CellText, PortalTable, type TableColumn } from "./PortalTable";
@@ -31,6 +33,9 @@ export interface PersonRow {
   userId: string | null;
   employeeId: string | null;
 }
+
+/** One person can stand on several rows, one for each organization. */
+const personOf = (row: PersonRow) => row.userId ?? row.key;
 
 /** An account in each organization it belongs to, with its role there. */
 export function accountRows(user: PlatformUser): PersonRow[] {
@@ -60,6 +65,12 @@ export function accountRows(user: PlatformUser): PersonRow[] {
   }));
 }
 
+const MEMBERSHIP = [
+  { value: "some", label: "In an organization" },
+  { value: "none", label: "In no organization" },
+];
+const membershipOf = (row: PersonRow) => (row.organization ? "some" : "none");
+
 const VIEWS: TableView<PersonRow, PeopleView>[] = [
   { value: "all", label: "All" },
   {
@@ -81,22 +92,40 @@ const TONES: Record<string, "success" | "danger" | "neutral"> = {
   Terminated: "danger",
 };
 
-const COLUMNS: TableColumn<PersonRow>[] = [
-  {
-    id: "name",
-    label: "Name",
-    cell: (row) => (
-      <span className="flex min-w-0 items-center gap-2.5">
-        <PersonAvatar
-          person={{ id: row.userId ?? row.employeeId ?? row.key, userId: row.userId }}
-          name={row.name}
-          size={28}
-        />
-        <CellText title={row.name} detail={row.email === row.name ? null : row.email} />
-      </span>
+const NAME: TableColumn<PersonRow> = {
+  id: "name",
+  label: "Name",
+  cell: (row) => (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <PersonAvatar
+        person={{ id: row.userId ?? row.employeeId ?? row.key, userId: row.userId }}
+        name={row.name}
+        size={28}
+      />
+      <CellText title={row.name} detail={row.email === row.name ? null : row.email} />
+    </span>
+  ),
+  sortBy: (row) => row.name,
+};
+
+const organizationColumn = (choose: (orgId: string) => void): TableColumn<PersonRow> => ({
+  id: "organization",
+  label: "Organization",
+  cell: ({ organization }) =>
+    organization ? (
+      <Button
+        className="dg-table-row-link whitespace-normal! text-[var(--dg-color-brand-text)]! hover:underline"
+        onClick={() => choose(organization.id)}
+      >
+        {organization.name}
+      </Button>
+    ) : (
+      "None"
     ),
-    sortBy: (row) => row.name,
-  },
+  sortBy: (row) => row.organization?.name ?? null,
+});
+
+const REST: TableColumn<PersonRow>[] = [
   {
     id: "role",
     label: "Role",
@@ -120,6 +149,25 @@ const COLUMNS: TableColumn<PersonRow>[] = [
     from: "lg",
   },
 ];
+
+/** How many people each organization has among some rows, and how many there are in all. */
+export function countPeople(rows: readonly PersonRow[]): OrganizationCounts {
+  const everyone = new Set<string>();
+  const byOrganization = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const person = personOf(row);
+    everyone.add(person);
+    if (!row.organization) continue;
+    const members = byOrganization.get(row.organization.id) ?? new Set();
+    byOrganization.set(row.organization.id, members.add(person));
+  }
+  return {
+    total: everyone.size,
+    byOrganization: Object.fromEntries(
+      [...byOrganization].map(([orgId, members]) => [orgId, members.size]),
+    ),
+  };
+}
 
 /** Everyone with an account, by organization; a search also finds staff who never got one. */
 export default function PortalPeople({
@@ -163,7 +211,7 @@ export default function PortalPeople({
       employeeId: person.employeeId,
     })),
   ];
-  const rows = orgId ? everyone.filter((row) => row.organization?.id === orgId) : everyone;
+  const choose = (next: string | undefined) => switchTo({ page: "people", view, orgId: next });
   const options = (values: (string | null)[]) =>
     [...new Set(values.filter((value): value is string => value !== null))]
       .sort()
@@ -172,16 +220,24 @@ export default function PortalPeople({
     {
       id: "role",
       label: "Role",
-      options: options(rows.map((row) => row.role)),
+      options: options(everyone.map((row) => row.role)),
       read: (row) => (row.role ? [row.role] : []),
     },
     {
       id: "account",
       label: "Account",
-      options: ACCOUNT_STATES.filter((state) => rows.some((row) => row.account === state)).map(
+      options: ACCOUNT_STATES.filter((state) => everyone.some((row) => row.account === state)).map(
         (state) => ({ value: state, label: state }),
       ),
       read: (row) => [row.account],
+    },
+    {
+      id: "membership",
+      label: "Organization",
+      options: MEMBERSHIP.filter(({ value }) =>
+        everyone.some((row) => membershipOf(row) === value),
+      ),
+      read: (row) => [membershipOf(row)],
     },
   ];
 
@@ -190,12 +246,6 @@ export default function PortalPeople({
       <PortalHeading
         title="People"
         subtitle={findsStaff ? "Search to find staff who don't have an account." : undefined}
-        actions={
-          <OrganizationPicker
-            orgId={orgId}
-            onChange={(next) => switchTo({ page: "people", view, orgId: next })}
-          />
-        }
       />
       {failure ? (
         <Banner tone="danger">
@@ -203,12 +253,22 @@ export default function PortalPeople({
         </Banner>
       ) : null}
       <PortalTable<PersonRow, PeopleView>
-        key={orgId ?? "all"}
         label="People"
         one="person"
         many="people"
-        columns={COLUMNS}
-        rows={rows}
+        columns={orgId ? [NAME, ...REST] : [NAME, organizationColumn(choose), ...REST]}
+        rows={everyone}
+        only={orgId ? { key: orgId, match: (row) => row.organization?.id === orgId } : undefined}
+        around={(table, found) => (
+          <ByOrganization
+            orgId={orgId}
+            onChange={choose}
+            counts={accounts.data ? countPeople(found) : null}
+            noun={["person", "people"]}
+          >
+            {table}
+          </ByOrganization>
+        )}
         rowKey={(row) => row.key}
         onOpen={(row) => () =>
           go({
@@ -233,14 +293,7 @@ export default function PortalPeople({
         term={term}
         onTerm={setTerm}
         filters={filters}
-        groupOf={
-          orgId
-            ? undefined
-            : ({ organization }) =>
-                organization && { key: organization.id, label: organization.name }
-        }
-        withoutGroup="No organization"
-        countOf={(row) => row.userId ?? row.key}
+        countOf={personOf}
         empty="No people"
       />
     </div>

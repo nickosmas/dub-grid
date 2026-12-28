@@ -26,6 +26,7 @@ import {
   type PortalNavigation,
   type PortalPlace,
 } from "./portal/navigation";
+import { ByOrganization } from "./portal/ByOrganization";
 import { PortalHeading } from "./portal/PortalCard";
 import { FindBox, FindResults, MIN_FIND_LENGTH } from "./portal/PortalFind";
 import { PortalSidebar, PortalTopBar } from "./portal/PortalSidebar";
@@ -100,10 +101,12 @@ function ImpersonatePage({ place }: { place: Extract<PortalPlace, { page: "imper
 function Page({
   place,
   back,
+  switchTo,
   onOrganizationCreated,
 }: {
   place: PortalPlace;
   back: () => void;
+  switchTo: (place: PortalPlace) => void;
   onOrganizationCreated: (organization: Organization) => void;
 }) {
   const [handledAlert, setHandledAlert] = useState<string | null>(null);
@@ -113,7 +116,15 @@ function Page({
     case "organizations":
       return <PortalOrganizations view={place.view} />;
     case "organization":
-      return <PortalOrganization key={place.orgId} orgId={place.orgId} tab={place.tab} />;
+      return (
+        <ByOrganization
+          all={false}
+          orgId={place.orgId}
+          onChange={(orgId) => orgId && switchTo({ ...place, orgId })}
+        >
+          <PortalOrganization key={place.orgId} orgId={place.orgId} tab={place.tab} />
+        </ByOrganization>
+      );
     case "new-organization":
       return <OrganizationSetupWizard onCreated={onOrganizationCreated} onCancel={back} />;
     case "people":
@@ -297,6 +308,7 @@ function Portal({ access, onSignOut }: { access: PlatformAccess; onSignOut: () =
                 <Page
                   place={place}
                   back={navigation.back}
+                  switchTo={navigation.switchTo}
                   onOrganizationCreated={handleOrganizationCreated}
                 />
               ) : (
