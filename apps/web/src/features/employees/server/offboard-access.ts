@@ -110,6 +110,27 @@ export async function reopenRestoredAccess(
   await clearMembershipCaches(orgId);
 }
 
+/**
+ * Reopens the membership `endAccessInOrganization` ended, at the role it had.
+ * Throws if it stays closed, so the caller can put the staff record back.
+ */
+export async function reopenAccessInOrganization(
+  serviceClient: SupabaseClient,
+  input: { orgId: string; userId: string },
+): Promise<void> {
+  const { data, error } = await orgDb(serviceClient, input.orgId)
+    .query("organization_memberships", (rows) =>
+      rows.update({ archived_at: null, archived_by: null }),
+    )
+    .eq("user_id", input.userId)
+    .not("archived_at", "is", null)
+    .select("user_id")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("No ended membership to reopen");
+  await clearMembershipCaches(input.orgId);
+}
+
 async function clearMembershipCaches(orgId: string): Promise<void> {
   await cacheDel(CacheKey.orgUsers(orgId), CacheKey.orgDirectory(orgId), CacheKey.allUsers());
 }

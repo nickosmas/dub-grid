@@ -21,6 +21,7 @@ import { buildStaffValidationErrorResponse, getStaffFieldErrors } from "@/lib/st
 import type { getServiceClient } from "@/lib/supabase-service";
 import type { Employee } from "@/types";
 import { checkEmployeeEmailConflict } from "@/features/employees/server/contact-conflicts";
+import { ENDED_ACCESS_MESSAGE, hasEndedAccessHere } from "@/features/employees/server/move-back";
 import { endAccessInOrganization } from "@/features/employees/server/offboard-access";
 import { scheduleSignInMovedNotice } from "@/features/employees/server/sign-in-moved-notice";
 import {
@@ -174,6 +175,10 @@ export async function moveStaffRecordToNewEmail(
         ),
       };
     }
+    // Its invite would be refused after the move, leaving them with no way in.
+    if (await hasEndedAccessHere(serviceClient, orgId, email)) {
+      return refuse(ENDED_ACCESS_MESSAGE, 409);
+    }
     if (!(await getInvitationEmailConfig()))
       return { response: createInvitationEmailUnavailableResponse() };
 
@@ -225,7 +230,15 @@ export async function moveStaffRecordToNewEmail(
       action: "employee.moved_to_new_email",
       resource_type: "employee",
       resource_id: empId,
-      details: { employeeId: empId, from: { email: employee.email }, to: { email }, role },
+      // The account, not only its address, so a move back still finds it if the
+      // person changes their sign-in email in the meantime.
+      details: {
+        employeeId: empId,
+        previousUserId,
+        from: { email: employee.email },
+        to: { email },
+        role,
+      },
       ip_address: requestContext.ipAddress,
       user_agent: requestContext.userAgent,
     });

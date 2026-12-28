@@ -14,6 +14,11 @@ const getInvitationEmailConfig = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
 const actsForThePlatform = vi.fn();
 
+const hasEndedAccessHere = vi.hoisted(() => vi.fn(async () => false));
+vi.mock("@/features/employees/server/move-back", () => ({
+  ENDED_ACCESS_MESSAGE: "ended",
+  hasEndedAccessHere,
+}));
 vi.mock("@/lib/platform-team", () => ({
   platformActorCan: async () => false,
   isPlatformTeamAccount: async () => false,
@@ -689,6 +694,21 @@ describe("POST /api/organizations/invitations/create", () => {
 
     expect(res.status).toBe(409);
     expect(from).not.toHaveBeenCalled();
+  });
+
+  it("doesn't call someone whose access here ended a member", async () => {
+    hasEndedAccessHere.mockResolvedValueOnce(true);
+    const rpc = vi.fn(async () => ({
+      data: null,
+      error: { message: "User is already a member of this organization" },
+    }));
+    getServiceClient.mockReturnValue({ rpc, from: vi.fn() });
+
+    const { POST } = await importRoute();
+    const res = await POST(makeRequest({ orgId: ORG_ID, email: "old@test.com", role: "user" }));
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "ended" });
   });
 
   describe("the invitation and its email are one operation", () => {

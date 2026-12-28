@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { canOfferMoveToNewEmail, describeLockedEmail, describeMoveEmailSteps } from "./move-email";
+import {
+  canOfferMoveToNewEmail,
+  describeLockedEmail,
+  describeMoveEmailSteps,
+  describeMoveBack,
+} from "./move-email";
 
 const joined = { userId: "user-2", status: "active" };
 
@@ -64,5 +69,15 @@ describe("the locked email's words", () => {
     expect(describeMoveEmailSteps(" ", null)[0]?.detail).toBe(
       "They can't open this organization with it.",
     );
+  });
+});
+
+describe("describeMoveBack", () => {
+  it("mentions the invite only while one is open", () => {
+    expect(describeMoveBack("old@dubgrid.test", true).points).toHaveLength(2);
+    expect(describeMoveBack("old@dubgrid.test", false)).toMatchObject({
+      title: "Move back to old@dubgrid.test?",
+      points: ["They can sign in with it again, at the same access role."],
+    });
   });
 });
