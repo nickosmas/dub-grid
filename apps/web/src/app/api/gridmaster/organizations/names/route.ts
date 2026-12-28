@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
       "activity.read",
       "sessions.read",
       "impersonation.history",
+      "billing.read",
     ]);
     if ("response" in auth) return auth.response;
 

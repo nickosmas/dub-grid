@@ -51,6 +51,8 @@ export const CROSS_ORGANIZATION = {
     "The authorization gate reads the caller's membership in the organization it is deciding on.",
   "apps/web/src/app/api/stripe/create-checkout/route.ts":
     "Stripe's signed events name the organization from the subscription.",
+  "apps/web/src/features/gridmaster/server/account-origins.ts":
+    "Gridmaster names the organization that invited an account in none, whichever it was.",
   "apps/web/src/features/gridmaster/server/person-activity.ts":
     "Gridmaster tooling acts across organizations by design, behind the Gridmaster gate.",
   "apps/web/src/features/gridmaster/server/person-history.ts":

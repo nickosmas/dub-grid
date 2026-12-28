@@ -14,9 +14,7 @@ import { plural } from "./labels";
 import { FindBox } from "./PortalFind";
 import {
   filterRows,
-  groupRows,
   sortRows,
-  type RowGroup,
   type SortDirection,
   type SortValue,
   type TableFilter,
@@ -24,9 +22,6 @@ import {
 } from "./table-rows";
 
 const PAGE_SIZE = 50;
-/** A grouped list shows the first few of each heading, so every heading is near. */
-const GROUP_SIZE = 10;
-const GROUPS_PER_PAGE = 20;
 
 export interface TableColumn<T> {
   id: string;
@@ -80,8 +75,6 @@ export function PlainTable<T>({
   onOpen,
   sort,
   onSort,
-  groups,
-  onShowGroup,
 }: {
   label: string;
   columns: TableColumn<T>[];
@@ -91,9 +84,6 @@ export function PlainTable<T>({
   onOpen?: (row: T) => (() => void) | null;
   sort?: { id: string; direction: SortDirection };
   onSort?: (column: TableColumn<T>) => void;
-  /** The rows under headings instead of `rows`. `total` is how many a heading holds in all. */
-  groups?: (RowGroup<T> & { total: number })[];
-  onShowGroup?: (key: string) => void;
 }) {
   const drawRow = (row: T) => {
     const open = onOpen?.(row) ?? null;
@@ -169,42 +159,7 @@ export function PlainTable<T>({
             })}
           </tr>
         </thead>
-        {groups ? (
-          groups.map((group) => (
-            <tbody
-              key={group.key}
-              className="[&:not(:last-child)>tr:last-child]:border-b [&:not(:last-child)>tr:last-child]:border-[var(--dg-color-border)]"
-            >
-              <tr className="border-b border-[var(--dg-color-border-light)] bg-[var(--dg-color-bg-secondary)]">
-                <th scope="rowgroup" colSpan={columns.length} className="h-10 px-4 py-1.5">
-                  <span className="flex items-center gap-2">
-                    <span className="min-w-0 break-words font-semibold text-[var(--dg-color-text-primary)]">
-                      {group.label}
-                    </span>
-                    <span className="dg-tabular-nums text-[13px] font-normal text-[var(--dg-color-text-muted)]">
-                      {group.total.toLocaleString("en-US")}
-                    </span>
-                  </span>
-                </th>
-              </tr>
-              {group.rows.map(drawRow)}
-              {group.total > group.rows.length ? (
-                <tr className="border-b border-[var(--dg-color-border-light)] last:border-0">
-                  <td colSpan={columns.length} className="px-2 py-1.5">
-                    <Button
-                      className="dg-btn dg-btn-ghost dg-btn-sm"
-                      onClick={() => onShowGroup?.(group.key)}
-                    >
-                      Show all {group.total.toLocaleString("en-US")} in {group.label}
-                    </Button>
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          ))
-        ) : (
-          <tbody>{rows.map(drawRow)}</tbody>
-        )}
+        <tbody>{rows.map(drawRow)}</tbody>
       </table>
     </div>
   );
@@ -248,8 +203,8 @@ export function PortalTable<T, V extends string = string>({
   term: controlledTerm,
   onTerm,
   filters = [],
-  groupOf,
-  withoutGroup = "None",
+  only,
+  around = (table) => table,
   countOf,
   empty,
 }: {
@@ -273,9 +228,10 @@ export function PortalTable<T, V extends string = string>({
   term?: string;
   onTerm?: (term: string) => void;
   filters?: TableFilter<T>[];
-  /** Puts the rows under headings; null for a row that belongs under none. */
-  groupOf?: (row: T) => { key: string; label: string } | null;
-  withoutGroup?: string;
+  /** The part of the rows shown, named by its key, when a page shows one part at a time. */
+  only?: { key: string; match: (row: T) => boolean };
+  /** Draws around the table, given every row its view, search and filters let through. */
+  around?: (table: ReactNode, found: readonly T[]) => ReactNode;
   /** What a row counts as, when one thing can stand on several rows. */
   countOf?: (row: T) => string;
   empty: string;
@@ -286,33 +242,31 @@ export function PortalTable<T, V extends string = string>({
   const [filtering, setFiltering] = useState(false);
   const [sort, setSort] = useState(startSort);
   const [page, setPage] = useState(1);
-  const [opened, setOpened] = useState<readonly string[]>([]);
+  const [part, setPart] = useState(only?.key);
+  if (part !== only?.key) {
+    setPart(only?.key);
+    setPage(1);
+  }
   const term = controlledTerm ?? ownTerm;
 
-  const matching = filterRows(rows, { term, searchOf, filters, chosen });
+  // A filter with one possible answer can't narrow anything.
+  const useful = filters.filter((filter) => filter.options.length > 1);
+  const found = filterRows(rows, { term, searchOf, filters: useful, chosen });
+  const matching = only ? found.filter(only.match) : found;
   const current = views?.find((item) => item.value === view) ?? views?.[0];
   const inView = current?.match ? matching.filter(current.match) : matching;
   const sortColumn = columns.find((column) => column.id === sort?.id);
   const ordered =
     sort && sortColumn?.sortBy ? sortRows(inView, sortColumn.sortBy, sort.direction) : inView;
-  const groups = groupOf ? groupRows(ordered, groupOf, withoutGroup) : null;
-  const perPage = groups ? GROUPS_PER_PAGE : PAGE_SIZE;
-  const pages = Math.max(1, Math.ceil((groups ?? ordered).length / perPage));
+  const pages = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE));
   const shownPage = Math.min(page, pages);
-  const from = (shownPage - 1) * perPage;
-  const shownGroups = groups?.slice(from, from + perPage).map((group) => ({
-    ...group,
-    total: group.rows.length,
-    rows: opened.includes(group.key) ? group.rows : group.rows.slice(0, GROUP_SIZE),
-  }));
+  const from = (shownPage - 1) * PAGE_SIZE;
   const countRows = (list: readonly T[]) =>
     countOf ? new Set(list.map(countOf)).size : list.length;
   const total = plural(countRows(ordered), one, many);
-  const shown = groups ? ordered : ordered.slice(from, from + PAGE_SIZE);
-  const ticked = Object.values(chosen).reduce((total, values) => total + values.length, 0);
+  const shown = ordered.slice(from, from + PAGE_SIZE);
+  const ticked = useful.reduce((sum, { id }) => sum + (chosen[id]?.length ?? 0), 0);
   const narrowed = ticked > 0 || term.trim() !== "";
-  // A filter with one possible answer can't narrow anything.
-  const useful = filters.filter((filter) => filter.options.length > 1);
 
   function handleSort(column: TableColumn<T>) {
     const first: SortDirection = column.startsDescending ? "desc" : "asc";
@@ -324,7 +278,7 @@ export function PortalTable<T, V extends string = string>({
     setPage(1);
   }
 
-  return (
+  return around(
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         {views && views.length > 1 && current ? (
@@ -428,15 +382,13 @@ export function PortalTable<T, V extends string = string>({
             onOpen={onOpen}
             sort={sort}
             onSort={handleSort}
-            groups={shownGroups}
-            onShowGroup={(key) => setOpened((now) => [...now, key])}
           />
           {pages > 1 ? (
             <Pagination
               page={shownPage}
               totalPages={pages}
               onPageChange={setPage}
-              summary={groups ? total : `Showing ${from + 1}-${from + shown.length} of ${total}`}
+              summary={`Showing ${from + 1}-${from + shown.length} of ${total}`}
             />
           ) : (
             <p className="dg-tabular-nums m-0 text-[13px] text-[var(--dg-color-text-muted)]">
@@ -445,6 +397,7 @@ export function PortalTable<T, V extends string = string>({
           )}
         </>
       )}
-    </div>
+    </div>,
+    current?.match ? found.filter(current.match) : found,
   );
 }

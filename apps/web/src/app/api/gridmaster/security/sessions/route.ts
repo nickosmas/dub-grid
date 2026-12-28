@@ -8,6 +8,10 @@ import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 import { USER_SESSION_ACTIVE_WINDOW_MS } from "@/features/account/server";
 import { RECENT_SESSION_WINDOW_DAYS } from "@/features/gridmaster/gridmaster-hints";
+import {
+  loadTeamIds,
+  onlyCustomerSessions,
+} from "@/features/gridmaster/server/organization-sessions";
 import { resolveActors } from "@/features/gridmaster/server/person-record";
 import type { GridmasterUserSession, GridmasterUserSessionOrg } from "@/types";
 
@@ -63,44 +67,18 @@ export async function GET(req: NextRequest) {
     const requestClient = platformRpcClient(req, auth);
     const serviceClient = getServiceClient();
 
-    // Team accounts have platform_role 'none', so only this table tells them apart.
-    const [gridmasterAccountsResult, assignmentsResult] = await Promise.all([
-      requestClient.rpc("get_gridmaster_accounts"),
-      serviceClient.from("platform_role_assignments").select("user_id").is("revoked_at", null),
-    ]);
-    if (gridmasterAccountsResult.error) throw gridmasterAccountsResult.error;
-    if (assignmentsResult.error) throw assignmentsResult.error;
-    const staffIds = ((assignmentsResult.data ?? []) as Row[])
-      .map((row) => stringOrNull(row.user_id))
-      .filter((id): id is string => Boolean(id));
-    const teamUserIds = [
-      ...((gridmasterAccountsResult.data ?? []) as Row[])
-        .map((row) => stringOrNull(row.id))
-        .filter((id): id is string => Boolean(id)),
-      ...staffIds,
-    ];
+    const {
+      accounts: gridmasterAccounts,
+      staffIds,
+      teamUserIds,
+    } = await loadTeamIds(requestClient, serviceClient);
 
-    let sessionsQuery = serviceClient
-      .from("user_sessions")
-      .select(SESSION_SELECT)
-      // Skip transient rows inserted by the JWT hook / switch_org before
-      // track-session fills in device + org. Matches the filter used by
-      // fetchUserSessionsForUser.
-      .not("refresh_token_hash", "is", null)
+    const sessionsQuery = onlyCustomerSessions(
+      serviceClient.from("user_sessions").select(SESSION_SELECT),
+      { teamUserIds, orgId: parsed.data.orgId, platform: parsed.data.platform },
+    )
       .order("last_active_at", { ascending: false })
       .range(offset, offset + limit - 1);
-
-    if (teamUserIds.length > 0) {
-      sessionsQuery = sessionsQuery.filter("user_id", "not.in", `(${teamUserIds.join(",")})`);
-    }
-    if (parsed.data.orgId) {
-      sessionsQuery = sessionsQuery.eq("org_id", parsed.data.orgId);
-    }
-    if (parsed.data.platform === "unknown") {
-      sessionsQuery = sessionsQuery.is("platform", null);
-    } else if (parsed.data.platform) {
-      sessionsQuery = sessionsQuery.eq("platform", parsed.data.platform);
-    }
 
     const [
       usersResult,
@@ -156,7 +134,7 @@ export async function GET(req: NextRequest) {
 
     const mapArgs = {
       users: (usersResult.data ?? []) as Row[],
-      gridmasterAccounts: (gridmasterAccountsResult.data ?? []) as Row[],
+      gridmasterAccounts,
       staffEmails,
       memberships: (membershipsResult.data ?? []) as Row[],
       organizations: (orgsResult.data ?? []) as Row[],
