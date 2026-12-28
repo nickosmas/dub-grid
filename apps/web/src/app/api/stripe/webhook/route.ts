@@ -138,12 +138,9 @@ export async function POST(req: NextRequest) {
         // The audit-log helper resolves the customer to an org and returns it.
         // We piggyback off that lookup to fan out a billing_payment_failed
         // alert to the org's super_admins. The dispatcher dedupes on
-        // stripeInvoiceId so Stripe retries don't multiply rows. A separate
-        // `customer.subscription.updated` event will follow when Stripe flips
-        // the subscription to past_due; that path also writes a notification
-        // via the notify_gridmasters_of_org_event DB trigger, but only on the
-        // *first* transition (past_due/unpaid guard), so the two paths don't
-        // double up.
+        // stripeInvoiceId so Stripe retries don't multiply rows. When Stripe
+        // then flips the subscription to past_due, the organizations trigger
+        // (193) alerts only the DubGrid team.
         const result = await writeStripePaymentFailedAuditLog(getServiceClient(), invoice, {
           stripeEventId: event.id,
           stripeEventType: event.type,

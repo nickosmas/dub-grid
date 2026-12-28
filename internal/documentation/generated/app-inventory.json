@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:54d5635c4b7f5c736ec6575e5be32b1eb3c4a98db8c08ece2a2eb4333d44cec4",
+  "sourceDigest": "sha256:2e19cb8684cd86dc7bc721de920c681df48ebf5a6e7057433f91f05c20bbac07",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6102,6 +6102,16 @@
       "sha256": "f1a1008df8fcc1b5a40cb292de3d00ac54d9e7f3665a98743b5c7d591c6c2576",
       "source": {
         "path": "supabase/migrations/192_drop_role_and_certification_departments.sql"
+      }
+    },
+    {
+      "id": "migration:193_billing_alerts_say_what_happened.sql",
+      "version": "193",
+      "name": "billing_alerts_say_what_happened",
+      "file": "193_billing_alerts_say_what_happened.sql",
+      "sha256": "8c6691484688083e5ca8b06aa144147d9d06e05a4b046bbece6a49f8ddfce9e8",
+      "source": {
+        "path": "supabase/migrations/193_billing_alerts_say_what_happened.sql"
       }
     }
   ],
