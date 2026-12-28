@@ -133,10 +133,17 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /\brequirePlatformPermission\s*\([\s\S]*?const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) \{\s*return assurance\.response;[\s\S]*?\bfetchFilteredAuditRows\s*\(/,
     ],
   },
+  // Off reaches every organization at once; turning one back on never waits.
+  "apps/web/src/app/api/gridmaster/platform-flags/route.ts": {
+    policy: "conditional-sensitive",
+    assertions: [
+      /if \(!enabled\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;/,
+    ],
+  },
   "apps/web/src/app/api/gridmaster/organizations/manage/route.ts": {
     policy: "conditional-sensitive",
     assertions: [
-      /parsed\.data\.action === "assignOrgRoleByEmail" \|\|\s*\(parsed\.data\.action === "createOrganizationSetup" && parsed\.data\.input\.superAdminEmail\)\s*\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) \{\s*return assurance\.response;[\s\S]*?\.rpc\("assign_org_role_by_email"/,
+      /const HIGH_IMPACT_ACTIONS[\s\S]*?"archiveOrganization",\s*"suspendOrganization",\s*"assignOrgRoleByEmail",[\s\S]*?HIGH_IMPACT_ACTIONS\.has\(parsed\.data\.action\) \|\|\s*\(parsed\.data\.action === "createOrganizationSetup" && parsed\.data\.input\.superAdminEmail\)\s*\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) \{\s*return assurance\.response;[\s\S]*?\.rpc\("assign_org_role_by_email"/,
     ],
   },
   // Acting as someone else needs a recent sign-in; ending never does (41d7).

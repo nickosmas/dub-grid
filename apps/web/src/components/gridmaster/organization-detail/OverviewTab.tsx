@@ -236,7 +236,10 @@ export function OverviewTab({
         toast.success("Organization restored");
         onOrgUpdated?.({ ...organization, archivedAt: null });
       } else {
-        await archiveGridmasterOrganization(organization.id);
+        const completed = await stepUp.run((accessToken) =>
+          archiveGridmasterOrganization(organization.id, accessToken),
+        );
+        if (!completed) return;
         toast.success("Organization archived");
         onOrgUpdated?.({ ...organization, archivedAt: new Date().toISOString() });
       }
@@ -526,7 +529,7 @@ export function OverviewTab({
         </PortalFoot>
       ) : null}
 
-      {archiveConfirm && (
+      {archiveConfirm && !stepUp.dialog && (
         <ConfirmDialog
           title={
             organization.archivedAt
@@ -553,7 +556,7 @@ export function OverviewTab({
         />
       )}
 
-      {suspendConfirm && (
+      {suspendConfirm && !stepUp.dialog && (
         <ConfirmDialog
           title={`Suspend ${organization.name}?`}
           message={
@@ -579,7 +582,10 @@ export function OverviewTab({
             }
             setSuspending(true);
             try {
-              await suspendGridmasterOrganization(organization.id, suspendReason.trim());
+              const completed = await stepUp.run((accessToken) =>
+                suspendGridmasterOrganization(organization.id, suspendReason.trim(), accessToken),
+              );
+              if (!completed) return;
               toast.success("Organization suspended");
               onOrgUpdated?.({
                 ...organization,

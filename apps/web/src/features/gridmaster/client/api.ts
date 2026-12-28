@@ -544,15 +544,21 @@ export function fetchPlatformFeatureFlags(): Promise<{ flags: PlatformFeatureFla
   return requestGridmasterJson("/api/gridmaster/platform-flags");
 }
 
-export function updatePlatformFeatureFlag(input: {
-  key: string;
-  enabled: boolean;
-  /** Null for a switch nobody has touched yet. */
-  expectedUpdatedAt: string | null;
-}): Promise<{ flag: PlatformFeatureFlag }> {
+export function updatePlatformFeatureFlag(
+  input: {
+    key: string;
+    enabled: boolean;
+    /** Null for a switch nobody has touched yet. */
+    expectedUpdatedAt: string | null;
+  },
+  accessToken?: string,
+): Promise<{ flag: PlatformFeatureFlag }> {
   return requestGridmasterJson("/api/gridmaster/platform-flags", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
     body: JSON.stringify(input),
   });
 }
@@ -922,10 +928,13 @@ export function endOrganizationView(): Promise<{ success: true }> {
   });
 }
 
-export function archiveGridmasterOrganization(orgId: string): Promise<void> {
+export function archiveGridmasterOrganization(orgId: string, accessToken?: string): Promise<void> {
   return requestGridmasterJson<{ success: true }>("/api/gridmaster/organizations/manage", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
     body: JSON.stringify({ action: "archiveOrganization", orgId }),
   }).then(() => undefined);
 }
@@ -938,10 +947,17 @@ export function restoreGridmasterOrganization(orgId: string): Promise<void> {
   }).then(() => undefined);
 }
 
-export function suspendGridmasterOrganization(orgId: string, reason: string): Promise<void> {
+export function suspendGridmasterOrganization(
+  orgId: string,
+  reason: string,
+  accessToken?: string,
+): Promise<void> {
   return requestGridmasterJson<{ success: true }>("/api/gridmaster/organizations/manage", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
     body: JSON.stringify({ action: "suspendOrganization", orgId, reason }),
   }).then(() => undefined);
 }
