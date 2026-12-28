@@ -28,10 +28,11 @@ on:
 permissions:
   contents: read
 
-# Only the newest dev matters, so a second merge replaces a run still going.
+# A run always finishes, or merges close together would keep canceling it and the
+# pictures would never catch up. Of the merges that wait, only the newest runs.
 concurrency:
-  group: refresh-pictures
-  cancel-in-progress: true
+  group: refresh-pictures-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   NODE_VERSION: "22"

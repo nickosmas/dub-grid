@@ -172,7 +172,7 @@
   "recurring": { "recurring": { "crop": [0, 0, 936, 411], "goesOn": true } },
   "recurringDay": {
     "recurringDay": {
-      "crop": [0, 0, 565.21875, 567],
+      "crop": [0, 0, 565.171875, 567],
       "points": {
         "work": [25, 104, 341, 58],
         "absences": [25, 183, 515, 285],
