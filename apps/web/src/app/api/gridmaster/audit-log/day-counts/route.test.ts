@@ -14,6 +14,7 @@ const START = "2026-08-30T04:00:00.000Z";
 const END = "2026-09-06T03:59:59.999Z";
 
 function makeQuery(rows: Array<{ created_at: string }>) {
+  let page = rows;
   // A thenable builder: every filter returns itself, and awaiting it resolves
   // the rows, which is how the PostgREST client behaves.
   const query = {
@@ -24,9 +25,12 @@ function makeQuery(rows: Array<{ created_at: string }>) {
     in: vi.fn(() => query),
     or: vi.fn(() => query),
     order: vi.fn(() => query),
-    limit: vi.fn(() => query),
+    range: vi.fn((from: number, to: number) => {
+      page = rows.slice(from, to + 1);
+      return query;
+    }),
     then: (resolve: (value: unknown) => unknown, reject: (reason?: unknown) => unknown) =>
-      Promise.resolve({ data: rows, error: null }).then(resolve, reject),
+      Promise.resolve({ data: page, error: null }).then(resolve, reject),
   };
   return query;
 }
@@ -53,6 +57,12 @@ describe("GET /api/gridmaster/audit-log/day-counts", () => {
       audience: "platform",
       orgId,
     }));
+  });
+
+  it("counts every event of a busy day, past what one request returns", async () => {
+    query = makeQuery(Array.from({ length: 1234 }, () => ({ created_at: "2026-09-04T14:00:00Z" })));
+    const response = await GET(makeRequest({ orgId: ORG_ID, startDate: START, endDate: END }));
+    expect(await response.json()).toMatchObject({ total: 1234, truncated: false });
   });
 
   it("counts a period's days in the organization's zone", async () => {

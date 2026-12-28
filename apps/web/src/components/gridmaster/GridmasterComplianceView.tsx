@@ -9,13 +9,15 @@ import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { Button } from "@/components/Button";
 import { RETENTION_RISK_DAYS, RETENTION_RISK_HINT } from "@/features/gridmaster/gridmaster-hints";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import type { OrganizationCounts } from "@/features/gridmaster/organization-summary";
 import { queryKeys } from "@/lib/query-keys";
 import { describeAuditEvent } from "@/lib/activity-log-utils";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { formatMoment } from "./person/person-format";
 import { plural } from "./portal/labels";
-import { PortalHeading } from "./portal/PortalCard";
+import { ByOrganization } from "./portal/ByOrganization";
+import { FactRow, PortalCard, PortalHeading } from "./portal/PortalCard";
 import { KeyFigures, PortalSection } from "./portal/PortalFigures";
 import { CellText, PortalTable, type TableColumn } from "./portal/PortalTable";
 import { useOrganizationNamer } from "./portal/usePortalData";
@@ -78,8 +80,13 @@ const eventColumns = (nameOf: (orgId: string | null) => string): TableColumn<Com
 ];
 
 export default function GridmasterComplianceView({
+  orgId,
+  onChooseOrg,
   onSelectOrg,
 }: {
+  /** One organization's records, or everyone's. */
+  orgId?: string;
+  onChooseOrg: (orgId: string | undefined) => void;
   /** Absent for a role that can't open organizations. */
   onSelectOrg?: (orgId: string) => void;
 }) {
@@ -126,7 +133,17 @@ export default function GridmasterComplianceView({
         ? null
         : undefined
       : count.toLocaleString("en-US");
-  const events = [...(compliance?.gdprEvents ?? []), ...(compliance?.accountDeletionEvents ?? [])];
+  const everyEvent = [
+    ...(compliance?.gdprEvents ?? []),
+    ...(compliance?.accountDeletionEvents ?? []),
+  ];
+  const events = orgId ? everyEvent.filter((event) => event.orgId === orgId) : everyEvent;
+  const counts: OrganizationCounts = { total: everyEvent.length, byOrganization: {} };
+  for (const { orgId: id } of everyEvent) {
+    if (id) counts.byOrganization[id] = (counts.byOrganization[id] ?? 0) + 1;
+  }
+  const retention = compliance?.orgRetention.find((org) => org.orgId === orgId);
+  const eventsShown = eventColumns(nameOf).filter(({ id }) => !orgId || id !== "organization");
 
   return (
     <div className="flex flex-col gap-6">
@@ -150,43 +167,75 @@ export default function GridmasterComplianceView({
           )}
         </Banner>
       ) : null}
-      <KeyFigures
-        items={[
-          { label: "Terms accepted", value: read(compliance?.termsAcceptanceCount) },
-          { label: "Cookie choices recorded", value: read(compliance?.cookieConsentCount) },
-          {
-            label: "Profile changes waiting",
-            value: read(compliance?.pendingProfileChangeRequestCount),
-          },
-        ]}
-      />
-      <PortalSection title="How long each organization keeps data">
-        <PortalTable
-          label="Data retention"
-          one="organization"
-          columns={RETENTION}
-          rows={compliance?.orgRetention ?? []}
-          rowKey={(org) => org.orgId}
-          onOpen={(org) => (onSelectOrg ? () => onSelectOrg(org.orgId) : null)}
-          loading={!compliance && !complianceQuery.error}
-          startSort={{ id: "days", direction: "desc" }}
-          searchLabel="Organization"
-          searchOf={(org) => [org.orgName]}
-          empty="No organizations"
-        />
-      </PortalSection>
-      <PortalSection title="Data requests and deleted accounts" detail="Last 30 days">
-        <PortalTable
-          label="Data requests and deleted accounts"
-          one="event"
-          columns={eventColumns(nameOf)}
-          rows={events}
-          rowKey={(event) => `${event.action}-${event.id}`}
-          loading={!compliance && !complianceQuery.error}
-          startSort={{ id: "time", direction: "desc" }}
-          empty="None in the last 30 days"
-        />
-      </PortalSection>
+      <ByOrganization
+        orgId={orgId}
+        onChange={onChooseOrg}
+        counts={compliance ? counts : null}
+        noun={["event"]}
+      >
+        {orgId ? null : (
+          <KeyFigures
+            items={[
+              { label: "Terms accepted", value: read(compliance?.termsAcceptanceCount) },
+              { label: "Cookie choices recorded", value: read(compliance?.cookieConsentCount) },
+              {
+                label: "Profile changes waiting",
+                value: read(compliance?.pendingProfileChangeRequestCount),
+              },
+            ]}
+          />
+        )}
+        {orgId ? (
+          retention ? (
+            <PortalCard>
+              <FactRow
+                label="Keeps data for"
+                tone={retention.dataRetentionDays > RETENTION_RISK_DAYS ? "warning" : "neutral"}
+                actions={
+                  onSelectOrg ? (
+                    <Button
+                      className="dg-btn dg-btn-secondary dg-btn-sm"
+                      onClick={() => onSelectOrg(orgId)}
+                    >
+                      Open organization
+                    </Button>
+                  ) : null
+                }
+              >
+                {plural(retention.dataRetentionDays, "day")}
+              </FactRow>
+            </PortalCard>
+          ) : null
+        ) : (
+          <PortalSection title="How long each organization keeps data">
+            <PortalTable
+              label="Data retention"
+              one="organization"
+              columns={RETENTION}
+              rows={compliance?.orgRetention ?? []}
+              rowKey={(org) => org.orgId}
+              onOpen={(org) => (onSelectOrg ? () => onSelectOrg(org.orgId) : null)}
+              loading={!compliance && !complianceQuery.error}
+              startSort={{ id: "days", direction: "desc" }}
+              searchLabel="Organization"
+              searchOf={(org) => [org.orgName]}
+              empty="No organizations"
+            />
+          </PortalSection>
+        )}
+        <PortalSection title="Data requests and deleted accounts" detail="Last 30 days">
+          <PortalTable
+            label="Data requests and deleted accounts"
+            one="event"
+            columns={eventsShown}
+            rows={events}
+            rowKey={(event) => `${event.action}-${event.id}`}
+            loading={!compliance && !complianceQuery.error}
+            startSort={{ id: "time", direction: "desc" }}
+            empty="None in the last 30 days"
+          />
+        </PortalSection>
+      </ByOrganization>
       {stepUp.dialog}
       {exportConfirm && !stepUp.dialog && (
         <ConfirmDialog
