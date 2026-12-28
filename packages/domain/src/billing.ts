@@ -107,6 +107,24 @@ export function deadlineHeldByPaymentsOff(
   return offSince !== null && deadline.getTime() > offSince.getTime();
 }
 
+/** Days to pay after payments return, for a deadline the outage reached. */
+export const PAYMENTS_RETURN_DAYS = 7;
+
+/**
+ * Where a lock's deadline moves when payments come back on: a full
+ * `PAYMENTS_RETURN_DAYS` from now, or null when it stands. One that had passed
+ * before payments went off stands, and so does one that is further away.
+ */
+export function deadlineWhenPaymentsReturn(
+  deadline: Date,
+  paymentsOffSince: string,
+  now: Date,
+): Date | null {
+  if (!deadlineHeldByPaymentsOff(deadline, paymentsOffSince)) return null;
+  const earliest = addDays(now, PAYMENTS_RETURN_DAYS);
+  return deadline.getTime() < earliest.getTime() ? earliest : null;
+}
+
 export function evaluateOrganizationBillingAccess(input: BillingAccessInput): BillingAccessResult {
   const now = input.now ?? new Date();
   const status = input.subscriptionStatus ?? null;

@@ -85,7 +85,12 @@ async function readPaymentsOffSince(client: QueryClient): Promise<string | null>
     Sentry.captureException(error, { extra: { context: "payments-switch-read" } });
     return lastRead?.paymentsOffSince ?? null;
   }
-  return data?.enabled === false && typeof data.updated_at === "string" ? data.updated_at : null;
+  const changedAt = typeof data?.updated_at === "string" ? data.updated_at : null;
+  if (data?.enabled === false) return changedAt;
+  // Payments just came back with new deadlines. Hold the old ones a moment
+  // longer, since this process may still have an organization's earlier date.
+  const justBack = changedAt !== null && Date.now() - Date.parse(changedAt) < MEMO_MS;
+  return justBack ? (lastRead?.paymentsOffSince ?? null) : null;
 }
 
 async function readPlatformPolicy(client: QueryClient): Promise<BillingPolicy> {

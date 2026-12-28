@@ -88,7 +88,7 @@ export default function PlatformFeatureFlagsView() {
             turningOff ? (
               <TurningOff entry={pending} />
             ) : (
-              "It comes back for every organization right away."
+              (pending.whenOn ?? "It comes back for every organization right away.")
             )
           }
           confirmLabel={turningOff ? "Turn it off" : "Turn it on"}
