@@ -201,6 +201,10 @@ const MANAGER_PICTURES: HelpPictureName[] = [
   ...["reports", "people", "person", "addStaff", "invite", "status", "access", "permissions"],
   ...["settings", "shifts", "jobs", "absences", "rules", "display", "departments", "roles"],
   ...["certifications", "notes", "coverage", "labels", "activity", "billing"],
+  ...["shiftNotes", "absenceBeside", "repeating", "assignOpen", "addOpen", "print", "bulkDelete"],
+  ...["builder", "suggestions", "plan", "publishWindow", "discardWindow", "recurringDay"],
+  ...["preferences", "importStaff", "invited", "displayStaff", "activityEntry"],
+  ...["deleteOrganization"],
 ] as HelpPictureName[];
 
 describe("the help pictures", () => {

@@ -172,7 +172,7 @@ function logEntry(id, createdAt, actor, action, resourceType, target, details, e
   };
 }
 
-function changeSide(shift, start, end, isChanged = false) {
+export function changeSide(shift, start, end, isChanged = false) {
   const mark = isChanged ? { changed: true } : {};
   return {
     items: [
@@ -333,7 +333,7 @@ const minimumStaff = (id, preferredShiftId, staff) => ({
 });
 
 /** What the Schedule Builder saves, answered as the server does. */
-function saveDraft(cells, viewerId, request) {
+export function saveDraft(cells, viewerId, request) {
   const results = JSON.parse(request.postData()).shifts.map(({ employeeId, date, input }) => {
     let code = "X";
     if (input.absenceTypeId == null) {

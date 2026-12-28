@@ -1,0 +1,242 @@
+{
+  "people": {
+    "people": {
+      "crop": [0, 6, 1005, 614],
+      "corner": [0, 6, 996, 372],
+      "points": { "tabs": [15, 14, 366, 38], "search": [15, 60, 380, 38], "add": [908, 60, 81, 38] }
+    }
+  },
+  "addStaff": { "addStaff": { "crop": [0, 0, 976, 640] } },
+  "invite": { "invite": { "crop": [0, 3, 360, 145] } },
+  "person": {
+    "person": {
+      "crop": [0, 0, 1024, 601],
+      "goesOn": true,
+      "points": {
+        "header": [96, 86, 207, 34],
+        "status": [16, 272, 992, 66],
+        "tabs": [16, 368, 323, 43],
+        "pager": [879, 23, 129, 38]
+      }
+    }
+  },
+  "status": { "status": { "crop": [0, 0, 540, 640] } },
+  "schedule": {
+    "openShifts": { "crop": [0, 138, 960, 532], "goesOn": true, "corner": [0, 138, 752, 288] },
+    "gridParts": {
+      "crop": [0, 133, 652, 537],
+      "goesOn": true,
+      "points": {
+        "open": [17, 246, 635, 78],
+        "person": [17, 324, 635, 52],
+        "shift": [356, 324, 99, 52],
+        "request": [454, 376, 99, 52],
+        "absence": [356, 584, 296, 52],
+        "counts": [17, 636, 635, 34]
+      }
+    },
+    "requestMarks": {
+      "crop": [353, 325, 297, 205],
+      "goesOn": true,
+      "points": { "manager": [454, 376, 99, 52], "claimer": [454, 428, 99, 52] }
+    },
+    "toolbarDates": {
+      "crop": [2, 0, 464, 97],
+      "goesOn": true,
+      "points": { "step": [16, 14, 158, 38], "today": [182, 14, 71, 38], "view": [261, 14, 91, 38] }
+    },
+    "toolbarTools": {
+      "crop": [710, 0, 248, 100],
+      "goesOn": true,
+      "points": {
+        "builder": [762, 14, 40, 38],
+        "requests": [810, 14, 64, 38],
+        "tools": [882, 14, 62, 38]
+      }
+    }
+  },
+  "requests": {
+    "requestParts": {
+      "crop": [0, 0, 760, 230],
+      "goesOn": true,
+      "points": {
+        "day": [33, 57, 42, 35],
+        "what": [151, 57, 221, 35],
+        "answer": [540, 56, 157, 38]
+      }
+    }
+  },
+  "day": {
+    "dayChoices": {
+      "crop": [0, 0, 480, 588],
+      "goesOn": true,
+      "points": {
+        "person": [83, 22, 170, 24],
+        "area": [25, 91, 430, 38],
+        "shifts": [25, 146, 284, 194],
+        "absences": [25, 361, 430, 219]
+      }
+    }
+  },
+  "shiftDay": {
+    "shiftParts": {
+      "crop": [0, 0, 480, 478],
+      "goesOn": true,
+      "points": {
+        "shift": [25, 91, 430, 66],
+        "time": [340, 250, 115, 38],
+        "repeat": [25, 332, 430, 38],
+        "remove": [25, 386, 430, 38],
+        "second": [25, 432, 211, 34],
+        "absence": [244, 432, 211, 34]
+      }
+    }
+  },
+  "shiftMenu": {
+    "cellMenu": {
+      "crop": [0, 0, 160, 117],
+      "points": { "copy": [5, 5, 150, 32], "paste": [5, 39, 150, 32], "clear": [5, 80, 150, 32] }
+    }
+  },
+  "toolsMenu": {
+    "tools": {
+      "crop": [0, 0, 258.859375, 219],
+      "points": {
+        "reuse": [5, 148, 249, 66],
+        "remove": [5, 114, 249, 32],
+        "share": [5, 5, 249, 66],
+        "history": [5, 73, 249, 32]
+      }
+    }
+  },
+  "pastDay": {
+    "pastDayParts": {
+      "crop": [0, 0, 480, 355],
+      "goesOn": true,
+      "points": { "day": [25, 91, 430, 66], "correct": [21, 305, 438, 38] }
+    }
+  },
+  "built": {
+    "schedule": { "crop": [0, 138, 960, 539], "goesOn": true, "corner": [0, 138, 844, 302] }
+  },
+  "draftBanner": {
+    "draft": {
+      "crop": [0, 0, 928, 50],
+      "points": {
+        "changes": [46, 16, 89, 16],
+        "discard": [755, 8, 78, 34],
+        "publish": [840, 8, 74, 34]
+      }
+    }
+  },
+  "dayView": {
+    "dayParts": {
+      "crop": [0, 206, 960, 256],
+      "goesOn": true,
+      "points": {
+        "area": [37, 206, 920, 48],
+        "shift": [487, 259, 221, 26],
+        "change": [708, 373, 221, 26],
+        "add": [59, 410, 118, 34]
+      }
+    }
+  },
+  "monthView": { "month": { "crop": [0, 133, 960, 567] } },
+  "scheduleNames": {
+    "openShifts": { "crop": [0, 92, 783, 546], "goesOn": true, "corner": [0, 92, 434, 156] },
+    "gridParts": {
+      "crop": [0, 87, 783, 551],
+      "goesOn": true,
+      "points": {
+        "open": [17, 203, 766, 44],
+        "person": [17, 247, 766, 52],
+        "shift": [432, 247, 175, 52],
+        "request": [607, 299, 175, 52],
+        "absence": [432, 507, 351, 52],
+        "counts": [17, 559, 766, 67]
+      }
+    },
+    "requestMarks": {
+      "crop": [430, 248, 353, 205],
+      "goesOn": true,
+      "points": { "manager": [607, 299, 175, 52], "claimer": [607, 351, 175, 52] }
+    }
+  },
+  "builtNames": {
+    "schedule": { "crop": [0, 92, 783, 542], "goesOn": true, "corner": [0, 92, 434, 152] }
+  },
+  "offer": {
+    "offerParts": {
+      "crop": [0, 79, 480, 315],
+      "goesOn": true,
+      "points": {
+        "drop": [25, 91, 211, 40],
+        "offer": [25, 145, 430, 75],
+        "callOff": [25, 232, 430, 96]
+      }
+    }
+  },
+  "trade": {
+    "tradeParts": {
+      "crop": [0, 79, 480, 340],
+      "goesOn": true,
+      "points": {
+        "swap": [244, 91, 211, 40],
+        "give": [42, 161, 203, 65],
+        "get": [42, 254, 206, 87],
+        "ask": [312, 369, 126, 38]
+      }
+    }
+  },
+  "callOff": {
+    "callOffParts": {
+      "crop": [0, 0, 480, 600],
+      "goesOn": true,
+      "points": { "callOff": [25, 232, 430, 96] }
+    }
+  },
+  "claim": { "claim": { "crop": [0, 0, 480, 190] } },
+  "asked": {
+    "asked": {
+      "crop": [0, 0, 760, 292],
+      "goesOn": true,
+      "points": {
+        "find": [21, 73, 718, 38],
+        "what": [151, 265, 339, 15],
+        "answer": [547, 244, 150, 38]
+      }
+    }
+  },
+  "reports": {
+    "reports": {
+      "crop": [0, 0, 1317, 620],
+      "corner": [0, 0, 668, 243],
+      "points": {
+        "filters": [16, 89, 1285, 62],
+        "run": [1057, 31, 138, 38],
+        "export": [1203, 31, 98, 38]
+      }
+    }
+  },
+  "settings": {
+    "settings": {
+      "crop": [0, 0, 1100, 620],
+      "corner": [0, 0, 828, 302],
+      "points": { "sections": [0, 0, 256, 620] }
+    }
+  },
+  "home": {
+    "home": {
+      "crop": [0, 0, 1100, 673],
+      "corner": [0, 0, 1044, 389],
+      "points": { "week": [16, 73, 384, 580], "shift": [420, 73, 648, 251] }
+    }
+  },
+  "profile": {
+    "profile": {
+      "crop": [0, 0, 1024, 900],
+      "corner": [0, 0, 498, 178],
+      "points": { "tabs": [16, 287, 385, 43], "email": [35, 497, 469, 61] }
+    }
+  }
+}

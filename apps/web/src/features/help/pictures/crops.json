@@ -1,0 +1,347 @@
+{
+  "alerts": { "alerts": { "crop": [0, 0, 860, 458.84375], "corner": [0, 0, 484, 177] } },
+  "alertOpen": {
+    "alertOpen": {
+      "crop": [0, 0, 860, 364],
+      "points": {
+        "isNew": [57, 188, 238, 17],
+        "change": [72, 233, 427, 15],
+        "open": [57, 325, 214, 16]
+      }
+    }
+  },
+  "alertSettings": {
+    "alertSettings": {
+      "crop": [0, 0, 868, 575],
+      "points": { "inApp": [686, 110, 42, 16], "email": [774, 110, 33, 16] }
+    }
+  },
+  "security": { "security": { "crop": [0, 0, 868, 480] } },
+  "calendar": { "calendar": { "crop": [0, 0, 868, 237], "corner": [0, 0, 460, 167] } },
+  "privacy": {
+    "privacy": {
+      "crop": [0, 0, 868, 396],
+      "points": { "cookies": [697, 98, 132, 34], "remove": [641, 325, 188, 34] }
+    }
+  },
+  "memberDay": { "memberDay": { "crop": [0, 0, 960, 312] } },
+  "access": { "access": { "crop": [0, 0, 520, 285.1875], "corner": [0, 0, 486, 168] } },
+  "permissions": {
+    "permissions": {
+      "crop": [0, 0, 680, 520],
+      "points": { "view": [525, 159, 28, 15], "edit": [600, 159, 22, 15] }
+    }
+  },
+  "importStaff": {
+    "importStaff": {
+      "crop": [0, 0, 720, 583.796875],
+      "points": {
+        "file": [33, 99, 654, 181],
+        "needs": [33, 300, 654, 20],
+        "template": [509, 439, 163, 38]
+      }
+    }
+  },
+  "memberPeople": { "memberPeople": { "crop": [0, 0, 960, 480], "corner": [0, 0, 960, 350] } },
+  "invited": {
+    "invited": {
+      "crop": [0, 0, 498, 106],
+      "points": {
+        "state": [72, 34, 179, 16],
+        "resend": [307, 36, 76, 34],
+        "revoke": [388, 36, 75, 34]
+      }
+    }
+  },
+  "shiftNotes": {
+    "shiftNotes": {
+      "crop": [0, 374, 480, 185],
+      "goesOn": true,
+      "points": { "note": [26, 459, 428, 44] }
+    }
+  },
+  "repeating": {
+    "repeating": {
+      "crop": [0, 0, 480, 976],
+      "points": {
+        "often": [25, 134, 430, 62],
+        "days": [25, 212, 430, 74],
+        "start": [25, 304, 419, 57],
+        "ends": [25, 679, 169, 130],
+        "count": [25, 844, 430, 44]
+      }
+    }
+  },
+  "absenceBeside": {
+    "absenceBeside": {
+      "crop": [0, 0, 480, 560],
+      "points": {
+        "kind": [32, 311, 416, 44],
+        "when": [41, 368, 398, 32],
+        "time": [38, 413, 404, 30],
+        "remove": [368, 477, 82, 22]
+      }
+    }
+  },
+  "assignOpen": {
+    "assignOpen": {
+      "crop": [0, 0, 480, 688.4375],
+      "points": {
+        "shift": [50, 104, 380, 67],
+        "free": [33, 468, 414, 64],
+        "assign": [245, 637, 202, 38]
+      }
+    }
+  },
+  "addOpen": {
+    "addOpen": {
+      "crop": [0, 0, 480, 463.296875],
+      "points": {
+        "shift": [33, 99, 414, 88],
+        "job": [33, 203, 414, 64],
+        "many": [33, 282, 414, 62],
+        "add": [245, 412, 202, 38]
+      }
+    }
+  },
+  "print": {
+    "print": {
+      "crop": [0, 0, 480, 570.5],
+      "points": {
+        "view": [33, 89, 414, 64],
+        "size": [33, 173, 414, 64],
+        "areas": [34, 284, 412, 41],
+        "preview": [342, 520, 105, 38]
+      }
+    }
+  },
+  "bulkDelete": {
+    "bulkDelete": {
+      "crop": [0, 0, 960, 518],
+      "goesOn": true,
+      "points": { "picked": [342, 364, 200, 52], "review": [738, 22, 116, 38] }
+    }
+  },
+  "builder": {
+    "builder": {
+      "crop": [0, 0, 760, 720],
+      "points": {
+        "build": [36, 394, 688, 38],
+        "suggestions": [21, 504, 96, 15],
+        "short": [321, 593, 81, 38]
+      }
+    }
+  },
+  "suggestions": {
+    "suggestions": {
+      "crop": [0, 570, 760, 390],
+      "points": {
+        "all": [567, 640, 157, 34],
+        "one": [36, 704, 688, 117],
+        "apply": [617, 745, 96, 34]
+      }
+    }
+  },
+  "plan": {
+    "plan": {
+      "crop": [0, 0, 760, 404],
+      "goesOn": true,
+      "points": {
+        "plan": [36, 237, 239, 15],
+        "after": [36, 296, 688, 18],
+        "apply": [36, 326, 688, 38]
+      }
+    }
+  },
+  "publishWindow": {
+    "publishWindow": {
+      "crop": [0, 0, 560, 369.9375],
+      "points": {
+        "gaps": [33, 106, 273, 17],
+        "yours": [33, 135, 494, 151],
+        "publish": [379, 319, 148, 38]
+      }
+    }
+  },
+  "discardWindow": {
+    "discardWindow": {
+      "crop": [0, 0, 560, 438.53125],
+      "points": { "yours": [33, 104, 494, 151], "discard": [375, 388, 152, 38] }
+    }
+  },
+  "recurring": { "recurring": { "crop": [0, 0, 936, 411], "goesOn": true } },
+  "recurringDay": {
+    "recurringDay": {
+      "crop": [0, 0, 565.21875, 567],
+      "points": {
+        "work": [25, 104, 341, 58],
+        "absences": [25, 183, 515, 285],
+        "clear": [17, 518, 262, 34],
+        "done": [287, 518, 262, 38]
+      }
+    }
+  },
+  "preferences": {
+    "preferences": {
+      "crop": [0, 0, 520, 377.859375],
+      "points": { "any": [33, 99, 454, 61], "some": [33, 168, 454, 61], "only": [33, 238, 454, 61] }
+    }
+  },
+  "labels": { "labels": { "crop": [0, 0, 820, 419] } },
+  "departments": {
+    "departments": {
+      "crop": [0, 0, 820, 926],
+      "points": {
+        "department": [71, 184, 643, 36],
+        "area": [85, 237, 631, 36],
+        "addArea": [81, 392, 702, 34],
+        "addDepartment": [37, 572, 746, 34],
+        "teams": [37, 716, 175, 20]
+      }
+    }
+  },
+  "roles": {
+    "roles": {
+      "crop": [0, 0, 820, 382],
+      "goesOn": true,
+      "points": {
+        "name": [77, 184, 36, 16],
+        "limit": [288, 184, 84, 16],
+        "requires": [500, 184, 54, 16]
+      }
+    }
+  },
+  "certifications": { "certifications": { "crop": [0, 0, 820, 404] } },
+  "display": {
+    "display": {
+      "crop": [0, 0, 820, 613],
+      "goesOn": true,
+      "points": { "codes": [39, 169, 742, 209], "names": [39, 394, 742, 207] }
+    },
+    "displayStaff": {
+      "crop": [0, 755, 820, 367],
+      "points": { "changed": [21, 790, 778, 70], "who": [21, 859, 778, 70] }
+    }
+  },
+  "rules": { "rules": { "crop": [0, 0, 820, 978] } },
+  "shifts": {
+    "shifts": {
+      "crop": [0, 0, 820, 611],
+      "goesOn": true,
+      "corner": [0, 0, 774, 270],
+      "points": {
+        "name": [54, 174, 350, 59],
+        "code": [416, 174, 350, 59],
+        "color": [54, 245, 712, 63],
+        "times": [54, 320, 493, 61],
+        "rest": [561, 320, 120, 61],
+        "add": [37, 565, 746, 34]
+      }
+    }
+  },
+  "jobs": {
+    "jobs": {
+      "crop": [0, 0, 820, 898],
+      "goesOn": true,
+      "points": {
+        "without": [21, 95, 778, 79],
+        "name": [71, 455, 518, 61],
+        "short": [599, 455, 150, 61],
+        "placement": [71, 558, 678, 42],
+        "times": [71, 642, 678, 64],
+        "who": [71, 748, 678, 64]
+      }
+    }
+  },
+  "absences": {
+    "absences": {
+      "crop": [0, 0, 820, 434],
+      "goesOn": true,
+      "points": {
+        "code": [54, 220, 120, 61],
+        "name": [184, 220, 582, 61],
+        "color": [54, 293, 712, 69]
+      }
+    }
+  },
+  "coverage": {
+    "coverage": {
+      "crop": [0, 0, 820, 660],
+      "points": {
+        "same": [67, 437, 686, 20],
+        "least": [67, 471, 686, 38],
+        "most": [67, 576, 686, 38]
+      }
+    }
+  },
+  "notes": {
+    "notes": {
+      "crop": [0, 0, 820, 518],
+      "points": {
+        "name": [54, 190, 712, 61],
+        "color": [54, 263, 712, 59],
+        "add": [37, 451, 746, 34]
+      }
+    }
+  },
+  "billing": {
+    "billing": {
+      "crop": [0, 0, 820, 784],
+      "goesOn": true,
+      "points": {
+        "left": [86, 205, 39, 36],
+        "start": [628, 427, 151, 38],
+        "seats": [41, 571, 363, 213]
+      }
+    }
+  },
+  "deleteOrganization": { "deleteOrganization": { "crop": [0, 0, 820, 242] } },
+  "activity": {
+    "activity": {
+      "crop": [0, 0, 820, 556],
+      "points": {
+        "period": [283, 99, 196, 32],
+        "search": [20, 146, 230, 38],
+        "kind": [258, 146, 114, 38],
+        "auto": [380, 157, 160, 15]
+      }
+    }
+  },
+  "activityEntry": {
+    "activityEntry": {
+      "crop": [0, 0, 600, 306.5],
+      "points": {
+        "who": [83, 60, 344, 15],
+        "before": [48, 181, 52, 15],
+        "after": [315, 181, 44, 15]
+      }
+    }
+  },
+  "acceptInvitation": {
+    "acceptInvitation": {
+      "crop": [0, 0, 568, 710],
+      "points": {
+        "expires": [51, 239, 466, 33],
+        "email": [40, 290, 488, 80],
+        "password": [40, 385, 488, 175],
+        "accept": [40, 617, 488, 44]
+      }
+    }
+  },
+  "login": {
+    "login": {
+      "crop": [0, 0, 568, 608],
+      "points": {
+        "organization": [226, 191, 116, 21],
+        "forgot": [349, 437, 111, 16],
+        "other": [198, 541, 172, 16]
+      }
+    }
+  },
+  "forgotPassword": {
+    "forgotPassword": {
+      "crop": [0, 0, 568, 495],
+      "points": { "email": [40, 259, 488, 80], "send": [40, 359, 488, 44] }
+    }
+  }
+}

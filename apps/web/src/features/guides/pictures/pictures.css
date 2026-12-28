@@ -198,7 +198,7 @@
 }
 .dark .dg-picture__p20 {
   background-color: rgb(2, 7, 15);
-  border-bottom: 1px solid lab(100 0 0 / 0.12);
+  border-bottom: 1px solid oklch(1 0 0 / 0.12);
   clip-path: inset(0px 620.36px 0px 0px);
 }
 .dg-picture__p21 {
@@ -235,7 +235,7 @@
   clip-path: inset(0px 620.36px 0px 0px);
 }
 .dark .dg-picture__p25 {
-  border-bottom: 1px solid lab(100 0 0 / 0.12);
+  border-bottom: 1px solid oklch(1 0 0 / 0.12);
   border-left: 3px solid rgba(0, 0, 0, 0);
   clip-path: inset(0px 620.36px 0px 0px);
 }
@@ -307,7 +307,7 @@
   clip-path: inset(0px 620.36px 69.94px 0px);
 }
 .dark .dg-picture__p32 {
-  border-bottom: 1px solid lab(100 0 0 / 0.12);
+  border-bottom: 1px solid oklch(1 0 0 / 0.12);
   border-left: 3px solid rgba(0, 0, 0, 0);
   clip-path: inset(0px 620.36px 69.94px 0px);
 }
@@ -351,10 +351,10 @@
   border-radius: 3.35544e7px;
 }
 .dark .dg-picture__p36 {
-  border-top: 1px solid lab(100 0 0 / 0.12);
-  border-right: 1px solid lab(100 0 0 / 0.12);
-  border-bottom: 1px solid lab(100 0 0 / 0.12);
-  border-left: 1px solid lab(100 0 0 / 0.12);
+  border-top: 1px solid oklch(1 0 0 / 0.12);
+  border-right: 1px solid oklch(1 0 0 / 0.12);
+  border-bottom: 1px solid oklch(1 0 0 / 0.12);
+  border-left: 1px solid oklch(1 0 0 / 0.12);
   border-radius: 3.35544e7px;
 }
 .dg-picture__p37 {
@@ -929,12 +929,12 @@
 .dg-picture__p94 {
   font: 500 14px/17px var(--font-sans);
   color: rgb(82, 82, 82);
-  clip-path: inset(0px 0.77px 0px 0px);
+  clip-path: inset(0px 0.75px 0px 0px);
 }
 .dark .dg-picture__p94 {
   font: 500 14px/17px var(--font-sans);
   color: rgb(161, 161, 170);
-  clip-path: inset(0px 0.77px 0px 0px);
+  clip-path: inset(0px 0.75px 0px 0px);
 }
 .dg-picture__p95 {
   background-color: rgb(255, 255, 255);
@@ -4558,14 +4558,6 @@
     100% 100%,
     100% 100%,
     100% 100%;
-  background-repeat: repeat, repeat, repeat, repeat, repeat, repeat;
-  background-position:
-    0% 0%,
-    0% 0%,
-    0% 0%,
-    0% 0%,
-    0% 0%,
-    0% 0%;
   box-shadow:
     rgba(29, 59, 168, 0.12) 0px 2px 6px 0px,
     rgba(29, 59, 168, 0.22) 0px 18px 40px 0px;
@@ -4932,14 +4924,6 @@
     100% 100%,
     100% 100%,
     100% 100%;
-  background-repeat: repeat, repeat, repeat, repeat, repeat, repeat;
-  background-position:
-    0% 0%,
-    0% 0%,
-    0% 0%,
-    0% 0%,
-    0% 0%,
-    0% 0%;
   box-shadow:
     rgba(255, 255, 255, 0.08) 0px 0px 0px 1px,
     rgba(0, 0, 0, 0.55) 0px 16px 40px 0px;
@@ -5156,10 +5140,10 @@
   font-variant-numeric: tabular-nums;
 }
 .dg-picture__p546 {
-  border-top: 1px solid lab(100 0 0 / 0.12);
-  border-right: 1px solid lab(100 0 0 / 0.12);
-  border-bottom: 1px solid lab(100 0 0 / 0.12);
-  border-left: 1px solid lab(100 0 0 / 0.12);
+  border-top: 1px solid oklch(1 0 0 / 0.12);
+  border-right: 1px solid oklch(1 0 0 / 0.12);
+  border-bottom: 1px solid oklch(1 0 0 / 0.12);
+  border-left: 1px solid oklch(1 0 0 / 0.12);
   border-radius: 3.35544e7px;
 }
 .dg-picture__p547 {

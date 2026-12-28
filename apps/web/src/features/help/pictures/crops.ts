@@ -1,233 +1,546 @@
-type Crop = [left: number, top: number, width: number, height: number];
+import guideCrops from "@/features/guides/pictures/crops.json";
+import helpCrops from "./crops.json";
 
-interface Shot {
-  /** The app's screens: Learn DubGrid's, the Help page's own, or a phone's. */
-  from: "guides" | "help" | "phone";
-  of: string;
-  /** Ends where no words, icon or button do, which `crops.test.ts` checks. */
-  crop: Crop;
-  /** The corner shown on a topic's card, for a picture that has one. */
-  peek?: Crop;
-  /** What each line of the picture's key is about, in the same order. */
-  points?: Crop[];
+type Box = [left: number, top: number, width: number, height: number];
+
+/** What the picture scripts measured for one picture: `scripts/guide-pictures/help-crops.mjs`. */
+interface Measured {
+  crop: number[];
+  /** The part a topic's card shows. */
+  corner?: number[];
+  /** Each numbered part, or null once the app no longer has it. */
+  points?: Record<string, number[] | null>;
+  /** The screen goes on past the picture, which then ends with its ground. */
+  goesOn?: boolean;
 }
 
 interface HelpPicture {
-  shot: Shot;
+  /** The app's screens: Learn DubGrid's, the Help page's own, or a phone's. */
+  from: "guides" | "help" | "phone";
+  of: string;
   /** The same screen where the organization's schedule names each shift in full. */
-  named?: Shot;
-  /** The widest it stands on a page. */
-  widest: number;
-  /** The screen goes on past the picture, which then ends with its ground. */
-  goesOn?: true;
-  /** What to notice, a line for each of the shot's points. */
-  key?: string[];
+  named?: string;
+  /** The widest it stands on a page, when its own size doesn't say. */
+  widest?: number;
+  /** What to notice, a line for each part the picture numbers. */
+  key?: Record<string, string>;
 }
 
 const PAGE_WIDTH = 640;
 const WINDOW_WIDTH = 400;
+/** Tall windows, so the key beside one starts in view. */
+const PANEL_WIDTH = 340;
+const PHONE: Box = [0, 0, 468, 745];
 
-const guide = (of: string, crop: Crop, peek?: Crop): Shot => ({ from: "guides", of, crop, peek });
-const help = (of: string, width: number, height: number, peek?: Crop): Shot => ({
-  from: "help",
-  of,
-  crop: [0, 0, width, height],
-  peek,
-});
-const phone = (of: string): HelpPicture => ({
-  shot: { from: "phone", of, crop: [0, 0, 468, 745] },
-  widest: 260,
-  goesOn: true,
-});
-
-/** A screen seen whole, with its ground all round. */
-const whole = (shot: Shot): HelpPicture => ({ shot, widest: PAGE_WIDTH });
-/** The top of a screen that goes on. */
-const top = (shot: Shot, named?: Shot): HelpPicture => ({
-  shot,
-  named,
-  widest: PAGE_WIDTH,
-  goesOn: true,
-});
-/** A window or menu, never larger than it is in the app. */
-const opened = (shot: Shot): HelpPicture => {
-  const width = shot.crop[2];
-  return { shot, widest: Math.min(width, width > 600 ? PAGE_WIDTH : WINDOW_WIDTH) };
+const MEASURED: Record<"guides" | "help", Record<string, Record<string, Measured>>> = {
+  guides: guideCrops,
+  help: helpCrops,
 };
 
-/** A close-up of what a passage explains, with each part numbered in a key. */
-const closeUp = (
-  shot: Shot,
-  points: [line: string, point: Crop, named?: Crop][],
-  { widest = shot.crop[2], named }: { widest?: number; named?: Shot } = {},
-): HelpPicture => ({
-  shot: { ...shot, points: points.map(([, point]) => point) },
-  named: named && { ...named, points: points.map(([, point, other]) => other ?? point) },
-  widest,
-  key: points.map(([line]) => line),
+const guide = (of: string, more: Partial<HelpPicture> = {}): HelpPicture => ({
+  from: "guides",
+  of,
+  ...more,
 });
+const help = (of: string, more: Partial<HelpPicture> = {}): HelpPicture => ({
+  from: "help",
+  of,
+  ...more,
+});
+const phone = (of: string): HelpPicture => ({ from: "phone", of, widest: 260 });
 
-/** Every picture the Help page can show, and the part of the screen it shows. */
+/** Every picture the Help page can show, and what its key says. */
 export const HELP_PICTURES = {
-  schedule: top(
-    guide("built", [0, 104, 960, 494], [0, 104, 746, 285]),
-    guide("builtNames", [0, 104, 958, 484], [0, 104, 782, 295]),
-  ),
-  openShifts: top(
-    guide("schedule", [0, 104, 960, 479], [0, 104, 750, 272]),
-    guide("scheduleNames", [0, 104, 958, 455], [0, 104, 782, 298]),
-  ),
-  memberDay: whole(help("memberDay", 960, 312)),
-  month: top(guide("monthView", [0, 60, 960, 525])),
-  tools: opened(guide("toolsMenu", [0, 0, 258, 219])),
-  draft: opened(guide("draftBanner", [0, 0, 928, 50])),
-  claim: opened(guide("claim", [0, 0, 480, 190])),
-  asked: opened(guide("asked", [0, 0, 760, 322])),
-  recurring: top(help("recurring", 936, 410)),
-  home: whole(guide("home", [6, 58, 1076, 609], [6, 58, 1037, 354])),
-  reports: top(guide("reports", [0, 14, 1317, 590], [0, 14, 668, 238])),
-  alerts: whole(help("alerts", 860, 480, [0, 0, 484, 183])),
-  alertSettings: whole(help("alertSettings", 868, 575)),
-  people: top(guide("people", [0, 8, 997, 462], [0, 8, 996, 372])),
-  memberPeople: top(help("memberPeople", 960, 470, [0, 0, 960, 352])),
-  person: top(guide("person", [0, 65, 1024, 420])),
-  addStaff: opened(guide("addStaff", [0, 0, 976, 505])),
-  invite: opened(guide("invite", [0, 27, 360, 94])),
-  status: opened(guide("status", [0, 0, 540, 308])),
-  access: { shot: help("access", 520, 285, [0, 0, 486, 166]), widest: WINDOW_WIDTH },
-  permissions: top(help("permissions", 680, 500)),
-  profile: top(guide("profile", [0, 62, 1024, 505], [0, 60, 484, 182])),
-  security: top(help("security", 868, 406)),
-  calendar: whole(help("calendar", 868, 237, [0, 0, 460, 173])),
-  settings: top(guide("settings", [0, 0, 1100, 502], [0, 0, 828, 285])),
-  shifts: top(help("shifts", 820, 438, [0, 0, 774, 274])),
-  jobs: top(help("jobs", 820, 455)),
-  absences: top(help("absences", 820, 435)),
-  rules: top(help("rules", 820, 402)),
-  display: top(help("display", 820, 400)),
-  departments: whole(help("departments", 820, 621)),
-  roles: whole(help("roles", 820, 422)),
-  certifications: whole(help("certifications", 820, 404)),
-  notes: whole(help("notes", 820, 291)),
-  coverage: top(help("coverage", 820, 476)),
-  labels: whole(help("labels", 820, 419)),
-  activity: top(help("activity", 820, 542)),
-  billing: top(help("billing", 820, 490)),
-  gridParts: closeUp(
-    guide("schedule", [0, 135, 652, 533]),
-    [
-      ["Open Shifts: shifts that still need someone.", [17, 246, 635, 77], [17, 203, 940, 43]],
-      ["A person's row, one day in each column.", [17, 324, 635, 52], [17, 247, 940, 52]],
-      ["A shift.", [361, 328, 89, 44], [436, 251, 167, 44]],
-      ["A shift with a request waiting.", [459, 381, 90, 43], [611, 303, 167, 44]],
-      [
-        "An absence, always striped. Days in a row are one bar.",
-        [361, 589, 287, 43],
-        [436, 511, 517, 44],
-      ],
-      ["How many are scheduled. Red means short.", [17, 637, 635, 31], [17, 560, 940, 63]],
-    ],
-    { widest: PAGE_WIDTH, named: guide("scheduleNames", [0, 90, 957, 540]) },
-  ),
-  toolbarDates: closeUp(guide("schedule", [0, 0, 365, 58]), [
-    ["Move back or forward.", [16, 14, 158, 38]],
-    ["Go to the current period.", [182, 14, 71, 38]],
-    ["Choose Day, 1 Week, 2 Weeks or Month.", [261, 14, 91, 38]],
-  ]),
-  toolbarTools: closeUp(guide("schedule", [750, 0, 210, 58]), [
-    ["Schedule Builder.", [762, 14, 40, 38]],
-    ["Shift requests, with how many need you.", [810, 14, 64, 38]],
-    ["More tools, such as Print and Bulk Delete.", [882, 14, 62, 38]],
-  ]),
-  dayParts: closeUp(
-    guide("dayView", [0, 130, 960, 319]),
-    [
-      ["Who works, and what needs a look.", [16, 136, 220, 20]],
-      ["A schedule area. Select it to fold it.", [37, 212, 172, 30]],
-      ["A shift, from when it starts to when it ends.", [487, 259, 221, 26]],
-      ["A change staff can't see yet.", [708, 373, 221, 26]],
-      ["Ask for more staff that day.", [71, 415, 102, 22]],
-    ],
-    { widest: PAGE_WIDTH },
-  ),
-  dayChoices: closeUp(
-    guide("day", [0, 0, 480, 518]),
-    [
-      ["Whose day it is.", [25, 24, 356, 46]],
-      ["The schedule area to work in.", [25, 91, 430, 38]],
-      ["Shifts this person can work, with their times.", [25, 146, 284, 194]],
-      ["Absences, for the whole day.", [25, 361, 430, 153]],
-    ],
-    { widest: 340 },
-  ),
-  shiftParts: closeUp(
-    guide("shiftDay", [0, 0, 480, 482]),
-    [
-      ["The shift and its schedule area.", [25, 91, 430, 66]],
-      ["Start or end at a different time.", [340, 250, 115, 38]],
-      ["Repeat it on other days.", [25, 332, 430, 38]],
-      ["Take it off the day.", [25, 386, 430, 38]],
-      ["Work a second shift the same day.", [25, 432, 211, 34]],
-      ["Record a late arrival or an early leave.", [244, 432, 211, 34]],
-    ],
-    { widest: 340 },
-  ),
-  cellMenu: closeUp(guide("shiftMenu", [0, 0, 160, 117]), [
-    ["Copy this day.", [5, 5, 150, 32]],
-    ["Put a copied day here.", [5, 39, 150, 32]],
-    ["Take everything off this day.", [5, 80, 150, 32]],
-  ]),
-  pastDayParts: closeUp(
-    guide("pastDay", [0, 0, 480, 356]),
-    [
-      ["The day as it was worked, to read.", [25, 91, 430, 138]],
-      ["Change it. Staff aren't sent an alert.", [21, 305, 438, 38]],
-    ],
-    { widest: 340 },
-  ),
-  requestMarks: closeUp(
-    guide("schedule", [454, 377, 199, 104]),
-    [
-      ["An amber corner: a manager has to decide.", [459, 381, 90, 43], [611, 303, 167, 44]],
-      ["Dashed: the shift this person would get.", [459, 433, 90, 43], [611, 355, 167, 44]],
-    ],
-    { widest: 260, named: guide("scheduleNames", [607, 299, 350, 104]) },
-  ),
-  offerParts: closeUp(
-    guide("offer", [0, 78, 480, 316]),
-    [
-      ["Choose Drop shift.", [25, 91, 211, 40]],
-      ["Offer it to teammates. It stays yours until a claim is approved.", [25, 145, 430, 75]],
-      ["Or call off, if you can't work it.", [25, 232, 430, 95]],
-      ["Send it to everyone who can work it.", [25, 343, 430, 38]],
-    ],
-    { widest: 340 },
-  ),
-  tradeParts: closeUp(
-    guide("trade", [0, 78, 480, 356]),
-    [
-      ["Choose Swap, then a teammate's shift.", [244, 91, 211, 40]],
-      ["The shift you give up.", [41, 158, 397, 72]],
-      ["The shift you get.", [41, 250, 397, 94]],
-      ["Ask your teammate.", [312, 369, 126, 38]],
-    ],
-    { widest: 340 },
-  ),
-  requestParts: closeUp(
-    guide("requests", [0, 0, 760, 246]),
-    [
-      ["The day of the shift.", [31, 55, 46, 40]],
-      ["Who asked. The arrow says a pickup, a swap or a call-off.", [105, 119, 42, 40]],
-      ["What they ask for.", [149, 119, 342, 40]],
-      ["Your answer.", [540, 56, 157, 38]],
-      ["Open the details.", [709, 185, 24, 32]],
-    ],
-    { widest: PAGE_WIDTH },
-  ),
+  schedule: guide("built", { named: "builtNames" }),
+  openShifts: guide("schedule", { named: "scheduleNames" }),
+  gridParts: guide("schedule", {
+    named: "scheduleNames",
+    widest: PAGE_WIDTH,
+    key: {
+      open: "Open Shifts: shifts that still need someone.",
+      person: "A person's row, one day in each column.",
+      shift: "A shift.",
+      request: "A shift with a request waiting.",
+      absence: "An absence, always striped. Days in a row are one bar.",
+      counts: "How many are scheduled. Red means short.",
+    },
+  }),
+  requestMarks: guide("schedule", {
+    named: "scheduleNames",
+    widest: 260,
+    key: {
+      manager: "An amber corner: a manager has to decide.",
+      claimer: "Dashed: the shift this person would get.",
+    },
+  }),
+  toolbarDates: guide("schedule", {
+    key: {
+      step: "Move back or forward.",
+      today: "Go to the current period.",
+      view: "Choose Day, 1 Week, 2 Weeks or Month.",
+    },
+  }),
+  toolbarTools: guide("schedule", {
+    key: {
+      builder: "Schedule Builder.",
+      requests: "Shift requests, with how many need you.",
+      tools: "More tools, such as Print and Bulk Delete.",
+    },
+  }),
+  month: guide("monthView"),
+  dayParts: guide("dayView", {
+    widest: PAGE_WIDTH,
+    key: {
+      area: "A schedule area. Select it to fold it.",
+      shift: "A shift, from when it starts to when it ends.",
+      change: "A change staff can't see yet.",
+      add: "Ask for more staff that day.",
+    },
+  }),
+  memberDay: help("memberDay", { widest: PAGE_WIDTH }),
+  dayChoices: guide("day", {
+    widest: PANEL_WIDTH,
+    key: {
+      person: "Whose day it is.",
+      area: "The schedule area to work in.",
+      shifts: "Shifts this person can work, with their times.",
+      absences: "Absences, for the whole day.",
+    },
+  }),
+  shiftParts: guide("shiftDay", {
+    widest: PANEL_WIDTH,
+    key: {
+      shift: "The shift and its schedule area.",
+      time: "Start or end at a different time.",
+      repeat: "Repeat it on other days.",
+      remove: "Take it off the day.",
+      second: "Work a second shift the same day.",
+      absence: "Record a late arrival or an early leave.",
+    },
+  }),
+  shiftNotes: help("shiftNotes", {
+    widest: PANEL_WIDTH,
+    key: { note: "Turn a schedule note on or off for this shift." },
+  }),
+  absenceBeside: help("absenceBeside", {
+    widest: PANEL_WIDTH,
+    key: {
+      kind: "Why they missed part of the shift.",
+      when: "Whether they left early or arrived late.",
+      time: "The time they left or arrived.",
+      remove: "Take the absence off.",
+    },
+  }),
+  repeating: help("repeating", {
+    widest: PANEL_WIDTH,
+    key: {
+      often: "How often it repeats.",
+      days: "The days it falls on.",
+      start: "The first day.",
+      ends: "When it stops.",
+      count: "How many shifts this makes.",
+    },
+  }),
+  cellMenu: guide("shiftMenu", {
+    key: {
+      copy: "Copy this day.",
+      paste: "Put a copied day here.",
+      clear: "Take everything off this day.",
+    },
+  }),
+  pastDayParts: guide("pastDay", {
+    widest: PANEL_WIDTH,
+    key: {
+      day: "The day as it was worked, to read.",
+      correct: "Change it. Staff aren't sent an alert.",
+    },
+  }),
+  assignOpen: help("assignOpen", {
+    widest: PANEL_WIDTH,
+    key: {
+      shift: "The open shift, and why it is open.",
+      free: "Someone who can work it, and what they have that day.",
+      assign: "Put the person you select on the draft.",
+    },
+  }),
+  addOpen: help("addOpen", {
+    widest: PANEL_WIDTH,
+    key: {
+      shift: "The shift that needs more people.",
+      job: "The job, if it needs one.",
+      many: "How many more people.",
+      add: "Staff see it right away.",
+    },
+  }),
+  claim: guide("claim"),
+  tools: guide("toolsMenu", {
+    key: {
+      reuse: "Fill this period from an earlier one or from recurring schedules.",
+      remove: "Remove many shifts at once.",
+      share: "Print the schedule or download it.",
+      history: "See each earlier publish.",
+    },
+  }),
+  print: help("print", {
+    widest: PANEL_WIDTH,
+    key: {
+      view: "One week or two on a page.",
+      size: "How large the words are.",
+      areas: "Which schedule areas to print.",
+      preview: "See the pages before you print.",
+    },
+  }),
+  bulkDelete: help("bulkDelete", {
+    widest: PAGE_WIDTH,
+    key: { picked: "Days you've selected.", review: "Check the list before anything is removed." },
+  }),
+  builder: help("builder", {
+    widest: PAGE_WIDTH,
+    key: {
+      build: "Have Auto-build plan the short shifts.",
+      suggestions: "How many are scheduled out of how many are needed.",
+      short: "A short shift.",
+    },
+  }),
+  suggestions: help("suggestions", {
+    widest: PAGE_WIDTH,
+    key: {
+      all: "Apply every suggestion for this day.",
+      one: "One suggestion, and what it fixes.",
+      apply: "Apply this suggestion.",
+    },
+  }),
+  plan: help("plan", {
+    widest: PAGE_WIDTH,
+    key: {
+      plan: "How much the plan changes, and for how many people.",
+      after: "Short shifts before and after.",
+      apply: "Put the plan in the draft, or drop it.",
+    },
+  }),
+  draft: guide("draftBanner", {
+    widest: PAGE_WIDTH,
+    key: {
+      changes: "How many changes staff can't see yet.",
+      discard: "Throw the drafts away.",
+      publish: "Let staff see them.",
+    },
+  }),
+  publishWindow: help("publishWindow", {
+    key: {
+      gaps: "What this publish does to coverage.",
+      yours: "The changes, by who made them.",
+      publish: "Staff see the changes right away.",
+    },
+  }),
+  discardWindow: help("discardWindow", {
+    key: {
+      yours: "The drafts you would lose.",
+      discard: "Discard them. The published schedule stays.",
+    },
+  }),
+  recurring: help("recurring", { widest: PAGE_WIDTH }),
+  recurringDay: help("recurringDay", {
+    key: {
+      work: "Work for that day of the week.",
+      absences: "Or an absence, for the whole day.",
+      clear: "Take away what you haven't saved.",
+      done: "Keep your choice. Save it on the page.",
+    },
+  }),
+  preferences: help("preferences", {
+    key: {
+      any: "Anything they're qualified for.",
+      some: "These first, and others when needed.",
+      only: "Auto-build never gives them anything else.",
+    },
+  }),
+  offerParts: guide("offer", {
+    widest: PANEL_WIDTH,
+    key: {
+      drop: "Choose Drop shift.",
+      offer: "Offer it to teammates. It stays yours until a claim is approved.",
+      callOff: "Or call off, if you can't work it.",
+    },
+  }),
+  tradeParts: guide("trade", {
+    widest: PANEL_WIDTH,
+    key: {
+      swap: "Choose Swap, then a teammate's shift.",
+      give: "The shift you give up.",
+      get: "The shift you get.",
+      ask: "Ask your teammate.",
+    },
+  }),
+  requestParts: guide("requests", {
+    widest: PAGE_WIDTH,
+    key: {
+      day: "The day of the shift.",
+      what: "Who is on the request, and what they ask for.",
+      answer: "Your answer.",
+    },
+  }),
+  asked: guide("asked", {
+    widest: PAGE_WIDTH,
+    key: {
+      find: "Find a request, waiting or past.",
+      what: "What a teammate asks of you.",
+      answer: "Your answer.",
+    },
+  }),
+  home: guide("home", {
+    widest: PAGE_WIDTH,
+    key: { week: "Your hours and your days.", shift: "Your next shift, in full." },
+  }),
+  reports: guide("reports", {
+    widest: PAGE_WIDTH,
+    key: {
+      filters: "Choose the report, its dates and what to leave out.",
+      run: "Show the report.",
+      export: "Save it as a PDF or CSV.",
+    },
+  }),
+  alerts: help("alerts", { widest: PAGE_WIDTH }),
+  alertOpen: help("alertOpen", {
+    widest: PAGE_WIDTH,
+    key: {
+      isNew: "New since you last looked.",
+      change: "The day before and after the change.",
+      open: "See that day on the schedule.",
+    },
+  }),
+  alertSettings: help("alertSettings", {
+    widest: PAGE_WIDTH,
+    key: { inApp: "Show it on the Alerts page.", email: "Email it to you as well." },
+  }),
+  people: guide("people", {
+    widest: PAGE_WIDTH,
+    key: {
+      tabs: "Switch between the directory, recurring shifts and more.",
+      search: "Find someone by name.",
+      add: "Add someone.",
+    },
+  }),
+  memberPeople: help("memberPeople", { widest: PAGE_WIDTH }),
+  person: guide("person", {
+    widest: PAGE_WIDTH,
+    key: {
+      header: "Who this is.",
+      status: "Where their status stands.",
+      tabs: "Everything about them, by kind.",
+      pager: "Go to the next person in the list.",
+    },
+  }),
+  invited: help("invited", {
+    key: {
+      state: "When they were invited, and when the link stops working.",
+      resend: "Send a new link.",
+      revoke: "Stop the link from working.",
+    },
+  }),
+  addStaff: guide("addStaff", { widest: PAGE_WIDTH }),
+  importStaff: help("importStaff", {
+    widest: PAGE_WIDTH,
+    key: {
+      file: "Choose your file.",
+      needs: "What each row needs.",
+      template: "Start from a file with the right columns.",
+    },
+  }),
+  invite: guide("invite"),
+  status: guide("status"),
+  access: help("access", { widest: WINDOW_WIDTH }),
+  permissions: help("permissions", {
+    widest: PAGE_WIDTH,
+    key: { view: "They can see it.", edit: "They can change it." },
+  }),
+  profile: guide("profile", {
+    widest: PAGE_WIDTH,
+    key: { tabs: "Your details, alerts and security.", email: "The email you sign in with." },
+  }),
+  security: help("security", { widest: PAGE_WIDTH }),
+  calendar: help("calendar", { widest: PAGE_WIDTH }),
+  privacy: help("privacy", {
+    widest: PAGE_WIDTH,
+    key: {
+      cookies: "Change what you agreed to on this device.",
+      remove: "Ask for your account to be deleted.",
+    },
+  }),
+  acceptInvitation: help("acceptInvitation", {
+    widest: PANEL_WIDTH,
+    key: {
+      expires: "When the link stops working.",
+      email: "The address you were invited at.",
+      password: "Choose a password, and type it again.",
+      accept: "Join your organization.",
+    },
+  }),
+  login: help("login", {
+    widest: PANEL_WIDTH,
+    key: {
+      organization: "Your organization's name.",
+      forgot: "Set a new password.",
+      other: "Go to another organization.",
+    },
+  }),
+  forgotPassword: help("forgotPassword", {
+    widest: PANEL_WIDTH,
+    key: { email: "The email you sign in with.", send: "Get a link to set a new password." },
+  }),
+  settings: guide("settings", {
+    widest: PAGE_WIDTH,
+    key: { sections: "Every section of Settings you can open." },
+  }),
+  shifts: help("shifts", {
+    widest: PAGE_WIDTH,
+    key: {
+      name: "Its full name.",
+      code: "A short code for the schedule.",
+      color: "How it looks on the schedule.",
+      times: "When it starts and ends.",
+      rest: "An unpaid break, if it has one.",
+      add: "Add another shift to this schedule area.",
+    },
+  }),
+  jobs: help("jobs", {
+    widest: PAGE_WIDTH,
+    key: {
+      without: "Let staff work a shift with no job.",
+      name: "The job's name.",
+      short: "What the schedule shows for it.",
+      placement: "Where and on which shifts it is worked.",
+      times: "Its own color or times on a shift.",
+      who: "Who can work it.",
+    },
+  }),
+  absences: help("absences", {
+    widest: PAGE_WIDTH,
+    key: {
+      code: "What the schedule shows.",
+      name: "Its full name.",
+      color: "The color of its stripes.",
+    },
+  }),
+  rules: help("rules", { widest: PAGE_WIDTH }),
+  display: help("display", {
+    widest: PAGE_WIDTH,
+    key: { codes: "Each shift by its code.", names: "Each shift by its full name." },
+  }),
+  displayStaff: help("display", {
+    widest: PAGE_WIDTH,
+    key: {
+      changed: "Show staff what a changed shift was before.",
+      who: "Show staff who published.",
+    },
+  }),
+  departments: help("departments", {
+    widest: PAGE_WIDTH,
+    key: {
+      department: "A department.",
+      area: "A schedule area in it.",
+      addArea: "Add a schedule area to this department.",
+      addDepartment: "Add a department.",
+      teams: "People with access who aren't on the schedule.",
+    },
+  }),
+  roles: help("roles", {
+    widest: PAGE_WIDTH,
+    key: {
+      name: "The role's name.",
+      limit: "Let jobs ask for this role.",
+      requires: "The certifications someone needs to hold it.",
+    },
+  }),
+  certifications: help("certifications", { widest: PAGE_WIDTH }),
+  notes: help("notes", {
+    widest: PAGE_WIDTH,
+    key: {
+      name: "What the schedule note says.",
+      color: "The color of its dot on the schedule.",
+      add: "Add another one.",
+    },
+  }),
+  coverage: help("coverage", {
+    widest: PAGE_WIDTH,
+    key: {
+      same: "Use one number for every day of the week.",
+      least: "Fewer than this is short.",
+      most: "The most Auto-build will schedule.",
+    },
+  }),
+  labels: help("labels", { widest: PAGE_WIDTH }),
+  activity: help("activity", {
+    widest: PAGE_WIDTH,
+    key: {
+      period: "Look at a day, a week or a month.",
+      search: "Find entries by what they mention.",
+      kind: "Show one kind of activity.",
+      auto: "Hide what DubGrid did on its own.",
+    },
+  }),
+  activityEntry: help("activityEntry", {
+    key: {
+      who: "When it happened and who did it.",
+      before: "The day as it was.",
+      after: "The day as it is, with what changed marked.",
+    },
+  }),
+  deleteOrganization: help("deleteOrganization", { widest: PAGE_WIDTH }),
+  billing: help("billing", {
+    widest: PAGE_WIDTH,
+    key: {
+      left: "Days left in your free trial.",
+      start: "Set up payment.",
+      seats: "How many people take a seat now.",
+    },
+  }),
   phoneHome: phone("home"),
   phoneChanges: phone("chg"),
+  phoneRequests: phone("requests"),
+  phoneRequest: phone("request"),
+  phoneReceipt: phone("receipt"),
 } satisfies Record<string, HelpPicture>;
 
 export type HelpPictureName = keyof typeof HELP_PICTURES;
 
-export const helpPicture = (name: HelpPictureName): HelpPicture => HELP_PICTURES[name];
+/** A picture ready to draw, its parts numbered in the order of its key. */
+export interface HelpShot {
+  from: HelpPicture["from"];
+  of: string;
+  crop: Box;
+  corner?: Box;
+  widest: number;
+  goesOn: boolean;
+  parts: { line: string; box: Box }[];
+}
+
+/** Top to bottom, and across what stands on one line. */
+const inReadingOrder = (a: { box: Box }, b: { box: Box }) =>
+  Math.abs(a.box[1] - b.box[1]) > 8 ? a.box[1] - b.box[1] : a.box[0] - b.box[0];
+
+export function helpShot(name: HelpPictureName, hasNames = false): HelpShot {
+  const { from, of: codes, named, widest, key = {} }: HelpPicture = HELP_PICTURES[name];
+  const of = (hasNames && named) || codes;
+  if (from === "phone") {
+    return { from, of, crop: PHONE, widest: widest ?? PHONE[2], goesOn: true, parts: [] };
+  }
+  const { crop, corner, points = {}, goesOn = false } = MEASURED[from][of][name];
+  return {
+    from,
+    of,
+    crop: crop as Box,
+    corner: corner as Box | undefined,
+    widest: widest ?? Math.min(crop[2], WINDOW_WIDTH),
+    goesOn,
+    // A part the app dropped leaves the picture, and its line leaves the key.
+    parts: Object.entries(key)
+      .flatMap(([id, line]) => {
+        const box = points[id];
+        return box ? [{ line, box: box as Box }] : [];
+      })
+      .sort(inReadingOrder),
+  };
+}
+
+export const hasKey = (name: HelpPictureName) => "key" in HELP_PICTURES[name];

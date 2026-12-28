@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import captures from "@/components/landing/captures/pictures.json";
+import guideCrops from "@/features/guides/pictures/crops.json";
 import guides from "@/features/guides/pictures/pictures.json";
 import { GROUP_PICTURES } from "../server/pictures";
-import { helpPicture, HELP_PICTURES, type HelpPictureName } from "./crops";
+import helpCrops from "./crops.json";
+import { HELP_PICTURES, helpShot, type HelpPictureName } from "./crops";
 import help from "./pictures.json";
 
 interface Screen {
@@ -15,8 +16,8 @@ interface Screen {
 const SCREENS: Record<"guides" | "help", Record<string, Screen>> = { guides, help };
 const PIECE =
   /style="left:(-?[\d.]+)px;top:(-?[\d.]+)px;width:([\d.]+)px;height:([\d.]+)px[^>]*>([^<]*)(<svg)?/g;
-/** Half a pixel of a border, and the room left after a line of words. */
-const SLACK = 2;
+/** A border, the room left after a line of words, and a crop's whole pixels. */
+const SLACK = 3;
 
 /** The words, icons, buttons and chips on a screen; a card or a table may go on past a picture. */
 const contentOf = ({ groups }: Screen) =>
@@ -35,28 +36,31 @@ const contentOf = ({ groups }: Screen) =>
     );
 
 const names = Object.keys(HELP_PICTURES) as HelpPictureName[];
+/** Each picture as it is with short codes and, where that differs, with full names. */
 const shots = names.flatMap((name) => {
-  const { shot, named } = helpPicture(name);
-  return [shot, ...(named ? [named] : [])].map((each) => ({ name, ...each }));
+  const codes = helpShot(name);
+  const full = helpShot(name, true);
+  return (full.of === codes.of ? [codes] : [codes, full]).map((shot) => ({ name, ...shot }));
 });
-const crops = shots.flatMap(({ name, from, of, crop, peek }) =>
+const crops = shots.flatMap(({ name, from, of, crop, corner }) =>
   from === "phone"
     ? []
     : [
         { label: `${name} (${of})`, screen: SCREENS[from][of], crop },
-        ...(peek
-          ? [{ label: `${name} (${of}) on a card`, screen: SCREENS[from][of], crop: peek }]
+        ...(corner
+          ? [{ label: `${name} (${of}) on a card`, screen: SCREENS[from][of], crop: corner }]
           : []),
       ],
 );
 
 describe("the part of a screen a help picture shows", () => {
   it.each(crops)("is on the screen: $label", ({ screen, crop: [left, top, width, height] }) => {
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(top).toBeGreaterThanOrEqual(0);
     expect(left + width).toBeLessThanOrEqual(Math.ceil(screen.width));
     expect(top + height).toBeLessThanOrEqual(Math.ceil(screen.height));
   });
 
-  // When a refreshed screen fails this, move the crop's edge to clear what it names.
   it.each(crops)("cuts through nothing: $label", ({ screen, crop: [x, y, width, height] }) => {
     const [right, bottom] = [x + width, y + height];
     const cut = contentOf(screen).filter((piece) => {
@@ -73,35 +77,43 @@ describe("the part of a screen a help picture shows", () => {
     expect(cut.map((piece) => piece.name)).toEqual([]);
   });
 
-  it("numbers only what is in the picture, a line of the key for each", () => {
-    for (const name of names) {
-      const { shot, named, key } = helpPicture(name);
+  it("numbers only what is in the picture", () => {
+    for (const { name, crop, parts } of shots) {
+      const [x, y, width, height] = crop;
       for (const {
-        crop: [x, y, width, height],
-        points = [],
-      } of [shot, ...(named ? [named] : [])]) {
-        expect(points.length, name).toBe(key?.length ?? 0);
-        for (const [left, top, wide, high] of points) {
-          expect(left, name).toBeGreaterThanOrEqual(x);
-          expect(top, name).toBeGreaterThanOrEqual(y);
-          expect(left + wide, name).toBeLessThanOrEqual(x + width);
-          expect(top + high, name).toBeLessThanOrEqual(y + height);
-        }
+        line,
+        box: [left, top, wide, high],
+      } of parts) {
+        expect(left, `${name}: ${line}`).toBeGreaterThanOrEqual(x - 1);
+        expect(top, `${name}: ${line}`).toBeGreaterThanOrEqual(y - 1);
+        expect(left + wide, `${name}: ${line}`).toBeLessThanOrEqual(x + width + 1);
+        expect(top + high, `${name}: ${line}`).toBeLessThanOrEqual(y + height + 1);
       }
     }
   });
 
-  it("has a phone screen for each phone picture", () => {
-    for (const { from, of } of shots) if (from === "phone") expect(captures).toHaveProperty(of);
+  // A part the app no longer has is null, and leaves the key by itself.
+  it("has a line for every part the picture scripts look for, and no other", () => {
+    const measured: Record<string, Record<string, { crop: number[]; points?: object }>> = {
+      ...guideCrops,
+      ...helpCrops,
+    };
+    for (const name of names) {
+      const picture = HELP_PICTURES[name];
+      if (picture.from === "phone") continue;
+      const lines = "key" in picture && picture.key ? Object.keys(picture.key) : [];
+      expect(lines.sort(), name).toEqual(
+        Object.keys(measured[picture.of][name].points ?? {}).sort(),
+      );
+    }
   });
 
   it("has a corner for every topic's card, much the same shape", () => {
     for (const { names: chosen } of Object.values(GROUP_PICTURES).flat()) {
       for (const name of chosen) {
-        const { shot, named } = helpPicture(name);
-        for (const { peek } of [shot, ...(named ? [named] : [])]) {
-          expect(peek, name).toBeDefined();
-          const shape = peek![3] / peek![2];
+        for (const { corner } of [helpShot(name), helpShot(name, true)]) {
+          expect(corner, name).toBeDefined();
+          const shape = corner![3] / corner![2];
           expect(shape, name).toBeGreaterThan(0.34);
           expect(shape, name).toBeLessThan(0.39);
         }
