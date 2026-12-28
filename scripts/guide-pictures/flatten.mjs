@@ -155,15 +155,32 @@ export function flatten([X, Y, W, H], rootSelector) {
 
   /** What a field shows is not in the page's own nodes. */
   function putField(z, element, style, box, clip, fade) {
-    if (element.type === "checkbox") {
+    if (element.type === "color") {
+      // Chrome shows the color itself, inside the field's own edge.
+      const inset = { l: box.l + 5, t: box.t + 5, r: box.r - 5, b: box.b - 5 };
+      put(z, element, inset, clip, [`background-color:${element.value}`, ...fade]);
+      return;
+    }
+    if (element.type === "checkbox" || element.type === "radio") {
       if (style.appearance === "none") return;
       // Painted by the browser, so it is drawn here the way Chrome does.
       const isDark = style.colorScheme.includes("dark");
       const [line, fill] = isDark ? ["#858585", "#3b3b3b"] : ["#767676", "var(--dg-color-surface)"];
+      const own = isDark ? "#99c8ff" : "#0075ff";
+      const accent = style.accentColor === "auto" ? own : style.accentColor;
+      if (element.type === "radio") {
+        const ring = element.checked
+          ? `radial-gradient(circle closest-side,${accent} 55%,${fill} 60% 82%,${accent} 88%)`
+          : `radial-gradient(circle closest-side,${fill} 82%,${line} 88%)`;
+        put(z, element, box, clip, [`background-image:${ring}`, "border-radius:50%", ...fade]);
+        return;
+      }
       const paint = element.checked
-        ? [`background-color:${style.accentColor}`]
+        ? [`background-color:${accent}`]
         : [`background-color:${fill}`, `border:1px solid ${line}`];
-      put(z, element, box, clip, [...paint, "border-radius:2.5px", ...fade]);
+      const tick = `<svg viewBox="0 0 16 16" width="100%" height="100%" fill="none" stroke="${isDark ? "#1c1c1c" : "#fff"}" stroke-width="2"><path d="M3.5 8.5l3 3 6-7"/></svg>`;
+      const mark = element.checked ? tick : "";
+      put(z, element, box, clip, [...paint, "border-radius:2.5px", ...fade], mark);
       return;
     }
     const text = element.value || element.placeholder;
@@ -174,7 +191,13 @@ export function flatten([X, Y, W, H], rootSelector) {
     const context = document.createElement("canvas").getContext("2d");
     context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const l = box.l + edge("Left");
-    const line = { text, l, r: l + context.measureText(text).width, t: box.t, b: box.b };
+    // A long field starts at its top; a one-line field is centered.
+    const isLong = element.tagName === "TEXTAREA";
+    const top = isLong ? box.t + edge("Top") : box.t;
+    const bottom = isLong
+      ? Math.min(box.b, top + (parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5))
+      : box.b;
+    const line = { text, l, r: l + context.measureText(text).width, t: top, b: bottom };
     const inner = meet(clip, { ...box, l, r: box.r - edge("Right") });
     const paint = {
       fontWeight: style.fontWeight,
@@ -212,7 +235,7 @@ export function flatten([X, Y, W, H], rootSelector) {
       const css = boxStyle(style);
       if (css.length) put(z, element, box, clip, [...css, ...fade]);
       putPseudo(z, element, style, box, clip, fade);
-      if (element.tagName === "INPUT") putField(z, element, style, box, clip, fade);
+      if (element.matches("input,textarea")) putField(z, element, style, box, clip, fade);
     }
     const isClipping = style.overflowX !== "visible" || style.overflowY !== "visible";
     const inner = isClipping ? seen : clip;
