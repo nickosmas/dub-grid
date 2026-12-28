@@ -10,7 +10,7 @@ import { holdRequests } from "./helpers/held-requests";
 
 const LOADED = { timeout: 20_000 };
 
-/** The page under the header and beside the menu, which both name pages too. */
+/** The page beside the menu, which names pages too. */
 function contentOf(page: Page) {
   return page.getByLabel("Gridmaster content");
 }
@@ -46,28 +46,27 @@ test.describe("gridmaster portal states", () => {
     await openPortal(page);
     const content = contentOf(page);
 
-    await expect(
-      content.getByRole("heading", { level: 1, name: /items? needs? attention$/ }),
-    ).toBeVisible(LOADED);
-    await openTabs(page, [["Numbers", (c) => c.getByText("Signed in now")]]);
+    await expect(content.getByRole("region", { name: "Needs attention" })).toBeVisible(LOADED);
+    await expect(content.getByRole("region", { name: "All figures" })).toBeVisible(LOADED);
 
     await openArea(page, "People");
-    await expect(content.getByRole("searchbox")).toBeVisible();
+    await expect(content.getByRole("table", { name: "People" })).toBeVisible(LOADED);
 
     await openArea(page, "Billing");
     await openTabs(page, [
-      ["Accounts", (c) => c.getByRole("heading", { name: "All accounts" })],
+      ["Accounts", (c) => c.getByRole("table", { name: "Billing accounts" })],
       ["History", (c) => c.getByRole("tabpanel", { name: "History" })],
       ["Defaults", (c) => c.getByRole("tabpanel", { name: "Defaults" })],
     ]);
 
-    await openArea(page, "Security");
-    await openTabs(page, [
-      ["Sessions", (c) => c.getByText("Used in 24 hours")],
-      ["Impersonation", (c) => c.getByRole("heading", { name: "Past sessions" })],
-      ["Activity", (c) => c.getByRole("tabpanel", { name: "Activity" }).getByRole("table")],
-      ["Compliance", (c) => c.getByText("How long each organization keeps data")],
-    ]);
+    await openArea(page, "Activity log");
+    await expect(content.getByRole("table").first()).toBeVisible(LOADED);
+    await openArea(page, "Sessions");
+    await expect(content.getByText("Used in 24 hours")).toBeVisible(LOADED);
+    await openArea(page, "Support access");
+    await expect(content.getByRole("group", { name: "Session type" })).toBeVisible(LOADED);
+    await openArea(page, "Compliance");
+    await expect(content.getByText("How long each organization keeps data")).toBeVisible(LOADED);
 
     await openArea(page, "Features and jobs");
     await expect(content.getByText("Error Reporting")).toBeVisible(LOADED);
@@ -75,10 +74,19 @@ test.describe("gridmaster portal states", () => {
     await openArea(page, "Team");
     await expect(content.getByRole("button", { name: "Add someone" }).first()).toBeVisible(LOADED);
 
-    await page
-      .getByRole("banner")
-      .getByRole("button", { name: /^Alerts/ })
-      .click();
+    // The page is in the address: a refresh stays on it, and Back leaves it.
+    await page.reload();
+    await expect(content.getByRole("heading", { level: 1, name: "Team" })).toBeVisible(LOADED);
+    await page.goBack();
+    await expect(content.getByRole("heading", { level: 1, name: "Features and jobs" })).toBeVisible(
+      LOADED,
+    );
+
+    await page.getByRole("button", { name: "Collapse menu" }).click();
+    await openArea(page, "Home");
+    await page.getByRole("button", { name: "Expand menu" }).click();
+
+    await page.getByRole("button", { name: /^Alerts/ }).click();
     await page.getByRole("button", { name: "View all alerts" }).click();
     await expect(page.getByRole("heading", { name: "Alerts", exact: true })).toBeVisible(LOADED);
 
@@ -95,9 +103,13 @@ test.describe("gridmaster portal states", () => {
     await content.getByRole("button", { name: "New organization", exact: true }).click();
     await expect(content.getByRole("heading", { name: "New Organization" })).toBeVisible(LOADED);
     await content.getByRole("button", { name: "Cancel", exact: true }).first().click();
+    // Cancel goes back in the tab's history, which finishes after the click does.
+    await expect(content.getByRole("heading", { level: 1, name: "Organizations" })).toBeVisible(
+      LOADED,
+    );
 
     // The search over every page finds organizations and people.
-    const search = page.getByRole("banner").getByRole("searchbox");
+    const search = page.getByRole("searchbox", { name: "Search", exact: true });
     await search.fill("Calm");
     await content
       .getByRole("button", { name: /Calm Haven/ })
@@ -107,8 +119,8 @@ test.describe("gridmaster portal states", () => {
       LOADED,
     );
     await openTabs(page, [
-      ["Staff", (c) => c.getByLabel("Staff status")],
-      ["Accounts", (c) => c.getByRole("heading", { name: /^\d+ accounts?$/ })],
+      ["Staff", (c) => c.getByRole("table", { name: "Staff" })],
+      ["Accounts", (c) => c.getByRole("table", { name: "Accounts" })],
       ["Invitations", (c) => c.getByRole("tabpanel", { name: "Invitations" })],
       ["Schedule", (c) => c.getByText(/No shifts found|^Schedule area$/)],
       ["Billing", (c) => c.getByRole("heading", { name: "Subscription" })],
@@ -142,13 +154,12 @@ test.describe("gridmaster portal states", () => {
 
     const releaseOverview = await holdRequests(page, "**/api/gridmaster/overview");
     await page.goto(`${QA_GRIDMASTER_ORIGIN}/gridmaster`);
-    const loading = contentOf(page).getByLabel("Loading", { exact: true });
+    const attention = contentOf(page).getByRole("region", { name: "Needs attention" });
+    const loading = attention.getByLabel("Loading", { exact: true });
     await expect(loading).toBeVisible({ timeout: 15_000 });
     releaseOverview();
     await expect(loading).toHaveCount(0, { timeout: 15_000 });
-    await expect(
-      contentOf(page).getByRole("heading", { level: 1, name: /items? needs? attention$/ }),
-    ).toBeVisible(LOADED);
+    await expect(contentOf(page).getByRole("region", { name: "All figures" })).toBeVisible(LOADED);
     await page.unroute("**/api/gridmaster/overview");
 
     expect(failures).toEqual([]);

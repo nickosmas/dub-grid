@@ -1,9 +1,8 @@
 import type { PlatformStaffRole } from "@dubgrid/authz";
-import { formatClientLabel } from "@/lib/client-facing";
 import type { PlatformTeamMember } from "@/features/gridmaster/team";
-import type { GridmasterOverview } from "@/types";
+import type { GridmasterOrgHealthSummary } from "@/types";
 import type { BillingProblem } from "./billing-problems";
-import { plural } from "./labels";
+import { missingSetup, plural } from "./labels";
 import type { PortalPlace } from "./navigation";
 
 export interface HomeTask {
@@ -16,16 +15,19 @@ export interface HomeTask {
   open: { label: string; place: PortalPlace };
 }
 
-/** Everything the platform needs someone to do, most pressing first. */
+/** Everything these facts say someone should do, most pressing first. */
 export function homeTasks({
-  overview,
-  billing,
-  down,
+  organizations = [],
+  overRetention = 0,
+  billing = [],
+  down = [],
 }: {
-  overview: GridmasterOverview | undefined;
-  billing: BillingProblem[];
+  organizations?: GridmasterOrgHealthSummary[];
+  /** How many organizations keep data past the limit. */
+  overRetention?: number;
+  billing?: BillingProblem[];
   /** What the health check says is not responding. */
-  down: string[];
+  down?: string[];
 }): HomeTask[] {
   const tasks: HomeTask[] = down.map((name) => ({
     id: `down-${name}`,
@@ -48,12 +50,12 @@ export function homeTasks({
       },
     });
   }
-  for (const org of overview?.orgRisk.riskiestOrganizations ?? []) {
+  for (const org of organizations) {
     if (org.status !== "active" || org.setup.isComplete) continue;
     tasks.push({
       id: `setup-${org.orgId}`,
       title: `${org.orgName} is not fully set up`,
-      detail: `Missing ${org.setup.missing.map((item) => formatClientLabel(item).toLowerCase()).join(", ")}.`,
+      detail: `${missingSetup(org.setup)}.`,
       urgent: false,
       role: "operations",
       open: {
@@ -62,15 +64,14 @@ export function homeTasks({
       },
     });
   }
-  const retention = overview?.complianceAlerts.dataRetentionRiskCount ?? 0;
-  if (retention > 0) {
+  if (overRetention > 0) {
     tasks.push({
       id: "retention",
-      title: `${plural(retention, "organization")} ${retention === 1 ? "keeps" : "keep"} data past the limit`,
+      title: `${plural(overRetention, "organization")} ${overRetention === 1 ? "keeps" : "keep"} data past the limit`,
       detail: "The limit is 365 days.",
       urgent: false,
       role: "security",
-      open: { label: "Open compliance", place: { page: "security", tab: "compliance" } },
+      open: { label: "Open compliance", place: { page: "compliance" } },
     });
   }
   return tasks.sort((left, right) => Number(right.urgent) - Number(left.urgent));

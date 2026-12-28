@@ -6,12 +6,14 @@ import {
   fetchGridmasterOrgSeatHistory,
   type GridmasterSeatHistoryRow,
 } from "@/features/gridmaster/client";
+import { EmptyState } from "@/components/EmptyState";
+import { PortalSection } from "@/components/gridmaster/portal/PortalFigures";
 import {
-  PortalCard,
-  PortalEmptyRow,
-  PortalLoadingRows,
-} from "@/components/gridmaster/portal/PortalCard";
-import { gmTableStyle, gmTdStyle, gmThStyle } from "@/components/gridmaster/table-styles";
+  PlainTable,
+  TableSkeleton,
+  type TableColumn,
+} from "@/components/gridmaster/portal/PortalTable";
+import type { BillingHistoryReport } from "@/features/gridmaster/billing-history";
 import { queryKeys } from "@/lib/query-keys";
 
 const SEAT_SOURCE_LABELS: Record<GridmasterSeatHistoryRow["source"], string> = {
@@ -48,6 +50,42 @@ function formatDay(value: string): string {
   });
 }
 
+type Month = BillingHistoryReport["months"][number];
+
+const MONTH_COLUMNS: TableColumn<Month>[] = [
+  { id: "month", label: "Month", cell: (month) => formatMonth(month.month) },
+  {
+    id: "revenue",
+    label: "Revenue",
+    cell: (month) =>
+      month.revenue.length === 0
+        ? "None"
+        : month.revenue.map((entry) => formatMoney(entry.paidCents, entry.currency)).join(", "),
+    align: "right",
+  },
+  {
+    id: "failed",
+    label: "Failed invoices",
+    cell: (month) => month.failedInvoices,
+    align: "right",
+    from: "sm",
+  },
+  { id: "seats", label: "Billed seats", cell: (month) => month.billedSeats, align: "right" },
+];
+
+const SEAT_COLUMNS: TableColumn<GridmasterSeatHistoryRow>[] = [
+  { id: "date", label: "Date", cell: (row) => formatDay(row.recorded_at) },
+  { id: "seats", label: "Billed seats", cell: (row) => row.seats, align: "right" },
+  {
+    id: "people",
+    label: "People in the app",
+    cell: (row) => row.billable_app_users ?? "Not counted",
+    align: "right",
+    from: "sm",
+  },
+  { id: "source", label: "Source", cell: (row) => SEAT_SOURCE_LABELS[row.source] ?? row.source },
+];
+
 /** Monthly revenue and seats across organizations, from the recorded history. */
 export function BillingHistoryCard() {
   const historyQuery = useQuery({
@@ -56,63 +94,32 @@ export function BillingHistoryCard() {
     staleTime: 60_000,
   });
   const report = historyQuery.data;
-
   return (
-    <PortalCard
-      title="Seats over time"
-      actions={
-        report?.since ? (
-          <span className="dg-tabular-nums text-[13px] text-[var(--dg-color-text-muted)]">
-            Since {formatDay(report.since)}
-          </span>
-        ) : null
-      }
+    <PortalSection
+      title="Every month"
+      detail={report?.since ? `Since ${formatDay(report.since)}` : undefined}
     >
       {!report ? (
         historyQuery.isError ? (
-          <PortalEmptyRow>Couldn&apos;t load the billing history.</PortalEmptyRow>
+          <EmptyState size="compact" title="Couldn't load the billing history" />
         ) : (
-          <PortalLoadingRows />
+          <TableSkeleton />
         )
       ) : report.months.length === 0 ? (
-        <PortalEmptyRow>
-          No history yet. Seat changes and invoices are recorded from now on.
-        </PortalEmptyRow>
+        <EmptyState
+          size="compact"
+          title="No history yet"
+          description="Seat changes and invoices are recorded from now on."
+        />
       ) : (
-        <div className="overflow-x-auto">
-          <table style={gmTableStyle}>
-            <thead>
-              <tr>
-                <th style={gmThStyle}>Month</th>
-                <th style={gmThStyle}>Revenue</th>
-                <th style={gmThStyle}>Failed invoices</th>
-                <th style={gmThStyle}>Billed seats</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...report.months].reverse().map((month) => (
-                <tr key={month.month}>
-                  <td style={gmTdStyle}>{formatMonth(month.month)}</td>
-                  <td className="dg-tabular-nums" style={gmTdStyle}>
-                    {month.revenue.length === 0
-                      ? "None"
-                      : month.revenue
-                          .map((entry) => formatMoney(entry.paidCents, entry.currency))
-                          .join(", ")}
-                  </td>
-                  <td className="dg-tabular-nums" style={gmTdStyle}>
-                    {month.failedInvoices}
-                  </td>
-                  <td className="dg-tabular-nums" style={gmTdStyle}>
-                    {month.billedSeats}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <PlainTable
+          label="Revenue and seats by month"
+          columns={MONTH_COLUMNS}
+          rows={[...report.months].reverse()}
+          rowKey={(month) => month.month}
+        />
       )}
-    </PortalCard>
+    </PortalSection>
   );
 }
 
@@ -124,47 +131,24 @@ export function OrgSeatHistoryCard({ orgId }: { orgId: string }) {
     staleTime: 30_000,
   });
   const rows = seatsQuery.data?.seats;
-
   return (
-    <PortalCard title="Seat history">
+    <PortalSection title="Seat history">
       {!rows ? (
         seatsQuery.isError ? (
-          <PortalEmptyRow>Couldn&apos;t load the seat history.</PortalEmptyRow>
+          <EmptyState size="compact" title="Couldn't load the seat history" />
         ) : (
-          <PortalLoadingRows />
+          <TableSkeleton rows={3} />
         )
       ) : rows.length === 0 ? (
-        <PortalEmptyRow>No seat changes yet.</PortalEmptyRow>
+        <EmptyState size="compact" title="No seat changes yet" />
       ) : (
-        <div className="overflow-x-auto">
-          <table style={gmTableStyle}>
-            <thead>
-              <tr>
-                <th style={gmThStyle}>Date</th>
-                <th style={gmThStyle}>Billed seats</th>
-                <th style={gmThStyle}>People in the app</th>
-                <th style={gmThStyle}>Source</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={`${row.recorded_at}-${row.source}`}>
-                  <td className="dg-tabular-nums" style={gmTdStyle}>
-                    {formatDay(row.recorded_at)}
-                  </td>
-                  <td className="dg-tabular-nums" style={gmTdStyle}>
-                    {row.seats}
-                  </td>
-                  <td className="dg-tabular-nums" style={gmTdStyle}>
-                    {row.billable_app_users ?? "Not counted"}
-                  </td>
-                  <td style={gmTdStyle}>{SEAT_SOURCE_LABELS[row.source] ?? row.source}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <PlainTable
+          label="Seat history"
+          columns={SEAT_COLUMNS}
+          rows={rows}
+          rowKey={(row) => `${row.recorded_at}-${row.source}`}
+        />
       )}
-    </PortalCard>
+    </PortalSection>
   );
 }

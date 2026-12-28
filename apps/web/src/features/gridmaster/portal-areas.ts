@@ -1,13 +1,16 @@
-import {
-  isGridmasterAccess,
-  platformRoleCan,
-  type PlatformAccess,
-  type PlatformPermission,
-  type PlatformStaffRole,
-} from "@dubgrid/authz";
+import { platformRoleCan, type PlatformAccess, type PlatformPermission } from "@dubgrid/authz";
 
 export type PortalArea =
-  "home" | "organizations" | "people" | "billing" | "security" | "platform" | "team";
+  | "home"
+  | "organizations"
+  | "people"
+  | "billing"
+  | "activity"
+  | "sessions"
+  | "access"
+  | "compliance"
+  | "platform"
+  | "team";
 
 export interface PortalTab<T extends string = string> {
   value: T;
@@ -18,62 +21,59 @@ interface Rule<T extends string> extends PortalTab<T> {
   needs: PlatformPermission | null;
 }
 
-const AREA_LABELS: Record<PortalArea, string> = {
-  home: "Home",
-  organizations: "Organizations",
-  people: "People",
-  billing: "Billing",
-  security: "Security",
-  platform: "Features and jobs",
-  team: "Team",
-};
-
-/** The page for each working role's job. */
-const PAGES: Record<PlatformStaffRole, PortalArea> = {
-  support: "home",
-  security: "security",
-  operations: "organizations",
-  billing: "billing",
-  engineering: "platform",
-};
-
-function pagesOf(access: PlatformAccess): PortalArea[] {
-  const every = Object.keys(AREA_LABELS) as PortalArea[];
-  if (isGridmasterAccess(access)) return every;
-  const held = new Set(access.map((role) => PAGES[role as PlatformStaffRole]));
-  return every.filter((area) => held.has(area));
+export interface PortalAreaGroup {
+  /** Null for Home, which stands alone. */
+  label: string | null;
+  areas: PortalTab<PortalArea>[];
 }
 
-export function startArea(access: PlatformAccess): PortalArea {
-  return pagesOf(access)[0] ?? "home";
+/** The side menu, in the order it is drawn. */
+const AREA_GROUPS: { label: string | null; rules: Rule<PortalArea>[] }[] = [
+  { label: null, rules: [{ value: "home", label: "Home", needs: null }] },
+  {
+    label: "Customers",
+    rules: [
+      { value: "organizations", label: "Organizations", needs: "organizations.lookup" },
+      { value: "people", label: "People", needs: "people.lookup" },
+      { value: "billing", label: "Billing", needs: "billing.read" },
+    ],
+  },
+  {
+    label: "Security",
+    rules: [
+      { value: "activity", label: "Activity log", needs: "activity.read" },
+      { value: "sessions", label: "Sessions", needs: "sessions.read" },
+      { value: "access", label: "Support access", needs: "impersonation.history" },
+      { value: "compliance", label: "Compliance", needs: "compliance.read" },
+    ],
+  },
+  {
+    label: "DubGrid",
+    rules: [
+      { value: "platform", label: "Features and jobs", needs: "features.manage" },
+      { value: "team", label: "Team", needs: "team.manage" },
+    ],
+  },
+];
+
+/** The pages someone's roles reach, grouped as the side menu shows them. */
+export function portalAreaGroups(access: PlatformAccess): PortalAreaGroup[] {
+  const groups = AREA_GROUPS.map(({ label, rules }) => ({
+    label,
+    areas: allowed(access, rules),
+  })).filter((group) => group.areas.length > 0);
+  // Home alone means the roles reach nothing, so there is no portal to show.
+  return groups.some((group) => group.label !== null) ? groups : [];
 }
 
-/** The side menu, empty for someone with a single page. */
-export function portalAreas(access: PlatformAccess): PortalTab<PortalArea>[] {
-  const pages = pagesOf(access);
-  if (pages.length < 2) return [];
-  return pages.map((value) => ({ value, label: AREA_LABELS[value] }));
+export function canOpenArea(access: PlatformAccess, area: PortalArea): boolean {
+  return portalAreaGroups(access).some((group) => group.areas.some((item) => item.value === area));
 }
 
 function allowed<T extends string>(access: PlatformAccess, rules: Rule<T>[]): PortalTab<T>[] {
   return rules
     .filter((rule) => rule.needs === null || platformRoleCan(access, rule.needs))
     .map(({ value, label }) => ({ value, label }));
-}
-
-export type SecurityTab = "people" | "sessions" | "impersonation" | "activity" | "compliance";
-
-/** An Owner and an Administrator find people from the menu, so only Security has them as a tab here. */
-export function securityTabs(access: PlatformAccess): PortalTab<SecurityTab>[] {
-  return [
-    ...(isGridmasterAccess(access) ? [] : [{ value: "people" as const, label: "People" }]),
-    ...allowed<SecurityTab>(access, [
-      { value: "sessions", label: "Sessions", needs: "sessions.read" },
-      { value: "impersonation", label: "Impersonation", needs: "impersonation.history" },
-      { value: "activity", label: "Activity", needs: "activity.read" },
-      { value: "compliance", label: "Compliance", needs: "compliance.read" },
-    ]),
-  ];
 }
 
 export type BillingTab = "accounts" | "history" | "defaults";

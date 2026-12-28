@@ -1,28 +1,23 @@
 import { describe, expect, it } from "vitest";
 import type { PlatformTeamMember } from "@/features/gridmaster/team";
-import type { GridmasterBillingOrgSummary, GridmasterOverview } from "@/types";
+import type { GridmasterBillingOrgSummary, GridmasterOrgHealthSummary } from "@/types";
 import { holdersOf, homeTasks } from "./home-tasks";
 
-const overview = (setupComplete: boolean, retention = 0) =>
-  ({
-    orgRisk: {
-      riskiestOrganizations: [
-        {
-          orgId: "o-1",
-          orgName: "Calm Haven",
-          status: "active",
-          setup: { isComplete: setupComplete, missing: ["shift_codes"] },
-        },
-        {
-          orgId: "o-2",
-          orgName: "Gone",
-          status: "archived",
-          setup: { isComplete: false, missing: ["shift_codes"] },
-        },
-      ],
+const organizations = (setupComplete: boolean) =>
+  [
+    {
+      orgId: "o-1",
+      orgName: "Calm Haven",
+      status: "active",
+      setup: { isComplete: setupComplete, missing: ["scheduleDefinitions"] },
     },
-    complianceAlerts: { dataRetentionRiskCount: retention },
-  }) as unknown as GridmasterOverview;
+    {
+      orgId: "o-2",
+      orgName: "Gone",
+      status: "archived",
+      setup: { isComplete: false, missing: ["scheduleDefinitions"] },
+    },
+  ] as unknown as GridmasterOrgHealthSummary[];
 
 const problem = {
   org: { orgId: "o-1" } as GridmasterBillingOrgSummary,
@@ -33,12 +28,13 @@ const problem = {
 
 describe("the Owner's to-do list", () => {
   it("is empty when nothing needs anyone", () => {
-    expect(homeTasks({ overview: overview(true), billing: [], down: [] })).toEqual([]);
+    expect(homeTasks({ organizations: organizations(true) })).toEqual([]);
   });
 
   it("puts what is urgent first and names whose job each one is", () => {
     const tasks = homeTasks({
-      overview: overview(false, 1),
+      organizations: organizations(false),
+      overRetention: 1,
       billing: [problem],
       down: ["Redis"],
     });

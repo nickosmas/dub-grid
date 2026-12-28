@@ -9,7 +9,7 @@ import AuthTransitionScreen from "@/components/AuthTransitionScreen";
 import { useSignInSettleDeadline } from "@/components/RouteGuards";
 import TermsAcceptanceCard from "@/components/auth/TermsAcceptanceCard";
 import { useAuth } from "@/components/AuthProvider";
-import { useTermsAcceptanceStatus } from "@/hooks";
+import { useLogout, useTermsAcceptanceStatus } from "@/hooks";
 import { queryKeys } from "@/lib/query-keys";
 import { CURRENT_TERMS_VERSION } from "@/features/account/shared/terms";
 import { recordCurrentTermsAcceptance, signOutFromBrowser } from "@/features/account/client";
@@ -29,6 +29,7 @@ export default function AcceptTermsPage() {
   const queryClient = useQueryClient();
   const { user, isLoading: authLoading } = useAuth();
   const { data: terms, isLoading: termsLoading } = useTermsAcceptanceStatus();
+  const { signOut } = useLogout();
   const acceptingRef = useRef(false);
   const authTransitionPending = useAuthTransitionPending();
 
@@ -126,7 +127,12 @@ export default function AcceptTermsPage() {
 
   return (
     <PageShell>
-      <TermsAcceptanceCard onAccept={handleAccept} loading={accept.isPending} />
+      <TermsAcceptanceCard
+        onAccept={handleAccept}
+        loading={accept.isPending}
+        updated={terms.acceptedVersion !== null}
+        onSignOut={() => void signOut()}
+      />
     </PageShell>
   );
 }

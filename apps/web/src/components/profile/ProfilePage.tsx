@@ -87,8 +87,8 @@ export function ProfilePage() {
     canManageEmployees,
     isSuperAdmin,
     isGridmaster: isOwner,
-    teamAccess,
     isLoading: permsLoading,
+    teamAccess,
   } = usePermissions();
   // A team account has no organization, so its profile is only the account.
   const isGridmaster = isTeamAccount({ isGridmaster: isOwner, teamAccess });
@@ -332,6 +332,7 @@ export function ProfilePage() {
             {activeTab === "account" && (
               <div className="flex flex-col gap-4">
                 <ProfilePanel
+                  teamAccess={teamAccess}
                   user={user}
                   profile={profile}
                   employee={employee}
@@ -388,7 +389,12 @@ export function ProfilePage() {
 
             {activeTab === "security" && (
               <div className="flex flex-col gap-4">
-                <SecurityPanel user={user} profile={profile} setProfile={setProfile} />
+                <SecurityPanel
+                  user={user}
+                  profile={profile}
+                  setProfile={setProfile}
+                  twoFactorRequired={Boolean(teamAccess)}
+                />
               </div>
             )}
 

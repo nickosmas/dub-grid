@@ -81,9 +81,7 @@ describe("finding people", () => {
   it("never searches staff records for Security, who can't read them", async () => {
     renderPeople("security");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Janet" } });
-    expect(
-      await screen.findByText("No matches. Try a shorter name or an email."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No matches")).toBeInTheDocument();
     expect(searchGridmasterStaff).not.toHaveBeenCalled();
   });
 });

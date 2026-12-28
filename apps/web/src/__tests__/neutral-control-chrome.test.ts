@@ -27,8 +27,8 @@ const settingsShell = readFileSync(
   resolveWebSource("components/settings/SettingsShell.tsx"),
   "utf-8",
 );
-const gridmasterPortal = readFileSync(
-  resolveWebSource("components/gridmaster/GridmasterPortal.tsx"),
+const gridmasterMenu = readFileSync(
+  resolveWebSource("components/gridmaster/portal/PortalSidebar.tsx"),
   "utf-8",
 );
 const staffView = readFileSync(resolveWebSource("components/StaffView.tsx"), "utf-8");
@@ -236,10 +236,10 @@ describe("shared chrome theming", () => {
       expect(source).not.toMatch(/text-\[var\(--dg-color-brand\)\]/);
     }
     // The Gridmaster menu is a plain list of buttons, in the same colors.
-    expect(gridmasterPortal).toContain(
+    expect(gridmasterMenu).toContain(
       "bg-[var(--dg-color-nav-active-bg)] text-[var(--dg-type-attention-primary-color)]",
     );
-    expect(gridmasterPortal).not.toMatch(/text-\[var\(--dg-color-brand\)\]/);
+    expect(gridmasterMenu).not.toMatch(/text-\[var\(--dg-color-brand\)\]/);
   });
 
   it("keeps the sidebar menu button's active state borderless", () => {

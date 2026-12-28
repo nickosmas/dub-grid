@@ -13,9 +13,8 @@ import { createOrganizationInvitation } from "@/features/organization/client";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
 import type { AdminPermissions, AssignableOrganizationRole, OrganizationUser } from "@/types";
-import { plural } from "../portal/labels";
 import { usePortal } from "../portal/navigation";
-import { PortalCard, PortalEmptyRow, PortalRow } from "../portal/PortalCard";
+import { CellText, PortalTable, type TableColumn } from "../portal/PortalTable";
 
 /** Granted levels, named and counted as the permissions editor shows them ("Staff: Edit"). */
 export function permissionNames(p: AdminPermissions): string[] {
@@ -36,6 +35,49 @@ export function formatPermissions(p: AdminPermissions): string {
   if (granted.length > 3) return `${granted.length} permissions`;
   return granted.join("; ");
 }
+
+const accountName = (user: OrganizationUser) =>
+  [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email || "No name";
+
+const COLUMNS: TableColumn<OrganizationUser>[] = [
+  {
+    id: "name",
+    label: "Name",
+    cell: (user) => (
+      <span className="flex items-center gap-2.5">
+        <PersonAvatar
+          person={{ id: user.id, userId: user.id }}
+          name={accountName(user)}
+          size={28}
+        />
+        <CellText title={accountName(user)} detail={user.email} />
+      </span>
+    ),
+    sortBy: accountName,
+  },
+  {
+    id: "role",
+    label: "Role",
+    cell: (user) => formatOrganizationRoleLabel(user.orgRole),
+    sortBy: (user) => formatOrganizationRoleLabel(user.orgRole),
+  },
+  {
+    id: "permissions",
+    label: "Permissions",
+    cell: ({ orgRole, adminPermissions }) => {
+      if (orgRole !== "admin" || !adminPermissions) {
+        return orgRole === "super_admin" ? "Everything" : "Standard";
+      }
+      const all = permissionsHint(adminPermissions);
+      return (
+        <Hint content={(all ?? []).map(hint)} disabled={!all}>
+          <span>{formatPermissions(adminPermissions)}</span>
+        </Hint>
+      );
+    },
+    from: "md",
+  },
+];
 
 /** Everyone with an account here. Their access is changed on their own page. */
 export function UsersTab({
@@ -91,54 +133,38 @@ export function UsersTab({
 
   return (
     <>
-      <PortalCard
-        title={plural(users.length, "account")}
-        actions={
-          can("people.access.manage") ? (
-            <Button
-              className="dg-btn dg-btn-secondary dg-btn-sm"
-              onClick={() => setShowAddForm(true)}
-            >
-              Add someone
-            </Button>
-          ) : null
-        }
-      >
-        {users.length === 0 ? (
-          <PortalEmptyRow>This organization has no accounts yet.</PortalEmptyRow>
-        ) : (
-          users.map((user) => {
-            const name =
-              [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email || "No name";
-            const role = formatOrganizationRoleLabel(user.orgRole);
-            return (
-              <PortalRow
-                key={user.id}
-                avatar={
-                  <PersonAvatar person={{ id: user.id, userId: user.id }} name={name} size={36} />
-                }
-                title={name}
-                subtitle={user.email ?? undefined}
-                meta={
-                  user.orgRole === "admin" && user.adminPermissions ? (
-                    <Hint
-                      content={(permissionsHint(user.adminPermissions) ?? []).map(hint)}
-                      disabled={!permissionsHint(user.adminPermissions)}
-                    >
-                      <span>
-                        {role}, {formatPermissions(user.adminPermissions)}
-                      </span>
-                    </Hint>
-                  ) : (
-                    role
-                  )
-                }
-                onOpen={() => go({ page: "person", target: { kind: "user", userId: user.id } })}
-              />
-            );
-          })
-        )}
-      </PortalCard>
+      <div className="flex flex-col gap-3">
+        {can("people.access.manage") ? (
+          <Button
+            className="dg-btn dg-btn-secondary self-start"
+            onClick={() => setShowAddForm(true)}
+          >
+            Add someone
+          </Button>
+        ) : null}
+        <PortalTable
+          label="Accounts"
+          one="account"
+          columns={COLUMNS}
+          rows={users}
+          rowKey={(user) => user.id}
+          onOpen={(user) => () => go({ page: "person", target: { kind: "user", userId: user.id } })}
+          startSort={{ id: "name", direction: "asc" }}
+          searchLabel="Name or email"
+          searchOf={(user) => [accountName(user), user.email]}
+          filters={[
+            {
+              id: "role",
+              label: "Role",
+              options: [...new Set(users.map((user) => formatOrganizationRoleLabel(user.orgRole)))]
+                .sort()
+                .map((role) => ({ value: role, label: role })),
+              read: (user) => [formatOrganizationRoleLabel(user.orgRole)],
+            },
+          ]}
+          empty="This organization has no accounts yet"
+        />
+      </div>
 
       {showAddForm && !stepUp.dialog ? (
         <ConfirmDialog

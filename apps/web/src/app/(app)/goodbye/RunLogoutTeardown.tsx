@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { decodeJwt } from "jose";
 import * as Sentry from "@/lib/sentry";
+import { useTeamHost } from "@/components/auth/team-host";
 import { clearImpersonationCookie } from "@/lib/impersonation";
 import { settleWithRequestTimeout } from "@/lib/fetch-with-timeout";
 import {
@@ -77,7 +78,10 @@ export function RunLogoutTeardown({ scope, reason = null }: RunLogoutTeardownPro
   // A password notice says everything was signed out, so it waits for that
   // sign-out to succeed, and a local scope never shows one (41b2/F-04).
   const [passwordSignedOut, setPasswordSignedOut] = useState(false);
-  const showReason = reason === "inactivity" || (passwordReason && passwordSignedOut);
+  // The team's page says it in its own words.
+  const teamHost = useTeamHost();
+  const showReason =
+    (reason === "inactivity" && !teamHost) || (passwordReason && passwordSignedOut);
 
   useEffect(() => {
     if (!reason || !showReason) return;
@@ -164,7 +168,7 @@ export function RunLogoutTeardown({ scope, reason = null }: RunLogoutTeardownPro
       style={{
         display: "flex",
         flexDirection: "column",
-        alignItems: "center",
+        alignItems: "var(--dg-auth-justify, center)",
       }}
     >
       {done ? (
