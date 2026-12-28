@@ -803,8 +803,8 @@ export default function OrganizationSetupWizard({
                   maxWidth: 500,
                 }}
               >
-                If this user doesn&apos;t have an account yet, an invitation will be created. You
-                can send the email on the next screen.
+                If this person doesn&apos;t have an account yet, they are emailed an invitation when
+                you create the organization.
               </span>
             )}
           </div>

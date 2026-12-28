@@ -6,13 +6,16 @@ import { toast } from "sonner";
 import { fetchPlatformFeatureFlags, updatePlatformFeatureFlag } from "@/features/gridmaster/client";
 import { PLATFORM_SWITCHES, type PlatformSwitch } from "@/features/gridmaster/platform-switches";
 import { Switch } from "@/components/ui/switch";
+import { StatusPill } from "@/components/ui/status-pill";
 import { Banner } from "@/components/ui/Banner";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import { usePortal } from "./portal/navigation";
 import { PlatformHealth } from "./portal/PlatformHealth";
-import { PortalCard, PortalHeading, PortalLoadingRows, PortalRow } from "./portal/PortalCard";
+import { PortalHeading } from "./portal/PortalCard";
+import { PortalSection } from "./portal/PortalFigures";
+import { CellText, PlainTable, TableSkeleton, type TableColumn } from "./portal/PortalTable";
 
 export default function PlatformFeatureFlagsView() {
   const { can } = usePortal();
@@ -40,34 +43,56 @@ export default function PlatformFeatureFlagsView() {
     },
   });
 
-  const rows = (kind: PlatformSwitch["kind"]) => {
-    if (flagsQuery.isLoading) return <PortalLoadingRows />;
+  const columns: TableColumn<PlatformSwitch>[] = [
+    {
+      id: "name",
+      label: "Name",
+      cell: (entry) => <CellText title={entry.label} />,
+    },
+    { id: "off", label: "When it is off", cell: (entry) => entry.whenOff, from: "sm" },
+    {
+      id: "status",
+      label: "Status",
+      cell: (entry) => (
+        <StatusPill tone={isOn(entry.key) ? "success" : "danger"}>
+          {isOn(entry.key) ? "On" : "Off"}
+        </StatusPill>
+      ),
+    },
+    {
+      id: "switch",
+      label: "",
+      cell: (entry) => (
+        <Switch
+          checked={isOn(entry.key)}
+          disabled={
+            mutation.isPending ||
+            // Turning billing off for everyone is an Owner's decision.
+            (entry.key === "stripe" && isOn(entry.key) && !can("billing.switch"))
+          }
+          ariaLabel={`${entry.label}. When it is off: ${entry.whenOff}`}
+          onChange={() => setPending(entry)}
+        />
+      ),
+      align: "right",
+    },
+  ];
+  const table = (kind: PlatformSwitch["kind"], label: string) => {
+    if (flagsQuery.isLoading) return <TableSkeleton rows={5} />;
     if (!flagsQuery.data) return null;
-    return PLATFORM_SWITCHES.filter((entry) => entry.kind === kind).map((entry) => (
-      <PortalRow
-        key={entry.key}
-        title={entry.label}
-        subtitle={entry.whenOff}
-        meta={isOn(entry.key) ? "On" : "Off"}
-        actions={
-          <Switch
-            checked={isOn(entry.key)}
-            disabled={
-              mutation.isPending ||
-              // Turning billing off for everyone is an Owner's decision.
-              (entry.key === "stripe" && isOn(entry.key) && !can("billing.switch"))
-            }
-            ariaLabel={`${entry.label}. When it is off: ${entry.whenOff}`}
-            onChange={() => setPending(entry)}
-          />
-        }
+    return (
+      <PlainTable
+        label={label}
+        columns={columns}
+        rows={PLATFORM_SWITCHES.filter((entry) => entry.kind === kind)}
+        rowKey={(entry) => entry.key}
       />
-    ));
+    );
   };
   const turningOff = pending !== null && isOn(pending.key);
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-6">
       <PortalHeading
         title="Features and jobs"
         subtitle="A switch here affects every organization at once. Each line says what happens when it is off."
@@ -78,8 +103,8 @@ export default function PlatformFeatureFlagsView() {
         </Banner>
       ) : null}
       <PlatformHealth />
-      <PortalCard title="Features">{rows("feature")}</PortalCard>
-      <PortalCard title="Jobs">{rows("job")}</PortalCard>
+      <PortalSection title="Features">{table("feature", "Features")}</PortalSection>
+      <PortalSection title="Jobs">{table("job", "Jobs")}</PortalSection>
 
       {pending && (
         <ConfirmDialog

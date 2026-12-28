@@ -1,0 +1,69 @@
+import type { ReactNode } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { GoodbyeWords } from "@/app/(app)/goodbye/GoodbyeWords";
+import { AccountDisabledModal } from "@/app/(app)/login/shared";
+import { MFAVerify } from "@/components/profile/MFAVerify";
+import { PageShell } from "./AuthCard";
+import TermsAcceptanceCard from "./TermsAcceptanceCard";
+import { TeamHostProvider } from "./TeamHostProvider";
+
+vi.mock("@/features/account/client", () => ({
+  listBrowserMfaFactors: vi.fn(),
+  setBrowserSession: vi.fn(),
+  verifyBrowserTotpEnrollment: vi.fn(),
+  fetchTermsAcceptanceStatus: vi.fn(),
+}));
+
+const draw = (page: ReactNode, teamHost: boolean) =>
+  render(<TeamHostProvider value={teamHost}>{page}</TeamHostProvider>);
+
+describe("the team's sign-in pages", () => {
+  it("name Gridmaster only at the team's address", () => {
+    const { unmount } = draw(<PageShell>Form</PageShell>, true);
+    expect(screen.getByText("Gridmaster")).toBeInTheDocument();
+    unmount();
+    draw(<PageShell>Form</PageShell>, false);
+    expect(screen.queryByText("Gridmaster")).not.toBeInTheDocument();
+  });
+
+  it("say who can reset a lost authenticator, and return to the code", () => {
+    draw(<MFAVerify factorId="factor" onVerified={vi.fn()} onCancel={vi.fn()} />, true);
+    fireEvent.click(screen.getByRole("button", { name: "Can't use your authenticator app?" }));
+    expect(screen.getByRole("heading", { name: "Get back into your account" })).toBeInTheDocument();
+    expect(screen.getByText("Ask another Owner")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to the code" }));
+    expect(screen.getByLabelText("6-digit code")).toBeInTheDocument();
+  });
+
+  it("never offer an organization's people the team's help", () => {
+    draw(<MFAVerify factorId="factor" onVerified={vi.fn()} onCancel={vi.fn()} />, false);
+    expect(screen.queryByRole("button", { name: /authenticator app/ })).not.toBeInTheDocument();
+  });
+
+  it("say why they signed someone out", () => {
+    draw(<GoodbyeWords headline="Bye" subline="Out" reason="inactivity" />, true);
+    expect(screen.getByText(/no activity for 30 minutes/)).toBeInTheDocument();
+    expect(screen.queryByText("Bye")).not.toBeInTheDocument();
+  });
+
+  it("send a deactivated team member to the team, not to an organization", () => {
+    draw(<AccountDisabledModal forTeam onClose={vi.fn()} />, true);
+    expect(screen.getByText(/Contact an Owner or an Administrator/)).toBeInTheDocument();
+    expect(screen.queryByText(/organization/)).not.toBeInTheDocument();
+  });
+});
+
+describe("the terms", () => {
+  it("are called updated only for someone who accepted an earlier version", () => {
+    const onSignOut = vi.fn();
+    const { rerender } = render(
+      <TermsAcceptanceCard onAccept={vi.fn()} updated={false} onSignOut={onSignOut} />,
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(onSignOut).toHaveBeenCalledOnce();
+    rerender(<TermsAcceptanceCard onAccept={vi.fn()} updated />);
+    expect(screen.getByRole("heading", { name: "Updated Terms of Service" })).toBeInTheDocument();
+  });
+});

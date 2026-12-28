@@ -7,21 +7,17 @@ import {
   fetchOrganizationViewHistory,
 } from "@/features/gridmaster/client";
 import { describeUserAgent } from "@/features/gridmaster/user-agent-label";
-import { Button } from "@/components/Button";
+import { EmptyState } from "@/components/EmptyState";
 import { Banner } from "@/components/ui/Banner";
 import { SpanTabs } from "@/components/ui/span-tabs";
+import { StatusPill } from "@/components/ui/status-pill";
 import { Pagination } from "@/components/ui/pagination";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
 import type { ImpersonationHistoryEntry } from "@/types";
 import { formatMoment } from "./person/person-format";
-import {
-  FactRow,
-  PortalCard,
-  PortalEmptyRow,
-  PortalLoadingRows,
-  PortalRow,
-} from "./portal/PortalCard";
+import { CellText, PlainTable, TableSkeleton, type TableColumn } from "./portal/PortalTable";
+import { RecordDialog } from "./portal/RecordDialog";
 
 const PAGE_SIZE = 50;
 
@@ -37,6 +33,8 @@ const KINDS: { value: HistoryKind; label: string }[] = [
   { value: "changes", label: "Impersonation" },
   { value: "view", label: "View only" },
 ];
+
+const AS: Record<HistoryKind, string> = { changes: "Signed in as", view: "Seen as" };
 
 function useNow(intervalMs = 30_000) {
   const [now, setNow] = useState(() => Date.now());
@@ -56,49 +54,57 @@ function minutesOf(entry: ImpersonationHistoryEntry, now: number): number {
   return Math.max(0, Math.round((Math.min(end, now) - Date.parse(entry.createdAt)) / 60_000));
 }
 
-function SessionRow({ entry, now }: { entry: ImpersonationHistoryEntry; now: number }) {
-  const [open, setOpen] = useState(false);
-  const active = isImpersonationActive(entry, now);
-  const left = Math.max(1, Math.ceil((Date.parse(entry.expiresAt) - now) / 60_000));
-  return (
-    <div>
-      <PortalRow
-        title={`${entry.gridmasterEmail} as ${entry.targetEmail}`}
-        subtitle={[entry.targetOrgName, entry.justification].filter(Boolean).join(" · ")}
-        meta={
-          active
-            ? `${left} min left`
-            : `${formatMoment(entry.createdAt)}, ${minutesOf(entry, now)} min`
-        }
-        actions={
-          <Button
-            className="dg-btn dg-btn-ghost dg-btn-sm"
-            aria-expanded={open}
-            onClick={() => setOpen((current) => !current)}
-          >
-            {open ? "Hide details" : "Details"}
-          </Button>
-        }
-      />
-      {open ? (
-        <div className="border-t border-[var(--dg-color-border-light)] [&>*+*]:border-t [&>*+*]:border-[var(--dg-color-border-light)]">
-          <FactRow label="Reason">{entry.justification || "Not recorded"}</FactRow>
-          <FactRow label="Started">{formatMoment(entry.createdAt)}</FactRow>
-          <FactRow label="Ended">
-            {entry.endedAt
-              ? `${formatMoment(entry.endedAt)}. ${END_REASONS[entry.endReason ?? ""] ?? entry.endReason ?? ""}`
-              : active
-                ? "Still open"
-                : `Ran out ${formatMoment(entry.expiresAt)}`}
-          </FactRow>
-          <FactRow label="IP address">{entry.ipAddress ?? "Not recorded"}</FactRow>
-          <FactRow label="Device">
-            {entry.userAgent ? describeUserAgent(entry.userAgent) : "Not recorded"}
-          </FactRow>
-        </div>
-      ) : null}
-    </div>
-  );
+const minutesLeft = (entry: ImpersonationHistoryEntry, now: number) =>
+  Math.max(1, Math.ceil((Date.parse(entry.expiresAt) - now) / 60_000));
+
+function endOf(entry: ImpersonationHistoryEntry, now: number): string {
+  if (entry.endedAt) {
+    const reason = END_REASONS[entry.endReason ?? ""] ?? entry.endReason;
+    return [formatMoment(entry.endedAt), reason].filter(Boolean).join(". ");
+  }
+  return isImpersonationActive(entry, now)
+    ? "Still open"
+    : `Ran out ${formatMoment(entry.expiresAt)}`;
+}
+
+function columnsAt(now: number, kind: HistoryKind): TableColumn<ImpersonationHistoryEntry>[] {
+  return [
+    {
+      id: "who",
+      label: "Team member",
+      cell: (entry) => (
+        <CellText title={entry.gridmasterEmail} detail={`${AS[kind]} ${entry.targetEmail}`} />
+      ),
+    },
+    {
+      id: "organization",
+      label: "Organization",
+      cell: (entry) => entry.targetOrgName,
+      from: "md",
+    },
+    {
+      id: "reason",
+      label: "Reason",
+      cell: (entry) => entry.justification || "Not recorded",
+      from: "lg",
+    },
+    {
+      id: "started",
+      label: "Started",
+      cell: (entry) => formatMoment(entry.createdAt),
+      from: "sm",
+    },
+    {
+      id: "length",
+      label: "Length",
+      cell: (entry) =>
+        isImpersonationActive(entry, now) ? (
+          <StatusPill tone="warning">Open, {minutesLeft(entry, now)} min left</StatusPill>
+        ) : (
+          `${minutesOf(entry, now)} min`
+        ),
+    },
+  ];
 }
 
 /** Who is acting as someone else now, and every past time it happened. */
@@ -106,6 +112,7 @@ export default function ImpersonationHistory() {
   const now = useNow();
   const [page, setPage] = useState(0);
   const [kind, setKind] = useState<HistoryKind>("changes");
+  const [opened, setOpened] = useState<ImpersonationHistoryEntry | null>(null);
   const fetchHistory =
     kind === "view" ? fetchOrganizationViewHistory : fetchGridmasterImpersonationHistory;
   const historyQuery = useQuery({
@@ -114,8 +121,11 @@ export default function ImpersonationHistory() {
     staleTime: 30_000,
   });
   const entries = historyQuery.data ?? [];
-  const active = entries.filter((entry) => isImpersonationActive(entry, now));
-  const past = entries.filter((entry) => !isImpersonationActive(entry, now));
+  // Whoever is inside an organization now comes first.
+  const ordered = [
+    ...entries.filter((entry) => isImpersonationActive(entry, now)),
+    ...entries.filter((entry) => !isImpersonationActive(entry, now)),
+  ];
 
   return (
     <div className="flex flex-col gap-[18px]">
@@ -137,36 +147,46 @@ export default function ImpersonationHistory() {
           )}
         </Banner>
       ) : null}
-      {page === 0 ? (
-        <PortalCard title="Active sessions">
-          {historyQuery.isLoading ? (
-            <PortalLoadingRows rows={1} />
-          ) : active.length === 0 ? (
-            <PortalEmptyRow>
-              {kind === "view"
-                ? "No active view-only sessions."
-                : "No active impersonation sessions."}
-            </PortalEmptyRow>
-          ) : (
-            active.map((entry) => <SessionRow key={entry.sessionId} entry={entry} now={now} />)
-          )}
-        </PortalCard>
-      ) : null}
-      <PortalCard title="Past sessions">
-        {historyQuery.isLoading ? (
-          <PortalLoadingRows />
-        ) : past.length === 0 ? (
-          <PortalEmptyRow>No past sessions.</PortalEmptyRow>
-        ) : (
-          past.map((entry) => <SessionRow key={entry.sessionId} entry={entry} now={now} />)
-        )}
-      </PortalCard>
+      {historyQuery.isLoading ? (
+        <TableSkeleton />
+      ) : historyQuery.error ? null : ordered.length === 0 ? (
+        <EmptyState
+          size="compact"
+          title={kind === "view" ? "No view-only sessions" : "No impersonation sessions"}
+        />
+      ) : (
+        <PlainTable
+          label="Support sessions"
+          columns={columnsAt(now, kind)}
+          rows={ordered}
+          rowKey={(entry) => entry.sessionId}
+          onOpen={(entry) => () => setOpened(entry)}
+        />
+      )}
       {page > 0 || entries.length >= PAGE_SIZE ? (
         <Pagination
           page={page + 1}
           hasNext={entries.length >= PAGE_SIZE}
           onPageChange={(next) => setPage(next - 1)}
           summary={`Showing ${page * PAGE_SIZE + 1} - ${page * PAGE_SIZE + entries.length}`}
+        />
+      ) : null}
+      {opened ? (
+        <RecordDialog
+          title={opened.targetOrgName ?? "Support session"}
+          subtitle={KINDS.find((item) => item.value === kind)?.label}
+          facts={[
+            ["Team member", opened.gridmasterEmail],
+            [AS[kind], opened.targetEmail],
+            ["Reason", opened.justification || "Not recorded"],
+            ["Started", formatMoment(opened.createdAt)],
+            ["Ended", endOf(opened, now)],
+            ["IP address", opened.ipAddress ?? "Not recorded"],
+            ["Device", opened.userAgent ? describeUserAgent(opened.userAgent) : "Not recorded"],
+            ["Browser details", opened.userAgent ?? "Not recorded"],
+            ["Session ID", opened.sessionId],
+          ]}
+          onClose={() => setOpened(null)}
         />
       ) : null}
     </div>

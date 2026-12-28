@@ -36,9 +36,16 @@ interface SecurityPanelProps {
   user: User | null;
   profile: SelfProfileRecord | null;
   setProfile: Dispatch<SetStateAction<SelfProfileRecord | null>>;
+  /** Someone on the DubGrid team, who can't turn it off. */
+  twoFactorRequired?: boolean;
 }
 
-export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps) {
+export function SecurityPanel({
+  user,
+  profile,
+  setProfile,
+  twoFactorRequired = false,
+}: SecurityPanelProps) {
   const { signOut } = useLogout();
   const stepUp = useStepUpAction();
   const isInSandbox = useIsInSandbox();
@@ -353,6 +360,7 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
               ) : (
                 <MFASetup
                   mfaEnabled={mfaEnabled}
+                  required={twoFactorRequired}
                   onStatusChange={(enabled) => {
                     setProfile((current) => ({
                       first_name: current?.first_name ?? null,
