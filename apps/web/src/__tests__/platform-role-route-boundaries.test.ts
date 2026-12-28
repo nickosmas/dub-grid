@@ -90,7 +90,7 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "stripe-sync",
     "subscription",
   ],
-  engineering: ["platform-flags"],
+  engineering: ["jobs", "platform-flags"],
 };
 
 /** One read with the same answer for every role it opens to, so there is nothing to check again. */

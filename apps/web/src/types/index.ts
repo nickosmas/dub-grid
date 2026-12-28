@@ -940,6 +940,7 @@ export type NotificationType =
   | "security_session_revoked"
   | "security_team_changed"
   | "platform_weekly_summary"
+  | "platform_job_problem"
   // platform / gridmaster (org lifecycle events, org_id = NULL)
   | "org_created"
   | "org_trial_started"

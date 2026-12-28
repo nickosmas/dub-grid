@@ -180,6 +180,7 @@ describe("resolveAlertDestination", () => {
       "security_session_revoked",
       "security_team_changed",
       "platform_weekly_summary",
+      "platform_job_problem",
       "impersonation_start",
       "impersonation_end",
     ]) {

@@ -162,6 +162,7 @@ The Next.js request proxy (`apps/web/src/proxy.ts`) reads these via `jwtVerify`
 ## Key Tables
 
 - `platform_leads` - DubGrid's Owners and Administrators, server only; `is_platform_lead(id)`
+- `platform_job_runs` - each run of a background job, and each one that was due and never started; server only, kept 90 days
 - `platform_team_invitations` - a waiting invitation to the DubGrid team, server only; a hash of its token, deleted once the password is set
 - `profiles` - `id`, `org_id`, `version`, `role_locked`, `mfa_enabled`, `last_sign_in_at`
 - `organizations` - org data, `suspended_at`, `archived_at`, `workspace_kind`, `feature_overrides` (JSONB), Stripe fields, trial fields

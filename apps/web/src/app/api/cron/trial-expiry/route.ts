@@ -19,6 +19,7 @@ import logger from "@/lib/logger";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { serverEnv } from "@/lib/env.server";
 import { bearerMatchesSecret } from "@/lib/cron-auth";
+import { noteJobProblem, recordedJob } from "@/features/gridmaster/server/job-runs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -66,7 +67,7 @@ function hasLiveSubscription(org: Record<string, unknown>): boolean {
 // Auth: Vercel cron sends `Authorization: Bearer ${CRON_SECRET}`. Reject any
 // request that doesn't carry it; the route is otherwise unauthenticated.
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const secret = serverEnv?.CRON_SECRET;
   if (!secret) {
     logger.error("CRON_SECRET not configured — refusing to run trial-expiry");
@@ -110,6 +111,7 @@ export async function GET(req: NextRequest) {
     // A paused trial isn't counting down.
     .is("billing_paused_at", null);
   if (endingError) {
+    noteJobProblem("Couldn't read the trials ending soon.");
     logger.error({ error: endingError }, "trial-expiry: ending-soon query failed");
   }
 
@@ -150,6 +152,7 @@ export async function GET(req: NextRequest) {
     .is("suspended_at", null)
     .is("billing_paused_at", null);
   if (expiredError) {
+    noteJobProblem("Couldn't read the trials that ended.");
     logger.error({ error: expiredError }, "trial-expiry: expired query failed");
   }
 
@@ -194,6 +197,7 @@ export async function GET(req: NextRequest) {
     .is("suspended_at", null)
     .is("billing_paused_at", null);
   if (overdueError) {
+    noteJobProblem("Couldn't read overdue payments.");
     logger.error({ error: overdueError }, "trial-expiry: payment grace query failed");
   }
   for (const org of (overdue ?? []) as Array<Record<string, unknown>>) {
@@ -218,3 +222,5 @@ export async function GET(req: NextRequest) {
     lockedDispatched,
   });
 }
+
+export const GET = recordedJob("trial-expiry", run);
