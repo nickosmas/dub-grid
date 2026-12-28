@@ -8,7 +8,7 @@ import {
   SKILLED_NURSING,
   STAFF_JOB,
 } from "../landing-pictures/web/willow-creek.mjs";
-import { logEntries } from "../landing-pictures/web/scenes.mjs";
+import { changeSide, logEntries, saveDraft } from "../landing-pictures/web/scenes.mjs";
 import { managerScene, ownScene, peopleScene, PERSON } from "./scenes.mjs";
 
 const CREATED = "2026-12-01T18:00:00Z";
@@ -72,6 +72,18 @@ const alert = (index, type, title, message, createdAt, extra = {}) => ({
   ...extra,
 });
 
+/** Opens in place to the day as it was and as it is. */
+const CHANGED_DAY = {
+  date: "2026-12-31",
+  change: {
+    kind: "single",
+    date: "2026-12-31",
+    before: changeSide("Day Shift", "7:00 AM", "3:00 PM"),
+    after: changeSide("Evening Shift", "3:00 PM", "11:00 PM", true),
+    barScale: null,
+  },
+};
+
 const ALERTS = [
   alert(
     1,
@@ -82,11 +94,11 @@ const ALERTS = [
   ),
   alert(
     2,
-    "schedule_published",
-    "The schedule was published",
-    "Sunday, Dec 27 to Saturday, Jan 2.",
+    "shift_change",
+    "Your shifts changed on Thu, Dec 31",
+    "Now Evening Shift, 3:00 PM - 11:00 PM",
     "2026-12-22T17:12:00Z",
-    { metadata: { startDate: "2026-12-27" } },
+    { metadata: { date: CHANGED_DAY.date, dates: [CHANGED_DAY.date], changes: [CHANGED_DAY] } },
   ),
   alert(
     3,
@@ -205,6 +217,36 @@ export function setupScene() {
   };
 }
 
+/** Next week for someone who builds it: schedule notes to turn on, and drafts of their own. */
+export function schedulingScene(userId) {
+  const scene = managerScene();
+  const cells = scene.shifts();
+  return {
+    ...scene,
+    answers: {
+      ...scene.answers,
+      "/organization/bootstrap": {
+        ...scene.answers["/organization/bootstrap"],
+        ...QUALIFICATIONS,
+        indicatorTypes,
+      },
+      "manage:upsertShifts": (sent) => saveDraft(cells, userId, sent),
+    },
+  };
+}
+
+/** What the page an invitation opens asks about it. */
+export const invitationScene = () => ({
+  answers: {
+    "/invitations/lookup": {
+      firstName: "Jamie",
+      orgName: organization.org.name,
+      orgSlug: "willowcreek",
+      expiresAt: "2026-12-25T18:00:00Z",
+    },
+  },
+});
+
 const qualified = (scene) => ({
   ...scene,
   answers: {
@@ -233,6 +275,43 @@ export function directoryScene() {
     },
   };
 }
+
+/** Someone who has been invited and hasn't joined yet. */
+export function invitedScene() {
+  const scene = qualified(peopleScene());
+  const { directory } = scene.answers["organization/directory"];
+  const asInvited = (person) =>
+    person.employeeId === PERSON.id
+      ? { ...person, userId: null, hasAppAccess: false, invitationStatus: "pending" }
+      : person;
+  return {
+    ...scene,
+    answers: {
+      ...scene.answers,
+      fetchEmployeeById: { employee: { ...PERSON, userId: null, joinedAt: null } },
+      fetchEmployeeInvitations: { invitations: [INVITATION] },
+      "/organizations/invitations": { invitations: [INVITATION] },
+      "organization/directory": {
+        directory: directory.map(asInvited),
+        hasMore: false,
+        nextOffset: null,
+      },
+    },
+  };
+}
+const INVITATION = {
+  id: "00000000-0000-4000-c000-000000000001",
+  orgId: ORG_ID,
+  invitedBy: null,
+  email: PERSON.email,
+  roleToAssign: "user",
+  expiresAt: "2026-12-25T18:00:00Z",
+  acceptedAt: null,
+  revokedAt: null,
+  createdAt: "2026-12-22T18:00:00Z",
+  updatedAt: null,
+  employeeId: PERSON.id,
+};
 const ADMIN_PERMISSIONS = {
   canViewSchedule: true,
   canEditShifts: true,
