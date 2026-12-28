@@ -420,6 +420,23 @@ export function isAuthRecoveryTimeout(error: unknown): boolean {
   return name === "TimeoutError" || name === "RequestTimeoutError";
 }
 
+/**
+ * Why confirming a password or code failed. Only a check that refused what was
+ * typed says to check it; a slow server or lost connection never does.
+ */
+export function describeIdentityCheckFailure(error: unknown): string {
+  const shape = getRecoveryErrorShape(error);
+  if (typeof shape?.name === "string" && shape.name.endsWith("TimeoutError")) {
+    return "This is taking longer than it should. Try again.";
+  }
+  if (isNetworkConnectionError(error)) return NETWORK_ERROR_MESSAGE;
+  if (shape?.status === 429) return API_ERRORS.RATE_LIMITED;
+  if (typeof shape?.status === "number" && shape.status >= 500) {
+    return "Couldn't confirm your identity. Try again.";
+  }
+  return "Couldn't confirm your identity. Check your details and try again.";
+}
+
 /** Whether an authentication-entry failure is safe to retry automatically. */
 export function isRetryableAuthRecoveryError(error: unknown): boolean {
   if (isAuthRecoveryCancellation(error)) return false;

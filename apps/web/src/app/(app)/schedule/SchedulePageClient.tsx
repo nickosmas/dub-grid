@@ -9553,14 +9553,15 @@ function SchedulerContent({
     }
     // The report waits until every batch has settled.
     setBusySuggestionId("build");
-    await applied.saving;
+    const saved = await applied.saving;
     setBusySuggestionId(null);
     setBuildApplying(null);
     setBuildPreview(null);
     setBuildReport({ preview: built.preview, periodKey: coveragePeriodKeyRef.current });
     // The exclusions were for this build; the next one starts with nobody left out.
     setBuildExclusions(null);
-    if (!showCoveragePanelRef.current) {
+    // A build with unsaved cells already has its own error toast with the counts.
+    if (!showCoveragePanelRef.current && saved.unsaved.size === 0) {
       toast.success(`Auto-build applied ${changes}`, {
         id: "auto-build",
         action: { label: "See report", onClick: () => setShowCoveragePanel(true) },

@@ -368,10 +368,13 @@ describe("POST /api/auth/login", () => {
     );
   });
 
-  it("returns 503 (not a credentials error) when GoTrue fails with a 5xx, e.g. a hook blip", async () => {
+  it.each([
+    ["fails with a 5xx, e.g. a hook blip", 502],
+    ["can't be reached", 0],
+  ])("returns 503 (not a credentials error) when GoTrue %s", async (_case, status) => {
     signInWithPassword.mockResolvedValueOnce({
       data: null,
-      error: { message: "{}", status: 502 },
+      error: { message: "{}", status },
     });
 
     const res = await POST(makeRequest("acme.localhost"));

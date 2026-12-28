@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  API_ERRORS,
   AUTH_RECOVERY_MAX_AUTOMATIC_RETRIES,
+  NETWORK_ERROR_MESSAGE,
   createAuthRecoverySingleFlight,
+  describeIdentityCheckFailure,
   getAuthRecoveryRetryAfterMs,
   getAuthRecoveryRetryDelay,
   isAuthRecoveryCancellation,
@@ -139,5 +142,31 @@ describe("mayHavePasswordUpdateCommitted", () => {
     expect(mayHavePasswordUpdateCommitted({ code: "session_expired", status: 401 })).toBe(false);
     expect(mayHavePasswordUpdateCommitted({ code: "same_password" })).toBe(false);
     expect(mayHavePasswordUpdateCommitted({ name: "AbortError" })).toBe(false);
+  });
+});
+
+describe("describeIdentityCheckFailure", () => {
+  const named = (name: string) => Object.assign(new Error("x"), { name });
+
+  it.each(["RequestTimeoutError", "MobileRequestTimeoutError", "MfaRequestTimeoutError"])(
+    "never blames what was typed for a %s",
+    (name) => {
+      expect(describeIdentityCheckFailure(named(name))).toBe(
+        "This is taking longer than it should. Try again.",
+      );
+    },
+  );
+
+  it("tells a lost connection, a limit and a server fault apart from a refusal", () => {
+    expect(describeIdentityCheckFailure(new TypeError("Failed to fetch"))).toBe(
+      NETWORK_ERROR_MESSAGE,
+    );
+    expect(describeIdentityCheckFailure({ status: 429 })).toBe(API_ERRORS.RATE_LIMITED);
+    expect(describeIdentityCheckFailure({ status: 503 })).toBe(
+      "Couldn't confirm your identity. Try again.",
+    );
+    expect(describeIdentityCheckFailure({ status: 403 })).toBe(
+      "Couldn't confirm your identity. Check your details and try again.",
+    );
   });
 });

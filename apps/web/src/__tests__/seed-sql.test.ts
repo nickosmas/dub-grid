@@ -97,8 +97,11 @@ describe("seed schedule definition contracts", () => {
     expect(calmHavenSql).toContain(
       "INSERT INTO public.shift_categories (org_id, focus_area_id, name, abbr, start_time, end_time, color, sort_order)",
     );
+    // A role can share a job's name, so look only where the jobs are.
+    const firstJob = calmHavenSql.indexOf("INSERT INTO public.jobs");
+    expect(firstJob).toBeGreaterThanOrEqual(0);
     for (const jobName of ["Default shift job", "Supervisor", "Mentor"]) {
-      const blockStart = calmHavenSql.indexOf(`org, '${jobName}'`);
+      const blockStart = calmHavenSql.indexOf(`org, '${jobName}'`, firstJob);
       expect(blockStart).toBeGreaterThanOrEqual(0);
       const nextTupleEnd = calmHavenSql.indexOf("),", blockStart);
       const insertEnd = calmHavenSql.indexOf(");", blockStart);

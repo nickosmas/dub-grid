@@ -920,8 +920,11 @@ export async function POST(req: NextRequest) {
               }),
             );
           }
-          // Seniority is the order managers keep, so it never alerts the person.
-          const alertFields = changedProfileFields.filter((field) => field !== "seniority");
+          // Seniority and contact notes are kept by managers and hidden from the
+          // person, so neither ever alerts them.
+          const alertFields = changedProfileFields.filter(
+            (field) => field !== "seniority" && field !== "contactNotes",
+          );
           if (alertFields.length > 0) {
             after(() =>
               dispatchNotificationEvent(auth.actor.id, {

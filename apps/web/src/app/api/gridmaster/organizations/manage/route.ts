@@ -132,31 +132,31 @@ async function invalidateOrganizationAccess(orgId: string, slug?: string | null)
 }
 
 // A Stripe failure must not block the archive: the row is already archived,
-// so log it and report false for the audit row.
+// so log it and report the failure for the audit row and the person archiving.
 async function cancelOrganizationBilling(
   serviceClient: ReturnType<typeof getServiceClient>,
   orgId: string,
-): Promise<boolean> {
+): Promise<{ stripeCanceled: boolean; billingCancelFailed?: true }> {
   try {
     const { data: sub } = await serviceClient
       .from("subscriptions")
       .select("stripe_subscription_id")
       .eq("org_id", orgId)
       .maybeSingle();
-    if (!sub?.stripe_subscription_id) return false;
+    if (!sub?.stripe_subscription_id) return { stripeCanceled: false };
     await cancelSubscription(sub.stripe_subscription_id);
     await serviceClient.from("subscriptions").update({ status: "canceled" }).eq("org_id", orgId);
     await serviceClient
       .from("organizations")
       .update({ subscription_status: "canceled" })
       .eq("id", orgId);
-    return true;
+    return { stripeCanceled: true };
   } catch (stripeError) {
     logger.error(
       { err: stripeError, orgId, path: "/api/gridmaster/organizations/manage" },
       "Failed to cancel Stripe subscription on archive",
     );
-    return false;
+    return { stripeCanceled: false, billingCancelFailed: true };
   }
 }
 
@@ -249,7 +249,7 @@ export async function POST(req: NextRequest) {
         // Billing ends server-side, as the super admin's delete route does
         // (F-91). It used to be a fire-and-forget call from the browser that
         // the API never made on its own.
-        const stripeCanceled = await cancelOrganizationBilling(serviceClient, parsed.data.orgId);
+        const billing = await cancelOrganizationBilling(serviceClient, parsed.data.orgId);
         await invalidateOrganizationAccess(parsed.data.orgId, archived?.slug);
         await writeGridmasterAuditLog({
           serviceClient,
@@ -258,10 +258,10 @@ export async function POST(req: NextRequest) {
           resourceType: "organization",
           resourceId: parsed.data.orgId,
           orgId: parsed.data.orgId,
-          details: { stripeCanceled },
+          details: billing,
           request: req,
         });
-        return NextResponse.json({ success: true, stripeCanceled });
+        return NextResponse.json({ success: true, ...billing });
       }
 
       case "restoreOrganization": {

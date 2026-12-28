@@ -507,7 +507,9 @@ describe("CoachMarks", () => {
 
   it("ends early on End tour and when the browser goes back", async () => {
     const { onDone, onEnd } = renderTour(["schedule-open-shifts", "schedule-requests"]);
-    fireEvent.click(await screen.findByRole("button", { name: "End tour" }));
+    // The card is drawn again once it points at something, with a new button.
+    await waitFor(() => expect(document.querySelector(".dg-coach-ring")).not.toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "End tour" }));
     act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
     expect(onEnd).toHaveBeenCalledTimes(2);
     expect(onDone).not.toHaveBeenCalled();

@@ -2,17 +2,16 @@
 
 /**
  * Migration 146 (F-222): a write to an id array refuses an id it adds from
- * another organization, for jobs, roles and certifications, and leaves a row
- * that already holds one free to save other edits. Each case runs 146 from
- * its file inside BEGIN/ROLLBACK against the seeded local database.
+ * another organization, for jobs and roles, and leaves a row
+ * that already holds one free to save other edits. Each case brings the seeded
+ * local database up to 192 inside BEGIN/ROLLBACK.
  *
  * Skipped when the local Postgres is unreachable (CI without Supabase).
  */
 
-import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "pg";
-import { migrationPath } from "./helpers/sql-inventory";
+import { applyMissingMigrations } from "./helpers/missing-migrations";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -35,11 +34,6 @@ async function probeDb(): Promise<boolean> {
 }
 
 const reachable = await probeDb();
-
-const MIGRATION = readFileSync(
-  migrationPath("146_id_arrays_stay_in_their_organization.sql"),
-  "utf8",
-);
 
 interface OrgIds {
   orgId: string;
@@ -106,7 +100,7 @@ describe.skipIf(!reachable)("146 id arrays stay inside their organization", () =
 
   beforeEach(async () => {
     await db.query("BEGIN");
-    await db.query(MIGRATION);
+    await applyMissingMigrations(db, "192");
   });
 
   afterEach(async () => {
@@ -140,13 +134,7 @@ describe.skipIf(!reachable)("146 id arrays stay inside their organization", () =
     ).toBeNull();
   });
 
-  it("refuses a role or certification naming another organization's department", async () => {
-    expect(
-      await refusal(
-        `UPDATE public.organization_roles SET department_ids = ARRAY[$2::BIGINT] WHERE id = $1`,
-        [home.roleId, foreign.departmentId],
-      ),
-    ).toMatch(/Invalid department_ids/);
+  it("refuses a role naming another organization's certification", async () => {
     expect(
       await refusal(
         `UPDATE public.organization_roles SET required_certification_ids = ARRAY[$2::BIGINT]
@@ -154,12 +142,15 @@ describe.skipIf(!reachable)("146 id arrays stay inside their organization", () =
         [home.roleId, foreign.certificationId],
       ),
     ).toMatch(/Invalid required_certification_ids/);
-    expect(
-      await refusal(
-        `UPDATE public.certifications SET department_ids = ARRAY[$2::BIGINT] WHERE id = $1`,
-        [home.certificationId, foreign.departmentId],
-      ),
-    ).toMatch(/Invalid department_ids/);
+  });
+
+  it("keeps no departments on roles or certifications (192)", async () => {
+    const { rows } = await db.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND column_name = 'department_ids'
+          AND table_name IN ('jobs', 'organization_roles', 'certifications')`,
+    );
+    expect(rows.map((row) => row.table_name)).toEqual(["jobs"]);
   });
 
   it("still saves a row that already holds a foreign id", async () => {

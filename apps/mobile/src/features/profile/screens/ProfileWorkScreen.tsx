@@ -354,23 +354,24 @@ export default function ProfileWorkScreen({
         }
       }
 
+      // A name change that needs approval is only asked for, never saved here.
+      const savedChanges = phoneChanged || workChanged || (canEditProfileDirectly && nameChanged);
       let emailFailure: string | null = null;
       if (emailChanged) {
         const result = await getSupabaseClient().auth.updateUser({
           email: normalizedEmail,
         });
         if (result.error) {
-          const savedOthers = nameChanged || phoneChanged || workChanged;
           // An address another account signs in with can't be taken, so "try
           // again" would only fail the same way. Whose it is stays unsaid.
           const taken =
             result.error.code === "email_exists" ||
             translateErrorMessage(result.error.message ?? "") === EMAIL_UNAVAILABLE_MESSAGE;
           emailFailure = taken
-            ? savedOthers
+            ? savedChanges
               ? "Your other changes were saved, but we can't use that email. Try a different one."
               : EMAIL_UNAVAILABLE_MESSAGE
-            : savedOthers
+            : savedChanges
               ? "Your other changes were saved, but we couldn't change your email. Try again."
               : "Couldn't change your email. Try again.";
         }
@@ -382,6 +383,7 @@ export default function ProfileWorkScreen({
         focusAreaShiftsNotCleared,
         nameChanged,
         requestedNameChange: !canEditProfileDirectly && nameChanged,
+        savedChanges,
       };
     },
     onMutate: () => setSaveError(null),
@@ -403,30 +405,22 @@ export default function ProfileWorkScreen({
         draftTouchedRef.current = false;
         setDraft(makeDraft(profileResult.data, profileResult.data.linkedEmployee ?? null));
       }
-      if (result.focusAreaShiftsNotCleared) {
-        pushToast({
-          tone: "warning",
-          title: "Profile updated",
-          message: result.focusAreaShiftsNotCleared,
-        });
-        return;
-      }
-      if (result.emailFailure) {
-        pushToast({
-          tone: "warning",
-          title: result.emailChanged ? "Email not changed" : "Profile updated",
-          message: result.emailFailure,
-        });
-        return;
-      }
-      const message = result.requestedNameChange
-        ? "Your changes were saved and a name change request was sent."
-        : result.emailChanged
+      const warnings = [result.focusAreaShiftsNotCleared, result.emailFailure].filter(Boolean);
+      const notes = [
+        result.requestedNameChange ? "Name change request sent." : null,
+        result.emailChanged && !result.emailFailure
           ? "We emailed a link to your current address and your new one. Your email changes once you confirm both."
+          : null,
+      ].filter(Boolean);
+      const message = [...warnings, ...notes].join(" ");
+      const title = result.savedChanges
+        ? "Profile updated"
+        : result.emailFailure
+          ? "Email not changed"
           : null;
       pushToast({
-        tone: "success",
-        ...(message ? { title: "Profile updated", message } : { message: "Profile updated" }),
+        tone: warnings.length > 0 ? "warning" : "success",
+        ...(message ? { ...(title ? { title } : {}), message } : { message: "Profile updated" }),
       });
     },
   });

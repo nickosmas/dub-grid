@@ -120,10 +120,6 @@ function sameNumberSet(left: number[] | undefined, right: number[] | undefined):
   return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
-// Roles and certifications no longer belong to departments. `save_named_settings`
-// still writes the column, which can't be null, until a migration drops it.
-const UNUSED_DEPARTMENT_IDS: number[] = [];
-
 function namedItemChanged(
   existing: NamedItem,
   next: NamedItem,
@@ -1967,7 +1963,6 @@ export async function POST(req: NextRequest) {
             toRow: (item, sortOrder) => ({
               name: item.name,
               abbr: item.abbr,
-              department_ids: UNUSED_DEPARTMENT_IDS,
               sort_order: sortOrder,
             }),
           }),
@@ -2064,7 +2059,6 @@ export async function POST(req: NextRequest) {
               name: item.name,
               abbr: item.abbr,
               is_schedule_role: item.isScheduleRole ?? true,
-              department_ids: UNUSED_DEPARTMENT_IDS,
               required_certification_ids: item.requiredCertificationIds ?? [],
               sort_order: sortOrder,
             }),
@@ -2528,7 +2522,7 @@ export async function POST(req: NextRequest) {
           action: "coverage_requirements.saved",
           resourceType: "coverage_requirement",
           resourceId: coverageResourceId(data),
-          details: { count },
+          details: { count, requirements: data.requirements },
           orgId: data.orgId,
         });
         return NextResponse.json({
@@ -2559,7 +2553,10 @@ export async function POST(req: NextRequest) {
                     action: "coverage_requirements.saved" as const,
                     resourceType: "coverage_requirement" as const,
                     resourceId: coverageResourceId(data.entries[index]),
-                    details: { count: result.value },
+                    details: {
+                      count: result.value,
+                      requirements: data.entries[index].requirements,
+                    },
                   },
                 ]
               : [],

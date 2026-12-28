@@ -89,6 +89,9 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
+/** The first import in a file can take longer than a hook's 10 seconds on a busy computer. */
+const LOADING_MS = 60_000;
+
 // The internal-account list is remembered per process for half a minute, which
 // would carry one test's accounts into the next. Files that mock the package
 // without the seam skip it.
@@ -96,7 +99,7 @@ beforeEach(async () => {
   const dataAccess: { resetInternalUserIdsMemo?: () => void } =
     await import("@dubgrid/data-access");
   if ("resetInternalUserIdsMemo" in dataAccess) dataAccess.resetInternalUserIdsMemo?.();
-});
+}, LOADING_MS);
 
 // Every platform switch is on unless a test says otherwise; the real hook needs
 // the auth and query providers around whatever is being tested.
