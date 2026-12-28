@@ -33,6 +33,8 @@ const PUSH_ELIGIBLE_TYPES = new Set([
   "schedule_published",
   // one alert per person per publish, every changed day (item 46e)
   "shift_change",
+  // a publish that changed only the notes on their shifts
+  "schedule_note_published",
   "shift_request_new",
   "shift_request_approved",
   "shift_request_rejected",
