@@ -99,6 +99,7 @@ async function sendNotices(
       sendResendEmail({
         apiKey: config.apiKey,
         from: config.from,
+        orgId: input.orgId,
         to: notice.to,
         subject: sanitizeHeaderValue(notice.subject),
         html: await render(

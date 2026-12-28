@@ -104,6 +104,13 @@ at runtime:
 4. Delete the old key in Resend
 5. Verify: trigger a test invitation email
 
+### RESEND_WEBHOOK_SECRET
+
+1. Go to Resend Dashboard > Webhooks > the `/api/resend/webhook` endpoint
+2. Rotate its signing secret
+3. Update in Vercel env vars and redeploy
+4. Verify: send a test invitation, then open Gridmaster > Email and see it reach Delivered
+
 ### UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN
 
 1. Go to Upstash Console > your database

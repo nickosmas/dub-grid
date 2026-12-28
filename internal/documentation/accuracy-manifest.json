@@ -347,7 +347,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a9fec0bc1141a40b91978f46cd0b4f5af94f7925e43c71e1adeee35079bdebee"
+      "evidenceFingerprint": "sha256:81a00d2e320967693896a1e7bd1f9b61334e5c2dc5671cec2cd7a1e72c327554"
     },
     {
       "id": "learn-dubgrid",
@@ -710,7 +710,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b142d0d2f65cb0cbc98cc713345d84540b193c5d6b8394fb694a0e465a3f54e3"
+      "evidenceFingerprint": "sha256:6a30f83db4f7c07a0ec14f6cd1787d809f77643fcb9361fc2ffe42836524b547"
     },
     {
       "id": "dashboard",
@@ -937,7 +937,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ac89ee29cc85c61a3e2e8a4582578d3097ee0cc472a53a907b309448df3065c9"
+      "evidenceFingerprint": "sha256:51b023e4ce2f2238e3a5b83561c1a0115d899f073e78a680c5690e099167985b"
     },
     {
       "id": "invitations",
@@ -1213,7 +1213,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c761f601bf0d83306e33246df4fda694dd96d418959c1c3deed4e6702dcee021"
+      "evidenceFingerprint": "sha256:7852f499af340a652469d6757695b0d261fddbcf36f0aaebffd7cd3f73b2f90c"
     },
     {
       "id": "admin-permissions",
@@ -1483,7 +1483,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:9eacca658351720a74b257af033cf74982d9ea30a330e8033ff3c1f77f5d86b7"
+      "evidenceFingerprint": "sha256:cd1a515ea35615b0a34759dd91e41f5e630f3314ed62d8927abb4a24413a5322"
     },
     {
       "id": "reports",
@@ -1774,7 +1774,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:0af54dcd06c05a08d8687f62ebd0d8006f893ca7362ca1e1e49663f74e1b1576"
+      "evidenceFingerprint": "sha256:2e3ba1cd62d873fe8e54eae22c148852f25bda756d877f5e11ba4277841e73f0"
     },
     {
       "id": "schedule-rules-display",

@@ -475,6 +475,7 @@ export async function PATCH(req: NextRequest) {
       try {
         await sendPendingInvitationEmail({
           orgId,
+          invitationId: latestInvitation.id,
           token: reissue.token,
           email: latestInvitation.email,
           expiresAt: reissue.expires_at,
@@ -827,6 +828,7 @@ export async function POST(req: NextRequest) {
       try {
         await sendPendingInvitationEmail({
           orgId,
+          invitationId: replacementInvitation.id,
           token: replacement.token,
           email: replacementInvitation.email,
           expiresAt: replacement.expires_at,
@@ -947,6 +949,7 @@ export async function POST(req: NextRequest) {
     try {
       await sendPendingInvitationEmail({
         orgId,
+        invitationId: latestInvitation.id,
         token,
         email: latestInvitation.email,
         expiresAt,

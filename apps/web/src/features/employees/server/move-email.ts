@@ -335,6 +335,7 @@ async function inviteToNewAddress(input: {
       }
       await sendPendingInvitationEmail({
         orgId,
+        invitationId,
         token,
         email,
         expiresAt: data.expires_at as string,

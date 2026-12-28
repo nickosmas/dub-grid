@@ -39,9 +39,12 @@ const routes = routeFiles(root).map((file) => {
 /** Routes a role may open at all. Anything a role gains has to be added here. */
 const OPEN_TO: Record<PlatformStaffRole, string[]> = {
   support: [
+    "emails",
+    "emails/undelivered-invitations",
     "invitations",
     "organization-view",
     "organizations",
+    "organizations/counts",
     "organizations/names",
     "password-reset",
     "staff",
@@ -76,9 +79,12 @@ const OPEN_TO: Record<PlatformStaffRole, string[]> = {
     "users/[userId]/two-factor-reset",
   ],
   operations: [
+    "emails",
+    "emails/undelivered-invitations",
     "invitations",
     "org-health",
     "organizations",
+    "organizations/counts",
     "organizations/manage",
     "organizations/names",
   ],

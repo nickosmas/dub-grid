@@ -132,6 +132,8 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ personI
       try {
         await sendInvitationEmail({
           config: emailConfig,
+          orgId: auth.currentOrg.id,
+          invitationId: replacement.invitation.id,
           token: replacement.invitation.token,
           email: replacement.invitation.email,
           orgName: auth.currentOrg.name || "your organization",
