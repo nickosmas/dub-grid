@@ -1990,6 +1990,25 @@ export async function POST(req: NextRequest) {
           reason: row.reason,
         }));
 
+        const importedCount = outcomes.filter((row) => row.outcome === "imported").length;
+        if (!data.dryRun && importedCount > 0) {
+          logScheduleAudit(auth.serviceClient, {
+            orgId: data.orgId,
+            actorId: auth.actor.id,
+            actorEmail: auth.actor.email ?? null,
+            action: "schedule.imported",
+            resourceType: "schedule",
+            resourceId: null,
+            details: {
+              sourceStartDate: data.sourceStartDate,
+              sourceEndDate: data.sourceEndDate,
+              startDate: data.targetStartDate,
+              endDate: data.targetEndDate,
+              importedCount,
+            },
+          });
+        }
+
         return NextResponse.json({ success: true, outcomes });
       }
 

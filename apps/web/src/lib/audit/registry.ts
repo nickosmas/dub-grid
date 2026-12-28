@@ -1310,6 +1310,25 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     },
     details: (d) => draftSummaryRows(d),
   },
+  "schedule.imported": {
+    category: "schedule",
+    severity: "create",
+    headline: (d, ctx) => {
+      const start = d.isoDate("startDate");
+      const end = d.isoDate("endDate");
+      return start && end
+        ? `Imported the previous schedule into ${headlineRange(ctx, start, end)}`
+        : "Imported the previous schedule";
+    },
+    details: (d) => {
+      const start = d.isoDate("sourceStartDate");
+      const end = d.isoDate("sourceEndDate");
+      return factRows([
+        ["Copied from", start && end ? formatDateRange(start, end) : null],
+        ["Shifts added", d.number("importedCount")?.toString()],
+      ]);
+    },
+  },
   "schedule.drafts_discarded": {
     category: "schedule",
     severity: "delete",

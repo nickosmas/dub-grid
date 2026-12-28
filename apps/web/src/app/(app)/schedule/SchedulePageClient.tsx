@@ -452,6 +452,7 @@ import {
   SCHEDULE_UPSERT_BATCH_SIZE,
   SCHEDULE_WRITE_BATCHES_IN_FLIGHT,
   tallyCellWrites,
+  onlyUnsavedWrites,
   withoutUnsavedWrites,
   type CellWriteBatchResult,
   type CellWriteOutcome,
@@ -5909,6 +5910,7 @@ function SchedulerContent({
           } else {
             toast.error(options.failureMessage);
             broadcastDraftReconcile();
+            void refetchScheduleDataRef.current();
             Sentry.captureException(err);
           }
         }
@@ -5916,6 +5918,7 @@ function SchedulerContent({
       }
 
       let deleted = 0;
+      let refused = false;
       await Promise.all(
         updates.map((update) =>
           enqueueShiftWrite(update.key, async () => {
@@ -5926,6 +5929,7 @@ function SchedulerContent({
               if (err instanceof OptimisticLockError) {
                 await handleShiftWriteConflict();
               } else {
+                refused = true;
                 toast.error(options.failureMessage);
                 broadcastDraftReconcile();
                 Sentry.captureException(err);
@@ -5934,6 +5938,7 @@ function SchedulerContent({
           }),
         ),
       );
+      if (refused) void refetchScheduleDataRef.current();
       return { deleted, failed: updates.length - deleted };
     },
     [
@@ -6055,6 +6060,11 @@ function SchedulerContent({
     ],
   );
 
+  /**
+   * Shows the change at once and saves it. Null when it was refused before
+   * saving; otherwise resolves to whether it saved, so a caller announces the
+   * change only once it has. A failure is toasted here.
+   */
   const setShift = useCallback(
     (
       empId: string,
@@ -6063,31 +6073,30 @@ function SchedulerContent({
       // A paste replaces the cell's shift, so its indicators described the
       // shift being displaced and cannot carry over. An ordinary edit keeps them.
       options: { replacesShift?: boolean } = {},
-    ): boolean => {
+    ): Promise<boolean> | null => {
       const orgId = org?.id;
       if (!orgId) {
         console.error("Cannot modify shifts before org is loaded");
-        return false;
+        return null;
       }
 
       const dateKey = formatDateKey(date);
       const key = `${empId}_${dateKey}`;
-      if (!guardActiveSession()) return false;
+      if (!guardActiveSession()) return null;
       const prepared = prepareShiftWrite(empId, dateKey, entry);
-      if (prepared.status === "noop") return false;
+      if (prepared.status === "noop") return null;
       if (prepared.status === "invalid") {
         if (prepared.message) {
           if (prepared.warning) toast.warning(prepared.message);
           else toast.error(prepared.message);
         }
-        return false;
+        return null;
       }
       if (prepared.status === "delete") {
-        void applyShiftDeleteUpdates([prepared.update], {
+        return applyShiftDeleteUpdates([prepared.update], {
           broadcast: true,
           failureMessage: "Couldn't delete that shift. Try again.",
-        });
-        return true;
+        }).then(({ failed }) => failed === 0);
       }
       const { value: upsertValue, input: normalizedEntry, expectedVersion } = prepared;
       setShifts((prev) => ({ ...prev, [key]: upsertValue }));
@@ -6096,7 +6105,9 @@ function SchedulerContent({
         setNotes(remainingNotes);
         notesRef.current = remainingNotes;
       }
-      void enqueueShiftWrite(key, async () => {
+      let saved = false;
+      let refused = false;
+      const saving = enqueueShiftWrite(key, async () => {
         try {
           await upsertShift(
             empId,
@@ -6107,10 +6118,12 @@ function SchedulerContent({
             undefined,
             options.replacesShift,
           );
+          saved = true;
         } catch (err) {
           if (err instanceof OptimisticLockError) {
             await handleShiftWriteConflict();
           } else {
+            refused = true;
             toast.error(changeFailedMessage("Couldn't save that shift. Try again."));
             broadcastDraftReconcile();
             Sentry.captureException(err);
@@ -6118,7 +6131,12 @@ function SchedulerContent({
         }
       });
       broadcastDraftChanged({ shifts: { [key]: upsertValue } });
-      return true;
+      return saving.then(() => {
+        // Only once the write has settled: a refetch begun during it is
+        // ignored for this cell.
+        if (refused) void refetchScheduleDataRef.current();
+        return saved;
+      });
     },
     [
       org?.id,
@@ -7555,9 +7573,9 @@ function SchedulerContent({
         return;
       }
 
-      if (setShift(empId, date, clipboard, { replacesShift: true })) {
-        toast.success("Entry pasted");
-      }
+      void setShift(empId, date, clipboard, { replacesShift: true })?.then((saved) => {
+        if (saved) toast.success("Entry pasted");
+      });
     },
     [
       clipboard,
@@ -8340,16 +8358,17 @@ function SchedulerContent({
         toast.error("That assignment is no longer available.");
         return;
       }
-      const added = setShift(
+      const saving = setShift(
         currentCandidate.employee.id,
         parseLocalDateKey(staffingOpenShift.date),
         input,
       );
-      if (!added) return;
-      toast.success(
-        `${getEmployeeDisplayName(currentCandidate.employee)} was added to the draft schedule.`,
-      );
+      if (!saving) return;
       setStaffingOpenShift(null);
+      const name = getEmployeeDisplayName(currentCandidate.employee);
+      void saving.then((saved) => {
+        if (saved) toast.success(`${name} was added to the draft schedule.`);
+      });
     },
     [assignments, jobs, orgRoles, setShift, shiftCategories, staffingCandidates, staffingOpenShift],
   );
@@ -8875,9 +8894,11 @@ function SchedulerContent({
   const forgetUnsavedWrites = useCallback((appliedId: string, unsaved: ReadonlySet<string>) => {
     if (unsaved.size === 0) return;
     setAppliedSuggestions((current) =>
-      current.map((item) =>
-        item.id === appliedId ? { ...item, ...withoutUnsavedWrites(item, unsaved) } : item,
-      ),
+      current.flatMap((item) => {
+        if (item.id !== appliedId) return [item];
+        const saved = withoutUnsavedWrites(item, unsaved);
+        return saved.writes.length > 0 ? [{ ...item, ...saved }] : [];
+      }),
     );
   }, []);
 
@@ -8911,15 +8932,9 @@ function SchedulerContent({
       }
       const { writes, before } = plan;
       setBusySuggestionId(suggestion.id);
-      const saving = writes.length > 1 ? applyShiftWriteBatch(writes) : null;
-      const applied =
-        writes.length > 1
-          ? saving != null
-          : writes.every((write) =>
-              setShift(write.employeeId, parseLocalDateKey(write.dateKey), write.input),
-            );
+      const saving = applyShiftWriteBatch(writes);
       setBusySuggestionId(null);
-      if (!applied) {
+      if (!saving) {
         toast.error("Couldn't save that change, so nothing changed. Try again.");
         return;
       }
@@ -8936,15 +8951,16 @@ function SchedulerContent({
           periodKey: coveragePeriodKeyRef.current,
         },
       ]);
-      toast.success(text);
-      void saving?.then((result) => forgetUnsavedWrites(appliedId, result.unsaved));
+      void saving.then(({ unsaved }) => {
+        forgetUnsavedWrites(appliedId, unsaved);
+        if (unsaved.size === 0) toast.success(text);
+      });
     },
     [
       applyShiftWriteBatch,
       buildSuggestedAssignInput,
       coverageSuggestions,
       forgetUnsavedWrites,
-      setShift,
       shifts,
     ],
   );
@@ -8999,8 +9015,10 @@ function SchedulerContent({
           periodKey: coveragePeriodKeyRef.current,
         },
       ]);
-      toast.success(text);
-      void saving.then((result) => forgetUnsavedWrites(appliedId, result.unsaved));
+      void saving.then(({ unsaved }) => {
+        forgetUnsavedWrites(appliedId, unsaved);
+        if (unsaved.size === 0) toast.success(text);
+      });
       return { written, saving };
     },
     [applyShiftWriteBatch, buildSuggestedAssignInput, forgetUnsavedWrites],
@@ -9598,25 +9616,30 @@ function SchedulerContent({
       if (!entry || entry.final) return;
       // Only cells that still hold what was applied go back; a later edit stays.
       const { restore, kept } = planUndo(entry, shiftsRef.current);
-      if (restore.length > 1) {
-        if (!applyShiftWriteBatch(restore)) {
-          toast.error("Couldn't undo that, so nothing changed. Try again.");
-          return;
-        }
-      } else {
-        for (const write of restore) {
-          setShift(write.employeeId, parseLocalDateKey(write.dateKey), write.input);
-        }
+      const saving = applyShiftWriteBatch(restore);
+      if (!saving) {
+        toast.error("Couldn't undo that, so nothing changed. Try again.");
+        return;
       }
       setAppliedSuggestions((current) => current.filter((item) => item.id !== appliedId));
       if (appliedId.startsWith("build@")) setBuildReport(null);
-      toast.success(
-        kept === 0
-          ? `Undone: ${entry.text}`
-          : `Undone, except ${kept === 1 ? "1 cell" : `${kept} cells`} changed since, which ${kept === 1 ? "keeps its" : "keep their"} change: ${entry.text}`,
-      );
+      void saving.then(({ unsaved }) => {
+        if (unsaved.size > 0) {
+          // What couldn't be undone is still applied, so it keeps its Undo.
+          setAppliedSuggestions((current) => [
+            ...current,
+            { ...entry, ...onlyUnsavedWrites(entry, unsaved) },
+          ]);
+          return;
+        }
+        toast.success(
+          kept === 0
+            ? `Undone: ${entry.text}`
+            : `Undone, except ${kept === 1 ? "1 cell" : `${kept} cells`} changed since, which ${kept === 1 ? "keeps its" : "keep their"} change: ${entry.text}`,
+        );
+      });
     },
-    [appliedSuggestions, applyShiftWriteBatch, setShift],
+    [appliedSuggestions, applyShiftWriteBatch],
   );
 
   const confirmSuggestedApproval = useCallback(async () => {
@@ -9729,15 +9752,9 @@ function SchedulerContent({
           label: "Undo",
           onClick: () => {
             const { restore, kept } = planUndo(applied, shiftsRef.current);
-            if (restore.length > 1) {
-              if (!applyShiftWriteBatch(restore)) {
-                toast.error("Couldn't undo that, so nothing changed. Try again.");
-                return;
-              }
-            } else {
-              for (const write of restore) {
-                setShift(write.employeeId, parseLocalDateKey(write.dateKey), write.input);
-              }
+            if (!applyShiftWriteBatch(restore)) {
+              toast.error("Couldn't undo that, so nothing changed. Try again.");
+              return;
             }
             if (kept > 0) {
               toast.info(
@@ -9748,7 +9765,7 @@ function SchedulerContent({
         },
       });
     },
-    [applyShiftDeleteUpdates, applyShiftWriteBatch, buildShiftDeleteUpdate, setShift],
+    [applyShiftDeleteUpdates, applyShiftWriteBatch, buildShiftDeleteUpdate],
   );
 
   // Each day on screen as staff know it, for the brackets over the grid and
@@ -11494,17 +11511,17 @@ function SchedulerContent({
                 confirmLabel="Replace"
                 variant="warning"
                 onConfirm={() => {
-                  if (
-                    setShift(
-                      pendingPasteOver.empId,
-                      pendingPasteOver.date,
-                      pendingPasteOver.pasteEntry,
-                      { replacesShift: true },
-                    )
-                  ) {
-                    setPendingPasteOver(null);
-                    toast.success("Entry pasted");
-                  }
+                  const saving = setShift(
+                    pendingPasteOver.empId,
+                    pendingPasteOver.date,
+                    pendingPasteOver.pasteEntry,
+                    { replacesShift: true },
+                  );
+                  if (!saving) return;
+                  setPendingPasteOver(null);
+                  void saving.then((saved) => {
+                    if (saved) toast.success("Entry pasted");
+                  });
                 }}
                 onCancel={() => setPendingPasteOver(null)}
               />

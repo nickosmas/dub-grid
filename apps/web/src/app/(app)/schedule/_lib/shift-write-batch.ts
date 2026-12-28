@@ -43,6 +43,18 @@ export function withoutUnsavedWrites(
   };
 }
 
+/** The part of an applied change whose Undo didn't save, so it can be undone again. */
+export function onlyUnsavedWrites(
+  applied: { before: SuggestionWrite[]; writes: SuggestionWrite[] },
+  unsaved: ReadonlySet<string>,
+): { before: SuggestionWrite[]; writes: SuggestionWrite[] } {
+  const keep = applied.writes.map((write) => unsaved.has(`${write.employeeId}_${write.dateKey}`));
+  return {
+    before: applied.before.filter((_write, index) => keep[index]),
+    writes: applied.writes.filter((_write, index) => keep[index]),
+  };
+}
+
 /**
  * How one cell of a bulk save ended. `row` is the cell as the server now holds
  * it (null for an empty cell), or undefined when the server didn't say.
