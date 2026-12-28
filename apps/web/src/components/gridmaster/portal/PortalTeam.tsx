@@ -125,7 +125,7 @@ function AddMember({ onClose }: { onClose: () => void }) {
     }
     const email = draft.email.trim();
     const added = await team.run(
-      (accessToken) =>
+      (accessToken): Promise<{ success: true; accountCreated?: boolean; emailSent?: boolean }> =>
         asOwner
           ? promoteGridmasterAccount(email, accessToken)
           : changePlatformTeam(
@@ -138,7 +138,14 @@ function AddMember({ onClose }: { onClose: () => void }) {
               },
               accessToken,
             ),
-      "Added to the team",
+      (result) => {
+        if (!result.accountCreated) return "Added to the team";
+        if (result.emailSent) return `Added. We emailed ${email} a link to set a password.`;
+        toast.error(
+          `Added, but the email to ${email} didn't send. Open their page to send it again.`,
+        );
+        return null;
+      },
       "Couldn't add them. Try again.",
     );
     if (added) onClose();
@@ -273,12 +280,14 @@ function MemberPage({ member }: { member: PlatformTeamMember }) {
                 className="dg-btn dg-btn-secondary dg-btn-sm"
                 onClick={() => setDialog("reset")}
               >
-                Send password reset
+                {member.lastSignInAt ? "Send password reset" : "Send password link"}
               </Button>
             ) : null
           }
         >
-          They set it themselves
+          {member.lastSignInAt
+            ? "They set it themselves"
+            : "They haven't signed in yet. The emailed link to set a password works for 15 minutes."}
         </FactRow>
         {allowed.manage ? (
           <FactRow

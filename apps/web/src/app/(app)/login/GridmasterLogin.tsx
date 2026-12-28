@@ -14,9 +14,9 @@ import { ACCOUNT_DISABLED_CODE } from "@dubgrid/domain";
 import { markAuthTransition } from "@/lib/auth-transition";
 import { GRIDMASTER_POST_LOGIN_DESTINATION } from "@/lib/auth/integrity-contract";
 import { takeReturnDestination } from "@/lib/auth/return-after-sign-in";
-import { DubGridLogo } from "@/components/Logo";
 import { PageShell, Card } from "@/components/auth/AuthCard";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
+import { Banner } from "@/components/ui/Banner";
 import { MFAVerify } from "@/components/profile/MFAVerify";
 import { verifiedTotpFactorId } from "@/lib/totp-factor";
 import {
@@ -31,7 +31,7 @@ import {
   AccountDisabledModal,
   resolvePostLoginDestination,
   useClientHost,
-  useSessionInvalidToast,
+  useLoginNotice,
 } from "./shared";
 import { fetchWithTimeout, settleWithRequestTimeout } from "@/lib/fetch-with-timeout";
 import { getWebAuthRecoveryMessage } from "@/lib/auth-recovery";
@@ -68,7 +68,7 @@ export default function GridmasterLogin({
   }, []);
   const submittingRef = useRef(false);
 
-  useSessionInvalidToast();
+  const notice = useLoginNotice();
 
   const { theme } = useTheme();
   const { parsed, protocol } = useClientHost();
@@ -205,12 +205,13 @@ export default function GridmasterLogin({
     <PublicRoute>
       <PageShell signInDisclaimer>
         <Card data-testid="gridmaster-login" data-hydrated={isHydrated}>
-          <a href={landingUrl} className="dg-auth-logo-block">
-            <DubGridLogo size={52} />
-            <span className="dg-auth-portal-label">Gridmaster portal</span>
-          </a>
+          <h1 className="dg-auth-heading">Sign in to Gridmaster</h1>
 
-          <h1 className="dg-auth-heading">Sign in</h1>
+          {notice ? (
+            <div className="mb-5">
+              <Banner tone="info">{notice}</Banner>
+            </div>
+          ) : null}
 
           <EmailPasswordForm
             email={email}
@@ -219,21 +220,23 @@ export default function GridmasterLogin({
             setPassword={setPassword}
             loading={loading}
             onSubmit={handleSubmit}
-            submitLabel="Open portal"
+            submitLabel="Sign in"
             forgotPasswordHref="/forgot-password"
           />
 
           {/* Navigation links */}
           <div className="dg-auth-login-navigation">
             <a href={apexLoginUrl} className="dg-auth-link">
-              Back to standard login
+              Sign in to your organization instead
             </a>
             <a href={landingUrl} className="dg-auth-link">
-              Back to home
+              Go to dubgrid.com
             </a>
           </div>
         </Card>
-        {accountDisabled && <AccountDisabledModal onClose={() => setAccountDisabled(false)} />}
+        {accountDisabled && (
+          <AccountDisabledModal forTeam onClose={() => setAccountDisabled(false)} />
+        )}
       </PageShell>
     </PublicRoute>
   );

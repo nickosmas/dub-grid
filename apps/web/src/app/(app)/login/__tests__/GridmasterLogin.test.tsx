@@ -48,7 +48,7 @@ vi.mock("../shared", () => ({
     parsed: { rootDomain: "localhost", port: "" },
     protocol: "http:",
   }),
-  useSessionInvalidToast: vi.fn(),
+  useLoginNotice: () => null,
 }));
 
 vi.mock("@/components/profile/MFAVerify", () => ({
@@ -66,7 +66,7 @@ function submit() {
   fireEvent.change(screen.getByLabelText("Password"), {
     target: { value: "password123" },
   });
-  fireEvent.submit(screen.getByRole("button", { name: "Open portal" }));
+  fireEvent.submit(screen.getByRole("button", { name: "Sign in" }));
 }
 
 describe("GridmasterLogin recovery", () => {
@@ -85,7 +85,7 @@ describe("GridmasterLogin recovery", () => {
       }),
     );
     render(<GridmasterLogin />);
-    const button = screen.getByRole("button", { name: "Open portal" });
+    const button = screen.getByRole("button", { name: "Sign in" });
     submit();
 
     expect(button).toBeDisabled();
@@ -115,7 +115,7 @@ describe("GridmasterLogin recovery", () => {
     });
     expect(screen.getByLabelText("Email")).toHaveValue("admin@dubgrid.test");
     expect(screen.getByLabelText("Password")).toHaveValue("password123");
-    expect(screen.getByRole("button", { name: "Open portal" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
   });
 
   it("keeps terminal credential handling specific and prevents duplicate submission", async () => {
@@ -266,11 +266,10 @@ describe("GridmasterLogin card and theme handover", () => {
   it("hands the theme to the apex links, which live on another origin", () => {
     mockTheme = "dark";
     render(<GridmasterLogin />);
-    expect(screen.getByRole("link", { name: "Back to standard login" })).toHaveAttribute(
-      "href",
-      "http://localhost/login?theme=dark",
-    );
-    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute(
+    expect(
+      screen.getByRole("link", { name: "Sign in to your organization instead" }),
+    ).toHaveAttribute("href", "http://localhost/login?theme=dark");
+    expect(screen.getByRole("link", { name: "Go to dubgrid.com" })).toHaveAttribute(
       "href",
       "http://localhost/?theme=dark",
     );
@@ -278,7 +277,7 @@ describe("GridmasterLogin card and theme handover", () => {
 
   it("leaves the apex links bare until next-themes has mounted", () => {
     render(<GridmasterLogin />);
-    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Go to dubgrid.com" })).toHaveAttribute(
       "href",
       "http://localhost/",
     );
@@ -304,10 +303,9 @@ describe("GridmasterLogin card and theme handover", () => {
     });
 
     expect(consoleError).not.toHaveBeenCalled();
-    expect(screen.getByRole("link", { name: "Back to standard login" })).toHaveAttribute(
-      "href",
-      "http://localhost/login?theme=dark",
-    );
+    expect(
+      screen.getByRole("link", { name: "Sign in to your organization instead" }),
+    ).toHaveAttribute("href", "http://localhost/login?theme=dark");
     consoleError.mockRestore();
     await act(async () => root?.unmount());
     container.remove();
@@ -316,7 +314,7 @@ describe("GridmasterLogin card and theme handover", () => {
   it("switches to the live preference once next-themes has mounted", () => {
     mockTheme = "light";
     render(<GridmasterLogin initialTheme="dark" />);
-    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Go to dubgrid.com" })).toHaveAttribute(
       "href",
       "http://localhost/?theme=light",
     );

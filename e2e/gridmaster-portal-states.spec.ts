@@ -115,8 +115,8 @@ test.describe("gridmaster portal states", () => {
       LOADED,
     );
     await openTabs(page, [
-      ["Staff", (c) => c.getByLabel("Staff status")],
-      ["Accounts", (c) => c.getByRole("heading", { name: /^\d+ accounts?$/ })],
+      ["Staff", (c) => c.getByRole("table", { name: "Staff" })],
+      ["Accounts", (c) => c.getByRole("table", { name: "Accounts" })],
       ["Invitations", (c) => c.getByRole("tabpanel", { name: "Invitations" })],
       ["Schedule", (c) => c.getByText(/No shifts found|^Schedule area$/)],
       ["Billing", (c) => c.getByRole("heading", { name: "Subscription" })],

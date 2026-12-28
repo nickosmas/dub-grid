@@ -130,7 +130,10 @@ export async function loginAsQaAccount(page: Page, email: string, origin: string
   // A never-before-logged-in account (true of any freshly seeded CI database)
   // is redirected to a one-time Terms interstitial before its real
   // destination. Accept it if it shows up; skip straight through otherwise.
-  const termsHeading = page.getByRole("heading", { name: "Updated Terms of Service" });
+  const termsHeading = page.getByRole("heading", {
+    level: 1,
+    name: /^(Updated )?Terms of Service$/,
+  });
   const dashboardLink = page.getByRole("link", { name: "Dashboard" });
   await Promise.race([
     termsHeading.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),
@@ -182,7 +185,7 @@ export function gridmasterMenu(page: Page) {
 
 /**
  * Signs the seeded QA gridmaster into the platform portal. The portal's form
- * ("Sign in", submit "Open portal") differs from the org
+ * ("Sign in to Gridmaster") differs from the org
  * login, and a gridmaster has no org membership, so the signed-in signal is
  * the portal's own navigation rather than the org shell's Dashboard link.
  */
@@ -197,10 +200,13 @@ export async function loginAsQaGridmaster(page: Page): Promise<void> {
 
   await loginRoot.getByLabel("Email").fill(QA_GRIDMASTER_EMAIL);
   await loginRoot.getByRole("textbox", { name: "Password" }).fill(QA_SUPER_ADMIN_PASSWORD);
-  await loginRoot.getByRole("button", { name: "Open portal" }).click();
+  await loginRoot.getByRole("button", { name: "Sign in", exact: true }).click();
 
   // Same one-time Terms interstitial as org accounts on a fresh seed.
-  const termsHeading = page.getByRole("heading", { name: "Updated Terms of Service" });
+  const termsHeading = page.getByRole("heading", {
+    level: 1,
+    name: /^(Updated )?Terms of Service$/,
+  });
   const portalMenu = gridmasterMenu(page);
   await Promise.race([
     termsHeading.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),

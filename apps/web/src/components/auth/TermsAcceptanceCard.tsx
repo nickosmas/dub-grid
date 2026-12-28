@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { Button } from "@/components/Button";
 import { DubGridLogo } from "@/components/Logo";
+import { useTeamHost } from "./team-host";
 import TermsContent, { TERMS_LAST_UPDATED } from "@/app/terms/TermsContent";
 
 /**
@@ -14,10 +15,16 @@ import TermsContent, { TERMS_LAST_UPDATED } from "@/app/terms/TermsContent";
 export default function TermsAcceptanceCard({
   onAccept,
   loading = false,
+  updated = true,
+  onSignOut,
 }: {
   onAccept: () => void;
+  /** They accepted an earlier version; false the first time they are asked. */
+  updated?: boolean;
+  onSignOut?: () => void;
   loading?: boolean;
 }) {
+  const teamHost = useTeamHost();
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [reachedBottom, setReachedBottom] = useState(false);
 
@@ -44,12 +51,12 @@ export default function TermsAcceptanceCard({
   return (
     <div className="dg-terms-acceptance">
       <div className="dg-terms-acceptance__header">
-        <DubGridLogo size={40} />
+        {teamHost ? null : <DubGridLogo size={40} />}
         <h1 id="terms-acceptance-title" className="dg-terms-acceptance__title">
-          Updated Terms of Service
+          {updated ? "Updated Terms of Service" : "Terms of Service"}
         </h1>
         <p className="dg-terms-acceptance__intro">
-          Read the updated Terms of Service in full before continuing.
+          Read the {updated ? "updated " : ""}Terms of Service in full before continuing.
         </p>
       </div>
 
@@ -82,6 +89,12 @@ export default function TermsAcceptanceCard({
             Accept &amp; Continue
           </ButtonLoading>
         </Button>
+
+        {onSignOut ? (
+          <Button type="button" onClick={onSignOut} className="dg-auth-link dg-auth-link--subtle">
+            Sign out
+          </Button>
+        ) : null}
 
         <p className="dg-terms-acceptance__meta">
           Terms last updated {TERMS_LAST_UPDATED}. You may also review the{" "}
