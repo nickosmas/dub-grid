@@ -103,6 +103,10 @@ test.describe("gridmaster portal states", () => {
     await content.getByRole("button", { name: "New organization", exact: true }).click();
     await expect(content.getByRole("heading", { name: "New Organization" })).toBeVisible(LOADED);
     await content.getByRole("button", { name: "Cancel", exact: true }).first().click();
+    // Cancel goes back in the tab's history, which finishes after the click does.
+    await expect(content.getByRole("heading", { level: 1, name: "Organizations" })).toBeVisible(
+      LOADED,
+    );
 
     // The search over every page finds organizations and people.
     const search = page.getByRole("searchbox", { name: "Search", exact: true });
