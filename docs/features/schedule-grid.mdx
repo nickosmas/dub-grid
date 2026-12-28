@@ -3,92 +3,229 @@ title: "Schedule Grid"
 description: "Read and build the schedule: views, navigation, editing shifts, and filling open shifts."
 ---
 
-The **Schedule** tab shows your organization's schedule as a grid: people down the side, days across the top. Everyone sees the published schedule. People allowed to edit shifts also see and change drafts; see [Draft and publish](/features/draft-publish).
+The **Schedule** tab shows your organization's schedule as a grid: people down the side, days across the top.
+
+Everyone sees the published schedule. People who can edit shifts also see and change drafts; see [Draft and publish](/features/draft-publish).
 
 ## Reading the grid
 
-- **Rows** are grouped by department and, inside each department, by schedule area. Schedule areas without a department sit under **Ungrouped**. Your own row is tinted and today's column is marked.
-- **Each section** starts with an **Open Shifts** row when shifts still need someone, or, if you can edit shifts, whenever you can add one to a day, and ends with count rows for each kind of shift showing how many are scheduled against how many are needed.
-- **A cell** shows the person's shifts or absence. A person can hold more than one shift in a day. An absence is drawn in diagonal stripes of its own color, so it never reads as a shift. Items sit in time order and items that run straight into each other, such as two shifts that meet or a shift and the absence that covers the rest of it, are drawn joined; a gap keeps them apart. An absence beside a shift shows the time it covers, with the next day named on a time past midnight, and comes first when the person arrived late.
-- **Shift requests** waiting on a day show as a small fold in the top-left corner of the shift they concern: gray while a teammate has to answer, amber while a manager has to decide. See [Requests on the schedule](/features/shift-requests#requests-on-the-schedule).
-- **Schedule notes** appear as coloured dots in the bottom-right corner of their shift: up to two, then a count such as **+2** for more. A hollow dot is a note not yet published. Hover over a day to read its notes, each listed under its own shift. The month view, the phone-sized view, the dashboard and the printout mark notes the same way, and the printout's legend shows each note's colour beside its name.
-- **Picked up and swapped shifts**: a shift someone got through an approved [shift request](/features/shift-requests) says so when you hover or open it, on that shift only: **Picked up from Aisha Khan**, **Picked up as an open shift** or **Swapped with Aisha Khan**, then who approved it and when, such as **Approved by Dana Lee, Dec 7, 2:14 PM**. Its icon says which way the shift moved: an arrow in for a pickup, two arrows for a swap. A shift given away (**Picked up by Aisha Khan**) or called off stays in the shift's panel, crossed out, with the same two lines. It stays with the shift whether or not **Highlight changes** is on. Anyone who can edit shifts, publish or approve requests sees it on every shift; everyone else only on their own. When staff can't see who publishes (Settings > Display), they read **Approved Dec 7, 2:14 PM**.
-- **Clock changes**: a shift that runs through a daylight saving change counts the time actually worked, and hovering or opening it says so, such as **7 hrs · clocks go forward 1 hour** for 11:00 PM - 7:00 AM on the night the clocks go forward.
+People are grouped by department, then by schedule area. Your own row is tinted and says (You) after your name.
 
-If a period hasn't been published yet, people who can't edit the schedule see **This period has not been published yet** instead of drafts. They can select only their own shifts; every other cell is there to read and doesn't respond to a click. The schedule follows your Organization's time zone, so **Today** and the active date stay consistent for everyone.
+- **Open Shifts**: the row at the top of an area. It holds shifts that still need someone.
+- **Counts**: the rows at the bottom of an area. They show how many people are scheduled and how many are needed.
+- **Ungrouped**: schedule areas that don't belong to a department.
+
+If a period isn't published yet, people who can't edit the schedule see **This period has not been published yet**.
+
+### What a day shows
+
+A day can hold more than one shift, in time order. Hover over a day to read its details.
+
+| On the grid              | What it means                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| Diagonal stripes         | An absence. Beside a shift, it shows the time it covers.                      |
+| Two items joined         | One starts when the other ends.                                               |
+| Gray fold in the corner  | A shift request is waiting for a teammate's answer.                           |
+| Amber fold in the corner | A shift request is waiting for a manager's decision.                          |
+| Colored dot              | A [schedule note](#schedule-notes). A hollow dot is a note not yet published. |
+
+You see folds only for requests you're allowed to see. For more, see [Requests on the schedule](/features/shift-requests#requests-on-the-schedule).
+
+### Schedule notes
+
+Each colored dot in a shift's bottom-right corner is a note. A shift shows up to two dots, then a count such as **+2**. Hover over the day to read them.
+
+The printout uses the same dots, and its legend names each color.
+
+### Shifts that changed hands
+
+When a [shift request](/features/shift-requests) is approved, the shift says what happened. Hover over it or open it to see:
+
+- **What happened**, such as **Picked up from Aisha Khan** or **Swapped with Aisha Khan**.
+- **Who approved it and when**. Your organization can choose to show staff only the date and time.
+
+A shift someone gave away or called off stays crossed out in the shift's panel. You see this on your own shifts. People who edit shifts, publish, or approve requests see it on everyone's.
+
+### When the clocks change
+
+A shift that runs through a daylight saving change counts the hours actually worked. Hovering over it says so, such as **7 hrs · clocks go forward 1 hour**.
 
 ## Choosing what you see
 
 Use the toolbar above the grid:
 
-| Control                                     | What it does                                                                                                                                                                                                                                                                                                                                                |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Day**, **1 Week**, **2 Weeks**, **Month** | How much of the schedule to show. Two weeks is the default; on a narrower screen the grid shows one week at a time. On a phone, **Day** scrolls sideways with names kept in view.                                                                                                                                                                           |
-| Arrows and **Today**                        | Move back or forward a whole period, or jump to the current one. Two-week periods line up with your organization's pay period.                                                                                                                                                                                                                              |
-| Schedule area tabs                          | Show **All** or one schedule area. The tabs appear when your organization has more than one. Every area shows when the toolbar has room; in a narrow window at least **All** and four show (fewer when the names are long), and you scroll the tabs for the rest.                                                                                           |
-| **Sort staff**                              | Order people by **Seniority** or **Alphabetical**. On a window narrower than 1700 pixels it's an arrows button.                                                                                                                                                                                                                                             |
-| Search                                      | Highlight the people whose names match. On a window narrower than 1700 pixels it's a magnifier button: the field opens in its place, and the buttons to its right show only their icons until it closes. **Esc** clears what you typed and then closes it, and the button stays highlighted while a search is active. On a phone the field is always shown. |
-| **Schedule Builder**                        | Auto-build the draft and compare the schedule with your coverage requirements, day by day, if you can see dashboard analytics.                                                                                                                                                                                                                              |
-| **Shift requests**                          | Open the [shift request board](/features/shift-requests). Its count is the requests in its **Needs you** section: the ones asking for your answer, and those waiting for your approval if you can approve requests. It shows 0 when there are none.                                                                                                         |
+| Control                                     | What it does                                                                                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Day**, **1 Week**, **2 Weeks**, **Month** | Choose how much of the schedule to show. A smaller window doesn't offer **2 Weeks**.                                                |
+| Arrows and **Today**                        | Move back or forward, or return to today. Two-week periods follow your organization's pay period.                                   |
+| Schedule area tabs                          | Show **All** or one schedule area.                                                                                                  |
+| **Sort staff**                              | Order people by **Seniority** or **Alphabetical**.                                                                                  |
+| Search                                      | Highlight the people whose names match. Press **Esc** to clear it.                                                                  |
+| **Schedule Builder**                        | Build the draft and check it against your coverage requirements, if you can see dashboard analytics. Week views on a computer only. |
+| **Shift requests**                          | Open the [shift request board](/features/shift-requests). The number is how many requests need your answer or approval.             |
+| **Print**                                   | Print the schedule, where your organization has printing. If you can edit shifts, it's under **More tools**.                        |
 
-On a window narrower than 1440 pixels, **Schedule Builder**, **Shift requests** and **More tools** show only their icons, so the toolbar stays on one row; hover one to see its name. **Shift requests** keeps its count.
+On a smaller window, some buttons show only their icons. Hover over one to see its name.
 
-**Day** shows one day as a timeline of who works it, from midnight to the end of the last shift, with each schedule area as a group you can fold. Its header counts the people in it and, on today, how many are on duty. A bar names its shift, then its job unless it's the default job, then its hours only when they differ from the shift's. Hovering a bar shows the same card as the grid: the person and date, then the shift, job, area, times and hours, and its notes, request or unpublished change, each on its own line. An absence beside a shift is its own bar with the time it covers, a shift from the night before shows from midnight as it ends, open shifts are dashed rows in their area, naming the shift and its job if it has one, beside how many staff it needs, and work with no set hours is listed under **No set hours** with its area. A mentored shift says (Mentored) after its name. A shift also shows what you shouldn't miss: each schedule note by its name and color, and, if you can edit shifts, a request waiting for an answer (with the grid's corner fold) and a change not yet published (**New**, **Changed from** what staff still see, or **Removed**, struck through and outlined). Last, **Absent** lists who is off all day and why, such as Sick, or Away with their return date; a regular day off isn't listed. The line above the timeline counts who works, who is absent, and anything that needs a look: staff needed, requests waiting and changes not published. On today a red line marks the time and finished work fades. The arrows move a day at a time, **Today** comes back, and the area tabs and search narrow the rows. **Day** is for reading: the grid's tools are not offered there, except that anyone who can edit shifts can add open shifts to an area from today on with **Add open shift** under the last person in it, and remove one they added that nobody fills, and staff can **Claim** an open shift they're able to work (see [Adding open shifts](/features/coverage-and-open-shifts#adding-open-shifts)). You see what the grid shows: the draft if you can edit shifts, otherwise the published schedule.
+Weeks start on Sunday, and **Today** follows your organization's time zone.
 
-Weeks start on Sunday. The **Month** view is for reading. Switching to it opens the month that holds today when today is on screen, and otherwise the month the period starts in. Each day lists its schedule areas with how many people work each shift, how many are absent, and marks for open shifts, changes not yet published and requests waiting for an answer. If you can see dashboard analytics, a day from today on that is short of your coverage requirements says how many people it needs. Select a day to see everyone working with their shift times, the open shifts, and who is absent or has a day off. Under each shift, people on a more senior job come first, by the roles and certifications the job requires, and then in staff order, and a shift with more than one requirement lists the more senior job's requirement first; **Open this week** takes you to that week to make changes. The arrow keys move between days.
+### Day view
 
-On a phone-sized screen the month is a small calendar with the selected day listed under it. The week views keep the grid, and the days scroll sideways.
+See who works on one day, hour by hour, in every schedule area. A shift from the night before shows until it ends.
 
-The **Staff** column shows each person's name, their roles under it and their certification at the end of the row. It widens to fit the longest name up to a limit, narrower on a phone; a longer name ends in an ellipsis, and pointing at it shows it in full. **People > Recurring Shifts** sizes its Staff column the same way.
+**On each shift**
+
+- **Hours** appear only when they differ from the shift's usual hours.
+- **(Mentored)** appears after the name of a mentored shift.
+- **Schedule notes** show their name and color.
+- **Waiting requests** and **unpublished changes** show if you can edit shifts.
+
+**Below the schedule areas**
+
+- **No set hours** lists work without a start and end time.
+- **Absent** lists who is off all day and why. Regular days off aren't listed.
+
+**What you can do here**
+
+- **Claim** an open shift you're able to work.
+- **Add open shift**, if you can edit shifts, from today on. See [Adding open shifts](/features/coverage-and-open-shifts#adding-open-shifts).
+
+To change someone's shift, switch to **1 Week** or **2 Weeks**.
+
+### Month view
+
+See how many people work each shift on every day of the month. Marks show open shifts, unpublished changes and waiting requests.
+
+- **Select a day** to see who is working, who is absent and which shifts are open.
+- **Open this week** takes you to that week to make changes.
+- **Days short of staff** say how many people they need, if you can see dashboard analytics.
+
+### On a phone
+
+- **Day** and the week views scroll sideways.
+- **Month** is a small calendar, with the selected day listed under it.
 
 ## Editing shifts
 
-You need permission to edit shifts. Every change you make is a draft until it's published.
+You need permission to edit shifts. Changes to people's shifts are drafts until someone publishes them. Correcting a past day, and adding or removing an open shift, takes effect right away.
 
-- **Add a shift**: select an empty cell. The panel lists your organization's shifts grouped by shift, each with its times, then the absences. Tiles always spell out each shift and absence in full, whatever the grid shows.
-- **Preferences**: when the person has [shift or job preferences](/features/recurring-shifts#preferences), a note at the top of the list names them, such as "Shift preference: Prefers Day Shift", and the shift they name is marked **Preferred** or **Only**. Any shift can still be chosen. When a shift goes outside an Only preference, the panel says so under the shift, for example "Day Shift is outside Aisha's preference. Shift preference: Only Evening Shift" or "Med Aide job is outside Aisha's preference. Job preference: Only CNA", and the shift saves as usual. Absences and work with no set shift never get this note.
-- **Work limits**: when the shift gives the person more than 5 days in a row (counting the weeks and pay periods on either side), more than 5 days in their Sunday-to-Saturday week, or more than 40 hours in that week, the panel says so under the shift in one warning, for example "Laura works six days in a row. Wed, Nov 25 to Mon, Nov 30." and "Laura goes into overtime. 42.5 hours the week of Sun, Nov 29." On your own days it says "You". It's a warning only: the shift saves as usual. Past days and absences never get it.
-- **Change a shift**: select a filled cell and it opens ready to edit. Adjust the times if this shift is different, or select **Reset to standard shift time** to put them back. When you change a shift that was already scheduled, a folded **Changes** section above **Save** opens to show it before and after; adding to an empty day shows no comparison. Select **Save**, or **Discard** to put it back as it was. Closing the panel or selecting another cell with changes you haven't saved asks whether to save them, discard them, or keep editing. A repeating shift opens on its details first; see [Recurring shifts](/features/recurring-shifts).
-- **Two shifts in a day**: select **Add another shift**. The panel shows the shift already worked. The two stay in time order: change a shift's time so it starts after the other and it moves below it. A warning that they overlap shows right under the shifts. When your organization prevents conflicts, shifts that overlap it are listed under **Can't be added** with the reason.
-- **Remove a shift**: in the panel, select **Remove** on the shift or absence you want to take off, or the button below them to clear the cell. It names what goes, such as **Remove shift**, **Remove both shifts**, **Remove shift and absence** or **Remove absence**. Either way you confirm first, and clearing the cell is saved to the draft as soon as you do.
-- **Absence beside a shift**: when someone misses part of a shift, select **Add an absence** in the panel and pick the absence, such as Day then Sick. Choose **Left early** and set **Left at**, or **Arrived late** and set **Arrives at**: the absence covers the rest of the shift, or its start, and carries no hours. A cell holds up to two shifts and one absence. Leaving during the first of two shifts takes the second off, and the absence covers it too. A time that leaves the absence nothing to cover can't be saved, and leaving as the shift starts offers to make it an absence for the whole day. A bar under the cards shows the time worked and the absence, and removing the absence puts the shifts back. A shift with an absence can't be made repeating.
-- **Away with a return date**: someone [away until a date](/staff/roster#away-with-dates) stays on the grid. From the day they were marked away until the return date, their days show as one **Away** bar per week, naming the absence those days hold if one was picked, such as **Away · Vacation**. They can't be scheduled, and hovering a day says why. Their days before they went away show what they worked and can't be changed while they're away; from the return date their days work as usual. Marking someone away changes their days in the draft (their shifts come off, or the days hold the absence), so until the period is published the bar has a dashed outline and a chip such as **Removed ×3**; hover it to see each day's Before and After. With **Highlight changes** on, the bar shows the published change the same way.
-- **Away all period**: someone away, or on a whole-day absence other than the day off absence, on every day shown moves to the end of their section under an **Away all period** row with how many there are. Select the row to fold them away; folded, it names each person and why, such as **Away until Nov 9** or **Vacation every day**, and says how many unpublished changes they hold. Your browser remembers the fold. When everyone in a section is away, there is no group.
-- **Away planned for later**: someone with [time away that starts later](/staff/roster#away-with-dates) shows the same **Away** bar from the start date to the day before they're back, and works as usual before it.
-- **Last day**: someone with a [last day](/staff/roster#a-last-day) works as usual up to and on it. The days after it show as one **Offboarded** bar per week and can't be scheduled; hovering a day names the last day.
-- **First day**: someone with a [first day](/staff/roster#a-first-day) still ahead shows one **Starts** bar per week, such as **Starts Nov 10**, on the days before it. Those days can't be scheduled, and hovering one names the first day.
-- **Your own row**: it says (You) after your name, and so does its hover card.
-- **Suspended**: someone [suspended](/staff/roster#active-away-suspended-and-offboarded) keeps their row and can still be scheduled. A lock beside their name says they won't see it in the app, and **Assign open shift** says the same under their name.
-- **Past days**: days before today have a light shade, and nothing moves into or out of them: they can't be dragged, pasted into, cleared from the right-click menu, selected for **Bulk Delete**, or filled from recurring schedules or by **Auto-build**. Selecting a past cell shows the day as it stands, read only. If you can both edit shifts and publish, select **Correct this day** to change it: change the shift or absence, type a reason if you like, check **Before** and **After**, and select **Save correction**. The published day changes right away, without a draft, and staff aren't sent an alert. A corrected day carries a small history mark (a clock turning back) in the top-right corner of the cell. Hovering it shows a **Corrected day** label with what the day was before it was corrected, when it was corrected, by whom, and the reason; opening the day shows the same above the shift, without restating a shift the correction added. An Admin can correct the last 14 days; an earlier day needs a Super Admin. Anyone else sees a past day as it is.
-- **Right-click a cell** for **Copy**, **Paste**, and **Clear day**. Pasting over an existing entry asks before replacing it. <kbd>Cmd</kbd> or <kbd>Ctrl</kbd> with <kbd>C</kbd> and <kbd>V</kbd> copy and paste too.
-- **Drag and drop**: drag a shift to another cell to move it, or hold <kbd>Shift</kbd> while dragging to copy it. The shift you drop replaces what was in that cell. DubGrid checks that the person can work that shift first.
-- **Schedule notes**: turn each note on or off with its switch in the panel's **Schedule notes** section, if you can edit notes. On a day with two shifts, each shift has its own. A note belongs to the shift you selected, so it stays with that shift when the schedule changes.
-- **Repeating shifts**: set a shift to repeat from the panel's **Repeating** section. See [Recurring shifts](/features/recurring-shifts).
+### Add a shift
 
-The panel's **Created by** and **Updated by** lines show who last touched a shift.
+1. Select an empty day in the person's row.
+2. Choose a shift or an absence.
+3. Select **Save**.
+
+To add a second shift to a day, open it and select **Add another shift**. If your organization blocks overlapping shifts, those are listed under **Can't be added** with the reason. Otherwise you get a warning.
+
+### Change a shift
+
+1. Select the shift.
+2. Change what you need. To change its times, select **Set custom time**. **Reset to standard shift time** puts the usual times back.
+3. Open **Changes** if you want to compare before and after.
+4. Select **Save**, or **Discard** to put it back as it was.
+
+A repeating shift opens on its details first; see [Recurring shifts](/features/recurring-shifts). To see who added or last changed a shift, open it and look for **Created by** and **Updated by**.
+
+### Remove a shift
+
+Open the day and select **Remove** on the shift or absence. To clear the whole day, use the button below them. You confirm before anything is removed.
+
+### Move or copy a shift
+
+- **Move it**: drag the shift to another day or person.
+- **Copy it**: hold <kbd>Shift</kbd>, then drag.
+- **Copy and paste**: right-click a day, or use <kbd>Cmd</kbd> or <kbd>Ctrl</kbd> with <kbd>C</kbd> and <kbd>V</kbd>.
+
+A shift you drop replaces what was there. Pasting over a shift asks first. Schedule notes don't come along, so add them again if you need them.
+
+### Add an absence beside a shift
+
+Use this when someone misses part of a shift.
+
+1. Open the shift and select **Add an absence**.
+2. Choose the absence, such as Sick.
+3. Choose **Left early** and set **Left at**, or choose **Arrived late** and set **Arrives at**.
+
+The absence covers the time they missed and carries no hours. If they leave during the first of two shifts, the second comes off too. A shift with an absence can't repeat.
+
+### Add a note or repeat a shift
+
+Both are in the shift's panel:
+
+- **Schedule notes**: turn each note on or off, if you can edit notes. Each note belongs to one shift.
+- **Repeating**: set the shift to repeat. See [Recurring shifts](/features/recurring-shifts).
+
+### Warnings when you choose a shift
+
+These are warnings only. You can still save the shift.
+
+- **Preferences**: the shift is outside an Only [preference](/features/recurring-shifts#preferences), such as only evening shifts.
+- **Days in a row**: the person would work more than 5 days in a row.
+- **Days in a week**: the person would work more than 5 days from Sunday to Saturday.
+- **Overtime**: the person would work more than 40 hours from Sunday to Saturday.
+
+### Correct a past day
+
+Days before today are lightly shaded and can't be edited like other days. To fix one, you need permission to both edit shifts and publish.
+
+1. Select the day, then **Correct this day**.
+2. Change the shift or absence, and add a reason if you like.
+3. Check **Before** and **After**, then select **Save correction**.
+
+The published schedule changes right away, and staff aren't sent an alert. The day gets a small clock mark. Hover over it to see what changed, who corrected it, when and why.
+
+Admins can correct the last 14 days. Older days need a Super Admin.
+
+### Who can be scheduled
+
+A bar or lock on a person's row tells you about their status:
+
+| On their row           | What it means                                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Away** bar           | They're [away](/staff/roster#away-with-dates) and can't be scheduled until their return date.                          |
+| **Starts** bar         | Their [first day](/staff/roster#a-first-day) is still ahead, and they can't be scheduled before it.                    |
+| **Offboarded** bar     | These days are after their [last day](/staff/roster#a-last-day), and they can't be scheduled.                          |
+| Lock beside their name | They're [suspended](/staff/roster#active-away-suspended-and-offboarded). You can schedule them, but they won't see it. |
+
+People who are away, or on an absence other than a regular day off, on every day shown move to the end of their section, under **Away all period**. Select that row to fold or unfold it.
+
+An **Away** bar with a dashed outline holds changes that aren't published. Hover over it to see each day before and after.
 
 ## Filling open shifts
 
-If you can edit shifts, select a shift in an **Open Shifts** row to see the people who can take it: those with the right schedule area, role, and certification, and no absence or overlapping shift that day. Choose someone to put them on it as a draft. If the open shift was [added by a scheduler](/features/coverage-and-open-shifts#adding-open-shifts), **Remove** takes it away instead. To add one, select any day from today on in an **Open Shifts** row.
+If you can edit shifts:
 
-People who can't edit the schedule can offer to take an open shift instead. Their manager approves it, unless your organization doesn't require approval. See [Shift requests](/features/shift-requests).
+1. Select a shift in an **Open Shifts** row. You see the people who are qualified and free that day.
+2. Choose someone. They're added to the draft.
 
-See [Coverage and Open Shifts](/features/coverage-and-open-shifts) for the difference between a coverage gap and an open shift, who can see each one, and how call-off vacancies work.
+To add an open shift, select any day from today on in an **Open Shifts** row. To take away one that a scheduler added, select it and choose **Remove**. Both take effect right away, without publishing.
+
+If you can't edit the schedule, you can offer to take an open shift. A manager approves it, unless your organization doesn't require approval. See [Shift requests](/features/shift-requests).
+
+To learn who can see each open shift and how call-offs work, see [Coverage and open shifts](/features/coverage-and-open-shifts).
 
 ## More tools
 
-The **More tools** menu holds the rest, depending on what you're allowed to do. If you can't edit shifts, the menu would hold only **Print**, so **Print** is a button on the toolbar instead.
+What you see in **More tools** depends on what you're allowed to do.
 
-- **Print**: choose the view, font size, and schedule areas, then **Preview & Print**. With full shift names, the printout covers one week and needs no shift legend. The printout is laid out like the grid and includes a legend for your shift and absence codes and schedule notes. Printing may not be available in every organization.
-- **Export CSV** and **Publish History**, for people who edit shifts.
-- **Fill from Recurring Schedules**: fill empty cells from recurring schedules.
-- **Import Previous Schedule**: copy the previous period into this one as drafts.
-- **Bulk Delete**: select many entries at once and review them before removing them. Available on a desktop-sized screen in the week views.
+| Tool                              | What it does                                                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------- |
+| **Print**                         | Choose the view, font size and schedule areas, then **Preview**.                   |
+| **Export CSV**                    | Download the schedule as a spreadsheet file.                                       |
+| **Publish History**               | See what was published and when.                                                   |
+| **Fill from Recurring Schedules** | Fill empty days from recurring schedules.                                          |
+| **Import Previous Schedule**      | Copy the previous period into this one as drafts. Week views only.                 |
+| **Bulk Delete**                   | Select many entries and review them before removing them. Desktop week views only. |
 
-A draft someone else made carries their name at the foot of its cell, whether or not they're online; your own drafts carry none. To see who added or last changed any shift, select its cell.
-
-For the full workflow for importing a period, reviewing a batch deletion, viewing publication history, printing, and exporting, see [Schedule tools](/features/schedule-tools).
+For steps, see [Schedule tools](/features/schedule-tools).
 
 ## On the DubGrid app
 
-The app's **Schedule** tab shows the team's schedule, and selecting a shift opens its details. From your own shift you can **Drop shift** (offer it for pickup or call off) or **Swap**. Building and publishing the schedule happen on the web.
+The app's **Schedule** tab shows the team's schedule. Select a shift to open its details.
+
+From your own shift you can:
+
+- **Drop shift**: offer it to others or call off.
+- **Swap**: trade it with a teammate.
+
+Building and publishing the schedule happen on the web.

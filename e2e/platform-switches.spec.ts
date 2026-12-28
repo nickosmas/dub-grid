@@ -173,9 +173,11 @@ test.describe("platform switches", () => {
     try {
       const customer = await customerContext.newPage();
       // Being on a trial for the first time opens the trial welcome over the page.
+      // It can open as the last check passes, so the page may close mid-click. One
+      // left open still fails whichever check it covers.
       await customer.addLocatorHandler(
         customer.getByRole("button", { name: "Maybe later" }),
-        (maybeLater) => maybeLater.click(),
+        (maybeLater) => maybeLater.click().catch(() => undefined),
       );
       await loginAsQaSuperAdmin(customer, QA_CALM_HAVEN_ORIGIN);
       await openSwitches(page);

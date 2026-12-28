@@ -3,164 +3,259 @@ title: "People"
 description: "Find your colleagues, add and import staff, change someone's access, and mark people away, offboard them, and bring them back."
 ---
 
-The **People** tab lists everyone in your organization. What you see and can change depends on your role: everyone sees the directory, and managers see more details and actions.
+The **People** tab lists everyone in your organization. Everyone sees the directory. Managers see more details and can make changes.
 
 ## The directory
 
-**Directory** lists your colleagues with their schedule areas, certification, and roles. Search by name, or by qualification. Your own row says (You) after your name. Someone who doesn't manage staff sees everyone still on staff, people who are away included, but no one's status: whether a colleague is away, suspended, leaving or yet to start is for the people who act on it. Selecting a colleague, an Admin included, opens their basic profile.
+**Directory** lists your colleagues with their schedule areas, certification, and roles. Search by name or qualification, and select a colleague to open their basic profile.
 
-**On Schedule** and **Administrative Teams** switch between people on the schedule and people on an administrative team who aren't scheduled, when your organization has administrative teams. Only managers see the **Staff status** column there, and the people who are invited but haven't joined yet.
+If your organization has administrative teams, switch between two lists:
 
-If you manage staff, the directory also shows each person's employment type, account, access role, and the date they joined, plus their email or phone, and you can search by name, email, or phone. If you can manage staff, selecting a name opens their [person page](/staff/detail-page), and selecting elsewhere in their row opens the People panel to edit their details. In either place, adding or changing the email of someone who isn't invited yet offers **Invite to the app** under it, and **Save & invite** saves their details and sends the invitation (see [Their email address](/staff/detail-page#their-email-address)).
+- **On Schedule**: people who are on the schedule.
+- **Administrative Teams**: people on an administrative team who aren't scheduled.
 
-Managers also get:
+You see people who are away, but only people who manage staff see anyone's status, such as away, suspended, or leaving.
 
-- **Status tabs**: **All**, **Active**, **Away**, **Suspended**, and **Offboarded**, each with a count. **Suspended** appears only while someone is suspended, and lists them (they are also counted under **Active**), so you can see at a glance who can't sign in. Everyone else sees everyone on staff, with no tabs and no status.
-- **Filters**: employment type, department, qualifications, account (linked, invited, not invited, or no email), access role, and whether a phone number is on file. Each choice is a checkbox, and you can tick several in one filter: the list keeps anyone who matches any of them, and anyone who matches every filter you've set. The bar under the toolbar names each filter that is on, with its choices.
-- **Sort**: by seniority, name, or access role.
-- **Reorder**: on the **Active** tab, sorted by seniority with no filters, drag people to change the seniority order and select **Save order**. The whole order saves at once; if it can't be saved, nothing changes and the list stays open to try again. **Discard** puts the rows back without leaving reorder mode.
+### Managing the directory
 
-The **Account** column says whether each person can sign in: **Linked** (they have an account), **Invited**, **Not invited**, or **No email**. People without an account still appear on the schedule.
+If you can view staff details, you also see each person's employment type, account, access role, join date, and email or phone. You can search by email or phone too.
+
+If you manage staff, you can also:
+
+- **Open their record**: select their name for their [person page](/staff/detail-page), or elsewhere in their row to edit their details in the People panel.
+- **Invite as you edit**: add or change the email of someone who isn't invited yet, tick **Invite to the app**, then select **Save & invite**.
+
+The **Account** column says whether each person can sign in:
+
+| Account         | What it means                                   |
+| --------------- | ----------------------------------------------- |
+| **Linked**      | They have an account.                           |
+| **Invited**     | They have an invitation and haven't joined yet. |
+| **Not invited** | They have an email, but no invitation.          |
+| **No email**    | They need an email before you can invite them.  |
+
+People without an account still appear on the schedule.
+
+### Filter, sort, and reorder
+
+These are for people who manage staff:
+
+- **Status tabs**: show **All**, **Active**, **Away**, **Suspended**, or **Offboarded**. **Suspended** appears only while someone is suspended. Those people are also counted under **Active**.
+- **Filters**: tick as many choices as you like. The list keeps people who match any choice within a filter, and every filter you've set.
+- **Sort**: order people by seniority, name, or access role.
+- **Reorder**: drag people to change the seniority order, then select **Save order**. It's on the **Active** tab, sorted by seniority with no filters.
 
 ## Adding people
 
 Select **Add**. If you can add both kinds of people, choose **Scheduled staff** or **Administrative team**.
 
-**Add staff members** adds several people at once; use **Add Another Person** for each extra row. For each person enter:
+### Add staff members
 
-- **First name** and **Last name** (required)
-- **Employment**: full-time or part-time
-- Their certification (optional)
-- **Email** (optional; needed to invite them)
-- **First day** (optional; see [A first day](#a-first-day))
-- At least one schedule area
-- **Invite to the app**, which appears once they have an email, with their access role (and, for an Admin invited by a Super Admin, their permissions)
+1. Enter the person's first name, last name, and at least one schedule area. These are required.
+2. Add what else you know: employment (full-time or part-time), certification, email, and [first day](#a-first-day).
+3. To invite them now, enter their email and tick **Invite to the app**.
+4. For each extra person, select **Add another person**.
+5. Select the add button. It says how many people it adds and invites, such as **Add 4 & invite 2**.
 
-Once two or more people have an email, **Invite everyone with an email** ticks or clears every row that has one, and once you're inviting two or more, a Super Admin's **Set everyone to** gives them all the same access role, which you can still change for one person. The button says how many people it adds and invites, such as **Add 4 & invite 2**. Anyone you don't invite now can be invited later from their person page. See [Invitations](/staff/invitations).
+When you invite several people:
+
+- **Invite everyone with an email** ticks or clears everyone who has an email.
+- **Set everyone to** gives everyone you're inviting the same access role, if you're a Super Admin. You can still change it for one person.
+
+You can invite anyone later from their person page. See [Invitations](/staff/invitations).
 
 ### Importing a list
 
-On a desktop-sized screen, **Import** adds people from a `.csv` file of up to 500 rows. **Download template** gives a file with every column and two example rows that use your own schedule areas, certifications, and roles. A file exported from **People > Export** imports too.
+**Import** adds people from a `.csv` file of up to 500 rows. It needs a desktop-sized screen and may not be available in every organization.
 
-Each person needs a first name, a last name, and at least one schedule area. The other columns are optional: email, phone, certification, roles, employment (full-time or part-time; full-time when blank), first day (from today up to a year ahead), and notes. Names must match your settings, and several schedule areas or roles are separated with a semicolon.
+1. Select **Download template** for a file with every column and two example rows. A file from **People > Export** works too.
+2. Fill in one row for each person.
+3. Import the file, and read **Check before adding**. It says whether each row is ready, or why it won't be added.
+4. To invite the people you add, tick **Invite everyone with an email**.
+5. Select the add button.
 
-Before anyone is added, **Check before adding** lists every row and says whether it's ready or why it won't be added:
+What the file needs:
 
-- A row that matches someone already on your roster by name, email, or phone is left out, and so is a later row for the same person in the file.
-- A row with an unknown schedule area, certification, or role, no schedule area, or a first day outside today to a year ahead is left out.
-- A row with a name similar to someone on staff but different contact details is added, and marked so you can check it isn't the same person.
+- **Required**: first name, last name, and at least one schedule area.
+- **Optional**: email, phone, certification, roles, employment, first day, and notes. Employment is full-time when blank.
+- **Names**: schedule areas, certifications, and roles must match your settings. Separate several with a semicolon.
 
-**All**, **Ready**, and **Won't be added** filter the list. **Invite everyone with an email** invites the people added, as in **Add staff members**, and the button says how many it adds and invites. When it's done, you see how many people were added and invited, and every row that wasn't added with its reason, so you can fix your file and import it again; people already added are skipped as duplicates. Importing may not be available in every organization.
+A row is left out when:
+
+- it matches someone already on staff, or an earlier row, by name, email, or phone;
+- its schedule area, certification, or role isn't in your settings;
+- its first day isn't between today and a year ahead.
+
+A row with a name similar to someone on staff but different contact details is added and marked. Check that it isn't the same person.
+
+When it's done, you see every row that wasn't added, with the reason. Fix your file and import it again; people already added are skipped.
 
 ## Taking someone off a schedule area
 
-When you save someone's record without a schedule area they have shifts in from today on, you're asked what to do with those shifts first, with how many there are and their dates. This works the same on the web and in the app.
+If someone has shifts from today on in a schedule area you're removing, you're asked what to do with those shifts when you save. This works the same on the web and in the app.
 
-- **Clear shifts** saves the change and takes those shifts off in the draft, so they come off the schedule when you publish it. Open requests for those shifts are closed.
-- **Keep shifts** saves the change and leaves the shifts as they are. They still show on the schedule.
+- **Clear shifts** saves the change and takes those shifts off in the draft. They leave the schedule when you publish. Open requests for them are closed.
+- **Keep shifts** saves the change and leaves the shifts on the schedule.
 - Closing the question saves nothing, so you can keep editing.
 
-A day holding only an absence isn't a shift, so it's never cleared. If the shifts couldn't be cleared, the change is still saved and you're told to remove them on the schedule.
+A day with only an absence is never cleared. If the shifts couldn't be cleared, the change is still saved and you're told to remove them on the schedule.
 
 ## Changing someone's access
 
-A Super Admin sets each person's access in the **Access** column: **User**, **Admin**, or **Super Admin**. The change takes effect immediately, and they stay signed in: if they have the app open, it updates and tells them. You can't change your own access; ask another Super Admin.
+A Super Admin sets each person's access in the **Access** column: **User**, **Admin**, or **Super Admin**.
 
-Changing the access of someone whose invitation is still pending sends them a new invitation, and their old link stops working.
+- The change takes effect immediately, and the person stays signed in.
+- You can't change your own access. Ask another Super Admin.
+- If the person's invitation is still pending, they get a new one and their old link stops working.
 
 ## Active, Away, Suspended, and Offboarded
 
 | Status         | What it means                                                                           |
 | -------------- | --------------------------------------------------------------------------------------- |
-| **Active**     | On the schedule and able to sign in. Only active staff can be scheduled.                |
+| **Active**     | On the schedule and able to sign in.                                                    |
 | **Away**       | Off the schedule for now. They keep their role and can still sign in.                   |
 | **Suspended**  | Can't sign in on the web or in the app, but stays on the schedule and keeps their role. |
 | **Offboarded** | No longer on staff: off the schedule and unable to sign in.                             |
 
-A person's status shows in a card at the top of their record and the People panel, under their name. A planned time away, suspension, last day or return gets a second card of its own with **Edit plan**. For someone who can't sign in yet and isn't offboarded, an invite card says where their invitation stands: **Not invited yet** with **Invite**, **Invited** on a date with **Resend** and **Revoke**, or **Invite expired** with **Resend**. See [Invitations](/staff/invitations). In the People list and on their record, an icon after the name marks anyone who isn't plainly Active: a lock for Suspended, a plane for Away, a calendar for time away, a suspension or a last day that's planned, and a person with a minus sign for Offboarded (with the date of a planned return). Point at the icon to read what it means.
+A person's status is in a card at the top of their record. A planned change has a card of its own, with **Edit plan**. If they haven't joined yet, another card says where their invitation stands. See [Invitations](/staff/invitations).
 
-The card's button is the likely next step. For someone suspended it's **Reinstate**, for someone away **Mark active**, and for someone offboarded **Restore**; each opens a confirmation for that change alone. The **⋯** menu beside it names each other change, such as **Mark away** or **Offboard**, for someone away **Edit time away**, and for someone suspended **Set end date** or **Change end date**, each with its own confirmation. Someone active has **Change staff status** instead, or, when only one change is possible for them right now, a button named for it, such as **Offboard**.
+An icon after someone's name marks a status other than Active, or a planned change. Hover over it to read what it means.
 
-In the app, the status is one row with no buttons of its own: tap it to open **Change staff status**, which lists the likely next step first and then every other change, including **Edit time away** and **Set end date**. A planned change, a first day still ahead and where their invitation stands show as lines under it, with **Edit plan**, **Send invite** or **Resend**.
+### Change someone's status
 
-To change someone's status, select **Change staff status** in that card. It lists every other status (the card already shows where they stand); pick one, add an optional reason where it asks (**Mark away**, **Suspend** and **Offboard** do), and confirm. Managers see the reason as the status note on the person's record and in the activity log; staff don't, and a suspension's reason is cleared when you reinstate them. A status they can't move to right now is still listed, grayed out, with the reason in place of its description, such as planned time away you change with **Edit plan**. The title and the button name what happens, such as **Mark away**, **Suspend**, **Reinstate** or **Restore**, and the confirmation lists what changes apart from what stays the same. Only someone on the schedule can be marked away, and only someone with an account can be suspended, since suspending only stops sign-in. Someone suspended can't be marked away, now or later: reinstate them first, then mark them away. Suspending someone signs them out of your organization on every device at once, emails them that their access is suspended, and alerts your other Super Admins. Until you reinstate them they get no push notifications or alert emails; their alerts wait in DubGrid. See [When alerts stop](/features/alerts#when-alerts-stop). Open requests close, and a pickup they claimed goes back up for others. They stay on the schedule with a lock beside their name, since they won't see their shifts in the app until you reinstate them.
+1. Open the person and select **Change staff status**. In the app, tap their status.
+2. Choose the new status. One you can't choose right now is grayed out, with the reason.
+3. Add dates if you need them, and a reason for **Mark away**, **Suspend**, or **Offboard** if you like.
+4. Read what changes and what stays the same, then confirm.
 
-When someone is marked away or offboarded:
+The card may offer the likely next step instead, such as **Reinstate** or **Restore**. The other changes are then in its **⋯** menu.
 
-- An offboarded person is signed out of your organization on every device and loses their access to it, whoever offboards them: on the web, in the app, several at once, or after a last day. **Restore** gives that access back with the role they had, so they can sign in again. An Away person stays signed in.
-- From today on, their draft shifts are cleared, and their published shifts come off the published schedule right away, with their schedule notes. A day today that has already started stays as it is, in your organization's time zone. The removal shows as one entry in **Publish History**, and no schedule-change alert is sent. Their recurring schedules and repeating shifts stop, and their open requests expire, except that a pickup an offboarded person claimed goes back up for others.
-- Their past schedule is kept. Bringing them back doesn't restore what was cleared. **Mark active** lets them be scheduled again from today. Shifts taken off while they were away stay off, except on days an away absence held, which go back to what was published.
+Managers see the reason on the person's record and in the activity log. Staff don't. A suspension's reason is cleared when you reinstate them.
+
+### Who can change a status
+
+- You can't change your own status.
+- Only a Super Admin can offboard, suspend, reinstate, or restore a Super Admin, or give one a last day.
+- While a Super Admin has a suspension, last day, or return planned, only a Super Admin can change their status.
+- The only Super Admin who can sign in can't be suspended or offboarded. Make someone else a Super Admin first.
+- Only someone on the schedule can be marked away. Reinstate a suspended person first.
+- Only someone with an account can be suspended.
+
+### Suspending someone
+
+- They're signed out of your organization on every device and emailed that their access is suspended. Your other Super Admins get an alert.
+- They get no push notifications or alert emails until you reinstate them. Their alerts wait in DubGrid. See [When alerts stop](/features/alerts#when-alerts-stop).
+- Their open requests close, and a pickup they claimed goes back up for others.
+- They stay on the schedule with a lock beside their name. They can't see their shifts in the app.
+
+### Marking someone away or offboarding them
+
+This is what happens right away when you give no dates:
+
+- **Shifts**: their shifts and schedule notes from today on come off the draft and the published schedule. A day that has already started stays as it is.
+- **Alerts**: no schedule-change alert is sent. The removal is one entry in **Publish History**.
+- **Recurring schedules**: these stop, and so do their repeating shifts.
+- **Requests**: their open requests close. A pickup an offboarded person claimed goes back up for others.
+- **Sign-in**: an offboarded person is signed out of your organization on every device and loses access. An Away person stays signed in.
+
+Their past schedule is kept.
+
+### Bringing someone back
+
+- **Mark active** lets an Away person be scheduled again from today.
+- **Restore** gives an offboarded person access again, with the role they had.
+
+Shifts already taken off stay off. The exception is days an away absence held, which go back to what was published.
+
+### Planned changes
+
+Time away, a suspension, offboarding, and a restore can each be set for a later date, up to a year ahead. The change then happens automatically, in your organization's time zone.
+
+- **To move it**, select **Edit plan**, change the dates, then select **Save**.
+- **To do it today instead**, select **Edit plan**, clear the date, and confirm.
+- **To cancel it**, select **Edit plan**, then the cancel button, such as **Cancel last day**.
+
+Someone Active has one planned change at a time. Planning another, or marking them away, suspending, or offboarding them now, cancels it. The confirmation says so.
 
 ### Away with dates
 
-When you mark someone away, you can give a **Return date**: the first day they're back. Until then they show as **Away until** that date. You can change or clear it, and its absence, later with **Edit time away** in the card's **⋯** menu (in the app, in **Change staff status**).
+Give a **Return date**, the first day they're back, when you mark someone away. They show as **Away until** that date, then go back to **Active** automatically.
 
-- Only the days before the return date are cleared, and they can be scheduled again from that date, even while still Away. Their published shifts in those days are removed in the draft instead, and go live when you publish the period. A day today that has already started stays as it is.
-- Their recurring schedules pause instead of stopping, and fill again from the return date.
-- On the return date they're set back to **Active** automatically, in your organization's time zone.
-- Moving the return date later clears the days it adds and closes open requests for them. Moving it earlier doesn't put back shifts already cleared, except on days an absence held (below). Clearing it takes them off the published schedule from today, removes their recurring schedules and closes their open requests, as marking them away with no return date does.
+- Only the days before the return date are cleared, and only in the draft. Published shifts come off when you publish.
+- You can already schedule them from the return date on.
+- Recurring schedules pause, and fill again from the return date.
 
-With a return date, you can also pick an **Absence**, such as Vacation. Every day from today until they're back then shows that absence in the draft, in place of any shift, and it's published with the rest of the period. Moving the return date, changing or clearing the absence, or marking them active early updates those days to match: a day it no longer covers goes back to what was published.
+**Absence**
 
-Time away can also start later. Pick a **Starts** date up to a year ahead and confirm with **Schedule away**:
+With a return date, you can also pick an **Absence**, such as Vacation. Every day until they're back shows it in the draft, in place of any shift.
 
-- They stay **Active** until then, and their record shows **Away from** that date. They can be scheduled as usual before it.
-- From the start date, their days can't be scheduled. Those days are cleared in the draft straight away, under the absence if you picked one, and open requests for them are closed.
-- On the start date they're marked **Away** automatically, with the return date and absence you chose. With no return date, shifts still cleared only in the draft come off the published schedule then.
-- To change the dates or the absence, select **Edit plan** and then **Save**. To start the time away today instead, clear **Starts** and confirm with **Mark away**. **Cancel planned time away** puts back what was published on days that hold the absence only in the draft. Days where the absence is already published are cleared in the draft until you publish, shifts cleared without an absence stay cleared, and requests the plan closed stay closed. Moving the start later or the return date earlier does the same for the days it no longer covers.
-- Suspending or offboarding them, or scheduling a suspension, cancels the planned time away, with the same result for its days.
+**Changing the dates**
+
+Select **Edit time away** in the card's **⋯** menu. In the app, it's in **Change staff status**.
+
+- **Later return**: clears the days it adds and closes open requests for them.
+- **Earlier return**: shifts already cleared stay off, except on days an absence held, which go back to what was published.
+- **New absence, or none**: updates the days until they're back to match.
+- **No return date**: takes their shifts from today on off the published schedule now, removes their recurring schedules, and closes their open requests.
+
+**Starting later**
+
+Pick a **Starts** date and confirm with **Schedule away**.
+
+- They stay **Active** until then, and can be scheduled as usual before it.
+- Days from the start date are cleared in the draft right away and can't be scheduled. Open requests for them close.
+- With no return date, their shifts come off the published schedule on the start date.
+
+**If you cancel or shorten planned time away**
+
+- Days with the absence only in the draft go back to what was published.
+- Days where the absence is already published are cleared in the draft until you publish.
+- Shifts cleared without an absence stay cleared, and closed requests stay closed.
 
 ### A last day
 
-When someone is leaving, pick **Offboard** and give their **Last day**, today or up to a year ahead, then confirm with **Set last day**:
+When someone is leaving, choose **Offboard**, give their **Last day**, and confirm with **Set last day**. Only someone Active can have one. Someone away or suspended is offboarded right away.
 
-- They stay **Active** through their last day, and show **Leaving** with that date. They can be scheduled as usual up to and on it.
-- The days after it can't be scheduled. Their shifts after it are cleared in the draft straight away, and open requests for those days are closed.
-- The day after their last day, in your organization's time zone, they're offboarded automatically, just as if you'd selected **Offboard** then. Shifts still cleared only in the draft come off the published schedule then.
-- To move the last day, select **Edit plan** and then **Save**. To offboard them today instead, clear **Last day** and confirm with **Offboard**. **Cancel last day** keeps them Active; shifts already cleared stay cleared, and requests it closed stay closed.
-- Someone has one planned change at a time: a last day replaces a planned time away or suspension, and marking them away, scheduling time away or suspending them cancels the last day. Shifts it already cleared stay cleared. Each confirmation says so.
-- Only someone Active can have a last day. Someone away or suspended is offboarded straight away.
+- They stay **Active** through their last day, and show **Leaving** with that date.
+- Days after it can't be scheduled. Shifts on those days are cleared in the draft right away, and open requests for them close.
+- The day after, they're offboarded automatically. Any of those shifts still published come off then.
+- If you cancel the last day, cleared shifts stay cleared and closed requests stay closed.
 
 ### Suspended with dates
 
-When you suspend someone, you can give an **Ends** date: the first day they have access again. Until then they show as **Suspended until** that date, and when they try to sign in they're told their access is suspended until then. On that date, in your organization's time zone, they're reinstated automatically, just as if you'd selected **Reinstate**. For someone suspended, **Set end date** or **Change end date** in the card's **⋯** menu (in the app, in **Change staff status**) changes or clears it.
+Give an **Ends** date, the first day they have access again, when you suspend someone. They're reinstated automatically on that day. If they try to sign in before then, they're told the date.
 
-A suspension can also start later. Pick a **Starts** date up to a year ahead and confirm with **Schedule suspension**:
+To add or change it later, use **Set end date** or **Change end date** in the card's **⋯** menu. In the app, it's in **Change staff status**.
 
-- They keep their access until then, and their record shows **Suspended from** that date. Nothing changes on the schedule: a suspended person stays on it.
-- On the start date they're suspended automatically, just as if you'd selected **Suspend** then: signed out of your organization, emailed, your other Super Admins alerted, and their open requests closed. It ends on the **Ends** date if you gave one.
-- To change the dates, select **Edit plan** and then **Save**. To suspend them today instead, clear **Starts** and confirm with **Suspend**. **Cancel planned suspension** keeps their access as it is.
-- It's one planned change like the others: it replaces a planned time away or last day, and marking them away or offboarding them cancels it.
+To suspend someone later, pick a **Starts** date and confirm with **Schedule suspension**. They keep their access until then, and nothing changes on the schedule.
 
 ### Restoring on a date
 
-When someone offboarded is coming back later, pick **Restore** and give a **Starts** date, from tomorrow up to a year ahead, then confirm with **Schedule restore**:
+When someone offboarded is coming back later, choose **Restore**, give a **Starts** date from tomorrow on, and confirm with **Schedule restore**.
 
-- They stay **Offboarded** until then: they can't sign in, don't take a seat, and can't be scheduled, including on days from their return. Their record and the People list show **Returns** with the date.
-- On that date, in your organization's time zone, they're restored automatically, just as if you'd selected **Restore** then: back to **Active** with the role they had, able to sign in and be scheduled.
-- To move the date, select **Edit plan** and then **Save**. To restore them today instead, clear **Starts** and confirm with **Restore**. **Cancel planned return** keeps them Offboarded.
-
-You can't change your own status, and an organization's only Super Admin can't be offboarded. Only a Super Admin can offboard, suspend, reinstate or restore a Super Admin, now or on a date, or give one a last day; an Admin who can manage staff sees those choices grayed out with that reason, and while a suspension, last day or return is planned for a Super Admin, sees every status change grayed out.
+- Until then they stay **Offboarded** and show **Returns** with the date. They can't sign in, don't take a seat, and can't be scheduled, even for days after their return.
+- On that date they're **Active** again with the role they had, and can sign in and be scheduled.
 
 ### Several people at once
 
-On the web, select people in the People list to change their status together. The bar above the list offers each change that applies to at least one of them, with how many it reaches: **Mark active**, **Reinstate**, **Restore**, **Mark away**, **Suspend**, and **Offboard**, such as **Mark away (3)**. Each opens one confirmation that says what the change does and lists, under **Skipped**, anyone it leaves alone and why, with the same reasons as **Change staff status**: already in that status, not on the schedule, suspended (for **Mark away**), no account, planned time away, a last day or a return you change with **Edit plan**, a Super Admin you can't offboard, suspend, reinstate or restore, or your own record.
+On the web, select people in the People list. The bar above the list offers each change that applies, with how many people it reaches, such as **Mark away (3)**.
 
-- **Mark away** can take one return date for everyone, and **Mark away**, **Suspend** and **Offboard** one optional reason. A start date, an end date, a last day, or an absence for the away days is set on each person's record.
-- A change planned for anyone it reaches is cancelled, as when you change one person's status.
-- Each person is changed on their own. If some can't be, such as your organization's only Super Admin who can still sign in, or someone whose status changed elsewhere, the rest still go through, and DubGrid lists who wasn't changed and why. They stay selected so you can try again.
+- The confirmation lists anyone it leaves alone under **Skipped**, with the reason.
+- **Mark away** can take one return date for everyone. **Mark away**, **Suspend**, and **Offboard** can take one reason.
+- Set other dates, and an absence, on each person's record.
+- If some people can't be changed, the rest still are. You see who wasn't changed and why, and they stay selected so you can try again.
 
-The DubGrid app changes one person at a time, from their record.
+The DubGrid app changes one person at a time.
 
 ### A first day
 
-A person can have a **First day**, the first day they can be scheduled. Set it when you add them, from today up to a year ahead. Until it arrives, you can move or clear it on their record, and someone Active who hasn't worked a shift yet can be given one later in the **First day** field of their details:
+A **First day** is the first day a new person can be scheduled, from today up to a year ahead. Set it when you add them, or later in their details if they're Active and haven't worked a shift yet.
 
-- Until then they're **Active** and show **Starts** with that date in the People list, on a second card under their status, and beside their name. They can accept their invitation and sign in before it.
-- No day before it can be scheduled: the schedule shows those days locked under a **Starts** bar, and Fill from Recurring Schedules, Auto-build, open shifts and requests all skip them.
-- Setting it or moving it later takes their shifts before it off the schedule in the draft and closes open requests for those days. Moving it earlier or clearing it doesn't put cleared shifts back.
-- Nothing happens on the day itself. Afterwards the date stays on their full profile's record, and the field leaves their details.
-- It isn't a status change, so they can still have a planned time away, suspension or last day beside it.
+- Until then they're **Active** and show **Starts** with that date. They can accept their invitation and sign in.
+- You can move or clear it on their record until it arrives.
+- Days before it can't be scheduled. Fill from Recurring Schedules, Auto-build, open shifts, and requests skip them.
+- Setting it or moving it later takes earlier shifts off in the draft and closes open requests for those days. Moving it earlier or clearing it doesn't put shifts back.
+- It isn't a status change, so they can also have planned time away, a suspension, or a last day.
 
 ## Who can do what
 
@@ -168,11 +263,18 @@ A person can have a **First day**, the first day they can be scheduled. Set it w
 | -------------------------------------------------------------- | -------------------------------- |
 | See the directory                                              | Everyone                         |
 | See contact details, account, and access                       | Permission to view staff details |
+| Export staff data, where your organization has it              | Permission to view staff details |
 | Add, import, edit, or change the status of staff               | Permission to manage staff       |
 | Change someone's access, or add people to administrative teams | Super Admin                      |
 
-Exporting staff data is available to people who can view staff details, and may not be available in every organization.
-
 ## In the DubGrid app
 
-The app's **People** tab has an **On Schedule** and **Administrative Teams** switch, filters, and sorting, with search, **Filter** at the top left and **Add person** (a plus) at the top right. Each row shows a person's name and, under it, their certification and first schedule area, with how many more. Filters work as on the web: tick several choices in one filter, and the list keeps anyone who matches any of them and every filter you've set. Managers can add people, with a first day from today up to a year ahead and, for someone with an email, an invite to the app with their access role, approve or decline profile requests, and change a person's status or invitation from their page. A first day is changed on the web.
+The app's **People** tab has the same **On Schedule** and **Administrative Teams** lists, with search, filters, and sorting. Filters work as on the web.
+
+If you manage staff, you can also:
+
+- **Add a person**, with a first day and an invitation to the app.
+- **Approve or decline** profile requests.
+- **Change a person's status or invitation** from their page.
+
+To change a first day after adding someone, use the web.

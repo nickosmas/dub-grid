@@ -390,20 +390,22 @@ function HelpPageView({
 }
 
 function OnThisPage({ page, onOpen }: { page: HelpPage; onOpen: OpenHelp }) {
-  const sections = page.blocks.flatMap((block) => (block.type === "section" ? [block] : []));
+  const sections = page.blocks.flatMap((block) =>
+    block.type === "section" || block.type === "subsection" ? [block] : [],
+  );
   if (sections.length < 2) return null;
   return (
     <nav
       aria-label="On this page"
-      className="sticky top-0 mt-2.5 hidden w-[200px] flex-none flex-col gap-2.5 self-start text-[length:var(--dg-fs-label)] leading-[1.4] lg:flex"
+      className="sticky top-0 mt-2.5 hidden max-h-[calc(100vh-120px)] w-[200px] flex-none flex-col gap-2.5 self-start overflow-y-auto pb-4 text-[length:var(--dg-fs-label)] leading-[1.4] lg:flex"
     >
       <span className="font-semibold text-[var(--dg-color-text-primary)]">On this page</span>
-      {sections.map(({ id, text }) => (
+      {sections.map(({ id, text, type }) => (
         <a
           key={id}
           href={helpHref(page.slug, id)}
           onClick={onOpen}
-          className="text-[var(--dg-color-text-muted)] no-underline hover:text-[var(--dg-color-text-primary)]"
+          className={`text-[var(--dg-color-text-muted)] no-underline hover:text-[var(--dg-color-text-primary)] ${type === "subsection" ? "pl-3" : ""}`}
         >
           {text}
         </a>

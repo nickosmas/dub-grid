@@ -1,72 +1,159 @@
 ---
 title: "Person Page"
-description: "Everything about one person in three tabs: an overview, their schedule, and their activity."
+description: "Everything about one person: their account, schedule, requests, and activity."
 ---
 
-Each person has a page with everything about them. Open it by selecting their name on **People**. You need permission to view staff details; you see your own details on your profile instead.
-
-Everything is on one page. **Back to People** returns to the directory.
+Each person has a page with everything about them. To open it, select their name on **People**. You need permission to view staff details; you see your own details on your profile instead.
 
 ## The header
 
-Their name, with a star for an Admin or Super Admin and a status icon after it unless they're Active, and their email and phone under it. For someone on the schedule, a card below shows their roles, schedule areas and employment type; with more than two schedule areas, **+2 more** (or however many) lists the rest. Depending on your permissions and the person, the header offers **Add to schedule** or **Add to an administrative team**.
+The header shows who they are, how to reach them and where they stand. A star after their name marks an Admin or Super Admin.
 
-Opened from **People**, the header also shows where they are in that list, such as **7 of 37**, with arrows to the previous and next person in the same order and filters.
+If you opened the page from **People**, the arrows take you to the previous or next person in the same order and filters.
 
-Under the header, a card says where their status stands, with **Change staff status** in it when you can change it, or a button named for the one change possible right now, such as **Offboard**. A [first day](/staff/roster#a-first-day) still ahead or a planned change has its own card. See [People](/staff/roster) for what each status means.
+Depending on your permissions and the person, you can also choose **Add to schedule** or **Add to an administrative team**.
 
-If they can't sign in yet and aren't offboarded, an invite card sits beside the status card (under it on a narrow screen) and says where their invitation stands:
+### Their status
 
-- **Not invited yet**, with **Invite**. Without an email on file, it asks you to add one and opens **Account** at the email field.
-- **Invited** on a date, **hasn't joined**, with the day the invite expires, **Resend** and **Revoke**.
-- **Invite expired** on a date, with **Resend**.
+A card says whether they're active, away, suspended or offboarded. If you can change it, the card has **Change staff status**, or a button for the one change possible right now, such as **Offboard**.
+
+A [first day](/staff/roster#a-first-day) still ahead or a planned change has its own card. For what each status means, see [People](/staff/roster).
+
+### Their invitation
+
+If you manage staff, a card shows where the invitation stands for anyone who hasn't joined yet and isn't offboarded.
+
+| On the card                    | What you can do                                                                     |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
+| **Not invited yet**            | Select **Invite**. If there's no email on file, select **Edit details** to add one. |
+| **Invited**, **hasn't joined** | Check the day the invite expires. Select **Resend** or **Revoke**.                  |
+| **Invite expired**             | Select **Resend**.                                                                  |
 
 See [Invitations](/staff/invitations).
 
 ## Tabs
 
-- **Account**: opens first, and you edit right on the page if you can manage staff. **Personal details** holds their name, phone, and email, and **Work** their employment type, internal notes, certification, schedule areas, and roles. Each card saves on its own with **Save** at its bottom (**Save & invite** on **Personal details** when saving also sends an invitation). Once a card has something to save, **Discard** joins it and both stay in view as you scroll through that card. If you can only view staff, you see **Work** as text, with their certification and internal notes; their roles and schedule areas are at the top of the page.
-  - **Access**: their access role, how many permissions an Admin has, their administrative teams, if any, their **Account**: whether they have one (such as **Linked account**), and when they were last active. A Super Admin can **Change access** to set the access role and choose which permissions an Admin has (see [Roles and permissions](/reference/roles)), and **Edit** their administrative teams. Changing a joined person's access role, or turning a permission on, asks you to confirm your identity first, on the web and in the app. For someone without a role, the access role says where their invitation stands, such as **Not invited yet**, and **Account** is left out.
-  - **Record**: their employee ID, when they were added and joined, their first day if one is set, when their status last changed, any planned change, and any status note.
-  - **Delete account**: for a Super Admin, once someone has an account. See [Deleting their account](#deleting-their-account).
-- **Schedule**: their hours, shifts, and average hours per week for the period, when they have any, with **What they work** under them: each shift and job they worked, its times, how many shifts and, when there's more than one kind, its share on a bar. When their shifts come from more than one schedule area, each shift names its schedule area, since schedule areas can share shift names. Under them, their **Recurring schedule**, the weekly pattern for repeating assignments, with their shift and job preferences and a link to change them on **Recurring Shifts** (if you can view recurring schedules, and only when they have recurring shifts or shift preferences). Then **Shifts and time off** in the period, shown first as a month calendar: each day with its shifts and absences in the schedule's colors, each shift with its job and, where schedule areas share its name, its schedule area on lines of their own, every card the same size, and drafts outlined. The period's days stand out and the rest of the month is dimmed; arrows step through the months picked dates cover. **Show as list** lists the period instead, newest first, grouped by week: each shift with its job, times, schedule area, what a draft replaces, a correction's reason, an absence beside it, and how many schedule notes it has; and each absence or time away with its dates and days. Drafts, corrections, and time off that's planned or happening now are marked. Show **Shifts and time off**, **Shifts only**, or **Time off only** from the dropdown, and **Export CSV** to download the shifts. Your organization's day off absence is left out of the list unless you show it.
-- **Requests**: their pickups, swaps, call-offs, and profile change requests sent in the period, newest first, with whether each is awaiting approval, approved, declined, canceled or expired, and who decided. Ones **Waiting on you** have **Review**. Filter all requests, those waiting on you, or those decided or closed. The tab shows how many are waiting. You see it if you can review requests.
-- **Activity**: shift changes, profile edits, status changes, access changes, and invitations for this person, filtered by kind from its dropdown. It reads like the [Activity Log](/configuration/organization-activity-and-controls), with each shift change shown as Before and After, and leaves out the person's name. Super Admins see it, as do Admins who can view staff details.
+The page has up to four tabs: **Account**, **Schedule**, **Requests** and **Activity**. Which ones you see depends on your permissions.
 
-The tabs cover one period at a time, starting with the current month. Beside the tabs, choose **Week**, **Pay period** (once your organization has set one), **Month** or **Year**; the arrows step back or forward one of them, and **Today** returns to the one holding today. To cover other dates, choose **Dates** and pick a range of up to a year; the arrows then step back to the period you chose. Older links to a Shifts, Time off, Recurring, or Access tab open the tab that holds it now.
+### Account
+
+This tab opens first. If you can manage staff, you edit right on the page. If you can only view staff, you see their certification and internal notes as text.
+
+- **Personal details**: their name, phone and email.
+- **Work**: their employment type, internal notes, certification, schedule areas and roles.
+- **Access**: their access role, how many permissions an Admin has, their account and when they were last active. People who manage staff also see their administrative teams.
+- **Record**: their employee ID, the dates they were added and joined, and when their status last changed. It also shows a first day, planned change or status note.
+- **Delete account**: for Super Admins, once the person has an account. See [Deleting their account](#deleting-their-account).
+
+### Schedule
+
+See their hours, shifts and average hours per week for the period, and what they work.
+
+- **Recurring schedule**: their weekly pattern and their shift and job preferences. It shows only if you can view recurring schedules and they have some.
+- **Shifts and time off**: the period as a month calendar. Drafts are outlined.
+- **Show as list**: the same period as a list, newest first. Choose **Shifts and time off**, **Shifts only** or **Time off only**.
+- **Export CSV**: download the shifts.
+
+The list also marks drafts and corrections, with the reason for a correction. Your organization's regular day off is left out unless you choose to show it.
+
+### Requests
+
+See the pickups, swaps, call-offs and profile changes they asked for or were part of in the period, newest first. Each one says where it stands and who decided it.
+
+- **Waiting on you** marks a request you can answer. Select **Review** to open it.
+- **The number on the tab** counts requests that aren't decided yet, whoever they're waiting on.
+- **The filter** shows all requests, those still waiting, or those decided or closed.
+
+You see this tab if you can edit shifts, approve shift requests or manage staff.
+
+### Activity
+
+See changes to their shifts, profile, status, access and invitations. It reads like the Activity Log, with each shift change shown as **Before** and **After**.
+
+Super Admins see this tab, as do Admins who can view staff details.
+
+### Choosing dates
+
+**Schedule**, **Requests** and **Activity** cover one period at a time, starting with the current month.
+
+- Choose **Week**, **Pay period**, **Month** or **Year**, then use the arrows. **Pay period** needs your organization's pay period to be set.
+- Choose **Dates** to pick any range of up to a year.
+- **Today** returns to the period holding today.
 
 ## Editing a person
 
-Their details are edited on the **Account** tab. Access and administrative teams have their own controls on the **Access** card, and **Add to an administrative team** in the header adds someone to one.
+If you can manage staff, edit their details on the **Account** tab. Each card saves on its own: select **Save** at the bottom of the card you changed, or **Discard** to undo.
 
-Edit their name, employment type, phone, email, internal notes, certification, schedule areas, and roles. Someone on the schedule needs at least one schedule area; removing all of someone's schedule areas takes them off the schedule while they stay on their administrative teams. Their name here is your organization's record of them. If they also belong to another organization, renaming them changes it only in yours: the name on their own account, which their emails use, stays as they set it. Someone on an administrative team who isn't on the schedule has only that account name, so only they can change it.
+- **Their name** here is your organization's record. If they also belong to another organization, the name on their own account stays as they set it.
+- **Someone on an administrative team who isn't on the schedule** has only their account name, so only they can change it.
+- **Schedule areas**: someone on the schedule needs at least one. If they're also on an administrative team, removing every area takes them off the schedule and keeps them on the team.
 
-Taking someone off a schedule area where they have shifts from today on asks first, with how many shifts and their dates. See [Taking someone off a schedule area](/staff/roster#taking-someone-off-a-schedule-area).
+Taking someone off a schedule area where they have shifts from today on asks first. See [Taking someone off a schedule area](/staff/roster#taking-someone-off-a-schedule-area).
+
+### Their access and teams
+
+A Super Admin can change these on the **Access** card:
+
+- **Change access**: set the access role and choose an Admin's permissions. See [Roles and permissions](/reference/roles).
+- **Edit** beside **Administrative Teams**: change the teams they're on.
+
+Changing a joined person's access role, or turning a permission on, asks you to confirm your identity first.
 
 ### Their email address
 
-A person's email address is also the address they sign in with, so:
+A person's email address is also the address they sign in with. Until they have an account, you can change it here. After that, only they can change it, on their own profile.
 
-- Once they have an account, only they can change it, on their own profile. Here it shows a lock, and clicking it says why.
-- Your own email you can change in your row on the web's People list, as on your profile: you confirm your identity first, we email a link to your current address and your new one, and it changes once you confirm both.
-- Until then, you can change it here.
-- If they've lost access to that email, click the locked email, then **Move to a new email**. It moves their staff record to a new address and sends an invite to it, on the web and in the app. Their current sign-in email loses access to this organization, and they join with the invite at the same access role, keeping their shifts and history. They set a new password and two-factor. Their other organizations aren't affected. Only a Super Admin can move an Admin or Super Admin.
-- If they can open the old email again before they've joined with the new one, choose **Move back to old email** under their invitation, or **Move back** on their screen in the app. They sign in with the old email as before, at the access role they had, and the invite to the new address stops working. Once they've joined with the new email, it's no longer offered.
-- Two people in your organization can't share an address or a phone number. If one belongs to someone else, the field says so and you can't save until it's changed.
-- If someone changes their sign-in email to an address another staff record here already uses, their record keeps the old address and Super Admins get an alert naming the other record. Change that record's email, and theirs updates within a day.
-- For someone who isn't invited yet, adding or changing their email offers **Invite to the app** under it, with their access role. It's ticked when the email is new, and **Save & invite** saves their details, then sends the invitation. With an email that hasn't changed, it stays unticked, so an ordinary save sends nothing.
-- Changing the address of someone with a pending invitation offers **Send a new invitation to this email**, ticked. Leave it ticked and the new address gets a new link while the old one stops working; untick it and their invitation is canceled when you save.
+- **Your own email**: change it on your profile or in your row on the web's People list. Confirm your identity, then select the links we email to your current and new addresses.
+- **Duplicates**: two people in your organization can't share an email address or a phone number. You can't save until it's changed.
+- **Already on another record**: if someone's new sign-in email is on another staff record, their record keeps the old address. Super Admins are alerted. Once the other record's email changes, theirs updates within a day.
+
+### Inviting them when you save
+
+- **Not invited yet**: adding or changing their email ticks **Invite to the app**, with their access role. **Save & invite** saves their details and sends the invitation.
+- **Invitation pending**: changing their email ticks **Send a new invitation to this email**. The new address gets a new link and the old link stops working.
+
+If you untick **Send a new invitation to this email**, their pending invitation is canceled when you save.
+
+### If they lost access to their email
+
+You can move someone who has joined to a new address. Only a Super Admin can move an Admin or Super Admin.
+
+1. Select the locked email, then **Move to a new email**.
+2. Enter the new address and select **Move and invite**.
+3. Confirm your identity when asked.
+
+Their old email loses access to this organization. They join with the new invite, set a new password and two-factor, and keep their access role, shifts and history. Their other organizations aren't affected.
+
+If they can open the old email again before they've joined with the new one, select **Move back to old email** under their invitation. They sign in with the old email as before, and the new invite stops working. Once they've joined with the new email, you can't move them back.
 
 ### Deleting their account
 
-A Super Admin can delete someone's account once they're Offboarded, from **Delete account** on the **Account** tab: type `DELETE ACCOUNT`, then confirm your identity. It deletes their account for good. Their staff record, shifts and history stay, and an email tells them.
+A Super Admin can delete someone's account once they're Offboarded. This can't be undone.
+
+1. On the **Account** tab, select **Delete account**.
+2. Type `DELETE ACCOUNT` to confirm.
+3. Confirm your identity when asked.
+
+Their staff record, shifts and history stay, and an email tells them their account was deleted.
 
 If the account is also used outside your organization, it can't be deleted. Offboarding has already ended their access to yours.
 
 ## Changes staff ask for
 
-Staff who can't edit their own record change their phone number on their profile, and ask for name changes or account deletion on the same page. Their requests appear under **People**, in **Requests**: people who manage staff approve or decline a name change, and a Super Admin decides an account deletion.
+Staff who can't edit their own record change their phone number on their profile. They ask for name changes or account deletion on the same page.
+
+Their requests appear under **People**, in **Requests**:
+
+- **Name changes**: people who manage staff approve or decline them.
+- **Account deletions**: a Super Admin decides them.
 
 ## In the DubGrid app
 
-A person's screen in the app opens with **Call**, **Message** and **Email** under their name, for people who can see staff details. Each opens your phone's own app with their number or address filled in, and dims when there's none on file. Their status comes next, one row you tap to change it, with a planned change or a [first day](/staff/roster#a-first-day) still ahead as a line under it. Someone who can't change statuses sees no status at all, a time away included. **Access** follows: until they join, an **App invite** row that says where their invite stands, with **Send**, **Resend** or **Send again** (Send asks for their access role first, and with no email on file the row asks for one); then their access role, how many permissions an Admin has, and their administrative teams. A Super Admin taps **Access role** to change it, **Permissions** to choose an Admin's permissions (a View and an Edit switch for each group of permissions, as on the web), and **Administrative Teams** to change their teams. People who manage staff see an empty email or phone as **Add email** or **Add phone**, which opens the editor on that field. In the editor, a joined person's email shows a lock. Tap it, then **Move to a new email**, to move them to a new address, as on the web, after you confirm your identity. People who manage staff can also revoke an invitation, add them to the schedule or to an administrative team, and mark them away, suspend them now, later or [until a date](/staff/roster#suspended-with-dates), offboard them now or after a [last day](/staff/roster#a-last-day), or bring them back now or [on a date](/staff/roster#restoring-on-a-date). A first day shows with their staffing.
+A person's screen opens with **Call**, **Message** and **Email**, if you can see staff details. Each opens your phone's own app.
+
+- **Status**: select it to change it. If you can't change statuses, you don't see one. You can mark someone away, suspend them, offboard them or bring them back, now or on a date.
+- **App invite**: **Send**, **Resend** or **Send again** until they join. You can also revoke an invitation.
+- **Email**: a joined person's email is locked. Select it in the editor, then **Move to a new email**. **Move back** undoes the move until they join with the new one.
+- **Teams and schedule**: add them to the schedule or to an administrative team.
+
+A Super Admin can also change **Access role**, **Permissions** and **Administrative Teams**.
