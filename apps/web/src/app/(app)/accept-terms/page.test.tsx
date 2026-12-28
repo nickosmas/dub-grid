@@ -24,6 +24,7 @@ vi.mock("@/components/AuthProvider", () => ({
   useAuth: () => ({ user: mockUser, isLoading: false }),
 }));
 vi.mock("@/hooks", () => ({
+  useLogout: () => ({ signOut: vi.fn() }),
   useTermsAcceptanceStatus: () => ({
     data: { acceptedCurrentTerms: false },
     isLoading: false,

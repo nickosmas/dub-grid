@@ -1580,10 +1580,10 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   -webkit-tap-highlight-color: transparent;
 }
 .dg-auth-heading {
-  font-size: var(--dg-fs-card-title);
+  font-size: var(--dg-auth-heading-size, var(--dg-fs-card-title));
   font-weight: 700;
   color: var(--dg-color-text-primary);
-  text-align: center;
+  text-align: var(--dg-auth-align, center);
   margin-bottom: 24px;
 }
 .dg-auth-page-heading {
@@ -1594,7 +1594,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   color: var(--dg-color-text-muted);
   font-size: var(--dg-fs-body-sm);
   line-height: 1.5;
-  text-align: center;
+  text-align: var(--dg-auth-align, center);
 }
 .dg-auth-field-label {
   display: block;
@@ -1655,7 +1655,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 20px;
+  margin: 0 var(--dg-auth-tile-inset, auto) 20px;
 }
 .dg-auth-icon-tile--success {
   background: var(--dg-color-success-bg);
@@ -1683,11 +1683,11 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
 .dg-auth-footer {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: var(--dg-auth-justify, center);
   width: 100%;
-  max-width: 860px;
-  margin-top: 36px;
-  padding: 0 8px;
+  max-width: var(--dg-auth-footer-w, 860px);
+  margin-top: var(--dg-auth-footer-top, 36px);
+  padding: 0 var(--dg-auth-footer-inset, 8px);
   color: var(--dg-color-text-secondary);
   font-size: var(--dg-fs-label);
 }
@@ -1695,7 +1695,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: var(--dg-auth-justify, center);
   gap: 4px;
 }
 .dg-auth-sentence-link {
@@ -1733,7 +1733,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
 }
 .dg-auth-back-link {
   margin-top: 20px;
-  text-align: center;
+  text-align: var(--dg-auth-align, center);
 }
 .dg-theme-toggle-placeholder {
   display: block;
@@ -1791,7 +1791,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
   color: var(--dg-color-text-muted);
   font-size: var(--dg-fs-body-sm);
   line-height: 1.6;
-  text-align: center;
+  text-align: var(--dg-auth-align, center);
 }
 /* Only the meter segments take a fill. The label is text: giving it the same
    background painted a second, wordless bar under the meter. */
@@ -1830,12 +1830,13 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
 }
 /* ── Auth card (responsive padding) ────────────────────── */
 .dg-auth-card {
-  padding: 48px 44px 44px;
+  margin: var(--dg-auth-card-m, 0);
+  padding: var(--dg-auth-card-p, 48px 44px 44px);
   width: 100%;
   max-width: var(--dg-auth-card-w);
-  background: var(--dg-color-surface);
+  background: var(--dg-auth-card-bg, var(--dg-color-surface));
   border-radius: var(--dg-radius-xl);
-  box-shadow: var(--dg-shadow-auth-card);
+  box-shadow: var(--dg-auth-card-shadow, var(--dg-shadow-auth-card));
 }
 /* ── Responsive: Tablet ────────────────────────────────── */
 @media (min-width: 768px) and (max-width: 1024px) {
@@ -1878,7 +1879,7 @@ html[data-dragging] .dg-grid-cell[data-locked="true"] {
     --dg-grid-name-col: var(--dg-grid-name-col-mobile);
   }
   .dg-auth-card {
-    padding: 32px 20px 28px;
+    padding: var(--dg-auth-card-p, 32px 20px 28px);
   }
   .dg-standalone-input,
   .dg-auth-input {

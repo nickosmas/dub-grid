@@ -86,6 +86,19 @@ const LOGIN_REDIRECT_MESSAGES: Record<string, string> = {
   mfa_required: "Finish signing in with your authenticator app.",
 };
 
+/** The same message as useSessionInvalidToast, for a page that shows it in place. */
+export function useLoginNotice(): string | null {
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error");
+    const message = code ? LOGIN_REDIRECT_MESSAGES[code] : undefined;
+    if (!message) return;
+    setNotice(message);
+    window.history.replaceState({}, "", window.location.pathname);
+  }, []);
+  return notice;
+}
+
 export function useSessionInvalidToast() {
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -140,17 +153,25 @@ export function AccessSuspendedModal({
   );
 }
 
-export function AccountDisabledModal({ onClose }: { onClose: () => void }) {
+export function AccountDisabledModal({
+  onClose,
+  forTeam = false,
+}: {
+  onClose: () => void;
+  /** Someone on the DubGrid team, whose account no organization manages. */
+  forTeam?: boolean;
+}) {
   return (
     <Modal
       alert={{ icon: UserX, tone: "warning" }}
-      title="Account disabled"
+      title={forTeam ? "Your account is deactivated" : "Account disabled"}
       onClose={onClose}
       footer={<GotItFooter onClose={onClose} />}
     >
       <p className="dg-auth-modal-copy">
-        Your organization disabled this account. Contact your administrator if you think that's a
-        mistake.
+        {forTeam
+          ? "Contact an Owner or an Administrator if you think that's a mistake."
+          : "Your organization disabled this account. Contact your administrator if you think that's a mistake."}
       </p>
     </Modal>
   );

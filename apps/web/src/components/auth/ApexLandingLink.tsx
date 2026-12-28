@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ComponentPropsWithoutRef, MouseEvent } from "react";
 import { parseHost } from "@/lib/subdomain";
+import { useTeamHost } from "./team-host";
 
 export function getApexLandingHref(protocol: string, host: string): string {
   const { rootDomain, port } = parseHost(host);
@@ -13,6 +14,8 @@ export function ApexLandingLink({
   onClick,
   ...props
 }: Omit<ComponentPropsWithoutRef<typeof Link>, "href">) {
+  const teamHost = useTeamHost();
+
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     onClick?.(event);
     if (
@@ -28,6 +31,9 @@ export function ApexLandingLink({
     event.preventDefault();
     window.location.assign(getApexLandingHref(window.location.protocol, window.location.host));
   }
+
+  // The team's pages carry their own name at the top.
+  if (teamHost) return null;
 
   return (
     <Link

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlatformTeamRole } from "@dubgrid/authz";
 
@@ -8,19 +9,38 @@ vi.mock("@/components/AuthProvider", () => ({ useAuth: () => ({ user: null }) })
 vi.mock("@/components/NotificationBell", () => ({ default: () => null }));
 vi.mock("@/components/ThemeToggleButton", () => ({ default: () => null }));
 
-import { PortalHeader } from "./PortalHeader";
+import { PortalSidebar } from "./PortalSidebar";
+import type { PortalPlace } from "./navigation";
 import { TestPortal } from "./portal-test-utils";
 
 const assign = vi.fn();
 const originalLocation = window.location;
 const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
-function openMenu(role: PlatformTeamRole) {
+function FoldingSidebar({ place }: { place: PortalPlace }) {
+  const [folded, setFolded] = useState(false);
+  return (
+    <PortalSidebar
+      place={place}
+      area="home"
+      folded={folded}
+      onFold={setFolded}
+      search={<input type="search" aria-label="Search" />}
+      onSignOut={vi.fn()}
+    />
+  );
+}
+
+function renderSidebar(role: PlatformTeamRole) {
   render(
     <TestPortal role={role} start={{ page: "home" }}>
-      {(place) => <PortalHeader start={{ page: "home" }} place={place} onSignOut={vi.fn()} />}
+      {(place) => <FoldingSidebar place={place} />}
     </TestPortal>,
   );
+}
+
+function openMenu(role: PlatformTeamRole) {
+  renderSidebar(role);
   fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
 }
 
@@ -36,7 +56,25 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("PortalHeader's sample organization", () => {
+describe("PortalSidebar", () => {
+  it("folds to icons that keep their names, and searching opens it again", () => {
+    renderSidebar("owner");
+    fireEvent.click(screen.getByRole("button", { name: "Collapse menu" }));
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    const menu = screen.getByRole("navigation", { name: "Gridmaster" });
+    expect(within(menu).getByRole("button", { name: "Organizations" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Expand menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(screen.getByRole("button", { name: "Collapse menu" })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+  });
+});
+
+describe("PortalSidebar's sample organization", () => {
   it.each(["owner", "support", "operations", "engineering"] as const)(
     "is offered to %s",
     (role) => {
