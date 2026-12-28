@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
-import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
@@ -16,53 +15,34 @@ import type { AppIconName } from "../../../shared/components/app-icons";
 
 export type SignOutScope = "others" | "global";
 
-/**
- * The two bulk sign-out choices, with room to say what each one does.
- *
- * These used to be two danger buttons side by side *above* the session list —
- * the page led with its most destructive actions, in a two-column row too
- * narrow for either to explain itself, where "Sign out other sessions" and
- * "Sign out all devices" are one word apart and differ in whether the user
- * stays signed in. A sheet holds a sentence per option, which is the whole
- * difference between them.
- */
-export function SignOutScopeSheet({
+/** The two bulk sign-outs, each with what it does, for `DevicesSheet`. */
+export function SignOutScopes({
   hasOtherSessions,
-  visible,
-  onDismiss,
   onSelect,
 }: {
   hasOtherSessions: boolean;
-  visible: boolean;
-  onDismiss: () => void;
   onSelect: (scope: SignOutScope) => void;
 }) {
   return (
-    <BottomSheetModal
-      header={<SheetHeader title="Sign out devices" />}
-      visible={visible}
-      onDismiss={onDismiss}
-    >
-      <ProfileList>
-        <ScopeOption
-          description={
-            hasOtherSessions ? "You stay signed in here." : "No other devices are signed in."
-          }
-          disabled={!hasOtherSessions}
-          divider
-          iconName="phone"
-          label="Other devices"
-          onPress={() => onSelect("others")}
-        />
-        <ScopeOption
-          description="Including this one."
-          iconName="signOut"
-          label="All devices"
-          tone="danger"
-          onPress={() => onSelect("global")}
-        />
-      </ProfileList>
-    </BottomSheetModal>
+    <ProfileList>
+      <ScopeOption
+        description={
+          hasOtherSessions ? "You stay signed in here." : "No other devices are signed in."
+        }
+        disabled={!hasOtherSessions}
+        divider
+        iconName="phone"
+        label="Other devices"
+        onPress={() => onSelect("others")}
+      />
+      <ScopeOption
+        description="Including this one."
+        iconName="signOut"
+        label="All devices"
+        tone="danger"
+        onPress={() => onSelect("global")}
+      />
+    </ProfileList>
   );
 }
 
